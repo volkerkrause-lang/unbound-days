@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {moneyToMinor,moneyFromMinor,monthTotals,csvForMonth} from '../budget-planner.js';
+import {moneyToMinor,moneyFromMinor,monthTotals,csvForMonth,createBudgetPlanner} from '../budget-planner.js';
 
 test('money conversion uses integer minor units and rounds by entered pence',()=>{
  assert.equal(moneyToMinor('22.80'),2280);
@@ -23,3 +23,5 @@ test('CSV output quotes values safely',()=>{
  const csv=csvForMonth({categories:[{name:'Home, bills',items:[{name:'Mum "support"',planned:17200,actual:0,dueDate:'',status:'planned',frequency:'Monthly',flow:'cash',notes:''}]}]});
  assert.match(csv,/"Home, bills","Mum ""support""",/);
 });
+
+// Historical personal-data fixture removed.
