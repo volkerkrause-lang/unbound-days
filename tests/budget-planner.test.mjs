@@ -203,6 +203,16 @@ test('a rejected notebook save rolls the budget back instead of showing an unsav
  }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
 });
 
+test('budget initialisation waits for the first cloud read instead of seeding over remote data',async()=>{
+ const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
+ try{let resolveReady;const ready=new Promise(resolve=>resolveReady=resolve),bag={},remote={version:1,active:'2026-11',months:{'2026-11':{name:'November',categories:[{id:'bills',name:'Bills',kind:'expense',items:[{id:'rent-cloud',name:'Rent from cloud',planned:88000,frequency:'Monthly'}]}]}},goals:[],debts:[]};
+  const planner=createBudgetPlanner({entries:()=>bag,form:()=>'cloud-race',save:()=>true,render:()=>{},toast:()=>{},cloudReady:()=>ready});
+  assert.equal(planner.initialise(),null);assert.equal(bag['budget:cloud-race:data'],undefined);assert.match(planner.render(),/Loading your latest budget from the cloud/);
+  bag['budget:cloud-race:data']=JSON.stringify(remote);resolveReady();await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(JSON.parse(bag['budget:cloud-race:data']).months['2026-11'].categories[0].items[0].id,'rent-cloud');
+ }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
+});
+
 test('new months start with empty planning sections and no prefilled suggestion collection',()=>{
  const bag={'budget:new-month:data':JSON.stringify({version:1,active:'2026-11',months:{'2026-11':{name:'November',categories:[]}},goals:[]})},planner=createBudgetPlanner({entries:()=>bag,form:()=>'new-month',save:()=>{},render:()=>{},toast:()=>{}});
  planner.changed({dataset:{budgetActiveMonth:'2026-12'},value:'2026-12'});
