@@ -1,6 +1,15 @@
 import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
-export const cloudContent=state=>structuredClone(notebookContent(state));
+export const cloudContent=state=>{
+ const content=structuredClone(notebookContent(state));
+ // Budgets used to be nested as opaque JSON strings inside entries. Decode
+ // them for cloud reconciliation so item edits, ordering and deletion are
+ // merged by stable IDs instead of replacing the entire monthly planner.
+ for(const [key,value] of Object.entries(content.entries||{}))if(/^budget:.+:data$/.test(key)&&typeof value==='string'){
+  try{const parsed=JSON.parse(value);if(parsed?.version===1&&parsed.months&&typeof parsed.months==='object')content.entries[key]=parsed;}catch{/* Preserve malformed legacy bytes for validation/recovery. */}
+ }
+ return content;
+};
 export async function fingerprint(state){
  const bytes=new TextEncoder().encode(JSON.stringify(cloudContent(state)));
  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
