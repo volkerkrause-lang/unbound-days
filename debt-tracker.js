@@ -24,7 +24,7 @@ export function projectDebt(debt,{extraPerPayment=0,oneOff=0,frequency=debt?.fre
  let balance=Math.max(0,Math.round(Number(debt?.currentBalance||0))),interest=0,repayments=0;
  const principal=balance,amount=Math.max(0,Math.round(Number(repayment??debt?.repaymentAmount??0))),extra=Math.max(0,Math.round(Number(extraPerPayment||0)));
  const periods=FREQUENCY_PERIODS[frequency]||12,rate=Math.max(0,Number(debt?.annualRate||0))/100/periods;
- const hasNext=!!debt?.nextPaymentDate,start=dateValue(debt?.nextPaymentDate||debt?.balanceDate,asOf),rows=[];
+ const hasNext=!!debt?.nextPaymentDate,asOfDate=dateValue(null,asOf),recordedAt=dateValue(debt?.balanceDate,asOfDate),start=hasNext?dateValue(debt.nextPaymentDate,asOfDate):(recordedAt>asOfDate?recordedAt:asOfDate),rows=[];
  let lump=Math.min(balance,Math.max(0,Math.round(Number(oneOff||0))));
  if(lump){balance-=lump;rows.push({date:start,balance,interest:0,payment:lump,oneOff:true});}
  const initialBalanceAfterLump=balance;
