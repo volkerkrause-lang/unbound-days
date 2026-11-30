@@ -133,7 +133,7 @@ function blankMonth(label){
 }
 const parse=(raw,active)=>{
  if(raw==null||raw==='')return {version:1,active,months:{[active]:starterMonth()},goals:[],debts:[],updatedAt:new Date().toISOString()};
- try{const d=typeof raw==='string'?JSON.parse(raw):raw,month=d?.months?.[active];if(d?.version===1&&month&&Array.isArray(month.categories)&&month.categories.every(c=>c&&Array.isArray(c.items))&&(!d.goals||Array.isArray(d.goals)))return d;}catch{}
+ try{const d=typeof raw==='string'?JSON.parse(raw):clone(raw),month=d?.months?.[active];if(d?.version===1&&month&&Array.isArray(month.categories)&&month.categories.every(c=>c&&Array.isArray(c.items))&&(!d.goals||Array.isArray(d.goals)))return d;}catch{}
  return {version:1,active,months:{},goals:[],updatedAt:new Date().toISOString(),corrupt:true};
 };
 function monthlyEquivalent(i){
@@ -146,12 +146,17 @@ export function csvForMonth(m,month=''){
  for(const c of m.categories)for(const i of c.items){const actual=actualValue(i),difference=actual==null?'':moneyFromMinor(c.kind==='income'?actual-Number(i.planned):Number(i.planned)-actual);lines.push([month,c.name,i.name,moneyFromMinor(i.planned),actual==null?'':moneyFromMinor(actual),difference,i.dueDate,i.status,i.frequency,i.flow,i.notes||'']);}
  return lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
 }
-export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toast,schedule,syncDebtPayoffCalendar,openModal,closeModal,cloudStatus,cloudReady}){
+export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toast,schedule,syncDebtPayoffCalendar,openModal,closeModal,cloudStatus,cloudReady,canInitialise=()=>true,refreshCloud}){
  const key=()=> 'budget:'+form()+':data';
  let undoRecord=null,undoTimer=null,debtUndoRecord=null,debtUndoTimer=null,editing=false,saveBlockedNotified=false,saveFailed=false;
  const read=()=>parse(entries()[key()],dateOf(entries()[key()]));
- let cloudInitialising=false,cloudInitialised=false;
- try{const ready=cloudReady?.();if(ready&&typeof ready.then==='function'){cloudInitialising=true;ready.catch(()=>{}).finally(()=>{cloudInitialising=false;cloudInitialised=true;if(!entries()[key()])persist(read());renderApp();});}else cloudInitialised=true;}catch{cloudInitialised=true;}
+ let cloudInitialising=false;
+ const initialKey=key();
+ const ready=cloudReady?.();
+ if(ready?.then){
+  cloudInitialising=true;
+  ready.finally(()=>{cloudInitialising=false;if(key()===initialKey)renderApp();});
+ }
  const active=()=>{const d=read();return d.months[d.active];};
  const savedLabel=()=>{const status=cloudStatus?.()||'Saved on this device · log in to sync';if(status==='Saved to cloud')return status;if(!globalThis.navigator?.onLine&&status!=='local')return 'Offline – changes pending';if(/retry needed|failed/i.test(status))return 'Sync failed – retry';if(/pending|checking|retrying|busy/i.test(status))return 'Saving…';return status;};
  const persist=d=>{if(d?.corrupt)return false;const storageKey=key(),previous=entries()[storageKey];d.updatedAt=new Date().toISOString();entries()[storageKey]=JSON.stringify(d);const result=save();if(result===false){if(previous===undefined)delete entries()[storageKey];else entries()[storageKey]=previous;saveFailed=true;const status=globalThis.document?.querySelector?.('[data-budget-save-state]');if(status)status.textContent='Not saved';if(!saveBlockedNotified){toast?.('This budget could not be saved. Resolve the notebook’s save or recovery warning, then try again.');saveBlockedNotified=true;}return false;}const payoffEvents=repaymentTimeline(d.debts||[]).map(event=>({debtId:event.id,name:event.name,date:event.date.toISOString().slice(0,10),finalPayment:event.finalPayment,monthlyReleased:event.monthlyReleased}));for(const debt of d.debts||[])if(debt.status==='settled'&&debt.settledDate)payoffEvents.push({debtId:debt.id,name:debt.name,date:debt.settledDate,settled:true});if(syncDebtPayoffCalendar?.({planner:form(),events:payoffEvents}))save();saveFailed=false;const status=globalThis.document?.querySelector?.('[data-budget-save-state]');if(status)status.textContent=savedLabel();saveBlockedNotified=false;return true;};
@@ -164,6 +169,10 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  '<span class="budget-row-actions">'+(i.dueDate?'<button type="button" data-budget-action="calendar-item" data-budget-item="'+i.id+'" aria-label="Add payment reminder" title="Add payment reminder">▣</button>':'')+(i.frequency!=='One-off'?'<button type="button" data-budget-action="stop-recurrence" data-budget-item="'+i.id+'" aria-label="Stop future recurrence" title="Stop recurrence">⏹</button>':'')+'<button type="button" data-budget-action="up" data-budget-item="'+i.id+'" aria-label="Move item up" title="Move up">↑</button><button type="button" data-budget-action="down" data-budget-item="'+i.id+'" aria-label="Move item down" title="Move down">↓</button><button type="button" data-budget-action="move" data-budget-item="'+i.id+'" aria-label="Move to another category" title="Move category">↗</button><button type="button" class="budget-delete-entry" data-budget-action="remove" data-budget-item="'+i.id+'" aria-label="Delete entry" title="Delete entry">🗑</button></span></div>';
  function render(){
   if(cloudInitialising&&!entries()[key()])return '<div class="budget-planner"><p class="budget-cloud-loading" role="status">Loading your latest budget from the cloud…</p></div>';
+  if(entries()[key()]==null){
+   if(!canInitialise())return '<div class="budget-planner"><p role="status">Connect to load your account budget.</p><button type="button" data-budget-action="retry-load">Retry</button></div>';
+   if(!persist(read()))return '<div class="budget-planner"><p role="alert">Budget could not be saved on this device.</p></div>';
+  }
   let d=read();if(d.corrupt)return '<div class="budget-planner"><h2>Budget Planner</h2><p role="alert">This budget could not be read. Its saved data has been left untouched. Reload the notebook or restore a saved copy before editing this budget.</p></div>';
   let m=d.months[d.active],tot=monthTotals(m),view=m.view||m.mode||'simple';
   if(view==='detailed'){view='simple';m.view='simple';m.mode='simple';persist(d);}
@@ -293,6 +302,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  }
  function handle(data){
   const action=data.budgetAction;if(!action)return false;
+  if(action==='retry-load'){Promise.resolve(refreshCloud?.()).then(renderApp);return true;}
   const d=read(),m=d.months[d.active],ci=m.categories.findIndex(c=>c.id===data.budgetCategory),cat=m.categories[ci];
   if(d.corrupt)return true;
   if(action==='add-debt'){showDebtForm(d,m);return true;}
@@ -346,5 +356,5 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   let count=0;for(const c of m.categories)for(const i of c.items)if(i.dueDate&&i.status!=='paid'){schedule({title:'Payment due',date:i.dueDate,source:'budget:'+form()+':'+i.id});count++;}
   toast(count?'Payment reminders added to your Unbound calendar.':'No payment dates are set in this month.');
  }
- return {render,handle,changed:fieldChanged,input:inputChanged,scheduleDue,initialise(){const d=read();if(!entries()[key()]&&!cloudInitialising)persist(d);return cloudInitialising?null:d;}};
+ return {render,handle,changed:fieldChanged,input:inputChanged,scheduleDue,initialise(){const d=read();if(entries()[key()]==null&&!cloudInitialising&&canInitialise())persist(d);return cloudInitialising?null:d;}};
 }

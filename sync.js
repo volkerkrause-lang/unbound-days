@@ -16,6 +16,9 @@ export function mergeNotebook(base,local,remote){
  function merge(b,l,r,path){
   if(same(l,r)||same(b,r))return copy(l);
   if(same(b,l))return copy(r);
+  if(path.length===2&&path[0]==='entries'&&/^form:[a-z0-9-]+:(accessed|edited)$/.test(path[1])&&typeof l==='string'&&typeof r==='string')return l>r?l:r;
+  // This timestamp describes all budget changes. It is never a competing edit.
+  if(path.length===3&&path[0]==='entries'&&/^budget:.+:data$/.test(path[1])&&path[2]==='updatedAt'&&typeof l==='string'&&typeof r==='string')return l>r?l:r;
   if(path[0]==='habits'&&path[2]==='checks'&&Array.isArray(l)&&Array.isArray(r))return [...new Set([...l,...r])].sort();
   if(path[0]==='habits'&&path[2]==='completionChanges'&&path.length===4&&l&&r&&typeof l==='object'&&typeof r==='object'){
    const lt=Date.parse(l.updatedAt||'')||0,rt=Date.parse(r.updatedAt||'')||0;
