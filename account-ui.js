@@ -1,12 +1,12 @@
 import * as Accounts from './accounts.js';
 import {accountConfig} from './account-config.js';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook} from './account-sync.js';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent} from './account-sync.js';
 import {resolveConflict} from './sync.js';
-export function mountAccounts({getState,empty,apply,persist,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false}){
+export function mountAccounts({getState,empty,apply,persist,setCloud,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
  const active=()=>!stopped&&!!bootId&&!blocked();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,active:()=>!stopped&&!!bootId,blocked,render:()=>{if(!blocked())render();},validate:content=>validateBackup(validationNotebook(content,empty())),conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud')lastConfirmed=new Date();const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,setCloud,active:()=>!stopped&&!!bootId,blocked,editing,render:()=>{if(!blocked())render();},validate:content=>validateBackup(validationNotebook(content,empty())),conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);
@@ -88,13 +88,13 @@ export function mountAccounts({getState,empty,apply,persist,render,openModal,clo
   downloadJSON(data,'unbound-before-account-import.json');
   const recovered=JSON.parse(JSON.stringify(data));validateBackup(recovered);
   const hash=await fingerprint(data);if(hash!==await fingerprint(recovered))throw Error('Recovery export roundtrip failed.');const content=cloudContent(recovered);
-  const response=await Accounts.result(Accounts.client.rpc('save_notebook',{p_data:content,p_expected_revision:0,p_request_id:crypto.randomUUID(),p_import_hash:hash}));
-  snapshot();apply(content,{revision:response.revision,base:content});persist();render();message('Imported. Original legacy notebook retained.');
+  const response=await Accounts.result(Accounts.client.rpc('save_notebook',{p_data:storedContent(content),p_expected_revision:0,p_request_id:crypto.randomUUID(),p_import_hash:hash}));
+  snapshot();apply(storedContent(content),{revision:response.revision,base:content});persist();render();message('Imported. Original legacy notebook retained.');
  }
  function review(){
   const pending=conflicts;if(!pending)return;const atReview=JSON.stringify(cloudContent(getState()));
   openModal('Review cloud conflict',`<p>Export first if you need a separate recovery copy. Choose each field explicitly.</p><form id="account-review">${pending.conflicts.map((c,i)=>`<fieldset><legend>${esc(c.path.join(' / '))}</legend><label><input type="radio" name="c${i}" value="local" required> This device <pre>${esc(JSON.stringify(c.local??'(deleted)'))}</pre></label><label><input type="radio" name="c${i}" value="remote"> Cloud <pre>${esc(JSON.stringify(c.remote??'(deleted)'))}</pre></label></fieldset>`).join('')}<button class="primary" type="submit">Apply choices</button></form>`);
-  document.querySelector('#account-review').onsubmit=e=>{e.preventDefault();if(JSON.stringify(cloudContent(getState()))!==atReview){conflicts=null;closeModal();toast('Writing changed. Recheck cloud before reviewing.');sync.sync();return;}const values=new FormData(e.target);for(let i=0;i<pending.conflicts.length;i++)resolveConflict(pending.data,pending.conflicts[i],values.get('c'+i));snapshot();apply(pending.data,{revision:pending.revision,base:pending.base});persist();conflicts=null;closeModal();render();sync.sync();};
+  document.querySelector('#account-review').onsubmit=e=>{e.preventDefault();if(JSON.stringify(cloudContent(getState()))!==atReview){conflicts=null;closeModal();toast('Writing changed. Recheck cloud before reviewing.');sync.sync();return;}const values=new FormData(e.target);for(let i=0;i<pending.conflicts.length;i++)resolveConflict(pending.data,pending.conflicts[i],values.get('c'+i));snapshot();apply(storedContent(pending.data),{revision:pending.revision,base:pending.base});persist();conflicts=null;closeModal();render();sync.sync();};
  }
  if(Accounts.client){Accounts.client.auth.onAuthStateChange((event,session)=>{
   if(event==='INITIAL_SESSION')return;
@@ -108,13 +108,19 @@ export function mountAccounts({getState,empty,apply,persist,render,openModal,clo
  // Empty accounts are not uploaded automatically before the owner has a chance
  // to import their legacy data. Explicit Sync Now can create an empty notebook.
  const ready=sync?sync.sync():Promise.resolve();
- if(sync){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync.sync();});document.addEventListener('focusout',()=>setTimeout(()=>{if(!blocked())sync.sync();},0));timer=setInterval(()=>{if(document.visibilityState==='visible')sync.sync();},300000);window.addEventListener('online',()=>sync.sync());}
+ if(sync){const check=()=>sync.sync();
+  document.addEventListener('visibilitychange',check);
+  window.addEventListener('online',check);
+  window.addEventListener('pageshow',event=>{if(event.persisted)check();});
+  window.addEventListener('focus',check);
+  document.addEventListener('focusout',()=>{if(cloudText==='Changes waiting for editor')setTimeout(check,0);});
+  timer=setInterval(()=>{if(document.visibilityState==='visible')check();},20000);}
  if(Accounts.recovery)setTimeout(recoveryForm,0);
  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;document.body.append(file);
  file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;if(f.size>15*1024*1024)throw Error('Backup is too large.');await importData(JSON.parse(await f.text()));file.value='';});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
- return {ready,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText};
+ return {ready,refresh:()=>sync?.sync(),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText};
 }
 function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function loadCaptcha(){if(window.turnstile)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=resolve;s.onerror=()=>reject(Error('Could not load sign-in verification.'));document.head.append(s);});}

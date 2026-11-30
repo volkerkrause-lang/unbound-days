@@ -10,6 +10,19 @@ export const cloudContent=state=>{
  }
  return content;
 };
+// Notebook editors and recovery files store writing as strings. Some previous
+// releases uploaded decoded budgets. Decode only for merging and present both
+// generations in the original format to readers, validators and older clients.
+export function notebookEntries(entries){
+ if(!entries||typeof entries!=='object'||Array.isArray(entries))return entries;
+ const result={...entries};
+ for(const [key,value] of Object.entries(result)){
+  if(/^budget:.+:data$/.test(key)&&value?.version===1&&value.months&&typeof value.months==='object')
+   result[key]=JSON.stringify(value);
+ }
+ return result;
+}
+export const storedContent=content=>({...content,entries:notebookEntries(content.entries)});
 export async function fingerprint(state){
  const bytes=new TextEncoder().encode(JSON.stringify(cloudContent(state)));
  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -22,18 +35,18 @@ export function reconcile(state,remote,empty){
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
-export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},active=()=>true,blocked=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,knownRevision=getState()._cloud?.revision;
+export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
+ let busy=false,again=false,timer,checked=false;
  async function readRemote(){
   const cached=getState()._cloud;
-  if(knownRevision!==undefined&&cached?.base){
+  if(cached?.revision&&cached.base){
    const {data:metaRows,error:metaError}=await client.from('notebooks').select('revision').limit(1);if(metaError)throw metaError;
    const meta=metaRows?.[0]||null;
-   if(!meta){knownRevision=null;return null;}
-   if(knownRevision===meta.revision)return {data:cached.base,revision:meta.revision};
+   if(!meta)return null;
+   if(cached.revision===meta.revision)return {data:cached.base,revision:meta.revision};
   }
   const {data:rows,error}=await client.from('notebooks').select('data,revision').limit(1);if(error)throw error;
-  const remote=rows?.[0]||null;knownRevision=remote?.revision??null;return remote;
+  return rows?.[0]||null;
  }
  async function sync(){
   if(!active()||!globalThis.navigator?.onLine||blocked())return;
@@ -46,20 +59,36 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(!active())return;
     if(blocked()){status('Saved locally · cloud pending');return;}
     if(remote)validate(remote.data);
-    if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){status('New account · import or start writing');return;}
+    if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){checked=true;status('New account · import or start writing');return;}
     const result=reconcile(getState(),remote,empty());
     if(result.conflicts.length){conflict(result);status('Cloud conflict · review in My Account');return;}
     const changed=!sameNotebookValue(cloudContent(getState()),result.data);
-    apply(result.data,{revision:result.revision,base:result.base});await persist();if(!active())return;
-    if(changed)render();
+    // Keep the field on screen until its draft is committed. Editing alone
+    // must never block a write when no remote changes need applying.
+    if(changed&&editing()){status('Changes waiting for editor');return;}
+    const prior=getState()._cloud;
+    if(changed||!prior||prior.revision!==result.revision){
+     const metadata={revision:result.revision,base:result.base};
+     if(changed||!setCloud)apply(storedContent(result.data),metadata);
+     else setCloud(metadata);
+     await persist();if(!active()||blocked())return;
+     if(changed)render();
+    }
+    checked=true;
     const content=cloudContent(getState());
     if(sameNotebookValue(content,result.base)&&remote){status('Saved to cloud');continue;}
-    const requestId=crypto.randomUUID();const {data:written,error:writeError}=await client.rpc('save_notebook',{p_data:content,p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null});
+    const requestId=crypto.randomUUID();
+    const {data:written,error:writeError}=await client.rpc('save_notebook',{
+     p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null
+    });
     if(writeError){if(writeError.message?.includes('revision_conflict')){status('Another device changed this notebook · retrying');again=true;continue;}throw writeError;}
     if(!active())return;
-    knownRevision=written.revision;
+    if(blocked())return;
     // Preserve any writing made while this request was in flight.
-    apply(cloudContent(getState()),{revision:written.revision,base:content});await persist();
+    const confirmed={revision:written.revision,base:content};
+    if(setCloud)setCloud(confirmed);
+    else apply(storedContent(cloudContent(getState())),confirmed);
+    await persist();
     again=!sameNotebookValue(cloudContent(getState()),content);
     status(again?'Cloud save pending':'Saved to cloud');
    }while(again&&active());
@@ -67,8 +96,8 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   finally{busy=false;}
  }
  function queue(){status('Saved locally · cloud pending');clearTimeout(timer);timer=setTimeout(sync,1500);}
- return {sync,queue,stop(){clearTimeout(timer);},get busy(){return busy;}};
+ return {sync,queue,stop(){clearTimeout(timer);},get busy(){return busy;},get checked(){return checked;}};
 }
 
 // Restore device-only defaults before validating a cloud snapshot.
-export const validationNotebook=(content,empty)=>({...empty,...structuredClone(content),settings:{...empty.settings,...structuredClone(content.settings)}});
+export const validationNotebook=(content,empty)=>({...empty,...storedContent(structuredClone(content)),settings:{...empty.settings,...structuredClone(content.settings)}});

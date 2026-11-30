@@ -10,7 +10,7 @@
     "build": "node scripts/build.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
     "test:browser:quick-capture": "node scripts/quick-capture-browser-smoke.mjs",
-    "test:browser:account": "node scripts/account-sync-browser-smoke.mjs",
+    "test:browser:account": "node scripts/account-sync-browser-smoke.mjs && node scripts/notebook-continuity-smoke.mjs",
     "test:stability": "node scripts/notebook-stability-smoke.mjs",
     "test:templates": "node scripts/template-colours-smoke.mjs"
   },
