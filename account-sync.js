@@ -22,7 +22,7 @@ export function reconcile(state,remote,empty){
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
-export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},active=()=>true,validate=()=>{}}){
+export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},active=()=>true,blocked=()=>false,validate=()=>{}}){
  let busy=false,again=false,timer,knownRevision=getState()._cloud?.revision;
  async function readRemote(){
   const cached=getState()._cloud;
@@ -36,7 +36,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   const remote=rows?.[0]||null;knownRevision=remote?.revision??null;return remote;
  }
  async function sync(){
-  if(!active()||!globalThis.navigator?.onLine)return;
+  if(!active()||!globalThis.navigator?.onLine||blocked())return;
   if(busy){again=true;return;}busy=true;status('Checking cloud…');
   let rounds=0;
   try{
@@ -44,6 +44,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(++rounds>3){status('Cloud busy · retry shortly');break;}
     again=false;const remote=await readRemote();
     if(!active())return;
+    if(blocked()){status('Saved locally · cloud pending');return;}
     if(remote)validate(remote.data);
     if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){status('New account · import or start writing');return;}
     const result=reconcile(getState(),remote,empty());

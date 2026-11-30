@@ -6,7 +6,7 @@ export function mountAccounts({getState,empty,apply,persist,render,openModal,clo
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
  const active=()=>!stopped&&!!bootId&&!blocked();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,active,render:()=>{if(!blocked())render();},validate:content=>validateBackup(validationNotebook(content,empty())),conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud')lastConfirmed=new Date();const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,active:()=>!stopped&&!!bootId,blocked,render:()=>{if(!blocked())render();},validate:content=>validateBackup(validationNotebook(content,empty())),conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud')lastConfirmed=new Date();const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);
@@ -108,7 +108,7 @@ export function mountAccounts({getState,empty,apply,persist,render,openModal,clo
  // Empty accounts are not uploaded automatically before the owner has a chance
  // to import their legacy data. Explicit Sync Now can create an empty notebook.
  const ready=sync?sync.sync():Promise.resolve();
- if(sync){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync.sync();});timer=setInterval(()=>{if(document.visibilityState==='visible')sync.sync();},300000);window.addEventListener('online',()=>sync.sync());}
+ if(sync){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync.sync();});document.addEventListener('focusout',()=>setTimeout(()=>{if(!blocked())sync.sync();},0));timer=setInterval(()=>{if(document.visibilityState==='visible')sync.sync();},300000);window.addEventListener('online',()=>sync.sync());}
  if(Accounts.recovery)setTimeout(recoveryForm,0);
  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;document.body.append(file);
  file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;if(f.size>15*1024*1024)throw Error('Backup is too large.');await importData(JSON.parse(await f.text()));file.value='';});
