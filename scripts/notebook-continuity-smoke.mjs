@@ -19,7 +19,8 @@ const errors=[];
 async function device(width,height){
  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
  await ctx.addInitScript(session=>{
-  localStorage.setItem('sb-msgitgnzgfrsaxgklohy-auth-token',JSON.stringify(session));
+  const key='sb-msgitgnzgfrsaxgklohy-auth-token';
+  if(sessionStorage.getItem('continuity-signed-out')!=='yes'&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(session));
  },session);
  await ctx.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
@@ -27,6 +28,8 @@ async function device(width,height){
   if(url.hostname!=='msgitgnzgfrsaxgklohy.supabase.co')return route.abort();
   const send=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
   if(url.pathname==='/auth/v1/user')return send(user);
+  if(url.pathname==='/auth/v1/logout')return send({});
+  if(url.pathname==='/auth/v1/token')return send(session);
   if(url.pathname==='/rest/v1/notebooks'){
    const {data,revision}=await cloud();return send(url.searchParams.get('select')==='revision'?[{revision}]:[{data,revision}]);
   }
@@ -67,20 +70,67 @@ try{
  const legacy={version:1,events:[],tasks:[],notes:[],habits:[],entries:{'form:qa:type':'household-budget','form:qa:title':'QA budget','form:qa:pinned':'yes',[key]:budget},ink:{},trash:[],bookmarks:[],settings:{favorites:[],cover:0,ink:'#313a41'}};
  await db.query('select public.save_notebook($1,0,$2,null)',[JSON.stringify(legacy),crypto.randomUUID()]);
  const desktop=await device(1440,900);await openBudget(desktop);
+ await desktop.locator('[data-budget-action="add-item"][data-budget-category="bills"]').click();
+ const createdName=desktop.locator('[data-budget-item-name]').last(),createdId=await createdName.getAttribute('data-budget-item-name');
+ await createdName.fill('Created sync check');
+ const createdAmount=desktop.locator(`[data-budget-field="planned"][data-budget-item="${createdId}"]`);
+ await createdAmount.fill('12.34');
+ await waitFor(async()=>{
+  const saved=JSON.parse((await cloud()).data.entries[key]);
+  return saved.months['2026-11'].categories[0].items.some(item=>item.id===createdId&&item.name==='Created sync check'&&item.planned===1234);
+ },'Created budget entry was not confirmed in SQL');
+ await desktop.locator(`[data-budget-action="up"][data-budget-item="${createdId}"]`).click();
+ await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories[0].items.map(x=>x.id).join(',')===`bill,${createdId},delete-me`,'Reordered entry did not reach SQL');
+ await desktop.locator('[data-budget-active-month]').fill('2026-12');
+ await desktop.locator('[data-budget-active-month]').dispatchEvent('change');
+ await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).active==='2026-12','Month switch was not saved');
+ assert.equal(await desktop.locator('[data-budget-row]').count(),0,'a new month starts without seeded entries');
+ await desktop.locator('[data-budget-active-month]').fill('2026-11');
+ await desktop.locator('[data-budget-active-month]').dispatchEvent('change');
+ await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).active==='2026-11','Returning to the previous month was not saved');
+ assert.equal(await desktop.locator(createdAmount).inputValue(),'12.34','the previous month retained its saved entry');
  await desktop.locator(amount).fill('45.67');
  await waitFor(async()=>{const b=(await cloud()).data.entries[key];return typeof b==='string'&&JSON.parse(b).months['2026-11'].categories[0].items[0].planned===4567;},'Focused desktop edit did not reach SQL');
  const ipad=await device(820,1180);await openBudget(ipad);assert.equal(await ipad.locator(amount).inputValue(),'45.67');
+ await desktop.context().setOffline(true);
  await ipad.locator(amount).fill('48.50');
  await ipad.locator('[data-budget-action="remove"][data-budget-item="delete-me"]').click();
  await waitFor(async()=>!JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories[0].items.some(x=>x.id==='delete-me'),'iPad deletion did not reach SQL');
- await desktop.locator(amount).blur();await resume(desktop);
+ const beforeStaleResume=(await cloud()).revision;
+ await desktop.context().setOffline(false);await desktop.locator(amount).blur();await resume(desktop);
  await desktop.locator('[data-budget-row="delete-me"]').waitFor({state:'detached'});
+ await desktop.waitForFunction(()=>document.querySelector('[data-budget-field="planned"][data-budget-item="bill"]')?.value==='48.50');
+ assert.equal((await cloud()).revision,beforeStaleResume,'a stale offline view did not write an obsolete revision');
  const mobile=await device(390,844);await openBudget(mobile);
  assert.equal(await mobile.locator('[data-budget-row="delete-me"]').count(),0);
  await mobile.reload();await openBudget(mobile);
  assert.equal(await mobile.locator(amount).inputValue(),'48.50');assert.equal(await mobile.locator('[data-budget-row="delete-me"]').count(),0);
  await ipad.setViewportSize({width:1180,height:820});await ipad.reload();await openBudget(ipad);assert.equal(await ipad.locator('[data-budget-row="delete-me"]').count(),0);
  await desktop.reload();await openBudget(desktop);assert.equal(await desktop.locator(amount).inputValue(),'48.50');
+ assert.equal(await desktop.locator(createdAmount).inputValue(),'12.34','reordering and month navigation survive a full refresh');
+ // Empty the saved month completely. Reloads must preserve an intentional empty budget.
+ const savedItems=JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories.flatMap(category=>category.items.map(item=>item.id));
+ for(const id of savedItems){
+  await desktop.locator(`[data-budget-action="remove"][data-budget-item="${id}"]`).click();
+  await waitFor(async()=>!JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories.some(category=>category.items.some(item=>item.id===id)),`Deletion for ${id} did not reach SQL`);
+ }
+ const emptySaved=JSON.parse((await cloud()).data.entries[key]);
+ assert.equal(emptySaved.months['2026-11'].categories.reduce((n,category)=>n+category.items.length,0),0,'the database confirms an intentionally empty month');
+ await desktop.reload();await openBudget(desktop);
+ assert.equal(await desktop.locator('[data-budget-row]').count(),0,'starter entries did not reappear after a reload');
+ // Sign out locally and reopen the same account in the same browser profile.
+ desktop.on('dialog',dialog=>dialog.accept());
+ await desktop.evaluate(()=>sessionStorage.setItem('continuity-signed-out','yes'));
+ await desktop.locator('#account-logout').click();
+ await desktop.waitForFunction(()=>document.querySelector('#account-open')?.textContent==='Log In');
+ await desktop.evaluate(()=>sessionStorage.removeItem('continuity-signed-out'));
+ await desktop.locator('#account-open').click();
+ await desktop.locator('#account-form input[name="email"]').fill(user.email);
+ await desktop.locator('#account-form input[name="password"]').fill('synthetic-password');
+ await desktop.locator('#account-form button[type="submit"]').click();
+ await desktop.waitForFunction(()=>document.querySelector('#account-open')?.textContent==='My Account');
+ await openBudget(desktop);
+ assert.equal(await desktop.locator('[data-budget-row]').count(),0,'empty budget remained empty after logout and login');
  // Persist writing on a disconnected device, then recover it after restart.
  await mobile.locator('[data-section="calendar"]:visible').first().click();
  const priority=mobile.locator('input[data-entry$=":priority:1"]:visible').first();
