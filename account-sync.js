@@ -57,7 +57,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(++rounds>3){status('Cloud busy · retry shortly');break;}
     again=false;const remote=await readRemote();
     if(!active())return;
-    if(blocked()){status('Saved locally · cloud pending');return;}
+    if(blocked()){status('Offline – changes pending');return;}
     if(remote)validate(remote.data);
     if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){checked=true;status('New account · import or start writing');return;}
     const result=reconcile(getState(),remote,empty());
@@ -84,6 +84,9 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(writeError){if(writeError.message?.includes('revision_conflict')){status('Another device changed this notebook · retrying');again=true;continue;}throw writeError;}
     if(!active())return;
     if(blocked())return;
+    if(!Number.isInteger(Number(written?.revision)))throw Error('cloud_write_not_confirmed');
+    const {data:verifiedRows,error:verifyError}=await client.from('notebooks').select('data,revision').limit(1);
+    if(verifyError||!verifiedRows?.[0]||Number(verifiedRows[0].revision)!==Number(written.revision)||!sameNotebookValue(verifiedRows[0].data,storedContent(content)))throw Error('cloud_write_not_confirmed');
     // Preserve any writing made while this request was in flight.
     const confirmed={revision:written.revision,base:content};
     if(setCloud)setCloud(confirmed);
@@ -92,10 +95,10 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     again=!sameNotebookValue(cloudContent(getState()),content);
     status(again?'Cloud save pending':'Saved to cloud');
    }while(again&&active());
-  }catch(e){status('Saved locally · cloud retry needed');return {error:e};}
+  }catch(e){status('Saving failed – retry required');return {error:e};}
   finally{busy=false;}
  }
- function queue(){status('Saved locally · cloud pending');clearTimeout(timer);timer=setTimeout(sync,1500);}
+ function queue(){status(globalThis.navigator?.onLine===false?'Offline – changes pending':'Saving…');clearTimeout(timer);timer=setTimeout(sync,1500);}
  return {sync,queue,stop(){clearTimeout(timer);},get busy(){return busy;},get checked(){return checked;}};
 }
 

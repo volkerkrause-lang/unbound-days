@@ -74,6 +74,15 @@ test('write failure retains draft/base and reload retries without duplicate enti
  state=JSON.parse(JSON.stringify(state));fail=false;await make().sync();assert.equal(remote.data.tasks.length,1);assert.equal(state._cloud.revision,1);
  delete globalThis.navigator;
 });
+test('a successful RPC without the intended persisted row is not reported as cloud-saved',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  let state={...empty(),entries:{a:'draft'}},statuses=[];
+  const client={from:()=>({select:()=>({limit:async()=>({data:[],error:null})})}),rpc:async()=>({data:{revision:1},error:null})};
+  const sync=createSync({client,getState:()=>state,empty,apply:(data,meta)=>state={...data,_cloud:meta},persist:()=>{},status:value=>statuses.push(value),conflict:()=>assert.fail('unexpected conflict')});
+  const result=await sync.sync();assert(result?.error);assert.equal(state._cloud.revision,0);assert.equal(statuses.at(-1),'Saving failed – retry required');
+ }finally{delete globalThis.navigator;}
+});
 test('typing during in-flight cloud write is retained and saved in next revision',async()=>{
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
  let state={...empty(),entries:{a:'first'}},remote=null,writes=0;

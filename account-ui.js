@@ -49,7 +49,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,render,open
    if(conflicts){el.insertAdjacentHTML('beforeend','<button class="secondary" id="account-conflicts">Review Changes</button>');el.querySelector('#account-conflicts').onclick=review;}
    return;
   }
-  if(state==='Saved locally · cloud retry needed'){
+  if(state==='Saving failed – retry required'){
    el.innerHTML='<strong>Some changes need attention</strong><p>Your changes are saved on this device, but could not be confirmed in the cloud.</p><button class="secondary" id="account-sync-retry">Try Again</button>';
    el.querySelector('#account-sync-retry').onclick=()=>run(async()=>{if(!sync)throw Error('Cloud sync is unavailable.');const result=await sync.sync();if(result?.error)throw result.error;});return;
   }
