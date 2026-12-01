@@ -81,6 +81,7 @@ try{
  },'Created budget entry was not confirmed in SQL');
  await desktop.locator(`[data-budget-action="up"][data-budget-item="${createdId}"]`).click();
  await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories[0].items.map(x=>x.id).join(',')===`bill,${createdId},delete-me`,'Reordered entry did not reach SQL');
+ await desktop.locator('details.budget-tools').evaluate(el=>el.open=true);
  await desktop.locator('[data-budget-active-month]').fill('2026-12');
  await desktop.locator('[data-budget-active-month]').dispatchEvent('change');
  await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).active==='2026-12','Month switch was not saved');
