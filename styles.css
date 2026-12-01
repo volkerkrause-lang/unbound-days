@@ -482,7 +482,7 @@ body:has(dialog[open]) #app .shared-write-tools{visibility:hidden}
 @media(max-width:760px){.task-ribbon-wrap{flex-basis:105px}.all-ribbon{flex-basis:70px}.task-ribbon{font-size:12px}.todo-card{gap:7px;padding:11px 8px}.todo-card .task-name{font-size:15px}.todo-card{flex-wrap:wrap}.todo-card-content{flex-basis:calc(100% - 65px)}.task-date{margin-left:42px}.task-quick{flex-wrap:wrap}.task-quick input{flex-basis:100%}.todo-cards{max-height:60vh}.book-shell>.bookmark-today{right:0;top:57px;width:27px;height:57px;font-size:11px}.book-shell>.month-tabs{top:121px}.task-toolbar .write-tools{position:static}}
 
 /* Classic & Clean phone layout. Tablet and desktop keep their existing spread. */
-.mobile-view-switch,.mobile-pinned-tab,.mobile-search-label{display:none}
+.mobile-view-switch,.mobile-search-label{display:none}
 @media(max-width:767px){
  body{background:#eee9df;padding-top:env(safe-area-inset-top)}
  .app-bar{position:sticky;top:0;z-index:30;height:56px;padding:0 10px;background:#f7f3eb;border-bottom:1px solid #d9cfbf;gap:6px}
