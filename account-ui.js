@@ -107,8 +107,8 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,render,open
  }
  // Empty accounts are not uploaded automatically before the owner has a chance
  // to import their legacy data. Explicit Sync Now can create an empty notebook.
- const ready=sync?sync.sync():Promise.resolve();
- if(sync){const check=()=>sync.sync();
+ const ready=sync?sync.sync({force:true}):Promise.resolve();
+ if(sync){const check=()=>sync.sync({force:true});
   document.addEventListener('visibilitychange',check);
   window.addEventListener('online',check);
   window.addEventListener('pageshow',event=>{if(event.persisted)check();});
@@ -120,7 +120,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,render,open
  file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;if(f.size>15*1024*1024)throw Error('Backup is too large.');await importData(JSON.parse(await f.text()));file.value='';});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
- return {ready,refresh:()=>sync?.sync(),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText};
+ return {ready,refresh:()=>sync?.sync({force:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText};
 }
 function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function loadCaptcha(){if(window.turnstile)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=resolve;s.onerror=()=>reject(Error('Could not load sign-in verification.'));document.head.append(s);});}

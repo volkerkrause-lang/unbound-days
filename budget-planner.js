@@ -232,6 +232,15 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   for(const [name,value] of Object.entries(values)){const node=document.querySelector('[data-budget-summary="'+name+'"]');if(node){node.textContent=value;if(name==='available'){node.classList.toggle('over',t.availableToAllocate<0);node.classList.toggle('positive',t.availableToAllocate>=0);}}}
   for(const c of m.categories){const node=document.querySelector('[data-budget-category-total="'+c.id+'"]');if(node)node.textContent=fmt(c.items.reduce((n,i)=>n+Number(i.planned||0),0));}
  }
+ function textInputChanged(el){
+  const d=read(),m=d.months[d.active];
+  if(el.dataset.budgetItemName){
+   for(const c of m.categories){const i=c.items.find(x=>x.id===el.dataset.budgetItemName);if(i){i.name=el.value;persist(d);return;}}
+  }
+  if(el.dataset.budgetCategoryName){
+   const c=m.categories.find(x=>x.id===el.dataset.budgetCategoryName);if(c){c.name=el.value;persist(d);}
+  }
+ }
  function fieldChanged(el){
   const d=read(),m=d.months[d.active],iid=el.dataset.budgetItem;
   if(el.dataset.debtField){const debt=(d.debts||[]).find(x=>x.id===el.dataset.debtId);if(!debt)return;const field=el.dataset.debtField;
@@ -356,5 +365,5 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   let count=0;for(const c of m.categories)for(const i of c.items)if(i.dueDate&&i.status!=='paid'){schedule({title:'Payment due',date:i.dueDate,source:'budget:'+form()+':'+i.id});count++;}
   toast(count?'Payment reminders added to your Unbound calendar.':'No payment dates are set in this month.');
  }
- return {render,handle,changed:fieldChanged,input:inputChanged,scheduleDue,initialise(){const d=read();if(entries()[key()]==null&&!cloudInitialising&&canInitialise())persist(d);return cloudInitialising?null:d;}};
+ return {render,handle,changed:fieldChanged,input:inputChanged,textInputChanged,scheduleDue,initialise(){const d=read();if(entries()[key()]==null&&!cloudInitialising&&canInitialise())persist(d);return cloudInitialising?null:d;}};
 }

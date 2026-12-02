@@ -149,6 +149,21 @@ test('planned and actual edits are written back to the notebook before the app s
  }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
 });
 
+test('typing an item or category name updates the cloud-bound budget payload immediately',()=>{
+ const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
+ const bag={},planner=createBudgetPlanner({entries:()=>bag,form:()=>'text-input-save',save:()=>true,render:()=>{},toast:()=>{}});
+ try{
+  planner.initialise();
+  const month=JSON.parse(bag['budget:text-input-save:data']).months['2026-09'];
+  const salary=month.categories[0].items[0],income=month.categories[0];
+  planner.textInputChanged({dataset:{budgetItemName:salary.id},value:'Renamed income'});
+  planner.textInputChanged({dataset:{budgetCategoryName:income.id},value:'Renamed category'});
+  const saved=JSON.parse(bag['budget:text-input-save:data']);
+  assert.equal(saved.months['2026-09'].categories[0].items[0].name,'Renamed income');
+  assert.equal(saved.months['2026-09'].categories[0].name,'Renamed category');
+ }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
+});
+
 test('the simple, cash-flow, breakdown, trends and payments views persist; detailed is no longer offered',()=>{
  const data={version:1,active:'2026-11',months:{'2026-11':{name:'November 2026',categories:[{id:'income',name:'Income',kind:'income',items:[{id:'salary',name:'Salary',planned:200000,actual:null,frequency:'Monthly',flow:'cash'}]},{id:'bills',name:'Bills',kind:'expense',items:[{id:'rent',name:'Rent',planned:90000,actual:null,dueDate:'2026-11-30',status:'planned',frequency:'Monthly',flow:'cash',fixed:true}]}]}},goals:[]};
  let redraws=0;const bag={'budget:views:data':JSON.stringify(data)},planner=createBudgetPlanner({entries:()=>bag,form:()=>'views',save:()=>{},render:()=>redraws++,toast:()=>{}});
