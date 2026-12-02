@@ -36,26 +36,27 @@ export function reconcile(state,remote,empty){
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
 export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,checked=false;
- async function readRemote(){
+ let busy=false,again=false,timer,checked=false,requireFullRead=true;
+ async function readRemote(force=false){
   const cached=getState()._cloud;
-  if(cached?.revision&&cached.base){
+  if(!force&&!requireFullRead&&cached?.revision&&cached.base){
    const {data:metaRows,error:metaError}=await client.from('notebooks').select('revision').limit(1);if(metaError)throw metaError;
    const meta=metaRows?.[0]||null;
    if(!meta)return null;
    if(cached.revision===meta.revision)return {data:cached.base,revision:meta.revision};
   }
   const {data:rows,error}=await client.from('notebooks').select('data,revision').limit(1);if(error)throw error;
+  requireFullRead=false;
   return rows?.[0]||null;
  }
- async function sync(){
+ async function sync(options={}){
   if(!active()||!globalThis.navigator?.onLine||blocked())return;
   if(busy){again=true;return;}busy=true;status('Checking cloud…');
   let rounds=0;
   try{
    do{
     if(++rounds>3){status('Cloud busy · retry shortly');break;}
-    again=false;const remote=await readRemote();
+      again=false;const remote=await readRemote(options.force===true);
     if(!active())return;
     if(blocked()){status('Offline – changes pending');return;}
     if(remote)validate(remote.data);
