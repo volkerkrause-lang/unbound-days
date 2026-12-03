@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
-import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.59';
+import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stageFormNoteAttachment} from './note-media.js?v=0.4.18';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.60';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js?v=0.4.1';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,sameNotebookValue,unwrapBackup} from './sync.js?v=0.4.21';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.71';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.72';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -831,6 +831,38 @@ function chooseMediaLink({value,update}){
   if(update(ref))closeModal();
  });
 }
+function attachMediaLink({update}){
+ const pages=state.notes.map(note=>resolveFormNoteLink([note],note?.id)).filter(Boolean).sort((a,b)=>a.title.localeCompare(b.title,'en-GB'));
+ if(!pages.length){toast('Create a page in Notes & Ideas to hold the attachment first.');return;}
+ const scope=KEY;
+ openModal('Attach a file to this form',`<form id="smart-media-attach-form">
+  <p>Choose which Notes &amp; Ideas page will hold the file. This form links to that one copy.</p>
+  <div class="form-grid"><label class="wide">Notebook page<select name="mediaOwner" required><option value="">Choose a page</option>${pages.map(page=>`<option value="${esc(page.id)}">${esc(page.kind+' · '+page.title)}</option>`).join('')}</select></label>
+  <label class="wide">File (up to 3 MB)<input name="mediaFile" type="file" accept="${esc(noteFormAttachmentAccept)}" required></label></div>
+  <p class="error-text" data-media-attach-error role="alert"></p>
+  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Attach and link</button></div></form>`);
+ const form=document.querySelector('#smart-media-attach-form');
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();event.stopPropagation();
+  const file=form.elements.mediaFile.files[0],pageId=form.elements.mediaOwner.value,error=form.querySelector('[data-media-attach-error]'),button=form.querySelector('[type=submit]');
+  if(button.disabled)return;
+  error.textContent='';button.disabled=true;
+  try{
+   const asset=await prepareFormNoteAttachment(file);
+   if(!modal.open||document.querySelector('#smart-media-attach-form')!==form)return;
+   if(KEY!==scope||accountLocked||externalChange||storageCorrupt||!resolveFormNoteLink(state.notes,pageId))throw Error('The selected notebook page changed. Reopen this form and choose a page.');
+   const data=state.entries,key=`idea:${pageId}:attachments`,before=data[key],staged=stageFormNoteAttachment(before,asset);
+   if(staged.added)data[key]=staged.raw;
+   const ref=JSON.stringify({page:pageId,asset:staged.id});
+   if(!update(ref)){
+    if(staged.added){if(before===undefined)delete data[key];else data[key]=before;}
+    throw Error('The attachment could not be saved. Reopen the form and try again.');
+   }
+   closeModal();toast(staged.added?'Attached to the notebook page and linked here.':'Linked the existing copy from this notebook page.');
+  }catch(reason){if(form.isConnected)error.textContent=reason.message;}
+  finally{button.disabled=false;}
+ });
+}
 function openMediaLink(value){
  const linked=resolveMediaLink(value);
  if(!linked){toast('The original attachment is no longer available.');return;}
@@ -914,7 +946,7 @@ function reviewSmartFormTaskDate(source,id,targetDate){
   detail:'This changes only the due date of this notebook task. Its time and other details stay the same. Google Tasks is not changed.',
   records:()=>state.tasks,resolve:taskDateReview,success:'Due date updated in this notebook.'});
 }
-const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
+const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,attachMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
  schedule:({title,date:targetDate,time,source,preset})=>{
