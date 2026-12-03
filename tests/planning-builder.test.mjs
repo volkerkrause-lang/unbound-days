@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -348,4 +348,20 @@ test('subheadings and spaces stay inside their section and round-trip as layout 
  const transfer=templateDefinitionForTransfer(loaded,'Weekend notes');
  assert.equal(transfer.components[2].spacing,'large');
  assert.equal(transfer.components[1].type,'subheading');
+});
+
+test('starter gallery layouts are independent and use template-safe builder components',async()=>{
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const keys=['life-admin','waiting-for','weekly-review','decision','subscriptions','debt','savings','holiday','habit','reading','cpd','project','maintenance','shopping'];
+ const esc=String,markup=renderCustomLibrary({records:[],esc});
+ assert.equal((markup.match(/data-custom-starter=/g)||[]).length,keys.length);
+ assert.equal(starterDefinition('constructor'),null);
+ for(const key of keys){
+  const original=starterDefinition(key),loaded=parseDefinition(serialiseDefinition(original));
+  assert.ok(loaded?.components.length,key);
+  const transfer=templateDefinitionForTransfer(loaded,loaded.title);
+  for(const [index,field] of loaded.components.entries())if(field.formula)assert.deepEqual(transfer.components[index].formula,field.formula,key);
+  loaded.components[0].title='My replacement';
+  assert.notEqual(starterDefinition(key).components[0].title,'My replacement');
+ }
 });

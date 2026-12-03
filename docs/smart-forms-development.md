@@ -480,3 +480,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Summaries across selected fields
 - A Calculation can total, average, find the minimum/maximum, or count up to 20 selected numerical fields. Blank numbers are ignored, real zero counts, and invalid or circular references produce a message instead of a misleading total.
 - The selected field IDs, not the answers, are saved in the layout. This also supports numerical references and table summaries as sources.
+
+### Starter layout gallery
+- Build Your Own now has a separate, optional gallery of 14 editable, data-free layouts. Browsing does not write notebook data. Choosing Use layout creates a distinct Smart Form.
+- This does not change the nine Choose from Forms folders or the six existing dedicated planner launchers. Starters use the same editor, calculations, tables, habits and checklist components.
