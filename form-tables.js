@@ -1,4 +1,4 @@
-import {readFormNumber,readFormDate,displayFormCalculation} from './form-calculations.js?v=0.1.5';
+import {readFormNumber,readFormDate,displayFormCalculation} from './form-calculations.js?v=0.1.6';
 
 export const TABLE_COLUMN_TYPES={text:'Text',number:'Number',calculated:'Calculated number',date:'Date',status:'Status'};
 export const TABLE_TOTALS={sum:'Total',average:'Average',min:'Minimum',max:'Maximum',count:'Count'};
@@ -40,7 +40,7 @@ export function tableAggregate(raw,aggregate){
  if(values.some(result=>!result.ok))return {ok:false,message:'Check numeric entries.'};
  const numbers=values.map(result=>result.value);
  if(aggregate==='count')return {ok:true,value:numbers.length};
- if(!numbers.length)return {ok:false,message:'—'};
+ if(!numbers.length)return {ok:false,code:'empty',message:'—'};
  let result;
  if(aggregate==='min'||aggregate==='max')result=numbers.reduce((a,b)=>aggregate==='min'?Math.min(a,b):Math.max(a,b));
  else{

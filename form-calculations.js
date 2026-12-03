@@ -5,13 +5,20 @@ import {projectDebt} from './debt-tracker.js';
 export const FORMULA_OPERATIONS=Object.freeze({
  add:'Add',subtract:'Subtract',multiply:'Multiply',divide:'Divide',percentOf:'Percent of',
  daysBetween:'Days between dates',annual:'Monthly to annual',monthly:'Annual to monthly',
- monthsToSave:'Savings goal: months to reach',monthsToRepay:'Debt: months to repay',ifGreater:'If greater than'
+ monthsToSave:'Savings goal: months to reach',monthsToRepay:'Debt: months to repay',ifGreater:'If greater than',sum:'Total selected fields',average:'Average selected fields',min:'Minimum of selected fields',max:'Maximum of selected fields',count:'Count filled numbers'
 });
 const numericTypes=new Set(['number','currency','percentage']);
 export const isNumericField=field=>numericTypes.has(field?.type)||['calculation','table-summary','reference-number','reference-budget'].includes(field?.type);
 export const isDateField=field=>['date','deadline'].includes(field?.type);
+export const SUMMARY_FIELD_LIMIT=20;
+const summaries=new Set(['sum','average','min','max','count']);
+export const isSummaryFormula=op=>summaries.has(op);
+export function formulaSources(raw){
+ if(!Array.isArray(raw))return [];
+ return [...new Set(raw.slice(0,SUMMARY_FIELD_LIMIT).filter(id=>typeof id==='string'&&id.length>0&&id.length<=255))];
+}
 const forecasts=new Set(['monthsToSave','monthsToRepay']);
-export const formulaArity=op=>op==='ifGreater'?4:forecasts.has(op)?3:['annual','monthly'].includes(op)?1:2;
+export const formulaArity=op=>isSummaryFormula(op)?0:op==='ifGreater'?4:forecasts.has(op)?3:['annual','monthly'].includes(op)?1:2;
 export const formulaParts=op=>['left','right','third','fourth'].slice(0,formulaArity(op));
 export const acceptsFormulaOperand=(field,op,part='left')=>{
  if(op==='daysBetween')return isDateField(field);
@@ -25,7 +32,7 @@ export const forecastAssumptions=op=>op==='monthsToSave'?'Estimated months. Assu
 
 const errors={
  comparison:'Choose two fields to compare.',branch:'Choose a field for this outcome.',
- missing:'Choose two fields.',removed:'A selected field was removed.',empty:'Fill in the source fields.',
+ summary:'Choose the fields to summarise.',missing:'Choose two fields.',removed:'A selected field was removed.',empty:'Fill in the source fields.',
  invalid:'Enter a valid number.',date:'Enter a valid date.',type:'Choose fields that match this operation.',cycle:'These calculations refer to each other.',
  zero:'Cannot divide by zero.',range:'Result is outside the supported range.',
  currency:'Use amount fields in the same currency.',
@@ -90,6 +97,28 @@ export function calculateFormResults(fields,readValue){
   return resolve(branch,depth+1);
  }
 
+ function summary(formula,depth){
+  const references=formulaSources(formula.sources);
+  if(!references.length)return invalid('summary');
+  const fields=references.map(id=>lookup.get(id));
+  if(fields.some(field=>!field))return invalid('removed');
+  if(fields.some(field=>!isNumericField(field)))return invalid('type');
+  if(formula.op!=='count'&&new Set(fields.map(currencyOf).filter(Boolean)).size>1)return invalid('currency');
+  const values=references.map(ref=>resolve(ref,depth+1)).filter(value=>value.code!=='empty');
+  const missing=values.find(value=>value.code==='cycle')||values.find(value=>!value.ok);
+  if(missing)return missing;
+  if(formula.op==='count')return valid(values.length);
+  if(!values.length)return invalid('empty');
+  const numbers=values.map(value=>value.value);
+  let result;
+  if(formula.op==='min'||formula.op==='max')result=formula.op==='min'?Math.min(...numbers):Math.max(...numbers);
+  else if(formula.op==='average'){
+   const scale=Math.max(1,...numbers.map(Math.abs));
+   result=Math.max(-1,Math.min(1,numbers.reduce((total,n)=>total+n/scale,0)/numbers.length))*scale;
+  }else result=numbers.reduce((a,b)=>a+b,0);
+  return Number.isFinite(result)?valid(Object.is(result,-0)?0:result):invalid('range');
+ }
+
  function resolve(id,depth=0){
   if(!id)return invalid('missing');
   if(depth>=128)return invalid('depth');
@@ -102,9 +131,9 @@ export function calculateFormResults(fields,readValue){
   }
   const formula=field.formula||{},op=formula.op||'add';
   if(!Object.hasOwn(FORMULA_OPERATIONS,op))return invalid('operation');
-  if(op==='ifGreater'){
+  if(op==='ifGreater'||isSummaryFormula(op)){
    visiting.add(id);
-   let result;try{result=conditional(formula,depth);}finally{visiting.delete(id);}
+   let result;try{result=isSummaryFormula(op)?summary(formula,depth):conditional(formula,depth);}finally{visiting.delete(id);}
    if(result.code!=='depth')values.set(id,result);
    return result;
   }

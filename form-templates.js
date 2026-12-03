@@ -1,7 +1,7 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.56';
-import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.5';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.1.14';
-import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.1.5';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.57';
+import {FORMULA_OPERATIONS,isSummaryFormula,formulaSources,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.6';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.1.15';
+import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.1.6';
 
 // String-backed records participate in existing recovery, account and Drive sync.
 const prefix='planning-template:',folderPrefix='planning-folder:';
@@ -85,6 +85,7 @@ export function templateDefinitionForTransfer(source,name){
   const field=components[i],raw=source.components[i];
   if(field.type==='calculation'&&plain(raw.formula)&&option(raw.formula.op,FORMULA_OPERATIONS)){
    const {op}=raw.formula;field.formula={op};
+   if(isSummaryFormula(op))field.formula.sources=formulaSources(raw.formula.sources).filter(id=>id!==field.id&&acceptsFormulaOperand(fields.get(id),op));
    for(const key of formulaParts(op)){
     const id=raw.formula[key];
     if(typeof id==='string'&&id!==field.id&&acceptsFormulaOperand(fields.get(id),op,key))field.formula[key]=id;

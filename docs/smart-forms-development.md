@@ -476,3 +476,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Calculated table columns
 - A calculated column combines two visible number columns in each row with addition, subtraction, multiplication or division. Results are read-only, never stored as duplicate answers, and prevent formula chains by taking only direct number inputs.
 - Results can feed table summaries, Charts, Dashboard, and ordinary Smart Form calculations through table summaries. Blank values do not count as zero, and invalid sources are reported.
+
+### Summaries across selected fields
+- A Calculation can total, average, find the minimum/maximum, or count up to 20 selected numerical fields. Blank numbers are ignored, real zero counts, and invalid or circular references produce a message instead of a misleading total.
+- The selected field IDs, not the answers, are saved in the layout. This also supports numerical references and table summaries as sources.
