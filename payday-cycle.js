@@ -47,6 +47,10 @@ function recursNext(item, currentKey, nextKey) {
 }
 
 function eventDate(item, key, type, isProjection, payday) {
+ // Some standing orders are triggered by the salary arriving, rather than
+ // by a fixed calendar day such as the 26th. The caller supplies the same
+ // payday rule used for the opening/closing boundary.
+ if (item.paymentTiming === 'payday') return payday;
  const exact = validatedDate(item.dueDate);
  const day = Number(item.dueDay);
  if (Number.isInteger(day) && day >= 1 && day <= 31) {
@@ -102,7 +106,7 @@ export function paydayCycleTimeline(months, monthKey, options = {}) {
    if (isProjection && !recursNext(item, monthKey, key)) continue;
    if (!isProjection && item.status === 'skipped') continue;
    const type = category.kind === 'income' ? 'income' : 'cost';
-   const explicitlyDated=Number(item.dueDay)>0||(!item.dueDayOverridden&&!!validatedDate(item.dueDate));
+   const explicitlyDated=item.paymentTiming==='payday'||Number(item.dueDay)>0||(!item.dueDayOverridden&&!!validatedDate(item.dueDate));
    if (type === 'cost' && (item.flow === 'transfer' || item.flow === 'savings' || (!item.fixed&&!explicitlyDated))) continue;
    const amount = amountFor(item);
    if (!amount) continue;

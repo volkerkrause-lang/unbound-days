@@ -245,3 +245,14 @@
 .budget-month-navigation button[aria-current],.budget-month-navigation button[aria-pressed=true]{background:#e8f0e5;border-color:#b7c9b2}
 .budget-month-navigation [data-budget-active-cycle]{flex-basis:100%;font-size:.85rem;color:#52624f}
 @media print{.budget-month-navigation{display:none}}
+
+.budget-payment-timing{display:grid;gap:.2rem;min-width:0;max-width:100%}
+.budget-pay-timing{display:grid;gap:.18rem;min-width:0;color:#655e54;font-size:.68rem}
+.budget-payment-timing select{min-height:40px;padding:.4rem .25rem;font:inherit;font-size:.83rem}
+.budget-payday-value{color:#52624f;font-size:.75rem}
+.budget-planner .budget-line:has(>.budget-payment-timing),.budget-planner.is-editing .budget-line:has(>.budget-payment-timing){grid-template-columns:minmax(80px,1fr) minmax(56px,.55fr) minmax(100px,.7fr) auto}
+@media(max-width:725px){
+ .budget-planner .budget-line:has(>.budget-payment-timing),.budget-planner.is-editing .budget-line:has(>.budget-payment-timing){grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
+ .budget-planner .budget-line:has(>.budget-payment-timing) .budget-row-actions{grid-column:2/-1}
+ .budget-payment-timing select{min-height:44px}
+}

@@ -105,3 +105,18 @@ test('clearing an explicit income date puts that income back on payday',()=>{
  assert.equal(cycle.events[0].dateKey,'2027-02-26');
  assert.equal(cycle.income,240000);
 });
+
+test('a payday-linked expense follows the configured payday while numbered dates stay fixed',()=>{
+ const months={
+  '2027-05':month(0,[item('salary',{planned:200000})],[item('kids',{paymentTiming:'payday',dueDay:26}),item('fixed-26',{dueDay:26})]),
+  '2027-06':month(0,[item('salary-june',{planned:200000})],[item('kids-june',{paymentTiming:'payday',dueDay:26}),item('fixed-26-june',{dueDay:26})])
+ };
+ const lastWorkingDay=(y,m)=>new Date(y,m-1,m===5?28:m===6?30:26,12);
+ const cycle=paydayCycleTimeline(months,'2027-05',{mode:'fixed-day',paydayDay:31,legacyPaydayDate:lastWorkingDay});
+ assert.equal(cycle.startDate,'2027-05-28');assert.equal(cycle.endDate,'2027-06-30');
+ assert.deepEqual(cycle.rows.map(row=>row.dateKey),['2027-05-28','2027-06-26']);
+ assert.deepEqual(cycle.rows[0].events.map(event=>event.item.id),['salary','kids']);
+ assert.deepEqual(cycle.rows[1].events.map(event=>event.item.id),['fixed-26-june']);
+ const next=paydayCycleTimeline(months,'2027-06',{mode:'fixed-day',paydayDay:31,legacyPaydayDate:lastWorkingDay});
+ assert.deepEqual(next.rows[0].events.map(event=>event.item.id),['salary-june','kids-june']);
+});
