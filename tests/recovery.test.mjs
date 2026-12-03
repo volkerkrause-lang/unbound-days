@@ -33,3 +33,30 @@ test('Google Tasks transport uses memory-only credentials and expiry clears task
  globalThis.fetch=async(url,options)=>{requests.push({url,options});return url.includes('userinfo')?{ok:true,json:async()=>({sub:'transport-account'})}:{ok:false,status:401,json:async()=>({})};};
  try{await Google.connect('test-client');assert.ok(scopes.includes('auth/tasks'));assert.equal(Google.tasksConnected(),true);await assert.rejects(Google.tasksApi('users/@me/lists'),/expired/);assert.equal(Google.tasksConnected(),false);assert.equal(Google.taskIdentity(),'');assert.equal(requests[1].options.headers.Authorization,'Bearer test-only');Google.disconnect();}finally{globalThis.fetch=previousFetch;delete globalThis.window;delete globalThis.google;}
 });
+
+test('startup selects a valid recovery copy without rewriting the damaged primary',async()=>{
+ const key='unbound-days-v1-account-example',damaged='{"version":1,',backup=notebook('2026-10-07T12:01:00Z',[{id:'note',title:'Recovery writing'}]),writes=[];
+ const {loadNotebookCopies}=await import('../storage.js');
+ const result=await loadNotebookCopies({key,defaults:notebook(),readLocal:()=>damaged,readBackup:async scope=>{assert.equal(scope,key);return backup;},preserve:async(...args)=>writes.push(args)});
+ assert.equal(result.notebook.notes[0].title,'Recovery writing');
+ assert.equal(result.needsRecovery,false);assert.equal(result.archived,true);
+ assert.deepEqual(writes,[[damaged,key+'-unreadable-startup']]);
+ const denied=await loadNotebookCopies({key,defaults:notebook(),readLocal:()=>damaged,readBackup:async()=>backup,preserve:async()=>{throw Error('Full');}});
+ assert.equal(denied.notebook.notes[0].title,'Recovery writing');
+ assert.equal(denied.needsRecovery,true,'editing cannot overwrite the only unpreserved copy');
+});
+
+test('startup treats valid storage, unknown storage and intentionally empty notebooks separately',async()=>{
+ const {loadNotebookCopies}=await import('../storage.js');
+ const defaults=notebook(),key='test',loaded=options=>loadNotebookCopies({key,defaults,readLocal:()=>null,readBackup:async()=>undefined,...options});
+ assert.equal((await loaded()).needsRecovery,false);
+ assert.equal((await loaded({readLocal:()=>'{invalid'})).needsRecovery,true);
+ assert.equal((await loaded({readBackup:async()=>({version:1})})).needsRecovery,true);
+ assert.equal((await loaded({readLocal:()=>{throw Error('Unavailable')},readBackup:async()=>{throw Error('Unavailable')}})).needsRecovery,true);
+ const valid=await loaded({readLocal:()=>JSON.stringify({...defaults,savedAt:'2026-12-03T00:00:00Z'}),readBackup:async()=>{throw Error('Unavailable')}});
+ assert.equal(valid.needsRecovery,false);
+ assert.deepEqual(valid.notebook.notes,[]);
+ const legacy=await loaded({readLocal:()=>JSON.stringify({version:1,events:[],settings:{owner:'Example'}})});
+ assert.equal(legacy.notebook.settings.owner,'Example');
+ assert.deepEqual(legacy.notebook.tasks,[]);
+});

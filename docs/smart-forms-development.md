@@ -612,3 +612,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - New Budget Planners use the current local month. Existing budgets keep their stored months until the user switches. Every Budget Planner view now exposes the month, previous and next controls, **This month**, and **Payday forecast** above the figures.
 - The same tab retains the selected month after reopening. A new month carries eligible recurring plans from the most recent earlier month, not historical actuals, one-off items or the opening balance. Returning to an existing month restores its saved amounts; it is not overwritten.
 - With the last-working-day setting, the month names the payday that starts the cycle. The two paydays are shown together, and the forecast runs up to but excludes the next payday.
+
+### Recover a notebook safely without a second startup
+- The app no longer reloads the open page when its service worker changes. The updated app shell is picked up on the next normal open.
+- Opening selects a readable local copy, reuses the newer valid recovery copy if available, and does not rewrite the main notebook merely for being opened. An unreadable primary copy is set aside before later changes can replace it.
+- If neither copy can safely be used, the Notebook recovery controls offer the unreadable copy for download, recent snapshots, a file restore and, when signed in, a read-only download of the saved account copy. Ordinary cloud writes stay blocked until recovery.
