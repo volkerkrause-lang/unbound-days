@@ -456,3 +456,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Optional status action
 - A Smart Form checkbox can set one explicitly chosen Status field on the same form. Setup is off until enabled; choosing a different target or option disables it. Unchecking does not reverse it and manual status edits remain possible.
 - The tick and status share one save with rollback, opening or syncing a form does not run rules, and competing assignments pause rather than race. Copies and templates do not inherit the active rule.
+
+### Linked Budget Planner amounts
+- A read-only Smart Form component can reference the planned or actual amount of one saved Budget Planner entry and use it as a GBP calculation input. Actual zero remains zero; blank actuals and removed sources are reported instead of substituted.
+- Existing Currency fields retain their independent value. The link does not write to the budget. Templates retain the layout and amount mode, not the source row or its figures.

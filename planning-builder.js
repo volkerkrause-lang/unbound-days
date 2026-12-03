@@ -1,9 +1,9 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
-import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.4';
+import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.5';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.3';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.11';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.4';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.12';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -105,6 +105,7 @@ export function compactFormToolbar(html){
  });
 }
 const COMPONENTS={
+ 'reference-budget':{label:'Linked budget amount',icon:'£',title:'Linked budget amount',size:'wide'},
  'reference-number':{label:'Linked number',icon:'↗',title:'Linked number',size:'wide'},
  ...INPUT_COMPONENTS,
  'notebook-media':{label:'Image or attachment',icon:'▧',title:'Image or attachment',size:'wide'},
@@ -135,7 +136,7 @@ const COMPONENTS={
 
 const COMPONENT_GROUPS=[
  {label:'Structure',types:['heading','divider','info-box']},
- {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','table']},
+ {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','reference-budget','table']},
  {label:'Write & capture',types:['short-text','note','note-link','notebook-media','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
  {label:'Track & check',types:['checklist','progress','goal-tracker','habit-tracker','rating','slider','stopwatch','days-since']},
@@ -147,7 +148,7 @@ const componentHelp={
  heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
  dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
- number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Build a formula', 'reference-number':'Read a number from another form',
+ number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Build a formula', 'reference-number':'Read a number from another form','reference-budget':'Read a planned or actual amount from Budget Planner',
  note:'Write or dictate',drawing:'Sketch with a pen',voice:'Record a quick thought',
  checklist:'Tick off a list',rating:'Track a score',stopwatch:'Time an activity',
  'habit-tracker':'Tick a habit each day and see your week',
@@ -323,8 +324,20 @@ function linkedNumberLabel(raw,reference){
  if(reference.sourceType==='currency')return new Intl.NumberFormat('en-GB',{style:'currency',currency:reference.unit}).format(reference.value.value);
  return displayFormCalculation(reference.value)+(reference.sourceType==='percentage'?'%':'');
 }
-function formFormulaFields(form,components,entry,resolve){
+const budgetAmountFormat=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
+export function linkedBudgetAmount(row,mode='planned'){
+ if(!row)return {ok:false,code:'reference',message:'Link an available budget entry.'};
+ const minor=mode==='actual'?row.actual:row.planned;
+ if(minor==null)return {ok:false,code:'empty',message:mode==='actual'?'No actual amount entered.':'No planned amount entered.'};
+ return Number.isSafeInteger(minor)?{ok:true,value:minor/100}:{ok:false,code:'invalid',message:'This budget amount is unavailable.'};
+}
+function formFormulaFields(form,components,entry,resolve,resolveBudget){
+
  const fields=components.map(field=>{
+  if(field.type==='reference-budget'){
+   const link=entry(entryKey(form,field,'budget-row'));
+   return {...field,sourceType:'currency',unit:'GBP',read:()=>linkedBudgetAmount(resolveBudget?.(link),field.budgetAmount)};
+  }
   if(field.type!=='reference-number')return field;
   const reference=resolve?.(form,entry(entryKey(form,field,'form-reference')));
   return {...field,sourceType:reference?.sourceType,unit:reference?.unit,read:()=>reference?.value||
@@ -456,7 +469,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   body=`${polished?'':`<label class="custom-formula-field">Track completion of<select aria-label="Progress source" data-custom-progress-source="${c.id}"><option value="">Choose a checklist or checkbox</option>${sources.map(source=>`<option value="${source.id}" ${c.progressSource===source.id?'selected':''}>${esc(source.title||'Untitled field')}</option>`).join('')}</select></label>`}<div class="custom-linked-progress" data-custom-linked-progress="${c.id}"><progress max="100" value="${value??0}" aria-label="${esc(c.title)}"></progress><output>${value==null?'Choose a source':`${value}%`}</output></div>`;
  }
  if(c.type==='table')body=renderTable({form,c,entry,esc,polished,rowUndo});
- if(isNumericField(c)&&!['calculation','reference-number'].includes(c.type)){
+ if(isNumericField(c)&&!['calculation','reference-number','reference-budget'].includes(c.type)){
   const unit=c.type==='currency'?(c.unit==='USD'?'$':c.unit==='EUR'?'€':'£'):c.type==='percentage'?'%':'';
   const units=[['GBP','GBP (£)'],['EUR','EUR (€)'],['USD','USD ($)']];
   body=`<div class="custom-numeric"><label><span class="sr-only">${esc(c.title)}${unit?` (${unit})`:''}</span><input type="number" step="any" inputmode="decimal" value="${esc(entry(key))}" data-entry="${key}" data-custom-number>${unit?`<span aria-hidden="true">${unit}</span>`:''}</label>${!polished&&c.type==='currency'?`<label class="custom-formula-field">Currency<select aria-label="Currency unit" data-custom-unit="${c.id}">${units.map(([code,label])=>`<option value="${code}" ${(c.unit||'GBP')===code?'selected':''}>${label}</option>`).join('')}</select></label>`:''}</div>`;
@@ -474,6 +487,15 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
     ${budget?`<p><strong>${esc(budget.name)}</strong> · ${esc(budget.month)}<br>Planned <strong>${money(budget.planned)}</strong>${budget.actual===null?'':` · Actual <strong>${money(budget.actual)}</strong>`}${budget.dueDate?`<br>Due ${esc(budget.dueDate)}`:''}</p>`:link?'<p role="status">This budget entry is unavailable.</p>':'<p>Show an existing budget entry here. Edit its figures in Budget Planner; this field stays separate.</p>'}
     <div class="custom-form-link-actions">${budget?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="open">Open Budget Planner</button>`:''}${!polished?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="choose">${link?'Change budget link':'Link a budget entry'}</button>`:''}${link?`<button type="button" class="text-action" data-custom-budget="${c.id}" data-budget-link-action="remove">Unlink budget entry</button>`:''}</div></details>`;
   }
+ }
+ if(c.type==='reference-budget'){
+  const raw=entry(entryKey(form,c,'budget-row')),row=resolveBudgetLink?.(raw),result=linkedBudgetAmount(row,c.budgetAmount);
+  const label=result.ok?budgetAmountFormat.format(result.value):result.message;
+  body=`<output class="custom-formula-result" data-form-budget-value="${c.id}" aria-label="${esc(c.title)} result">${esc(label)}</output>
+   <p class="planner-guide" data-form-budget-caption>${row?esc(`${c.budgetAmount==='actual'?'Actual':'Planned'} · ${row.name} · ${row.month}`):''}</p>
+   ${polished?'':`<label class="custom-formula-field">Amount to read<select aria-label="Budget amount to read" data-custom-budget-amount="${c.id}"><option value="planned">Planned</option><option value="actual" ${c.budgetAmount==='actual'?'selected':''}>Actual</option></select></label>`}
+   <div class="custom-form-link-actions"><button type="button" data-custom-budget="${c.id}" data-budget-link-action="open" ${row?'':'hidden'}>Open Budget Planner</button>
+   ${polished?'':`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="choose">${raw?'Change budget link':'Link a budget entry'}</button>${raw?`<button type="button" class="text-action" data-custom-budget="${c.id}" data-budget-link-action="remove">Unlink budget entry</button>`:''}`}</div>`;
  }
  if(c.type==='reference-number'){
   const raw=entry(entryKey(form,c,'form-reference')),reference=resolveFormReference?.(form,raw);
@@ -555,7 +577,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
  const pageStyle=formPageStyle(definition.pageStyle);
- const sources=formFormulaFields(record.key,definition.components,entry,resolveFormReference);
+ const sources=formFormulaFields(record.key,definition.components,entry,resolveFormReference,resolveBudgetLink);
  const results=calculateFormResults(sources,id=>entry(`form:${record.key}:custom:${id}:value`));
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
@@ -830,12 +852,12 @@ export function createPlanningBuilder(options){
    return true;
   }
   if(data.customBudget){
-   const component=requireDefinition(form).components.find(field=>field.id===data.customBudget&&field.type==='currency');
+   const component=requireDefinition(form).components.find(field=>field.id===data.customBudget&&['currency','reference-budget'].includes(field.type));
    const blocked=()=>options.blocked?.()||current()!==form;
    if(!component||blocked())return true;
    const key=entryKey(form,component,'budget-row'),previous=entries()[key],notebook=options.notebookIdentity?.();
    const update=value=>{
-    if(blocked()||notebook!==options.notebookIdentity?.()||!get(form)?.components.some(c=>c.id===component.id&&c.type==='currency')||entries()[key]!==previous)return false;
+    if(blocked()||notebook!==options.notebookIdentity?.()||!get(form)?.components.some(c=>c.id===component.id&&c.type===component.type)||entries()[key]!==previous)return false;
     if(value===undefined)delete entries()[key];else entries()[key]=value;
     if(save()===false){if(previous===undefined)delete entries()[key];else entries()[key]=previous;toast('The budget link could not be saved.');return false;}
     render();return true;
@@ -884,7 +906,7 @@ export function createPlanningBuilder(options){
  const refreshCalculations=()=>{
   const outputs=globalThis.document?.querySelectorAll('[data-custom-result]');if(!outputs?.length)return;
   const form=current(),def=form&&get(form);if(!def)return;
-  const sources=formFormulaFields(form,def.components,key=>entries()[key],options.resolveFormReference);
+  const sources=formFormulaFields(form,def.components,key=>entries()[key],options.resolveFormReference,options.resolveBudgetLink);
   const results=calculateFormResults(sources,field=>entries()[`form:${form}:custom:${field}:value`]);
   for(const output of outputs){const result=results.get(output.dataset.customResult),value=displayFormCalculation(result);if(output.value!==value)output.value=value;output.dataset.resultState=result?.ok?'ready':'notice';}
  };
@@ -899,6 +921,19 @@ export function createPlanningBuilder(options){
    const body=output.parentElement,caption=body.querySelector('[data-form-reference-caption]'),open=body.querySelector('[data-reference-action="open"]');
    if(caption)caption.textContent=reference?`Read from ${reference.formTitle} · ${reference.fieldTitle}.`:'';
    if(open)open.hidden=!reference;
+  }
+ };
+ const refreshBudgetReferences=()=>{
+  const form=current(),outputs=globalThis.document?.querySelectorAll('[data-form-budget-value]'),def=form&&get(form);
+  if(!def||!outputs?.length)return;
+  for(const output of outputs){
+   const c=def.components.find(field=>field.id===output.dataset.formBudgetValue&&field.type==='reference-budget');if(!c)continue;
+   const row=options.resolveBudgetLink?.(entries()[entryKey(form,c,'budget-row')]),result=linkedBudgetAmount(row,c.budgetAmount);
+   const label=result.ok?budgetAmountFormat.format(result.value):result.message;
+   if(output.value!==label)output.value=label;
+   const caption=output.parentElement.querySelector('[data-form-budget-caption]'),open=output.parentElement.querySelector('[data-budget-link-action="open"]');
+   if(caption)caption.textContent=row?`${c.budgetAmount==='actual'?'Actual':'Planned'} · ${row.name} · ${row.month}`:'';
+   if(open)open.hidden=!row;
   }
  };
  const refreshTableSummaries=()=>{
@@ -1272,7 +1307,7 @@ export function createPlanningBuilder(options){
   if(target.dataset.customFormula){
    const form=current(),field=target.dataset.customFormula,part=target.dataset.formulaPart,value=target.value;
    const def=get(form),calc=def?.components.find(c=>c.id===field&&c.type==='calculation');if(!calc)return;
-   const sources=formFormulaFields(form,def.components,key=>entries()[key],options.resolveFormReference);
+   const sources=formFormulaFields(form,def.components,key=>entries()[key],options.resolveFormReference,options.resolveBudgetLink);
    const allows=(id,op,operand)=>sources.some(candidate=>candidate.id===id&&candidate.id!==field&&acceptsFormulaOperand(candidate,op,operand));
    if(part==='op'){
     if(!Object.hasOwn(FORMULA_OPERATIONS,value))return;
@@ -1287,6 +1322,17 @@ export function createPlanningBuilder(options){
     updateComponent(form,field,c=>{c.formula={...c.formula,[part]:value};});refreshCalculations();
    }
    return;
+  }
+  if(target.dataset.customBudgetAmount){
+   const form=current(),def=get(form),field=def?.components.find(c=>c.id===target.dataset.customBudgetAmount&&c.type==='reference-budget'),value=target.value;
+   if(!field||options.blocked?.()||!['planned','actual'].includes(value)||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const key=definitionKey(form),before=entries()[key],previous=field.budgetAmount||'planned';
+   if(value==='actual')field.budgetAmount='actual';else delete field.budgetAmount;
+   entries()[key]=serialiseDefinition(def);
+   if(save({acceptRecoveryMirror:true})===false){
+    entries()[key]=before;target.value=previous;toast('The amount setting could not be saved.');
+   }
+   refreshBudgetReferences();refreshCalculations();return;
   }
   if(target.dataset.customUnit&&['GBP','EUR','USD'].includes(target.value)){
    const field=target.dataset.customUnit;
@@ -1356,7 +1402,7 @@ export function createPlanningBuilder(options){
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
-  page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
+  page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshBudgetReferences();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
   if(page?.querySelector('[data-form-date-tracker],[data-habit-tracker]')){
    timers.push(setInterval(()=>{
     if(!page.isConnected||document.hidden)return;

@@ -8,7 +8,7 @@ export const FORMULA_OPERATIONS=Object.freeze({
  monthsToSave:'Savings goal: months to reach',monthsToRepay:'Debt: months to repay',ifGreater:'If greater than'
 });
 const numericTypes=new Set(['number','currency','percentage']);
-export const isNumericField=field=>numericTypes.has(field?.type)||['calculation','table-summary','reference-number'].includes(field?.type);
+export const isNumericField=field=>numericTypes.has(field?.type)||['calculation','table-summary','reference-number','reference-budget'].includes(field?.type);
 export const isDateField=field=>['date','deadline'].includes(field?.type);
 const forecasts=new Set(['monthsToSave','monthsToRepay']);
 export const formulaArity=op=>op==='ifGreater'?4:forecasts.has(op)?3:['annual','monthly'].includes(op)?1:2;
@@ -98,7 +98,7 @@ export function calculateFormResults(fields,readValue){
   const field=lookup.get(id);
   if(!field)return invalid('removed');
   if(field.type!=='calculation'){
-   const answer=['table-summary','reference-number'].includes(field.type)?field.read():isDateField(field)?readFormDate(readValue(id)):readFormNumber(readValue(id));values.set(id,answer);return answer;
+   const answer=['table-summary','reference-number','reference-budget'].includes(field.type)?(field.read?.()??invalid('empty')):isDateField(field)?readFormDate(readValue(id)):readFormNumber(readValue(id));values.set(id,answer);return answer;
   }
   const formula=field.formula||{},op=formula.op||'add';
   if(!Object.hasOwn(FORMULA_OPERATIONS,op))return invalid('operation');

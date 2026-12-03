@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.39';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.40';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.51';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.52';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -843,7 +843,7 @@ function completeLinkedFormTask(taskId){
  const previous=task.done,had=Object.hasOwn(task,'done');task.done=true;
  return ()=>{if(had)task.done=previous;else delete task.done;};
 }
-const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
+const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
  schedule:({title,date:targetDate,source,preset})=>{

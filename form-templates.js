@@ -1,7 +1,7 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout} from './planning-builder.js?v=0.4.51';
-import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.4';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.11';
-import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.3';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout} from './planning-builder.js?v=0.4.52';
+import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.5';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.12';
+import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.4';
 
 // String-backed records participate in existing recovery, account and Drive sync.
 const prefix='planning-template:',folderPrefix='planning-folder:';
@@ -45,6 +45,7 @@ export function templateDefinitionForTransfer(source,name){
   if(['wide','compact','tall'].includes(raw.size))component.size=raw.size;
   if(raw.type==='rating'&&['stars','percentage','levels'].includes(raw.ratingStyle))component.ratingStyle=raw.ratingStyle;
   if(raw.type==='currency'&&['GBP','EUR','USD'].includes(raw.unit))component.unit=raw.unit;
+  if(raw.type==='reference-budget'&&raw.budgetAmount==='actual')component.budgetAmount='actual';
   if(raw.type==='date'&&raw.showCountdown===true)component.showCountdown=true;
   if(raw.type==='checklist'&&['daily','weekly','monthly'].includes(raw.cadence))component.cadence=raw.cadence;
   if(selectable.includes(raw.type)&&raw.items!=null){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -323,4 +323,13 @@ test('status automation is opt-in, rejects competing rules and saves or rolls ba
  data[statusKey]='waiting';
  builder.changed(control);assert.equal(data[statusKey],'waiting');
  control.checked=false;builder.changed(control);assert.equal(data[statusKey],'waiting');assert.equal(data[checkKey],'no');assert.equal(count,3);
+});
+
+test('linked budget amounts use signed minor units, preserve zero and do not substitute missing actuals',()=>{
+ assert.equal(linkedBudgetAmount(undefined).code,'reference');
+ assert.deepEqual(linkedBudgetAmount({planned:12345,actual:null}),{ok:true,value:123.45});
+ assert.equal(linkedBudgetAmount({planned:12345,actual:null},'actual').code,'empty');
+ assert.deepEqual(linkedBudgetAmount({actual:0},'actual'),{ok:true,value:0});
+ assert.deepEqual(linkedBudgetAmount({actual:-123},'actual'),{ok:true,value:-1.23});
+ assert.equal(linkedBudgetAmount({actual:1.4},'actual').code,'invalid');
 });
