@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar} from './planning-builder.js?v=0.4.21';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar} from './planning-builder.js?v=0.4.22';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -157,7 +157,7 @@ function applyCloudContent(content){const deviceSettings={taskView:state.setting
  document.querySelectorAll('[data-task-notes]').forEach(el=>{const task=state.tasks.find(t=>t.id===el.dataset.taskNotes);if(task&&el!==document.activeElement&&el.value!==(task.notes||''))el.value=task.notes||'';});
  document.querySelectorAll('[data-note-title]').forEach(el=>{const note=state.notes.find(n=>n.id===el.dataset.noteTitle);if(note&&el!==document.activeElement)el.value=note.title||'';});
  if(!inkDrawing&&inkNoteKey&&inkCanvas?.isConnected){inkPaths=(state.ink[inkNoteKey]||[]).map(normaliseStroke);drawInk();}
- document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>canvas.dispatchEvent(new Event('notebook-content-updated')));
+ document.querySelectorAll('[data-custom-canvas], [data-custom-page]').forEach(node=>node.dispatchEvent(new Event('notebook-content-updated')));
 }
 async function runCloudBackup(force=false){
  if(cloudBusy||syncConflict)return;if(!cloudConnected())throw Error('Reconnect your backup account to continue.');if(!cloudDirty&&!force)return;
