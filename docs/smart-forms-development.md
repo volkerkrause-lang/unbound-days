@@ -561,3 +561,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Read a calculated result from another form
 - A Linked number can read a Calculation as well as a Number, Currency or Percentage. A calculated result is treated as a plain number. The original owns its values and no result is copied into storage.
 - Only the selected formula and dependencies are evaluated. Circular references show a message; unusually long links stop safely. Removed or archived source forms still show as unavailable.
+
+### Goal-to-status action
+- A Goal Tracker can opt in to setting one Status field in the same form. It runs on committing a below-target to reached-target edit of the current amount in Use mode. Enabling the rule, reopening, changing the target or lowering progress does not apply or reverse a status.
+- Checkbox and goal rules cannot both control the same status. Existing competing settings are paused, and removed status choices are not recreated. Status rules do not copy into duplicated sheets or portable templates and never write to an external app.
