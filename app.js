@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.58';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.59';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js?v=0.4.1';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,sameNotebookValue,unwrapBackup} from './sync.js?v=0.4.21';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.70';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.71';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -875,24 +875,44 @@ function chooseExistingFormRecord(kind,update){
 function calendarDateReview(id,targetDate){
  return linkedLocalDateChange(state.events.find(event=>event.id===id),targetDate);
 }
+function taskDateReview(id,targetDate){
+ return linkedLocalTaskDateChange(findLocalFormTask(id),state.settings.taskLists,targetDate);
+}
+const linkedDateFormatter=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
+const linkedDateLabel=date=>date?linkedDateFormatter.format(new Date(date)):'No date set';
+function confirmLinkedFormDate({kind,linkKey,source,id,targetDate,record,changed,previousLabel,nextLabel,detail,records,resolve,success}){
+ const before=structuredClone(record),scope=KEY;
+ openModal(kind==='task'?'Review task due date':'Review appointment date change',`<p><strong>${esc(record.title)}</strong></p><dl><dt>Current date</dt><dd>${esc(previousLabel)}</dd><dt>Proposed date</dt><dd>${esc(nextLabel)}</dd></dl>
+  <p>${esc(detail)}</p><p id="calendar-date-review-error" class="error-text" role="alert"></p>
+  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" id="calendar-date-review-save">Save date change</button></div>`);
+ document.querySelector('#calendar-date-review-save').addEventListener('click',()=>{
+  const error=document.querySelector('#calendar-date-review-error'),all=records(),index=all.findIndex(item=>item.id===id),current=all[index];
+  if(KEY!==scope||accountLocked||externalChange||storageCorrupt||entry(source+':'+linkKey)!==id||entry(source+':value')!==targetDate||!sameNotebookValue(current,before)||!resolve(id,targetDate)){
+   error.textContent=`The ${kind} or form date changed. Close this review and reopen it.`;return;
+  }
+  all[index]={...current,...changed};
+  let saved=false;
+  try{saved=save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})!==false;}catch{}
+  if(!saved){all[index]=current;error.textContent='The date change could not be saved.';return;}
+  closeModal();render();toast(success);
+ });
+}
 function reviewSmartFormCalendarDate(source,id,targetDate){
  const appointment=state.events.find(event=>event.id===id),shifted=linkedLocalDateChange(appointment,targetDate);
  if(!shifted){toast('This appointment cannot be moved from the form. Open it in Calendar to review.');return;}
- const before=structuredClone(appointment),scope=KEY;
- const labelDate=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
- const span=(start,end)=>{const a=labelDate.format(new Date(start)),b=labelDate.format(new Date(end));if(appointment.time&&appointment.endTime)return a+' '+appointment.time+' to '+(a===b?'':b+' ')+appointment.endTime;return a===b?a:a+' to '+b;};
- openModal('Review appointment date change',`<p><strong>${esc(appointment.title)}</strong></p><dl><dt>Current date</dt><dd>${esc(span(appointment.date,appointment.endDate||appointment.lastDate||appointment.date))}</dd><dt>Proposed date</dt><dd>${esc(span(shifted.date,shifted.endDate))}</dd></dl>
-  <p>This changes only the dates of this notebook appointment. Its times and other details stay the same.</p><p id="calendar-date-review-error" class="error-text" role="alert"></p>
-  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" id="calendar-date-review-save">Save date change</button></div>`);
- document.querySelector('#calendar-date-review-save').addEventListener('click',()=>{
-  const error=document.querySelector('#calendar-date-review-error'),index=state.events.findIndex(event=>event.id===id),current=state.events[index];
-  if(KEY!==scope||accountLocked||externalChange||storageCorrupt||entry(source+':calendar-event')!==id||entry(source+':value')!==targetDate||!sameNotebookValue(current,before)){
-   error.textContent='The appointment or form date changed. Close this review and reopen it.';return;
-  }
-  state.events[index]={...current,...shifted};
-  if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){state.events[index]=current;error.textContent='The date change could not be saved.';return;}
-  closeModal();render();toast('Appointment moved in this notebook.');
- });
+ const span=(start,end)=>{const a=linkedDateLabel(start),b=linkedDateLabel(end);if(appointment.time&&appointment.endTime)return a+' '+appointment.time+' to '+(a===b?'':b+' ')+appointment.endTime;return a===b?a:a+' to '+b;};
+ confirmLinkedFormDate({kind:'appointment',linkKey:'calendar-event',source,id,targetDate,record:appointment,changed:shifted,
+  previousLabel:span(appointment.date,appointment.endDate||appointment.lastDate||appointment.date),nextLabel:span(shifted.date,shifted.endDate),
+  detail:'This changes only the dates of this notebook appointment. Its times and other details stay the same.',
+  records:()=>state.events,resolve:calendarDateReview,success:'Appointment moved in this notebook.'});
+}
+function reviewSmartFormTaskDate(source,id,targetDate){
+ const task=findLocalFormTask(id),changed=linkedLocalTaskDateChange(task,state.settings.taskLists,targetDate);
+ if(!changed){toast('This task cannot be rescheduled from the form. Open it in To-Do to review.');return;}
+ confirmLinkedFormDate({kind:'task',linkKey:'task',source,id,targetDate,record:task,changed,
+  previousLabel:linkedDateLabel(task.date),nextLabel:linkedDateLabel(changed.date),
+  detail:'This changes only the due date of this notebook task. Its time and other details stay the same. Google Tasks is not changed.',
+  records:()=>state.tasks,resolve:taskDateReview,success:'Due date updated in this notebook.'});
 }
 const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
@@ -911,8 +931,9 @@ const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||acc
   if(timing)for(const [name,value] of Object.entries(timing))form.elements[name].value=value;
   if(preset==='reminder')form.elements.reminder.value='1440';
  },
- linkTask:({title,date:targetDate,source})=>{
+ linkTask:({title,date:targetDate,source,preset})=>{
   const linked=entry(source+':task');
+  if(preset==='review-date'){if(linked)reviewSmartFormTaskDate(source,linked,targetDate);return;}
   if(linked&&!state.tasks.some(t=>t.id===linked&&!t.deleted)){toast('The linked task is unavailable. Reconnect To-Do or unlink it before creating another.');return;}
   taskForm(linked||null,title||'Planning task',{localByDefault:true});
   const form=document.querySelector('#task-form');form.dataset.planningSource=source;
@@ -1235,7 +1256,7 @@ function renderPlanner(){
   return pin+(record.template.id==='household-budget'?getBudgetPlanner().render():getMovingPlanner().render());
  }
  if(plannerPage==='legacy')return `<button class="secondary" data-planner-home>All forms</button>${renderLegacyGoals()}`;
- if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`),resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink,calendarDateReview});
+ if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`),resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink,calendarDateReview,taskDateReview});
  if(record?.template.id==='gym')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Routine / session name')}</div>${gym.render()}`);
  if(record?.template.id==='pack-go')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Packing list name')}</div>${packing.render()}`);
  if(record){const t=record.template,f=plannerFlows[t.id],count=Math.min(100,Math.max(4,Number(entry(plannerKey('rows')))||4));return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>${plannerPinned?'My forms':'Choose from Forms'}</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Name this form')}${plannerField('date',t.group==='plan'?'Target date (optional)':'Review date (optional)','date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'),f.contextTitle,'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>`<tr class="${entry(plannerKey('flow-done-'+r))==='yes'?'planner-row-done':''}"><td><button class="habit-check ${entry(plannerKey('flow-done-'+r))==='yes'?'checked':''}" data-planner-done="${r}" aria-label="Mark row ${r+1} done" aria-pressed="${entry(plannerKey('flow-done-'+r))==='yes'}">${entry(plannerKey('flow-done-'+r))==='yes'?'✓':''}</button></td>${f.columns.map((c,i)=>`<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`),`${c}, row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count<100?'<button class="text-action" data-planner-row>Add a row</button>':''}</section><details class="planner-extra" ${entry(plannerKey('flow-note'))?'open':''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'),f.noteTitle,'data-no-quick-delete')}</details>${plannerPrevious(record,count)}<details class="planner-extra" ${entry(plannerKey('next'))?'open':''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'),'Action to schedule','data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`);}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -480,4 +480,13 @@ test('linked local calendar date review keeps the duration and excludes managed 
  assert.equal(linkedLocalDateChange({...event,repeat:'weekly'},'2027-02-03'),null);
  assert.equal(linkedLocalDateChange({...event,source:'budget-debt-payoff'},'2027-02-03'),null);
  assert.equal(linkedLocalDateChange({...event,mealPlannerId:'meal'},'2027-02-03'),null);
+});
+
+test('linked task date changes apply only to open notebook tasks and valid new dates',()=>{
+ const task={id:'local-job',listId:'local',done:false};
+ const run=(changes,target='2026-12-05')=>linkedLocalTaskDateChange({...task,...changes},[],target);
+ assert.deepEqual(run({}),{date:'2026-12-05'});
+ assert.deepEqual(run({date:'2026-12-03'}),{date:'2026-12-05'});
+ for(const change of [{date:'2026-12-05'},{date:'2026-02-30'},{done:true},{repeat:'weekly'},{googleTask:{}},{archived:true},{deleted:true},{taskSyncError:'pending'},{listId:'gt:work'}])assert.equal(run(change),null);
+ assert.equal(run({},'2026-13-05'),null);
 });
