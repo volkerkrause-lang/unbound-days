@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -386,4 +386,25 @@ test('existing record picker excludes unavailable records and does not change th
  assert.deepEqual(formExistingRecords('task',model).map(r=>r.id),['done','ok']);
  assert.deepEqual(formExistingRecords('unknown',model),[]);
  assert.equal(JSON.stringify(model),before);
+});
+
+test('notebook reminders are opt-in, respect calendar-day windows and skip inactive records',()=>{
+ const definitions={active:[['due','date'],['future','deadline'],['late','deadline'],['complete','milestone'],['invalid','date'],['off','date'],['stale','note']],archive:[['due','deadline']]};
+ const entries={};
+ for(const [key,parts] of Object.entries(definitions)){
+  entries['form:'+key+':custom-definition']=serialiseDefinition(parts.reduce((def,[name,type])=>addComponent(def,type,name),blankDefinition(key)));
+ }
+ const dates={due:['2029-03-04','7-days'],future:['2029-03-05','7-days'],late:['2029-03-01','due'],complete:['2029-03-03','due','yes'],invalid:['2029-02-30','30-days'],off:['2029-03-04',''],stale:['2029-03-03','due'],missing:['2029-03-03','due']};
+ for(const [id,[date,lead,done]] of Object.entries(dates)){
+  entries['form:active:custom:'+id+':value']=date;
+  entries['form:active:custom:'+id+':notebook-reminder']=lead;
+  if(done)entries['form:active:custom:'+id+':done']=done;
+ }
+ entries['form:archive:custom:due:value']='2029-02-26';
+ entries['form:archive:custom:due:notebook-reminder']='due';
+ const records=[{key:'active',title:'Active form',template:{id:'custom'}},{key:'archive',title:'Archived',template:{id:'custom'},archived:true}];
+ const read=key=>entries[key];
+ assert.deepEqual(formNotebookReminders(records,read,new Date(2029,1,25,23)).map(x=>[x.date,x.days]),[['2029-03-04',7]]);
+ assert.deepEqual(formNotebookReminders(records,read,new Date(2029,2,1)).map(x=>[x.date,x.days]),[['2029-03-01',0],['2029-03-04',3],['2029-03-05',4]]);
+ assert.equal(isFormRelationshipKey('form:active:custom:due:notebook-reminder'),true);
 });

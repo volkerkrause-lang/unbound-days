@@ -2058,9 +2058,9 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-linked-progress progress{flex:1;min-width:0;accent-color:#426556;height:15px}
 .custom-linked-progress output{font-weight:600;color:#365849}
 
-.custom-form-links{margin:8px 0 1px;color:#4a5d51;font:13px var(--ui)}
-.custom-form-links summary{cursor:pointer;padding:8px 0;min-height:37px}
-.custom-form-links p{margin:4px 0 8px}
+:is(.custom-form-links,.custom-notebook-reminder){margin:8px 0 1px;color:#4a5d51;font:13px var(--ui)}
+:is(.custom-form-links,.custom-notebook-reminder) summary{cursor:pointer;padding:8px 0;min-height:37px}
+:is(.custom-form-links,.custom-notebook-reminder) p{margin:4px 0 8px}
 .custom-form-link-actions{display:flex;flex-wrap:wrap;gap:6px}
 .custom-form-link-actions button{min-height:40px;padding:5px 8px;border:1px solid #d7cfbf;border-radius:5px;background:#fffdf7;color:#344a43}
 
@@ -2297,3 +2297,13 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .planner-catalogue-heading .planner-back-link{margin-inline-end:.25rem}
 .planner-record-footer button[data-planner-delete]{min-height:42px;padding:.38rem .72rem;border:1px solid #dec5bb;border-radius:7px;background:#fff7f2}
 .confirm-error:not([hidden]){margin:.75rem 0 0}
+
+/* Notebook reminders use existing form dates; no background notification service. */
+.planner-notebook-reminders{margin-block:1.25rem;padding:1rem;border:1px solid #a9b9a2;border-radius:14px;background:#f5f7f0;color:#2d4635}
+.planner-notebook-reminders h2{margin:0;font-size:1.1rem}
+.planner-notebook-reminders ul{display:grid;gap:.35rem;margin:.6rem 0 0;padding:0;list-style:none}
+.planner-notebook-reminders li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;width:100%;padding:.55rem .7rem;text-align:left;background:#fffdf7;border:1px solid #d6e0cd;border-radius:8px;color:inherit;overflow-wrap:anywhere}
+.planner-notebook-reminders li button>span:last-child{text-align:right}
+.planner-notebook-reminders small{display:block}
+.planner-notebook-reminders details{margin-top:.6rem}
+.custom-notebook-reminder label{display:grid;gap:.35rem;margin-top:.5rem;max-width:20rem}

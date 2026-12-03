@@ -237,6 +237,32 @@ function relativeFormDays(value,today){
  return date.value-localToday.getTime()/86400000;
 }
 
+const notebookReminderLead={'due':0,'1-day':1,'7-days':7,'30-days':30};
+export function formNotebookReminders(records,entry,today=new Date()){
+ const reminders=[];
+ for(const record of records){
+  if(record.archived||record.template?.id!=='custom')continue;
+  const fields=parseDefinition(entry(`form:${record.key}:custom-definition`)||undefined)?.components||[];
+  for(const field of fields){
+   if(!linkableDates.includes(field.type)||(field.type==='milestone'&&entry(entryKey(record.key,field,'done'))==='yes'))continue;
+   const lead=entry(entryKey(record.key,field,'notebook-reminder'));
+   if(!Object.hasOwn(notebookReminderLead,lead))continue;
+   const date=entry(entryKey(record.key,field)),days=relativeFormDays(date,today);
+   if(days===null||days>notebookReminderLead[lead])continue;
+   reminders.push({form:record.key,formTitle:String(record.title||'Custom form'),fieldTitle:String(field.title||'Date field'),date,days});
+  }
+ }
+ return reminders.sort((a,b)=>a.days-b.days||a.formTitle.localeCompare(b.formTitle,'en-GB')||a.fieldTitle.localeCompare(b.fieldTitle,'en-GB'));
+}
+
+export function renderFormNotebookReminders({records,entry,esc,today=new Date()}){
+ const reminders=formNotebookReminders(records,entry,today);
+ if(!reminders.length)return '';
+ const formatDate=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
+ const rows=list=>list.map(reminder=>`<li><button type="button" data-planner-open="${esc(reminder.form)}"><span><strong>${esc(reminder.fieldTitle)}</strong><small>${esc(reminder.formTitle)}</small></span><span><time datetime="${esc(reminder.date)}">${formatDate.format(new Date(reminder.date))}</time><small>${esc(deadlineStatus(reminder.date,today))}</small></span></button></li>`).join('');
+ return `<section class="planner-notebook-reminders" aria-label="Notebook reminders"><h2>Notebook reminders</h2><p class="planner-guide">Shown here while Unbound is open. No push notifications.</p><ul>${rows(reminders.slice(0,6))}</ul>${reminders.length>6?`<details><summary>${reminders.length-6} more reminders</summary><ul>${rows(reminders.slice(6))}</ul></details>`:''}</section>`;
+}
+
 export function deadlineStatus(value,today=new Date()){
  const days=relativeFormDays(value,today);
  return days===null?'':days===0?'Due today':days>0?`${days} day${days===1?'':'s'} remaining`:`${Math.abs(days)} day${days===-1?'':'s'} overdue`;
@@ -274,7 +300,7 @@ export function formExistingRecords(kind,{events=[],tasks=[],lists=[]}={}){
   seen.add(record.id);return true;
  }).map(record=>({id:record.id,title:record.title.trim(),date:readFormDate(record.date).ok?record.date:'',done:record.done===true})).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'en-GB'));
 }
-export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|status-action|budget-row|form-reference|notebook-note|notebook-media)$/.test(key);
+export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|status-action|budget-row|form-reference|notebook-note|notebook-media|notebook-reminder)$/.test(key);
 export function resolveFormNoteLink(notes,id){
  if(typeof id!=='string'||!id||id.length>200)return null;
  const note=(notes||[]).find(item=>item?.id===id&&!item.deleted&&!item.archived);
@@ -329,7 +355,7 @@ export function resolveNumericFormReference(raw,{destination,recordFor,definitio
  if(!record||record.template.id!=='custom'||record.archived||record.deleted)return null;
  const field=definitionFor(record.key)?.components.find(candidate=>candidate.id===ref.field);
  if(!isFormReferenceSource(field))return null;
- return {form:record.key,field:field.id,formTitle:record.title,fieldTitle:field.title||'Untitled field',
+ return {form:record.key,field:field.id,formTitle:String(record.title||'Custom form'),fieldTitle:String(field.title||'Date field')||'Untitled field',
   sourceType:field.type,unit:field.type==='currency'&&['GBP','EUR','USD'].includes(field.unit)?field.unit:field.type==='currency'?'GBP':'',
   value:readFormNumber(answerFor(record.key,field.id))};
 }
@@ -625,6 +651,10 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   body+=`<details class="custom-form-links"><summary>${c.type==='checkbox'?'To-Do link':'Calendar and To-Do'}</summary>
    <p>Link an existing record or save a new one. ${c.type==='checkbox'?'Completing a checkbox does not change its linked task unless you turn on the rule.':'Later edits here do not change the linked record.'}</p>
    <div class="custom-form-link-actions">${linkableDates.includes(c.type)&&c.type!=='deadline'?calendarButton:''}${calendarPresets}${taskButton}${linkableDates.includes(c.type)&&!linkedCalendar?pickExisting('calendar-event','Link an existing event'):''}${!linkedTask?pickExisting('task','Link an existing task'):''}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
+ }
+ if(linkableDates.includes(c.type)){
+  const reminder=entry(entryKey(form,c,'notebook-reminder'));
+  body+=`<details class="custom-notebook-reminder"><summary>Notebook reminder${Object.hasOwn(notebookReminderLead,reminder)?' · On':''}</summary><label>Show in Planning Tools<select data-custom-notebook-reminder="${esc(c.id)}" aria-label="Notebook reminder for ${esc(c.title)}">${[['','Off'],['due','On the due date'],['1-day','1 day before'],['7-days','7 days before'],['30-days','30 days before']].map(([value,label])=>`<option value="${value}" ${(reminder||'')===value?'selected':''}>${label}</option>`).join('')}</select></label><p>Stays visible after the date until you turn it off${c.type==='milestone'?' or mark the milestone complete':''}. This does not send notifications.</p></details>`;
  }
  if(c.type==='checkbox')body+=renderStatusAction(form,c,fields,entry,esc,polished);
  if(c.type==='location'){
@@ -1379,6 +1409,16 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customNotebookReminder){
+   const form=current(),field=get(form)?.components.find(c=>c.id===target.dataset.customNotebookReminder&&linkableDates.includes(c.type));
+   if(!field)return;
+   const key=entryKey(form,field,'notebook-reminder'),old=entries()[key],value=target.value;
+   if(options.blocked?.()||(value&&!Object.hasOwn(notebookReminderLead,value))){target.value=old||'';return;}
+   if(value)entries()[key]=value;else delete entries()[key];
+   if(save({acceptRecoveryMirror:true})===false){if(old===undefined)delete entries()[key];else entries()[key]=old;target.value=old||'';}
+   target.closest('details')?.querySelector('summary').replaceChildren('Notebook reminder'+(target.value?' · On':''));
+   return;
+  }
   if(target.dataset.customSectionLayout){
    const form=current(),def=get(form),layout=target.value,section=target.dataset.customSectionLayout;
    if(!def||options.blocked?.()||(layout&&!formSectionLayout(layout))||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
