@@ -53,3 +53,15 @@ test('portable goal rules keep relationships but not goal amounts',()=>{
  assert.ok(!file.includes('private-'));
  assert.deepEqual(importTemplateFile(file).definition.components[1].rule,condition);
 });
+
+test('calendar time sources travel as layout relationships and never import an answer',()=>{
+ const file=exportTemplateFile({name:'Appointments',definition:{version:1,components:[
+  {id:'date',type:'date',title:'Visit',calendarTimeSource:'clock'},
+  {id:'deadline',type:'deadline',title:'Target date',calendarTimeSource:'missing'},
+  {id:'clock',type:'time',title:'Arrival',value:'17:53'}
+ ]}});
+ const fields=importTemplateFile(file).definition.components;
+ assert.equal(fields[0].calendarTimeSource,'clock');
+ assert.equal(fields[1].calendarTimeSource,undefined);
+ assert.ok(!file.includes('17:53'));
+});

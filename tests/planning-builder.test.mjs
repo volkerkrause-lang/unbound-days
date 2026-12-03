@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -407,4 +407,11 @@ test('notebook reminders are opt-in, respect calendar-day windows and skip inact
  assert.deepEqual(formNotebookReminders(records,read,new Date(2029,1,25,23)).map(x=>[x.date,x.days]),[['2029-03-04',7]]);
  assert.deepEqual(formNotebookReminders(records,read,new Date(2029,2,1)).map(x=>[x.date,x.days]),[['2029-03-01',0],['2029-03-04',3],['2029-03-05',4]]);
  assert.equal(isFormRelationshipKey('form:active:custom:due:notebook-reminder'),true);
+});
+
+test('Smart Form calendar times are validated and keep their civil date through midnight',()=>{
+ assert.deepEqual(formCalendarDraftTimes('2026-12-03','14:25'),{time:'14:25',endDate:'2026-12-03',endTime:'14:40'});
+ assert.deepEqual(formCalendarDraftTimes('2026-12-31','23:55'),{time:'23:55',endDate:'2027-01-01',endTime:'00:10'});
+ for(const time of ['',undefined,'7:05','24:00','09:60','07:05:00'])assert.equal(formCalendarDraftTimes('2026-12-03',time),null);
+ assert.equal(formCalendarDraftTimes('2026-02-30','09:00'),null);
 });
