@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.3';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.2';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.8';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.9';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -677,8 +677,8 @@ export function createPlanningBuilder(options){
   }
  };
  const refreshTableSummaries=()=>{
-  const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]'),charts=globalThis.document?.querySelectorAll('[data-smart-chart]');
-  if(!outputs?.length&&!charts?.length)return;
+  const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]'),charts=globalThis.document?.querySelectorAll('[data-smart-chart]'),dashboards=globalThis.document?.querySelectorAll('[data-smart-dashboard]');
+  if(!outputs?.length&&!charts?.length&&!dashboards?.length)return;
   const form=current(),def=form&&get(form);if(!def)return;
   const entry=key=>entries()[key];
   for(const el of outputs||[]){
@@ -694,6 +694,13 @@ export function createPlanningBuilder(options){
    if(!field)continue;
    const base=tableBase(form,field.id),order=readTableOrder(entry(base+':order'));if(!order)continue;
    chart.innerHTML=renderNumericChart(form,field,tableVisibleRows(order,base,entry),entry,esc);
+  }
+  for(const dashboard of dashboards||[]){
+   const field=def.components.find(c=>c.type==='table'&&c.id===dashboard.dataset.smartDashboard);
+   if(!field)continue;
+   const base=tableBase(form,field.id),order=readTableOrder(entry(base+':order'));if(!order)continue;
+   const markup=renderTableDashboard(form,field,tableVisibleRows(order,base,entry),entry,esc);
+   if(dashboard.innerHTML!==markup)dashboard.innerHTML=markup;
   }
  };
  const refreshFormEffects=()=>{

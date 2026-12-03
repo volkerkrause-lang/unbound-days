@@ -103,3 +103,12 @@ test('table calendar groups shared rows into the correct months, including leap 
  assert.deepEqual(tableCalendarMonth(rows,read,'undated:2028-03').selected,['legacy','none']);
  for(const value of [null,'2028-13','2028-02-30','undated:2028-21','month'])assert.equal(readTableCalendarFocus(value),null);
 });
+
+test('dashboard summarises only live records and visible configured columns',async()=>{
+ const {tableDashboardMetrics,tableBase}=await import('../form-tables.js');
+ const field={id:'t',type:'table',columns:[{id:'stage',label:'Stage',type:'status'},{id:'due',label:'Due',type:'date'},{id:'amt',label:'Amount',type:'number',aggregate:'sum'},{id:'h',label:'Hidden',type:'number',aggregate:'sum',hidden:true}]};
+ const base=tableBase('f','t'),data={':cell:a:stage':'done',':cell:b:stage':'todo',':cell:a:due':'2028-02-29',':cell:b:due':'invalid',':cell:a:amt':'2',':cell:b:amt':'5',':cell:deleted:amt':'1000',':cell:a:h':'99'};
+ const metrics=tableDashboardMetrics('f',field,['a','b'],key=>data[key.slice(base.length)]);
+ assert.deepEqual(Object.fromEntries(metrics.map(item=>[item.id,item.value])),{count:'2',completed:'1 of 2',completion:'50%',dated:'1',undated:'1','numeric-amt':'7'});
+ assert.equal(metrics.find(x=>x.id==='numeric-amt').label,'Total · Amount');
+});

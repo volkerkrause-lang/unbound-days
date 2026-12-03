@@ -419,3 +419,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - A table with a visible Date column can show a month grid. Pick a day to edit its records, jump between months, or find records under No date set.
 - Date edits move the same records between days and update Table and Date agenda. Month/day navigation does not create Calendar appointments, contact Google, or duplicate data.
 - Run `node scripts/smart-form-record-calendar-smoke.mjs` across desktop, both iPad orientations, and phone.
+
+### Record dashboard
+- Dashboard summarises the same editable table: record counts, completion from a Status column, dated and undated counts from a Date column, and chosen numerical summaries.
+- Summary cards are read-only and computed from current, non-deleted records. They are not stored as separate figures, and no service or dependency is added.
+- Run `node scripts/smart-form-record-dashboard-smoke.mjs` across desktop, both iPad orientations, and phone.

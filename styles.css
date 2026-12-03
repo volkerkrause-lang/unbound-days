@@ -2206,3 +2206,10 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-record-calendar-grid small{font-size:10px;font-weight:700;color:#315f4b}
 .custom-record-calendar-list{display:grid;gap:8px;min-width:0}
 .custom-record-calendar-list h3{overflow-wrap:anywhere}
+
+.custom-record-dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin:0}
+.custom-record-dashboard-grid>div{display:grid;align-content:start;gap:6px;min-width:0;padding:10px;border:1px solid #dcd3c1;border-radius:8px;background:#f4f4e9}
+.custom-record-dashboard-grid>div:nth-child(3n+2){background:#eef2f2}
+.custom-record-dashboard-grid>div:nth-child(3n){background:#f5efe5}
+.custom-record-dashboard-grid dt{font-size:12px;color:#4e6155;overflow-wrap:anywhere}
+.custom-record-dashboard-grid dd{margin:0;font:600 18px var(--serif);color:#324e40;overflow-wrap:anywhere}
