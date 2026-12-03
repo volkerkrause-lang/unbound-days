@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {exportTemplateFile,importTemplateFile} from '../form-templates.js';
+
+const layout={version:1,title:'Original title',components:[
+ {id:'note',type:'note',title:'Journal',value:'secret-answer',audio:'private-recording'},
+ {id:'checks',type:'checklist',title:'Weekly work',cadence:'weekly',items:[{id:'one',label:'First',checked:true}]},
+ {id:'progress',type:'progress',title:'Progress',progressSource:'checks'},
+ {id:'amount',type:'currency',title:'Amount',unit:'GBP'},
+ {id:'list',type:'table',title:'List',columns:[{id:'value',label:'Value',type:'number',aggregate:'sum',values:[123]}]},
+ {id:'sum',type:'calculation',title:'Sum',formula:{op:'add',left:'amount',right:'table:list:value',value:15},rule:{source:'amount',condition:'above',action:'highlight',compare:'5'}},
+ {id:'due',type:'date',title:'Due date',showCountdown:true,calendarEventId:'private-event-id'}
+],ink:'private-ink'};
+test('template transfer preserves supported layout and strips unrelated data at every level',()=>{
+ const json=exportTemplateFile({name:'A portable layout',description:'An example template',definition:layout,id:'private-id',parent:'private-folder',entries:{secret:'private-entries'}});
+ for(const secret of ['secret-answer','private-recording','private-ink','private-event-id','private-id','private-folder','private-entries','"values"','"checked"'])assert.ok(!json.includes(secret),secret);
+ const decoded=importTemplateFile(json),fields=decoded.definition.components;
+ assert.equal(decoded.definition.title,'A portable layout');
+ assert.equal(fields[1].cadence,'weekly');assert.equal(fields[2].progressSource,'checks');
+ assert.deepEqual(fields[5].formula,{op:'add',left:'amount',right:'table:list:value'});
+ assert.deepEqual(fields[5].rule,{source:'amount',condition:'above',action:'highlight',compare:'5'});
+ assert.equal(fields[6].showCountdown,true);
+ assert.equal(Object.hasOwn(decoded,'id'),false);
+});
+test('template import rejects invalid files and strips external references or unknown values',()=>{
+ assert.throws(()=>importTemplateFile('not json'),/not a readable/);
+ assert.throws(()=>importTemplateFile('{"format":"unbound-smart-form-template","version":42}'),/exported from Unbound/);
+ assert.throws(()=>importTemplateFile(' '.repeat(256*1024+1)),/256 KB/);
+ const json=JSON.parse(exportTemplateFile({name:'Safe test',definition:layout}));
+ json.template.definition.components[5].formula.right='external-record-id';
+ const safe=importTemplateFile(JSON.stringify(json));
+ assert.equal(safe.definition.components[5].formula.right,undefined);
+ json.template.definition.components[0].type='other-unsupported';
+ assert.throws(()=>importTemplateFile(JSON.stringify(json)),/unsupported or invalid/);
+});

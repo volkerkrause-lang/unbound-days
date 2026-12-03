@@ -1,3 +1,8 @@
+import {parseDefinition} from './planning-builder.js?v=0.4.31';
+import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaArity,readFormNumber} from './form-calculations.js?v=0.1.1';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.1';
+import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.0';
+
 // String-backed records participate in existing recovery, account and Drive sync.
 const prefix='planning-template:',folderPrefix='planning-folder:';
 const clone=x=>structuredClone(x);
@@ -23,23 +28,108 @@ export function moveFolder(entries,id,parent){
 export function templateFromDefinition(id,name,description,definition,parent=''){
  return {id,name,description,parent,version:1,definition:clone({...definition,title:name,presentation:'form'})};
 }
-export function createTemplateLibrary({entries,save,render,id,esc,openModal,closeModal,builder,current,toast}){
+const fileFormat='unbound-smart-form-template',transferLimit=256*1024;
+const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const textWithLimit=(value,limit)=>typeof value==='string'?value.slice(0,limit).trim():'';
+const layoutId=value=>typeof value==='string'&&/^[A-Za-z0-9-]{1,100}$/.test(value)?value:'';
+const option=(value,choices)=>typeof value==='string'&&Object.hasOwn(choices,value);
+const selectable=['checklist','dropdown','status','multiple-choice'];
+const transferError=()=>Error('This file has an unsupported or invalid Smart Form layout.');
+export function templateDefinitionForTransfer(source,name){
+ if(!plain(source)||source.version!==1||!Array.isArray(source.components)||source.components.length>100)throw transferError();
+ const components=source.components.map(raw=>{
+  if(!plain(raw)||!layoutId(raw.id)||typeof raw.type!=='string')throw transferError();
+  const component={id:raw.id,type:raw.type,title:textWithLimit(raw.title,120)||'Component'};
+  if(['wide','compact','tall'].includes(raw.size))component.size=raw.size;
+  if(raw.type==='rating'&&['stars','percentage','levels'].includes(raw.ratingStyle))component.ratingStyle=raw.ratingStyle;
+  if(raw.type==='currency'&&['GBP','EUR','USD'].includes(raw.unit))component.unit=raw.unit;
+  if(raw.type==='date'&&raw.showCountdown===true)component.showCountdown=true;
+  if(raw.type==='checklist'&&['daily','weekly','monthly'].includes(raw.cadence))component.cadence=raw.cadence;
+  if(selectable.includes(raw.type)&&raw.items!=null){
+   if(!Array.isArray(raw.items)||raw.items.length>100)throw transferError();
+   component.items=raw.items.map(item=>{
+    if(!plain(item)||!layoutId(item.id))throw transferError();
+    return {id:item.id,label:textWithLimit(item.label,120)};
+   });
+  }
+  if(raw.type==='table'&&raw.columns!=null){
+   if(!Array.isArray(raw.columns)||raw.columns.length>8)throw transferError();
+   component.columns=raw.columns.map(column=>{
+    if(!plain(column)||!layoutId(column.id)||!option(column.type,TABLE_COLUMN_TYPES))throw transferError();
+    const clean={id:column.id,label:textWithLimit(column.label,120),type:column.type};
+    if(column.hidden===true)clean.hidden=true;
+    if(column.type==='number'&&option(column.aggregate,TABLE_TOTALS))clean.aggregate=column.aggregate;
+    return clean;
+   });
+  }
+  return component;
+ });
+ const layout={version:1,title:name,presentation:'form',components};
+ if(!parseDefinition(JSON.stringify(layout)))throw transferError();
+ const fields=new Map(components.map(field=>[field.id,field]));
+ for(const field of tableFormulaFields('',components,()=>''))fields.set(field.id,field);
+ for(let i=0;i<components.length;i++){
+  const field=components[i],raw=source.components[i];
+  if(field.type==='calculation'&&plain(raw.formula)&&option(raw.formula.op,FORMULA_OPERATIONS)){
+   const {op,left,right}=raw.formula;field.formula={op};
+   for(const [key,id] of [['left',left],['right',right]])if(typeof id==='string'&&acceptsFormulaOperand(fields.get(id),op)&&id!==field.id&&(key==='left'||formulaArity(op)===2))field.formula[key]=id;
+  }
+  if(field.type==='progress'&&typeof raw.progressSource==='string'&&canTrackProgress(fields.get(raw.progressSource)))field.progressSource=raw.progressSource;
+  if(plain(raw.rule)&&option(raw.rule.action,RULE_ACTIONS)){
+   const {source,condition,action,compare}=raw.rule,trigger=fields.get(typeof source==='string'?source:'');
+   if(trigger?.id!==field.id&&option(condition,ruleConditions(trigger)||{})){
+    const rule={source,condition,action};
+    if(condition==='choice'&&trigger.items?.some(item=>item.id===compare))rule.compare=compare;
+    if(['above','below','equal'].includes(condition)&&typeof compare==='string'&&compare.length<=64&&readFormNumber(compare).ok)rule.compare=compare;
+    field.rule=rule;
+   }
+  }
+ }
+ return layout;
+}
+function makeTransferRecord(data){
+ if(!plain(data))throw transferError();
+ const name=textWithLimit(data.name,120);
+ if(!name)throw Error('The template needs a name.');
+ return {name,description:textWithLimit(data.description,1000),definition:templateDefinitionForTransfer(data.definition,name)};
+}
+export function exportTemplateFile(record){
+ const json=JSON.stringify({format:fileFormat,version:1,template:makeTransferRecord(record)},null,2);
+ if(new TextEncoder().encode(json).length>transferLimit)throw Error('This template is too large to export.');
+ return json;
+}
+export function importTemplateFile(json){
+ if(typeof json!=='string'||new TextEncoder().encode(json).length>transferLimit)throw Error('Choose a Smart Form template file no larger than 256 KB.');
+ let parsed;try{parsed=JSON.parse(json);}catch{throw Error('This is not a readable template JSON file.');}
+ if(parsed?.format!==fileFormat||parsed.version!==1)throw Error('Choose a Smart Form template exported from Unbound.');
+ return makeTransferRecord(parsed.template);
+}
+
+export function createTemplateLibrary({entries,save,render,id,esc,openModal,closeModal,builder,current,toast,download,notebookIdentity=()=>entries(),blocked=()=>false}){
  let folder='',query='';
  const templates=()=>records(entries()),folders=()=>records(entries(),'folder');
  const find=(key,kind)=>records(entries(),kind).find(x=>x.id===key);
  const path=f=>{const names=[],seen=new Set();while(f&&!seen.has(f)){seen.add(f);const r=find(f,'folder');if(!r)break;names.unshift(r.name);f=r.parent;}return names.join(' / ');};
  const destinations=(selected='',exclude='')=>`<option value="">My Forms</option>${folders().filter(f=>!exclude||!folderDescendants(entries(),exclude).has(f.id)).map(f=>`<option value="${esc(f.id)}" ${selected===f.id?'selected':''}>${esc(path(f.id))}</option>`).join('')}`;
- const form=(title,operation,key,body)=>openModal(title,`<form id="template-library-form" data-operation="${operation}" data-id="${esc(key||'')}">${body}<div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Save</button></div></form>`);
+ const form=(title,operation,key,body,button='Save')=>openModal(title,`<form id="template-library-form" data-operation="${operation}" data-id="${esc(key||'')}">${body}<div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">${button}</button></div></form>`);
  const nameFields=(r={})=>`<label>Name<input name="name" maxlength="120" required value="${esc(r.name||'')}"</label><label>Description (optional)<textarea name="description" maxlength="1000">${esc(r.description||'')}</textarea></label><label>Folder<select name="parent">${destinations(r.parent??folder)}</select></label>`;
  function html(){
   if(folder&&!find(folder,'folder'))folder='';
   const matches=templates().filter(t=>query?(t.name+' '+(t.description||'')).toLowerCase().includes(query.toLowerCase()):(t.parent||'')===folder);
-  const icon=(name)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${name.includes('delete')?'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>':name.includes('duplicate')?'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>':name.includes('move')?'<path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4m10-8 4 4-4 4"/>':name==='folder-plus'?'<path d="M3 20V5h7l2 3h9v12H3Zm9-9v6m-3-3h6"/>':name==='new'?'<path d="M5 3h10l4 4v14H5V3Zm7 7v8m-4-4h8"/>':'<path d="m4 16 12-12 4 4L8 20H4v-4Zm10-10 4 4"/>'}</svg>`;
+  const icon=(name)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${name==='export'?'<path d="M9 3h6v8h4l-7 6-7-6h4V3M4 15v6h16v-6"/>':name.includes('delete')?'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>':name.includes('duplicate')?'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>':name.includes('move')?'<path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4m10-8 4 4-4 4"/>':name==='folder-plus'?'<path d="M3 20V5h7l2 3h9v12H3Zm9-9v6m-3-3h6"/>':name==='new'?'<path d="M5 3h10l4 4v14H5V3Zm7 7v8m-4-4h8"/>':'<path d="m4 16 12-12 4 4L8 20H4v-4Zm10-10 4 4"/>'}</svg>`;
   const action=(name,key,label)=>`<button class="text-action template-icon-action" title="${label}" aria-label="${label}" data-template-${name}="${esc(key)}">${icon(name)}</button>`;
-  return `<section class="my-template-library"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3h15v18H5zM2 6h6M2 10h6M2 14h6M2 18h6M11 7h6M11 11h6"/></svg> My Forms</h2><p class="planner-guide">Reusable templates. Opening one creates a separate planning sheet.</p><div class="planner-toolbar"><button class="secondary" data-template-folder="">My Forms</button>${folder?`<button class="secondary" data-template-folder="${esc(find(folder,'folder')?.parent||'')}">Up a folder</button><span>${esc(path(folder))}</span>`:''}<button class="secondary" data-template-new-folder>${icon('folder-plus')} New Folder</button><button class="secondary" data-custom-new>${icon('new')} New Form</button></div><label>Search saved templates<input type="search" id="my-template-search" value="${esc(query)}" data-no-writing-tools></label><div id="my-template-results">${results()}</div></section>`;
-  function results(){return `<div class="template-folders">${!query?folders().filter(f=>(f.parent||'')===folder).map(f=>`<div><button class="secondary" data-template-folder="${esc(f.id)}"><span class="folder-art" aria-hidden="true" style="--folder-colour:${/^#[0-9a-f]{6}$/i.test(f.colour||'')?f.colour:['#718b80','#8a7894','#a58351','#68889c'][[...f.id].reduce((n,c)=>n+c.charCodeAt(0),0)%4]}"></span><span>${esc(f.name)}</span></button>${action('folder-rename',f.id,'Rename')}${action('folder-move',f.id,'Move')}${action('folder-delete',f.id,'Delete')}</div>`).join(''):''}</div><h3 class="template-location-label">${query?'Search results':folder?esc(path(folder)):'Unfiled forms'}</h3><div class="planner-cards">${matches.map(t=>`<article class="template-card"><button class="planner-card" data-template-use="${esc(t.id)}"><strong>${esc(t.name)}</strong><span>${esc(t.description||'')}</span><small>${esc((t.definition?.components||[]).map(c=>c.title).join(' · '))}</small></button><div>${action('edit',t.id,'Edit layout')}${action('rename',t.id,'Rename / details')}${action('duplicate',t.id,'Duplicate')}${action('move',t.id,'Move')}${action('delete',t.id,'Delete')}</div></article>`).join('')||'<p class="planner-guide">No templates here yet. Use Save as Template in Build Your Own.</p>'}</div>`;}
+  return `<section class="my-template-library"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3h15v18H5zM2 6h6M2 10h6M2 14h6M2 18h6M11 7h6M11 11h6"/></svg> My Forms</h2><p class="planner-guide">Reusable templates. Opening one creates a separate planning sheet.</p><div class="planner-toolbar"><button class="secondary" data-template-folder="">My Forms</button>${folder?`<button class="secondary" data-template-folder="${esc(find(folder,'folder')?.parent||'')}">Up a folder</button><span>${esc(path(folder))}</span>`:''}<button class="secondary" data-template-new-folder>${icon('folder-plus')} New Folder</button><button class="secondary" data-custom-new>${icon('new')} New Form</button><button type="button" class="secondary" data-template-import>Import template</button></div><label>Search saved templates<input type="search" id="my-template-search" value="${esc(query)}" data-no-writing-tools></label><div id="my-template-results">${results()}</div></section>`;
+  function results(){return `<div class="template-folders">${!query?folders().filter(f=>(f.parent||'')===folder).map(f=>`<div><button class="secondary" data-template-folder="${esc(f.id)}"><span class="folder-art" aria-hidden="true" style="--folder-colour:${/^#[0-9a-f]{6}$/i.test(f.colour||'')?f.colour:['#718b80','#8a7894','#a58351','#68889c'][[...f.id].reduce((n,c)=>n+c.charCodeAt(0),0)%4]}"></span><span>${esc(f.name)}</span></button>${action('folder-rename',f.id,'Rename')}${action('folder-move',f.id,'Move')}${action('folder-delete',f.id,'Delete')}</div>`).join(''):''}</div><h3 class="template-location-label">${query?'Search results':folder?esc(path(folder)):'Unfiled forms'}</h3><div class="planner-cards">${matches.map(t=>`<article class="template-card"><button class="planner-card" data-template-use="${esc(t.id)}"><strong>${esc(t.name)}</strong><span>${esc(t.description||'')}</span><small>${esc((t.definition?.components||[]).map(c=>c.title).join(' · '))}</small></button><div>${action('edit',t.id,'Edit layout')}${action('rename',t.id,'Rename / details')}${action('duplicate',t.id,'Duplicate')}${action('move',t.id,'Move')}${action('export',t.id,'Export template')}${action('delete',t.id,'Delete')}</div></article>`).join('')||'<p class="planner-guide">No templates here yet. Use Save as Template in Build Your Own.</p>'}</div>`;}
  }
  function handle(data){
+  if('templateImport'in data){
+   form('Import a template','import','',`<p>Choose a layout file exported from Unbound. This adds a new reusable template without replacing any saved forms. It does not open a new sheet.</p><label>Template JSON file<input type="file" name="templateFile" accept=".json,application/json" required></label><label>Folder<select name="parent">${destinations(folder)}</select></label>`,'Import template');
+   return true;
+  }
+  if(data.templateExport){
+   const r=find(data.templateExport);if(r)form('Export template','export',r.id,`<p><strong>${esc(r.name)}</strong></p><p>Only the layout is exported, not filled-in answers, handwriting, recordings or links to saved records. Names, labels, option text and rule settings are included. Review them before sharing.</p>`,'Download JSON');
+   return true;
+  }
   if('templateSave'in data){const key=current();form('Save as Template','save',key,nameFields({name:entries()[`form:${key}:title`]||'My form'}));return true;}
   if(data.templateUpdate){const r=find(data.templateUpdate);if(r)form('Update reusable template','update',r.id,`<p>This replaces the template layout with this sheet’s layout. Existing filled sheets remain unchanged.</p>${nameFields(r)}<label><input type="checkbox" name="confirmed" required> Replace the saved template</label>`);return true;}
   if('templateSaveSheet'in data){builder.requireDefinition(current());builder.finish(current());save();render();toast('Sheet saved. Check the notebook save status for backup progress.');return true;}
@@ -60,6 +150,31 @@ export function createTemplateLibrary({entries,save,render,id,esc,openModal,clos
   if(formElement.id!=='template-library-form')return false;
   const op=formElement.dataset.operation,key=formElement.dataset.id;
   if(data.parent&&!find(data.parent,'folder'))throw Error('That folder no longer exists.');
+  if(op==='export'){
+   const record=find(key);if(!record)throw Error('Template no longer exists.');
+   const json=exportTemplateFile(record),filename=record.name.replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,75)||'smart-form';
+   download?.(filename+'.unbound-template.json',json,'application/json');
+   closeModal();return true;
+  }
+  if(op==='import'){
+   if(blocked())throw Error('Reload the notebook before importing.');
+   const file=data.templateFile,identity=notebookIdentity(),submitButton=formElement.querySelector('[type=submit]');
+   if(!file?.size||file.size>transferLimit||typeof file.text!=='function')throw Error('Choose a Smart Form template file no larger than 256 KB.');
+   if(submitButton.disabled)return true;
+   submitButton.disabled=true;
+   file.text().then(raw=>{
+    if(!formElement.isConnected||!formElement.closest('dialog')?.open)return;
+    if(blocked()||notebookIdentity()!==identity)throw Error('The notebook changed before the import finished.');
+    if(data.parent&&!find(data.parent,'folder'))throw Error('That folder no longer exists.');
+    const record=importTemplateFile(raw),storage=entries(),recordId=id();
+    if(Object.hasOwn(storage,prefix+recordId))throw Error('Could not create a new template. Please try again.');
+    putRecord(storage,templateFromDefinition(recordId,record.name,record.description,record.definition,data.parent));
+    if(save()===false){delete storage[prefix+recordId];throw Error('The new template could not be saved.');}
+    folder=data.parent||'';query='';closeModal();render();toast('Template imported. No new sheet was created.');
+   }).catch(error=>{const message=formElement.querySelector('#form-error');if(message)message.textContent=error.message;})
+     .finally(()=>{submitButton.disabled=false;});
+   return true;
+  }
   if(op==='save'){const definition={...builder.requireDefinition(key),presentation:'form'};putRecord(entries(),templateFromDefinition(id(),data.name,data.description,definition,data.parent));entries()[`form:${key}:custom-definition`]=JSON.stringify(definition);entries()[`form:${key}:layout-edit`]='no';}
   else if(op==='update'){if(!data.confirmed)throw Error('Confirm replacement.');const r=find(key);if(!r)throw Error('Template no longer exists.');putRecord(entries(),{...r,...data,definition:clone({...builder.requireDefinition(current()),title:data.name,presentation:'form'})});}
   else if(op==='folder-new')putRecord(entries(),{id:id(),name:data.name,parent:data.parent,colour:data.colour},'folder');

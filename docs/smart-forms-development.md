@@ -312,3 +312,13 @@ returns when repeat is turned off. The checklist and its linked progress
 read the same period; a visible checklist updates when the period changes
 without writing a reset or creating another form. The original time zone
 is retained with the live sheet, not with the reusable template.
+
+### Share reusable form layouts
+
+Reusable template cards can download an Unbound template JSON file.
+Only supported layout settings, component labels, option lists, formula
+references and rule settings are included. Answers, ink, recordings,
+account data, folders and links to existing records are excluded. Review
+headings and labels before sharing. Import validates the layout locally,
+then adds a separate reusable template without overwriting a saved sheet
+or automatically opening a new one.

@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.18';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.19';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -777,7 +777,7 @@ const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalCh
   if(!linked&&targetDate)form.querySelector('[name=date]').value=targetDate;
  }
 });
-const templateLibrary=createTemplateLibrary({entries:()=>state.entries,save,render,id,esc,openModal,closeModal,builder:customBuilder,current:()=>plannerPage,toast});
+const templateLibrary=createTemplateLibrary({entries:()=>state.entries,save,render,id,esc,openModal,closeModal,builder:customBuilder,current:()=>plannerPage,toast,download,notebookIdentity:()=>KEY,blocked:()=>accountLocked||externalChange||storageCorrupt});
 const customTemplate={id:'custom',title:'Custom planning page',summary:'A page assembled from your own reusable components.',sections:[],columns:[],group:'custom'};
 function plannerRecords(){return Object.keys(state.entries).filter(k=>/^form:[a-z0-9-]+:type$/.test(k)).map(k=>{const key=k.split(':')[1],type=entry(k),template=type==='custom'?customTemplate:plannerTemplates.find(t=>t.id===type);return template?{key,template,title:entry(`form:${key}:title`)||template.title,archived:entry(`form:${key}:archived`)==='yes',pinned:entry(`form:${key}:pinned`)==='yes'}:null;}).filter(r=>r&&entry(`form:${r.key}:deleted`)!=='yes');}
 let emptyPackingFields,emptyPackingKeys;
