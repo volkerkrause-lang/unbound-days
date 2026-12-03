@@ -409,3 +409,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - An editable table with a visible Status column can show a Status board, with To do, In progress and Done lanes. Blank and legacy values remain intact under No status until deliberately changed.
 - Moving a card uses the same row and status cell as Table or Cards, preserving totals, row ordering, and other fields. Hiding the last Status column falls back to Table without deleting its data.
 - Run `node scripts/smart-form-status-board-smoke.mjs` across desktop, both iPad orientations, and phone.
+
+### Checklist view for shared records
+- Tables with a visible Status column can switch to a compact Checklist. Checking a record sets its existing status to Done, and unticking returns it to To do. Status board and Table show the same change.
+- An optional Open only filter hides completed rows without deleting or reordering anything. Totals and completion counts still describe the entire table, and the view and filter persist.
+- Run `node scripts/smart-form-record-checklist-smoke.mjs` across desktop, both iPad orientations, and phone.

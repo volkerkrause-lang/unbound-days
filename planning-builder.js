@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.3';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.2';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.6';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.7';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -505,7 +505,7 @@ export function createPlanningBuilder(options){
    if(!order){toast('Table data kept unchanged.');return true;}
    if(action==='change-view'){
     const preference=data.tableView,old=entries()[base+':view'];
-    if(options.blocked?.()||!Object.hasOwn(TABLE_VIEWS,preference)||(preference==='dates'&&!tableDateColumns(table).length)||(preference==='chart'&&!tableNumericColumns(table).length)||(preference==='board'&&!tableStatusColumns(table).length)||preference===tableViewPreference(form,table,key=>entries()[key]).view)return true;
+    if(options.blocked?.()||!Object.hasOwn(TABLE_VIEWS,preference)||(preference==='dates'&&!tableDateColumns(table).length)||(preference==='chart'&&!tableNumericColumns(table).length)||(['board','checklist'].includes(preference)&&!tableStatusColumns(table).length)||preference===tableViewPreference(form,table,key=>entries()[key]).view)return true;
     entries()[base+':view']=preference;
     if(save()===false){if(old===undefined)delete entries()[base+':view'];else entries()[base+':view']=old;return true;}
     render();globalThis.document?.querySelector(`[data-table-id="${table.id}"][data-table-view="${preference}"]`)?.focus({preventScroll:true});
@@ -825,6 +825,29 @@ export function createPlanningBuilder(options){
    return;
   }
 
+  if(target.dataset.customTableCheckRow||target.dataset.customTableChecklistFilter){
+   const form=current(),row=target.dataset.customTableCheckRow,id=target.dataset.customTableChecklistFilter||target.dataset.tableId;
+   const table=get(form)?.components.find(c=>c.id===id&&c.type==='table');
+   if(!table||options.blocked?.())return;
+   const read=key=>entries()[key],base=tableBase(form,id),{view,statusColumn}=tableViewPreference(form,table,read);
+   if(view!=='checklist'||!statusColumn)return;
+   if(row){
+    const order=readTableOrder(read(base+':order'));
+    if(!order||!tableVisibleRows(order,base,read).includes(row))return;
+   }
+   const key=row?tableCell(base,row,statusColumn.id):base+':checklist-open',old=read(key);
+   const value=row?(target.checked?'done':'todo'):(target.checked?'yes':'no');
+   if(old===value)return;
+   entries()[key]=value;
+   if(save({acceptRecoveryMirror:true})===false){if(old===undefined)delete entries()[key];else entries()[key]=old;}
+   render();
+   const doc=globalThis.document;
+   const filter=doc?.querySelector(`[data-custom-table-checklist-filter="${id}"]`);
+   const same=row&&doc?.querySelector(`[data-custom-table-check-row="${row}"][data-table-id="${id}"]`);
+   const next=row&&!same&&filter?.closest('.custom-record-checklist')?.querySelector('[data-custom-table-check-row]');
+   (same||next||filter)?.focus({preventScroll:!!(same||next)});
+   return;
+  }
   if(target.dataset.customTableDateColumn||target.dataset.customTableChartColumn||target.dataset.customTableStatusColumn){
    const columns=[['date',target.dataset.customTableDateColumn,tableDateColumns,':group-date'],['chart',target.dataset.customTableChartColumn,tableNumericColumns,':chart-column'],['status',target.dataset.customTableStatusColumn,tableStatusColumns,':group-status']];
    const [kind,id,list,suffix]=columns.find(([,id])=>id);
