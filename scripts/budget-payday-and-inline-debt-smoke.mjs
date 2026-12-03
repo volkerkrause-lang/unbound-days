@@ -19,7 +19,9 @@ try{
    const bill=(id,name,planned,dueDay,fixed=true)=>({id,name,planned,dueDay,fixed,frequency:'Monthly'});
    const budget={version:1,active:'2027-02',months:{
     '2027-02':month('February costs',null,[{id:'income',name:'Income',kind:'income',items:[{id:'salary',name:'Salary',planned:250000,frequency:'Monthly'}]},expense('bills','Fixed costs',[bill('loan','Example loan',10000,28),bill('other','Another bill',1000,5)])]),
-    '2027-03':month('March costs',null,[{id:'income',name:'Income',kind:'income',items:[{id:'salary-next',name:'Salary',planned:250000,frequency:'Monthly'}]},expense('bills','Fixed costs',[bill('rent','Rent',70000,5),bill('card','Credit card',25000,20)]),expense('flex','One-off costs',[bill('dentist','Appointment',7500,22,false)])])
+    '2027-03':month('March costs',null,[{id:'income',name:'Income',kind:'income',items:[{id:'salary-next',name:'Salary',planned:250000,frequency:'Monthly'}]},expense('bills','Fixed costs',[bill('rent','Rent',70000,5),bill('card','Credit card',25000,20)]),expense('flex','One-off costs',[bill('dentist','Appointment',7500,22,false)])]),
+    '2027-05':month('May costs',null,[{id:'income',name:'Income',kind:'income',items:[{id:'salary-may',name:'Salary',planned:250000,frequency:'Monthly'}]}]),
+    '2027-06':month('June costs',null,[{id:'income',name:'Income',kind:'income',items:[{id:'salary-june',name:'Salary',planned:250000,frequency:'Monthly'}]}])
    },goals:[],debts:[]};
    const entries={'form:qa:type':'household-budget','form:qa:title':'Sample budget','budget:qa:data':JSON.stringify(budget)};
    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[],entries,ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
@@ -66,8 +68,20 @@ try{
   assert.deepEqual(cycle.months['2027-03'],saved.months['2027-03'],'forecast does not change the subsequent month');
   await open();assert.equal(await page.getByLabel('Payday schedule').inputValue(),'last-weekday');
   assert.equal(await page.locator('[data-budget-cycle-end]').textContent(),'£1,475.00');
+  await page.getByText('Manage Budget',{exact:true}).click();
+  const monthSelector=page.locator('input[data-budget-active-month]');
+  await monthSelector.fill('2027-05');
+  if((await budget()).active!=='2027-05')await monthSelector.dispatchEvent('change');
+  assert.equal((await budget()).active,'2027-05');
+  await page.locator('.budget-view-menu summary').click();
+  await page.locator('[data-budget-view="cashflow"]').click();
+  assert.match(await heading.textContent(),/31 May.*29 Jun/);
+  await page.getByLabel('Payday schedule').selectOption('last-working-day');
+  assert.match(await heading.textContent(),/28 May.*29 Jun/);
+  await open();assert.equal(await page.getByLabel('Payday schedule').inputValue(),'last-working-day');
+  assert.match(await heading.textContent(),/28 May.*29 Jun/);
   assert.deepEqual(errors,[]);
-  console.log(name+': exact-row debt without duplication, last-weekday cycle and date balance forecast passed');
+  console.log(name+': exact-row debt without duplication, weekday/England bank-holiday pay cycle and date-balance forecast passed');
   await page.close();
  }
 } finally {await browser.close();}

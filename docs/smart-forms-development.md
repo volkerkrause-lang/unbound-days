@@ -7,8 +7,8 @@ baseline; it puts universal notebook tabs before calculation and automation.
 
 ## Phase status (3 December 2026)
 
-Baseline checked: development commit `1bf8ce1`, canonical Pages deployment
-`f2ec3038-e9ee-42ad-b4de-4598246b6ac8`. The checks below use synthetic records.
+Baseline checked: development commit `7cca8fb`, canonical Pages deployment
+`adbd9580-c398-43a4-902c-9230fc983cd7`. The checks below use synthetic records.
 “Live” means the development site, not production.
 
 | Phase | Live and checked | Still open |
@@ -27,14 +27,14 @@ Baseline checked: development commit `1bf8ce1`, canonical Pages deployment
   required. Simulated auth and SQL do not establish actual hosted policy or sync.
 - **Integration ownership:** Smart Forms retain links or read the original;
   linked records belong to Calendar, To-Do, Budget Planner or Notes & Ideas.
-  Existing records are not edited just because a form date changes. Automations
+  Existing records are not edited just because a form date changes. An explicit date review covers eligible local events and tasks. Automations
   must be opt-in and avoid repeat writes, and a Google sync review is not a
   confirmed deletion. Do not test the outstanding Google cases on personal
   tasks or appointments.
-- **Next independent implementation:** let a date, deadline or milestone
-  optionally use a Time field when opening a new Calendar draft. Preserve
-  date-only behaviour and do not edit an existing linked event. Then test the
-  saved draft, time validation, and cancellation on desktop, tablet and phone.
+- **Calendar and To-Do dates:** a date, deadline or milestone may use a Time
+  field when opening a new Calendar draft. Moving an existing linked record
+  requires a separate review and save. The review excludes Google records and
+  repeating or planner-managed records where applicable.
 - **No-cost alternatives:** reuse existing Notes & Ideas media rather than
   duplicate uploads; use reminders inside Planning Tools or the existing
   Calendar controls. Do not add a background server, AI API or paid service.
@@ -589,3 +589,9 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Attach a new file from a Smart Form
 - In Design, **Attach a new file** lets the user select an existing Notes & Ideas page and a supported file up to 3 MB. The notebook page owns the single copy; the form stores the page and file IDs only.
 - Re-selecting an identical file on the same notebook page reuses it. Cancelling does not change anything, and unlinking leaves the file intact. There is no separate upload service, and existing note backups and storage limits still apply.
+
+
+### Integrated acceptance on development v0.4.158
+- Syntax, build, offline startup graph and 316 unit tests passed. Local synthetic notebook and account continuity exercised stale writes, offline restart, cloud acknowledgement with the notebook SQL, deletions and cross-device reloads. No hosted account records were accessed.
+- Desktop, tablet and phone smoke checks covered Calendar, writing, navigation, form sections and linked attachment handling. The named browser widths are simulations, not hands-on physical-device accessibility checks. Public development checks used a fresh local notebook with no real Google session.
+- The Budget smoke test now independently checks England mode using a month where the last weekday is a bank holiday. Weekday mode uses 31 May 2027; working-day mode uses 28 May. The inline debt record remains separate from the expense amount and the test asserts no duplicate expense.
