@@ -295,3 +295,38 @@ test('invalid budget JSON is preserved and shown without overwriting it',()=>{
  assert.match(planner.render(),/could not be read/);
  assert.equal(writes,0);
 });
+
+test('month input with an empty data attribute saves month switches without reseeding one-off entries',()=>{
+ const key='budget:month-switch:data',source={version:1,active:'2026-11',months:{'2026-11':{name:'November',categories:[{id:'bills',name:'Bills',kind:'expense',items:[
+  {id:'rent',name:'Rent',planned:65000,frequency:'Monthly'},
+  {id:'one-off',name:'One-off purchase',planned:1500,frequency:'One-off'}
+ ]}]}},goals:[],debts:[]};
+ const bag={[key]:JSON.stringify(source)};let writes=0;
+ const planner=()=>createBudgetPlanner({entries:()=>bag,form:()=> 'month-switch',save:()=>{writes++;},render:()=>{},esc:String,toast:()=>{}});
+ const change=(value)=>planner().changed({dataset:{budgetActiveMonth:''},value});
+ change('2026-12');
+ assert.equal(JSON.parse(bag[key]).active,'2026-12');
+ assert.deepEqual(JSON.parse(bag[key]).months['2026-12'].categories.flatMap(c=>c.items.map(i=>i.name)),['Rent']);
+ assert.equal(writes,1);
+ change('2026-12');change('');change('2026-13');
+ assert.equal(writes,1,'duplicate and invalid month events do not save');
+ change('2026-11');
+ const saved=JSON.parse(bag[key]);
+ assert.equal(saved.active,'2026-11');
+ assert.deepEqual(saved.months['2026-11'].categories[0].items.map(i=>i.id),['rent','one-off']);
+ assert.equal(writes,2);
+});
+
+test('an unchanged budget field does not write a timestamp-only cloud revision',()=>{
+ const key='budget:no-op:data',source={version:1,active:'2026-11',months:{'2026-11':{categories:[{id:'bills',items:[{id:'rent',planned:65000,frequency:'Monthly'}]}]}},goals:[],debts:[],updatedAt:'2026-11-01T12:00:00Z'};
+ const original=JSON.stringify(source),bag={[key]:original};let writes=0;
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=> 'no-op',save:()=>{writes++;},render:()=>{},esc:String,toast:()=>{}});
+ planner.changed({dataset:{budgetField:'planned',budgetItem:'rent'},value:'650.00'});
+ assert.equal(bag[key],original);
+ assert.equal(writes,0);
+ planner.changed({dataset:{budgetField:'planned',budgetItem:'rent'},value:'650.01'});
+ assert.equal(writes,1);
+ const item=JSON.parse(bag[key]).months['2026-11'].categories[0].items[0];
+ assert.equal(item.planned,65001);
+ assert.equal(item.recurringId,'rent');
+});

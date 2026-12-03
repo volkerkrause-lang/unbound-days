@@ -1,4 +1,5 @@
-// Run against a local build. Three isolated browser profiles share only the
+// Run against a local build or set UNBOUND_TEST_URL to verify a deployment.
+// Three isolated browser profiles share only the
 // test database. Auth and the REST transport are simulated; the notebook
 // table, row policies and save_notebook function use the actual migration.
 import {chromium} from 'playwright';
@@ -6,7 +7,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const origin='http://127.0.0.1:4173';
+const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173').origin;
 const user={id:'00000000-0000-4000-8000-000000000042',email:'continuity@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
 const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 const key='budget:qa:data';
@@ -85,11 +86,13 @@ try{
  await desktop.locator('[data-budget-active-month]').fill('2026-12');
  await desktop.locator('[data-budget-active-month]').dispatchEvent('change');
  await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).active==='2026-12','Month switch was not saved');
- assert.equal(await desktop.locator('[data-budget-row]').count(),0,'a new month starts without seeded entries');
+ const december=JSON.parse((await cloud()).data.entries[key]).months['2026-12'];
+ assert.deepEqual(december.categories.flatMap(category=>category.items.map(item=>item.name)),['Example payment'],'a new month carries only applicable recurring entries');
+ await desktop.locator('details.budget-tools:not(.budget-view-menu)').evaluate(el=>el.open=true);
  await desktop.locator('[data-budget-active-month]').fill('2026-11');
  await desktop.locator('[data-budget-active-month]').dispatchEvent('change');
  await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).active==='2026-11','Returning to the previous month was not saved');
- assert.equal(await desktop.locator(createdAmount).inputValue(),'12.34','the previous month retained its saved entry');
+ assert.equal(await createdAmount.inputValue(),'12.34','the previous month retained its saved entry');
  await desktop.locator(amount).fill('45.67');
  await waitFor(async()=>{const b=(await cloud()).data.entries[key];return typeof b==='string'&&JSON.parse(b).months['2026-11'].categories[0].items[0].planned===4567;},'Focused desktop edit did not reach SQL');
  const ipad=await device(820,1180);await openBudget(ipad);assert.equal(await ipad.locator(amount).inputValue(),'45.67');
@@ -108,7 +111,7 @@ try{
  assert.equal(await mobile.locator(amount).inputValue(),'48.50');assert.equal(await mobile.locator('[data-budget-row="delete-me"]').count(),0);
  await ipad.setViewportSize({width:1180,height:820});await ipad.reload();await openBudget(ipad);assert.equal(await ipad.locator('[data-budget-row="delete-me"]').count(),0);
  await desktop.reload();await openBudget(desktop);assert.equal(await desktop.locator(amount).inputValue(),'48.50');
- assert.equal(await desktop.locator(createdAmount).inputValue(),'12.34','reordering and month navigation survive a full refresh');
+ assert.equal(await createdAmount.inputValue(),'12.34','reordering and month navigation survive a full refresh');
  // Empty the saved month completely. Reloads must preserve an intentional empty budget.
  const savedItems=JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories.flatMap(category=>category.items.map(item=>item.id));
  for(const id of savedItems){
