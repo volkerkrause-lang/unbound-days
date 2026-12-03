@@ -2,7 +2,7 @@ import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.6';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule} from './form-rules.js?v=0.1.6';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.7';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.15';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
@@ -425,14 +425,7 @@ function renderInformationBox(c,key,read,esc,polished){
   :`<label class="custom-information-editor">Information text<textarea rows="4" maxlength="2000" data-preserve-case data-entry="${key}" aria-label="Information text for ${esc(c.title||'this box')}" placeholder="Add instructions or a short note for this page.">${esc(raw)}</textarea></label>`;
 }
 
-export function goalTrackerProgress(currentRaw,targetRaw){
- const target=readFormNumber(targetRaw),current=readFormNumber(currentRaw);
- if(!target.ok||target.value<=0)return {message:target.code==='empty'?'Set a target to see your progress.':'Enter a target greater than zero.'};
- if(!current.ok&&current.code!=='empty'||current.ok&&current.value<0)return {message:'Enter an amount of zero or more.'};
- const value=current.ok?current.value:0,complete=value>=target.value;
- const percent=complete?100:Math.min(99,Math.round(value/target.value*100));
- return {percent,remaining:complete?0:target.value-value,complete};
-}
+export {goalTrackerProgress};
 const goalTrackerNumber=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:12});
 const goalTrackerLabel=result=>result.message||(result.complete?'Goal reached · 100%':`${result.percent}% · ${goalTrackerNumber.format(result.remaining)} remaining`);
 function renderGoalTracker(form,c,read,esc){

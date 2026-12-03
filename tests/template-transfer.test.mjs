@@ -43,3 +43,13 @@ test('portable forecast layouts keep the approved third operand, not its value',
  assert.ok(!file.includes('do not include'));
  assert.equal(importTemplateFile(file).definition.components[3].formula.third,'rate');
 });
+
+test('portable goal rules keep relationships but not goal amounts',()=>{
+ const condition={source:'target',condition:'goalReached',action:'show'};
+ const file=exportTemplateFile({name:'Goal layout',definition:{version:1,components:[
+  {id:'target',type:'goal-tracker',title:'Target',current:'private-current',target:'private-target'},
+  {id:'followup',type:'note',title:'Next step',rule:{...condition,compare:'private-comparison'}}
+ ]}});
+ assert.ok(!file.includes('private-'));
+ assert.deepEqual(importTemplateFile(file).definition.components[1].rule,condition);
+});
