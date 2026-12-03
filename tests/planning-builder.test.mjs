@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -455,4 +455,17 @@ test('goal status actions require an opted-in fresh crossing and share the confl
  delete values[base+'check:status-action'];
  values[base+'goal:goal-current']='99.99';
  assert.equal(evaluate(before),null);
+});
+
+test('currency shortcuts stay opt-in, exclude other currencies and do not duplicate formulas',()=>{
+ const amount={id:'monthly',type:'currency'},fee={id:'fee',type:'currency',unit:'GBP'},euros={id:'euros',type:'currency',unit:'EUR'};
+ const fields=[amount,fee,euros,{id:'n',type:'number'}];
+ const moves=currencyFormSuggestions(amount,fields);
+ assert.deepEqual(moves.map(m=>m.formula),[{op:'annual',left:'monthly'},{op:'monthly',left:'monthly'},{op:'sum',sources:['monthly','fee']}]);
+ assert.equal(currencyFormSuggestions(euros,fields).some(m=>m.id==='sum'),false);
+ fields.push({type:'calculation',id:'total',formula:{op:'sum',sources:['fee','monthly']}},{type:'calculation',id:'annual',formula:moves[0].formula});
+ assert.deepEqual(currencyFormSuggestions(amount,fields).map(m=>m.id),['monthly']);
+ assert.deepEqual(currencyFormSuggestions({id:'x',type:'number'},fields),[]);
+ const many=Array.from({length:21},(_,i)=>({id:'amount-'+i,type:'currency'}));
+ assert.equal(currencyFormSuggestions(many[0],many).some(m=>m.id==='sum'),false);
 });
