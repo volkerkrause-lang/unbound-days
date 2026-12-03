@@ -2290,3 +2290,10 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-note-preview ul,.custom-note-preview ol{padding-inline-start:1.4em}
 .custom-note-preview ul{list-style:disc}
 .custom-note-preview ol{list-style:decimal}
+
+.planner-back-link{display:inline-flex;align-items:center;justify-content:flex-start;gap:.55rem;min-height:44px;border:1px solid #c4d0be;border-radius:9px;padding:.48rem .75rem;background:#edf2e8;color:#354b39;font-weight:650;text-align:left}
+.planner-back-link:hover{background:#e2ebdc}
+.planner-back-link svg{flex:none}
+.planner-catalogue-heading .planner-back-link{margin-inline-end:.25rem}
+.planner-record-footer button[data-planner-delete]{min-height:42px;padding:.38rem .72rem;border:1px solid #dec5bb;border-radius:7px;background:#fff7f2}
+.confirm-error:not([hidden]){margin:.75rem 0 0}

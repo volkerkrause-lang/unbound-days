@@ -112,7 +112,7 @@ test('pending deletion is separate from active tasks, and All tasks clears Today
   {id:'pending',title:'Pending',deleted:true,taskSyncError:'Unresolved'}
  ]};
  const view=createTaskView({getState:()=>state,save:()=>true,render:()=>{},esc:String,today:()=> '2040-05-01'});
- assert.match(view.html(),/No tasks due today/);assert.match(view.html(),/Deletion review \(1\)/);
+ assert.match(view.html(),/No tasks due today/);assert.match(view.html(),/Hidden tasks with sync questions \(1\) · across all lists/);
  assert.doesNotMatch(view.html(),/data-task-row="later"|data-task-row="pending"/);
  view.click({tlist:'all'});
  assert.equal(state.settings.taskView.opening,'today');
@@ -133,4 +133,41 @@ test('explicit task recovery never applies a pending deletion and rejects change
  assert.equal(task.googleTask.id,'remote');assert.equal(task.googleTask.etag,'2');
  assert.equal(task.title,'Google title');assert.equal(task.deleted,false);assert.equal(task.goal,'Keep goal');
  assert.equal(task.priority,'urgent');assert.equal(task.taskConflict,undefined);assert.equal(state.settings.taskView.filter,'all');
+});
+
+test('hidden task review counts follow the selected list without mixing in active tasks',()=>{
+ const state={settings:{taskLists:[{id:'appraisal',title:'Appraisal'}]},tasks:[
+  {id:'active',title:'An active task',listId:'appraisal'},
+  {id:'hidden-local',title:'Hidden local task',deleted:true,taskSyncUncertain:{kind:'create'}},
+  {id:'hidden-appraisal',title:'Hidden appraisal task',listId:'appraisal',deleted:true,taskConflict:{reason:'missing'}},
+  {id:'resolved',title:'Already dealt with',deleted:true}
+ ]};
+ const view=createTaskView({getState:()=>state,save:()=>true,render:()=>{},esc:String,today:()=> '2040-05-01'});
+ assert.match(view.html(),/Hidden tasks with sync questions \(2\) · across all lists/);
+ assert.doesNotMatch(view.html(),/Already dealt with/);
+ view.click({tlist:'local'});
+ assert.match(view.html(),/No active tasks in this list/);
+ assert.match(view.html(),/Hidden tasks with sync questions \(1\) · in this list/);
+ assert.match(view.html(),/Hidden local task[\s\S]*My tasks · Previous Google save not confirmed/);
+ assert.doesNotMatch(view.html(),/Hidden appraisal task/);
+ view.click({tlist:'appraisal'});
+ assert.match(view.html(),/data-task-row="active"/);
+ assert.match(view.html(),/Hidden tasks with sync questions \(1\) · in this list/);
+ assert.match(view.html(),/Hidden appraisal task[\s\S]*Appraisal · Linked task not found in Google/);
+ assert.doesNotMatch(view.html(),/Hidden local task|data-task-row="hidden-appraisal"/);
+});
+
+test('a missing Google copy gives useful next steps without authorising any changes',()=>{
+ const task={id:'missing',title:'Still needed',deleted:true,googleTask:{account:'a',id:'remote',list:'g'},taskConflict:{reason:'missing',local:{title:'Still needed',deleted:true}}};
+ const state={settings:{},tasks:[task]},before=structuredClone(state);let body='',writes=0;
+ const view=createTaskView({getState:()=>state,save:()=>{writes++;return true;},render:()=>{},esc:String,today:()=> '2040-05-01',openModal:(_title,html)=>body=html,toast:()=>{},identity:()=> 'a'});
+ view.click({taskReview:'missing'});
+ assert.match(body,/did not find the linked task in Google Tasks/);
+ assert.match(body,/does not confirm it was deleted/);
+ assert.match(body,/matching account and list/);
+ assert.match(body,/close this review without changing either list/);
+ assert.doesNotMatch(body,/data-task-resolve|task-link-existing/);
+ view.click({taskResolve:'missing',choice:'restore'});
+ assert.equal(writes,0);
+ assert.deepEqual(state,before);
 });
