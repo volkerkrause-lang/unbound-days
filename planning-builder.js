@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.3';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.2';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.9';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.10';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -743,8 +743,8 @@ export function createPlanningBuilder(options){
   }
  };
  const refreshTableSummaries=()=>{
-  const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]'),charts=globalThis.document?.querySelectorAll('[data-smart-chart]'),dashboards=globalThis.document?.querySelectorAll('[data-smart-dashboard]');
-  if(!outputs?.length&&!charts?.length&&!dashboards?.length)return;
+  const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]'),charts=globalThis.document?.querySelectorAll('[data-smart-chart]'),dashboards=globalThis.document?.querySelectorAll('[data-smart-dashboard]'),running=globalThis.document?.querySelectorAll('[data-table-running-total]');
+  if(!outputs?.length&&!charts?.length&&!dashboards?.length&&!running?.length)return;
   const form=current(),def=form&&get(form);if(!def)return;
   const entry=key=>entries()[key];
   for(const el of outputs||[]){
@@ -754,6 +754,18 @@ export function createPlanningBuilder(options){
    if(!order)continue;
    const value=tableSummaryText(col,tableVisibleRows(order,base,entry),base,entry);
    if(el.value!==value)el.value=value;
+  }
+  const cumulative=new Map();
+  for(const output of running||[]){
+   const {tableRunningTotal,tableColumn,tableRow}=output.dataset,id=tableRunningTotal+':'+tableColumn;
+   if(!cumulative.has(id)){
+    const table=def.components.find(c=>c.type==='table'&&c.id===tableRunningTotal);
+    const col=table&&(table.columns||tableDefaultColumns(table.id)).find(c=>c.id===tableColumn&&c.type==='number'&&!c.hidden&&c.runningTotal===true);
+    const base=table&&tableBase(form,table.id),order=base&&readTableOrder(entry(base+':order'));
+    cumulative.set(id,col&&order?tableRunningTotals(col,tableVisibleRows(order,base,entry),base,entry):new Map());
+   }
+   const value=cumulative.get(id).get(tableRow)??'—';
+   if(output.value!==value)output.value=value;
   }
   for(const chart of charts||[]){
    const field=def.components.find(c=>c.type==='table'&&c.id===chart.dataset.smartChart);
@@ -1005,6 +1017,16 @@ export function createPlanningBuilder(options){
    const form=current(),key=target.dataset.customProgressSource,value=target.value;
    if(value&&!get(form)?.components.some(c=>c.id===value&&canTrackProgress(c)))return;
    updateComponent(form,key,c=>{if(c.type==='progress')c.progressSource=value;});refreshFormEffects();return;
+  }
+  if(target.dataset.customTableRunning){
+   const form=current(),id=target.dataset.customTableRunning,column=target.dataset.tableColumn,def=get(form);
+   if(!def||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const setting=def.components.find(field=>field.id===id&&field.type==='table')?.columns?.find(col=>col.id===column&&col.type==='number'&&!col.hidden);
+   if(!setting||(setting.runningTotal===true)===target.checked)return;
+   updateComponent(form,id,c=>{const col=c.columns.find(col=>col.id===column);if(target.checked)col.runningTotal=true;else delete col.runningTotal;});
+   render();openTableEditor(id);
+   globalThis.document?.querySelector(`[data-custom-table-running="${id}"][data-table-column="${column}"]`)?.focus({preventScroll:true});
+   return;
   }
   if(target.dataset.customTableType||target.dataset.customTableAggregate){
    const field=target.dataset.customTableType||target.dataset.customTableAggregate,typeChange=!!target.dataset.customTableType;
