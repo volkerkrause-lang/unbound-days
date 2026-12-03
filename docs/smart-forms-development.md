@@ -230,3 +230,15 @@ not create a record. Existing links open the saved record, and unlinking
 keeps that record intact. Duplicating a form copies ordinary answers but not
 its links. Changing the form answer does not silently reschedule a record.
 This slice adds no automatic provider calls, account migrations or services.
+
+### Read-only Budget Planner links
+
+A Currency component can point to an existing Budget Planner entry in a
+specific saved month. Only the planner, month and row IDs belong to the
+form. The planned and actual values are read directly from the notebook’s
+Budget Planner data and do not replace the form’s own currency answer.
+There are no automatic budget updates. Open Budget Planner to edit the
+original, choosing the linked month if needed; simply opening it does not
+change the saved month. Deleted entries become unavailable without
+recreating them. Unlinking leaves the original entry alone, and form or
+component copies and templates never inherit the relationship.
