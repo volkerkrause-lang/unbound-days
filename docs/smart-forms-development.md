@@ -157,3 +157,16 @@ On a phone the tab row scrolls horizontally and the manager button remains
 visible. Use the manager grips to reorder by touch or mouse, or its labelled
 arrows by keyboard; desktop tab-strip drag remains available. This update adds
 no dependencies or hosted schema changes.
+
+### First deterministic calculations
+
+Design can add Number, Currency (GBP/EUR/USD display label), Percentage and
+Calculation components. A calculation selects two numeric fields and an
+operation: add, subtract, multiply, divide or percent of. Calculation fields
+can reference other calculations by stable ID, without storing extra copies
+of results. Use shows the result and updates while you enter answers. Invalid
+or missing inputs, removed sources, zero division and circular references
+show explanatory messages rather than a misleading number. Currency units
+are labels only; there is no currency conversion. This does not yet implement
+table aggregation, financial forecasts, date functions or cross-form references.
+No paid APIs, services, dependencies or migrations were introduced.

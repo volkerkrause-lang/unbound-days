@@ -1,5 +1,6 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
+import {FORMULA_OPERATIONS,isNumericField,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.0';
 const actionIcons={
  'custom-library':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  'planner-root':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -29,6 +30,10 @@ export function compactFormToolbar(html){
 const COMPONENTS={
  heading:{label:'Section heading',icon:'¶',title:'New section',size:'wide'},
  divider:{label:'Divider',icon:'─',title:'Divider',size:'wide'},
+ number:{label:'Number',icon:'#',title:'Number',size:'wide'},
+ currency:{label:'Currency',icon:'£',title:'Amount',size:'wide'},
+ percentage:{label:'Percentage',icon:'%',title:'Percentage',size:'wide'},
+ calculation:{label:'Calculation',icon:'∑',title:'Result',size:'wide'},
  note:{label:'Note',icon:'▤',title:'Notes',size:'wide'},
  checklist:{label:'Tick-list',icon:'☑',title:'Checklist',size:'wide'},
  drawing:{label:'Freehand drawing',icon:'✎',title:'Drawing',size:'wide'},
@@ -41,12 +46,14 @@ const COMPONENTS={
 
 const COMPONENT_GROUPS=[
  {label:'Structure',types:['heading','divider']},
+ {label:'Numbers & totals',types:['number','currency','percentage','calculation']},
  {label:'Write & capture',types:['note','drawing','voice']},
  {label:'Track & check',types:['checklist','rating','stopwatch']},
  {label:'Plan & go',types:['deadline','location']}
 ];
 const componentHelp={
  heading:'Name a section',divider:'Separate parts of your page',
+ number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Combine two number fields',
  note:'Write or dictate',drawing:'Sketch with a pen',voice:'Record a quick thought',
  checklist:'Tick off a list',rating:'Track a score',stopwatch:'Time an activity',
  deadline:'Count down to a date',location:'Save a place & directions'
@@ -115,12 +122,23 @@ function control(key,c,esc){return `<div class="custom-component-actions"><butto
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
-export function renderComponent({form,component:c,entry,esc,polished=false}){
+export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result}){
  const structural=['heading','divider'].includes(c.type);
  if(polished&&c.type==='heading')return `<section class="custom-structure-heading size-wide" data-custom-component="${c.id}"><h2>${esc(c.title)}</h2></section>`;
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}">`;
  const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':'';
+ if(isNumericField(c)&&c.type!=='calculation'){
+  const unit=c.type==='currency'?(c.unit==='USD'?'$':c.unit==='EUR'?'€':'£'):c.type==='percentage'?'%':'';
+  const units=[['GBP','GBP (£)'],['EUR','EUR (€)'],['USD','USD ($)']];
+  body=`<div class="custom-numeric"><label><span class="sr-only">${esc(c.title)}${unit?` (${unit})`:''}</span><input type="number" step="any" inputmode="decimal" value="${esc(entry(key))}" data-entry="${key}" data-custom-number>${unit?`<span aria-hidden="true">${unit}</span>`:''}</label>${!polished&&c.type==='currency'?`<label class="custom-formula-field">Currency<select aria-label="Currency unit" data-custom-unit="${c.id}">${units.map(([code,label])=>`<option value="${code}" ${(c.unit||'GBP')===code?'selected':''}>${label}</option>`).join('')}</select></label>`:''}</div>`;
+ }
+ if(c.type==='calculation'){
+  const formula=c.formula||{},sources=fields.filter(field=>field.id!==c.id&&isNumericField(field));
+  const label=(field,i)=>`${i+1}. ${field.title||'Untitled field'}`;
+  const operand=(id,part,text)=>`<label class="custom-formula-field">${text}<select aria-label="${text}" data-custom-formula="${c.id}" data-formula-part="${part}"><option value="">Choose a field</option>${id&&!sources.some(field=>field.id===id)?`<option value="${esc(id)}" selected disabled>Unavailable field</option>`:''}${sources.map((field,i)=>`<option value="${field.id}" ${field.id===id?'selected':''}>${esc(label(field,i))}</option>`).join('')}</select></label>`;
+  body=`${polished?'':`<div class="custom-formula-design">${operand(formula.left,'left','First field')}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${(formula.op||'add')===id?'selected':''}>${label}</option>`).join('')}</select></label>${operand(formula.right,'right','Second field')}</div>`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>`;
+ }
  if(c.type==='note')body=`<textarea class="ruled custom-note" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
  if(c.type==='checklist'){
   const items=c.items||[],isChecked=item=>entry(entryKey(form,c,'checked-'+item.id))==='yes',done=items.filter(isChecked).length;
@@ -154,11 +172,12 @@ export function renderComponent({form,component:c,entry,esc,polished=false}){
 
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate=''}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
+ const results=calculateFormResults(definition.components,id=>entry(`form:${record.key}:custom:${id}:value`));
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
  const positions=definition.components.length?`<label class="custom-place-label">Insert at <select data-custom-position><option value="">End of page</option>${definition.components.map((c,i)=>`<option value="${c.id}">${i+1}. Before ${esc(c.title||'Untitled')}</option>`).join('')}</select></label>`:'';
  const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<div class="custom-picker-item"><button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button><span class="custom-picker-grip" aria-hidden="true" data-custom-drag-add="${type}" title="Drag ${item.label} onto the page">⋮⋮</span></div>`;}).join('')}</div></section>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:definition.components,result:results.get(c.id)})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 export function renderCustomLibrary({records,esc}){
@@ -225,8 +244,15 @@ export function createPlanningBuilder(options){
   if(data.customInkUndo||data.customInkRedo||data.customInkClear||data.customInkTool)return true;
   return false;
  };
+ const refreshCalculations=()=>{
+  const outputs=globalThis.document?.querySelectorAll('[data-custom-result]');if(!outputs?.length)return;
+  const form=current(),def=form&&get(form);if(!def)return;
+  const results=calculateFormResults(def.components,field=>entries()[`form:${form}:custom:${field}:value`]);
+  for(const output of outputs){const result=results.get(output.dataset.customResult),value=displayFormCalculation(result);if(output.value!==value)output.value=value;output.dataset.resultState=result?.ok?'ready':'notice';}
+ };
  const input=target=>{
   const form=current();if(!form)return false;
+  if(target.hasAttribute('data-custom-number'))refreshCalculations();
   if(target.dataset.customTitle){updateComponent(form,target.dataset.customTitle,c=>c.title=target.value);return true;}
   if(target.dataset.customItemLabel){updateComponent(form,target.dataset.customItemLabel,c=>{const item=(c.items||[]).find(x=>x.id===target.dataset.item);if(item)item.label=target.value;});return true;}
   if(target.getAttribute('aria-label')==='Address'){const componentId=target.dataset.entry?.split(':').at(-2),link=document.querySelector(`[data-custom-map="${componentId}"]`);if(link){link.href=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target.value)}`;link.hidden=!target.value.trim();}}
@@ -234,6 +260,18 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customFormula){
+   const form=current(),field=target.dataset.customFormula,part=target.dataset.formulaPart,value=target.value;
+   if(part==='op'?!Object.hasOwn(FORMULA_OPERATIONS,value):!['left','right'].includes(part)||value&&!get(form)?.components.some(c=>c.id===value&&c.id!==field&&isNumericField(c)))return;
+   updateComponent(form,field,c=>{if(c.type==='calculation')c.formula={...c.formula,[part]:value};});
+   refreshCalculations();return;
+  }
+  if(target.dataset.customUnit&&['GBP','EUR','USD'].includes(target.value)){
+   const field=target.dataset.customUnit;
+   updateComponent(current(),field,c=>{if(c.type==='currency')c.unit=target.value;});render();
+   globalThis.document?.querySelector(`[data-custom-unit="${field}"]`)?.focus({preventScroll:true});
+   return;
+  }
   if(target.dataset.customWidth&&['wide','compact','tall'].includes(target.value)){
    const form=current(),field=target.dataset.customWidth;
    updateComponent(form,field,c=>{if(!['heading','divider'].includes(c.type))c.size=target.value;});
@@ -288,6 +326,7 @@ export function createPlanningBuilder(options){
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
+  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',refreshCalculations);
   document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>mountCanvas(canvas,current()));
  };
  function mountReorder(handle,form){

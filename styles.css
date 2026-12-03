@@ -1995,3 +1995,14 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 /* End alignment makes the leftmost tabs unreachable when the strip overflows. */
 .book-shell>.section-tabs{justify-content:flex-start!important;justify-content:safe flex-end!important}
 @media(max-width:900px){.book-shell>.section-tabs{justify-content:flex-start!important}}
+
+/* Numbers and results sit on the notebook page, not in a spreadsheet grid. */
+.custom-numeric{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.custom-numeric>label:first-child{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.custom-numeric>label:first-child>span:not(.sr-only){font-weight:600;color:#526155}
+.custom-formula-design{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));margin-bottom:10px}
+.custom-formula-field{display:grid;gap:4px;min-width:0;font:13px var(--ui);color:#46594d}
+.custom-formula-field select{width:100%;min-width:0;min-height:42px;padding:5px;border:1px solid #d3c7b5;border-radius:5px;color:#344a43;background:#fffdf8}
+.custom-formula-result{display:block;padding:7px 10px;color:#365849;background:#edf2ea;border-radius:5px;font:600 22px var(--serif);overflow-wrap:anywhere}
+.custom-formula-result[data-result-state=notice]{font:14px/1.4 var(--ui);color:#5b6259}
+@media(min-width:1101px){.custom-picker-groups{grid-template-columns:repeat(5,minmax(0,1fr))}}
