@@ -2150,3 +2150,7 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .custom-layout-section,.custom-layout-section[data-section-layout="one"]{grid-template-columns:minmax(0,1fr);gap:8px;margin-block-end:12px}
  .custom-layout-section>.custom-component{margin-block-end:0}
 }
+
+/* Keep collection dialog actions tappable while writing tools are visible. */
+#modal-content:has(#idea-collection-rename)>.shared-write-tools{position:static!important;margin:0 16px 14px!important}
+#modal-content:has(#idea-collection-rename)>.shared-write-tools[hidden]{display:flex!important;visibility:hidden}
