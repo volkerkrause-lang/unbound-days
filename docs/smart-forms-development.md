@@ -386,3 +386,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - The development workflow now exercises both Smart Form styling and responsive sections.
 - On phones the writing toolbar could cover the collection rename button. It now stays below that form without blocking Save or removing dictation.
 - The deployed cold-start test also exposed missing versioned imports. Precache now covers the notebook's full module graph so the first offline reload does not depend on a second online visit after installation.
+
+### Website links and information boxes
+- Website links show the destination hostname and open only by choice; no previews, external requests, or new services run in the background. Links require full HTTP(S) addresses without embedded credentials.
+- Information boxes present plain-text instructions in Use mode and are edited in Design. Both components store their content as notebook answers so reusable layouts never export the saved address or text.
+- Verify in `scripts/smart-form-content-smoke.mjs` on desktop, both iPad orientations and phone.

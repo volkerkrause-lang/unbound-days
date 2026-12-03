@@ -71,6 +71,8 @@ export function compactFormToolbar(html){
 const COMPONENTS={
  'reference-number':{label:'Linked number',icon:'↗',title:'Linked number',size:'wide'},
  ...INPUT_COMPONENTS,
+ 'website-link':{label:'Website link',icon:'↗',title:'Website link',size:'wide'},
+ 'info-box':{label:'Information box',icon:'ⓘ',title:'Information',size:'wide'},
  progress:{label:'Progress bar',icon:'▰',title:'Progress',size:'wide'},
  table:{label:'Editable table',icon:'▦',title:'Table',size:'wide'},
  heading:{label:'Section heading',icon:'¶',title:'New section',size:'wide'},
@@ -90,14 +92,15 @@ const COMPONENTS={
 };
 
 const COMPONENT_GROUPS=[
- {label:'Structure',types:['heading','divider']},
+ {label:'Structure',types:['heading','divider','info-box']},
  {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','table']},
  {label:'Write & capture',types:['short-text','note','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
  {label:'Track & check',types:['checklist','progress','rating','slider','stopwatch']},
- {label:'Plan & go',types:['date','time','deadline','location']}
+ {label:'Plan & go',types:['date','time','deadline','location','website-link']}
 ];
 const componentHelp={
+ 'website-link':'Keep a useful website handy','info-box':'Add instructions or a callout',
  heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
  dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
@@ -238,6 +241,28 @@ const styleOptions=(choices,selected,placeholder)=>[ ['',placeholder],...Object.
 const accentAttribute=(name,value)=>value?` data-${name}="${value}"`:'';
 const styleEditor=style=>`<details class="custom-page-style"><summary>Page style</summary><div><label>Paper<select aria-label="Paper" data-custom-page-style="paper">${styleOptions(papers,style.paper||'','Notebook default')}</select></label><label>Page accent<select aria-label="Page accent" data-custom-page-style="accent">${styleOptions(accents,style.accent||'','Notebook default')}</select></label></div></details>`;
 
+export function formWebsiteUrl(value){
+ if(typeof value!=='string')return null;
+ const candidate=value.trim();
+ if(candidate.length>2048||!/^https?:\/\/[^/\\?#]/i.test(candidate)||/[\s\u0000-\u001f\u007f\\]/.test(candidate))return null;
+ try{
+  const url=new URL(candidate);
+  return ['http:','https:'].includes(url.protocol)&&url.hostname&&!url.username&&!url.password?url:null;
+ }catch{return null;}
+}
+const websiteHint=(value,url)=>url?'Opens in a new tab.':value.trim()?'Enter a full address starting with https:// or http://.':'No website added yet.';
+function renderWebsiteLink(c,key,read,esc,polished){
+ const raw=String(read(key)||''),url=formWebsiteUrl(raw);
+ return `<div class="custom-website"><a class="secondary custom-website-open" data-form-website-link="${c.id}" ${url?`href="${esc(url.href)}"`:'hidden'} target="_blank" rel="noopener noreferrer">${url?`Visit ${esc(url.hostname)}`:''}</a>
+ <p class="custom-website-hint" data-form-website-hint="${c.id}">${websiteHint(raw,url)}</p>
+ ${polished?'':`<label>Website address<input type="url" inputmode="url" data-entry="${key}" data-form-website-address maxlength="2048" aria-label="Website address for ${esc(c.title||'this link')}" placeholder="https://example.com" autocapitalize="off" spellcheck="false" value="${esc(raw)}"></label>`}</div>`;
+}
+function renderInformationBox(c,key,read,esc,polished){
+ const raw=String(read(key)||'');
+ return polished?`<p class="custom-information-text" data-form-information="${c.id}">${esc(raw||'No information added yet.')}</p>`
+  :`<label class="custom-information-editor">Information text<textarea rows="4" maxlength="2000" data-entry="${key}" aria-label="Information text for ${esc(c.title||'this box')}" placeholder="Add instructions or a short note for this page.">${esc(raw)}</textarea></label>`;
+}
+
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
 export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference}){
@@ -247,6 +272,8 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}"${style}>`;
  const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
+ if(c.type==='website-link')body=renderWebsiteLink(c,key,entry,esc,polished);
+ if(c.type==='info-box')body=renderInformationBox(c,key,entry,esc,polished);
  if(c.type==='progress'){
   const sources=fields.filter(canTrackProgress),answer=formAnswer(form,fields,entry),value=progressFor(c,fields,answer);
   body=`${polished?'':`<label class="custom-formula-field">Track completion of<select aria-label="Progress source" data-custom-progress-source="${c.id}"><option value="">Choose a checklist or checkbox</option>${sources.map(source=>`<option value="${source.id}" ${c.progressSource===source.id?'selected':''}>${esc(source.title||'Untitled field')}</option>`).join('')}</select></label>`}<div class="custom-linked-progress" data-custom-linked-progress="${c.id}"><progress max="100" value="${value??0}" aria-label="${esc(c.title)}"></progress><output>${value==null?'Choose a source':`${value}%`}</output></div>`;
@@ -344,7 +371,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  const layout=formSectionLayout(c.sectionLayout);
  const sectionControl=polished||c.type!=='heading'?'':`<div class="custom-section-controls"><label>Section layout<select aria-label="Section layout for ${esc(c.title||'this section')}" data-custom-section-layout="${c.id}">${styleOptions(sectionLayouts,layout,'Heading only')}</select></label>${layout?`<small>Groups the components below, up to the next heading.${layout==='two'?' Set fields to Half to place them side by side.':''}</small><div class="custom-section-move"><button type="button" data-custom-section-move="${c.id}" data-direction="-1" aria-label="Move section ${esc(c.title)} up">↑ Section</button><button type="button" data-custom-section-move="${c.id}" data-direction="1" aria-label="Move section ${esc(c.title)} down">↓ Section</button></div>`:''}</div>`;
  const appearance=polished?'':`<details class="custom-component-style"><summary>Appearance</summary><label>Accent<select aria-label="Accent for ${esc(c.title||'this component')}" data-custom-component-style="${c.id}">${styleOptions(accents,accent,'Page default')}</select></label></details>`;
- return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}${sectionControl}${appearance}</section>`;
+ return `<section class="custom-component ${c.type==='info-box'?'custom-information-box':''} ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}${sectionControl}${appearance}</section>`;
 }
 
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask,resolveFormReference}){
@@ -674,8 +701,21 @@ export function createPlanningBuilder(options){
   }
   return changedPeriod;
  };
+ const refreshWebsite=(component,value)=>{
+  const link=component?.querySelector('[data-form-website-link]'),hint=component?.querySelector('[data-form-website-hint]');
+  if(!link||!hint)return;
+  const raw=String(value||''),url=formWebsiteUrl(raw);
+  if(url)link.href=url.href;else link.removeAttribute('href');
+  link.hidden=!url;link.textContent=url?`Visit ${url.hostname}`:'';
+  hint.textContent=websiteHint(raw,url);
+ };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
+  for(const link of page.querySelectorAll('[data-form-website-link]')){
+   const component=link.closest('[data-custom-component]'),field=component?.querySelector('[data-form-website-address]');
+   refreshWebsite(component,field===document.activeElement?field.value:entries()[`form:${current()}:custom:${link.dataset.formWebsiteLink}:value`]);
+  }
+  for(const box of page.querySelectorAll('[data-form-information]'))box.textContent=entries()[`form:${current()}:custom:${box.dataset.formInformation}:value`]||'No information added yet.';
   for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
   for(const input of page.querySelectorAll('[data-custom-range]')){
    const value=Math.max(0,Math.min(100,Number(entries()[input.dataset.entry])||0));
@@ -689,6 +729,7 @@ export function createPlanningBuilder(options){
  };
  const input=target=>{
   const form=current();if(!form)return false;
+  if(target.hasAttribute('data-form-website-address'))refreshWebsite(target.closest('[data-custom-component]'),target.value);
   if(target.hasAttribute('data-custom-number')||target.hasAttribute('data-custom-table-cell')||target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshCalculations();
   if(target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`)&&target.dataset.entry.endsWith(':value')){
    const id=target.dataset.entry.split(':').at(-2),link=entries()[`form:${form}:custom:${id}:calendar-event`];

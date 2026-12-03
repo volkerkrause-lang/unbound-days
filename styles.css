@@ -2154,3 +2154,12 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 /* Keep collection dialog actions tappable while writing tools are visible. */
 #modal-content:has(#idea-collection-rename)>.shared-write-tools{position:static!important;margin:0 16px 14px!important}
 #modal-content:has(#idea-collection-rename)>.shared-write-tools[hidden]{display:flex!important;visibility:hidden}
+
+.custom-website,.custom-information-editor{display:grid;gap:7px;min-width:0}
+.custom-website label,.custom-information-editor{display:grid;gap:4px;font-size:13px}
+.custom-website input,.custom-information-editor textarea{width:100%;min-width:0;box-sizing:border-box}
+.custom-website .custom-website-open{justify-self:start;max-width:100%;min-height:36px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
+.custom-website .custom-website-open[hidden]{display:none}
+.custom-website-hint{font-size:12px;margin:0;color:#53635a}
+.custom-builder .custom-information-box:not(.custom-rule-highlight){background:#f1f4eb}
+.custom-information-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#354b3d;line-height:1.5}
