@@ -137,3 +137,13 @@ New layout blocks use stable component IDs in the existing version-one format.
 Existing answers and layouts keep their original data. No schema or dependency
 changes. Nested layout containers and deeper style controls remain future
 refinements.
+
+### Pinning the existing Budget Planner
+
+Budget Planner and Moving Planner now expose the standard Pin as tab action.
+A tab points at the existing saved form ID; it does not copy the budget or
+create another planner. The Notebook tabs manager can hide or restore a
+custom tab without deleting its underlying form, label or saved position.
+Move and remove remain available. These settings use the existing account
+save, with no new schema, dependency or service. Icon/colour controls and
+additional mobile navigation refinement remain pending.
