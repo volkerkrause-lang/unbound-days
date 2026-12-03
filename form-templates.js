@@ -1,6 +1,6 @@
-import {parseDefinition} from './planning-builder.js?v=0.4.32';
+import {parseDefinition} from './planning-builder.js?v=0.4.33';
 import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaArity,readFormNumber} from './form-calculations.js?v=0.1.1';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.2';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.3';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.0';
 
 // String-backed records participate in existing recovery, account and Drive sync.
