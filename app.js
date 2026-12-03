@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.49';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.50';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.61';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.62';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -1192,6 +1192,15 @@ let movingPlannerInstance;function getMovingPlanner(){return movingPlannerInstan
 function plannerBackButton(action,label){
  return `<button type="button" class="planner-back-link" data-${action}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg><span>${esc(label)}</span></button>`;
 }
+const plannerReminderMarkup=new WeakMap();
+function refreshPlannerReminders(){
+ const container=document.querySelector('[data-planner-reminders]');
+ if(container&&document.visibilityState==='visible'){
+  const html=renderFormNotebookReminders({records:plannerRecords(),entry,esc});
+  if(plannerReminderMarkup.get(container)!==html){container.innerHTML=html;plannerReminderMarkup.set(container,html);}
+ }
+}
+document.addEventListener('visibilitychange',refreshPlannerReminders);
 function renderPlanner(){
  if(typeof plannerMode!=='undefined'&&plannerMode==='travel')return getTravelPlanner().render();
  if(plannerMode==='meals')return mealPlanner.render();
@@ -1208,7 +1217,7 @@ function renderPlanner(){
  if(plannerPinned){plannerPage=null;const pinned=records.filter(r=>r.pinned&&!r.archived);return `<div class="planner-toolbar"><button class="secondary" data-planner-library>Browse all forms</button></div><div class="planner-cards">${pinned.map(r=>`<button class="planner-card" data-planner-open="${r.key}">${plannerToolIcon(r.template.id,plannerHomeCategory(r.template)?.id)}<strong>${esc(r.title)}</strong><span>${esc(r.template.title)}</span></button>`).join('')||'<p class="empty-note">Open a saved form and choose “Add to My forms tab” to keep it here.</p>'}</div>`;}
 
  if(plannerMode==='custom')return renderCustomLibrary({records:savedPlanningForms(records.filter(r=>r.template.id==='custom')),esc});
- if(!plannerMode)return `<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose from Forms</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div>`;
+ if(!plannerMode)return `<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose from Forms</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div><div data-planner-reminders>${renderFormNotebookReminders({records,entry,esc})}</div>`;
 
  plannerPage=null;const templateRecords=savedPlanningForms(records.filter(r=>r.template.id!=='custom')),active=templateRecords.filter(r=>!r.archived).sort((a,b)=>Number(b.pinned)-Number(a.pinned)),archived=templateRecords.filter(r=>r.archived);
  if(plannerManagingForms)return `<div class="planner-hub planner-management"><div class="planner-toolbar">${plannerBackButton('planner-manage-back','Back to categories')}</div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label><div class="planner-saved-list">${active.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item',search:true,subtitle:record.template.title+(entry(`form:${record.key}:date`)?' · '+entry(`form:${record.key}:date`):'')})).join('')||'<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p>${archived.length?`<details><summary>Archived forms (${archived.length})</summary>${archived.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item'})).join('')}</details>`:''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></div></section>${templateLibrary.html()}</div>`;
