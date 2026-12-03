@@ -2045,3 +2045,15 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .custom-record-table td.custom-table-row-actions{width:auto}
  .custom-table-row-actions button{min-width:42px}
 }
+
+.custom-rule-editor{margin-top:10px;border-top:1px solid #ded6c8;color:#495b50;font:13px var(--ui)}
+.custom-rule-editor summary{padding:8px 0;min-height:36px;cursor:pointer}
+.custom-rule-editor p{margin:5px 0}
+.custom-rule-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10em,100%),1fr));gap:7px}
+.custom-rule-controls label{display:grid;gap:3px;min-width:0}
+.custom-rule-controls select,.custom-rule-controls input{min-width:0;width:100%;min-height:40px;padding:5px;border:1px solid #d7cfbf;border-radius:5px;background:#fffdf7;color:#344a43}
+.custom-page [data-custom-component][hidden]{display:none!important}
+.custom-page .custom-rule-highlight{background:#fff3cf;border-color:#9d7840;box-shadow:inset 3px 0 #b78c4f}
+.custom-linked-progress{display:flex;align-items:center;gap:10px;margin:8px 0 3px}
+.custom-linked-progress progress{flex:1;min-width:0;accent-color:#426556;height:15px}
+.custom-linked-progress output{font-weight:600;color:#365849}

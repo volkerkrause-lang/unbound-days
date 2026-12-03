@@ -207,3 +207,15 @@ days from start to end without daylight-saving offsets. Monthly-to-annual
 and annual-to-monthly equivalents use a single source, including a table
 summary; they are estimates, not lending or interest forecasts. Reusable
 definitions contain reference IDs, not calculated or entered values.
+
+### Conditional presentation and progress
+
+An optional rule on a component reads a checkbox, single-choice/status,
+number or date and shows, hides or highlights the component in Use. The
+editor describes the rule in plain language. Incomplete rules and missing
+sources leave the form visible and unchanged. Rules do not edit the answers
+they observe and never send messages or write to other tools. Hidden fields
+retain their answers. A Progress bar reads a linked checklist or checkbox
+and updates as it is ticked; the optional suggestion adds the bar only on
+request. This is local presentation logic, not a recurring action or external
+integration. No schema or dependencies were added.
