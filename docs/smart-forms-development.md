@@ -349,3 +349,14 @@ opening a form, receiving sync data or unticking the box does not run it.
 The action is scoped to the exact linked local task, and is not copied by
 duplicate or template actions. Google tasks are excluded. The task
 completion and checkbox answer share one guarded save.
+
+### Savings and debt estimates
+
+Calculation fields can estimate months to a savings goal from the current
+amount, target and monthly contribution, or months to repay a balance
+from the balance, monthly repayment and optional annual interest rate.
+Amounts must use the same currency. Savings excludes interest; debt
+assumes fixed monthly payments, no fees or new borrowing and uses the
+existing Budget Planner amortisation model. An estimate reports if the
+payment will not cover interest. Other calculations can use the month
+count without storing another copy.

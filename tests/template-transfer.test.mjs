@@ -33,3 +33,13 @@ test('template import rejects invalid files and strips external references or un
  json.template.definition.components[0].type='other-unsupported';
  assert.throws(()=>importTemplateFile(JSON.stringify(json)),/unsupported or invalid/);
 });
+
+test('portable forecast layouts keep the approved third operand, not its value',()=>{
+ const definition={version:1,components:[
+  {id:'balance',type:'currency'},{id:'payment',type:'currency'},{id:'rate',type:'percentage',value:'do not include'},
+  {id:'estimate',type:'calculation',formula:{op:'monthsToRepay',left:'balance',right:'payment',third:'rate'}}
+ ]};
+ const file=exportTemplateFile({name:'Debt months',definition});
+ assert.ok(!file.includes('do not include'));
+ assert.equal(importTemplateFile(file).definition.components[3].formula.third,'rate');
+});
