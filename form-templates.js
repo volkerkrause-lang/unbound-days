@@ -1,6 +1,6 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.55';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.56';
 import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.5';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.13';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.1.14';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.1.5';
 
 // String-backed records participate in existing recovery, account and Drive sync.
@@ -62,10 +62,17 @@ export function templateDefinitionForTransfer(source,name){
     if(!plain(column)||!layoutId(column.id)||!option(column.type,TABLE_COLUMN_TYPES))throw transferError();
     const clean={id:column.id,label:textWithLimit(column.label,120),type:column.type};
     if(column.hidden===true)clean.hidden=true;
-    if(column.type==='number'&&option(column.aggregate,TABLE_TOTALS))clean.aggregate=column.aggregate;
+    if(tableIsNumeric(column)&&option(column.aggregate,TABLE_TOTALS))clean.aggregate=column.aggregate;
     if(column.type==='number'&&column.runningTotal===true)clean.runningTotal=true;
     return clean;
    });
+   const numeric=tableCalculationSources(component.columns).map(col=>col.id);
+   for(const [i,col] of component.columns.entries()){
+    const calc=raw.columns[i].calc;
+    if(col.type!=='calculated'||!plain(calc)||!option(calc.operation,TABLE_ROW_OPERATIONS))continue;
+    col.calc={operation:calc.operation};
+    for(const part of ['left','right'])if(numeric.includes(calc[part]))col.calc[part]=calc[part];
+   }
   }
   return component;
  });

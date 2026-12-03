@@ -472,3 +472,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Milestone connections and date rules
 - Milestones can open a prefilled Calendar or To-Do draft, including an optional reminder or annual repeat for Calendar. Saving is explicit; modifying or ticking a milestone does not modify the linked record.
 - Visibility and highlighting rules can now check if a date is due today or within a chosen number of days. Milestones also expose completion, and completed milestones do not count as upcoming or overdue.
+
+### Calculated table columns
+- A calculated column combines two visible number columns in each row with addition, subtraction, multiplication or division. Results are read-only, never stored as duplicate answers, and prevent formula chains by taking only direct number inputs.
+- Results can feed table summaries, Charts, Dashboard, and ordinary Smart Form calculations through table summaries. Blank values do not count as zero, and invalid sources are reported.
