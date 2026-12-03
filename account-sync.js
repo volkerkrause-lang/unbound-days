@@ -36,7 +36,12 @@ export function reconcile(state,remote,empty){
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
 export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,checked=false,requireFullRead=true;
+ let busy=false,again=false,timer,checked=false,requireFullRead=true,pendingRender=false;
+ function flushRender(){
+  if(!pendingRender||!active()||blocked()||editing())return;
+  pendingRender=false;
+  render();
+ }
  async function readRemote(force=false){
   const cached=getState()._cloud;
   if(!force&&!requireFullRead&&cached?.revision&&cached.base){
@@ -50,7 +55,8 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   return rows?.[0]||null;
  }
  async function sync(options={}){
-  if(!active()||!globalThis.navigator?.onLine||blocked())return;
+  if(!active()||blocked())return;
+  flushRender();if(!globalThis.navigator?.onLine)return;
   if(busy){again=true;return;}busy=true;status('Checking cloud…');
   let rounds=0;
   try{
@@ -73,7 +79,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
      if(changed||!setCloud)apply(storedContent(result.data),metadata);
      else setCloud(metadata);
      await persist();if(!active()||blocked())return;
-     if(changed)render();
+     if(changed){pendingRender=true;flushRender();}
     }
     checked=true;
     const content=cloudContent(getState());
@@ -100,7 +106,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   finally{busy=false;}
  }
  function queue(){status(globalThis.navigator?.onLine===false?'Offline – changes pending':'Saving…');clearTimeout(timer);timer=setTimeout(sync,1500);}
- return {sync,queue,stop(){clearTimeout(timer);},get busy(){return busy;},get checked(){return checked;}};
+ return {sync,queue,flushRender,stop(){clearTimeout(timer);pendingRender=false;},get busy(){return busy;},get checked(){return checked;}};
 }
 
 // Restore device-only defaults before validating a cloud snapshot.
