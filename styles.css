@@ -2136,3 +2136,17 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-page[data-page-accent] .custom-structure-divider,.custom-page .custom-structure-divider[data-component-accent],.custom-page .custom-structure-edit[data-component-accent] .custom-structure-divider{border-color:var(--form-accent)}
 .custom-builder .custom-page[data-page-accent] .custom-component:not(.custom-rule-highlight),.custom-builder .custom-page .custom-component[data-component-accent]:not(.custom-rule-highlight){border-inline-start:3px solid var(--form-accent)}
 .custom-builder .custom-page .custom-component[data-component-accent]:not(.custom-rule-highlight) h2{color:var(--form-accent)}
+
+/* Smart Form sections preserve the single reading order at every width. */
+.custom-layout-section{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit;min-width:0;align-items:start;padding-block:4px 12px;border-bottom:1px solid #d6c9ae}
+.custom-layout-section[data-section-layout="one"]{grid-template-columns:minmax(0,1fr)}
+.custom-layout-section>.custom-component{max-width:100%}
+.custom-section-controls{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin-block:8px}
+.custom-section-controls label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px}
+.custom-section-controls select,.custom-section-move button{min-height:36px;max-width:100%}
+.custom-section-controls small{color:#4e6057}
+.custom-section-move{display:flex;gap:6px}
+@media(max-width:767px){
+ .custom-layout-section,.custom-layout-section[data-section-layout="one"]{grid-template-columns:minmax(0,1fr);gap:8px;margin-block-end:12px}
+ .custom-layout-section>.custom-component{margin-block-end:0}
+}

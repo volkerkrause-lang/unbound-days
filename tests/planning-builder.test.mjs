@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -129,6 +129,7 @@ test('saved lists ignore opening metadata but preserve work, legacy layouts and 
  const generic={title:'Learning plan',template:{id:'learning-plan',title:'Learning plan'}};
  const fields={rows:'4',accessed:'2040-07-01',edited:'2040-07-01','layout-edit':'yes'};
  assert.equal(formHasSavedWork({record:custom,fields,definition:blankDefinition()}),false);
+ assert.equal(formHasSavedWork({record:custom,fields,definition:{...blankDefinition(),pageStyle:{paper:'grid'}}}),true);
  assert.equal(formHasSavedWork({record:generic,fields}),false);
  assert.equal(formHasSavedWork({record:custom,fields,definition:null}),true);
  assert.equal(formHasSavedWork({record:custom,fields,definition:addComponent(blankDefinition(),'note','a')}),true);
@@ -197,4 +198,27 @@ test('form styles export only supported paper and accent names and no answer dat
  source.pageStyle={paper:'__proto__',accent:['sage']};source.components[0].accent='url(outside)';
  const safe=templateDefinitionForTransfer(source,'A layout');
  assert.equal(safe.pageStyle,undefined);assert.equal(safe.components[0].accent,undefined);
+});
+
+test('grouped sections can move without changing fields or absorbing the preface',async()=>{
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const fields=[
+  {id:'p',type:'note'},
+  {id:'h1',type:'heading',sectionLayout:'two'},
+  {id:'n',type:'number',size:'compact'},
+  {id:'h2',type:'heading',sectionLayout:'one'},
+  {id:'c',type:'checkbox'},
+  {id:'h3',type:'heading',sectionLayout:'invalid'}
+ ];
+ const def={version:1,title:'Planner',components:fields};
+ assert.deepEqual(groupFormSections(fields).map(s=>s.fields.map(f=>f.id)),[['p'],['h1','n'],['h2','c'],['h3']]);
+ assert.equal(moveFormSection(def,'h1',-1),def);
+ assert.equal(moveFormSection(def,'h3',-1),def);
+ const moved=moveFormSection(def,'h2',-1);
+ assert.deepEqual(moved.components.map(f=>f.id),['p','h2','c','h1','n','h3']);
+ assert.deepEqual(def.components.map(f=>f.id),['p','h1','n','h2','c','h3']);
+ const imported=templateDefinitionForTransfer(moved,'Planner');
+ assert.equal(imported.components[1].sectionLayout,'one');
+ assert.equal(imported.components[3].sectionLayout,'two');
+ assert.equal(imported.components[5].sectionLayout,undefined);
 });
