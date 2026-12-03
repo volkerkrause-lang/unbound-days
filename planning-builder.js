@@ -486,14 +486,46 @@ function renderInformationBox(c,key,read,esc,polished){
 export {goalTrackerProgress};
 const goalTrackerNumber=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:12});
 const goalTrackerLabel=result=>result.message||(result.complete?'Goal reached · 100%':`${result.percent}% · ${goalTrackerNumber.format(result.remaining)} remaining`);
+const goalForecastDay=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
+const goalMinorUnits=value=>{
+ const raw=String(value??'').trim();
+ if(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw))return null;
+ const [whole,part='']=raw.split('.'),result=Number(whole)*100+Number(part.padEnd(2,'0'));
+ return Number.isSafeInteger(result)?result:null;
+};
+export function goalCompletionEstimate(current,target,contribution,firstDate){
+ const start=goalMinorUnits(current==null||current===''?'0':current),goal=goalMinorUnits(target),monthly=goalMinorUnits(contribution);
+ const failure=message=>({message});
+ if(!contribution&&!firstDate)return failure('Enter a monthly contribution and its first date to see an estimate.');
+ if(start===null||goal===null||goal<=0)return failure('Enter a valid current amount and target, using up to two decimal places.');
+ if(start>=goal)return failure('Goal already reached.');
+ if(!monthly)return failure('Enter a monthly contribution greater than zero, using up to two decimal places.');
+ const date=readFormDate(firstDate);
+ if(!date.ok)return failure('Choose a valid first contribution date.');
+ const count=Math.ceil((goal-start)/monthly);
+ if(count>600)return failure('The estimate is beyond 50 years at this contribution.');
+ const estimated=new Date(date.value*86400000),originalDay=estimated.getUTCDate();
+ estimated.setUTCDate(1);estimated.setUTCMonth(estimated.getUTCMonth()+count-1);
+ const endOfMonth=new Date(estimated);endOfMonth.setUTCMonth(endOfMonth.getUTCMonth()+1,0);
+ estimated.setUTCDate(Math.min(originalDay,endOfMonth.getUTCDate()));
+ const iso=estimated.toISOString().slice(0,10);
+ if(!readFormDate(iso).ok)return failure('This estimate falls outside the supported calendar range.');
+ return {count,date:iso,message:`Estimated ${goalForecastDay.format(estimated)} · ${count} contribution${count===1?'':'s'}`};
+}
 function renderGoalTracker(form,c,read,esc){
- const current=entryKey(form,c,'goal-current'),target=entryKey(form,c,'goal-target');
+ const current=entryKey(form,c,'goal-current'),target=entryKey(form,c,'goal-target'),contribution=entryKey(form,c,'goal-contribution'),firstDate=entryKey(form,c,'goal-first-date');
  const validInput=value=>readFormNumber(value).ok?String(value).trim():'';
  const title=esc(c.title||'Goal tracker'),result=goalTrackerProgress(read(current),read(target));
+ const forecast=goalCompletionEstimate(read(current),read(target),read(contribution),read(firstDate));
  return `<div class="custom-goal-tracker" data-form-goal-tracker="${c.id}"><div class="custom-goal-amounts">
   <label>Current amount<input type="number" min="0" step="any" inputmode="decimal" data-preserve-case data-form-goal-amount="current" data-entry="${current}" aria-label="Current amount for ${title}" value="${esc(validInput(read(current)))}" placeholder="0"></label>
   <label>Target amount<input type="number" min="0" step="any" inputmode="decimal" data-preserve-case data-form-goal-amount="target" data-entry="${target}" aria-label="Target amount for ${title}" value="${esc(validInput(read(target)))}" placeholder="Set a target"></label>
- </div><progress aria-label="${title} progress" max="100" value="${result.percent??0}" ${result.message?'hidden':''}></progress><output>${esc(goalTrackerLabel(result))}</output></div>`;
+ </div><progress aria-label="${title} progress" max="100" value="${result.percent??0}" ${result.message?'hidden':''}></progress><output data-form-goal-status>${esc(goalTrackerLabel(result))}</output>
+ <details class="custom-input-suggestion custom-goal-forecast" ${read(contribution)||read(firstDate)?'open':''}><summary>Estimate completion date</summary><div class="custom-goal-amounts">
+  <label>Monthly contribution<input type="number" min="0" step="0.01" inputmode="decimal" data-preserve-case data-form-goal-forecast="contribution" data-entry="${contribution}" aria-label="Monthly contribution for ${title}" value="${esc(validInput(read(contribution)))}"></label>
+  <label>First contribution date<input type="date" data-preserve-case data-form-goal-forecast="date" data-entry="${firstDate}" aria-label="First contribution date for ${title}" value="${readFormDate(read(firstDate)).ok?esc(read(firstDate)):''}"></label></div>
+  <output data-form-goal-estimate>${esc(forecast.message)}</output><p class="planner-guide">Assumes the same amount each month, with no interest. This does not schedule payments.</p>
+ </details></div>`;
 }
 
 function readStatusAction(raw){
@@ -1413,17 +1445,21 @@ export function createPlanningBuilder(options){
  };
  const refreshGoalTracker=(card,syncInputs=false)=>{
   if(!card)return;
-  const read=part=>{
-   const control=card.querySelector(`[data-form-goal-amount="${part}"]`);
+  const read=(selector,isDate=false)=>{
+   const control=card.querySelector(selector);
    if(!control)return '';
    if(syncInputs&&control!==document.activeElement){
-    const value=entries()[control.dataset.entry];control.value=readFormNumber(value).ok?String(value).trim():'';
+    const value=entries()[control.dataset.entry];
+    control.value=(isDate?readFormDate(value):readFormNumber(value)).ok?String(value).trim():'';
    }
    return control.value;
   };
-  const result=goalTrackerProgress(read('current'),read('target')),bar=card.querySelector('progress'),text=card.querySelector('output');
+  const current=read('[data-form-goal-amount="current"]'),target=read('[data-form-goal-amount="target"]');
+  const result=goalTrackerProgress(current,target),bar=card.querySelector('progress'),text=card.querySelector('[data-form-goal-status]');
   if(bar){bar.hidden=!!result.message;bar.value=result.percent??0;}
   const label=goalTrackerLabel(result);if(text&&text.textContent!==label)text.textContent=label;
+  const forecast=card.querySelector('[data-form-goal-estimate]'),estimate=goalCompletionEstimate(current,target,read('[data-form-goal-forecast="contribution"]'),read('[data-form-goal-forecast="date"]',true));
+  if(forecast&&forecast.textContent!==estimate.message)forecast.textContent=estimate.message;
  };
  const refreshDateTracker=card=>{
   const input=card?.querySelector('input[type="date"]'),output=card?.querySelector('output');
@@ -1517,7 +1553,7 @@ export function createPlanningBuilder(options){
    refreshTableSearch(target);return true;
   }
   if(target.type==='date')refreshDateTracker(target.closest('[data-form-date-tracker]'));
-  if(target.hasAttribute('data-form-goal-amount'))refreshGoalTracker(target.closest('[data-form-goal-tracker]'));
+  if(target.hasAttribute('data-form-goal-amount')||target.hasAttribute('data-form-goal-forecast'))refreshGoalTracker(target.closest('[data-form-goal-tracker]'));
   if(target.hasAttribute('data-form-website-address'))refreshWebsite(target.closest('[data-custom-component]'),target.value);
   if(target.hasAttribute('data-custom-number')||target.hasAttribute('data-custom-table-cell')||target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshCalculations();
   if(target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`)&&target.dataset.entry.endsWith(':value')){
@@ -1541,6 +1577,7 @@ export function createPlanningBuilder(options){
  };
  const goalStarts=new WeakMap();
  const changed=target=>{
+  if(target.dataset.formGoalForecast)return;
   if(target.dataset.customTableStatusFilter){
    const key=activeSearchKey(current(),target.dataset.customTableStatusFilter);
    if(target.value){rowStatusFilters.set(key,target.value);if(rowStatusFilters.size>50)rowStatusFilters.delete(rowStatusFilters.keys().next().value);}

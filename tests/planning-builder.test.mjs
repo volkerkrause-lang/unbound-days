@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,habitTrackerWeek,checkboxStatusChange,goalStatusChange,goalCompletionEstimate,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -489,4 +489,17 @@ test('linked task date changes apply only to open notebook tasks and valid new d
  assert.deepEqual(run({date:'2026-12-03'}),{date:'2026-12-05'});
  for(const change of [{date:'2026-12-05'},{date:'2026-02-30'},{done:true},{repeat:'weekly'},{googleTask:{}},{archived:true},{deleted:true},{taskSyncError:'pending'},{listId:'gt:work'}])assert.equal(run(change),null);
  assert.equal(run({},'2026-13-05'),null);
+});
+
+test('goal estimates use exact minor units, monthly date anchors and bounded dates',()=>{
+ assert.deepEqual(goalCompletionEstimate('10','130','40','2027-01-31'),{count:3,date:'2027-03-31',message:'Estimated 31 Mar 2027 · 3 contributions'});
+ assert.equal(goalCompletionEstimate('0','60','30','2028-01-31').date,'2028-02-29');
+ assert.equal(goalCompletionEstimate('0','60','30','2027-01-31').date,'2027-02-28');
+ assert.equal(goalCompletionEstimate('0','60','30','2027-12-31').date,'2028-01-31');
+ assert.equal(goalCompletionEstimate('0.1','0.3','0.2','2027-01-31').count,1);
+ assert.match(goalCompletionEstimate('31','20','10','2027-01-31').message,/already reached/);
+ assert.match(goalCompletionEstimate('0','20','0','2027-01-31').message,/greater than zero/);
+ assert.match(goalCompletionEstimate('0','20','10','2027-02-30').message,/valid first/);
+ assert.match(goalCompletionEstimate('0.123','20','10','2027-02-28').message,/two decimal/);
+ assert.match(goalCompletionEstimate('0','601','1','2027-01-31').message,/beyond 50 years/);
 });
