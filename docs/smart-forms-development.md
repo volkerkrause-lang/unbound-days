@@ -464,3 +464,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Subheadings and space
 - Added subheadings within existing sections and Space blocks with small, medium or large responsive spacing. Use mode renders real headings and visual space without design controls.
 - Both are part of the saved layout and transferable templates. Subheadings do not break sections; space blocks hold no personal data.
+
+### Find records
+- Table and Cards can filter visible rows by searchable cell contents. Search is temporary, retained while switching between those views, and never changes or copies records.
+- Totals continue to use all records, with an explicit notice while searching. Clearing the search restores the original ordering and reordering controls.
