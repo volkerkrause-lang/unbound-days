@@ -32,11 +32,11 @@ try{
   await input('date').fill('2040-05-04');
   await input('time').fill('17:30');
   assert.equal(await field('date').locator('[data-custom-countdown]').count(),0,'countdown is optional');
-  await field('date').locator('summary').click();
+  await field('date').locator('.custom-input-suggestion summary').click();
   await field('date').getByRole('button',{name:'Show days remaining'}).click();
   const dropdown=field('dropdown');
   await input('dropdown').selectOption({label:'Option 1'});
-  await dropdown.locator('summary').click();
+  await dropdown.locator('.custom-option-editor summary').click();
   await dropdown.getByRole('textbox',{name:'Option label'}).first().fill('Project A');
   await dropdown.getByRole('button',{name:'+ Add option',exact:true}).click();
   assert.equal(await dropdown.getByRole('textbox',{name:'Option label'}).count(),3);
@@ -47,7 +47,7 @@ try{
   await input('currency').fill('40');
   await input('percentage').fill('5');
   assert.equal(await page.locator('[data-custom-result]').count(),0,'no suggestions execute automatically');
-  await field('currency').locator('summary').click();
+  await field('currency').locator('.custom-input-suggestion summary').click();
   await field('currency').locator('[data-custom-percent-hint]').click();
   assert.equal(await page.locator('[data-custom-result]').textContent(),'2');
   await page.getByRole('button',{name:'Use',exact:true}).click();

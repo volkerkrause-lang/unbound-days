@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {evaluateRule,describeRule,progressFor} from '../form-rules.js';
+const checked={id:'done',type:'checkbox',title:'Done'};
+const status={id:'status',type:'status',title:'Status',items:[{id:'waiting',label:'Waiting'}]};
+const date={id:'date',type:'date',title:'Deadline'};
+const number={id:'amount',type:'number',title:'Amount'};
+const fields=[checked,status,date,number];
+const run=(rule,values)=>evaluateRule({id:'notes',rule},fields,id=>values[id],new Date(2026,11,3));
+
+test('rules compare checked states, stable option IDs, amounts and calendar dates',()=>{
+ assert.equal(run({source:'done',condition:'checked',action:'show'},{done:'no'}),'hidden');
+ assert.equal(run({source:'done',condition:'checked',action:'show'},{done:'yes'}),'');
+ assert.equal(run({source:'status',condition:'choice',compare:'waiting',action:'highlight'},{status:'waiting'}),'highlight');
+ assert.equal(run({source:'amount',condition:'above',compare:'10',action:'hide'},{amount:'10.25'}),'hidden');
+ assert.equal(run({source:'date',condition:'overdue',action:'highlight'},{date:'2026-12-02'}),'highlight');
+ assert.equal(run({source:'date',condition:'overdue',action:'highlight'},{date:'2026-12-03'}),'');
+});
+
+test('incomplete, missing and invalid references leave fields visible and unchanged',()=>{
+ assert.equal(run({source:'missing',condition:'checked',action:'show'},{}),'');
+ assert.equal(run({source:'amount',condition:'above',compare:'10',action:'show'},{}),'');
+ assert.equal(run({source:'status',condition:'choice',compare:'removed',action:'show'},{}),'');
+ assert.equal(run({source:'date',condition:'overdue',action:'constructor'},{date:'2026-12-02'}),'');
+ assert.equal(describeRule({condition:'checked',action:'constructor'},checked),'Choose an answer, a condition and an action.');
+});
+
+test('progress follows checked items without rewriting answers or definitions',()=>{
+ const list={id:'list',type:'checklist',items:[{id:'first'},{id:'second'}]},values={done:'yes','list/checked-first':'yes'};
+ const answer=(id,part)=>part?values[id+'/'+part]:values[id];
+ assert.equal(progressFor({progressSource:'done'},[checked,list],answer),100);
+ assert.equal(progressFor({progressSource:'list'},[checked,list],answer),50);
+ assert.equal(progressFor({progressSource:'unknown'},[checked,list],answer),null);
+ assert.deepEqual(values,{done:'yes','list/checked-first':'yes'});
+});

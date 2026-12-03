@@ -2,6 +2,7 @@ import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaArity,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.1';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.0';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.1';
 const actionIcons={
  'custom-library':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -31,6 +32,7 @@ export function compactFormToolbar(html){
 }
 const COMPONENTS={
  ...INPUT_COMPONENTS,
+ progress:{label:'Progress bar',icon:'▰',title:'Progress',size:'wide'},
  table:{label:'Editable table',icon:'▦',title:'Table',size:'wide'},
  heading:{label:'Section heading',icon:'¶',title:'New section',size:'wide'},
  divider:{label:'Divider',icon:'─',title:'Divider',size:'wide'},
@@ -53,11 +55,11 @@ const COMPONENT_GROUPS=[
  {label:'Numbers & totals',types:['number','currency','percentage','calculation','table']},
  {label:'Write & capture',types:['short-text','note','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
- {label:'Track & check',types:['checklist','rating','slider','stopwatch']},
+ {label:'Track & check',types:['checklist','progress','rating','slider','stopwatch']},
  {label:'Plan & go',types:['date','time','deadline','location']}
 ];
 const componentHelp={
- heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',
+ heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
  dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
  number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Combine two number fields',
@@ -135,6 +137,10 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}">`;
  const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
+ if(c.type==='progress'){
+  const sources=fields.filter(canTrackProgress),answer=(id,part='value')=>entry(`form:${form}:custom:${id}:${part}`),value=progressFor(c,fields,answer);
+  body=`${polished?'':`<label class="custom-formula-field">Track completion of<select aria-label="Progress source" data-custom-progress-source="${c.id}"><option value="">Choose a checklist or checkbox</option>${sources.map(source=>`<option value="${source.id}" ${c.progressSource===source.id?'selected':''}>${esc(source.title||'Untitled field')}</option>`).join('')}</select></label>`}<div class="custom-linked-progress" data-custom-linked-progress="${c.id}"><progress max="100" value="${value??0}" aria-label="${esc(c.title)}"></progress><output>${value==null?'Choose a source':`${value}%`}</output></div>`;
+ }
  if(c.type==='table')body=renderTable({form,c,entry,esc,polished,rowUndo});
  if(isNumericField(c)&&c.type!=='calculation'){
   const unit=c.type==='currency'?(c.unit==='USD'?'$':c.unit==='EUR'?'€':'£'):c.type==='percentage'?'%':'';
@@ -180,7 +186,11 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   const address=entry(key),description=entry(entryKey(form,c,'description')),maps=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
   body=`<div class="custom-location"><input data-entry="${key}" value="${esc(address)}" placeholder="Address" aria-label="Address"><input data-entry="${entryKey(form,c,'description')}" value="${esc(description)}" placeholder="Location description (optional)" aria-label="Location description"><a class="secondary" data-custom-map="${c.id}" href="${maps}" target="_blank" rel="noopener" ${address?'':'hidden'}>Open directions in Google Maps</a></div>`;
  }
- return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}">${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}</section>`;
+ if(!polished&&canTrackProgress(c)&&!fields.some(field=>field.type==='progress'&&field.progressSource===c.id)){
+  body+=`<details class="custom-input-suggestion"><summary>Suggestions</summary><button type="button" data-custom-progress-hint="${c.id}">Add linked progress bar</button></details>`;
+ }
+ const conditional=polished?'':ruleEditor({component:c,fields,esc});
+ return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}">${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}</section>`;
 }
 
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo=''}){
@@ -273,6 +283,13 @@ export function createPlanningBuilder(options){
    }
    return true;
   }
+  if(data.customProgressHint){
+   const def=requireDefinition(form),source=def.components.find(c=>c.id===data.customProgressHint&&canTrackProgress(c));
+   if(!source||def.components.some(c=>c.type==='progress'&&c.progressSource===source.id))return true;
+   const field=id(),next=addComponent(def,'progress',field,{anchor:source.id,side:'after'});
+   next.components.find(c=>c.id===field).progressSource=source.id;
+   set(form,next);render();toast('Progress bar added.');return true;
+  }
   if(data.customDateHint){
    updateComponent(form,data.customDateHint,c=>{if(c.type==='date')c.showCountdown=!c.showCountdown;});render();return true;
   }
@@ -318,6 +335,22 @@ export function createPlanningBuilder(options){
    if(el.value!==value)el.value=value;
   }
  };
+ const refreshFormEffects=()=>{
+  const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
+  const form=current(),def=form&&get(form);if(!def)return;
+  const use=def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes';
+  const fields=def.components,byId=new Map(fields.map(c=>[c.id,c])),answer=(id,part='value')=>entries()[`form:${form}:custom:${id}:${part}`];
+  for(const block of page.querySelectorAll('[data-custom-component]')){
+   const field=byId.get(block.dataset.customComponent);if(!field)continue;
+   const effect=use?evaluateRule(field,fields,answer):'';
+   block.hidden=effect==='hidden';block.classList.toggle('custom-rule-highlight',effect==='highlight');
+  }
+  for(const bar of page.querySelectorAll('[data-custom-linked-progress]')){
+   const field=byId.get(bar.dataset.customLinkedProgress);if(!field)continue;
+   const value=progressFor(field,fields,answer);
+   bar.querySelector('progress').value=value??0;bar.querySelector('output').value=value==null?'Choose a source':`${value}%`;
+  }
+ };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
   for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
@@ -339,6 +372,7 @@ export function createPlanningBuilder(options){
    updateComponent(form,target.dataset.customTableLabel,c=>{const col=c.columns?.find(option=>option.id===target.dataset.tableColumn);if(col)col.label=target.value;});return true;
   }
   if(target.hasAttribute('data-custom-range'))target.nextElementSibling.value=target.value;
+  if(target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshFormEffects();
   if(target.dataset.customTitle){updateComponent(form,target.dataset.customTitle,c=>c.title=target.value);return true;}
   if(target.dataset.customItemLabel){updateComponent(form,target.dataset.customItemLabel,c=>{const item=(c.items||[]).find(x=>x.id===target.dataset.item);if(item)item.label=target.value;});return true;}
   if(target.getAttribute('aria-label')==='Address'){const componentId=target.dataset.entry?.split(':').at(-2),link=document.querySelector(`[data-custom-map="${componentId}"]`);if(link){link.href=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target.value)}`;link.hidden=!target.value.trim();}}
@@ -346,6 +380,25 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customRule){
+   const form=current(),id=target.dataset.customRule,part=target.dataset.rulePart,value=target.value;
+   const def=get(form),component=def?.components.find(c=>c.id===id);if(!component)return;
+   const source=def.components.find(c=>c.id===component.rule?.source),before=component.rule||{};
+   if(part==='source'&&(value&&!def.components.some(c=>c.id===value&&c.id!==id&&ruleConditions(c))))return;
+   if(part==='condition'&&value&&!Object.hasOwn(ruleConditions(source)||{},value))return;
+   if(part==='action'&&value&&!Object.hasOwn(RULE_ACTIONS,value))return;
+   if(!['source','condition','action','compare'].includes(part))return;
+   updateComponent(form,id,c=>{c.rule={...c.rule,[part]:value};if(part==='source')Object.assign(c.rule,{condition:'',compare:''});else if(part==='condition')c.rule.compare='';});
+   if(part==='compare'){const desc=target.closest('.custom-rule-editor')?.querySelector('.custom-rule-description');if(desc)desc.textContent=describeRule({...before,compare:value},source);return;}
+   render();
+   const next=globalThis.document?.querySelector(`[data-custom-rule="${id}"][data-rule-part="${part}"]`);
+   next?.closest('details')?.setAttribute('open','');next?.focus({preventScroll:true});return;
+  }
+  if(target.dataset.customProgressSource){
+   const form=current(),key=target.dataset.customProgressSource,value=target.value;
+   if(value&&!get(form)?.components.some(c=>c.id===value&&canTrackProgress(c)))return;
+   updateComponent(form,key,c=>{if(c.type==='progress')c.progressSource=value;});refreshFormEffects();return;
+  }
   if(target.dataset.customTableType||target.dataset.customTableAggregate){
    const field=target.dataset.customTableType||target.dataset.customTableAggregate,typeChange=!!target.dataset.customTableType;
    if(typeChange?!Object.hasOwn(TABLE_COLUMN_TYPES,target.value):target.value&&!Object.hasOwn(TABLE_TOTALS,target.value))return;
@@ -359,7 +412,7 @@ export function createPlanningBuilder(options){
   if(target.dataset.customAnswer){
    const form=current(),key=target.dataset.customAnswer;
    if(form&&key.startsWith(`form:${form}:custom:`)&&!options.blocked?.()){
-    entries()[key]=target.checked?'yes':'no';save();
+    entries()[key]=target.checked?'yes':'no';save();refreshFormEffects();
    }
    return;
   }
@@ -440,7 +493,8 @@ export function createPlanningBuilder(options){
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
-  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();refreshTableSummaries();});
+  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshFormEffects();});
+  refreshFormEffects();
   document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>mountCanvas(canvas,current()));
  };
  function mountReorder(handle,form){
