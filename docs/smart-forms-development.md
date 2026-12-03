@@ -279,3 +279,14 @@ visible Saved badge; On a tab identifies linked notebook tabs. Delete
 requires confirmation and explains when the corresponding tab would also
 be removed. It removes the sheet from the lists without purging its
 content or touching its reusable template.
+
+### Planning Tools catalogue
+
+Choose from Forms now has nine life categories with separate icons and
+only the six named tools: Travel Planner and Packing List; Budget Planner;
+Moving Planner; Meal & Recipe Planner and Gym Workout Planner. The
+existing catalogue search finds these tools, including the full Travel
+and Meal planners. Empty categories can lead to Build Your Own. Older
+templates are no longer offered in the pre-made catalogue, but their old
+saved sheets still open in My Forms, and personal reusable templates are
+unchanged.
