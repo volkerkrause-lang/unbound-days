@@ -1,7 +1,7 @@
-import {parseDefinition} from './planning-builder.js?v=0.4.34';
-import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaArity,readFormNumber} from './form-calculations.js?v=0.1.1';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.3';
-import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.0';
+import {parseDefinition} from './planning-builder.js?v=0.4.35';
+import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.2';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.4';
+import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.1';
 
 // String-backed records participate in existing recovery, account and Drive sync.
 const prefix='planning-template:',folderPrefix='planning-folder:';
@@ -71,8 +71,11 @@ export function templateDefinitionForTransfer(source,name){
  for(let i=0;i<components.length;i++){
   const field=components[i],raw=source.components[i];
   if(field.type==='calculation'&&plain(raw.formula)&&option(raw.formula.op,FORMULA_OPERATIONS)){
-   const {op,left,right}=raw.formula;field.formula={op};
-   for(const [key,id] of [['left',left],['right',right]])if(typeof id==='string'&&acceptsFormulaOperand(fields.get(id),op)&&id!==field.id&&(key==='left'||formulaArity(op)===2))field.formula[key]=id;
+   const {op}=raw.formula;field.formula={op};
+   for(const key of formulaParts(op)){
+    const id=raw.formula[key];
+    if(typeof id==='string'&&id!==field.id&&acceptsFormulaOperand(fields.get(id),op,key))field.formula[key]=id;
+   }
   }
   if(field.type==='progress'&&typeof raw.progressSource==='string'&&canTrackProgress(fields.get(raw.progressSource)))field.progressSource=raw.progressSource;
   if(plain(raw.rule)&&option(raw.rule.action,RULE_ACTIONS)){

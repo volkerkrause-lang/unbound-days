@@ -1,9 +1,9 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
-import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaArity,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.1';
-import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.0';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.3';
+import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.2';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.1';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.4';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -210,10 +210,13 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   }
  }
  if(c.type==='calculation'){
-  const formula=c.formula||{},op=formula.op||'add',sources=fields.filter(field=>field.id!==c.id&&acceptsFormulaOperand(field,op));
-  const label=(field,i)=>`${i+1}. ${field.title||'Untitled field'}`;
-  const operand=(id,part,text)=>`<label class="custom-formula-field">${text}<select aria-label="${text}" data-custom-formula="${c.id}" data-formula-part="${part}"><option value="">Choose a field</option>${id&&!sources.some(field=>field.id===id)?`<option value="${esc(id)}" selected disabled>Unavailable field</option>`:''}${sources.map((field,i)=>`<option value="${esc(field.id)}" ${field.id===id?'selected':''}>${esc(label(field,i))}</option>`).join('')}</select></label>`;
-  body=`${polished?'':`<div class="custom-formula-design">${operand(formula.left,'left',op==='daysBetween'?'Start date':formulaArity(op)===1?'Source field':'First field')}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${(formula.op||'add')===id?'selected':''}>${label}</option>`).join('')}</select></label>${formulaArity(op)===2?operand(formula.right,'right',op==='daysBetween'?'End date':'Second field'):''}</div>`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>`;
+  const formula=c.formula||{},op=formula.op||'add',parts=formulaParts(op),assumptions=forecastAssumptions(op);
+  const labels=op==='monthsToSave'?{left:'Already saved',right:'Savings target',third:'Monthly contribution'}:op==='monthsToRepay'?{left:'Outstanding debt',right:'Monthly repayment',third:'Annual interest rate (optional)'}:op==='daysBetween'?{left:'Start date',right:'End date'}:parts.length===1?{left:'Source field'}:{left:'First field',right:'Second field'};
+  const operand=part=>{
+   const selected=formula[part],sources=fields.filter(field=>field.id!==c.id&&acceptsFormulaOperand(field,op,part)),label=labels[part];
+   return `<label class="custom-formula-field">${label}<select aria-label="${label}" data-custom-formula="${c.id}" data-formula-part="${part}"><option value="">${op==='monthsToRepay'&&part==='third'?'No interest (0%)':'Choose a field'}</option>${selected&&!sources.some(field=>field.id===selected)?`<option value="${esc(selected)}" selected disabled>Unavailable field</option>`:''}${sources.map((field,index)=>`<option value="${esc(field.id)}" ${field.id===selected?'selected':''}>${esc(`${index+1}. ${field.title||'Untitled field'}`)}</option>`).join('')}</select></label>`;
+  };
+  body=`${polished?'':`<div class="custom-formula-design">${operand(parts[0])}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${op===id?'selected':''}>${label}</option>`).join('')}</select></label>${parts.slice(1).map(operand).join('')}</div>`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>${assumptions?`<p class="planner-guide">${esc(assumptions)}</p>`:''}`;
  }
  if(c.type==='note')body=`<textarea class="ruled custom-note" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
  if(c.type==='checklist'){
@@ -663,16 +666,18 @@ export function createPlanningBuilder(options){
   if(target.dataset.customFormula){
    const form=current(),field=target.dataset.customFormula,part=target.dataset.formulaPart,value=target.value;
    const def=get(form),calc=def?.components.find(c=>c.id===field&&c.type==='calculation');if(!calc)return;
+   const sources=[...def.components,...tableFormulaFields(form,def.components,key=>entries()[key])];
+   const allows=(id,op,operand)=>sources.some(candidate=>candidate.id===id&&candidate.id!==field&&acceptsFormulaOperand(candidate,op,operand));
    if(part==='op'){
     if(!Object.hasOwn(FORMULA_OPERATIONS,value))return;
-    const previous=calc.formula?.op||'add';
-    updateComponent(form,field,c=>{c.formula={...c.formula,op:value};});
-    if(formulaArity(previous)!==formulaArity(value)||(previous==='daysBetween')!==(value==='daysBetween')){
-     render();globalThis.document?.querySelector(`[data-custom-formula="${field}"][data-formula-part="op"]`)?.focus({preventScroll:true});
-    }else refreshCalculations();
-   }else if(['left','right'].includes(part)){
-    const sources=[...def.components,...tableFormulaFields(form,def.components,key=>entries()[key])];
-    if(value&&!sources.some(c=>c.id===value&&c.id!==field&&acceptsFormulaOperand(c,calc.formula?.op||'add')))return;
+    updateComponent(form,field,c=>{
+     const next={op:value};
+     for(const operand of formulaParts(value))if(allows(c.formula?.[operand],value,operand))next[operand]=c.formula[operand];
+     c.formula=next;
+    });
+    render();globalThis.document?.querySelector(`[data-custom-formula="${field}"][data-formula-part="op"]`)?.focus({preventScroll:true});
+   }else if(formulaParts(calc.formula?.op||'add').includes(part)){
+    if(value&&!allows(value,calc.formula?.op||'add',part))return;
     updateComponent(form,field,c=>{c.formula={...c.formula,[part]:value};});refreshCalculations();
    }
    return;

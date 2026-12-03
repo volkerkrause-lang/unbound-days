@@ -59,3 +59,23 @@ test('monthly and annual equivalents use one source and can depend on a live tab
  summary=17.5;
  assert.equal(evaluate(fields).get('year').value,210);
 });
+
+test('savings and repayment forecasts use three sources and remain chainable numeric values',()=>{
+ const savings={...calc('savings','monthsToSave','saved','target'),formula:{op:'monthsToSave',left:'saved',right:'target',third:'monthly'}};
+ const debt={...calc('debt','monthsToRepay','balance','payment'),formula:{op:'monthsToRepay',left:'balance',right:'payment',third:'apr'}};
+ const fields=[...['saved','target','monthly','balance','payment'].map(id=>num(id,'currency')),num('apr','percentage'),savings,debt,calc('sum','add','savings','debt')];
+ const answers={saved:'200',target:'1000',monthly:'200',balance:'1200',payment:'300',apr:'12'};
+ let results=evaluate(fields,answers);
+ assert.equal(results.get('savings').value,4);assert.equal(results.get('debt').value,5);assert.equal(results.get('sum').value,9);
+ results=evaluate(fields,{...answers,saved:'1000',monthly:'0',payment:'1'});
+ assert.equal(results.get('savings').value,0);assert.equal(results.get('debt').code,'forecastInterest');
+ results=evaluate(fields,{...answers,apr:''});
+ assert.equal(results.get('debt').code,'empty');
+ debt.formula.third='';
+ assert.equal(evaluate(fields,answers).get('debt').value,4);
+ fields[1].unit='USD';
+ assert.equal(evaluate(fields,answers).get('savings').code,'currency');
+ fields[1].unit='GBP';
+ savings.formula.third='sum';
+ assert.equal(evaluate(fields,answers).get('savings').code,'cycle');
+});
