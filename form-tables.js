@@ -1,6 +1,6 @@
 import {readFormNumber,readFormDate,displayFormCalculation} from './form-calculations.js?v=0.1.3';
 
-export const TABLE_COLUMN_TYPES={text:'Text',number:'Number',date:'Date'};
+export const TABLE_COLUMN_TYPES={text:'Text',number:'Number',date:'Date',status:'Status'};
 export const TABLE_TOTALS={sum:'Total',average:'Average',min:'Minimum',max:'Maximum',count:'Count'};
 export const tableDefaultColumns=id=>[{id:id+'-text',label:'Item',type:'text'},{id:id+'-amount',label:'Amount',type:'number',aggregate:'sum'}];
 export const tableBase=(form,id)=>`form:${form}:custom:${id}:table`;
@@ -45,17 +45,29 @@ export function tableFormulaFields(form,fields,entry){
   }));
  });
 }
-export const TABLE_VIEWS={table:'Table',cards:'Cards',dates:'Date agenda',chart:'Chart'};
+export const TABLE_VIEWS={table:'Table',cards:'Cards',dates:'Date agenda',chart:'Chart',board:'Status board'};
+export const TABLE_STATUSES={todo:'To do',doing:'In progress',done:'Done'};
 export function tableDateColumns(field){
  return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&column.type==='date');
 }
 export function tableNumericColumns(field){
  return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&column.type==='number');
 }
+export function tableStatusColumns(field){
+ return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&column.type==='status');
+}
+export function groupRowsByStatus(rows,read){
+ const groups=new Map([['',[]],...Object.keys(TABLE_STATUSES).map(status=>[status,[]])]);
+ for(const row of rows){
+  const value=read(row),status=typeof value==='string'&&Object.hasOwn(TABLE_STATUSES,value)?value:'';
+  groups.get(status).push(row);
+ }
+ return groups;
+}
 export function tableViewPreference(form,field,entry){
- const base=tableBase(form,field.id),stored=entry(base+':view'),dates=tableDateColumns(field),numbers=tableNumericColumns(field);
- const view=stored==='cards'||(stored==='dates'&&dates.length)||(stored==='chart'&&numbers.length)?stored:'table';
- return {view,dates,numbers,dateColumn:dates.find(column=>column.id===entry(base+':group-date'))||dates[0],numericColumn:numbers.find(column=>column.id===entry(base+':chart-column'))||numbers[0]};
+ const base=tableBase(form,field.id),stored=entry(base+':view'),dates=tableDateColumns(field),numbers=tableNumericColumns(field),statuses=tableStatusColumns(field);
+ const view=stored==='cards'||(stored==='dates'&&dates.length)||(stored==='chart'&&numbers.length)||(stored==='board'&&statuses.length)?stored:'table';
+ return {view,dates,numbers,statuses,statusColumn:statuses.find(column=>column.id===entry(base+':group-status'))||statuses[0],dateColumn:dates.find(column=>column.id===entry(base+':group-date'))||dates[0],numericColumn:numbers.find(column=>column.id===entry(base+':chart-column'))||numbers[0]};
 }
 export function groupRowsByDate(rows,read){
  const groups=new Map();
@@ -112,13 +124,18 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
    ${col.type==='number'?`<label>Summary<select aria-label="Column summary" data-custom-table-aggregate="${c.id}" data-table-column="${col.id}">${buildSelect(TABLE_TOTALS,col.aggregate,'No summary')}</select></label>`:''}
    <button type="button" data-custom-table-action="hide-column" data-table-id="${c.id}" data-table-column="${col.id}" ${columns.length<2?'disabled':''}>Hide column</button>`}</div>`).join('')}
    <button type="button" data-custom-table-action="add-column" data-table-id="${c.id}" ${all.length>=8?'disabled':''}>+ Add column</button></details>`;
- const {view,dates,numbers,dateColumn,numericColumn}=tableViewPreference(form,c,entry);
+ const {view,dates,numbers,statuses,dateColumn,numericColumn,statusColumn}=tableViewPreference(form,c,entry);
  const rowNumbers=new Map(rows.map((row,index)=>[row,index+1]));
- const viewSwitch=`<div class="custom-table-views" role="group" aria-label="Record view">${Object.entries(TABLE_VIEWS).filter(([key])=>key==='dates'?dates.length:key==='chart'?numbers.length:true).map(([key,label])=>`<button type="button" data-custom-table-action="change-view" data-table-id="${esc(c.id)}" data-table-view="${key}" aria-pressed="${key===view}">${label}</button>`).join('')}</div>`;
+ const viewSwitch=`<div class="custom-table-views" role="group" aria-label="Record view">${Object.entries(TABLE_VIEWS).filter(([key])=>key==='dates'?dates.length:key==='chart'?numbers.length:key==='board'?statuses.length:true).map(([key,label])=>`<button type="button" data-custom-table-action="change-view" data-table-id="${esc(c.id)}" data-table-view="${key}" aria-pressed="${key===view}">${label}</button>`).join('')}</div>`;
  const chooseDate=view==='dates'&&dates.length>1?`<label class="custom-formula-field">Group by date column<select data-custom-table-date-column="${esc(c.id)}" aria-label="Group by date column">${dates.map(col=>`<option value="${esc(col.id)}" ${col.id===dateColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
  const chooseNumber=view==='chart'&&numbers.length>1?`<label class="custom-formula-field">Number column<select data-custom-table-chart-column="${esc(c.id)}" aria-label="Chart number column">${numbers.map(col=>`<option value="${esc(col.id)}" ${col.id===numericColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
+ const chooseStatus=view==='board'&&statuses.length>1?`<label class="custom-formula-field">Group by status column<select data-custom-table-status-column="${esc(c.id)}" aria-label="Group by status column">${statuses.map(col=>`<option value="${esc(col.id)}" ${col.id===statusColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
  const input=(row,col)=>{
   const key=tableCell(base,row,col.id),type=Object.hasOwn(TABLE_COLUMN_TYPES,col.type)?col.type:'text';
+  if(type==='status'){
+   const value=String(entry(key)??''),legacy=value&&!Object.hasOwn(TABLE_STATUSES,value);
+   return `<select data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${view==='board'&&col.id===statusColumn?.id?'data-table-group-status':''} aria-label="${title(col)}, row ${rowNumbers.get(row)}">${buildSelect(TABLE_STATUSES,value,'No status')}${legacy?`<option value="${esc(value)}" selected disabled>Existing: ${esc(value)}</option>`:''}</select>`;
+  }
   return `<input type="${type}" ${type==='number'?'step="any" inputmode="decimal"':type==='text'?'maxlength="200"':''} data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${view==='dates'&&col.id===dateColumn?.id?'data-table-group-date':''} value="${esc(entry(key))}" aria-label="${title(col)}, row ${rowNumbers.get(row)}">`;
  };
  const actions=row=>{
@@ -134,8 +151,12 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
   const label=date?new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'No date set';
   return `<section class="custom-table-date-group" data-table-date-group="${date}"><h3>${label}</h3>${cards(group)}</section>`;
  }).join('');
- const grid=view==='chart'?`<section class="custom-record-chart" data-smart-chart="${esc(c.id)}">${renderNumericChart(form,c,rows,entry,esc)}</section>`:!rows.length?'<p class="custom-table-empty">No rows yet. Add one when you’re ready.</p>':view==='cards'?cards(rows):view==='dates'?agenda():tableGrid();
+ const board=()=>`<div class="custom-status-board">${[...groupRowsByStatus(rows,row=>entry(tableCell(base,row,statusColumn.id)))].filter(([status,members])=>status||members.length).map(([status,members])=>{
+  const label=TABLE_STATUSES[status]||'No status';
+  return `<section class="custom-status-lane" data-status-lane="${status||'unassigned'}" aria-label="${label}"><h3>${label} <span>${members.length}</span></h3>${members.length?cards(members):'<p>No records</p>'}</section>`;
+ }).join('')}</div>`;
+ const grid=view==='chart'?`<section class="custom-record-chart" data-smart-chart="${esc(c.id)}">${renderNumericChart(form,c,rows,entry,esc)}</section>`:!rows.length?'<p class="custom-table-empty">No rows yet. Add one when you’re ready.</p>':view==='cards'?cards(rows):view==='dates'?agenda():view==='board'?board():tableGrid();
  const summary=columns.filter(col=>col.type==='number'&&Object.hasOwn(TABLE_TOTALS,col.aggregate)).map(col=>`<div><span>${esc(TABLE_TOTALS[col.aggregate])}: ${title(col)}</span><output data-custom-table-total="${c.id}" data-table-column="${col.id}">${esc(tableSummaryText(col,rows,base,entry))}</output></div>`).join('');
  if(view==='chart')return `${editor}${viewSwitch}${chooseNumber}${grid}<p class="planner-guide">Switch to Table or Cards to edit the records.</p>`;
- return `${editor}${viewSwitch}${chooseDate}${grid}<div class="custom-table-tools"><button type="button" data-custom-table-action="add-row" data-table-id="${c.id}" ${rows.length>=100?'disabled':''}>+ Add row</button>${rowUndo?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}<span>${rows.length} row${rows.length===1?'':'s'}</span></div>${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
+ return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}<div class="custom-table-tools"><button type="button" data-custom-table-action="add-row" data-table-id="${c.id}" ${rows.length>=100?'disabled':''}>+ Add row</button>${rowUndo?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}<span>${rows.length} row${rows.length===1?'':'s'}</span></div>${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
 }

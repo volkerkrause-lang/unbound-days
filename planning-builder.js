@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.3';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.2';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.5';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.6';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -505,7 +505,7 @@ export function createPlanningBuilder(options){
    if(!order){toast('Table data kept unchanged.');return true;}
    if(action==='change-view'){
     const preference=data.tableView,old=entries()[base+':view'];
-    if(options.blocked?.()||!Object.hasOwn(TABLE_VIEWS,preference)||(preference==='dates'&&!tableDateColumns(table).length)||(preference==='chart'&&!tableNumericColumns(table).length)||preference===tableViewPreference(form,table,key=>entries()[key]).view)return true;
+    if(options.blocked?.()||!Object.hasOwn(TABLE_VIEWS,preference)||(preference==='dates'&&!tableDateColumns(table).length)||(preference==='chart'&&!tableNumericColumns(table).length)||(preference==='board'&&!tableStatusColumns(table).length)||preference===tableViewPreference(form,table,key=>entries()[key]).view)return true;
     entries()[base+':view']=preference;
     if(save()===false){if(old===undefined)delete entries()[base+':view'];else entries()[base+':view']=old;return true;}
     render();globalThis.document?.querySelector(`[data-table-id="${table.id}"][data-table-view="${preference}"]`)?.focus({preventScroll:true});
@@ -514,7 +514,7 @@ export function createPlanningBuilder(options){
    const rows=tableVisibleRows(order,base,key=>entries()[key]),row=data.tableRow,notebook=options.notebookIdentity?.()||entries();
    if(action==='add-row'&&rows.length<100){
     const rowId=id();entries()[base+':order']=JSON.stringify([...order,rowId]);save();render();
-    globalThis.document?.querySelector(`[data-smart-row="${rowId}"] input`)?.focus();
+    globalThis.document?.querySelector(`[data-smart-row="${rowId}"] :is(input,select)`)?.focus();
    }else if(action==='remove-row'&&rows.includes(row)){
     entries()[base+':removed:'+row]='yes';removedRow={form,table:table.id,row,notebook};save();render();toast('Row removed. Undo is available.');
    }else if(action==='undo-row'&&removedRow?.form===form&&removedRow.table===table.id&&removedRow.notebook===notebook&&order.includes(removedRow.row)){
@@ -825,18 +825,19 @@ export function createPlanningBuilder(options){
    return;
   }
 
-  if(target.dataset.customTableDateColumn||target.dataset.customTableChartColumn){
-   const chart=!!target.dataset.customTableChartColumn;
-   const form=current(),field=requireDefinition(form).components.find(c=>c.id===(target.dataset.customTableDateColumn||target.dataset.customTableChartColumn)&&c.type==='table');
-   if(!field||options.blocked?.()||!(chart?tableNumericColumns(field):tableDateColumns(field)).some(col=>col.id===target.value))return;
-   const key=tableBase(form,field.id)+(chart?':chart-column':':group-date'),old=entries()[key];
+  if(target.dataset.customTableDateColumn||target.dataset.customTableChartColumn||target.dataset.customTableStatusColumn){
+   const columns=[['date',target.dataset.customTableDateColumn,tableDateColumns,':group-date'],['chart',target.dataset.customTableChartColumn,tableNumericColumns,':chart-column'],['status',target.dataset.customTableStatusColumn,tableStatusColumns,':group-status']];
+   const [kind,id,list,suffix]=columns.find(([,id])=>id);
+   const form=current(),field=get(form)?.components.find(c=>c.id===id&&c.type==='table');
+   if(!field||options.blocked?.()||!list(field).some(col=>col.id===target.value))return;
+   const key=tableBase(form,field.id)+suffix,old=entries()[key];
    if(old===target.value)return;
    entries()[key]=target.value;
    if(save()===false){if(old===undefined)delete entries()[key];else entries()[key]=old;return;}
-   render();globalThis.document?.querySelector(`[data-custom-table-${chart?'chart':'date'}-column="${field.id}"]`)?.focus({preventScroll:true});
+   render();globalThis.document?.querySelector(`[data-custom-table-${kind}-column="${field.id}"]`)?.focus({preventScroll:true});
    return;
   }
-  if(target.hasAttribute?.('data-table-group-date')){
+  if(target.hasAttribute?.('data-table-group-date')||target.hasAttribute?.('data-table-group-status')){
    const active=target===globalThis.document?.activeElement,entryKey=target.dataset.entry;
    render();
    if(active&&entryKey)globalThis.document?.querySelector(`[data-entry="${CSS.escape(entryKey)}"]`)?.focus({preventScroll:true});
