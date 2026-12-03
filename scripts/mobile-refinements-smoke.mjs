@@ -9,7 +9,7 @@ try{
  await page.addInitScript(()=>{window.SpeechRecognition=class {start(){this.onstart?.();this.onresult?.({resultIndex:0,results:[Object.assign([{transcript:'dictated test'}],{isFinal:true})]});}stop(){this.onend?.();}};});
  page.setDefaultTimeout(30000);
  await page.route('**/*',route=>['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());await page.goto(process.env.UNBOUND_TEST_URL||'http://localhost:4173/',{waitUntil:'domcontentloaded'});
- await page.evaluate(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{},settings:{cover:0,backupPromptSeen:true,taskLists:Array.from({length:12},(_,i)=>({id:'test-'+i,title:'List '+i,colour:'#516d83'}))},ink:{},trash:[],bookmarks:[]}));});
+ await page.evaluate(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'form:legacy-holiday:type':'holiday','form:legacy-holiday:title':'Existing holiday plan','form:legacy-holiday:flow-context':'Original notes'},settings:{cover:0,backupPromptSeen:true,taskLists:Array.from({length:12},(_,i)=>({id:'test-'+i,title:'List '+i,colour:'#516d83'}))},ink:{},trash:[],bookmarks:[]}));});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-action="open"]').click();if(await page.locator('[data-action="backup-later"]').isVisible())await page.locator('[data-action="backup-later"]').click();
  assert.equal(await page.locator('.shared-write-tools:visible').count(),0);
  const field=page.locator('textarea').first();await field.focus();await page.locator('.shared-write-tools:visible').waitFor();
@@ -29,8 +29,11 @@ try{
  await page.locator('.folder-art').waitFor();await page.screenshot({path:`test-results/refinements-${name}-folders.png`,fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.locator('[data-planner-manage-back]').click();
- await page.locator('#planner-search').fill('holiday');await page.locator('[data-planner-template="holiday"]').click();
- await page.locator('#planner-create [type="submit"]').click();await page.locator('.planner-table').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.locator('#planner-search').fill('holiday');
+ await page.locator('#planner-catalogue [data-planner-choice="travel"]').waitFor();
+ assert.equal(await page.locator('[data-planner-template="holiday"]').count(),0);
+ await page.locator('[data-planner-open="legacy-holiday"]').first().click();
+ await page.locator('.planner-table').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.screenshot({path:`test-results/refinements-${name}-form.png`,fullPage:true});
  assert.deepEqual(errors,[]);console.log(name+' toolbar, pencil target, task scroll, folders and overflow passed');
 }finally{await browser.close();}}
