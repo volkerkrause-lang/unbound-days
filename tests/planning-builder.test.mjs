@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -364,4 +364,11 @@ test('starter gallery layouts are independent and use template-safe builder comp
   loaded.components[0].title='My replacement';
   assert.notEqual(starterDefinition(key).components[0].title,'My replacement');
  }
+});
+
+test('formatted note preview renders a small safe subset and preserves literal text',()=>{
+ const esc=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const html=renderFormattedNoteText('**Bold** and *italic*\n<mark>literal</mark>\n\n- One\n- Two\n\n1. First\n2. Second',esc);
+ assert.equal(html,'<p><strong>Bold</strong> and <em>italic</em><br>&lt;mark&gt;literal&lt;/mark&gt;</p><ul><li>One</li><li>Two</li></ul><ol><li>First</li><li>Second</li></ol>');
+ assert.match(renderFormattedNoteText('  ',esc),/No note written/);
 });
