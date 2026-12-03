@@ -2019,3 +2019,29 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-input-suggestion p{margin:4px 0 7px}
 .custom-input-suggestion button,.custom-option-row button{min-height:38px;border:1px solid #d3c7b5;border-radius:5px;background:#fffdf8;padding:5px 8px}
 .custom-option-row button{flex:none}
+
+.custom-table-design{margin:0 0 10px}
+.custom-table-design summary{min-height:40px;padding:8px 0;cursor:pointer;color:#46594d}
+.custom-table-column,.custom-table-tools,.custom-table-summary{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:6px 0}
+.custom-table-column label{display:grid;gap:2px;min-width:0;max-width:100%;color:#46594d;font-size:13px}
+.custom-table-column label:first-child{flex:1 1 120px}
+.custom-table-column select,.custom-table-tools button,.custom-table-column button,.custom-table-row-actions button{min-height:40px;padding:4px 7px;border:1px solid #d7cfbf;border-radius:6px;background:#fffdf7;color:#405347}
+.custom-table-wrap{max-width:100%;overflow-x:auto}
+.custom-record-table{width:100%;border-collapse:collapse;font:14px var(--ui)}
+.custom-record-table th,.custom-record-table td{padding:4px 6px;text-align:left;border-bottom:1px solid #ded6c8}
+.custom-record-table th{color:#42584b}
+.custom-record-table td input{min-width:90px}
+.custom-record-table td.custom-table-row-actions{white-space:nowrap;width:1%}
+.custom-table-row-actions button{min-width:28px}
+.custom-table-summary>div{display:grid;gap:4px;padding:7px 10px;background:#edf2ea;border-radius:5px;color:#365849;font-size:13px}
+.custom-table-summary output{font:600 19px var(--serif)}
+.custom-table-empty{color:#53655a}
+@media(max-width:650px){
+ .custom-record-table,.custom-record-table tbody,.custom-record-table tr,.custom-record-table td{display:block;width:100%}
+ .custom-record-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .custom-record-table tr{border:1px solid #ded6c8;border-radius:6px;margin-bottom:8px;padding:5px 8px}
+ .custom-record-table td{border:0;padding:3px 0}
+ .custom-record-table td[data-label]::before{content:attr(data-label);display:block;color:#526155;font-size:12px}
+ .custom-record-table td.custom-table-row-actions{width:auto}
+ .custom-table-row-actions button{min-width:42px}
+}
