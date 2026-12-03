@@ -331,3 +331,12 @@ with undated records at the end. Any of the views can add, edit or remove
 records and show the same totals. Row order can be changed in Table or
 Cards. Switching views does not copy records, change their stored order
 or create Calendar entries. The selected view stays with the live sheet.
+
+### Record charts and summaries
+
+Tables with a visible number column can show Chart. Select a column to
+compare its values and see the total, average and count. Negative bars
+extend left of zero; the exact numbers are also shown as text. Blank or
+invalid values are excluded and noted. The graph shows up to 25 values,
+while the summary includes all valid records. It reads the same rows as
+Table and Cards, without saving a separate copy or using a chart service.

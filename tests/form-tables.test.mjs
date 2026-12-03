@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference} from '../form-tables.js';
+import {readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
 import {parseDefinition,serialiseDefinition,addComponent,blankDefinition} from '../planning-builder.js';
 
 test('repeatable rows distinguish empty, intentionally removed and malformed structures',()=>{
@@ -47,4 +47,14 @@ test('record view preferences fall back safely if the chosen date column is no l
  assert.equal(result.view,'dates');assert.equal(result.dateColumn.id,'b');
  result=tableViewPreference('f',{...field,columns:[field.columns[0]]},key=>values[key]);
  assert.equal(result.view,'table');assert.equal(result.dateColumn,undefined);
+});
+
+test('numeric charts keep zero and negatives, omit invalid values and handle oversized totals',()=>{
+ const values={a:2,b:'-1',c:'not a number',d:'0',e:''};
+ const result=tableChartData(['a','b','c','d','e'],id=>values[id]);
+ assert.deepEqual(result.points.map(point=>point.value),[2,-1,0]);
+ assert.equal(result.skipped,2);assert.equal(result.invalid,1);assert.equal(result.magnitude,2);
+ assert.equal(result.sum,1);assert.equal(result.average,1/3);
+ const large=tableChartData(['a','b'],()=>Number.MAX_VALUE);
+ assert.equal(large.sum,null);assert.equal(large.average,Number.MAX_VALUE);
 });

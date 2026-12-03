@@ -13,11 +13,11 @@ try{
    if(sessionStorage.getItem('record-views-fixture'))return;
    sessionStorage.setItem('record-views-fixture','yes');
    const base='form:trip:custom:records:table';
-   const columns=[{id:'title',label:'Item',type:'text'},{id:'cost',label:'Cost',type:'number',aggregate:'sum'},{id:'due',label:'Due',type:'date'},{id:'booked',label:'Booked',type:'date'}];
+   const columns=[{id:'title',label:'Item',type:'text'},{id:'cost',label:'Cost',type:'number',aggregate:'sum'},{id:'due',label:'Due',type:'date'},{id:'booked',label:'Booked',type:'date'},{id:'fee',label:'Fee',type:'number'}];
    const entries={'form:trip:type':'custom','form:trip:title':'Trip costs',
     'form:trip:custom-definition':JSON.stringify({version:1,title:'Trip costs',presentation:'form',components:[{id:'records',type:'table',title:'Bookings',columns}]}),
     [base+':order']:'["train","room"]',[base+':cell:train:title']:'Train',[base+':cell:train:cost']:'15',
-    [base+':cell:train:due']:'2040-05-04',[base+':cell:room:title']:'Hotel',[base+':cell:room:cost']:'20',[base+':cell:room:booked']:'2040-05-02'};
+    [base+':cell:train:due']:'2040-05-04',[base+':cell:train:fee']:'2',[base+':cell:room:fee']:'-1',[base+':cell:room:title']:'Hotel',[base+':cell:room:cost']:'20',[base+':cell:room:booked']:'2040-05-02'};
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[],entries,ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   });
@@ -59,8 +59,26 @@ try{
   assert.equal(await page.getByLabel('Cost, row 2',{exact:true}).inputValue(),'25');
   assert.equal(await page.getByLabel('Due, row 2',{exact:true}).inputValue(),'2040-05-03');
   assert.equal(await total.textContent(),'40');
+  await mode('Chart').click();
+  assert.equal(await page.locator('[data-custom-table-cell]').count(),0);
+  const stat=name=>page.locator(`[data-chart-stat="${name}"]`);
+  assert.equal(await stat('total').textContent(),'40');
+  assert.equal(await stat('average').textContent(),'20');
+  await page.getByLabel('Chart number column').selectOption('fee');
+  assert.equal(await stat('total').textContent(),'1');
+  assert.equal(await stat('count').textContent(),'2');
+  const minus=page.locator('[data-chart-row="room"]');
+  assert.equal(await minus.locator('strong').textContent(),'-1');
+  assert.equal(await minus.locator('.custom-chart-track i').getAttribute('style'),'--bar-start:25%;--bar-width:25%');
+  await mode('Cards').click();
+  await page.getByLabel('Fee, row 2',{exact:true}).fill('-3');
+  await mode('Chart').click();
+  assert.equal(await stat('total').textContent(),'-1');
+  assert.equal(await stat('average').textContent(),'-0.5');
+  assert.equal(await page.getByLabel('Chart number column').inputValue(),'fee');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   assert.deepEqual(errors,[]);
-  console.log(name+': table/cards/agenda share edits, totals, deletions, order and reload passed');
+  console.log(name+': table/cards/agenda/chart share edits, signed bars and summaries passed');
   await page.close();
  }
 }finally{await browser.close();}
