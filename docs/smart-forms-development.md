@@ -577,3 +577,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Recover a flagged task without a Google copy
 - A deletion review with no active Google version can explicitly preview and save an open task under My tasks using the retained notebook title, notes, due date, time and priority. It does not revive or acknowledge the original pending entry, move a Google task or call Google.
 - Confirmed active Google copies still use the existing restore path. Recovery is offered only when usable information was kept, and one original review cannot create duplicate notebook copies.
+
+### Review a changed form date on a linked local appointment
+- If a Date, Deadline or Milestone has moved, its Calendar and To-Do actions can preview the difference for an existing one-off notebook appointment. Saving moves only the start and end dates, leaving the times, duration and other details intact. Closing or cancelling leaves the appointment unchanged.
+- No link changes, duplicates or Google writes occur. Repeating appointments and entries managed by another planner are excluded. If the appointment or form date has changed since opening the review, reopen before saving.
