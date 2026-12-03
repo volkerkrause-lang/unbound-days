@@ -10,6 +10,43 @@ export function chooseRecovery(local,mirror){
   if(bTime===null)return a;
   return bTime>aTime?b:a;
 }
+// Startup distinguishes an empty store from an unreadable copy. Normalise
+// known legacy omissions in the primary, but never accept explicit bad fields.
+const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const lists=['tasks','notes','collections','habits','trash','bookmarks','cachedGoogle','googleCalendars'];
+const maps=['entries','settings','ink','travel'];
+function hydratedNotebook(data,defaults){
+ if(!record(data)||data.version!==1||!Array.isArray(data.events))return null;
+ if(lists.some(key=>Object.hasOwn(data,key)&&!Array.isArray(data[key]))||
+    maps.some(key=>Object.hasOwn(data,key)&&!record(data[key])))return null;
+ if(['events','tasks','notes','habits','cachedGoogle'].some(key=>data[key]?.some(row=>!record(row))))return null;
+ const settings={...defaults.settings,...data.settings};
+ if(['favorites','selectedCalendars'].some(key=>Object.hasOwn(settings,key)&&!Array.isArray(settings[key])))return null;
+ return {...defaults,...data,settings};
+}
+export async function loadNotebookCopies({key,defaults,readLocal,readBackup=readMirror,preserve=writeMirror}){
+ let raw=null,primary=null,backup=null,localMissing=false;
+ try{
+  raw=readLocal(key);
+  localMissing=raw===null;
+  if(!localMissing)primary=hydratedNotebook(JSON.parse(raw),defaults);
+ }catch{/* Check the second store. */}
+ let badBackup=false;
+ try{
+  const saved=await readBackup(key);
+  if(saved!==undefined&&saved!==null){backup=validNotebook(saved)?hydratedNotebook(saved,defaults):null;badBackup=!backup;}
+ }catch{/* A readable primary is still usable. */}
+ const notebook=chooseRecovery(primary,backup);
+ const damaged=raw!==null&&!primary?raw:null;
+ let archived=false;
+ if(notebook===backup&&backup&&damaged!==null){
+  // Leave the original in place at startup. If editing later replaces it,
+  // keep the unreadable bytes in a separate, account-scoped recovery entry.
+  try{await preserve(damaged,key+'-unreadable-startup');archived=true;}catch{}
+ }
+ return {notebook,damaged,archived,
+  needsRecovery:(!notebook&&(!localMissing||badBackup))||(damaged!==null&&!archived)};
+}
 let database;
 function open(){if(!database)database=new Promise((resolve,reject)=>{
   const r=indexedDB.open('unbound-days-recovery',1);
