@@ -261,3 +261,11 @@ frequency and optional interest rate are entered. The preview does not
 save anything. Saving re-reads the current month's data so an open draft
 does not overwrite intervening edits. Category Archive controls were
 removed, not archived records.
+
+### Direct notebook tab ordering
+
+The notebook tabs themselves have small drag grips. Use a mouse or drag a
+grip with touch; swiping a tab label still scrolls the strip. When a tab
+has focus, Alt + Shift + Left or Right changes its position. The settings
+gear still manages colour, label, visibility and removal. Removing a tab
+only unpins it; its original form and entries remain in Planning Tools.

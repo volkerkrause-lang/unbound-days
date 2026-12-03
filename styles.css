@@ -2063,3 +2063,13 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-form-links p{margin:4px 0 8px}
 .custom-form-link-actions{display:flex;flex-wrap:wrap;gap:6px}
 .custom-form-link-actions button{min-height:40px;padding:5px 8px;border:1px solid #d7cfbf;border-radius:5px;background:#fffdf7;color:#344a43}
+
+/* The tab itself can be dragged; the grip reserves a small touch target.
+   Touching the label still scrolls the strip. */
+.section-tabs .section-tab[data-nav-tab-id]{position:relative;padding-inline-end:18px!important}
+.section-tab-grip{position:absolute;inset-block:0;inset-inline-end:1px;width:17px;display:grid;place-items:center;opacity:.65;cursor:grab;touch-action:none;user-select:none}
+.section-tab-grip::before{content:"";width:8px;height:12px;background:radial-gradient(circle,currentColor 1px,transparent 1.25px) 0 0/4px 4px}
+.section-tab:hover .section-tab-grip,.section-tab:focus-visible .section-tab-grip{opacity:1}
+.section-tabs [data-tab-drop="before"]::after,.section-tabs [data-tab-drop="after"]::after{content:"";position:absolute;top:4px;bottom:4px;width:3px;background:#ffe5a2;border-radius:2px;box-shadow:0 0 0 1px #675026;pointer-events:none}
+.section-tabs [data-tab-drop="before"]::after{left:1px}
+.section-tabs [data-tab-drop="after"]::after{right:1px}
