@@ -260,7 +260,7 @@ function renderDateTracker(form,c,entry,esc){
 }
 
 function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${['heading','divider'].includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
-export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|budget-row|form-reference|notebook-note|notebook-media)$/.test(key);
+export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|status-action|budget-row|form-reference|notebook-note|notebook-media)$/.test(key);
 export function resolveFormNoteLink(notes,id){
  if(typeof id!=='string'||!id||id.length>200)return null;
  const note=(notes||[]).find(item=>item?.id===id&&!item.deleted&&!item.archived);
@@ -386,6 +386,45 @@ function renderGoalTracker(form,c,read,esc){
  </div><progress aria-label="${title} progress" max="100" value="${result.percent??0}" ${result.message?'hidden':''}></progress><output>${esc(goalTrackerLabel(result))}</output></div>`;
 }
 
+function readStatusAction(raw){
+ try{const action=JSON.parse(raw);return {target:safeId(action.target),choice:safeId(action.choice),enabled:action.enabled===true};}
+ catch{return {target:'',choice:'',enabled:false};}
+}
+function statusActionDestination(action,fields){
+ const field=fields.find(c=>c.id===action.target&&c.type==='status'),choice=field?.items?.find(c=>c.id===action.choice);
+ return choice?{field,choice}:null;
+}
+function competingStatusAction(form,checkbox,action,fields,entry){
+ return fields.some(other=>{
+  if(other.type!=='checkbox'||other.id===checkbox.id)return false;
+  const candidate=readStatusAction(entry(entryKey(form,other,'status-action')));
+  return candidate.enabled&&candidate.target===action.target&&statusActionDestination(candidate,fields)!==null;
+ });
+}
+export function checkboxStatusChange(form,checkbox,fields,entry){
+ if(checkbox?.type!=='checkbox')return null;
+ const action=readStatusAction(entry(entryKey(form,checkbox,'status-action')));
+ if(!action.enabled||competingStatusAction(form,checkbox,action,fields,entry))return null;
+ const destination=statusActionDestination(action,fields);
+ return destination?{key:entryKey(form,destination.field),value:destination.choice.id,label:destination.choice.label}:null;
+}
+function renderStatusAction(form,checkbox,fields,entry,esc,polished){
+ const action=readStatusAction(entry(entryKey(form,checkbox,'status-action'))),statuses=fields.filter(c=>c.type==='status');
+ if(!statuses.length&&!action.target)return '';
+ const field=statuses.find(c=>c.id===action.target),destination=statusActionDestination(action,fields);
+ const conflict=!!destination&&competingStatusAction(form,checkbox,action,fields,entry);
+ const summary=action.enabled?(destination&&!conflict?`When checked, set ${field.title} to ${destination.choice.label}.`:conflict?'Paused: another checkbox also controls this status.':'Paused: the selected status or option is no longer available.'):'Status rule is off.';
+ if(polished)return action.enabled?`<p class="planner-guide">${esc(summary)}</p>`:'';
+ return `<details class="custom-input-suggestion custom-status-action"><summary>When checked: change a status</summary>
+  <div class="custom-rule-controls">
+   <label>Status field<select aria-label="Status field to change" data-custom-status-config="${checkbox.id}" data-status-part="target"><option value="">Choose a status field</option>${statuses.map(c=>`<option value="${c.id}" ${c.id===action.target?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>
+   <label>Set to<select aria-label="Status to set" data-custom-status-config="${checkbox.id}" data-status-part="choice" ${!field?'disabled':''}><option value="">Choose a status</option>${(field?.items||[]).map(c=>`<option value="${c.id}" ${c.id===action.choice?'selected':''}>${esc(c.label)}</option>`).join('')}</select></label>
+  </div>
+  <p>${esc(!action.enabled&&conflict?'Another checkbox already controls this status.':summary)} Unchecking will not reverse the change.</p>
+  <button type="button" data-custom-status-toggle="${checkbox.id}" ${!action.enabled&&(!destination||conflict)?'disabled':''}>${action.enabled?'Turn off status rule':'Enable status rule'}</button>
+ </details>`;
+}
+
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
 export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink}){
@@ -498,6 +537,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
    <p>Saving creates a link. ${c.type==='checkbox'?'Completing a checkbox does not change its linked task unless you turn on the rule.':'Later edits here do not change the linked record.'}</p>
    <div class="custom-form-link-actions">${c.type==='date'?calendarButton:''}${calendarPresets}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
  }
+ if(c.type==='checkbox')body+=renderStatusAction(form,c,fields,entry,esc,polished);
  if(c.type==='location'){
   const address=entry(key),description=entry(entryKey(form,c,'description')),maps=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
   body=`<div class="custom-location"><input data-entry="${key}" value="${esc(address)}" placeholder="Address" aria-label="Address"><input data-entry="${entryKey(form,c,'description')}" value="${esc(description)}" placeholder="Location description (optional)" aria-label="Location description"><a class="secondary" data-custom-map="${c.id}" href="${maps}" target="_blank" rel="noopener" ${address?'':'hidden'}>Open directions in Google Maps</a></div>`;
@@ -581,6 +621,21 @@ export function createPlanningBuilder(options){
   const doc=globalThis.document,root=doc?.querySelector(`[data-table-calendar="${table.id}"]`);
   const selector=control==='month'?'[data-custom-table-calendar-month]':control==='day'?`[data-table-calendar-focus="${value}"]`:`[data-table-calendar-control="${control}"]`;
   (root?.querySelector(selector)||root?.querySelector('[data-custom-table-calendar-month]'))?.focus({preventScroll:true});
+ };
+ const saveStatusAction=(form,field,action)=>{
+  const data=entries(),key=entryKey(form,field,'status-action'),before=data[key];
+  data[key]=JSON.stringify(action);
+  if(save({acceptRecoveryMirror:true})===false){
+   if(before===undefined)delete data[key];else data[key]=before;
+   toast('The status rule could not be saved.');
+   return false;
+  }
+  return true;
+ };
+ const revealStatusAction=(field,selector)=>{
+  render();
+  const details=globalThis.document?.querySelector(`[data-custom-component="${field.id}"] .custom-status-action`);
+  if(details){details.open=true;details.querySelector(selector)?.focus({preventScroll:true});}
  };
  const handle=async data=>{
   const form=current();
@@ -684,6 +739,15 @@ export function createPlanningBuilder(options){
   if(data.customItemAdd){updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:id(),label:isChoiceInput(c.type)?'New option':'New item'});});render();if(get(form)?.components.some(c=>c.id===data.customItemAdd&&isChoiceInput(c.type)))globalThis.document?.querySelector(`[data-custom-component="${data.customItemAdd}"] .custom-option-editor`)?.setAttribute('open','');return true;}
   if(data.customItemMove){updateComponent(form,data.customItemMove,c=>{const items=c.items||[],from=items.findIndex(item=>item.id===data.item),to=from+Number(data.direction);if(from>=0&&to>=0&&to<items.length)[items[from],items[to]]=[items[to],items[from]];});render();return true;}
   if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();globalThis.document?.querySelector(`[data-custom-component="${data.customItemRemove}"] .custom-option-editor`)?.setAttribute('open','');return true;}
+  if(data.customStatusToggle){
+   const def=get(form),field=def?.components.find(c=>c.type==='checkbox'&&c.id===data.customStatusToggle);
+   if(!field||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return true;
+   const read=key=>entries()[key],action=readStatusAction(read(entryKey(form,field,'status-action')));
+   if(!action.enabled&&(!statusActionDestination(action,def.components)||competingStatusAction(form,field,action,def.components,read)))return true;
+   saveStatusAction(form,field,{...action,enabled:!action.enabled});
+   revealStatusAction(field,'[data-custom-status-toggle]');
+   return true;
+  }
   if(data.customHabit){
    const field=get(form)?.components.find(c=>c.id===data.customHabit&&c.type==='habit-tracker'),card=globalThis.document?.querySelector(`[data-habit-tracker="${field?.id||''}"]`);
    if(!field||!card||options.blocked?.())return true;
@@ -1171,21 +1235,38 @@ export function createPlanningBuilder(options){
     else delete col.aggregate;
    });render();openTableEditor(field);return;
   }
+  if(target.dataset.customStatusConfig){
+   const form=current(),def=get(form),field=def?.components.find(c=>c.type==='checkbox'&&c.id===target.dataset.customStatusConfig);
+   if(!field||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const part=target.dataset.statusPart,value=target.value,action=readStatusAction(entries()[entryKey(form,field,'status-action')]);
+   if(!['target','choice'].includes(part)||value===action[part])return;
+   if(value&&!(part==='target'?def.components.some(c=>c.type==='status'&&c.id===value):statusActionDestination({...action,choice:value},def.components)))return;
+   saveStatusAction(form,field,{...action,[part]:value,...(part==='target'?{choice:''}:{}),enabled:false});
+   revealStatusAction(field,`[data-status-part="${part}"]`);return;
+  }
   if(target.dataset.customAnswer){
-   const form=current(),key=target.dataset.customAnswer,component=get(form)?.components.find(field=>field.type==='checkbox'&&entryKey(form,field)===key||field.type==='milestone'&&entryKey(form,field,'done')===key);
+   const form=current(),key=target.dataset.customAnswer,fields=get(form)?.components||[],component=fields.find(field=>field.type==='checkbox'&&entryKey(form,field)===key||field.type==='milestone'&&entryKey(form,field,'done')===key);
    if(!component||options.blocked?.())return;
    const data=entries(),before=data[key],next=target.checked?'yes':'no';
    if((before==='yes')===target.checked)return;
    const linked=component.type==='checkbox'&&data[entryKey(form,component,'task')],enabled=data[entryKey(form,component,'task-action')],undoTask=target.checked&&linked&&linked===enabled?options.completeLinkedTask?.(linked):null;
+   const change=target.checked?checkboxStatusChange(form,component,fields,k=>data[k]):null;
+   const previousStatus=change?data[change.key]:undefined,updateStatus=change&&previousStatus!==change.value;
    data[key]=next;
+   if(updateStatus)data[change.key]=change.value;
    if(save(undoTask?{skipGoogleTaskSync:true}:undefined)===false){
+    if(updateStatus){if(previousStatus===undefined)delete data[change.key];else data[change.key]=previousStatus;}
     if(before===undefined)delete data[key];else data[key]=before;
     if(typeof undoTask==='function')undoTask();
     target.checked=before==='yes';if(component.type==='milestone')refreshDateTracker(target.closest('[data-form-date-tracker]'));return;
    }
    if(component.type==='milestone')refreshDateTracker(target.closest('[data-form-date-tracker]'));
    refreshFormEffects();
-   if(undoTask)toast('Linked To-Do task completed.');
+   if(updateStatus){
+    const control=target.closest?.('[data-custom-page]')?.querySelector(`select[data-entry="${CSS.escape(change.key)}"]`);
+    if(control)control.value=change.value;
+    toast(`Status set to ${change.label}.`);
+   }else if(undoTask)toast('Linked To-Do task completed.');
    return;
   }
   if(target.dataset.customFormula){
