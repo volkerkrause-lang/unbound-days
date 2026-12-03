@@ -68,7 +68,10 @@ try{
  await db.query('insert into auth.users values($1)',[user.id]);
  await db.exec("set role authenticated");
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user.id]);
- const legacy={version:1,events:[],tasks:[],notes:[],habits:[],entries:{'form:qa:type':'household-budget','form:qa:title':'QA budget','form:qa:pinned':'no',[key]:budget},ink:{},trash:[],bookmarks:[],settings:{favorites:[],cover:0,ink:'#313a41'}};
+ const extraTabs=Object.fromEntries(Array.from({length:6},(_,i)=>[
+  [`form:spare-${i}:type`,'custom'],[`form:spare-${i}:title`,`Example page ${i+1}`],[`form:spare-${i}:pinned`,'yes']
+ ]).flat());
+ const legacy={version:1,events:[],tasks:[],notes:[],habits:[],entries:{...extraTabs,'form:qa:type':'household-budget','form:qa:title':'QA budget','form:qa:pinned':'no',[key]:budget},ink:{},trash:[],bookmarks:[],settings:{favorites:[],cover:0,ink:'#313a41'}};
  await db.query('select public.save_notebook($1,0,$2,null)',[JSON.stringify(legacy),crypto.randomUUID()]);
  const desktop=await device(1440,900);await openBudget(desktop);
  const budgetTab='.section-tabs [data-nav-tab-id="form:qa"]',tabManager='[data-action="manage-tabs"]:visible';
@@ -78,7 +81,30 @@ try{
  await waitFor(async()=>(await cloud()).data.settings.customTabs?.filter(t=>t.formKey==='qa').length===1,'Pin was not confirmed in SQL');
  const pinnedState=(await cloud()).data;
  assert.equal(Object.keys(pinnedState.entries).filter(k=>pinnedState.entries[k]==='household-budget'&&k.endsWith(':type')).length,1,'pinning did not create another Budget Planner');
- const savedTabOrder=pinnedState.settings.navigationOrder;
+ await desktop.locator(tabManager).click();
+ const budgetSettings=desktop.locator('[data-nav-manager-id="form:qa"]');
+ await budgetSettings.getByLabel('Name',{exact:true}).fill('Household money');
+ await budgetSettings.getByLabel('Icon',{exact:true}).selectOption('budget');
+ await budgetSettings.getByLabel('Colour',{exact:true}).selectOption('plum');
+ const budgetGrip=budgetSettings.locator('[data-nav-manager-drag]');
+ await budgetGrip.scrollIntoViewIfNeeded();
+ const gripBox=await budgetGrip.boundingBox(),previousRow=await desktop.locator('[data-nav-manager-id="launchpad"]').boundingBox();
+ await desktop.mouse.move(gripBox.x+gripBox.width/2,gripBox.y+gripBox.height/2);
+ await desktop.mouse.down();
+ await desktop.mouse.move(previousRow.x+previousRow.width/2,previousRow.y+previousRow.height/4,{steps:8});
+ assert.equal(await desktop.locator('[data-nav-manager-id="launchpad"]').getAttribute('data-nav-drop'),'before');
+ await desktop.mouse.up();
+
+ const legacySettings=desktop.locator('[data-nav-manager-id="form:spare-0"]');
+ await legacySettings.getByLabel('Icon',{exact:true}).selectOption('note');
+ await waitFor(async()=>{
+  const {settings}=(await cloud()).data,tab=settings.customTabs?.find(t=>t.formKey==='qa');
+  return tab?.label==='Household money'&&tab.icon==='budget'&&tab.tone==='plum'&&settings.customTabs?.find(t=>t.formKey==='spare-0')?.icon==='note'&&settings.navigationOrder.indexOf('form:qa')+1===settings.navigationOrder.indexOf('launchpad');
+ },'Tab styling and order did not reach SQL');
+ const savedTabOrder=(await cloud()).data.settings.navigationOrder;
+ assert.equal(await desktop.locator(budgetTab).getAttribute('data-tab-tone'),'plum');
+ assert.equal(await desktop.locator(budgetTab).locator('.pinned-tab-icon').textContent(),'£');
+ await desktop.locator('#modal [data-action="close-modal"]').first().click();
 
  await desktop.locator('[data-budget-action="add-item"][data-budget-category="bills"]').click();
  const createdName=desktop.locator('[data-budget-item-name]').last(),createdId=await createdName.getAttribute('data-budget-item-name');
@@ -108,7 +134,10 @@ try{
  await desktop.context().setOffline(true);
  await ipad.locator(amount).fill('48.50');
  await ipad.locator('[data-budget-action="remove"][data-budget-item="delete-me"]').click();
- await waitFor(async()=>!JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories[0].items.some(x=>x.id==='delete-me'),'iPad deletion did not reach SQL');
+ await waitFor(async()=>{
+  const items=JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories[0].items;
+  return !items.some(x=>x.id==='delete-me')&&items.find(x=>x.id==='bill')?.planned===4850;
+ },'iPad edit and deletion did not both reach SQL');
  const beforeStaleResume=(await cloud()).revision;
  await desktop.context().setOffline(false);await desktop.locator(amount).blur();await resume(desktop);
  await desktop.locator('[data-budget-row="delete-me"]').waitFor({state:'detached'});
@@ -121,9 +150,20 @@ try{
  assert.deepEqual((await cloud()).data.settings.navigationOrder,savedTabOrder);
  const mobile=await device(390,844);await openBudget(mobile);
  assert.equal(await mobile.locator(budgetTab).count(),0,'hidden tab stays hidden on another device');
+ await mobile.waitForFunction(()=>{
+  const nav=document.querySelector('.section-tabs'),target=nav?.querySelector('[data-action="manage-tabs"]');
+  if(!nav?.isConnected||!target?.isConnected||nav.clientWidth===0)return false;
+  nav.scrollLeft=0;
+  const box=target.getBoundingClientRect(),width=nav.getBoundingClientRect().width;
+  return nav.scrollWidth>nav.clientWidth&&box.width>0&&box.right<=width+nav.getBoundingClientRect().left+1&&box.left>=0;
+ });
  await mobile.locator(tabManager).click();
  await mobile.getByRole('button',{name:'Restore tab',exact:true}).click();
  await mobile.locator(budgetTab).waitFor();
+ assert.equal(await mobile.locator(budgetTab).getAttribute('data-tab-tone'),'plum');
+ assert.equal(await mobile.locator(budgetTab).locator('.pinned-tab-title').textContent(),'Household money');
+ assert.equal(await mobile.locator(budgetTab).locator('.pinned-tab-icon').textContent(),'£');
+
  await waitFor(async()=>(await cloud()).data.settings.customTabs?.find(t=>t.formKey==='qa')?.hidden!==true,'Restored tab did not reach SQL');
  assert.deepEqual((await cloud()).data.settings.navigationOrder,savedTabOrder);
  await mobile.locator('#modal [data-action="close-modal"]').first().click();

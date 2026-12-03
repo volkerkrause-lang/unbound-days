@@ -1966,3 +1966,32 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .navigation-tab-manager .navigation-tab-manager-row input{width:100%}
  .navigation-tab-manager .navigation-tab-hidden-tag{grid-column:2;justify-self:start}
 }
+
+
+/* Preset tab styles keep a readable foreground on every chosen colour. */
+.section-tabs .section-tab[data-tab-tone=sage]{--pinned-tab-colour:#426453}
+.section-tabs .section-tab[data-tab-tone=ink]{--pinned-tab-colour:#3d5f7b}
+.section-tabs .section-tab[data-tab-tone=plum]{--pinned-tab-colour:#70577c}
+.section-tabs .section-tab[data-tab-tone=rose]{--pinned-tab-colour:#855267}
+.section-tabs .section-tab[data-tab-tone=copper]{--pinned-tab-colour:#855936}
+.section-tabs .section-tab[data-tab-tone=slate]{--pinned-tab-colour:#475866}
+.section-tabs .section-tab[data-tab-tone]{background:var(--pinned-tab-colour)!important;color:#fffdf6!important}
+.section-tabs .section-tab.mobile-pinned-tab{display:flex;align-items:center;justify-content:center;gap:4px}
+.section-tabs .pinned-tab-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.section-tabs .pinned-tab-icon{flex:none;font-size:16px}
+.navigation-tab-fields{display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:end;gap:6px}
+.navigation-tab-fields label{display:grid;gap:2px;min-width:0;font-size:12px;color:#526155}
+.navigation-tab-fields label:first-child{flex:1 0 100%}
+.navigation-tab-fields input,.navigation-tab-fields select{min-width:0;min-height:36px;padding:4px 6px;color:#364239;border:1px solid #d8cebf;background:#fffefa;border-radius:5px}
+@media(max-width:900px){
+ .book-shell>.section-tabs{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+ .book-shell>.section-tabs [data-nav-tab-id]{touch-action:pan-x pan-y}
+ .book-shell>.section-tabs>.section-tab.section-tab-manage{position:sticky;right:0;z-index:2;flex:0 0 44px!important;width:44px!important;min-width:44px!important;background:#544737!important}
+}
+
+.navigation-tab-manager [data-nav-manager-drag]{display:grid;place-items:center;min-height:40px;touch-action:none;cursor:grab;user-select:none}
+.navigation-tab-manager-row[data-nav-drop=before]{box-shadow:0 -3px #426453}
+.navigation-tab-manager-row[data-nav-drop=after]{box-shadow:0 3px #426453}
+/* End alignment makes the leftmost tabs unreachable when the strip overflows. */
+.book-shell>.section-tabs{justify-content:flex-start!important;justify-content:safe flex-end!important}
+@media(max-width:900px){.book-shell>.section-tabs{justify-content:flex-start!important}}
