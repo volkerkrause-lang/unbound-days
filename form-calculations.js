@@ -8,7 +8,7 @@ export const FORMULA_OPERATIONS=Object.freeze({
  monthsToSave:'Savings goal: months to reach',monthsToRepay:'Debt: months to repay'
 });
 const numericTypes=new Set(['number','currency','percentage']);
-export const isNumericField=field=>numericTypes.has(field?.type)||['calculation','table-summary'].includes(field?.type);
+export const isNumericField=field=>numericTypes.has(field?.type)||['calculation','table-summary','reference-number'].includes(field?.type);
 export const isDateField=field=>['date','deadline'].includes(field?.type);
 const forecasts=new Set(['monthsToSave','monthsToRepay']);
 export const formulaArity=op=>forecasts.has(op)?3:['annual','monthly'].includes(op)?1:2;
@@ -17,8 +17,8 @@ export const acceptsFormulaOperand=(field,op,part='left')=>{
  if(op==='daysBetween')return isDateField(field);
  if(!isNumericField(field))return false;
  if(!forecasts.has(op))return true;
- if(op==='monthsToRepay'&&part==='third')return ['percentage','number','calculation','table-summary'].includes(field.type);
- return field.type!=='percentage';
+ if(op==='monthsToRepay'&&part==='third')return ['percentage','number','calculation','table-summary','reference-number'].includes(field.sourceType||field.type);
+ return (field.sourceType||field.type)!=='percentage';
 };
 export const forecastAssumptions=op=>op==='monthsToSave'?'Estimated months. Assumes fixed monthly contributions, with no interest. Use one currency.':op==='monthsToRepay'?'Estimated months. Assumes monthly payments and a fixed annual rate, with no fees or new borrowing. Use one currency.':'';
 
@@ -51,7 +51,7 @@ export function readFormDate(raw){
 function forecastResult(op,inputs,sourceFields){
  const amounts=op==='monthsToSave'?inputs:inputs.slice(0,2);
  if(amounts.some(value=>value<0))return invalid('forecastNegative');
- const currencies=new Set(sourceFields.slice(0,amounts.length).filter(f=>f.type==='currency').map(f=>f.unit||'GBP'));
+ const currencies=new Set(sourceFields.slice(0,amounts.length).filter(f=>(f.sourceType||f.type)==='currency').map(f=>f.unit||'GBP'));
  if(currencies.size>1)return invalid('currency');
  const minor=amounts.map(value=>Math.round(value*100));
  if(minor.some(value=>!Number.isSafeInteger(value)))return invalid('range');
@@ -78,7 +78,7 @@ export function calculateFormResults(fields,readValue){
   const field=lookup.get(id);
   if(!field)return invalid('removed');
   if(field.type!=='calculation'){
-   const answer=field.type==='table-summary'?field.read():isDateField(field)?readFormDate(readValue(id)):readFormNumber(readValue(id));values.set(id,answer);return answer;
+   const answer=['table-summary','reference-number'].includes(field.type)?field.read():isDateField(field)?readFormDate(readValue(id)):readFormNumber(readValue(id));values.set(id,answer);return answer;
   }
   const formula=field.formula||{},op=formula.op||'add';
   if(!Object.hasOwn(FORMULA_OPERATIONS,op))return invalid('operation');

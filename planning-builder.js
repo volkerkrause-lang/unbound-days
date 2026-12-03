@@ -1,9 +1,9 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
-import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.2';
+import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.3';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.1';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.4';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.2';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.5';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -69,6 +69,7 @@ export function compactFormToolbar(html){
  });
 }
 const COMPONENTS={
+ 'reference-number':{label:'Linked number',icon:'↗',title:'Linked number',size:'wide'},
  ...INPUT_COMPONENTS,
  progress:{label:'Progress bar',icon:'▰',title:'Progress',size:'wide'},
  table:{label:'Editable table',icon:'▦',title:'Table',size:'wide'},
@@ -90,7 +91,7 @@ const COMPONENTS={
 
 const COMPONENT_GROUPS=[
  {label:'Structure',types:['heading','divider']},
- {label:'Numbers & totals',types:['number','currency','percentage','calculation','table']},
+ {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','table']},
  {label:'Write & capture',types:['short-text','note','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
  {label:'Track & check',types:['checklist','progress','rating','slider','stopwatch']},
@@ -100,7 +101,7 @@ const componentHelp={
  heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
  dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
- number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Combine two number fields',
+ number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Build a formula', 'reference-number':'Read a number from another form',
  note:'Write or dictate',drawing:'Sketch with a pen',voice:'Record a quick thought',
  checklist:'Tick off a list',rating:'Track a score',stopwatch:'Time an activity',
  deadline:'Count down to a date',location:'Save a place & directions'
@@ -166,7 +167,7 @@ export function deadlineStatus(value,today=new Date()){
 }
 
 function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${['heading','divider'].includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
-export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|budget-row)$/.test(key);
+export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|budget-row|form-reference)$/.test(key);
 export function localTaskForFormAction(tasks,lists,id){
  if(typeof id!=='string'||!id)return null;
  const task=tasks.find(item=>item.id===id);
@@ -177,9 +178,39 @@ export function localTaskForFormAction(tasks,lists,id){
  return (lists||[]).some(item=>item.id===list&&!item.googleList&&!item.unavailable)?task:null;
 }
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
+export const isFormReferenceSource=field=>['number','currency','percentage'].includes(field?.type);
+export function resolveNumericFormReference(raw,{destination,recordFor,definitionFor,answerFor}){
+ let ref;
+ try{ref=JSON.parse(raw);}catch{return null;}
+ if(!ref||typeof ref.form!=='string'||typeof ref.field!=='string'||ref.form===destination||
+   ref.form.length>100||ref.field.length>100||!ref.form||!ref.field||safeId(ref.form)!==ref.form||safeId(ref.field)!==ref.field)return null;
+ const record=recordFor(ref.form);
+ if(!record||record.template.id!=='custom'||record.archived||record.deleted)return null;
+ const field=definitionFor(record.key)?.components.find(candidate=>candidate.id===ref.field);
+ if(!isFormReferenceSource(field))return null;
+ return {form:record.key,field:field.id,formTitle:record.title,fieldTitle:field.title||'Untitled field',
+  sourceType:field.type,unit:field.type==='currency'&&['GBP','EUR','USD'].includes(field.unit)?field.unit:field.type==='currency'?'GBP':'',
+  value:readFormNumber(answerFor(record.key,field.id))};
+}
+function linkedNumberLabel(raw,reference){
+ if(!raw)return 'Choose a number to link.';
+ if(!reference)return 'The linked number is unavailable.';
+ if(!reference.value.ok)return reference.value.code==='empty'?'Enter a value in the original form.':reference.value.message;
+ if(reference.sourceType==='currency')return new Intl.NumberFormat('en-GB',{style:'currency',currency:reference.unit}).format(reference.value.value);
+ return displayFormCalculation(reference.value)+(reference.sourceType==='percentage'?'%':'');
+}
+function formFormulaFields(form,components,entry,resolve){
+ const fields=components.map(field=>{
+  if(field.type!=='reference-number')return field;
+  const reference=resolve?.(form,entry(entryKey(form,field,'form-reference')));
+  return {...field,sourceType:reference?.sourceType,unit:reference?.unit,read:()=>reference?.value||
+   {ok:false,code:'reference',message:'Link an available number from another form.'}};
+ });
+ return [...fields,...tableFormulaFields(form,components,entry)];
+}
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
-export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask}){
+export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference}){
  const structural=['heading','divider'].includes(c.type);
  if(polished&&c.type==='heading')return `<section class="custom-structure-heading size-wide" data-custom-component="${c.id}"><h2>${esc(c.title)}</h2></section>`;
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}">`;
@@ -190,7 +221,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   body=`${polished?'':`<label class="custom-formula-field">Track completion of<select aria-label="Progress source" data-custom-progress-source="${c.id}"><option value="">Choose a checklist or checkbox</option>${sources.map(source=>`<option value="${source.id}" ${c.progressSource===source.id?'selected':''}>${esc(source.title||'Untitled field')}</option>`).join('')}</select></label>`}<div class="custom-linked-progress" data-custom-linked-progress="${c.id}"><progress max="100" value="${value??0}" aria-label="${esc(c.title)}"></progress><output>${value==null?'Choose a source':`${value}%`}</output></div>`;
  }
  if(c.type==='table')body=renderTable({form,c,entry,esc,polished,rowUndo});
- if(isNumericField(c)&&c.type!=='calculation'){
+ if(isNumericField(c)&&!['calculation','reference-number'].includes(c.type)){
   const unit=c.type==='currency'?(c.unit==='USD'?'$':c.unit==='EUR'?'€':'£'):c.type==='percentage'?'%':'';
   const units=[['GBP','GBP (£)'],['EUR','EUR (€)'],['USD','USD ($)']];
   body=`<div class="custom-numeric"><label><span class="sr-only">${esc(c.title)}${unit?` (${unit})`:''}</span><input type="number" step="any" inputmode="decimal" value="${esc(entry(key))}" data-entry="${key}" data-custom-number>${unit?`<span aria-hidden="true">${unit}</span>`:''}</label>${!polished&&c.type==='currency'?`<label class="custom-formula-field">Currency<select aria-label="Currency unit" data-custom-unit="${c.id}">${units.map(([code,label])=>`<option value="${code}" ${(c.unit||'GBP')===code?'selected':''}>${label}</option>`).join('')}</select></label>`:''}</div>`;
@@ -208,6 +239,13 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
     ${budget?`<p><strong>${esc(budget.name)}</strong> · ${esc(budget.month)}<br>Planned <strong>${money(budget.planned)}</strong>${budget.actual===null?'':` · Actual <strong>${money(budget.actual)}</strong>`}${budget.dueDate?`<br>Due ${esc(budget.dueDate)}`:''}</p>`:link?'<p role="status">This budget entry is unavailable.</p>':'<p>Show an existing budget entry here. Edit its figures in Budget Planner; this field stays separate.</p>'}
     <div class="custom-form-link-actions">${budget?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="open">Open Budget Planner</button>`:''}${!polished?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="choose">${link?'Change budget link':'Link a budget entry'}</button>`:''}${link?`<button type="button" class="text-action" data-custom-budget="${c.id}" data-budget-link-action="remove">Unlink budget entry</button>`:''}</div></details>`;
   }
+ }
+ if(c.type==='reference-number'){
+  const raw=entry(entryKey(form,c,'form-reference')),reference=resolveFormReference?.(form,raw);
+  body=`<output class="custom-formula-result" data-form-reference-value="${c.id}" aria-label="${esc(c.title)} result">${esc(linkedNumberLabel(raw,reference))}</output>
+   <p class="planner-guide" data-form-reference-caption="${c.id}">${reference?`Read from ${esc(reference.formTitle)} · ${esc(reference.fieldTitle)}.`:''}</p>
+   <div class="custom-form-link-actions"><button type="button" data-custom-form-reference="${c.id}" data-reference-action="open" ${reference?'':'hidden'}>Open original form</button>
+   ${!polished?`<button type="button" data-custom-form-reference="${c.id}" data-reference-action="choose">${raw?'Change source':'Choose number field'}</button>${raw?`<button type="button" class="text-action" data-custom-form-reference="${c.id}" data-reference-action="remove">Unlink number</button>`:''}`:''}</div>`;
  }
  if(c.type==='calculation'){
   const formula=c.formula||{},op=formula.op||'add',parts=formulaParts(op),assumptions=forecastAssumptions(op);
@@ -275,15 +313,15 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}">${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}</section>`;
 }
 
-export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask}){
+export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask,resolveFormReference}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
- const sources=[...definition.components,...tableFormulaFields(record.key,definition.components,entry)];
+ const sources=formFormulaFields(record.key,definition.components,entry,resolveFormReference);
  const results=calculateFormResults(sources,id=>entry(`form:${record.key}:custom:${id}:value`));
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
  const positions=definition.components.length?`<label class="custom-place-label">Insert at <select data-custom-position><option value="">End of page</option>${definition.components.map((c,i)=>`<option value="${c.id}">${i+1}. Before ${esc(c.title||'Untitled')}</option>`).join('')}</select></label>`:'';
  const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<div class="custom-picker-item"><button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button><span class="custom-picker-grip" aria-hidden="true" data-custom-drag-add="${type}" title="Drag ${item.label} onto the page">⋮⋮</span></div>`;}).join('')}</div></section>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save form</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink,canCompleteLinkedTask})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save form</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 // Keep the full records available for navigation/recovery. Only the user-facing
@@ -435,6 +473,22 @@ export function createPlanningBuilder(options){
   if(data.customRatingStyle){updateComponent(form,data.customRatingStyle,c=>c.ratingStyle=data.style);render();return true;}
   if(data.customRating){entries()[`form:${form}:custom:${data.customRating}:value`]=String(data.value);save();render();return true;}
   if(data.customStopwatch){const base=`form:${form}:custom:${data.customStopwatch}:`,elapsed=Number(entries()[base+'elapsed'])||0,running=entries()[base+'running']==='yes';if(data.command==='reset'){entries()[base+'elapsed']='0';entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='pause'&&running){entries()[base+'elapsed']=String(elapsed+(Date.now()-Number(entries()[base+'started']||Date.now())));entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='start'&&!running){entries()[base+'started']=String(Date.now());entries()[base+'running']='yes';}save();render();return true;}
+  if(data.customFormReference){
+   const component=requireDefinition(form).components.find(field=>field.id===data.customFormReference&&field.type==='reference-number');
+   const blocked=()=>options.blocked?.()||current()!==form;
+   if(!component||blocked())return true;
+   const key=entryKey(form,component,'form-reference'),previous=entries()[key],identity=options.notebookIdentity?.();
+   const update=value=>{
+    if(blocked()||identity!==options.notebookIdentity?.()||entries()[key]!==previous||!get(form)?.components.some(c=>c.id===component.id&&c.type==='reference-number'))return false;
+    if(value===undefined)delete entries()[key];else entries()[key]=value;
+    if(save()===false){if(previous===undefined)delete entries()[key];else entries()[key]=previous;toast('The number link could not be saved.');return false;}
+    render();return true;
+   };
+   if(data.referenceAction==='choose')options.chooseFormReference?.({form,value:previous,update});
+   if(data.referenceAction==='open')options.openFormReference?.(form,previous);
+   if(data.referenceAction==='remove'&&previous&&update())toast('Link removed. The original number is unchanged.');
+   return true;
+  }
   if(data.customBudget){
    const component=requireDefinition(form).components.find(field=>field.id===data.customBudget&&field.type==='currency');
    const blocked=()=>options.blocked?.()||current()!==form;
@@ -490,11 +544,23 @@ export function createPlanningBuilder(options){
  const refreshCalculations=()=>{
   const outputs=globalThis.document?.querySelectorAll('[data-custom-result]');if(!outputs?.length)return;
   const form=current(),def=form&&get(form);if(!def)return;
-  const sources=[...def.components,...tableFormulaFields(form,def.components,key=>entries()[key])];
+  const sources=formFormulaFields(form,def.components,key=>entries()[key],options.resolveFormReference);
   const results=calculateFormResults(sources,field=>entries()[`form:${form}:custom:${field}:value`]);
   for(const output of outputs){const result=results.get(output.dataset.customResult),value=displayFormCalculation(result);if(output.value!==value)output.value=value;output.dataset.resultState=result?.ok?'ready':'notice';}
  };
  const openTableEditor=id=>globalThis.document?.querySelector(`[data-custom-component="${id}"] .custom-table-design`)?.setAttribute('open','');
+ const refreshReferenceFields=()=>{
+  const form=current(),outputs=globalThis.document?.querySelectorAll('[data-form-reference-value]');
+  if(!form||!outputs?.length)return;
+  for(const output of outputs){
+   const id=output.dataset.formReferenceValue,raw=entries()[`form:${form}:custom:${id}:form-reference`],reference=options.resolveFormReference?.(form,raw);
+   const label=linkedNumberLabel(raw,reference);
+   if(output.value!==label)output.value=label;
+   const body=output.parentElement,caption=body.querySelector('[data-form-reference-caption]'),open=body.querySelector('[data-reference-action="open"]');
+   if(caption)caption.textContent=reference?`Read from ${reference.formTitle} · ${reference.fieldTitle}.`:'';
+   if(open)open.hidden=!reference;
+  }
+ };
  const refreshTableSummaries=()=>{
   const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]'),charts=globalThis.document?.querySelectorAll('[data-smart-chart]');
   if(!outputs?.length&&!charts?.length)return;
@@ -666,7 +732,7 @@ export function createPlanningBuilder(options){
   if(target.dataset.customFormula){
    const form=current(),field=target.dataset.customFormula,part=target.dataset.formulaPart,value=target.value;
    const def=get(form),calc=def?.components.find(c=>c.id===field&&c.type==='calculation');if(!calc)return;
-   const sources=[...def.components,...tableFormulaFields(form,def.components,key=>entries()[key])];
+   const sources=formFormulaFields(form,def.components,key=>entries()[key],options.resolveFormReference);
    const allows=(id,op,operand)=>sources.some(candidate=>candidate.id===id&&candidate.id!==field&&acceptsFormulaOperand(candidate,op,operand));
    if(part==='op'){
     if(!Object.hasOwn(FORMULA_OPERATIONS,value))return;
@@ -750,7 +816,7 @@ export function createPlanningBuilder(options){
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
-  page?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
+  page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
   if(page?.querySelector('[data-checklist-period-label]')){
    const interval=setInterval(()=>{
     if(!page.isConnected){clearInterval(interval);return;}

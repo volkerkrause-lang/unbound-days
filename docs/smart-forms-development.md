@@ -360,3 +360,12 @@ assumes fixed monthly payments, no fees or new borrowing and uses the
 existing Budget Planner amortisation model. An estimate reports if the
 payment will not cover interest. Other calculations can use the month
 count without storing another copy.
+
+### Linked numbers across Smart Forms
+
+A Linked number can read a Number, Currency or Percentage field from
+another saved Smart Form. It shows where the value comes from and can be
+used in calculations. Editing the original is the only way to change
+that source value. If the source form or field is removed, the link
+reports that it is unavailable rather than reusing a stale copy.
+Cross-form links do not travel with duplicated forms or template files.

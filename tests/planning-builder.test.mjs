@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -171,4 +171,17 @@ test('a rejected checkbox save rolls back the linked completion and answer toget
  const control={dataset:{customAnswer:key},checked:true};
  builder.changed(control);
  assert.equal(attempts,1);assert.equal(done,false);assert.equal(control.checked,false);assert.equal(values[key],undefined);
+});
+
+test('cross-form links resolve only another active form’s direct number and retain zero',()=>{
+ const record={key:'source',title:'Source',template:{id:'custom'}};
+ const field={id:'amount',type:'currency',title:'Amount',unit:'EUR'},raw=JSON.stringify({form:'source',field:'amount'});
+ const options={destination:'target',recordFor:id=>id==='source'?record:null,definitionFor:()=>({components:[field]}),answerFor:()=>0};
+ const reference=resolveNumericFormReference(raw,options);
+ assert.deepEqual(reference.value,{ok:true,value:0});assert.equal(reference.unit,'EUR');
+ assert.equal(resolveNumericFormReference(raw,{...options,destination:'source'}),null);
+ assert.equal(resolveNumericFormReference(raw,{...options,recordFor:()=>({...record,archived:true})}),null);
+ assert.equal(resolveNumericFormReference(raw,{...options,definitionFor:()=>({components:[{...field,type:'calculation'}]})}),null);
+ assert.equal(resolveNumericFormReference('broken',options),null);
+ assert.equal(isFormRelationshipKey('form:x:custom:y:form-reference'),true);
 });
