@@ -180,12 +180,20 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  const key=()=> 'budget:'+form()+':data';
  let undoRecord=null,undoTimer=null,debtUndoRecord=null,debtUndoTimer=null,editing=false,saveBlockedNotified=false,saveFailed=false;
  const read=()=>parse(entries()[key()],dateOf(entries()[key()]));
- let cloudInitialising=false;
- const initialKey=key();
+ let cloudInitialising=false,waitingBudget='';
  const ready=cloudReady?.();
  if(ready?.then){
   cloudInitialising=true;
-  ready.finally(()=>{cloudInitialising=false;if(key()===initialKey)renderApp();});
+  const finish=()=>{
+   cloudInitialising=false;
+   const refresh=waitingBudget===key();
+   waitingBudget='';
+   // Populated budgets already show the local data. A real remote change
+   // is rendered by account reconciliation; an unchanged check shouldn't
+   // replace fields or action buttons during an edit.
+   if(refresh)renderApp();
+  };
+  ready.then(finish,finish);
  }
  const active=()=>{const d=read();return d.months[d.active];};
  const savedLabel=()=>{const status=cloudStatus?.()||'Saved on this device · log in to sync';if(status==='Saved to cloud')return status;if(!globalThis.navigator?.onLine&&status!=='local')return 'Offline – changes pending';if(/retry needed|failed/i.test(status))return 'Saving failed – retry required';if(/pending|checking|retrying|busy/i.test(status))return 'Saving…';return status;};
@@ -200,7 +208,11 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  (mode==='detailed'?'<label class="budget-money actual"><span>£</span><input inputmode="decimal" type="number" min="0" step="0.01" data-budget-field="actual" data-budget-item="'+i.id+'" value="'+(actualValue(i)==null?'':e(moneyFromMinor(actualValue(i))))+'" placeholder="Not entered" aria-label="Actual amount"></label><span class="budget-difference '+(actualValue(i)==null?'unknown':((c.kind==='income'?actualValue(i)-Number(i.planned):Number(i.planned)-actualValue(i))>=0?'favourable':'unfavourable'))+'">'+(actualValue(i)==null?'—':fmt(c.kind==='income'?actualValue(i)-Number(i.planned):Number(i.planned)-actualValue(i)))+'</span><div class="budget-due-status"><input type="date" data-budget-field="dueDate" data-budget-item="'+i.id+'" value="'+e(i.dueDate||'')+'" aria-label="Due date"><select data-budget-field="status" data-budget-item="'+i.id+'" aria-label="Payment status">'+['planned','due','paid','skipped'].map(x=>'<option '+(i.status===x?'selected':'')+'>'+x+'</option>').join('')+'</select><select data-budget-field="frequency" data-budget-item="'+i.id+'" aria-label="Recurrence">'+FREQUENCIES.map(x=>'<option '+(i.frequency===x?'selected':'')+'>'+e(x)+'</option>').join('')+'</select><select data-budget-field="flow" data-budget-item="'+i.id+'" aria-label="Financial treatment">'+['cash','savings','debt','transfer'].map(x=>'<option '+(i.flow===x?'selected':'')+'>'+x+'</option>').join('')+'</select><input type="date" data-budget-field="startDate" data-budget-item="'+i.id+'" value="'+e(i.startDate||'')+'" aria-label="Recurrence start date"><input type="date" data-budget-field="endDate" data-budget-item="'+i.id+'" value="'+e(i.endDate||'')+'" aria-label="Recurrence end date"><label class="budget-check"><input type="checkbox" data-budget-field="fixed" data-budget-item="'+i.id+'" '+(i.fixed?'checked':'')+'>Fixed</label><input data-budget-field="notes" data-budget-item="'+i.id+'" value="'+e(i.notes||'')+'" placeholder="Note" aria-label="Notes"></div>':'')+
  '<span class="budget-row-actions">'+(i.dueDate?'<button type="button" data-budget-action="calendar-item" data-budget-item="'+i.id+'" aria-label="Add payment reminder" title="Add payment reminder">▣</button>':'')+(i.frequency!=='One-off'?'<button type="button" data-budget-action="stop-recurrence" data-budget-item="'+i.id+'" aria-label="Stop future recurrence" title="Stop recurrence">⏹</button>':'')+'<button type="button" data-budget-action="up" data-budget-item="'+i.id+'" aria-label="Move item up" title="Move up">↑</button><button type="button" data-budget-action="down" data-budget-item="'+i.id+'" aria-label="Move item down" title="Move down">↓</button><button type="button" data-budget-action="move" data-budget-item="'+i.id+'" aria-label="Move to another category" title="Move category">↗</button><button type="button" class="budget-delete-entry" data-budget-action="remove" data-budget-item="'+i.id+'" aria-label="Delete entry" title="Delete entry">🗑</button></span></div>';
  function render(){
-  if(cloudInitialising&&!entries()[key()])return '<div class="budget-planner"><p class="budget-cloud-loading" role="status">Loading your latest budget from the cloud…</p></div>';
+  if(cloudInitialising&&entries()[key()]==null){
+   waitingBudget=key();
+   return '<div class="budget-planner"><p class="budget-cloud-loading" role="status">Loading your latest budget from the cloud…</p></div>';
+  }
+  waitingBudget='';
   if(entries()[key()]==null){
    if(!canInitialise())return '<div class="budget-planner"><p role="status">Connect to load your account budget.</p><button type="button" data-budget-action="retry-load">Retry</button></div>';
    if(!persist(read()))return '<div class="budget-planner"><p role="alert">Budget could not be saved on this device.</p></div>';

@@ -350,3 +350,20 @@ test('Smart Forms read only existing, unambiguous saved budget items from exact 
  assert.deepEqual(savedBudgetRows('broken'),[]);
  assert.strictEqual(raw.months['2040-05'].categories[0].items[0],item);
 });
+
+test('account startup does not redraw an already visible budget but does release a waiting sheet',async()=>{
+ let resolveReady,redraws=0,open='saved';
+ const ready=new Promise(resolve=>resolveReady=resolve),bag={'budget:saved:data':JSON.stringify({version:1,active:'2026-11',months:{'2026-11':{name:'Saved budget',categories:[]}},goals:[],debts:[]})};
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=>open,save:()=>true,render:()=>redraws++,toast:()=>{},cloudReady:()=>ready,canInitialise:()=>false});
+ assert.match(planner.render(),/Saved budget/);
+ open='waiting';assert.match(planner.render(),/Loading your latest budget/);
+ resolveReady();await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(redraws,1,'the visible loading sheet transitions out of its placeholder');
+ assert.match(planner.render(),/Connect to load your account budget/);
+ assert.equal(bag['budget:waiting:data'],undefined,'an unverified empty account cannot seed a new budget');
+ let finish;open='saved';redraws=0;const checking=new Promise(resolve=>finish=resolve);
+ const saved=createBudgetPlanner({entries:()=>bag,form:()=>open,save:()=>true,render:()=>redraws++,toast:()=>{},cloudReady:()=>checking});
+ assert.match(saved.render(),/Saved budget/);
+ finish();await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(redraws,0,'completing a cloud check without changed data keeps existing buttons and fields mounted');
+});

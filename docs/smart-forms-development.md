@@ -400,3 +400,7 @@ Cross-form links do not travel with duplicated forms or template files.
 - Goal tracker is a separate component with current and target amounts, an accessible percentage bar and amount remaining. It works directly in Use mode and shows completion only when the target is reached.
 - No numbers are copied into a template or sent to another service. Existing checklist progress and calculated fields are unchanged.
 - Run `node scripts/smart-form-goal-smoke.mjs` across desktop, both iPad orientations, and phone.
+
+### Budget Planner during the first account check
+- An unchanged account startup check no longer replaces a populated Budget Planner. If a sheet did show a loading placeholder, the current sheet still leaves that placeholder when the check finishes.
+- The startup tests cover both cases without relaxing any cross-device SQL, edit or delete assertions.
