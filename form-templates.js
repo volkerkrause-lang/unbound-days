@@ -1,7 +1,7 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.54';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.55';
 import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.5';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.13';
-import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.4';
+import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.1.5';
 
 // String-backed records participate in existing recovery, account and Drive sync.
 const prefix='planning-template:',folderPrefix='planning-folder:';
@@ -90,6 +90,7 @@ export function templateDefinitionForTransfer(source,name){
     const rule={source,condition,action};
     if(condition==='choice'&&trigger.items?.some(item=>item.id===compare))rule.compare=compare;
     if(['above','below','equal'].includes(condition)&&typeof compare==='string'&&compare.length<=64&&readFormNumber(compare).ok)rule.compare=compare;
+    if(condition==='withinDays'&&typeof compare==='string'&&compare.length<=8&&readRuleDayWindow(compare)!==null)rule.compare=compare;
     field.rule=rule;
    }
   }

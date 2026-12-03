@@ -26,7 +26,7 @@ export function renderSimpleInput({c,key,entry,esc,polished,deadlineStatus}){
   const input=`<input type="${type}" aria-label="${name}" ${type==='text'?'maxlength="200" placeholder="Write a short answer…"':''} data-entry="${key}" data-preserve-case value="${esc(value)}">`;
   if(type!=='date')return input;
   const status=c.showCountdown?(deadlineStatus(value)||'Choose a date'):'';
-  return `<div class="custom-date-input">${input}${status?`<output class="deadline-badge ${status.includes('overdue')?'overdue':''}" data-custom-countdown="${esc(key)}">${esc(status)}</output>`:''}</div>
+  return `<div class="custom-date-input">${input}${c.showCountdown?`<output class="deadline-badge ${status.includes('overdue')?'overdue':''}" data-custom-countdown="${esc(key)}">${esc(status||'Choose a date')}</output>`:''}</div>
    ${polished?'':`<details class="custom-input-suggestion"><summary>Suggestions</summary><button type="button" data-custom-date-hint="${c.id}">${c.showCountdown?'Hide days remaining':'Show days remaining'}</button></details>`}`;
  }
  if(c.type==='checkbox')return `<label class="custom-input-check"><input type="checkbox" data-custom-answer="${key}" ${value==='yes'?'checked':''}><span>${name}</span></label>`;

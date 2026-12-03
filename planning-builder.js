@@ -1,8 +1,8 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.5';
-import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.4';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule} from './form-rules.js?v=0.1.5';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,renderTable} from './form-tables.js?v=0.1.13';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
@@ -347,6 +347,7 @@ function formFormulaFields(form,components,entry,resolve,resolveBudget){
  });
  return [...fields,...tableFormulaFields(form,components,entry)];
 }
+const linkableDates=['date','deadline','milestone'];
 const structureTypes=['heading','subheading','divider','spacer'];
 const spacerSizes={small:'Small',medium:'Medium',large:'Large'};
 export const formSpacerSize=value=>Object.hasOwn(spacerSizes,value)?value:'';
@@ -560,12 +561,12 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  const unlink=(kind,label)=>`<button type="button" class="text-action" data-custom-unlink="${c.id}" data-link-kind="${kind}">Unlink ${label}</button>`;
  if(c.type==='deadline'){
   const status=deadlineStatus(chosenDate);
-  body=`<div class="custom-deadline"><input type="date" data-entry="${key}" value="${esc(chosenDate)}" aria-label="${esc(c.title)} date"><span class="deadline-badge ${status.includes('overdue')?'overdue':''}">${esc(status||'Choose a date')}</span>${calendarButton}</div>`;
+  body=`<div class="custom-deadline"><input type="date" data-entry="${key}" value="${esc(chosenDate)}" aria-label="${esc(c.title)} date"><output class="deadline-badge ${status.includes('overdue')?'overdue':''}" data-custom-countdown="${esc(key)}">${esc(status||'Choose a date')}</output>${calendarButton}</div>`;
  }
- if(['date','deadline','checkbox'].includes(c.type)){
+ if(linkableDates.includes(c.type)||c.type==='checkbox'){
   body+=`<details class="custom-form-links"><summary>${c.type==='checkbox'?'To-Do link':'Calendar and To-Do'}</summary>
    <p>Saving creates a link. ${c.type==='checkbox'?'Completing a checkbox does not change its linked task unless you turn on the rule.':'Later edits here do not change the linked record.'}</p>
-   <div class="custom-form-link-actions">${c.type==='date'?calendarButton:''}${calendarPresets}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
+   <div class="custom-form-link-actions">${linkableDates.includes(c.type)&&c.type!=='deadline'?calendarButton:''}${calendarPresets}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
  }
  if(c.type==='checkbox')body+=renderStatusAction(form,c,fields,entry,esc,polished);
  if(c.type==='location'){
@@ -924,7 +925,7 @@ export function createPlanningBuilder(options){
   }
   if(data.customCalendar||data.customTask||data.customUnlink){
    const c=requireDefinition(form).components.find(field=>field.id===(data.customCalendar||data.customTask||data.customUnlink));
-   if(!c||!['date','deadline','checkbox'].includes(c.type)||options.blocked?.())return true;
+   if(!c||(!linkableDates.includes(c.type)&&c.type!=='checkbox')||options.blocked?.())return true;
    const source=`form:${form}:custom:${c.id}`,value=entries()[entryKey(form,c)];
    if(data.customUnlink&&['task','calendar-event'].includes(data.linkKind)){
     const keys=[`${source}:${data.linkKind}`];
@@ -933,7 +934,7 @@ export function createPlanningBuilder(options){
     if(save()===false){keys.forEach((key,index)=>{if(previous[index]!==undefined)entries()[key]=previous[index];});return true;}
     render();toast('Link removed. The original record is still saved.');return true;
    }
-   const validDate=['date','deadline'].includes(c.type)&&readFormDate(value).ok;
+   const validDate=linkableDates.includes(c.type)&&readFormDate(value).ok;
    if(data.customCalendar&&c.type!=='checkbox'&&(validDate||entries()[`${source}:calendar-event`]))schedule({title:c.title,date:validDate?value:'',source,preset:['reminder','yearly'].includes(data.calendarPreset)?data.calendarPreset:''});
    else if(data.customTask)linkTask?.({title:c.title,date:validDate?value:'',source});
    return true;
@@ -1115,6 +1116,11 @@ export function createPlanningBuilder(options){
   const fields=new Map(get(form)?.components.filter(c=>c.type==='habit-tracker').map(c=>[c.id,c]));
   for(const card of cards){const field=fields.get(card.dataset.habitTracker);if(field)refreshHabitTracker(card,form,field);}
  };
+ const refreshCountdown=(badge,value)=>{
+  const status=deadlineStatus(value),label=status||'Choose a date';
+  if(badge.value!==label)badge.value=label;
+  badge.classList.toggle('overdue',status.includes('overdue'));
+ };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
   for(const card of page.querySelectorAll('[data-form-goal-tracker]'))refreshGoalTracker(card,true);
@@ -1147,8 +1153,7 @@ export function createPlanningBuilder(options){
    input.nextElementSibling.value=input.value;
   }
   for(const badge of page.querySelectorAll('[data-custom-countdown]')){
-   const status=deadlineStatus(entries()[badge.dataset.customCountdown]);
-   badge.value=status||'Choose a date';badge.classList.toggle('overdue',status.includes('overdue'));
+   refreshCountdown(badge,entries()[badge.dataset.customCountdown]);
   }
  };
  const input=target=>{
@@ -1166,6 +1171,8 @@ export function createPlanningBuilder(options){
   if(target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`)&&target.dataset.entry.endsWith(':value')){
    const id=target.dataset.entry.split(':').at(-2),link=entries()[`form:${form}:custom:${id}:calendar-event`];
    const component=target.closest('[data-custom-component]');
+   const badge=component?.querySelector('[data-custom-countdown]');
+   if(badge)refreshCountdown(badge,target.value);
    for(const button of component?.querySelectorAll('[data-custom-calendar]')||[])button.disabled=!link&&!readFormDate(target.value).ok;
   }
   if(target.hasAttribute('data-custom-table-cell'))refreshTableSummaries();
@@ -1473,11 +1480,15 @@ export function createPlanningBuilder(options){
     if(search?.value)queueMicrotask(()=>{if(search.isConnected)refreshTableSearch(search);});
    }
   });
-  if(page?.querySelector('[data-form-date-tracker],[data-habit-tracker]')){
+  const calendarRules=current()&&get(current())?.components.some(field=>isDateRule(field.rule));
+  if(page&&(calendarRules||page.querySelector('[data-form-date-tracker],[data-habit-tracker],[data-custom-countdown]'))){
+   let ruleDay=new Date().toDateString();
    timers.push(setInterval(()=>{
     if(!page.isConnected||document.hidden)return;
     refreshHabitTrackers(page);
     for(const card of page.querySelectorAll('[data-form-date-tracker]'))refreshDateTracker(card);
+    for(const badge of page.querySelectorAll('[data-custom-countdown]'))refreshCountdown(badge,entries()[badge.dataset.customCountdown]);
+    if(calendarRules){const day=new Date().toDateString();if(ruleDay!==day){ruleDay=day;refreshFormEffects();}}
    },30000));
   }
   if(page?.querySelector('[data-checklist-period-label]')){
