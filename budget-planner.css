@@ -235,3 +235,13 @@
 .budget-row-debt button{padding:.22rem .45rem;font-size:.8rem}
 .budget-payday-notice{padding:.6rem .82rem;border-left:3px solid #ad8951;background:#f8f0df;font-size:.86rem}
 .budget-cashflow-settings select{max-width:100%;min-height:37px}
+
+.budget-month-navigation{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .65rem;padding:.65rem .75rem;margin:0 0 .85rem;border:1px solid #e4d9c8;border-radius:11px;background:#fffdf8}
+.budget-month-controls{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;max-width:100%}
+.budget-month-controls label{display:grid;gap:.12rem;color:#52624f;font-size:.76rem;font-weight:650}
+.budget-month-controls input{padding:.3rem .45rem;border:1px solid #cfc4b1;border-radius:7px;background:white;color:inherit;min-height:39px;font:inherit;font-size:.95rem}
+.budget-month-navigation button{min-height:44px;padding:.35rem .65rem;border:1px solid #cfc4b1;border-radius:7px;background:white;color:#3f5541;font:inherit;font-size:.83rem;cursor:pointer}
+.budget-month-controls button{min-width:44px;font-size:1.4rem}
+.budget-month-navigation button[aria-current],.budget-month-navigation button[aria-pressed=true]{background:#e8f0e5;border-color:#b7c9b2}
+.budget-month-navigation [data-budget-active-cycle]{flex-basis:100%;font-size:.85rem;color:#52624f}
+@media print{.budget-month-navigation{display:none}}
