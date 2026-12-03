@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -122,4 +122,19 @@ test('link references belong to the original component, not copied answers',asyn
  assert.equal(isFormRelationshipKey('form:source:custom:deadline:task'),true);
  assert.equal(isFormRelationshipKey('form:source:custom:deadline:value'),false);
  assert.equal(isFormRelationshipKey('form:source:custom:table:table:cell:row:task'),false);
+});
+
+test('saved lists ignore opening metadata but preserve work, legacy layouts and tabs',()=>{
+ const custom={title:'My planning page',template:{id:'custom',title:'Custom planning page'}};
+ const generic={title:'Learning plan',template:{id:'learning-plan',title:'Learning plan'}};
+ const fields={rows:'4',accessed:'2040-07-01',edited:'2040-07-01','layout-edit':'yes'};
+ assert.equal(formHasSavedWork({record:custom,fields,definition:blankDefinition()}),false);
+ assert.equal(formHasSavedWork({record:generic,fields}),false);
+ assert.equal(formHasSavedWork({record:custom,fields,definition:null}),true);
+ assert.equal(formHasSavedWork({record:custom,fields,definition:addComponent(blankDefinition(),'note','a')}),true);
+ assert.equal(formHasSavedWork({record:generic,fields:{...fields,'flow-cell-0-0':'0'}}),true);
+ assert.equal(formHasSavedWork({record:generic,fields:{...fields,'saved-sheet':'yes'}}),true);
+ assert.equal(formHasSavedWork({record:{...generic,tabbed:true},fields}),true);
+ assert.equal(formHasSavedWork({record:generic,fields,hasInk:true}),true);
+ assert.equal(formHasSavedWork({record:generic,fields,hasExternalData:true}),true);
 });
