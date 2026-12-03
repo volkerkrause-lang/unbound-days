@@ -109,6 +109,13 @@ export function tableFormulaFields(form,fields,entry){
 }
 export const TABLE_VIEWS={table:'Table',cards:'Cards',dates:'Date agenda',chart:'Chart',board:'Status board',checklist:'Checklist',calendar:'Calendar',dashboard:'Dashboard'};
 export const TABLE_STATUSES={todo:'To do',doing:'In progress',done:'Done'};
+export function tableStatusFilterMatches(filterValue,readColumn){
+ if(typeof filterValue!=='string')return true;
+ const [column,value,extra]=filterValue.split(':');
+ if(extra!==undefined||!column||!(/^[a-z0-9-]+$/i.test(column))||!(value==='none'||Object.hasOwn(TABLE_STATUSES,value)))return true;
+ const saved=readColumn(column);
+ return value==='none'?saved===''||saved==null:saved===value;
+}
 export function tableDateColumns(field){
  return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&column.type==='date');
 }
@@ -263,7 +270,12 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  </details>`;
  const rowNumbers=new Map(rows.map((row,index)=>[row,index+1]));
  const viewSwitch=`<div class="custom-table-views" role="group" aria-label="Record view">${Object.entries(TABLE_VIEWS).filter(([key])=>['dates','calendar'].includes(key)?dates.length:key==='chart'?numbers.length:['board','checklist'].includes(key)?statuses.length:true).map(([key,label])=>`<button type="button" data-custom-table-action="change-view" data-table-id="${esc(c.id)}" data-table-view="${key}" aria-pressed="${key===view}">${label}</button>`).join('')}</div>`;
- const rowSearch=['table','cards'].includes(view)?`<div class="custom-table-search" data-table-search="${esc(c.id)}"><div class="custom-table-search-controls"><label>Find records<input type="search" data-custom-table-search="${esc(c.id)}" maxlength="100" placeholder="Search visible columns" data-no-writing-tools data-no-quick-delete autocapitalize="off"></label><button type="button" data-custom-table-search-clear="${esc(c.id)}" hidden>Clear</button></div><p class="planner-guide" data-table-search-count role="status" hidden></p></div>`:'';
+ const statusOptions=[['none','No status'],...Object.entries(TABLE_STATUSES)];
+ const statusFilter=statuses.length?`<label>Filter by status<select data-custom-table-status-filter="${esc(c.id)}"><option value="">All statuses</option>${statuses.map(col=>{
+  const options=statusOptions.map(([id,label])=>`<option value="${esc(col.id+':'+id)}">${label}</option>`).join('');
+  return statuses.length>1?`<optgroup label="${title(col)}">${options}</optgroup>`:options;
+ }).join('')}</select></label>`:'';
+ const rowSearch=['table','cards'].includes(view)?`<div class="custom-table-search" data-table-search="${esc(c.id)}"><div class="custom-table-search-controls"><label>Find records<input type="search" data-custom-table-search="${esc(c.id)}" maxlength="100" placeholder="Search visible columns" data-no-writing-tools data-no-quick-delete autocapitalize="off"></label>${statusFilter}<button type="button" data-custom-table-search-clear="${esc(c.id)}" hidden>Clear</button></div><p class="planner-guide" data-table-search-count role="status" hidden></p></div>`:'';
  const chooseDate=['dates','calendar','dashboard'].includes(view)&&dates.length>1?`<label class="custom-formula-field">Group by date column<select data-custom-table-date-column="${esc(c.id)}" aria-label="Group by date column">${dates.map(col=>`<option value="${esc(col.id)}" ${col.id===dateColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
  const chooseNumber=view==='chart'&&numbers.length>1?`<label class="custom-formula-field">Number column<select data-custom-table-chart-column="${esc(c.id)}" aria-label="Chart number column">${numbers.map(col=>`<option value="${esc(col.id)}" ${col.id===numericColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
  const chooseStatus=['board','checklist','dashboard'].includes(view)&&statuses.length>1?`<label class="custom-formula-field">Group by status column<select data-custom-table-status-column="${esc(c.id)}" aria-label="Group by status column">${statuses.map(col=>`<option value="${esc(col.id)}" ${col.id===statusColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
@@ -275,7 +287,7 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
   }
   if(type==='status'){
    const value=String(entry(key)??''),legacy=value&&!Object.hasOwn(TABLE_STATUSES,value);
-   return `<select data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${view==='board'&&col.id===statusColumn?.id?'data-table-group-status':''} aria-label="${title(col)}, row ${rowNumbers.get(row)}">${buildSelect(TABLE_STATUSES,value,'No status')}${legacy?`<option value="${esc(value)}" selected disabled>Existing: ${esc(value)}</option>`:''}</select>`;
+   return `<select data-preserve-case data-entry="${esc(key)}" data-custom-table-cell data-table-filter-column="${esc(col.id)}" ${view==='board'&&col.id===statusColumn?.id?'data-table-group-status':''} aria-label="${title(col)}, row ${rowNumbers.get(row)}">${buildSelect(TABLE_STATUSES,value,'No status')}${legacy?`<option value="${esc(value)}" selected disabled>Existing: ${esc(value)}</option>`:''}</select>`;
   }
   const field=`<input type="${type}" ${type==='number'?'step="any" inputmode="decimal"':type==='text'?'maxlength="200"':''} data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${['dates','calendar'].includes(view)&&col.id===dateColumn?.id?'data-table-group-date':''} value="${esc(entry(key))}" aria-label="${title(col)}, row ${rowNumbers.get(row)}">`;
   const total=running.get(col.id)?.get(row);

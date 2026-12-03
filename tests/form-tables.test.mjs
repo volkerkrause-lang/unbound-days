@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nextRecurringTableRow,mergeRepeatingTableAppends,tableRowCalculation,tableSummaryText,tableFormulaFields,tableSearchTerms,tableRowMatches,readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
+import {nextRecurringTableRow,mergeRepeatingTableAppends,tableRowCalculation,tableSummaryText,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
 import {recurringChecklistPeriod,isFormRelationshipKey,parseDefinition,serialiseDefinition,addComponent,blankDefinition} from '../planning-builder.js';
 
 test('repeatable rows distinguish empty, intentionally removed and malformed structures',()=>{
@@ -185,4 +185,16 @@ test('recurring rows merge with concurrent appends, not conflicting reorders',()
  assert.equal(mergeRepeatingTableAppends(encode(['one','two']),encode(['one','two',recurring]),encode(['two','one'])),null);
  assert.equal(mergeRepeatingTableAppends(undefined,encode(['one']),encode(['two'])),null);
  assert.equal(mergeRepeatingTableAppends(undefined,'invalid',encode([recurring])),null);
+});
+
+test('table status filters match one chosen column and distinguish blank from legacy statuses',()=>{
+ const read=column=>({first:'done',second:'doing',empty:'',old:'deferred'})[column];
+ assert.equal(tableStatusFilterMatches('',read),true);
+ assert.equal(tableStatusFilterMatches('first:done',read),true);
+ assert.equal(tableStatusFilterMatches('first:doing',read),false);
+ assert.equal(tableStatusFilterMatches('second:doing',read),true);
+ assert.equal(tableStatusFilterMatches('empty:none',read),true);
+ assert.equal(tableStatusFilterMatches('old:none',read),false);
+ assert.equal(tableStatusFilterMatches('second:unknown',read),true);
+ assert.equal(tableStatusFilterMatches('second:done:extra',read),true);
 });

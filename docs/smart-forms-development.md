@@ -569,3 +569,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### One-click Currency suggestions
 - In Design, Currency Suggestions can add editable monthly-to-annual, annual-to-monthly and same-currency total formulas. Totals use the currently selected currency’s amount fields and never combine currencies or convert exchange rates. Adding an amount does not create a formula by itself.
 - Suggestions do not insert an identical formula twice and remain out of Use mode. Existing percentage suggestions and Budget Planner links are still available.
+
+### Exact status filters in Table and Cards
+- Combine Find records with a status filter. When a table has multiple visible Status columns, options are grouped by column. “No status” only matches records with the selected column blank, not a saved legacy status.
+- Search and filters carry between Table and Cards but are not written to the notebook. Clear restores the full list. Totals always cover all records; filtered views temporarily hide insertion/reordering controls to avoid ambiguity.

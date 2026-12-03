@@ -2247,8 +2247,8 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-structure-spacer.spacer-preview{margin-top:7px;border:1px dashed #aa9d83;border-radius:4px;background:#fffdf7}
 
 .custom-table-search{display:grid;gap:.3rem;margin:.2rem 0 .7rem}
-.custom-table-search-controls{display:flex;align-items:end;gap:.5rem}
-.custom-table-search-controls label{display:grid;gap:4px;min-width:0;max-width:24rem;flex:1}
+.custom-table-search-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.custom-table-search-controls label{display:grid;gap:4px;min-width:0;max-width:24rem;flex:1 1 10rem}
 .custom-table-search-controls button{padding:.45rem .8rem;min-height:36px;border:1px solid #cbbda8;border-radius:6px;background:#fffdf7}
 .custom-table-search [hidden],.custom-table-wrap [data-filtered-out],.custom-table-cards [data-filtered-out],[data-row-search-active] [data-custom-table-action^="move-"],[data-row-search-active] [data-custom-table-action="add-row"]{display:none!important}
 
