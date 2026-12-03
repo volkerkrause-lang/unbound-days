@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaArity,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.1';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.0';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.1';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableViewPreference,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.2';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -345,6 +345,14 @@ export function createPlanningBuilder(options){
    if(!table)return true;
    const base=tableBase(form,table.id),order=readTableOrder(entries()[base+':order']),action=data.customTableAction;
    if(!order){toast('Table data kept unchanged.');return true;}
+   if(action==='change-view'){
+    const preference=data.tableView,old=entries()[base+':view'];
+    if(options.blocked?.()||!Object.hasOwn(TABLE_VIEWS,preference)||(preference==='dates'&&!tableDateColumns(table).length)||preference===tableViewPreference(form,table,key=>entries()[key]).view)return true;
+    entries()[base+':view']=preference;
+    if(save()===false){if(old===undefined)delete entries()[base+':view'];else entries()[base+':view']=old;return true;}
+    render();globalThis.document?.querySelector(`[data-table-id="${table.id}"][data-table-view="${preference}"]`)?.focus({preventScroll:true});
+    return true;
+   }
    const rows=tableVisibleRows(order,base,key=>entries()[key]),row=data.tableRow,notebook=options.notebookIdentity?.()||entries();
    if(action==='add-row'&&rows.length<100){
     const rowId=id();entries()[base+':order']=JSON.stringify([...order,rowId]);save();render();
@@ -539,6 +547,22 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customTableDateColumn){
+   const form=current(),field=requireDefinition(form).components.find(c=>c.id===target.dataset.customTableDateColumn&&c.type==='table');
+   if(!field||options.blocked?.()||!tableDateColumns(field).some(col=>col.id===target.value))return;
+   const key=tableBase(form,field.id)+':group-date',old=entries()[key];
+   if(old===target.value)return;
+   entries()[key]=target.value;
+   if(save()===false){if(old===undefined)delete entries()[key];else entries()[key]=old;return;}
+   render();globalThis.document?.querySelector(`[data-custom-table-date-column="${field.id}"]`)?.focus({preventScroll:true});
+   return;
+  }
+  if(target.hasAttribute?.('data-table-group-date')){
+   const active=target===globalThis.document?.activeElement,entryKey=target.dataset.entry;
+   render();
+   if(active&&entryKey)globalThis.document?.querySelector(`[data-entry="${CSS.escape(entryKey)}"]`)?.focus({preventScroll:true});
+   return;
+  }
   if(target.dataset.customChecklistCadence){
    const form=current(),cadence=target.value,field=requireDefinition(form).components.find(c=>c.id===target.dataset.customChecklistCadence&&c.type==='checklist');
    if(!field||options.blocked?.()||(cadence&&!Object.hasOwn(checklistCadences,cadence)))return;

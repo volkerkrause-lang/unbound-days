@@ -322,3 +322,12 @@ account data, folders and links to existing records are excluded. Review
 headings and labels before sharing. Import validates the layout locally,
 then adds a separate reusable template without overwriting a saved sheet
 or automatically opening a new one.
+
+### Table, card and date agenda views
+
+Repeatable records can be edited as a table or as cards. When there is a
+visible date column, Date agenda groups the same records in date order,
+with undated records at the end. Any of the views can add, edit or remove
+records and show the same totals. Row order can be changed in Table or
+Cards. Switching views does not copy records, change their stored order
+or create Calendar entries. The selected view stays with the live sheet.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell} from '../form-tables.js';
+import {readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference} from '../form-tables.js';
 import {parseDefinition,serialiseDefinition,addComponent,blankDefinition} from '../planning-builder.js';
 
 test('repeatable rows distinguish empty, intentionally removed and malformed structures',()=>{
@@ -30,4 +30,21 @@ test('stable column identities and hidden columns are kept in reusable structure
  definition.components[0].columns[0].hidden=true;
  assert.deepEqual(parseDefinition(serialiseDefinition(definition)),definition);
  assert.ok(!JSON.stringify(definition).includes(':cell:'));
+});
+
+test('date agenda groups valid dates chronologically without changing the base order',()=>{
+ const rows=['one','two','three','four','five'];
+ const data={one:' 2040-05-04 ',two:'bad',three:'2040-05-01',four:'2040-05-04'};
+ assert.deepEqual(groupRowsByDate(rows,id=>data[id]),[
+  ['2040-05-01',['three']],['2040-05-04',['one','four']],['',['two','five']]
+ ]);
+ assert.deepEqual(rows,['one','two','three','four','five']);
+});
+test('record view preferences fall back safely if the chosen date column is no longer available',()=>{
+ const field={id:'t',columns:[{id:'a',type:'date',hidden:true},{id:'b',type:'date'}]};
+ const values={'form:f:custom:t:table:view':'dates','form:f:custom:t:table:group-date':'a'};
+ let result=tableViewPreference('f',field,key=>values[key]);
+ assert.equal(result.view,'dates');assert.equal(result.dateColumn.id,'b');
+ result=tableViewPreference('f',{...field,columns:[field.columns[0]]},key=>values[key]);
+ assert.equal(result.view,'table');assert.equal(result.dateColumn,undefined);
 });
