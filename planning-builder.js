@@ -90,6 +90,8 @@ const COMPONENTS={
  voice:{label:'Voice memo',icon:'●',title:'Voice memo',size:'wide'},
  rating:{label:'Visual rating',icon:'★',title:'Confidence',size:'wide'},
  stopwatch:{label:'Stopwatch',icon:'◷',title:'Stopwatch',size:'wide'},
+ milestone:{label:'Milestone',icon:'⚑',title:'Milestone',size:'wide'},
+ 'days-since':{label:'Days since',icon:'◷',title:'Days since',size:'wide'},
  deadline:{label:'Date & deadline',icon:'◫',title:'Deadline',size:'wide'},
  location:{label:'Address & location',icon:'⌖',title:'Location',size:'wide'}
 };
@@ -99,8 +101,8 @@ const COMPONENT_GROUPS=[
  {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','table']},
  {label:'Write & capture',types:['short-text','note','note-link','notebook-media','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
- {label:'Track & check',types:['checklist','progress','goal-tracker','rating','slider','stopwatch']},
- {label:'Plan & go',types:['date','time','deadline','location','website-link']}
+ {label:'Track & check',types:['checklist','progress','goal-tracker','rating','slider','stopwatch','days-since']},
+ {label:'Plan & go',types:['date','time','deadline','milestone','location','website-link']}
 ];
 const componentHelp={
  'website-link':'Keep a useful website handy','note-link':'Open an existing notebook page','notebook-media':'Reuse an image or file from Notes & Ideas','info-box':'Add instructions or a callout',
@@ -111,6 +113,7 @@ const componentHelp={
  number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Build a formula', 'reference-number':'Read a number from another form',
  note:'Write or dictate',drawing:'Sketch with a pen',voice:'Record a quick thought',
  checklist:'Tick off a list',rating:'Track a score',stopwatch:'Time an activity',
+ milestone:'Set a target date and mark it complete','days-since':'Count calendar days from a start date',
  deadline:'Count down to a date',location:'Save a place & directions'
 };
 
@@ -184,11 +187,38 @@ export function definitionFromTemplate(template,flow,title=template.title){
  ]};
 }
 
+function relativeFormDays(value,today){
+ const date=readFormDate(value);
+ if(!date.ok||!Number.isFinite(today.getTime()))return null;
+ const localToday=new Date(0);
+ localToday.setUTCFullYear(today.getFullYear(),today.getMonth(),today.getDate());
+ return date.value-localToday.getTime()/86400000;
+}
+
 export function deadlineStatus(value,today=new Date()){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return '';
- const start=new Date(today.getFullYear(),today.getMonth(),today.getDate()),end=new Date(value+'T00:00:00');
- const days=Math.round((end-start)/86400000);
- return days===0?'Due today':days>0?`${days} day${days===1?'':'s'} remaining`:`${Math.abs(days)} day${days===-1?'':'s'} overdue`;
+ const days=relativeFormDays(value,today);
+ return days===null?'':days===0?'Due today':days>0?`${days} day${days===1?'':'s'} remaining`:`${Math.abs(days)} day${days===-1?'':'s'} overdue`;
+}
+
+export function formDateTrackerStatus(type,value,complete=false,today=new Date()){
+ if(type==='milestone'){
+  if(complete)return 'Completed';
+  return deadlineStatus(value,today)||(value?'Enter a valid target date':'Choose a target date');
+ }
+ const days=relativeFormDays(value,today);
+ if(days===null)return value?'Enter a valid start date':'Choose a start date';
+ if(days===0)return 'Starts today';
+ return days>0?`Starts in ${days} day${days===1?'':'s'}`:`${-days} day${days===-1?'':'s'} elapsed`;
+}
+
+function renderDateTracker(form,c,entry,esc){
+ const key=entryKey(form,c),doneKey=entryKey(form,c,'done'),date=entry(key),milestone=c.type==='milestone';
+ const complete=milestone&&entry(doneKey)==='yes',status=formDateTrackerStatus(c.type,date,complete);
+ return `<div class="custom-deadline custom-date-tracker" data-form-date-tracker="${c.type}">
+  <label><span>${milestone?'Target date':'Start date'}</span><input type="date" data-entry="${key}" aria-label="${esc(c.title)} ${milestone?'target':'start'} date" value="${esc(date)}"></label>
+  ${milestone?`<label class="custom-input-check"><input type="checkbox" data-custom-answer="${doneKey}" ${complete?'checked':''}><span>Mark complete</span></label>`:''}
+  <output class="deadline-badge ${status.endsWith(' overdue')?'overdue':''}">${esc(status)}</output>
+ </div>`;
 }
 
 function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${['heading','divider'].includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
@@ -329,6 +359,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
  if(c.type==='website-link')body=renderWebsiteLink(c,key,entry,esc,polished);
  if(c.type==='info-box')body=renderInformationBox(c,key,entry,esc,polished);
+ if(['milestone','days-since'].includes(c.type))body=renderDateTracker(form,c,entry,esc);
  if(c.type==='goal-tracker')body=renderGoalTracker(form,c,entry,esc);
  if(c.type==='notebook-media'){
   const raw=entry(entryKey(form,c,'notebook-media')),link=resolveMediaLink?.(raw);
@@ -845,6 +876,13 @@ export function createPlanningBuilder(options){
   if(bar){bar.hidden=!!result.message;bar.value=result.percent??0;}
   const label=goalTrackerLabel(result);if(text&&text.textContent!==label)text.textContent=label;
  };
+ const refreshDateTracker=card=>{
+  const input=card?.querySelector('input[type="date"]'),output=card?.querySelector('output');
+  if(!input||!output)return;
+  const status=formDateTrackerStatus(card.dataset.formDateTracker,input.validity.badInput?'invalid':input.value,card.querySelector('input[type="checkbox"]')?.checked);
+  if(output.value!==status)output.value=status;
+  output.classList.toggle('overdue',status.endsWith(' overdue'));
+ };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
   for(const card of page.querySelectorAll('[data-form-goal-tracker]'))refreshGoalTracker(card,true);
@@ -869,6 +907,7 @@ export function createPlanningBuilder(options){
   }
   for(const box of page.querySelectorAll('[data-form-information]'))box.textContent=entries()[`form:${current()}:custom:${box.dataset.formInformation}:value`]||'No information added yet.';
   for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
+  for(const card of page.querySelectorAll('[data-form-date-tracker]'))refreshDateTracker(card);
   for(const input of page.querySelectorAll('[data-custom-range]')){
    const value=Math.max(0,Math.min(100,Number(entries()[input.dataset.entry])||0));
    if(input!==document.activeElement)input.value=value;
@@ -881,6 +920,7 @@ export function createPlanningBuilder(options){
  };
  const input=target=>{
   const form=current();if(!form)return false;
+  if(target.type==='date')refreshDateTracker(target.closest('[data-form-date-tracker]'));
   if(target.hasAttribute('data-form-goal-amount'))refreshGoalTracker(target.closest('[data-form-goal-tracker]'));
   if(target.hasAttribute('data-form-website-address'))refreshWebsite(target.closest('[data-custom-component]'),target.value);
   if(target.hasAttribute('data-custom-number')||target.hasAttribute('data-custom-table-cell')||target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshCalculations();
@@ -1039,17 +1079,18 @@ export function createPlanningBuilder(options){
    });render();openTableEditor(field);return;
   }
   if(target.dataset.customAnswer){
-   const form=current(),key=target.dataset.customAnswer,component=get(form)?.components.find(field=>field.type==='checkbox'&&entryKey(form,field)===key);
+   const form=current(),key=target.dataset.customAnswer,component=get(form)?.components.find(field=>field.type==='checkbox'&&entryKey(form,field)===key||field.type==='milestone'&&entryKey(form,field,'done')===key);
    if(!component||options.blocked?.())return;
    const data=entries(),before=data[key],next=target.checked?'yes':'no';
    if((before==='yes')===target.checked)return;
-   const linked=data[entryKey(form,component,'task')],enabled=data[entryKey(form,component,'task-action')],undoTask=target.checked&&linked&&linked===enabled?options.completeLinkedTask?.(linked):null;
+   const linked=component.type==='checkbox'&&data[entryKey(form,component,'task')],enabled=data[entryKey(form,component,'task-action')],undoTask=target.checked&&linked&&linked===enabled?options.completeLinkedTask?.(linked):null;
    data[key]=next;
    if(save(undoTask?{skipGoogleTaskSync:true}:undefined)===false){
     if(before===undefined)delete data[key];else data[key]=before;
     if(typeof undoTask==='function')undoTask();
-    target.checked=before==='yes';return;
+    target.checked=before==='yes';if(component.type==='milestone')refreshDateTracker(target.closest('[data-form-date-tracker]'));return;
    }
+   if(component.type==='milestone')refreshDateTracker(target.closest('[data-form-date-tracker]'));
    refreshFormEffects();
    if(undoTask)toast('Linked To-Do task completed.');
    return;
@@ -1142,6 +1183,11 @@ export function createPlanningBuilder(options){
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
   page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
+  if(page?.querySelector('[data-form-date-tracker]')){
+   timers.push(setInterval(()=>{
+    if(page.isConnected&&!document.hidden)for(const card of page.querySelectorAll('[data-form-date-tracker]'))refreshDateTracker(card);
+   },30000));
+  }
   if(page?.querySelector('[data-checklist-period-label]')){
    const interval=setInterval(()=>{
     if(!page.isConnected){clearInterval(interval);return;}

@@ -444,3 +444,7 @@ Cross-form links do not travel with duplicated forms or template files.
 - The If greater than operation compares two numeric fields and displays one of two result fields. Equality follows the Otherwise path.
 - Only the chosen result field is evaluated. Empty values, incompatible explicit currencies and active circular references are handled without executing user-supplied code. Layouts retain the four field references, not their answers.
 - Run `node scripts/smart-form-conditional-smoke.mjs` on desktop, both iPad orientations, and phone.
+
+### Milestones and elapsed days
+- Added Milestone with target date, countdown, overdue and manual completion, plus Days since for elapsed calendar days. Both use existing notebook answers and update locally without creating events or running background services.
+- Date labels use calendar-day arithmetic independent of daylight saving. Template definitions carry the components, not target dates, start dates or completion answers.

@@ -2223,3 +2223,5 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-running-total output{font-weight:700;color:#365344}
 .custom-table-column .custom-running-option{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .custom-running-option input{min-width:0;accent-color:#4b6c56}
+
+.custom-date-tracker{gap:.6rem 1rem}.custom-date-tracker>label:first-child{display:grid;gap:4px;min-width:0}.custom-date-tracker input[type=date]{min-width:0}.custom-date-tracker .deadline-badge{align-self:center}.custom-date-tracker .custom-input-check{align-self:center}
