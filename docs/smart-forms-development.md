@@ -170,3 +170,14 @@ show explanatory messages rather than a misleading number. Currency units
 are labels only; there is no currency conversion. This does not yet implement
 table aggregation, financial forecasts, date functions or cross-form references.
 No paid APIs, services, dependencies or migrations were introduced.
+
+### Common inputs and opt-in suggestions
+
+Design now offers short text, a single checkbox, a date, a time, dropdown
+and status fields, multiple choice and a 0–100 slider. Choice options can be
+renamed without losing answers, because entries use stable option IDs rather
+than their visible label. Use mode shows answers without option editors.
+Date can offer a days-remaining display, and currency can offer a prelinked
+percentage calculation when the form has a suitable percentage field. Both
+suggestions require a click and do not contact services. Duplicate percentage
+suggestions are suppressed. No account schema or dependencies changed.

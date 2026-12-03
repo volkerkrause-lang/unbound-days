@@ -1,6 +1,7 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.0';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
 const actionIcons={
  'custom-library':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  'planner-root':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -28,6 +29,7 @@ export function compactFormToolbar(html){
  });
 }
 const COMPONENTS={
+ ...INPUT_COMPONENTS,
  heading:{label:'Section heading',icon:'¶',title:'New section',size:'wide'},
  divider:{label:'Divider',icon:'─',title:'Divider',size:'wide'},
  number:{label:'Number',icon:'#',title:'Number',size:'wide'},
@@ -47,12 +49,15 @@ const COMPONENTS={
 const COMPONENT_GROUPS=[
  {label:'Structure',types:['heading','divider']},
  {label:'Numbers & totals',types:['number','currency','percentage','calculation']},
- {label:'Write & capture',types:['note','drawing','voice']},
- {label:'Track & check',types:['checklist','rating','stopwatch']},
- {label:'Plan & go',types:['deadline','location']}
+ {label:'Write & capture',types:['short-text','note','drawing','voice']},
+ {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
+ {label:'Track & check',types:['checklist','rating','slider','stopwatch']},
+ {label:'Plan & go',types:['date','time','deadline','location']}
 ];
 const componentHelp={
  heading:'Name a section',divider:'Separate parts of your page',
+ 'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
+ dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
  number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Combine two number fields',
  note:'Write or dictate',drawing:'Sketch with a pen',voice:'Record a quick thought',
  checklist:'Tick off a list',rating:'Track a score',stopwatch:'Time an activity',
@@ -61,7 +66,7 @@ const componentHelp={
 
 const clone=value=>structuredClone(value);
 const safeId=value=>String(value||'').replace(/[^a-zA-Z0-9-]/g,'');
-const component=(type,id)=>({id:safeId(id),type,title:COMPONENTS[type]?.title||'Component',size:COMPONENTS[type]?.size||'wide',ratingStyle:'stars',items:type==='checklist'?[{id:safeId(id)+'-item',label:'First item'}]:[]});
+const component=(type,id)=>({id:safeId(id),type,title:COMPONENTS[type]?.title||'Component',size:COMPONENTS[type]?.size||'wide',ratingStyle:'stars',items:type==='checklist'?[{id:safeId(id)+'-item',label:'First item'}]:defaultInputOptions(type,safeId(id))});
 
 export function blankDefinition(title='My planning page'){return {version:1,title,components:[]};}
 // A missing legacy definition can be initialized. An existing unreadable one
@@ -74,7 +79,7 @@ export function parseDefinition(raw,title='My planning page'){
  try{
   const value=JSON.parse(raw);
   if(value?.version!==1||!validIds(value.components))return null;
-  if(value.components.some(c=>!Object.hasOwn(COMPONENTS,c.type)||(c.type==='checklist'&&c.items!=null&&!validIds(c.items))))return null;
+  if(value.components.some(c=>!Object.hasOwn(COMPONENTS,c.type)||((c.type==='checklist'||isChoiceInput(c.type))&&c.items!=null&&!validIds(c.items))))return null;
   return {...value,title:value.title||title};
  }catch{return null;}
 }
@@ -127,11 +132,16 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(polished&&c.type==='heading')return `<section class="custom-structure-heading size-wide" data-custom-component="${c.id}"><h2>${esc(c.title)}</h2></section>`;
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}">`;
  const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
- let body=c.type==='divider'?'<hr class="custom-structure-divider">':'';
+ let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
  if(isNumericField(c)&&c.type!=='calculation'){
   const unit=c.type==='currency'?(c.unit==='USD'?'$':c.unit==='EUR'?'€':'£'):c.type==='percentage'?'%':'';
   const units=[['GBP','GBP (£)'],['EUR','EUR (€)'],['USD','USD ($)']];
   body=`<div class="custom-numeric"><label><span class="sr-only">${esc(c.title)}${unit?` (${unit})`:''}</span><input type="number" step="any" inputmode="decimal" value="${esc(entry(key))}" data-entry="${key}" data-custom-number>${unit?`<span aria-hidden="true">${unit}</span>`:''}</label>${!polished&&c.type==='currency'?`<label class="custom-formula-field">Currency<select aria-label="Currency unit" data-custom-unit="${c.id}">${units.map(([code,label])=>`<option value="${code}" ${(c.unit||'GBP')===code?'selected':''}>${label}</option>`).join('')}</select></label>`:''}</div>`;
+ }
+ if(!polished&&c.type==='currency'){
+  const rate=fields.find(field=>field.type==='percentage');
+  const hasPreset=fields.some(field=>field.type==='calculation'&&field.formula?.op==='percentOf'&&field.formula.right===c.id);
+  body+=`<details class="custom-input-suggestion"><summary>Suggestions</summary>${hasPreset?'<p>A percentage calculation already uses this amount.</p>':rate?`<button type="button" data-custom-percent-hint="${c.id}">Calculate ${esc(rate.title||'a percentage')} of this amount</button>`:'<p>Add a Percentage field to calculate part of this amount.</p>'}</details>`;
  }
  if(c.type==='calculation'){
   const formula=c.formula||{},sources=fields.filter(field=>field.id!==c.id&&isNumericField(field));
@@ -230,9 +240,19 @@ export function createPlanningBuilder(options){
   if(data.customDuplicate){const newId=id(),prefix=`form:${form}:custom:${data.customDuplicate}:`,target=`form:${form}:custom:${newId}:`;set(form,duplicateComponent(get(form),data.customDuplicate,newId));for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[target+key.slice(prefix.length)]=value;save();render();return true;}
   if(data.customRemove){const result=removeComponent(get(form),data.customRemove);removed={form,notebook:options.notebookIdentity?.()||entries(),component:result.removed,index:result.index};set(form,result.definition);render();toast('Component removed. Undo is available.');return true;}
   if('customUndo'in data&&removed?.component&&removed.form===form&&removed.notebook===(options.notebookIdentity?.()||entries())){const def=requireDefinition(form);if(def.components.some(c=>c.id===removed.component.id)){removed=null;render();return true;}def.components.splice(Math.max(0,removed.index),0,removed.component);set(removed.form,def);removed=null;render();return true;}
-  if(data.customItemAdd){updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:id(),label:'New item'});});render();return true;}
+  if(data.customDateHint){
+   updateComponent(form,data.customDateHint,c=>{if(c.type==='date')c.showCountdown=!c.showCountdown;});render();return true;
+  }
+  if(data.customPercentHint){
+   const def=requireDefinition(form),amount=def.components.find(c=>c.id===data.customPercentHint&&c.type==='currency'),rate=def.components.find(c=>c.type==='percentage');
+   if(!amount||!rate||def.components.some(c=>c.type==='calculation'&&c.formula?.op==='percentOf'&&c.formula.right===amount.id))return true;
+   const field=id(),next=addComponent(def,'calculation',field,{anchor:amount.id,side:'after'}),item=next.components.find(c=>c.id===field);
+   item.title='Percentage amount';item.formula={op:'percentOf',left:rate.id,right:amount.id};
+   set(form,next);render();toast('Percentage calculation added.');return true;
+  }
+  if(data.customItemAdd){updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:id(),label:isChoiceInput(c.type)?'New option':'New item'});});render();if(get(form)?.components.some(c=>c.id===data.customItemAdd&&isChoiceInput(c.type)))globalThis.document?.querySelector(`[data-custom-component="${data.customItemAdd}"] .custom-option-editor`)?.setAttribute('open','');return true;}
   if(data.customItemMove){updateComponent(form,data.customItemMove,c=>{const items=c.items||[],from=items.findIndex(item=>item.id===data.item),to=from+Number(data.direction);if(from>=0&&to>=0&&to<items.length)[items[from],items[to]]=[items[to],items[from]];});render();return true;}
-  if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();return true;}
+  if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();globalThis.document?.querySelector(`[data-custom-component="${data.customItemRemove}"] .custom-option-editor`)?.setAttribute('open','');return true;}
   if(data.customCheck){const key=`form:${form}:custom:${data.customCheck}:checked-${data.item}`;entries()[key]=entries()[key]==='yes'?'no':'yes';save();render();return true;}
   if(data.customRatingStyle){updateComponent(form,data.customRatingStyle,c=>c.ratingStyle=data.style);render();return true;}
   if(data.customRating){entries()[`form:${form}:custom:${data.customRating}:value`]=String(data.value);save();render();return true;}
@@ -250,9 +270,23 @@ export function createPlanningBuilder(options){
   const results=calculateFormResults(def.components,field=>entries()[`form:${form}:custom:${field}:value`]);
   for(const output of outputs){const result=results.get(output.dataset.customResult),value=displayFormCalculation(result);if(output.value!==value)output.value=value;output.dataset.resultState=result?.ok?'ready':'notice';}
  };
+ const refreshSimpleFields=()=>{
+  const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
+  for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
+  for(const input of page.querySelectorAll('[data-custom-range]')){
+   const value=Math.max(0,Math.min(100,Number(entries()[input.dataset.entry])||0));
+   if(input!==document.activeElement)input.value=value;
+   input.nextElementSibling.value=input.value;
+  }
+  for(const badge of page.querySelectorAll('[data-custom-countdown]')){
+   const status=deadlineStatus(entries()[badge.dataset.customCountdown]);
+   badge.value=status||'Choose a date';badge.classList.toggle('overdue',status.includes('overdue'));
+  }
+ };
  const input=target=>{
   const form=current();if(!form)return false;
   if(target.hasAttribute('data-custom-number'))refreshCalculations();
+  if(target.hasAttribute('data-custom-range'))target.nextElementSibling.value=target.value;
   if(target.dataset.customTitle){updateComponent(form,target.dataset.customTitle,c=>c.title=target.value);return true;}
   if(target.dataset.customItemLabel){updateComponent(form,target.dataset.customItemLabel,c=>{const item=(c.items||[]).find(x=>x.id===target.dataset.item);if(item)item.label=target.value;});return true;}
   if(target.getAttribute('aria-label')==='Address'){const componentId=target.dataset.entry?.split(':').at(-2),link=document.querySelector(`[data-custom-map="${componentId}"]`);if(link){link.href=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target.value)}`;link.hidden=!target.value.trim();}}
@@ -260,6 +294,13 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customAnswer){
+   const form=current(),key=target.dataset.customAnswer;
+   if(form&&key.startsWith(`form:${form}:custom:`)&&!options.blocked?.()){
+    entries()[key]=target.checked?'yes':'no';save();
+   }
+   return;
+  }
   if(target.dataset.customFormula){
    const form=current(),field=target.dataset.customFormula,part=target.dataset.formulaPart,value=target.value;
    if(part==='op'?!Object.hasOwn(FORMULA_OPERATIONS,value):!['left','right'].includes(part)||value&&!get(form)?.components.some(c=>c.id===value&&c.id!==field&&isNumericField(c)))return;
@@ -326,7 +367,7 @@ export function createPlanningBuilder(options){
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
-  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',refreshCalculations);
+  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();});
   document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>mountCanvas(canvas,current()));
  };
  function mountReorder(handle,form){
