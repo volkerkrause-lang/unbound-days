@@ -81,3 +81,26 @@ actual schema/RPC in a synthetic database: month switch, legitimate recurrence
 carry-forward, cloud read-back, reopen, stale device reconnect, deletion,
 intentionally empty month, and offline recovery. Calendar day and month
 navigation checks passed across those same screen sizes.
+
+### Form layout compatibility and recovery guard
+
+Saved form structures keep their version-1 format. The reader distinguishes a
+missing legacy layout and a deliberately empty layout from an existing
+unreadable or newer layout. In the latter case, the app shows a recovery notice
+instead of an editable blank sheet. Reopening, copying, finishing or saving as a
+template cannot overwrite the stored layout or answers. Existing component and
+checklist IDs and extra metadata are preserved unchanged; forms with unsupported
+components are kept intact rather than silently stripping those components.
+Undo now applies only to the form and notebook in which the component was removed.
+
+Until a more granular merge policy is implemented, simultaneous edits to the
+same layout remain explicit notebook conflicts. Component input values live in
+separate entries, so a layout conflict does not block merging unrelated answers.
+This update makes no schema changes and adds no dependencies or services.
+
+Local verification: syntax and build checks, 228 unit tests, the new form
+compatibility smoke test and the existing polished-forms scenario passed. Both
+browser scenarios ran at desktop, iPad landscape, iPad portrait and phone
+sizes. The compatibility scenario edits a legacy note, adds a checklist,
+reopens the sheet and verifies that an unsupported future layout and its
+answer still match the original bytes.
