@@ -497,3 +497,7 @@ Cross-form links do not travel with duplicated forms or template files.
 - Saved forms and reusable templates have distinct confirmations. Deleting a saved form hides it across reloads and retains recovery data; removing a reusable template does not delete its filled-in forms. The form confirmation reports blocked storage or a changed notebook instead of doing nothing.
 - Choose from Forms now offers explicit Back to Planning Tools and Back to categories controls.
 - To-Do shows deletion reviews for the selected list, or a count labelled across all lists in All tasks. When no Google copy is available, the details explain the last check and do not approve or retry deletion.
+
+### Budget debt and payday view
+- Existing expense entries can track a dated debt balance directly underneath the row. The payoff date and payment count use the existing debt record and the scheduled payment already in the budget, without adding a duplicate expense.
+- Cash flow can use the last working day (using regular England bank holidays) or the last weekday (Monday to Friday) instead of a fixed calendar day. A date lookup previews the balance and remaining scheduled expenses between paydays. Existing month accounting and fixed-day settings are preserved. Missing starting balances and unentered budget months are flagged rather than estimated as confirmed balances.

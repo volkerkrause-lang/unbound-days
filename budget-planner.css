@@ -229,3 +229,9 @@
 
 .budget-debt-shortcut{min-height:44px;max-width:100%;text-align:center}
 .debt-payoff-preview{margin:.1rem 0;padding:.65rem .8rem;border:1px solid #c7d5ba;border-radius:8px;background:#f1f6e9;color:#354d3a;line-height:1.45}
+
+.budget-row-debt{grid-column:1/-1;margin:0 0 .4rem;padding:.4rem .65rem;border-left:2px solid #69816d;background:#eef3e9;display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .6rem;font-size:.84rem}
+.budget-row-debt--setup{border-left-color:transparent;background:transparent;padding-block:.18rem}
+.budget-row-debt button{padding:.22rem .45rem;font-size:.8rem}
+.budget-payday-notice{padding:.6rem .82rem;border-left:3px solid #ad8951;background:#f8f0df;font-size:.86rem}
+.budget-cashflow-settings select{max-width:100%;min-height:37px}
