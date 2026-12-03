@@ -18,6 +18,42 @@ export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
  const monday=new Date(day+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
  return 'weekly:'+monday.toISOString().slice(0,10);
 }
+const habitDayShort=new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'UTC'});
+const habitDayFull=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const shiftHabitDay=(day,count)=>{
+ const date=readFormDate(day);
+ return date.ok?new Date((date.value+count)*86400000).toISOString().slice(0,10):'';
+};
+export function habitTrackerWeek(now,zone,requested=''){
+ const today=recurringChecklistPeriod('daily',now,zone).slice(6);
+ const currentWeek=recurringChecklistPeriod('weekly',now,zone).slice(7);
+ if(!today||!currentWeek)return {today:'',week:'',currentWeek:'',days:[]};
+ const validWeek=readFormDate(requested).ok&&new Date(requested+'T00:00:00Z').getUTCDay()===1&&requested<=currentWeek;
+ const week=validWeek?requested:currentWeek;
+ return {today,week,currentWeek,days:Array.from({length:7},(_,i)=>shiftHabitDay(week,i))};
+}
+const habitDayKey=(form,field,day)=>entryKey(form,field,'habit-day:'+day);
+const habitZoneKey=(form,field)=>entryKey(form,field,'habit-zone');
+function habitPanelState(form,field,entry,requested=''){
+ const zone=entry(habitZoneKey(form,field))||localChecklistZone();
+ return habitTrackerWeek(new Date(),zone,requested);
+}
+function habitTrackerDays(form,field,entry,{today,days},esc){
+ return days.map(day=>{
+  const date=new Date(day+'T00:00:00Z'),checked=entry(habitDayKey(form,field,day))==='yes';
+  return `<button type="button" data-custom-habit="${field.id}" data-habit-day="${day}" aria-label="${esc(habitDayFull.format(date))}" aria-pressed="${checked}" ${day>today?'disabled':''} ${day===today?'aria-current="date"':''}><span>${habitDayShort.format(date)}</span><strong>${date.getUTCDate()}</strong><span data-habit-mark aria-hidden="true">${checked?'✓':'○'}</span></button>`;
+ }).join('');
+}
+function renderHabitTracker(form,field,entry,esc){
+ const state=habitPanelState(form,field,entry),done=state.days.filter(day=>entry(habitDayKey(form,field,day))==='yes').length;
+ return `<div class="custom-habit-tracker" data-habit-tracker="${field.id}" data-habit-week="${state.week}">
+  <div class="custom-habit-week"><button type="button" data-custom-habit="${field.id}" data-habit-nav="previous" aria-label="Previous habit week">‹</button>
+  <span data-habit-week-label>${checklistPeriodLabel('weekly:'+state.week)}</span>
+  <button type="button" data-custom-habit="${field.id}" data-habit-nav="next" aria-label="Next habit week" disabled>›</button></div>
+  <div class="custom-habit-days" data-habit-days>${habitTrackerDays(form,field,entry,state,esc)}</div>
+  <output data-habit-count>${done} of 7 days checked</output>
+ </div>`;
+}
 function checklistPeriod(form,field,entry,now=new Date()){
  if(field?.type!=='checklist'||!Object.hasOwn(checklistCadences,field.cadence))return '';
  return recurringChecklistPeriod(field.cadence,now,entry(entryKey(form,field,'checklist-zone'))||localChecklistZone());
@@ -90,6 +126,7 @@ const COMPONENTS={
  voice:{label:'Voice memo',icon:'●',title:'Voice memo',size:'wide'},
  rating:{label:'Visual rating',icon:'★',title:'Confidence',size:'wide'},
  stopwatch:{label:'Stopwatch',icon:'◷',title:'Stopwatch',size:'wide'},
+ 'habit-tracker':{label:'Habit tracker',icon:'▦',title:'Habit tracker',size:'wide'},
  milestone:{label:'Milestone',icon:'⚑',title:'Milestone',size:'wide'},
  'days-since':{label:'Days since',icon:'◷',title:'Days since',size:'wide'},
  deadline:{label:'Date & deadline',icon:'◫',title:'Deadline',size:'wide'},
@@ -101,7 +138,7 @@ const COMPONENT_GROUPS=[
  {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','table']},
  {label:'Write & capture',types:['short-text','note','note-link','notebook-media','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
- {label:'Track & check',types:['checklist','progress','goal-tracker','rating','slider','stopwatch','days-since']},
+ {label:'Track & check',types:['checklist','progress','goal-tracker','habit-tracker','rating','slider','stopwatch','days-since']},
  {label:'Plan & go',types:['date','time','deadline','milestone','location','website-link']}
 ];
 const componentHelp={
@@ -113,6 +150,7 @@ const componentHelp={
  number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Build a formula', 'reference-number':'Read a number from another form',
  note:'Write or dictate',drawing:'Sketch with a pen',voice:'Record a quick thought',
  checklist:'Tick off a list',rating:'Track a score',stopwatch:'Time an activity',
+ 'habit-tracker':'Tick a habit each day and see your week',
  milestone:'Set a target date and mark it complete','days-since':'Count calendar days from a start date',
  deadline:'Count down to a date',location:'Save a place & directions'
 };
@@ -360,6 +398,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(c.type==='website-link')body=renderWebsiteLink(c,key,entry,esc,polished);
  if(c.type==='info-box')body=renderInformationBox(c,key,entry,esc,polished);
  if(['milestone','days-since'].includes(c.type))body=renderDateTracker(form,c,entry,esc);
+ if(c.type==='habit-tracker')body=renderHabitTracker(form,c,entry,esc);
  if(c.type==='goal-tracker')body=renderGoalTracker(form,c,entry,esc);
  if(c.type==='notebook-media'){
   const raw=entry(entryKey(form,c,'notebook-media')),link=resolveMediaLink?.(raw);
@@ -645,6 +684,31 @@ export function createPlanningBuilder(options){
   if(data.customItemAdd){updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:id(),label:isChoiceInput(c.type)?'New option':'New item'});});render();if(get(form)?.components.some(c=>c.id===data.customItemAdd&&isChoiceInput(c.type)))globalThis.document?.querySelector(`[data-custom-component="${data.customItemAdd}"] .custom-option-editor`)?.setAttribute('open','');return true;}
   if(data.customItemMove){updateComponent(form,data.customItemMove,c=>{const items=c.items||[],from=items.findIndex(item=>item.id===data.item),to=from+Number(data.direction);if(from>=0&&to>=0&&to<items.length)[items[from],items[to]]=[items[to],items[from]];});render();return true;}
   if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();globalThis.document?.querySelector(`[data-custom-component="${data.customItemRemove}"] .custom-option-editor`)?.setAttribute('open','');return true;}
+  if(data.customHabit){
+   const field=get(form)?.components.find(c=>c.id===data.customHabit&&c.type==='habit-tracker'),card=globalThis.document?.querySelector(`[data-habit-tracker="${field?.id||''}"]`);
+   if(!field||!card||options.blocked?.())return true;
+   const notebook=entries(),read=key=>notebook[key],period=habitPanelState(form,field,read,card.dataset.habitHistory);
+   if(data.habitNav==='previous'||data.habitNav==='next'){
+    const week=shiftHabitDay(period.week,data.habitNav==='previous'?-7:7);
+    if(week&&week<=period.currentWeek){
+     card.dataset.habitHistory=week===period.currentWeek?'':week;
+     refreshHabitTracker(card,form,field);
+     if(data.habitNav==='next'&&week===period.currentWeek)card.querySelector('[data-habit-nav="previous"]')?.focus({preventScroll:true});
+    }
+    return true;
+   }
+   const day=data.habitDay;
+   if(!period.days.includes(day)||day>period.today){refreshHabitTracker(card,form,field);return true;}
+   const key=habitDayKey(form,field,day),zoneKey=habitZoneKey(form,field),before=read(key),beforeZone=read(zoneKey);
+   if(!beforeZone)notebook[zoneKey]=localChecklistZone();
+   notebook[key]=before==='yes'?'no':'yes';
+   if(save({acceptRecoveryMirror:true})===false){
+    if(before===undefined)delete notebook[key];else notebook[key]=before;
+    if(beforeZone===undefined)delete notebook[zoneKey];else notebook[zoneKey]=beforeZone;
+    toast('The habit tick could not be saved.');
+   }
+   refreshHabitTracker(card,form,field);return true;
+  }
   if(data.customCheck){
    if(options.blocked?.())return true;
    const field=requireDefinition(form).components.find(c=>c.id===data.customCheck&&c.type==='checklist');
@@ -883,6 +947,34 @@ export function createPlanningBuilder(options){
   if(output.value!==status)output.value=status;
   output.classList.toggle('overdue',status.endsWith(' overdue'));
  };
+ const refreshHabitTracker=(card,form,field)=>{
+  const data=entries(),read=key=>data[key],period=habitPanelState(form,field,read,card.dataset.habitHistory);
+  if(!period.week)return;
+  if(card.dataset.habitWeek!==period.week){
+   card.dataset.habitWeek=period.week;
+   card.querySelector('[data-habit-days]').innerHTML=habitTrackerDays(form,field,read,period,esc);
+   card.querySelector('[data-habit-week-label]').textContent=checklistPeriodLabel('weekly:'+period.week);
+  }
+  card.querySelector('[data-habit-nav="next"]').disabled=period.week===period.currentWeek;
+  let done=0;
+  for(const button of card.querySelectorAll('[data-habit-day]')){
+   const day=button.dataset.habitDay,checked=read(habitDayKey(form,field,day))==='yes';
+   button.disabled=day>period.today;
+   if(day===period.today)button.setAttribute('aria-current','date');else button.removeAttribute('aria-current');
+   button.setAttribute('aria-pressed',String(checked));
+   const mark=button.querySelector('[data-habit-mark]'),label=checked?'✓':'○';
+   if(mark.textContent!==label)mark.textContent=label;
+   if(checked)done++;
+  }
+  const output=card.querySelector('[data-habit-count]'),text=`${done} of 7 days checked`;
+  if(output.value!==text)output.value=text;
+ };
+ const refreshHabitTrackers=page=>{
+  const form=current(),cards=page.querySelectorAll('[data-habit-tracker]');
+  if(!form||!cards.length)return;
+  const fields=new Map(get(form)?.components.filter(c=>c.type==='habit-tracker').map(c=>[c.id,c]));
+  for(const card of cards){const field=fields.get(card.dataset.habitTracker);if(field)refreshHabitTracker(card,form,field);}
+ };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
   for(const card of page.querySelectorAll('[data-form-goal-tracker]'))refreshGoalTracker(card,true);
@@ -907,6 +999,7 @@ export function createPlanningBuilder(options){
   }
   for(const box of page.querySelectorAll('[data-form-information]'))box.textContent=entries()[`form:${current()}:custom:${box.dataset.formInformation}:value`]||'No information added yet.';
   for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
+  refreshHabitTrackers(page);
   for(const card of page.querySelectorAll('[data-form-date-tracker]'))refreshDateTracker(card);
   for(const input of page.querySelectorAll('[data-custom-range]')){
    const value=Math.max(0,Math.min(100,Number(entries()[input.dataset.entry])||0));
@@ -1183,9 +1276,11 @@ export function createPlanningBuilder(options){
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
   page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
-  if(page?.querySelector('[data-form-date-tracker]')){
+  if(page?.querySelector('[data-form-date-tracker],[data-habit-tracker]')){
    timers.push(setInterval(()=>{
-    if(page.isConnected&&!document.hidden)for(const card of page.querySelectorAll('[data-form-date-tracker]'))refreshDateTracker(card);
+    if(!page.isConnected||document.hidden)return;
+    refreshHabitTrackers(page);
+    for(const card of page.querySelectorAll('[data-form-date-tracker]'))refreshDateTracker(card);
    },30000));
   }
   if(page?.querySelector('[data-checklist-period-label]')){

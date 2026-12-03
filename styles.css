@@ -2225,3 +2225,16 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-running-option input{min-width:0;accent-color:#4b6c56}
 
 .custom-date-tracker{gap:.6rem 1rem}.custom-date-tracker>label:first-child{display:grid;gap:4px;min-width:0}.custom-date-tracker input[type=date]{min-width:0}.custom-date-tracker .deadline-badge{align-self:center}.custom-date-tracker .custom-input-check{align-self:center}
+
+.custom-habit-tracker{display:grid;gap:.7rem;min-width:0}
+.custom-habit-week{display:flex;align-items:center;gap:.6rem}
+.custom-habit-week span{flex:1;text-align:center}
+.custom-habit-week button,.custom-habit-days button{border:1px solid #cbbda8;border-radius:7px;background:#fffdf7;color:#4d4437;min-height:44px;padding:4px}
+.custom-habit-week button{width:44px;font-size:1.3rem;flex:none}
+.custom-habit-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.custom-habit-days button{display:grid;justify-items:center;gap:1px;font-size:.74rem;min-width:0}
+.custom-habit-days button[aria-current=date]{border-color:#426556;border-width:2px}
+.custom-habit-days button[aria-pressed=true]{background:#426556;border-color:#426556;color:white}
+.custom-habit-tracker button:disabled{opacity:.48;cursor:default}
+.custom-habit-tracker output{font-size:.84rem}
+@media(max-width:767px){.custom-habit-days{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}}

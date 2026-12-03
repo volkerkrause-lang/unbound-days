@@ -448,3 +448,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Milestones and elapsed days
 - Added Milestone with target date, countdown, overdue and manual completion, plus Days since for elapsed calendar days. Both use existing notebook answers and update locally without creating events or running background services.
 - Date labels use calendar-day arithmetic independent of daylight saving. Template definitions carry the components, not target dates, start dates or completion answers.
+
+### Habit tracker
+- Added a responsive weekly habit tracker with date-specific ticks, earlier-week review and a checked-days count. The tracker retains the notebook timezone chosen at first use so travelling does not shift saved ticks to a different date.
+- Opening, paging through weeks and advancing into a new week make no writes. No scheduled service, reminder, schema change or external integration is required.
