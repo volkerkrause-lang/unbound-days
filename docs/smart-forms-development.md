@@ -414,3 +414,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - Tables with a visible Status column can switch to a compact Checklist. Checking a record sets its existing status to Done, and unticking returns it to To do. Status board and Table show the same change.
 - An optional Open only filter hides completed rows without deleting or reordering anything. Totals and completion counts still describe the entire table, and the view and filter persist.
 - Run `node scripts/smart-form-record-checklist-smoke.mjs` across desktop, both iPad orientations, and phone.
+
+### Monthly Calendar view for shared records
+- A table with a visible Date column can show a month grid. Pick a day to edit its records, jump between months, or find records under No date set.
+- Date edits move the same records between days and update Table and Date agenda. Month/day navigation does not create Calendar appointments, contact Google, or duplicate data.
+- Run `node scripts/smart-form-record-calendar-smoke.mjs` across desktop, both iPad orientations, and phone.
