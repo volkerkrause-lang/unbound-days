@@ -2192,3 +2192,17 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-record-checklist label{display:flex;gap:9px;align-items:center;min-height:44px;overflow-wrap:anywhere}
 .custom-record-checklist input[type="checkbox"]{flex:none;inline-size:19px;block-size:19px;accent-color:#4b6c56}
 .custom-record-checklist li input:checked+span{text-decoration:line-through;color:#55665c}
+
+.custom-record-calendar{display:grid;gap:8px;min-width:0}
+.custom-record-calendar-nav{display:grid;grid-template-columns:40px 1fr 40px;gap:5px;align-items:center;text-align:center}
+.custom-record-calendar-nav h3,.custom-record-calendar-list h3{margin:0;color:#42574a;font:600 15px var(--serif)}
+.custom-record-calendar>label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.custom-record-calendar>label input{max-width:100%;min-height:38px}
+.custom-record-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.custom-record-calendar-weekday{font-size:11px;color:#546156}
+.custom-record-calendar button{min-height:44px}
+.custom-record-calendar-grid button{min-width:0;display:grid;justify-items:center;place-content:center;gap:1px;font-size:13px;padding:1px;line-height:1.15}
+.custom-record-calendar button[aria-pressed=true]{background:#e2ebdf;border-color:#637b68;color:#2f4738}
+.custom-record-calendar-grid small{font-size:10px;font-weight:700;color:#315f4b}
+.custom-record-calendar-list{display:grid;gap:8px;min-width:0}
+.custom-record-calendar-list h3{overflow-wrap:anywhere}

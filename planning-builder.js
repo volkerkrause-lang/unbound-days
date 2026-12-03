@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.3';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.2';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.7';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.8';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -454,6 +454,19 @@ export function createPlanningBuilder(options){
  const finish=form=>{const def=get(form);if(!def)return false;entries()[definitionKey(form)]=serialiseDefinition({...def,presentation:'form'});entries()[`form:${form}:layout-edit`]='no';return true;};
  const create=(title='My planning page',definition=blankDefinition(title))=>{const raw=serialiseDefinition({...definition,title});if(!parseDefinition(raw))throw Error(unreadableFormMessage);const key=id();entries()[`form:${key}:type`]='custom';entries()[`form:${key}:title`]=title;entries()[definitionKey(key)]=raw;save();options.open(key);return key;};
  const updateComponent=(form,componentId,fn)=>{const def=get(form),index=def?.components.findIndex(c=>c.id===componentId);if(index==null||index<0)return;fn(def.components[index],def);set(form,def);};
+ const setTableCalendarFocus=(form,table,value,control)=>{
+  if(!table||options.blocked?.()||!readTableCalendarFocus(value)||!['previous','next','day','undated','month'].includes(control))return;
+  const read=key=>entries()[key];
+  if(tableViewPreference(form,table,read).view!=='calendar')return;
+  const key=tableBase(form,table.id)+':calendar-focus',old=read(key);
+  if(old===value)return;
+  entries()[key]=value;
+  if(save({acceptRecoveryMirror:true})===false){if(old===undefined)delete entries()[key];else entries()[key]=old;}
+  render();
+  const doc=globalThis.document,root=doc?.querySelector(`[data-table-calendar="${table.id}"]`);
+  const selector=control==='month'?'[data-custom-table-calendar-month]':control==='day'?`[data-table-calendar-focus="${value}"]`:`[data-table-calendar-control="${control}"]`;
+  (root?.querySelector(selector)||root?.querySelector('[data-custom-table-calendar-month]'))?.focus({preventScroll:true});
+ };
  const handle=async data=>{
   const form=current();
   if('customLibrary'in data){options.library();return true;}
@@ -503,9 +516,10 @@ export function createPlanningBuilder(options){
    if(!table)return true;
    const base=tableBase(form,table.id),order=readTableOrder(entries()[base+':order']),action=data.customTableAction;
    if(!order){toast('Table data kept unchanged.');return true;}
+   if(action==='calendar-focus'){setTableCalendarFocus(form,table,data.tableCalendarFocus,data.tableCalendarControl);return true;}
    if(action==='change-view'){
     const preference=data.tableView,old=entries()[base+':view'];
-    if(options.blocked?.()||!Object.hasOwn(TABLE_VIEWS,preference)||(preference==='dates'&&!tableDateColumns(table).length)||(preference==='chart'&&!tableNumericColumns(table).length)||(['board','checklist'].includes(preference)&&!tableStatusColumns(table).length)||preference===tableViewPreference(form,table,key=>entries()[key]).view)return true;
+    if(options.blocked?.()||!Object.hasOwn(TABLE_VIEWS,preference)||(['dates','calendar'].includes(preference)&&!tableDateColumns(table).length)||(preference==='chart'&&!tableNumericColumns(table).length)||(['board','checklist'].includes(preference)&&!tableStatusColumns(table).length)||preference===tableViewPreference(form,table,key=>entries()[key]).view)return true;
     entries()[base+':view']=preference;
     if(save()===false){if(old===undefined)delete entries()[base+':view'];else entries()[base+':view']=old;return true;}
     render();globalThis.document?.querySelector(`[data-table-id="${table.id}"][data-table-view="${preference}"]`)?.focus({preventScroll:true});
@@ -825,6 +839,11 @@ export function createPlanningBuilder(options){
    return;
   }
 
+  if(target.dataset.customTableCalendarMonth){
+   const form=current(),table=get(form)?.components.find(c=>c.id===target.dataset.customTableCalendarMonth&&c.type==='table');
+   setTableCalendarFocus(form,table,target.value,'month');
+   return;
+  }
   if(target.dataset.customTableCheckRow||target.dataset.customTableChecklistFilter){
    const form=current(),row=target.dataset.customTableCheckRow,id=target.dataset.customTableChecklistFilter||target.dataset.tableId;
    const table=get(form)?.components.find(c=>c.id===id&&c.type==='table');
@@ -863,7 +882,11 @@ export function createPlanningBuilder(options){
   if(target.hasAttribute?.('data-table-group-date')||target.hasAttribute?.('data-table-group-status')){
    const active=target===globalThis.document?.activeElement,entryKey=target.dataset.entry;
    render();
-   if(active&&entryKey)globalThis.document?.querySelector(`[data-entry="${CSS.escape(entryKey)}"]`)?.focus({preventScroll:true});
+   if(active&&entryKey){
+    const doc=globalThis.document,restored=doc?.querySelector(`[data-entry="${CSS.escape(entryKey)}"]`);
+    const tableId=entryKey.split(':')[3];
+    (restored||doc?.querySelector(`[data-table-calendar="${tableId}"] [aria-pressed="true"]`))?.focus({preventScroll:true});
+   }
    return;
   }
   if(target.dataset.customChecklistCadence){

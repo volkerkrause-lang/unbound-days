@@ -88,3 +88,18 @@ test('record checklist filters only the view and counts completion across all re
  field.columns[1].hidden=true;
  assert.equal(tableViewPreference('f',field,entry).view,'table');
 });
+
+test('table calendar groups shared rows into the correct months, including leap days and no date',async()=>{
+ const {tableCalendarMonth,readTableCalendarFocus}=await import('../form-tables.js');
+ const raw={first:'2028-02-29',other:'2028-02-29',march:'2028-03-01',legacy:'2028-02-30',none:''};
+ const rows=Object.keys(raw),read=row=>raw[row];
+ const result=tableCalendarMonth(rows,read,undefined,'2027-11-19');
+ assert.equal(result.month,'2028-02');assert.equal(result.day,'2028-02-29');
+ assert.equal(result.previous,'2028-01');assert.equal(result.next,'2028-03');
+ assert.equal(result.offset,1);assert.equal(result.days.length,29);
+ assert.deepEqual(result.selected,['first','other']);
+ assert.deepEqual(result.undated,['legacy','none']);
+ assert.deepEqual(tableCalendarMonth(rows,read,'2028-03','2028-03-29').selected,['march']);
+ assert.deepEqual(tableCalendarMonth(rows,read,'undated:2028-03').selected,['legacy','none']);
+ for(const value of [null,'2028-13','2028-02-30','undated:2028-21','month'])assert.equal(readTableCalendarFocus(value),null);
+});
