@@ -177,6 +177,13 @@ export function renderTableDashboard(form,field,rows,entry,esc){
  return `<dl class="custom-record-dashboard-grid">${tableDashboardMetrics(form,field,rows,entry).map(metric=>`<div><dt>${esc(metric.label)}</dt><dd data-dashboard-stat="${esc(metric.id)}">${esc(metric.value)}</dd></div>`).join('')}</dl>`;
 }
 
+const searchText=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('en-GB');
+export const tableSearchTerms=value=>searchText(value).trim().split(/\s+/).filter(Boolean);
+export function tableRowMatches(terms,values){
+ if(!terms.length)return true;
+ const cellText=values.map(searchText);
+ return terms.every(term=>cellText.some(value=>value.includes(term)));
+}
 export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  const base=tableBase(form,c.id),order=readTableOrder(entry(base+':order')),all=c.columns||tableDefaultColumns(c.id),columns=all.filter(col=>!col.hidden);
  if(!order)return '<p role="alert">This table’s saved row order could not be read. The table and all its answers have been kept unchanged.</p>';
@@ -194,6 +201,7 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  const {view,dates,numbers,statuses,dateColumn,numericColumn,statusColumn,checklistOpen}=tableViewPreference(form,c,entry);
  const rowNumbers=new Map(rows.map((row,index)=>[row,index+1]));
  const viewSwitch=`<div class="custom-table-views" role="group" aria-label="Record view">${Object.entries(TABLE_VIEWS).filter(([key])=>['dates','calendar'].includes(key)?dates.length:key==='chart'?numbers.length:['board','checklist'].includes(key)?statuses.length:true).map(([key,label])=>`<button type="button" data-custom-table-action="change-view" data-table-id="${esc(c.id)}" data-table-view="${key}" aria-pressed="${key===view}">${label}</button>`).join('')}</div>`;
+ const rowSearch=['table','cards'].includes(view)?`<div class="custom-table-search" data-table-search="${esc(c.id)}"><div class="custom-table-search-controls"><label>Find records<input type="search" data-custom-table-search="${esc(c.id)}" maxlength="100" placeholder="Search visible columns" data-no-writing-tools data-no-quick-delete autocapitalize="off"></label><button type="button" data-custom-table-search-clear="${esc(c.id)}" hidden>Clear</button></div><p class="planner-guide" data-table-search-count role="status" hidden></p></div>`:'';
  const chooseDate=['dates','calendar','dashboard'].includes(view)&&dates.length>1?`<label class="custom-formula-field">Group by date column<select data-custom-table-date-column="${esc(c.id)}" aria-label="Group by date column">${dates.map(col=>`<option value="${esc(col.id)}" ${col.id===dateColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
  const chooseNumber=view==='chart'&&numbers.length>1?`<label class="custom-formula-field">Number column<select data-custom-table-chart-column="${esc(c.id)}" aria-label="Chart number column">${numbers.map(col=>`<option value="${esc(col.id)}" ${col.id===numericColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
  const chooseStatus=['board','checklist','dashboard'].includes(view)&&statuses.length>1?`<label class="custom-formula-field">Group by status column<select data-custom-table-status-column="${esc(c.id)}" aria-label="Group by status column">${statuses.map(col=>`<option value="${esc(col.id)}" ${col.id===statusColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
@@ -252,5 +260,5 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  if(view==='dashboard')return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}<p class="planner-guide">Summaries use all current records. Use Table or Cards to edit the source records.</p>`;
  if(view==='calendar'||view==='checklist')return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}${rowUndo&&view==='calendar'?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
  if(view==='chart')return `${editor}${viewSwitch}${chooseNumber}${grid}<p class="planner-guide">Switch to Table or Cards to edit the records.</p>`;
- return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}<div class="custom-table-tools"><button type="button" data-custom-table-action="add-row" data-table-id="${c.id}" ${rows.length>=100?'disabled':''}>+ Add row</button>${rowUndo?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}<span>${rows.length} row${rows.length===1?'':'s'}</span></div>${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
+ return `${editor}${viewSwitch}${rowSearch}${chooseDate}${chooseStatus}${grid}<div class="custom-table-tools"><button type="button" data-custom-table-action="add-row" data-table-id="${c.id}" ${rows.length>=100?'disabled':''}>+ Add row</button>${rowUndo?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}<span>${rows.length} row${rows.length===1?'':'s'}</span></div>${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
 }

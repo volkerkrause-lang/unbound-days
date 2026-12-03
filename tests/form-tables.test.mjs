@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
+import {tableSearchTerms,tableRowMatches,readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
 import {parseDefinition,serialiseDefinition,addComponent,blankDefinition} from '../planning-builder.js';
 
 test('repeatable rows distinguish empty, intentionally removed and malformed structures',()=>{
@@ -124,4 +124,12 @@ test('running totals follow row order, preserve blanks and flag invalid values w
  const template=templateDefinitionForTransfer({version:1,components:[{id:'t',type:'table',columns:[col,{id:'text',type:'text',label:'Plain',runningTotal:true}]}]},'Example');
  assert.equal(template.components[0].columns[0].runningTotal,true);
  assert.equal(template.components[0].columns[1].runningTotal,undefined);
+});
+
+test('row search finds terms across visible cells without needing an exact phrase',()=>{
+ assert.deepEqual(tableSearchTerms('  café   DONE '),['cafe','done']);
+ assert.equal(tableRowMatches(tableSearchTerms('cafe done'),['Café booking','Done','42']),true);
+ assert.equal(tableRowMatches(tableSearchTerms('done hidden'),['Café booking','Done','42']),false);
+ assert.equal(tableRowMatches(tableSearchTerms('  '),[]),true);
+ assert.equal(tableRowMatches(tableSearchTerms('0'),[0,'Waiting']),true);
 });

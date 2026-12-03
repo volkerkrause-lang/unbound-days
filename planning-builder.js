@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.5';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.1';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.4';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.12';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,renderTable} from './form-tables.js?v=0.1.13';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -631,6 +631,7 @@ export function formatTime(ms){const total=Math.max(0,Math.floor(Number(ms||0)/1
 
 export function createPlanningBuilder(options){
  const {entries,ink,save,render,toast,id,esc,schedule,linkTask}=options;let removed=null,removedRow=null,stopReorder=null,timers=[],voiceTimer=null;
+ const rowSearches=new Map();let rowSearchNotebook;
  const definitionKey=form=>`form:${form}:custom-definition`;
  const get=form=>parseDefinition(entries()[definitionKey(form)],entries()[`form:${form}:title`]);
  const requireDefinition=form=>{const value=get(form);if(!value)throw Error(unreadableFormMessage);return value;};
@@ -667,11 +668,43 @@ export function createPlanningBuilder(options){
   const details=globalThis.document?.querySelector(`[data-custom-component="${field.id}"] .custom-status-action`);
   if(details){details.open=true;details.querySelector(selector)?.focus({preventScroll:true});}
  };
+ const activeSearchKey=(form,id)=>{
+  const notebook=options.notebookIdentity?.();
+  if(rowSearchNotebook!==notebook){rowSearchNotebook=notebook;rowSearches.clear();}
+  return `${form}:${id}`;
+ };
+ const refreshTableSearch=search=>{
+  const root=search?.closest('[data-custom-component]');if(!root)return;
+  const toolbar=search.closest('[data-table-search]'),terms=tableSearchTerms(search.value),rows=[...root.querySelectorAll('[data-smart-row]')];
+  let visible=0;
+  for(const row of rows){
+   const cells=[...row.querySelectorAll('[data-custom-table-cell]')];
+   const match=!terms.length||tableRowMatches(terms,cells.map(cell=>cell.tagName==='SELECT'?cell.selectedOptions[0]?.textContent:cell.value));
+   row.toggleAttribute('data-filtered-out',!match);row.hidden=!match;
+   if(match)visible++;
+  }
+  const count=toolbar.querySelector('[data-table-search-count]'),clear=toolbar.querySelector('[data-custom-table-search-clear]');
+  root.toggleAttribute('data-row-search-active',!!terms.length);clear.hidden=!search.value;
+  count.hidden=!terms.length;
+  const label=terms.length?`${visible===0?'No matching records':`${visible} of ${rows.length} records`}. Totals include all records. Clear search to add or reorder.`:'';
+  if(count.textContent!==label)count.textContent=label;
+ };
+ const refreshTableSearches=(page,restore=false)=>{
+  for(const search of page?.querySelectorAll('[data-custom-table-search]')||[]){
+   if(restore)search.value=rowSearches.get(activeSearchKey(current(),search.dataset.customTableSearch))||'';
+   refreshTableSearch(search);
+  }
+ };
  const handle=async data=>{
   const form=current();
   if('customLibrary'in data){options.library();return true;}
   if('customNew'in data){create();return true;}
   if(!form||!get(form)){toast(unreadableFormMessage);return true;}
+  if(data.customTableSearchClear){
+   const search=globalThis.document?.querySelector(`[data-custom-table-search="${CSS.escape(data.customTableSearchClear)}"]`);
+   if(search){rowSearches.delete(activeSearchKey(form,data.customTableSearchClear));search.value='';refreshTableSearch(search);search.focus();}
+   return true;
+  }
   if(data.customLayout==='design'||data.customLayout==='use'){
    const def=requireDefinition(form),editKey=`form:${form}:layout-edit`,use=def.presentation==='form'&&entries()[editKey]!=='yes';
    if(use===(data.customLayout==='use'))return true;
@@ -1120,6 +1153,12 @@ export function createPlanningBuilder(options){
  };
  const input=target=>{
   const form=current();if(!form)return false;
+  if(target.dataset.customTableSearch){
+   const key=activeSearchKey(form,target.dataset.customTableSearch),value=target.value;
+   if(value){rowSearches.set(key,value);if(rowSearches.size>50)rowSearches.delete(rowSearches.keys().next().value);}
+   else rowSearches.delete(key);
+   refreshTableSearch(target);return true;
+  }
   if(target.type==='date')refreshDateTracker(target.closest('[data-form-date-tracker]'));
   if(target.hasAttribute('data-form-goal-amount'))refreshGoalTracker(target.closest('[data-form-goal-tracker]'));
   if(target.hasAttribute('data-form-website-address'))refreshWebsite(target.closest('[data-custom-component]'),target.value);
@@ -1423,7 +1462,17 @@ export function createPlanningBuilder(options){
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
-  page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshBudgetReferences();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
+  page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshBudgetReferences();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshTableSearches(page);refreshFormEffects();});
+  refreshTableSearches(page,true);
+  page?.addEventListener('focusout',event=>{
+   if(event.target.hasAttribute('data-custom-table-cell')){
+    // Do not hide a row while a click on one of its actions is still landing.
+    const row=event.target.closest('[data-smart-row]');
+    if(!event.relatedTarget||row?.contains(event.relatedTarget))return;
+    const search=event.target.closest('[data-custom-component]')?.querySelector('[data-custom-table-search]');
+    if(search?.value)queueMicrotask(()=>{if(search.isConnected)refreshTableSearch(search);});
+   }
+  });
   if(page?.querySelector('[data-form-date-tracker],[data-habit-tracker]')){
    timers.push(setInterval(()=>{
     if(!page.isConnected||document.hidden)return;
