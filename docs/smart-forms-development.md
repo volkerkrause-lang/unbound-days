@@ -290,3 +290,15 @@ and Meal planners. Empty categories can lead to Build Your Own. Older
 templates are no longer offered in the pre-made catalogue, but their old
 saved sheets still open in My Forms, and personal reusable templates are
 unchanged.
+
+### Date reminder and annual repeat presets
+
+Date and deadline fields have optional Set a reminder and Repeat annually
+actions. Both open the existing appointment editor and neither saves
+anything until the user confirms. A reminder starts with a changeable
+time and one-day lead; an annual repeat starts as an all-day appointment.
+A field links to one Calendar record, and changing the field does not
+silently change the appointment. Notebook alerts work while Unbound is
+open; the reminder check now finds the day before the event and avoids
+repeating an alert for the same occurrence. No push service or always-on
+job was added.

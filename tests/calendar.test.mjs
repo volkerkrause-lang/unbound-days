@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,toICS} from '../calendar.js';
+import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,toICS} from '../calendar.js';
 import {fromGoogle,toGoogle} from '../google.js';
 
 test('date arithmetic handles leap years and year rollover without UTC shifting',()=>{assert.equal(addDays('2024-02-28',1),'2024-02-29');assert.equal(addDays('2025-12-31',1),'2026-01-01');assert.equal(dateKey(parseDate('2026-10-07')),'2026-10-07');assert.equal(monday('2026-10-11'),'2026-10-05');});
@@ -11,3 +11,22 @@ test('multi-day all-day events include last day',()=>{assert.ok(eventOnDate({dat
 test('ICS escapes user content and uses exclusive all-day ends',()=>{const text=toICS([{id:'abc',title:'Study, notes;\nNext',date:'2026-10-07',lastDate:'2026-10-09',repeat:'none'}]);assert.ok(text.includes('DTEND;VALUE=DATE:20261010'));assert.ok(text.includes('SUMMARY:Study\\, notes\\;\\nNext'));assert.ok(text.endsWith('END:VCALENDAR'));});
 test('Google all-day end is exclusive, planner displays inclusive last date',()=>{const e=fromGoogle({id:'x',summary:'Trip',start:{date:'2026-10-07'},end:{date:'2026-10-10'},etag:'a'},'primary');assert.equal(e.date,'2026-10-07');assert.equal(e.lastDate,'2026-10-09');assert.equal(e.time,'');assert.equal(toGoogle({...e,reminder:''}).end.date,'2026-10-10');});
 test('Google recurring save preserves browser timezone and reminder',()=>{const e=toGoogle({title:'Meeting',date:'2026-10-07',time:'12:00',endTime:'13:00',repeat:'weekly',reminder:'10'});assert.deepEqual(e.recurrence,['RRULE:FREQ=WEEKLY']);assert.equal(e.start.timeZone,Intl.DateTimeFormat().resolvedOptions().timeZone);assert.equal(e.reminders.overrides[0].minutes,10);});
+
+test('in-app reminders find upcoming starts across midnight and deduplicate by occurrence',()=>{
+ const annual={id:'yearly',title:'Renewal',date:'2040-05-04',time:'09:00',repeat:'yearly',reminder:'1440'};
+ const shown=new Map();
+ assert.deepEqual(dueCalendarReminders([annual],new Date('2040-05-03T08:59:59'),shown),[]);
+ assert.deepEqual(dueCalendarReminders([annual],new Date('2040-05-03T09:00:12'),shown).map(x=>x.date),['2040-05-04']);
+ assert.deepEqual(dueCalendarReminders([annual],new Date('2040-05-03T09:00:30'),shown),[]);
+ assert.deepEqual(dueCalendarReminders([annual],new Date('2041-05-03T09:00:30'),shown).map(x=>x.date),['2041-05-04']);
+ const midnight={id:'midnight',date:'2040-05-04',time:'00:05',repeat:'none',reminder:'10'};
+ assert.deepEqual(dueCalendarReminders([midnight],new Date('2040-05-03T23:55:01')).map(x=>x.date),['2040-05-04']);
+});
+test('reminders ignore all-day records without times, deleted/skipped events, old windows and later days in a span',()=>{
+ const event={id:'span',date:'2040-05-04',lastDate:'2040-05-06',time:'09:00',reminder:'0'};
+ const now=new Date('2040-05-04T09:00:20');
+ assert.equal(dueCalendarReminders([event],now).length,1);
+ assert.equal(dueCalendarReminders([{...event,time:''},{...event,deleted:true},{...event,exdates:['2040-05-04']},{...event,reminder:''}],now).length,0);
+ assert.equal(dueCalendarReminders([event],new Date('2040-05-04T09:01:00')).length,0);
+ assert.equal(dueCalendarReminders([event],new Date('2040-05-05T09:00:20')).length,0);
+});
