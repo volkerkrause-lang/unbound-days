@@ -264,3 +264,17 @@ test('notebook page links resolve existing identities and never become copied te
  const clean=templateDefinitionForTransfer({version:1,components:[{id:'link',type:'note-link',title:'Reference',source:'note'}]},'Example');
  assert.deepEqual(clean.components,[{id:'link',type:'note-link',title:'Reference'}]);
 });
+
+test('linked media allows only existing notebook files and safe embedded image previews',async()=>{
+ const {readFormMediaAssets,resolveFormMediaLink}=await import('../planning-builder.js');
+ const image={id:'png',name:'Photo',type:'image/png',data:'data:image/png;base64,aGVsbG8='};
+ const file={id:'file',name:'Document',type:'application/pdf',data:'data:application/pdf;base64,aGVsbG8='};
+ const source=JSON.stringify([image,file,{...image,id:'svg',type:'image/svg+xml',data:'data:image/svg+xml;base64,aGVsbG8='},{...image,id:'remote',data:'https://example.test/image.png'},{...image,id:'wrong',data:'data:image/jpeg;base64,aGVsbG8='}]);
+ assert.deepEqual(readFormMediaAssets(source),[{id:'png',name:'Photo',image:true,data:image.data},{id:'file',name:'Document',image:false,data:''}]);
+ const notes=[{id:'source',title:'Files'},{id:'trash',title:'Deleted',deleted:true}],ref=(page,asset)=>JSON.stringify({page,asset});
+ assert.equal(resolveFormMediaLink(notes,()=>source,ref('source','png')).page.title,'Files');
+ assert.equal(resolveFormMediaLink(notes,()=>source,ref('trash','png')),null);
+ assert.equal(resolveFormMediaLink(notes,()=>source,ref('source','remote')),null);
+ assert.equal(resolveFormMediaLink(notes,()=>source,'{'),null);
+ assert.equal(isFormRelationshipKey('form:sheet:custom:asset:notebook-media'),true);
+});
