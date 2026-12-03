@@ -126,3 +126,14 @@ keyboard focus for repeated moves, with position announcements. Moving
 components keeps their original IDs, values and drawings, with no data
 migration or added dependencies. Dragging new components from the picker
 and more explicit responsive layouts remain separate work.
+
+### Responsive page layout and direct placement
+
+Design adds full-width section headings and dividers, with an explicit Full,
+Half or Tall size for content. Half-width content can sit side by side on a
+wide page and stacks on a phone. The picker can insert before a named
+component or at the end; its grips also allow pointer placement on the page.
+New layout blocks use stable component IDs in the existing version-one format.
+Existing answers and layouts keep their original data. No schema or dependency
+changes. Nested layout containers and deeper style controls remain future
+refinements.

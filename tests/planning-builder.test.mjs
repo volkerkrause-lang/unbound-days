@@ -104,3 +104,14 @@ test('drop before and after use stable identities and do not change the source',
  assert.equal(moveComponentBeside(initial,'a','missing','after'),initial);
  assert.equal(moveComponentBeside(initial,'a','a','after'),initial);
 });
+
+
+test('structural components insert relative to stable anchors without replacing answers or IDs',()=>{
+ const original=addComponent(blankDefinition(),'note','existing-note');
+ const section=addComponent(original,'heading','section-a',{anchor:'existing-note'});
+ const divided=addComponent(section,'divider','divider-a',{anchor:'section-a',side:'after'});
+ assert.deepEqual(divided.components.map(x=>x.id),['section-a','divider-a','existing-note']);
+ assert.deepEqual(parseDefinition(serialiseDefinition(divided)),divided);
+ assert.equal(original.components.length,1);
+ assert.equal(divided.components[0].size,'wide');
+});

@@ -1927,3 +1927,30 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 @media(pointer:coarse){
  .custom-component-actions button[data-custom-move],.custom-component-actions .custom-drag-handle{min-width:44px;min-height:44px}
 }
+
+
+/* Layout blocks, explicit widths and placement controls for Smart Forms. */
+.custom-structure-heading,.custom-structure-divider{grid-column:1/-1}
+.custom-structure-heading h2{margin:16px 0 2px;color:#344a43;font:600 23px/1.2 var(--serif);overflow-wrap:anywhere}
+.custom-structure-divider{width:100%;border:0;border-top:1px solid #c9baa2;margin:8px 0}
+.custom-structure-edit{background:#f4efe3}
+.custom-structure-edit>header:last-child{border:0;margin-bottom:0;padding-bottom:0}
+.custom-component-width{max-width:72px;min-height:34px;border:1px solid #d7cfbf;border-radius:4px;background:#fffdf7;color:#405347;font:13px var(--ui);padding:2px 4px}
+.custom-place-label{display:flex;align-items:center;gap:8px;margin:0 12px 12px;color:#405347;font:600 13px var(--ui)}
+.custom-place-label select{min-width:0;max-width:min(75%,28ch);min-height:40px;border:1px solid #d7cfbf;border-radius:5px;background:#fffdf7;color:#34483d;padding:4px 6px}
+.custom-picker-groups{grid-template-columns:repeat(4,minmax(0,1fr))}
+.custom-picker-item{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px;min-width:0}
+.custom-picker-item .custom-picker-grip{display:grid;place-items:center;min-width:0;min-height:44px;border-radius:4px;color:#405347;background:#e8ede1;cursor:grab;touch-action:none;user-select:none}
+.custom-picker-item .custom-picker-grip:active{cursor:grabbing}
+.custom-picker-item[data-drag-moving]{opacity:.65}
+.custom-empty[data-drop-position]{outline:3px solid #365f4c;outline-offset:-4px}
+.custom-component-actions{flex-wrap:wrap}
+@media(max-width:1100px){.custom-picker-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+ .custom-picker-groups{grid-template-columns:1fr}
+ .custom-picker-item{grid-template-columns:minmax(0,1fr) 38px}
+ .custom-picker-group button small{display:none}
+}
+@media(pointer:coarse){.custom-component-width{min-height:44px}}
+.custom-picker-item>button{touch-action:manipulation}
+.custom-picker-item>button>*{pointer-events:none}
