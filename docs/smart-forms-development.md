@@ -581,3 +581,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Review a changed form date on a linked local appointment
 - If a Date, Deadline or Milestone has moved, its Calendar and To-Do actions can preview the difference for an existing one-off notebook appointment. Saving moves only the start and end dates, leaving the times, duration and other details intact. Closing or cancelling leaves the appointment unchanged.
 - No link changes, duplicates or Google writes occur. Repeating appointments and entries managed by another planner are excluded. If the appointment or form date has changed since opening the review, reopen before saving.
+
+### Review a changed due date on a linked notebook task
+- A date, deadline or milestone can preview and save a new due date on its linked open local task. Only the date changes; the link, task notes, priority and other details remain intact. Completed, recurring, sync-flagged and Google tasks are excluded.
+- Cancelling does not change any records. An appointment or task edited elsewhere while its review is open must be reviewed again before saving. Neither action calls Google.
