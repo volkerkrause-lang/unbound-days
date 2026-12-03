@@ -374,3 +374,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - Design mode offers optional plain, ruled or grid paper and a named page accent. Each component including headings and dividers can inherit the page or take a named accent of its own.
 - Existing default pages retain their appearance. Styles are definition-only and travel with reusable template layouts. Answers, ordering, and storage keys are unchanged. No services, assets, or dependencies were added.
 - Test: `node scripts/smart-form-styles-smoke.mjs` verifies the controls, Use mode, persisted styles and data, default reset, and widths on desktop, both iPad orientations, and phone.
+
+### Responsive Smart Form sections
+- A heading can become a one- or two-column section containing all components up to the next heading. A two-column section pairs fields set to Half on larger screens and stacks them on phones.
+- Move section controls move all of its components together, preserving field identities, answers and formula references. A heading can revert to Heading only without removing data. Group layout travels with template definitions, and an otherwise-empty sheet with a custom page style now counts as edited.
+- Check via `node scripts/smart-form-sections-smoke.mjs` on desktop, both iPad orientations and phone.

@@ -147,6 +147,24 @@ export function moveComponentBeside(definition,id,anchor,side){
  next.components.splice(index,0,item);
  return next;
 }
+const sectionLayouts={one:'One column',two:'Two columns'};
+export const formSectionLayout=value=>typeof value==='string'&&Object.hasOwn(sectionLayouts,value)?value:'';
+export function groupFormSections(components){
+ const groups=[];
+ for(const field of components){
+  if(field.type==='heading'||!groups.length)groups.push({heading:field.type==='heading'?field:null,fields:[]});
+  groups.at(-1).fields.push(field);
+ }
+ return groups;
+}
+export function moveFormSection(definition,id,direction){
+ if(![-1,1].includes(direction))return definition;
+ const groups=groupFormSections(definition.components);
+ const from=groups.findIndex(group=>group.heading?.id===id),to=from+direction;
+ if(from<0||!formSectionLayout(groups[from].heading.sectionLayout)||!groups[to]?.heading)return definition;
+ [groups[from],groups[to]]=[groups[to],groups[from]];
+ return {...definition,components:groups.flatMap(group=>group.fields)};
+}
 export function removeComponent(definition,id){const next=clone(definition),index=next.components.findIndex(c=>c.id===id);if(index<0)return {definition:next,removed:null,index:-1};const [removed]=next.components.splice(index,1);return {definition:next,removed,index};}
 export function duplicateComponent(definition,id,newId){const next=clone(definition),index=next.components.findIndex(c=>c.id===id);if(index<0)return next;const copy=clone(next.components[index]);copy.id=safeId(newId);copy.title+=' copy';next.components.splice(index+1,0,copy);return next;}
 export function definitionFromTemplate(template,flow,title=template.title){
@@ -323,8 +341,10 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   body+=`<details class="custom-input-suggestion"><summary>Suggestions</summary><button type="button" data-custom-progress-hint="${c.id}">Add linked progress bar</button></details>`;
  }
  const conditional=polished?'':ruleEditor({component:c,fields,esc});
+ const layout=formSectionLayout(c.sectionLayout);
+ const sectionControl=polished||c.type!=='heading'?'':`<div class="custom-section-controls"><label>Section layout<select aria-label="Section layout for ${esc(c.title||'this section')}" data-custom-section-layout="${c.id}">${styleOptions(sectionLayouts,layout,'Heading only')}</select></label>${layout?`<small>Groups the components below, up to the next heading.${layout==='two'?' Set fields to Half to place them side by side.':''}</small><div class="custom-section-move"><button type="button" data-custom-section-move="${c.id}" data-direction="-1" aria-label="Move section ${esc(c.title)} up">↑ Section</button><button type="button" data-custom-section-move="${c.id}" data-direction="1" aria-label="Move section ${esc(c.title)} down">↓ Section</button></div>`:''}</div>`;
  const appearance=polished?'':`<details class="custom-component-style"><summary>Appearance</summary><label>Accent<select aria-label="Accent for ${esc(c.title||'this component')}" data-custom-component-style="${c.id}">${styleOptions(accents,accent,'Page default')}</select></label></details>`;
- return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}${appearance}</section>`;
+ return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}${sectionControl}${appearance}</section>`;
 }
 
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask,resolveFormReference}){
@@ -334,9 +354,14 @@ export function renderBuilder({record,definition,entry,esc,undoAvailable=false,e
  const results=calculateFormResults(sources,id=>entry(`form:${record.key}:custom:${id}:value`));
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
+ const renderField=c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference});
+ const pageContent=groupFormSections(definition.components).map(group=>{
+  const layout=formSectionLayout(group.heading?.sectionLayout),parts=group.fields.map(renderField).join('');
+  return layout?`<section class="custom-layout-section" data-form-section="${group.heading.id}" data-section-layout="${layout}" aria-label="${esc(group.heading.title||'Form section')}">${parts}</section>`:parts;
+ }).join('');
  const positions=definition.components.length?`<label class="custom-place-label">Insert at <select data-custom-position><option value="">End of page</option>${definition.components.map((c,i)=>`<option value="${c.id}">${i+1}. Before ${esc(c.title||'Untitled')}</option>`).join('')}</select></label>`:'';
  const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<div class="custom-picker-item"><button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button><span class="custom-picker-grip" aria-hidden="true" data-custom-drag-add="${type}" title="Drag ${item.label} onto the page">⋮⋮</span></div>`;}).join('')}</div></section>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save form</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div>${styleEditor(pageStyle)}<details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page${accentAttribute('page-paper',pageStyle.paper)}${accentAttribute('page-accent',pageStyle.accent)}>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save form</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div>${styleEditor(pageStyle)}<details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page${accentAttribute('page-paper',pageStyle.paper)}${accentAttribute('page-accent',pageStyle.accent)}>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${pageContent||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 // Keep the full records available for navigation/recovery. Only the user-facing
@@ -348,7 +373,7 @@ export function formHasSavedWork({record,fields={},definition,hasInk=false,hasEx
  if(Number(fields.rows)>4)return true;
  if(type==='custom'){
   if(definition===null)return true;
-  if(definition?.components?.length)return true;
+  if(definition?.components?.length||Object.keys(formPageStyle(definition?.pageStyle)).length)return true;
   if(title&&!['My planning page','Custom planning page','Custom form'].includes(title))return true;
  }else if(title&&title!==record.template.title)return true;
  return Object.entries(fields).some(([name,value])=>{
@@ -398,6 +423,17 @@ export function createPlanningBuilder(options){
    render();
    globalThis.document?.querySelector(`[data-custom-add="${data.customAdd}"]`)?.focus({preventScroll:true});
    toast(`${COMPONENTS[data.customAdd].label} added.`);
+   return true;
+  }
+  if(data.customSectionMove){
+   if(options.blocked?.())return true;
+   const def=requireDefinition(form),direction=Number(data.direction),sectionId=data.customSectionMove;
+   if(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes')return true;
+   const next=moveFormSection(def,sectionId,direction);
+   if(next===def){toast(direction<0?'Already the first section.':'Already the last section.');return true;}
+   set(form,next);render();
+   globalThis.document?.querySelector(`[data-custom-section-move="${sectionId}"][data-direction="${direction}"]`)?.focus({preventScroll:true});
+   toast('Section and its components moved together.');
    return true;
   }
   if(data.customMove){
@@ -672,6 +708,16 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customSectionLayout){
+   const form=current(),def=get(form),layout=target.value,section=target.dataset.customSectionLayout;
+   if(!def||options.blocked?.()||(layout&&!formSectionLayout(layout))||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const heading=def.components.find(c=>c.id===section&&c.type==='heading');
+   if(!heading)return;
+   if(layout)heading.sectionLayout=layout;else delete heading.sectionLayout;
+   set(form,def);render();
+   globalThis.document?.querySelector(`[data-custom-section-layout="${section}"]`)?.focus({preventScroll:true});
+   return;
+  }
   if(target.dataset.customPageStyle||target.dataset.customComponentStyle){
    const form=current(),def=get(form),part=target.dataset.customPageStyle,id=target.dataset.customComponentStyle;
    if(!def||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
