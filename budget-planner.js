@@ -136,6 +136,36 @@ const parse=(raw,active)=>{
  try{const d=typeof raw==='string'?JSON.parse(raw):clone(raw),month=d?.months?.[active];if(d?.version===1&&month&&Array.isArray(month.categories)&&month.categories.every(c=>c&&Array.isArray(c.items))&&(!d.goals||Array.isArray(d.goals)))return d;}catch{}
  return {version:1,active,months:{},goals:[],updatedAt:new Date().toISOString(),corrupt:true};
 };
+// Inspect already saved rows without the normal planner's starter-month fallback.
+const budgetMonthKey=/^\d{4}-(0[1-9]|1[0-2])$/;
+export function savedBudgetRows(raw){
+ let data;
+ try{data=typeof raw==='string'?JSON.parse(raw):raw;}catch{return [];}
+ if(data?.version!==1||!data.months||typeof data.months!=='object'||Array.isArray(data.months))return [];
+ const rows=[];
+ for(const month of Object.keys(data.months).filter(key=>budgetMonthKey.test(key)).sort().reverse()){
+  const categories=data.months[month]?.categories;
+  if(!Array.isArray(categories))continue;
+  const seen=new Set(),ambiguous=new Set(),monthRows=[];
+  for(const category of categories){
+   if(!Array.isArray(category?.items))continue;
+   for(const item of category.items){
+    if(typeof item?.id!=='string'||!item.id||item.id.length>150)continue;
+    if(seen.has(item.id)){ambiguous.add(item.id);continue;}
+    seen.add(item.id);
+    if(category.archived||item.deleted||item.archived||typeof item.name!=='string'||!item.name.trim())continue;
+    const planned=Number(item.planned??0),actual=actualValue(item);
+    if(!Number.isSafeInteger(planned)||(actual!==null&&!Number.isSafeInteger(actual)))continue;
+    monthRows.push({month,id:item.id,name:item.name,category:typeof category.name==='string'?category.name:'',planned,actual,
+      dueDate:typeof item.dueDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.dueDate)?item.dueDate:'',
+      active:month===data.active});
+   }
+  }
+  rows.push(...monthRows.filter(row=>!ambiguous.has(row.id)));
+ }
+ return rows;
+}
+
 function monthlyEquivalent(i){
  const a=Number(i.planned||0);
  switch(i.frequency){case 'Weekly':return Math.round(a*52/12);case 'Fortnightly':return Math.round(a*26/12);case 'Every four weeks':return Math.round(a*13/12);case 'Quarterly':return Math.round(a/3);case 'Every six months':return Math.round(a/6);case 'Annually':return Math.round(a/12);default:return a;}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {moneyToMinor,moneyFromMinor,monthTotals,cashflowTimeline,csvForMonth,createBudgetPlanner,recurrenceApplies} from '../budget-planner.js';
+import {moneyToMinor,moneyFromMinor,monthTotals,cashflowTimeline,csvForMonth,savedBudgetRows,createBudgetPlanner,recurrenceApplies} from '../budget-planner.js';
 
 test('money conversion uses integer minor units and rounds by entered pence',()=>{
  assert.equal(moneyToMinor('22.80'),2280);
@@ -329,4 +329,23 @@ test('an unchanged budget field does not write a timestamp-only cloud revision',
  const item=JSON.parse(bag[key]).months['2026-11'].categories[0].items[0];
  assert.equal(item.planned,65001);
  assert.equal(item.recurringId,'rent');
+});
+
+test('Smart Forms read only existing, unambiguous saved budget items from exact months',()=>{
+ const item={id:'same',name:'Example',planned:3125,actual:0,actualEntered:true,dueDate:'2040-05-03'};
+ const raw={version:1,active:'2040-05',months:{
+  '2040-05':{categories:[{name:'Travel',items:[item,{id:'hidden',name:'Archived item',archived:true}]}]},
+  '2040-06':{categories:[{items:[{...item,name:'Next month',actualEntered:false},{id:'duplicate',name:'One'},{id:'duplicate',name:'Two'}]}]},
+  '2040-07':{categories:[{archived:true,items:[item]}]},
+  'invalid':{categories:[{items:[item]}]}
+ }};
+ const rows=savedBudgetRows(raw);
+ assert.deepEqual(rows,savedBudgetRows(JSON.stringify(raw)));
+ assert.deepEqual(rows.map(({month,id,planned,actual,active})=>({month,id,planned,actual,active})),[
+  {month:'2040-06',id:'same',planned:3125,actual:null,active:false},
+  {month:'2040-05',id:'same',planned:3125,actual:0,active:true}
+ ]);
+ assert.deepEqual(savedBudgetRows(undefined),[]);
+ assert.deepEqual(savedBudgetRows('broken'),[]);
+ assert.strictEqual(raw.months['2040-05'].categories[0].items[0],item);
 });

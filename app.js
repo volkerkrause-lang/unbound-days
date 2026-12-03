@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar} from './planning-builder.js?v=0.4.27';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar} from './planning-builder.js?v=0.4.28';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -29,7 +29,7 @@ import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.8';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
 import * as MealPlanner from './meal-planner.js?v=0.1.1';
-import {createBudgetPlanner} from './budget-planner.js?v=0.4.4';
+import {createBudgetPlanner,savedBudgetRows} from './budget-planner.js?v=0.4.5';
 import {createMovingPlanner} from './moving-planner.js?v=0.1.4';
 
 const captureQuery=new URLSearchParams(location.search);
@@ -709,7 +709,42 @@ app.addEventListener('pointerup',e=>{
 });
 
 function renderLegacyGoals(){return `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">${tools()}</div><section class="side-section"><h2>The bigger picture</h2>${ruled(`goals:${year()}:year`,'Your goals for the year','style="min-height:100px;height:100px"')}</section><div class="goals-grid">${months.map((m,i)=>`<section class="goal-box"><h2>${m}</h2>${ruled(`goals:${year()}:${i}`,`Goals for ${m}`)}<div class="goal-actions"><button class="text-action" data-goal-task="${i}">Make a task from this goal</button></div></section>`).join('')}</div>`;}
-const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,
+function budgetLinkSources(){
+ return plannerRecords().filter(record=>record.template.id==='household-budget'&&!record.archived);
+}
+function resolveBudgetLink(raw){
+ let ref;
+ try{ref=JSON.parse(raw);}catch{return null;}
+ if(!ref||typeof ref.id!=='string'||typeof ref.month!=='string'||typeof ref.planner!=='string'||!budgetLinkSources().some(record=>record.key===ref.planner))return null;
+ const row=savedBudgetRows(entry(`budget:${ref.planner}:data`)).find(item=>item.month===ref.month&&item.id===ref.id);
+ return row?{...row,planner:ref.planner}:null;
+}
+function chooseBudgetLink({value,update}){
+ const sources=budgetLinkSources().map(record=>({record,rows:savedBudgetRows(entry(`budget:${record.key}:data`))})).filter(source=>source.rows.length);
+ if(!sources.length){toast('There are no saved budget entries to link yet.');return;}
+ const current=resolveBudgetLink(value);
+ const groups=sources.map(({record,rows})=>`<optgroup label="${esc(record.title)}">${rows.map(row=>{
+  const ref=JSON.stringify({planner:record.key,month:row.month,id:row.id});
+  const selected=current?.planner===record.key&&current.month===row.month&&current.id===row.id;
+  return `<option value="${esc(ref)}" ${selected?'selected':''}>${esc([row.month,row.category,row.name].filter(Boolean).join(' · '))}</option>`;
+ }).join('')}</optgroup>`).join('');
+ openModal('Link a budget entry',`<form id="smart-budget-link-form"><p>The form reads the saved amount. It will not create or change a budget entry.</p><label>Budget entry<select name="budgetEntry" required><option value="">Choose a saved entry</option>${groups}</select></label><div class="form-actions"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
+ document.querySelector('#smart-budget-link-form').addEventListener('submit',event=>{
+  event.preventDefault();event.stopPropagation();
+  const selected=event.currentTarget.elements.budgetEntry.value;
+  if(!resolveBudgetLink(selected)){toast('That budget entry is no longer available.');return;}
+  if(update(selected))closeModal();
+ });
+}
+function openBudgetLink(value){
+ const row=resolveBudgetLink(value);
+ if(!row){toast('This budget entry is unavailable.');return;}
+ plannerPage=row.planner;section='goals';closed=false;plannerManagingForms=false;plannerPinned=false;plannerMode='forms';render();
+ const input=row.active&&document.querySelector(`[data-budget-item-name="${CSS.escape(row.id)}"]`);
+ if(input){input.focus();input.scrollIntoView({block:'nearest'});}
+ else toast(`Linked entry: ${row.name} · ${row.month}`);
+}
+const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseBudgetLink,openBudgetLink,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
  schedule:({title,date:targetDate,source})=>{
@@ -877,7 +912,7 @@ function renderPlanner(){
   return pin+(record.template.id==='household-budget'?getBudgetPlanner().render():getMovingPlanner().render());
  }
  if(plannerPage==='legacy')return `<button class="secondary" data-planner-home>All forms</button>${renderLegacyGoals()}`;
- if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`)});
+ if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`),resolveBudgetLink});
  if(record?.template.id==='gym')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Routine / session name')}</div>${gym.render()}`);
  if(record?.template.id==='pack-go')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Packing list name')}</div>${packing.render()}`);
  if(record){const t=record.template,f=plannerFlows[t.id],count=Math.min(100,Math.max(4,Number(entry(plannerKey('rows')))||4));return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>${plannerPinned?'My forms':'Choose from Forms'}</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Name this form')}${plannerField('date',t.group==='plan'?'Target date (optional)':'Review date (optional)','date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'),f.contextTitle,'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>`<tr class="${entry(plannerKey('flow-done-'+r))==='yes'?'planner-row-done':''}"><td><button class="habit-check ${entry(plannerKey('flow-done-'+r))==='yes'?'checked':''}" data-planner-done="${r}" aria-label="Mark row ${r+1} done" aria-pressed="${entry(plannerKey('flow-done-'+r))==='yes'}">${entry(plannerKey('flow-done-'+r))==='yes'?'✓':''}</button></td>${f.columns.map((c,i)=>`<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`),`${c}, row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count<100?'<button class="text-action" data-planner-row>Add a row</button>':''}</section><details class="planner-extra" ${entry(plannerKey('flow-note'))?'open':''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'),f.noteTitle,'data-no-quick-delete')}</details>${plannerPrevious(record,count)}<details class="planner-extra" ${entry(plannerKey('next'))?'open':''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'),'Action to schedule','data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`);}
