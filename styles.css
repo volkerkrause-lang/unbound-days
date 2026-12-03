@@ -2183,3 +2183,12 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-status-lane .custom-table-card{min-width:0}
 .custom-record-table select,.custom-status-lane select,.custom-table-card select{min-width:0;max-width:100%;min-height:38px}
 @media(max-width:600px){.custom-status-board{grid-template-columns:minmax(0,1fr)}}
+
+.custom-record-checklist{display:grid;gap:8px;min-width:0}
+.custom-record-checklist-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.custom-record-checklist-header p{margin:0;color:#4a6053;font-size:13px}
+.custom-record-checklist ul{list-style:none;padding:0;margin:0;border-block:1px solid #d9cfbf}
+.custom-record-checklist li+li{border-top:1px solid #e0d8c8}
+.custom-record-checklist label{display:flex;gap:9px;align-items:center;min-height:44px;overflow-wrap:anywhere}
+.custom-record-checklist input[type="checkbox"]{flex:none;inline-size:19px;block-size:19px;accent-color:#4b6c56}
+.custom-record-checklist li input:checked+span{text-decoration:line-through;color:#55665c}

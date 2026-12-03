@@ -74,3 +74,17 @@ test('status board groups stable row IDs and falls back if its column is hidden'
  assert.equal(definition.components[0].columns[1].type,'status');
  assert.equal(definition.components[0].columns[1].hidden,true);
 });
+
+test('record checklist filters only the view and counts completion across all records',async()=>{
+ const {tableChecklistRows,tableViewPreference,tableBase}=await import('../form-tables.js');
+ const rows=['a','b','c'],read=id=>({a:'todo',b:'done',c:'any old value'})[id];
+ assert.deepEqual(tableChecklistRows(rows,read,true),{done:1,visible:[{row:'a',done:false},{row:'c',done:false}]});
+ assert.deepEqual(tableChecklistRows(rows,read),{done:1,visible:[{row:'a',done:false},{row:'b',done:true},{row:'c',done:false}]});
+ assert.deepEqual(rows,['a','b','c']);
+ const field={id:'table',columns:[{id:'x',type:'text'},{id:'state',type:'status'}]},base=tableBase('f',field.id);
+ const entry=key=>({[base+':view']:'checklist',[base+':checklist-open']:'yes'})[key];
+ assert.equal(tableViewPreference('f',field,entry).view,'checklist');
+ assert.equal(tableViewPreference('f',field,entry).checklistOpen,true);
+ field.columns[1].hidden=true;
+ assert.equal(tableViewPreference('f',field,entry).view,'table');
+});
