@@ -99,3 +99,22 @@ test('conditional layouts retain four safe numeric references and do not require
  assert.equal(evaluate(fields,{actual:'1',limit:'0',above:'',otherwise:'7'}).get('choice').code,'empty');
  assert.deepEqual(templateDefinitionForTransfer({version:1,components:fields},'Example').components[4].formula,choice.formula);
 });
+
+test('selected-field summaries skip blanks, keep zero, deduplicate and preserve template references',async()=>{
+ const summary=(op,sources)=>({id:'summary',type:'calculation',formula:{op,sources}});
+ const sources=['a','b','c','a'],base=[num('a'),num('b'),num('c')],answers={a:'8',b:'0',c:''};
+ for(const [op,expected] of [['sum',8],['average',4],['min',0],['max',8],['count',2]]){
+  assert.deepEqual(evaluate([...base,summary(op,sources)],answers).get('summary'),{ok:true,value:expected});
+ }
+ assert.equal(evaluate([...base,summary('count',['c'])],answers).get('summary').value,0);
+ assert.equal(evaluate([...base,summary('sum',['a','absent'])],answers).get('summary').code,'removed');
+ assert.equal(evaluate([...base,summary('sum',['summary'])],answers).get('summary').code,'cycle');
+ const circular=calc('circle','add','a','summary');
+ assert.equal(evaluate([...base,circular,summary('average',['a','circle'])],answers).get('summary').code,'cycle');
+ const currencies=[{...num('a','currency'),unit:'GBP'},{...num('b','currency'),unit:'EUR'}];
+ assert.equal(evaluate([...currencies,summary('sum',['a','b'])],answers).get('summary').code,'currency');
+ assert.equal(evaluate([...currencies,summary('count',['a','b'])],answers).get('summary').value,2);
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const clean=templateDefinitionForTransfer({version:1,components:[...base,summary('sum',[...sources,'absent','summary'])]},'Totals');
+ assert.deepEqual(clean.components[3].formula,{op:'sum',sources:['a','b','c']});
+});

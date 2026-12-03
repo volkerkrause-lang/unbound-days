@@ -1,9 +1,9 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
-import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.5';
+import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.6';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule} from './form-rules.js?v=0.1.5';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.14';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule} from './form-rules.js?v=0.1.6';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.15';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -520,7 +520,12 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
    const selected=formula[part],sources=fields.filter(field=>field.id!==c.id&&acceptsFormulaOperand(field,op,part)),label=labels[part];
    return `<label class="custom-formula-field">${label}<select aria-label="${label}" data-custom-formula="${c.id}" data-formula-part="${part}"><option value="">${op==='monthsToRepay'&&part==='third'?'No interest (0%)':'Choose a field'}</option>${selected&&!sources.some(field=>field.id===selected)?`<option value="${esc(selected)}" selected disabled>Unavailable field</option>`:''}${sources.map((field,index)=>`<option value="${esc(field.id)}" ${field.id===selected?'selected':''}>${esc(`${index+1}. ${field.title||'Untitled field'}`)}</option>`).join('')}</select></label>`;
   };
-  body=`${polished?'':`<div class="custom-formula-design">${operand(parts[0])}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${op===id?'selected':''}>${label}</option>`).join('')}</select></label>${parts.slice(1).map(operand).join('')}</div>${op==='ifGreater'?'<p class="planner-guide">If the first field is greater than the comparison field, show the first result. Otherwise, show the second result.</p>':''}`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>${assumptions?`<p class="planner-guide">${esc(assumptions)}</p>`:''}`;
+  const picked=formulaSources(formula.sources),available=fields.filter(field=>field.id!==c.id&&isNumericField(field));
+  const selectedFields=isSummaryFormula(op)?`<fieldset class="custom-formula-summary"><legend>Fields to include</legend>
+   <p class="planner-guide">Blank numbers are skipped. Choose up to ${SUMMARY_FIELD_LIMIT} fields.</p>
+   <div class="custom-summary-picks">${available.map(field=>`<label><input type="checkbox" data-custom-summary-source="${c.id}" data-source-id="${esc(field.id)}" ${picked.includes(field.id)?'checked':picked.length>=SUMMARY_FIELD_LIMIT?'disabled':''}> <span>${esc(field.title||'Number field')}</span></label>`).join('')}${picked.filter(id=>!available.some(field=>field.id===id)).map((id,index)=>`<label><input type="checkbox" data-custom-summary-source="${c.id}" data-source-id="${esc(id)}" checked> <span>Unavailable field ${index+1}</span></label>`).join('')}</div>
+   ${available.length?'':'<p>No number fields are available yet.</p>'}</fieldset>`:'';
+  body=`${polished?'':`<div class="custom-formula-design">${parts.length?operand(parts[0]):''}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${op===id?'selected':''}>${label}</option>`).join('')}</select></label>${parts.slice(1).map(operand).join('')}${selectedFields}</div>${op==='ifGreater'?'<p class="planner-guide">If the first field is greater than the comparison field, show the first result. Otherwise, show the second result.</p>':''}`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>${assumptions?`<p class="planner-guide">${esc(assumptions)}</p>`:''}`;
  }
  if(c.type==='note')body=`<textarea class="ruled custom-note" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
  if(c.type==='checklist'){
@@ -1380,6 +1385,21 @@ export function createPlanningBuilder(options){
    }else if(undoTask)toast('Linked To-Do task completed.');
    return;
   }
+  if(target.dataset.customSummarySource){
+   const form=current(),def=get(form),field=def?.components.find(c=>c.id===target.dataset.customSummarySource&&c.type==='calculation'),source=target.dataset.sourceId;
+   if(!field||!isSummaryFormula(field.formula?.op)||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const previous=formulaSources(field.formula.sources);
+   if(target.checked){
+    const sources=formFormulaFields(form,def.components,key=>entries()[key],options.resolveFormReference,options.resolveBudgetLink);
+    if(previous.includes(source)||previous.length>=SUMMARY_FIELD_LIMIT||!sources.some(f=>f.id!==field.id&&f.id===source&&isNumericField(f)))return;
+   }
+   const next=target.checked?[...previous,source]:previous.filter(id=>id!==source);
+   const key=definitionKey(form),data=entries(),before=data[key];
+   field.formula={...field.formula,sources:next};data[key]=serialiseDefinition(def);
+   if(save({acceptRecoveryMirror:true})===false){data[key]=before;target.checked=previous.includes(source);toast('The selected fields could not be saved.');return;}
+   for(const input of target.closest?.('fieldset')?.querySelectorAll('[data-custom-summary-source]')||[])input.disabled=!input.checked&&next.length>=SUMMARY_FIELD_LIMIT;
+   refreshCalculations();return;
+  }
   if(target.dataset.customFormula){
    const form=current(),field=target.dataset.customFormula,part=target.dataset.formulaPart,value=target.value;
    const def=get(form),calc=def?.components.find(c=>c.id===field&&c.type==='calculation');if(!calc)return;
@@ -1389,6 +1409,7 @@ export function createPlanningBuilder(options){
     if(!Object.hasOwn(FORMULA_OPERATIONS,value))return;
     updateComponent(form,field,c=>{
      const next={op:value};
+     if(isSummaryFormula(value))next.sources=formulaSources(isSummaryFormula(c.formula?.op)?c.formula.sources:[c.formula?.left,c.formula?.right]).filter(id=>allows(id,value));
      for(const operand of formulaParts(value))if(allows(c.formula?.[operand],value,operand))next[operand]=c.formula[operand];
      c.formula=next;
     });
