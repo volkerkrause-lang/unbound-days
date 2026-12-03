@@ -191,6 +191,9 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  const linkedCalendar=entry(entryKey(form,c,'calendar-event')),linkedTask=entry(entryKey(form,c,'task'));
  const chosenDate=entry(key),hasDate=readFormDate(chosenDate).ok;
  const calendarButton=`<button type="button" data-custom-calendar="${c.id}" ${linkedCalendar||hasDate?'':'disabled'}>${linkedCalendar?'Open linked event':'Add to calendar'}</button>`;
+ const calendarPresets=linkedCalendar||c.type==='checkbox'?'':[
+  ['reminder','Set a reminder'],['yearly','Repeat annually']
+ ].map(([preset,label])=>`<button type="button" data-custom-calendar="${c.id}" data-calendar-preset="${preset}" ${hasDate?'':'disabled'}>${label}</button>`).join('');
  const taskButton=`<button type="button" data-custom-task="${c.id}">${linkedTask?'Open linked task':'Create a task'}</button>`;
  const unlink=(kind,label)=>`<button type="button" class="text-action" data-custom-unlink="${c.id}" data-link-kind="${kind}">Unlink ${label}</button>`;
  if(c.type==='deadline'){
@@ -200,7 +203,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(['date','deadline','checkbox'].includes(c.type)){
   body+=`<details class="custom-form-links"><summary>${c.type==='checkbox'?'To-Do link':'Calendar and To-Do'}</summary>
    <p>Saving creates a link. Later edits here do not change the linked record.</p>
-   <div class="custom-form-link-actions">${c.type==='date'?calendarButton:''}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div></details>`;
+   <div class="custom-form-link-actions">${c.type==='date'?calendarButton:''}${calendarPresets}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div></details>`;
  }
  if(c.type==='location'){
   const address=entry(key),description=entry(entryKey(form,c,'description')),maps=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
@@ -374,7 +377,7 @@ export function createPlanningBuilder(options){
     delete entries()[`${source}:${data.linkKind}`];save();render();toast('Link removed. The original record is still saved.');return true;
    }
    const validDate=['date','deadline'].includes(c.type)&&readFormDate(value).ok;
-   if(data.customCalendar&&c.type!=='checkbox'&&(validDate||entries()[`${source}:calendar-event`]))schedule({title:c.title,date:validDate?value:'',source});
+   if(data.customCalendar&&c.type!=='checkbox'&&(validDate||entries()[`${source}:calendar-event`]))schedule({title:c.title,date:validDate?value:'',source,preset:['reminder','yearly'].includes(data.calendarPreset)?data.calendarPreset:''});
    else if(data.customTask)linkTask?.({title:c.title,date:validDate?value:'',source});
    return true;
   }
@@ -437,6 +440,11 @@ export function createPlanningBuilder(options){
  const input=target=>{
   const form=current();if(!form)return false;
   if(target.hasAttribute('data-custom-number')||target.hasAttribute('data-custom-table-cell')||target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshCalculations();
+  if(target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`)&&target.dataset.entry.endsWith(':value')){
+   const id=target.dataset.entry.split(':').at(-2),link=entries()[`form:${form}:custom:${id}:calendar-event`];
+   const component=target.closest('[data-custom-component]');
+   for(const button of component?.querySelectorAll('[data-custom-calendar]')||[])button.disabled=!link&&!readFormDate(target.value).ok;
+  }
   if(target.hasAttribute('data-custom-table-cell'))refreshTableSummaries();
   if(target.dataset.customTableLabel){
    updateComponent(form,target.dataset.customTableLabel,c=>{const col=c.columns?.find(option=>option.id===target.dataset.tableColumn);if(col)col.label=target.value;});return true;
@@ -515,7 +523,14 @@ export function createPlanningBuilder(options){
    render();globalThis.document?.querySelector(`[data-custom-width="${field}"]`)?.focus({preventScroll:true});
    return;
   }
-  if(target.dataset.customRatingSelect){updateComponent(current(),target.dataset.customRatingSelect,c=>c.ratingStyle=target.value);render();return;}if(target.dataset.entry?.startsWith(`form:${current()}:custom:`)&&(target.type==='date'||target.getAttribute('aria-label')==='Address'))render();};
+  if(target.dataset.customRatingSelect){updateComponent(current(),target.dataset.customRatingSelect,c=>c.ratingStyle=target.value);render();return;}
+  if(target.dataset.entry?.startsWith(`form:${current()}:custom:`)&&(target.type==='date'||target.getAttribute('aria-label')==='Address')){
+   const id=target.closest('[data-custom-component]')?.dataset.customComponent;
+   const linksOpen=target.closest('[data-custom-component]')?.querySelector('.custom-form-links[open]');
+   render();
+   if(id&&linksOpen)globalThis.document?.querySelector(`[data-custom-component="${id}"] .custom-form-links`)?.setAttribute('open','');
+  }
+ };
  const voice=createVoiceRecorder({
   capture:()=>{
    if(!globalThis.isSecureContext)throw Error('Voice recording needs a secure HTTPS connection. Open Unbound directly in Safari or Chrome.');
