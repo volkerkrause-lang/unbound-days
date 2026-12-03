@@ -424,3 +424,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - Dashboard summarises the same editable table: record counts, completion from a Status column, dated and undated counts from a Date column, and chosen numerical summaries.
 - Summary cards are read-only and computed from current, non-deleted records. They are not stored as separate figures, and no service or dependency is added.
 - Run `node scripts/smart-form-record-dashboard-smoke.mjs` across desktop, both iPad orientations, and phone.
+
+### Links to existing notebook pages
+- A Note or Idea link opens an existing page or Idea subpage from the same notebook. Only its ID is stored; titles are read from the original page and no writing is copied.
+- Missing pages show an unavailable state. Removing a link never edits or removes the original page. Duplicate forms and exported templates omit the page link.
+- Run `node scripts/smart-form-note-link-smoke.mjs` across desktop, both iPad orientations, and phone.
