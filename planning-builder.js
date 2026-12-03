@@ -2,6 +2,7 @@ import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.0';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,renderTable} from './form-tables.js?v=0.1.0';
 const actionIcons={
  'custom-library':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  'planner-root':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -30,6 +31,7 @@ export function compactFormToolbar(html){
 }
 const COMPONENTS={
  ...INPUT_COMPONENTS,
+ table:{label:'Editable table',icon:'▦',title:'Table',size:'wide'},
  heading:{label:'Section heading',icon:'¶',title:'New section',size:'wide'},
  divider:{label:'Divider',icon:'─',title:'Divider',size:'wide'},
  number:{label:'Number',icon:'#',title:'Number',size:'wide'},
@@ -48,14 +50,14 @@ const COMPONENTS={
 
 const COMPONENT_GROUPS=[
  {label:'Structure',types:['heading','divider']},
- {label:'Numbers & totals',types:['number','currency','percentage','calculation']},
+ {label:'Numbers & totals',types:['number','currency','percentage','calculation','table']},
  {label:'Write & capture',types:['short-text','note','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
  {label:'Track & check',types:['checklist','rating','slider','stopwatch']},
  {label:'Plan & go',types:['date','time','deadline','location']}
 ];
 const componentHelp={
- heading:'Name a section',divider:'Separate parts of your page',
+ heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
  dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
  number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Combine two number fields',
@@ -66,7 +68,7 @@ const componentHelp={
 
 const clone=value=>structuredClone(value);
 const safeId=value=>String(value||'').replace(/[^a-zA-Z0-9-]/g,'');
-const component=(type,id)=>({id:safeId(id),type,title:COMPONENTS[type]?.title||'Component',size:COMPONENTS[type]?.size||'wide',ratingStyle:'stars',items:type==='checklist'?[{id:safeId(id)+'-item',label:'First item'}]:defaultInputOptions(type,safeId(id))});
+const component=(type,id)=>({id:safeId(id),type,title:COMPONENTS[type]?.title||'Component',size:COMPONENTS[type]?.size||'wide',ratingStyle:'stars',items:type==='checklist'?[{id:safeId(id)+'-item',label:'First item'}]:defaultInputOptions(type,safeId(id)),...(type==='table'?{columns:tableDefaultColumns(safeId(id))}:{})});
 
 export function blankDefinition(title='My planning page'){return {version:1,title,components:[]};}
 // A missing legacy definition can be initialized. An existing unreadable one
@@ -79,7 +81,7 @@ export function parseDefinition(raw,title='My planning page'){
  try{
   const value=JSON.parse(raw);
   if(value?.version!==1||!validIds(value.components))return null;
-  if(value.components.some(c=>!Object.hasOwn(COMPONENTS,c.type)||((c.type==='checklist'||isChoiceInput(c.type))&&c.items!=null&&!validIds(c.items))))return null;
+  if(value.components.some(c=>!Object.hasOwn(COMPONENTS,c.type)||((c.type==='checklist'||isChoiceInput(c.type))&&c.items!=null&&!validIds(c.items))||(c.type==='table'&&c.columns!=null&&(!validIds(c.columns)||!c.columns.some(col=>!col.hidden)))))return null;
   return {...value,title:value.title||title};
  }catch{return null;}
 }
@@ -127,12 +129,13 @@ function control(key,c,esc){return `<div class="custom-component-actions"><butto
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
-export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result}){
+export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false}){
  const structural=['heading','divider'].includes(c.type);
  if(polished&&c.type==='heading')return `<section class="custom-structure-heading size-wide" data-custom-component="${c.id}"><h2>${esc(c.title)}</h2></section>`;
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}">`;
  const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
+ if(c.type==='table')body=renderTable({form,c,entry,esc,polished,rowUndo});
  if(isNumericField(c)&&c.type!=='calculation'){
   const unit=c.type==='currency'?(c.unit==='USD'?'$':c.unit==='EUR'?'€':'£'):c.type==='percentage'?'%':'';
   const units=[['GBP','GBP (£)'],['EUR','EUR (€)'],['USD','USD ($)']];
@@ -180,14 +183,14 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}">${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}</section>`;
 }
 
-export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate=''}){
+export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo=''}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
  const results=calculateFormResults(definition.components,id=>entry(`form:${record.key}:custom:${id}:value`));
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
  const positions=definition.components.length?`<label class="custom-place-label">Insert at <select data-custom-position><option value="">End of page</option>${definition.components.map((c,i)=>`<option value="${c.id}">${i+1}. Before ${esc(c.title||'Untitled')}</option>`).join('')}</select></label>`:'';
  const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<div class="custom-picker-item"><button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button><span class="custom-picker-grip" aria-hidden="true" data-custom-drag-add="${type}" title="Drag ${item.label} onto the page">⋮⋮</span></div>`;}).join('')}</div></section>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:definition.components,result:results.get(c.id)})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:definition.components,result:results.get(c.id),rowUndo:tableUndo===c.id})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 export function renderCustomLibrary({records,esc}){
@@ -198,7 +201,7 @@ export function renderCustomLibrary({records,esc}){
 export function formatTime(ms){const total=Math.max(0,Math.floor(Number(ms||0)/1000)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;return hours?`${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`:`${minutes}:${String(seconds).padStart(2,'0')}`;}
 
 export function createPlanningBuilder(options){
- const {entries,ink,save,render,toast,id,esc,schedule}=options;let removed=null,stopReorder=null,timers=[],voiceTimer=null;
+ const {entries,ink,save,render,toast,id,esc,schedule}=options;let removed=null,removedRow=null,stopReorder=null,timers=[],voiceTimer=null;
  const definitionKey=form=>`form:${form}:custom-definition`;
  const get=form=>parseDefinition(entries()[definitionKey(form)],entries()[`form:${form}:title`]);
  const requireDefinition=form=>{const value=get(form);if(!value)throw Error(unreadableFormMessage);return value;};
@@ -240,6 +243,35 @@ export function createPlanningBuilder(options){
   if(data.customDuplicate){const newId=id(),prefix=`form:${form}:custom:${data.customDuplicate}:`,target=`form:${form}:custom:${newId}:`;set(form,duplicateComponent(get(form),data.customDuplicate,newId));for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[target+key.slice(prefix.length)]=value;save();render();return true;}
   if(data.customRemove){const result=removeComponent(get(form),data.customRemove);removed={form,notebook:options.notebookIdentity?.()||entries(),component:result.removed,index:result.index};set(form,result.definition);render();toast('Component removed. Undo is available.');return true;}
   if('customUndo'in data&&removed?.component&&removed.form===form&&removed.notebook===(options.notebookIdentity?.()||entries())){const def=requireDefinition(form);if(def.components.some(c=>c.id===removed.component.id)){removed=null;render();return true;}def.components.splice(Math.max(0,removed.index),0,removed.component);set(removed.form,def);removed=null;render();return true;}
+  if(data.customTableAction){
+   const def=requireDefinition(form),table=def.components.find(c=>c.id===data.tableId&&c.type==='table');
+   if(!table)return true;
+   const base=tableBase(form,table.id),order=readTableOrder(entries()[base+':order']),action=data.customTableAction;
+   if(!order){toast('Table data kept unchanged.');return true;}
+   const rows=tableVisibleRows(order,base,key=>entries()[key]),row=data.tableRow,notebook=options.notebookIdentity?.()||entries();
+   if(action==='add-row'&&rows.length<100){
+    const rowId=id();entries()[base+':order']=JSON.stringify([...order,rowId]);save();render();
+    globalThis.document?.querySelector(`[data-smart-row="${rowId}"] input`)?.focus();
+   }else if(action==='remove-row'&&rows.includes(row)){
+    entries()[base+':removed:'+row]='yes';removedRow={form,table:table.id,row,notebook};save();render();toast('Row removed. Undo is available.');
+   }else if(action==='undo-row'&&removedRow?.form===form&&removedRow.table===table.id&&removedRow.notebook===notebook&&order.includes(removedRow.row)){
+    delete entries()[base+':removed:'+removedRow.row];removedRow=null;save();render();toast('Row restored.');
+   }else if(['move-up','move-down'].includes(action)&&rows.includes(row)){
+    const target=rows[rows.indexOf(row)+(action==='move-up'?-1:1)];
+    if(target){
+     const from=order.indexOf(row),to=order.indexOf(target);[order[from],order[to]]=[order[to],order[from]];
+     entries()[base+':order']=JSON.stringify(order);save();render();
+     globalThis.document?.querySelector(`[data-table-id="${table.id}"][data-table-row="${row}"][data-custom-table-action="${action}"]`)?.focus({preventScroll:true});
+    }
+   }else if(['add-column','hide-column','restore-column'].includes(action)){
+    const cols=table.columns||tableDefaultColumns(table.id),selected=cols.find(col=>col.id===data.tableColumn);
+    if(action==='add-column'&&cols.length<8)cols.push({id:id(),label:'New column',type:'text'});
+    if(action==='hide-column'&&selected&&cols.filter(col=>!col.hidden).length>1)selected.hidden=true;
+    if(action==='restore-column'&&selected)delete selected.hidden;
+    table.columns=cols;set(form,def);render();openTableEditor(table.id);
+   }
+   return true;
+  }
   if(data.customDateHint){
    updateComponent(form,data.customDateHint,c=>{if(c.type==='date')c.showCountdown=!c.showCountdown;});render();return true;
   }
@@ -270,6 +302,20 @@ export function createPlanningBuilder(options){
   const results=calculateFormResults(def.components,field=>entries()[`form:${form}:custom:${field}:value`]);
   for(const output of outputs){const result=results.get(output.dataset.customResult),value=displayFormCalculation(result);if(output.value!==value)output.value=value;output.dataset.resultState=result?.ok?'ready':'notice';}
  };
+ const openTableEditor=id=>globalThis.document?.querySelector(`[data-custom-component="${id}"] .custom-table-design`)?.setAttribute('open','');
+ const refreshTableSummaries=()=>{
+  const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]');if(!outputs?.length)return;
+  const form=current(),def=form&&get(form);if(!def)return;
+  const entry=key=>entries()[key];
+  for(const el of outputs){
+   const table=def.components.find(c=>c.type==='table'&&c.id===el.dataset.customTableTotal);
+   const col=table&&(table.columns||tableDefaultColumns(table.id)).find(c=>c.id===el.dataset.tableColumn);if(!col)continue;
+   const base=tableBase(form,table.id),order=readTableOrder(entry(base+':order'));
+   if(!order)continue;
+   const value=tableSummaryText(col,tableVisibleRows(order,base,entry),base,entry);
+   if(el.value!==value)el.value=value;
+  }
+ };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
   for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
@@ -286,6 +332,10 @@ export function createPlanningBuilder(options){
  const input=target=>{
   const form=current();if(!form)return false;
   if(target.hasAttribute('data-custom-number'))refreshCalculations();
+  if(target.hasAttribute('data-custom-table-cell'))refreshTableSummaries();
+  if(target.dataset.customTableLabel){
+   updateComponent(form,target.dataset.customTableLabel,c=>{const col=c.columns?.find(option=>option.id===target.dataset.tableColumn);if(col)col.label=target.value;});return true;
+  }
   if(target.hasAttribute('data-custom-range'))target.nextElementSibling.value=target.value;
   if(target.dataset.customTitle){updateComponent(form,target.dataset.customTitle,c=>c.title=target.value);return true;}
   if(target.dataset.customItemLabel){updateComponent(form,target.dataset.customItemLabel,c=>{const item=(c.items||[]).find(x=>x.id===target.dataset.item);if(item)item.label=target.value;});return true;}
@@ -294,6 +344,16 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customTableType||target.dataset.customTableAggregate){
+   const field=target.dataset.customTableType||target.dataset.customTableAggregate,typeChange=!!target.dataset.customTableType;
+   if(typeChange?!Object.hasOwn(TABLE_COLUMN_TYPES,target.value):target.value&&!Object.hasOwn(TABLE_TOTALS,target.value))return;
+   updateComponent(current(),field,c=>{
+    const col=c.columns?.find(option=>option.id===target.dataset.tableColumn);if(!col)return;
+    if(typeChange)col.type=target.value;
+    else if(target.value)col.aggregate=target.value;
+    else delete col.aggregate;
+   });render();openTableEditor(field);return;
+  }
   if(target.dataset.customAnswer){
    const form=current(),key=target.dataset.customAnswer;
    if(form&&key.startsWith(`form:${form}:custom:`)&&!options.blocked?.()){
@@ -367,7 +427,7 @@ export function createPlanningBuilder(options){
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
-  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();});
+  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();refreshTableSummaries();});
   document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>mountCanvas(canvas,current()));
  };
  function mountReorder(handle,form){
@@ -448,7 +508,7 @@ export function createPlanningBuilder(options){
   const redoButton=toolbar?.querySelector('[data-custom-ink-redo]');if(redoButton)redoButton.onclick=()=>{if(redo.length){undo.push(clone(paths));paths=redo.pop();ink()[key]=paths;save();draw();}};
   const clearButton=toolbar?.querySelector('[data-custom-ink-clear]');if(clearButton)clearButton.onclick=()=>{undo.push(clone(paths));redo.length=0;paths=[];ink()[key]=paths;save();draw();};
  }
- return {create,get,set,finish,requireDefinition,handle,input,changed,mount,hasUndo:()=>!!removed?.component&&removed.form===current()&&removed.notebook===(options.notebookIdentity?.()||entries()),definitionFromTemplate,cancelRecording:()=>voice.cancel()};
+ return {create,get,set,finish,requireDefinition,handle,input,changed,mount,tableUndo:()=>removedRow?.form===current()&&removedRow?.notebook===(options.notebookIdentity?.()||entries())?removedRow.table:'',hasUndo:()=>!!removed?.component&&removed.form===current()&&removed.notebook===(options.notebookIdentity?.()||entries()),definitionFromTemplate,cancelRecording:()=>voice.cancel()};
 }
 
 export {COMPONENTS};

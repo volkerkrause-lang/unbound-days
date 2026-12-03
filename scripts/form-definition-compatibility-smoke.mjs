@@ -39,7 +39,7 @@ try{
   await page.locator('.custom-note').fill('Updated legacy answer');
   assert.equal(await page.getByRole('group',{name:'Form mode'}).getByRole('button',{name:'Design'}).getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('.custom-picker-group').count(),6);
-  assert.equal(await page.locator('[data-custom-add]').count(),22);
+  assert.equal(await page.locator('[data-custom-add]').count(),23);
   await activate(page.locator('[data-custom-add="checklist"]'));
   await page.getByRole('textbox',{name:'Checklist item',exact:true}).fill('Keep my place');
   const use=page.getByRole('group',{name:'Form mode'}).getByRole('button',{name:'Use'});

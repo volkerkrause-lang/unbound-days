@@ -181,3 +181,17 @@ Date can offer a days-remaining display, and currency can offer a prelinked
 percentage calculation when the form has a suitable percentage field. Both
 suggestions require a click and do not contact services. Duplicate percentage
 suggestions are suppressed. No account schema or dependencies changed.
+
+### Repeatable rows and live column summaries
+
+The Editable table component starts with Item and Amount columns and no
+placeholder records. Design can configure up to eight text, number or date
+columns and hide/restore them without removing entered values. Use can add,
+reorder and remove rows, undo the most recent removal, and see live numeric
+column summaries. Phone layouts stack row fields. The existing notebook
+entries store cells by stable row and column IDs, and an explicit deleted
+marker keeps removed rows from reappearing. Reusable templates contain the
+column structure, not entered rows. This release supports 100 visible rows
+per table and adds no dependencies or schema. Numeric column summaries support
+sum, average, count, minimum and maximum; referencing them from other
+calculation fields and richer views remain follow-up work.
