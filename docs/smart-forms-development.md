@@ -369,3 +369,8 @@ used in calculations. Editing the original is the only way to change
 that source value. If the source form or field is removed, the link
 reports that it is unavailable rather than reusing a stale copy.
 Cross-form links do not travel with duplicated forms or template files.
+
+### Smart Form notebook finishes
+- Design mode offers optional plain, ruled or grid paper and a named page accent. Each component including headings and dividers can inherit the page or take a named accent of its own.
+- Existing default pages retain their appearance. Styles are definition-only and travel with reusable template layouts. Answers, ordering, and storage keys are unchanged. No services, assets, or dependencies were added.
+- Test: `node scripts/smart-form-styles-smoke.mjs` verifies the controls, Use mode, persisted styles and data, default reset, and widths on desktop, both iPad orientations, and phone.
