@@ -5,16 +5,51 @@ Target: `development/filofax-refinement-20261017` at
 to the public production site. The four-page owner brief is the acceptance
 baseline; it puts universal notebook tabs before calculation and automation.
 
-## Phases and release gates
+## Phase status (3 December 2026)
 
-| Phase | Scope | State |
+Baseline checked: development commit `1bf8ce1`, canonical Pages deployment
+`f2ec3038-e9ee-42ad-b4de-4598246b6ac8`. The checks below use synthetic records.
+“Live” means the development site, not production.
+
+| Phase | Live and checked | Still open |
 | --- | --- | --- |
-| 1 | Audit existing builder, data model, account sync, and release path; protect current data; address blocking regressions | In progress |
-| 2 | Component library and visual Design/Use modes, responsive sections, touch/mouse/keyboard editing | Pending |
-| 3 | Universal pinning (including Budget Planner), order for all tabs, labels/icons/colours, hide/restore and overflow | Pending |
-| 4 | Typed fields, deterministic formulas, contextual suggestions, repeated rows and summaries | Pending |
-| 5 | Opt-in links, calendar/tasks/budget integration and idempotent visual rules | Pending |
-| 6 | Reusable templates and alternate views, accessibility, responsiveness and performance | Pending |
+| 1. Investigation and foundation | Existing form layouts and answers preserved; version-aware recovery; Budget Planner repairs; revision-checked account saves exercised with synthetic SQL, including stale edits, offline reload, deleted fields, intentionally empty layouts and user isolation. | The connected Supabase account still does not expose Unbound. Verify project policies, authenticated save/read-back and sync using designated test users on the actual backend. |
+| 2. Visual editing | Grouped tap-to-add picker; Design and Use; pointer dragging and keyboard move controls; copy, remove and undo; Full, Half and Tall sizing; named responsive sections and columns; heading, divider and spacing blocks; paper and accent options. | Finish hands-on device/accessibility acceptance on physical iPad, keyboard and screen reader. Linked media reuses a Notes & Ideas attachment rather than uploading directly from Smart Forms. |
+| 3. Intelligent forms | Typed inputs, repeatable rows, column totals, summaries, running totals, calculations with cycle detection, cross-form numeric references, countdowns, goals, habits and progress. Contextual actions and computed values use no AI. | Expand optional field suggestions without crowding Use mode. Numeric cross-form references do not currently read a calculated result from another form. |
+| 4. Integration and tabs | Saved forms can be pinned, styled, hidden/restored and reordered directly. Date fields can start a Calendar or To-Do draft or link a local record. Budget and Notes/Ideas links point to the original. Local rules cover conditional presentation, checkbox-to-status/task actions, goal conditions, repeatable rows and in-notebook reminders. | Connected Google Calendar/Tasks end-to-end acceptance is unverified; no autonomous Google writes. No generic action to edit a budget/calendar record from a rule. Notebook reminders are not push notifications. Tab sync has synthetic, not actual hosted, acceptance. |
+| 5. Templates and refinement | Fourteen editable starter layouts, distinct from the six curated pre-made planners; user templates and layout-only import/export. Shared-record Table, Cards, Date Agenda, Status Board, Checklist, Calendar, Chart and Dashboard views; simple Use mode remains the notebook page. | Complete physical-device accessibility and performance acceptance. Keep the nine user-curated folders and existing saved sheets unchanged. |
+
+### Outstanding acceptance and dependencies
+
+- **Most important:** use the existing Unbound Supabase development project and
+  designated test accounts to confirm ownership, two-device save/reopen and
+  delete/reorder behaviour. No service key or private notebook inspection is
+  required. Simulated auth and SQL do not establish actual hosted policy or sync.
+- **Integration ownership:** Smart Forms retain links or read the original;
+  linked records belong to Calendar, To-Do, Budget Planner or Notes & Ideas.
+  Existing records are not edited just because a form date changes. Automations
+  must be opt-in and avoid repeat writes, and a Google sync review is not a
+  confirmed deletion. Do not test the outstanding Google cases on personal
+  tasks or appointments.
+- **Next independent implementation:** let a date, deadline or milestone
+  optionally use a Time field when opening a new Calendar draft. Preserve
+  date-only behaviour and do not edit an existing linked event. Then test the
+  saved draft, time validation, and cancellation on desktop, tablet and phone.
+- **No-cost alternatives:** reuse existing Notes & Ideas media rather than
+  duplicate uploads; use reminders inside Planning Tools or the existing
+  Calendar controls. Do not add a background server, AI API or paid service.
+
+### Evidence entry points
+
+- `smart-form-continuity-smoke.mjs`: synthetic authenticated database and device
+  checks; `budget-payday-and-inline-debt-smoke.mjs`: Budget Planner forecasts.
+- `filofax-smoke.mjs`, `smart-form-sections-smoke.mjs`, and
+  `notebook-tab-direct-smoke.mjs`: editing, responsive layout and tab order.
+- `smart-form-existing-records-smoke.mjs`,
+  `smart-form-notebook-reminders-smoke.mjs`, `smart-form-goal-smoke.mjs`, and
+  `smart-form-repeating-rows-smoke.mjs`: opt-in behaviour and preservation.
+- `smart-form-starter-layouts-smoke.mjs`, `template-transfer-smoke.mjs`, and
+  the `smart-form-record-*-smoke.mjs` checks: templates and shared views.
 
 For each increment record the base and published commit, checks run, any known
 failures, Cloudflare deployment ID and a test on the deployed URL. Unit and
@@ -23,7 +58,7 @@ Use synthetic records, not personal data. Do not accept new costs, paid APIs,
 plan upgrades, destructive migrations or unrelated replacements. Do not
 disable or bypass quality checks to make a release appear green.
 
-## 3 December 2026: current implementation
+## 3 December 2026: initial investigation
 
 - GitHub and Cloudflare Pages were verified. The initial branch head
   `f0c5337` is the canonical successful deployment of the **development**
