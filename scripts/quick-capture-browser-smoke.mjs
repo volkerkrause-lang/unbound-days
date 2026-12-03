@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const base=process.env.UNBOUND_TEST_URL||'http://localhost:4173/';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:process.env.CHROMIUM_EXECUTABLE_PATH?['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--use-gl=angle','--use-angle=swiftshader','--disable-gpu-sandbox','--in-process-gpu']:[]});
 try{
- const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
  await context.addInitScript(()=>{window.SpeechRecognition=class{constructor(){window.qcRecognition=this}start(){this.onstart?.()}stop(){this.stopped=true;this.onend?.()}abort(){this.aborted=true;this.onend?.()}}});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
@@ -107,8 +107,11 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('[data-action="open"]').click();
  await page.locator('[data-section="launchpad"]').click();
- await page.getByRole('button',{name:'Close Saved Ideas',exact:true}).click();
- assert.equal(await page.locator('.idea-inbox-card').count(),12,'all saved links remain visible after reopening the app');
+ const inbox=page.locator('.idea-collection-popover');
+ if(!await inbox.isVisible())await page.getByRole('button',{name:'Saved Ideas',exact:true}).click();
+ await inbox.waitFor();
+ const visibleInboxIds=await page.locator('.idea-inbox-card [data-action="idea-organise"]').evaluateAll(buttons=>buttons.map(button=>button.dataset.noteId).sort());
+ assert.deepEqual(visibleInboxIds,[...shared.map(item=>item.id),saved.notes.find(item=>item.quickCapture&&!item.sharedUrl).id].sort(),'all 12 saved links and the text capture remain visible after reopening');
  assert.equal(await page.locator('.idea-inbox-card').filter({hasText:'Bookmark 9'}).count(),1);
  await page.locator('.idea-inbox-card').filter({hasText:'Bookmark 9'}).locator('[data-action="idea-organise"]').click();
  await page.locator('#idea-organise [name=collectionId]').selectOption('new');
@@ -132,17 +135,18 @@ try{
  await page.locator('[data-action="idea-collection-rename"]').click();
  await page.locator('#idea-collection-rename [name=name]').fill('Articles and Videos');
  await page.locator('#idea-collection-rename button[type=submit]').click();
+ await page.locator("#idea-collection-rename").waitFor({state:"hidden"});
  saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
  collection=saved.collections.find(item=>item.id===collection.id);assert.equal(collection.name,'Articles and Videos');
  await page.locator('[data-action="idea-collection-delete"]').click();
  await page.locator('#confirm-action').click();
  await page.locator('[data-idea-filter="inbox"]').click();
- assert.equal(await page.locator('.idea-inbox-card').count(),12,'deleting a collection returns its contents without loss');
+ assert.deepEqual(await page.locator('.idea-inbox-card [data-action="idea-organise"]').evaluateAll(buttons=>buttons.map(button=>button.dataset.noteId).sort()),visibleInboxIds,'deleting a collection returns every item without loss or duplicates');
 
  await page.goto(new URL('?quickCapture=1',base).href,{waitUntil:'domcontentloaded'});
  await page.locator('#modal[open] .quick-capture').waitFor();
- await page.locator('[data-qc-action="camera"]').click();
- await page.locator('[data-qc-file]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:readFileSync(new URL('../assets/icon-192.png',import.meta.url))});
+ const [photoPicker]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-qc-action="camera"]').click()]);
+ await photoPicker.setFiles({name:'sample.png',mimeType:'image/png',buffer:readFileSync(new URL('../assets/icon-192.png',import.meta.url))});
  await page.locator('.quick-capture-photo-preview img').waitFor();
  assert.equal(await page.locator('[data-qc-action="save"]').isDisabled(),false);
  await page.locator('[data-qc-action="save"]').click();

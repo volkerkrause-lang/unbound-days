@@ -47,7 +47,7 @@ try{
  await page.locator('[data-action="open"]').click();
  await page.reload();await page.locator('[data-action="open"]').click();await page.locator('[data-mobile-view="day"]').click();
  assert.equal(await page.getByLabel('Priority 1',{exact:true}).inputValue(),'Keep my writing');
- await page.waitForFunction(()=>!!navigator.serviceWorker?.controller,{timeout:15000});
+ await page.waitForFunction(()=>!!navigator.serviceWorker?.controller,null,{timeout:25000});
  await page.context().setOffline(true);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#account-open').waitFor({timeout:15000});

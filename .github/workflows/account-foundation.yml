@@ -54,6 +54,8 @@ jobs:
           run_check "Responsive calendar" node scripts/calendar-responsive-smoke.mjs
           run_check "Template colours" node scripts/template-colours-smoke.mjs
           run_check "Polished forms" node scripts/polished-forms-smoke.mjs
+          run_check "Smart Form styling" node scripts/smart-form-styles-smoke.mjs
+          run_check "Smart Form sections" node scripts/smart-form-sections-smoke.mjs
           run_check "Dictation" node scripts/dictation-regression.mjs
           run_check "Mobile and dictation" node scripts/mobile-and-dictation-smoke.mjs
           run_check "Mobile refinements" node scripts/mobile-refinements-smoke.mjs

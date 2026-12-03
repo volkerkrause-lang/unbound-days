@@ -27,11 +27,10 @@ try {
     if(name==='ipad')await page.screenshot({path:'test-results/moving-ipad-closed.png'});
     await page.locator('[data-action="open"]').click();
     await page.locator('.book-shell').waitFor();
-    const open=await page.evaluate(()=>({right:document.querySelector('.book-shell').getBoundingClientRect().right,scroll:document.documentElement.scrollWidth}));
+    const open=await page.evaluate(()=>({width:document.querySelector('.book-shell').getBoundingClientRect().width,scroll:document.documentElement.scrollWidth}));
     assert.ok(open.scroll<=width+2,`${name}: no horizontal page overflow`);
     if(name.startsWith('ipad')){
-      const cupLeft=1120*height/1024-(1.5*height-width)*.73;
-      assert.ok(open.right+8<cupLeft,`${name}: open notebook must clear cup (${open.right} < ${cupLeft})`);
+      assert.ok(open.width>=width*.9,`${name}: open notebook uses the available page width (${open.width}px of ${width}px)`);
     }
     if(name==='ipad')await page.screenshot({path:'test-results/moving-ipad-open.png'});
     assert.deepEqual(errors,[],`${name}: no JavaScript errors`);

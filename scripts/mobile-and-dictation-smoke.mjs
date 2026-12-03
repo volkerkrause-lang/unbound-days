@@ -5,16 +5,16 @@ for(const [device,width,height] of [['desktop',1366,1024],['ipad-landscape',1180
  if(process.env.UNBOUND_DEVICE&&process.env.UNBOUND_DEVICE!==device)continue;
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args});
  try{
-  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];page.setDefaultTimeout(15000);
+  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'}),errors=[];page.setDefaultTimeout(15000);
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).hostname===new URL(process.env.UNBOUND_TEST_URL||'http://localhost:4173').hostname?r.continue():r.abort());
   await page.addInitScript(()=>{
    class Recognition{constructor(){window.testRecognition=this;}start(){this.running=true;this.onstart?.();}stop(){this.running=false;this.onend?.();}emitSlots(texts){this.onresult?.({resultIndex:texts.length-1,results:texts.map(transcript=>Object.assign([{transcript}],{isFinal:true}))});}emit(text){this.onresult?.({resultIndex:0,results:[Object.assign([{transcript:text}],{isFinal:true})]});}}
    window.SpeechRecognition=Recognition;
   });
+  await page.addInitScript(()=>{if(sessionStorage.getItem('dictation-test-fixture'))return;sessionStorage.setItem('dictation-test-fixture','yes');const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[],selectedCalendars:[],taskLists:[{id:'work',title:'Work',colour:'#718b80'}]},tasks:[{id:'today',title:'Today task',date:today,done:false},{id:'later',title:'Work task',listId:'work',date:'2030-01-01',done:false},{id:'done',title:'Completed task',date:today,done:true},{id:'deleted',title:'Deleted task',date:today,deleted:true}]}));});
   await page.goto(process.env.UNBOUND_TEST_URL||'http://localhost:4173');
-  await page.evaluate(()=>{const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[],selectedCalendars:[],taskLists:[{id:'work',title:'Work',colour:'#718b80'}]},tasks:[{id:'today',title:'Today task',date:today,done:false},{id:'later',title:'Work task',listId:'work',date:'2030-01-01',done:false},{id:'done',title:'Completed task',date:today,done:true},{id:'deleted',title:'Deleted task',date:today,deleted:true}]}));});
-  await page.reload();await page.locator('[data-action="open"]').click();
+  await page.locator('[data-action="open"]').click();
   await page.locator('[data-task-widget="toggle"]').click();
   assert.equal(await page.locator('.task-widget-rows button').allTextContents().then(x=>x.join()),'Today task');if(device==='mobile')await page.screenshot({path:'/tmp/unbound-mobile-task-panel.png'});
   await page.locator('[data-task-widget-list]').selectOption('work');assert.equal(await page.locator('.task-widget-rows button').innerText(),'Work task');
@@ -45,10 +45,10 @@ for(const [device,width,height] of [['desktop',1366,1024],['ipad-landscape',1180
   await page.locator('[data-custom-add="voice"]').click();assert.equal(await page.locator('[data-custom-record] .record-control').count(),1);
   await page.locator('[data-planner-pin]').click();assert.equal(await page.locator('.polished-form').count(),1);assert.equal(await field.inputValue(),edited);
   await page.getByRole('button',{name:'Design',exact:true}).click();await page.locator('[data-template-save-sheet]').click();assert.equal(await page.locator('.polished-form').count(),1);
-  const toolbar=page.locator('.planner-toolbar').first();assert.ok((await toolbar.boundingBox()).height<50);assert.ok(await page.locator('.form-action-label').first().isVisible());
+  const toolbar=page.locator('.planner-toolbar').first();assert.ok((await toolbar.boundingBox()).height<50);assert.ok(await toolbar.locator('[data-planner-pin] .form-action-label').isVisible(),'the visible pin action retains its caption');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   await page.screenshot({path:`/tmp/unbound-${device}-improvements.png`,fullPage:true});
-  await page.reload();await page.locator('[data-action="open"]').click();assert.ok(await page.locator('.home-button').isVisible());await page.locator('.home-button').click();assert.ok(await page.locator('.cover-book').isVisible());await page.locator('[data-action="open"]').click();if(device==='mobile'){await page.locator('.mobile-pinned-tab').first().click();}else{await page.locator('[data-section="myforms"]').first().click();await page.locator('.planner-card[data-planner-open]').first().click();}assert.equal(await field.inputValue(),edited);assert.equal(await page.locator('.polished-form').count(),1);
+  await page.reload();await page.locator('[data-action="open"]').click();assert.ok(await page.locator('.home-button').isVisible());await page.locator('.home-button').click();assert.ok(await page.locator('.cover-book').isVisible());await page.locator('[data-action="open"]').click();await page.locator('.section-tabs [data-planner-open]').click();assert.equal(await field.inputValue(),edited);assert.equal(await page.locator('.polished-form').count(),1);
   assert.deepEqual(errors,[]);console.log(`${device}: widget filtering/completion, dictation replacement/undo/manual edits, drawing slider, record button, pin/save and reload passed`);
  }finally{await browser.close();}
 }

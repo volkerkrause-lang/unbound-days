@@ -379,3 +379,9 @@ Cross-form links do not travel with duplicated forms or template files.
 - A heading can become a one- or two-column section containing all components up to the next heading. A two-column section pairs fields set to Half on larger screens and stacks them on phones.
 - Move section controls move all of its components together, preserving field identities, answers and formula references. A heading can revert to Heading only without removing data. Group layout travels with template definitions, and an otherwise-empty sheet with a custom page style now counts as edited.
 - Check via `node scripts/smart-form-sections-smoke.mjs` on desktop, both iPad orientations and phone.
+
+### Browser regression and offline validation
+- A repeated stylesheet URL could prevent the service worker's offline cache from installing. Precache now deduplicates fully resolved URLs, with a test covering the install lifecycle.
+- Updated older checks to verify every saved Quick Capture item, the visible pinned-form caption, and the intended full-width open iPad notebook while preserving the closed cover clearance check.
+- The development workflow now exercises both Smart Form styling and responsive sections.
+- On phones the writing toolbar could cover the collection rename button. It now stays below that form without blocking Save or removing dictation.
