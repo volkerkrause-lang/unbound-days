@@ -251,3 +251,16 @@ test('goal tracker validates inputs, handles zero and caps completion without ro
  const clean=templateDefinitionForTransfer({version:1,components:[{id:'g',type:'goal-tracker',title:'Goal',current:25,target:50}]},'Goals');
  assert.deepEqual(clean.components,[{id:'g',type:'goal-tracker',title:'Goal'}]);
 });
+
+test('notebook page links resolve existing identities and never become copied template data',async()=>{
+ const {resolveFormNoteLink}=await import('../planning-builder.js');
+ const notes=[{id:'note',title:'  My note  ',text:'Private body'},{id:'idea',idea:true,sharedTitle:'Shared idea'},{id:'page',parentIdeaId:'idea',idea:true},{id:'deleted',deleted:true},{id:'archived',archived:true}];
+ assert.deepEqual(resolveFormNoteLink(notes,'note'),{id:'note',title:'My note',kind:'Note'});
+ assert.deepEqual(resolveFormNoteLink(notes,'idea'),{id:'idea',title:'Shared idea',kind:'Idea'});
+ assert.deepEqual(resolveFormNoteLink(notes,'page'),{id:'page',title:'Untitled page',kind:'Idea page'});
+ for(const id of ['deleted','archived','missing',undefined])assert.equal(resolveFormNoteLink(notes,id),null);
+ assert.equal(isFormRelationshipKey('form:draft:custom:link:notebook-note'),true);
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const clean=templateDefinitionForTransfer({version:1,components:[{id:'link',type:'note-link',title:'Reference',source:'note'}]},'Example');
+ assert.deepEqual(clean.components,[{id:'link',type:'note-link',title:'Reference'}]);
+});

@@ -71,6 +71,7 @@ export function compactFormToolbar(html){
 const COMPONENTS={
  'reference-number':{label:'Linked number',icon:'↗',title:'Linked number',size:'wide'},
  ...INPUT_COMPONENTS,
+ 'note-link':{label:'Note or Idea link',icon:'↗',title:'Notebook page',size:'wide'},
  'website-link':{label:'Website link',icon:'↗',title:'Website link',size:'wide'},
  'info-box':{label:'Information box',icon:'ⓘ',title:'Information',size:'wide'},
  'goal-tracker':{label:'Goal tracker',icon:'◎',title:'Goal tracker',size:'wide'},
@@ -95,13 +96,13 @@ const COMPONENTS={
 const COMPONENT_GROUPS=[
  {label:'Structure',types:['heading','divider','info-box']},
  {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','table']},
- {label:'Write & capture',types:['short-text','note','drawing','voice']},
+ {label:'Write & capture',types:['short-text','note','note-link','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
  {label:'Track & check',types:['checklist','progress','goal-tracker','rating','slider','stopwatch']},
  {label:'Plan & go',types:['date','time','deadline','location','website-link']}
 ];
 const componentHelp={
- 'website-link':'Keep a useful website handy','info-box':'Add instructions or a callout',
+ 'website-link':'Keep a useful website handy','note-link':'Open an existing notebook page','info-box':'Add instructions or a callout',
  'goal-tracker':'Show progress toward a target',
  heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
@@ -190,7 +191,13 @@ export function deadlineStatus(value,today=new Date()){
 }
 
 function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${['heading','divider'].includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
-export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|budget-row|form-reference)$/.test(key);
+export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|budget-row|form-reference|notebook-note)$/.test(key);
+export function resolveFormNoteLink(notes,id){
+ if(typeof id!=='string'||!id||id.length>200)return null;
+ const note=(notes||[]).find(item=>item?.id===id&&!item.deleted&&!item.archived);
+ if(!note)return null;
+ return {id:note.id,title:String(note.title||note.sharedTitle||'').trim()||'Untitled page',kind:note.parentIdeaId?'Idea page':note.idea?'Idea':'Note'};
+}
 export function localTaskForFormAction(tasks,lists,id){
  if(typeof id!=='string'||!id)return null;
  const task=tasks.find(item=>item.id===id);
@@ -287,7 +294,7 @@ function renderGoalTracker(form,c,read,esc){
 
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
-export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference}){
+export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink}){
  const structural=['heading','divider'].includes(c.type),accent=formAccent(c.accent);
  const style=accentAttribute('component-accent',accent);
  if(polished&&c.type==='heading')return `<section class="custom-structure-heading size-wide" data-custom-component="${c.id}"${style}><h2>${esc(c.title)}</h2></section>`;
@@ -297,6 +304,12 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(c.type==='website-link')body=renderWebsiteLink(c,key,entry,esc,polished);
  if(c.type==='info-box')body=renderInformationBox(c,key,entry,esc,polished);
  if(c.type==='goal-tracker')body=renderGoalTracker(form,c,entry,esc);
+ if(c.type==='note-link'){
+  const raw=entry(entryKey(form,c,'notebook-note')),link=resolveNoteLink?.(raw);
+  body=`<p class="planner-guide" data-form-note-caption="${c.id}">${link?`${esc(link.kind)} · ${esc(link.title)}`:raw?'This notebook page is unavailable.':'Choose a page from Notes &amp; Ideas.'}</p>
+   <div class="custom-form-link-actions"><button type="button" data-custom-note-link="${c.id}" data-note-link-action="open" ${link?'':'hidden'}>Open original page</button>
+   ${polished?'':`<button type="button" data-custom-note-link="${c.id}" data-note-link-action="choose">${raw?'Change page':'Choose a notebook page'}</button>${raw?`<button type="button" class="text-action" data-custom-note-link="${c.id}" data-note-link-action="remove">Unlink page</button>`:''}`}</div>`;
+ }
  if(c.type==='progress'){
   const sources=fields.filter(canTrackProgress),answer=formAnswer(form,fields,entry),value=progressFor(c,fields,answer);
   body=`${polished?'':`<label class="custom-formula-field">Track completion of<select aria-label="Progress source" data-custom-progress-source="${c.id}"><option value="">Choose a checklist or checkbox</option>${sources.map(source=>`<option value="${source.id}" ${c.progressSource===source.id?'selected':''}>${esc(source.title||'Untitled field')}</option>`).join('')}</select></label>`}<div class="custom-linked-progress" data-custom-linked-progress="${c.id}"><progress max="100" value="${value??0}" aria-label="${esc(c.title)}"></progress><output>${value==null?'Choose a source':`${value}%`}</output></div>`;
@@ -397,14 +410,14 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  return `<section class="custom-component ${c.type==='info-box'?'custom-information-box':''} ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}${sectionControl}${appearance}</section>`;
 }
 
-export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask,resolveFormReference}){
+export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
  const pageStyle=formPageStyle(definition.pageStyle);
  const sources=formFormulaFields(record.key,definition.components,entry,resolveFormReference);
  const results=calculateFormResults(sources,id=>entry(`form:${record.key}:custom:${id}:value`));
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
- const renderField=c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference});
+ const renderField=c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink});
  const pageContent=groupFormSections(definition.components).map(group=>{
   const layout=formSectionLayout(group.heading?.sectionLayout),parts=group.fields.map(renderField).join('');
   return layout?`<section class="custom-layout-section" data-form-section="${group.heading.id}" data-section-layout="${layout}" aria-label="${esc(group.heading.title||'Form section')}">${parts}</section>`:parts;
@@ -588,6 +601,25 @@ export function createPlanningBuilder(options){
   if(data.customRatingStyle){updateComponent(form,data.customRatingStyle,c=>c.ratingStyle=data.style);render();return true;}
   if(data.customRating){entries()[`form:${form}:custom:${data.customRating}:value`]=String(data.value);save();render();return true;}
   if(data.customStopwatch){const base=`form:${form}:custom:${data.customStopwatch}:`,elapsed=Number(entries()[base+'elapsed'])||0,running=entries()[base+'running']==='yes';if(data.command==='reset'){entries()[base+'elapsed']='0';entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='pause'&&running){entries()[base+'elapsed']=String(elapsed+(Date.now()-Number(entries()[base+'started']||Date.now())));entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='start'&&!running){entries()[base+'started']=String(Date.now());entries()[base+'running']='yes';}save();render();return true;}
+  if(data.customNoteLink){
+   const component=requireDefinition(form).components.find(field=>field.id===data.customNoteLink&&field.type==='note-link');
+   const blocked=()=>options.blocked?.()||current()!==form;
+   if(!component||blocked())return true;
+   const key=entryKey(form,component,'notebook-note'),previous=entries()[key],identity=options.notebookIdentity?.();
+   const update=value=>{
+    if(blocked()||identity!==options.notebookIdentity?.()||entries()[key]!==previous||!get(form)?.components.some(c=>c.id===component.id&&c.type==='note-link'))return false;
+    if(value!==undefined&&!options.resolveNoteLink?.(value))return false;
+    if(value===undefined)delete entries()[key];else entries()[key]=value;
+    if(save({acceptRecoveryMirror:true})===false){if(previous===undefined)delete entries()[key];else entries()[key]=previous;toast('The page link could not be saved.');return false;}
+    render();return true;
+   };
+   if(data.noteLinkAction==='open')options.openNoteLink?.(previous);
+   else if(get(form).presentation!=='form'||entries()[`form:${form}:layout-edit`]==='yes'){
+    if(data.noteLinkAction==='choose')options.chooseNoteLink?.({value:previous,update});
+    if(data.noteLinkAction==='remove'&&previous&&update())toast('Link removed. The original page is unchanged.');
+   }
+   return true;
+  }
   if(data.customFormReference){
    const component=requireDefinition(form).components.find(field=>field.id===data.customFormReference&&field.type==='reference-number');
    const blocked=()=>options.blocked?.()||current()!==form;
@@ -773,6 +805,11 @@ export function createPlanningBuilder(options){
   for(const link of page.querySelectorAll('[data-form-website-link]')){
    const component=link.closest('[data-custom-component]'),field=component?.querySelector('[data-form-website-address]');
    refreshWebsite(component,field===document.activeElement?field.value:entries()[`form:${current()}:custom:${link.dataset.formWebsiteLink}:value`]);
+  }
+  for(const caption of page.querySelectorAll('[data-form-note-caption]')){
+   const raw=entries()[`form:${current()}:custom:${caption.dataset.formNoteCaption}:notebook-note`],link=options.resolveNoteLink?.(raw);
+   caption.textContent=link?`${link.kind} · ${link.title}`:raw?'This notebook page is unavailable.':'Choose a page from Notes & Ideas.';
+   const open=caption.nextElementSibling?.querySelector('[data-note-link-action="open"]');if(open)open.hidden=!link;
   }
   for(const box of page.querySelectorAll('[data-form-information]'))box.textContent=entries()[`form:${current()}:custom:${box.dataset.formInformation}:value`]||'No information added yet.';
   for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
