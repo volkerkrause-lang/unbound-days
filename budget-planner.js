@@ -264,10 +264,24 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   const field=el.dataset.budgetField,iid=el.dataset.budgetItem;if(!iid||!['planned','actual'].includes(field))return;
   const d=read(),m=d.months[d.active];let found;
   for(const c of m.categories){found=c.items.find(i=>i.id===iid);if(found)break;}
-  if(!found)return;setBudgetAmount(found,field,el.value);if(!persist(d)){renderApp();return;}const t=monthTotals(m);
+  if(!found)return;setBudgetAmount(found,field,el.value);if(!persist(d)){renderApp();return;}refreshBudgetAmounts(m);
+ }
+ function refreshBudgetAmounts(m){
+  const doc=globalThis.document;if(!doc)return;
+  const t=monthTotals(m);
   const values={income:fmt(t.income),fixed:fmt(t.fixed),available:fmt(t.availableToAllocate)};
-  for(const [name,value] of Object.entries(values)){const node=document.querySelector('[data-budget-summary="'+name+'"]');if(node){node.textContent=value;if(name==='available'){node.classList.toggle('over',t.availableToAllocate<0);node.classList.toggle('positive',t.availableToAllocate>=0);}}}
-  for(const c of m.categories){const node=document.querySelector('[data-budget-category-total="'+c.id+'"]');if(node)node.textContent=fmt(c.items.reduce((n,i)=>n+Number(i.planned||0),0));}
+  for(const [name,value] of Object.entries(values)){const node=doc.querySelector('[data-budget-summary="'+name+'"]');if(node){node.textContent=value;if(name==='available'){node.classList.toggle('over',t.availableToAllocate<0);node.classList.toggle('positive',t.availableToAllocate>=0);}}}
+  const ratio=t.income>0?t.fixed/t.income*100:0,share=Math.round(ratio),allocation=doc.querySelector('.budget-allocation');
+  allocation?.setAttribute('aria-label',share+'% of income is committed to fixed costs');
+  allocation?.querySelector('i')?.style.setProperty('--allocation-fixed',ratio+'%');
+  const caption=allocation?.querySelector('small');if(caption)caption.textContent='Fixed costs use '+share+'% of income';
+  const savings=doc.querySelector('.budget-goals>summary span');if(savings)savings.textContent=' · '+fmt(t.savings)+' planned this month';
+  for(const c of m.categories){
+   const node=doc.querySelector('[data-budget-category-total="'+c.id+'"]');if(!node)continue;
+   node.textContent=fmt(c.items.reduce((n,i)=>n+Number(i.planned||0),0));
+   const actual=node.parentElement?.querySelector('small');
+   if(actual)actual.textContent=c.items.some(i=>actualValue(i)==null)?'Actual not fully entered':fmt(c.items.reduce((n,i)=>n+Number(actualValue(i)||0),0))+' actual';
+  }
  }
  function textInputChanged(el){
   const d=read(),m=d.months[d.active];
@@ -302,7 +316,12 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
    else i[f]=el.value;
    if(i.linkedDebtId){const debt=(d.debts||[]).find(x=>x.id===i.linkedDebtId);if(debt){if(f==='planned')debt.repaymentAmount=Number(i.planned||0);if(f==='frequency')debt.frequency=i.frequency;if(f==='dueDay')debt.paymentDay=i.dueDay;}}
    if(f==='actual'&&i.goalId){const goal=d.goals.find(g=>g.id===i.goalId);if(goal){goal.transactions=goal.transactions||[];goal.transactions=goal.transactions.filter(tx=>!(tx.itemId===i.id&&tx.month===d.active));if(i.actual!=null&&Number(i.actual)!==0)goal.transactions.push({id:uuid(),type:'contribution',month:d.active,itemId:i.id,amount:Number(i.actual)});}}
-   persist(d);renderApp();return;
+   // Losing focus happens between pointer-down and click on an adjacent
+   // action. Keep those buttons mounted when a money field commits.
+   const ok=persist(d);
+   if(ok&&(f==='planned'||f==='actual'))refreshBudgetAmounts(m);
+   else renderApp();
+   return;
   }
  }
  function syncLinkedDebtEntry(d,debt){if(!debt.linkedBudgetItemId)return;let linked,monthKey;for(const [key,month] of Object.entries(d.months)){for(const c of month.categories){linked=c.items.find(i=>i.id===debt.linkedBudgetItemId||i.recurringId===debt.linkedBudgetItemId);if(linked){monthKey=key;break;}}if(linked)break;}if(!linked)return;const recurringId=linked.recurringId||linked.id,plan=debt.repaymentPlan,planned=Number(plan?.repaymentAmount??(debt.repaymentAmount||0))+Number(plan?.extraPerPayment||0);for(const [key,month] of Object.entries(d.months)){for(const c of month.categories)for(const i of c.items)if(i.id===linked.id||i.recurringId===recurringId){i.linkedDebtId=debt.id;i.planned=planned;i.frequency=plan?.frequency||debt.frequency||'Monthly';i.fixed=true;i.flow='debt';if(key===monthKey)i.name='Repayment — '+debt.name;}}}

@@ -319,8 +319,8 @@ test('month input with an empty data attribute saves month switches without rese
 
 test('an unchanged budget field does not write a timestamp-only cloud revision',()=>{
  const key='budget:no-op:data',source={version:1,active:'2026-11',months:{'2026-11':{categories:[{id:'bills',items:[{id:'rent',planned:65000,frequency:'Monthly'}]}]}},goals:[],debts:[],updatedAt:'2026-11-01T12:00:00Z'};
- const original=JSON.stringify(source),bag={[key]:original};let writes=0;
- const planner=createBudgetPlanner({entries:()=>bag,form:()=> 'no-op',save:()=>{writes++;},render:()=>{},esc:String,toast:()=>{}});
+ const original=JSON.stringify(source),bag={[key]:original};let writes=0,redraws=0;
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=> 'no-op',save:()=>{writes++;},render:()=>{redraws++;},esc:String,toast:()=>{}});
  planner.changed({dataset:{budgetField:'planned',budgetItem:'rent'},value:'650.00'});
  assert.equal(bag[key],original);
  assert.equal(writes,0);
@@ -329,6 +329,7 @@ test('an unchanged budget field does not write a timestamp-only cloud revision',
  const item=JSON.parse(bag[key]).months['2026-11'].categories[0].items[0];
  assert.equal(item.planned,65001);
  assert.equal(item.recurringId,'rent');
+ assert.equal(redraws,0,'committing an amount keeps adjacent action buttons mounted');
 });
 
 test('Smart Forms read only existing, unambiguous saved budget items from exact months',()=>{
