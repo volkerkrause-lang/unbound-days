@@ -468,3 +468,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Find records
 - Table and Cards can filter visible rows by searchable cell contents. Search is temporary, retained while switching between those views, and never changes or copies records.
 - Totals continue to use all records, with an explicit notice while searching. Clearing the search restores the original ordering and reordering controls.
+
+### Milestone connections and date rules
+- Milestones can open a prefilled Calendar or To-Do draft, including an optional reminder or annual repeat for Calendar. Saving is explicit; modifying or ticking a milestone does not modify the linked record.
+- Visibility and highlighting rules can now check if a date is due today or within a chosen number of days. Milestones also expose completion, and completed milestones do not count as upcoming or overdue.

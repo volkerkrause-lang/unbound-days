@@ -33,3 +33,20 @@ test('progress follows checked items without rewriting answers or definitions',(
  assert.equal(progressFor({progressSource:'unknown'},[checked,list],answer),null);
  assert.deepEqual(values,{done:'yes','list/checked-first':'yes'});
 });
+
+test('upcoming date rules include today and their endpoint, but not past, invalid or completed milestones',()=>{
+ const milestone={id:'mile',type:'milestone',title:'Renewal'};
+ const today=new Date(2026,11,3);
+ const rule={source:'mile',condition:'withinDays',compare:'3',action:'highlight'};
+ const result=(value,done='no',changed=rule)=>evaluateRule({id:'target',rule:changed},[milestone],(_id,key)=>key==='done'?done:value,today);
+ assert.equal(result('2026-12-03'),'highlight');
+ assert.equal(result('2026-12-06'),'highlight');
+ assert.equal(result('2026-12-07'),'');
+ assert.equal(result('2026-12-02'),'');
+ assert.equal(result('2026-12-05','yes'),'');
+ assert.equal(result('2026-12-02','no',{...rule,condition:'overdue'}),'highlight');
+ assert.equal(result('2026-12-02','yes',{...rule,condition:'overdue'}),'');
+ assert.equal(result('2026-12-03','no',{...rule,compare:'0'}),'highlight');
+ for(const compare of ['-1','3.1','','3651'])assert.equal(result('2026-12-03','no',{...rule,compare}),'');
+ assert.match(describeRule(rule,milestone),/incomplete.*next 3 days/);
+});

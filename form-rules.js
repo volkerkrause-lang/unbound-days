@@ -4,12 +4,19 @@ export const RULE_ACTIONS={show:'Show this component',hide:'Hide this component'
 const checkbox={checked:'is checked',unchecked:'is not checked'};
 const numbers={above:'is greater than',below:'is less than',equal:'is equal to'};
 const choices={choice:'is'};
-const dates={overdue:'is before today'};
+const dates={overdue:'is before today',withinDays:'is due within (days)'};
+const milestones={overdue:'is overdue and incomplete',withinDays:'is incomplete and due within (days)',completed:'is complete',incomplete:'is not complete'};
+export function readRuleDayWindow(raw){
+ const value=readFormNumber(raw);
+ return value.ok&&Number.isInteger(value.value)&&value.value>=0&&value.value<=3650?value.value:null;
+}
+export const isDateRule=rule=>['overdue','withinDays'].includes(rule?.condition);
 export function ruleConditions(field){
  if(field?.type==='checkbox')return checkbox;
  if(['number','currency','percentage','slider'].includes(field?.type))return numbers;
  if(['status','dropdown'].includes(field?.type))return choices;
  if(['date','deadline'].includes(field?.type))return dates;
+ if(field?.type==='milestone')return milestones;
  return null;
 }
 export const canTrackProgress=field=>['checkbox','checklist'].includes(field?.type);
@@ -28,10 +35,17 @@ export function evaluateRule(target,components,answer,today=new Date()){
  else if(rule.condition==='choice'){
   if(!source.items?.some(item=>item.id===rule.compare))return '';
   matches=value===rule.compare;
- }else if(rule.condition==='overdue'){
+ }else if(['completed','incomplete'].includes(rule.condition)){
+  matches=(answer(source.id,'done')==='yes')===(rule.condition==='completed');
+ }else if(isDateRule(rule)){
   const date=readFormDate(value),now=readFormDate(todayISO(today));
   if(!date.ok||!now.ok)return '';
-  matches=date.value<now.value;
+  const days=date.value-now.value;
+  if(rule.condition==='withinDays'){
+   const limit=readRuleDayWindow(rule.compare);if(limit===null)return '';
+   matches=days>=0&&days<=limit;
+  }else matches=days<0;
+  if(source.type==='milestone'&&answer(source.id,'done')==='yes')matches=false;
  }else{
   const threshold=readFormNumber(rule.compare),number=readFormNumber(value);
   if(!threshold.ok||!number.ok)return '';
@@ -51,6 +65,12 @@ export function progressFor(component,components,answer){
 export function describeRule(rule,source){
  const options=ruleConditions(source)||{},condition=Object.hasOwn(options,rule?.condition)?options[rule.condition]:'',action=Object.hasOwn(RULE_ACTIONS,rule?.action)?RULE_ACTIONS[rule.action]:'';
  if(!condition||!action)return 'Choose an answer, a condition and an action.';
+ if(rule.condition==='withinDays'){
+  const days=readRuleDayWindow(rule.compare);
+  if(days===null)return 'Enter a whole number from 0 to 3650.';
+  const window=days===0?'is due today':`is due today or within the next ${days} day${days===1?'':'s'}`;
+  return `If ${source.title||'this date'} ${source.type==='milestone'?'is incomplete and ':''}${window}, ${action.toLowerCase()}.`;
+ }
  const operand=rule.condition==='choice'?source.items?.find(item=>item.id===rule.compare)?.label:['above','below','equal'].includes(rule.condition)?rule.compare:null;
  if((rule.condition==='choice'||['above','below','equal'].includes(rule.condition))&&(operand==null||operand===''))return 'Choose a comparison value.';
  return `If ${source.title||'this answer'} ${condition}${operand!=null?' '+operand:''}, ${action.toLowerCase()}.`;
@@ -64,6 +84,7 @@ export function ruleEditor({component,fields,esc}){
  const select=(obj,current,blank)=>`<option value="">${blank}</option>${Object.entries(obj).map(([value,label])=>`<option value="${esc(value)}" ${current===value?'selected':''}>${esc(label)}</option>`).join('')}`;
  let comparison='';
  if(rule.condition==='choice'&&source)comparison=`<label>Option<select aria-label="Rule comparison" ${attrs('compare')}>${select(Object.fromEntries((source.items||[]).map(item=>[item.id,item.label])),rule.compare,'Choose an option')}</select></label>`;
+ if(rule.condition==='withinDays')comparison=`<label>Days ahead<input type="number" min="0" max="3650" step="1" aria-label="Days ahead" ${attrs('compare')} value="${esc(rule.compare??'')}"></label>`;
  if(['above','below','equal'].includes(rule.condition))comparison=`<label>Value<input type="number" step="any" aria-label="Rule comparison" ${attrs('compare')} value="${esc(rule.compare||'')}"></label>`;
  return `<details class="custom-rule-editor"><summary>Conditional rule${rule.action?' · configured':''}</summary>
  <p><strong>When</strong> answers change</p><div class="custom-rule-controls">
