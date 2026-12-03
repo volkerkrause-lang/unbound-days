@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -149,4 +149,26 @@ test('recurring checklists use local calendar periods without replacing existing
  assert.equal(recurringChecklistPeriod('invalid',at),'');
  assert.equal(checklistMarkKey('f',{id:'c'},'item'),'form:f:custom:c:checked-item');
  assert.equal(checklistMarkKey('f',{id:'c'},'item','daily:2040-06-01'),'form:f:custom:c:checklist-period:daily:2040-06-01:item');
+});
+
+test('form action targets only known non-Google tasks and never copies its opt-in',()=>{
+ const local={id:'a',listId:'local'},named={id:'b',listId:'named'},remote={id:'c',listId:'gt:work'},synced={id:'d',listId:'local',googleTask:{id:'remote'}},archived={id:'e',archived:true},missingList={id:'f',listId:'missing'},mappedList={id:'g',listId:'named-remote'};
+ const all=[local,named,remote,synced,archived,missingList,mappedList];
+ const lists=[{id:'named'},{id:'named-remote',googleList:{id:'remote'}}];
+ assert.strictEqual(localTaskForFormAction(all,lists,'a'),local);
+ assert.strictEqual(localTaskForFormAction(all,lists,'b'),named);
+ for(const id of ['c','d','e','f','g','none'])assert.equal(localTaskForFormAction(all,lists,id),null);
+ assert.equal(isFormRelationshipKey('form:f:custom:item:task-action'),true);
+});
+
+test('a rejected checkbox save rolls back the linked completion and answer together',()=>{
+ const key='form:f:custom:check:value',source='form:f:custom:check:',values={
+  'form:f:custom-definition':serialiseDefinition(addComponent(blankDefinition(),'checkbox','check')),
+  [source+'task']:'local-job',[source+'task-action']:'local-job'
+ };
+ let done=false,attempts=0;
+ const builder=createPlanningBuilder({entries:()=>values,current:()=> 'f',ink:()=>({}),save:options=>{assert.equal(options.skipGoogleTaskSync,true);assert.equal(done,true);attempts++;return false;},completeLinkedTask:id=>{assert.equal(id,'local-job');done=true;return ()=>{done=false;};}});
+ const control={dataset:{customAnswer:key},checked:true};
+ builder.changed(control);
+ assert.equal(attempts,1);assert.equal(done,false);assert.equal(control.checked,false);assert.equal(values[key],undefined);
 });

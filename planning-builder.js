@@ -166,11 +166,20 @@ export function deadlineStatus(value,today=new Date()){
 }
 
 function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${['heading','divider'].includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
-export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|budget-row)$/.test(key);
+export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|budget-row)$/.test(key);
+export function localTaskForFormAction(tasks,lists,id){
+ if(typeof id!=='string'||!id)return null;
+ const task=tasks.find(item=>item.id===id);
+ if(!task||task.deleted||task.archived||task.google||task.googleTask||task.taskSyncUncertain||task.taskConflict)return null;
+ const list=task.listId||'local';
+ if(list==='local')return task;
+ if(typeof list!=='string'||list.startsWith('gt:'))return null;
+ return (lists||[]).some(item=>item.id===list&&!item.googleList&&!item.unavailable)?task:null;
+}
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
-export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink}){
+export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask}){
  const structural=['heading','divider'].includes(c.type);
  if(polished&&c.type==='heading')return `<section class="custom-structure-heading size-wide" data-custom-component="${c.id}"><h2>${esc(c.title)}</h2></section>`;
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}">`;
@@ -234,6 +243,13 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  const calendarPresets=linkedCalendar||c.type==='checkbox'?'':[
   ['reminder','Set a reminder'],['yearly','Repeat annually']
  ].map(([preset,label])=>`<button type="button" data-custom-calendar="${c.id}" data-calendar-preset="${preset}" ${hasDate?'':'disabled'}>${label}</button>`).join('');
+ const taskAction=entry(entryKey(form,c,'task-action')),eligibleTask=c.type==='checkbox'&&linkedTask&&canCompleteLinkedTask?.(linkedTask);
+ const taskActionOn=!!taskAction&&taskAction===linkedTask;
+ const taskRule=c.type!=='checkbox'||!linkedTask||(!eligibleTask&&!taskActionOn)?'':`
+   <div class="custom-input-suggestion custom-task-rule">
+    <p><strong>When checked:</strong> ${taskActionOn?(eligibleTask?'Complete the linked To-Do task.':'Paused because the linked task is no longer available in this notebook.'):'Do not change the linked task.'}</p>
+    ${!polished?`<button type="button" data-custom-task-action="${c.id}">${taskActionOn?'Turn off linked task completion':'Enable linked task completion'}</button><p>Unchecking the box will not reopen a task. This rule only works with an Unbound task in this notebook.</p>`:''}
+   </div>`;
  const taskButton=`<button type="button" data-custom-task="${c.id}">${linkedTask?'Open linked task':'Create a task'}</button>`;
  const unlink=(kind,label)=>`<button type="button" class="text-action" data-custom-unlink="${c.id}" data-link-kind="${kind}">Unlink ${label}</button>`;
  if(c.type==='deadline'){
@@ -242,8 +258,8 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  }
  if(['date','deadline','checkbox'].includes(c.type)){
   body+=`<details class="custom-form-links"><summary>${c.type==='checkbox'?'To-Do link':'Calendar and To-Do'}</summary>
-   <p>Saving creates a link. Later edits here do not change the linked record.</p>
-   <div class="custom-form-link-actions">${c.type==='date'?calendarButton:''}${calendarPresets}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div></details>`;
+   <p>Saving creates a link. ${c.type==='checkbox'?'Completing a checkbox does not change its linked task unless you turn on the rule.':'Later edits here do not change the linked record.'}</p>
+   <div class="custom-form-link-actions">${c.type==='date'?calendarButton:''}${calendarPresets}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
  }
  if(c.type==='location'){
   const address=entry(key),description=entry(entryKey(form,c,'description')),maps=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
@@ -256,7 +272,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  return `<section class="custom-component ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}">${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}</section>`;
 }
 
-export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink}){
+export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
  const sources=[...definition.components,...tableFormulaFields(record.key,definition.components,entry)];
  const results=calculateFormResults(sources,id=>entry(`form:${record.key}:custom:${id}:value`));
@@ -264,7 +280,7 @@ export function renderBuilder({record,definition,entry,esc,undoAvailable=false,e
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
  const positions=definition.components.length?`<label class="custom-place-label">Insert at <select data-custom-position><option value="">End of page</option>${definition.components.map((c,i)=>`<option value="${c.id}">${i+1}. Before ${esc(c.title||'Untitled')}</option>`).join('')}</select></label>`:'';
  const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<div class="custom-picker-item"><button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button><span class="custom-picker-grip" aria-hidden="true" data-custom-drag-add="${type}" title="Drag ${item.label} onto the page">⋮⋮</span></div>`;}).join('')}</div></section>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save form</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save form</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id,resolveBudgetLink,canCompleteLinkedTask})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 // Keep the full records available for navigation/recovery. Only the user-facing
@@ -432,12 +448,30 @@ export function createPlanningBuilder(options){
    if(data.budgetLinkAction==='remove'&&previous&&update())toast('Link removed. The budget entry is unchanged.');
    return true;
   }
+  if(data.customTaskAction){
+   const c=requireDefinition(form).components.find(field=>field.id===data.customTaskAction&&field.type==='checkbox');
+   if(!c||options.blocked?.()||(get(form).presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return true;
+   const key=entryKey(form,c,'task-action'),old=entries()[key],linked=entries()[entryKey(form,c,'task')];
+   const disable=old&&old===linked;
+   if(!disable&&(!linked||!options.canCompleteLinkedTask?.(linked)))return true;
+   if(disable)delete entries()[key];else entries()[key]=linked;
+   if(save()===false){if(old===undefined)delete entries()[key];else entries()[key]=old;return true;}
+   render();
+   const control=globalThis.document?.querySelector(`[data-custom-task-action="${c.id}"]`);
+   control?.closest('details')?.setAttribute('open','');control?.focus({preventScroll:true});
+   toast(disable?'Linked task completion is off.':'Enabled. The next tick will complete the linked task.');
+   return true;
+  }
   if(data.customCalendar||data.customTask||data.customUnlink){
    const c=requireDefinition(form).components.find(field=>field.id===(data.customCalendar||data.customTask||data.customUnlink));
    if(!c||!['date','deadline','checkbox'].includes(c.type)||options.blocked?.())return true;
    const source=`form:${form}:custom:${c.id}`,value=entries()[entryKey(form,c)];
    if(data.customUnlink&&['task','calendar-event'].includes(data.linkKind)){
-    delete entries()[`${source}:${data.linkKind}`];save();render();toast('Link removed. The original record is still saved.');return true;
+    const keys=[`${source}:${data.linkKind}`];
+    if(data.linkKind==='task')keys.push(`${source}:task-action`);
+    const previous=keys.map(key=>entries()[key]);keys.forEach(key=>delete entries()[key]);
+    if(save()===false){keys.forEach((key,index)=>{if(previous[index]!==undefined)entries()[key]=previous[index];});return true;}
+    render();toast('Link removed. The original record is still saved.');return true;
    }
    const validDate=['date','deadline'].includes(c.type)&&readFormDate(value).ok;
    if(data.customCalendar&&c.type!=='checkbox'&&(validDate||entries()[`${source}:calendar-event`]))schedule({title:c.title,date:validDate?value:'',source,preset:['reminder','yearly'].includes(data.calendarPreset)?data.calendarPreset:''});
@@ -611,10 +645,19 @@ export function createPlanningBuilder(options){
    });render();openTableEditor(field);return;
   }
   if(target.dataset.customAnswer){
-   const form=current(),key=target.dataset.customAnswer;
-   if(form&&key.startsWith(`form:${form}:custom:`)&&!options.blocked?.()){
-    entries()[key]=target.checked?'yes':'no';save();refreshFormEffects();
+   const form=current(),key=target.dataset.customAnswer,component=get(form)?.components.find(field=>field.type==='checkbox'&&entryKey(form,field)===key);
+   if(!component||options.blocked?.())return;
+   const data=entries(),before=data[key],next=target.checked?'yes':'no';
+   if((before==='yes')===target.checked)return;
+   const linked=data[entryKey(form,component,'task')],enabled=data[entryKey(form,component,'task-action')],undoTask=target.checked&&linked&&linked===enabled?options.completeLinkedTask?.(linked):null;
+   data[key]=next;
+   if(save(undoTask?{skipGoogleTaskSync:true}:undefined)===false){
+    if(before===undefined)delete data[key];else data[key]=before;
+    if(typeof undoTask==='function')undoTask();
+    target.checked=before==='yes';return;
    }
+   refreshFormEffects();
+   if(undoTask)toast('Linked To-Do task completed.');
    return;
   }
   if(target.dataset.customFormula){
