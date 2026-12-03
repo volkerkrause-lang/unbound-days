@@ -76,7 +76,7 @@ function forecastResult(op,inputs,sourceFields){
  const forecast=projectDebt({currentBalance:balance,repaymentAmount:targetOrPayment,annualRate,frequency:'Monthly'},{asOf:new Date(2000,0,1,12)});
  return forecast.repaymentCount==null?invalid('forecastLong'):valid(forecast.repaymentCount);
 }
-export function calculateFormResults(fields,readValue){
+export function calculateFormResults(fields,readValue,{only}={}){
  const values=new Map(),visiting=new Set(),lookup=new Map(fields.filter(field=>isNumericField(field)||isDateField(field)).map(field=>[field.id,field]));
  const currencyOf=field=>(field?.sourceType||field?.type)==='currency'?field.unit||'GBP':'';
  const differentCurrencies=(a,b)=>!!(currencyOf(a)&&currencyOf(b)&&currencyOf(a)!==currencyOf(b));
@@ -160,7 +160,7 @@ export function calculateFormResults(fields,readValue){
   if(result.code!=='depth')values.set(id,result);
   return result;
  }
- return new Map(fields.filter(f=>f.type==='calculation').map(f=>[f.id,resolve(f.id)]));
+ return new Map(fields.filter(f=>f.type==='calculation'&&(!only||only===f.id)).map(f=>[f.id,resolve(f.id)]));
 }
 const format=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:12});
 export const displayFormCalculation=result=>!result?'Choose two fields.':result.ok?format.format(result.value):result.message;

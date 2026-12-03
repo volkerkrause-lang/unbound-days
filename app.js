@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.53';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.54';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -9,8 +9,8 @@ import {createTaskView} from './task-view.js?v=0.1.2';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';
-import {mountAccounts} from './account-ui.js?v=0.4.1';
-import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.1';
+import {mountAccounts} from './account-ui.js?v=0.4.2';
+import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.2';
 import * as Gym from './gym.js?v=0.4.17';
 import * as PackGo from './pack-go.js?v=0.4.25';
 import {createMatrix} from './matrix.js?v=0.4.17';
@@ -19,9 +19,9 @@ import * as Google from './google.js?v=0.4.18';
 import * as Dropbox from './dropbox.js?v=0.4.18';
 import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
-import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.19';
+import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.20';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.65';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.66';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -755,8 +755,10 @@ function openBudgetLink(value){
 }
 function resolveFormReference(destination,raw){
  if(typeof raw!=='string'||!raw)return null;
- return resolveNumericFormReference(raw,{destination,recordFor:key=>plannerRecords().find(record=>record.key===key),
-  definitionFor:key=>customBuilder.get(key),answerFor:(form,field)=>state.entries[`form:${form}:custom:${field}:value`]});
+ return resolveNumericFormReference(raw,{destination,recordFor:key=>{
+   const type=state.entries[`form:${key}:type`],title=state.entries[`form:${key}:title`];
+   return type==='custom'?{key,title,template:{id:type},archived:state.entries[`form:${key}:archived`]==='yes',deleted:state.entries[`form:${key}:deleted`]==='yes'}:null;
+  },definitionFor:key=>customBuilder.get(key),answerFor:(form,field)=>state.entries[`form:${form}:custom:${field}:value`],entryFor:key=>state.entries[key],resolveBudgetLink});
 }
 function chooseFormReference({form,value,update}){
  const records=plannerRecords().filter(record=>record.key!==form&&record.template.id==='custom'&&!record.archived);
@@ -769,8 +771,8 @@ function chooseFormReference({form,value,update}){
    return `<option value="${esc(ref)}" ${current?.form===record.key&&current.field===field.id?'selected':''}>${esc(field.title||'Untitled field')}</option>`;
   }).join('')}</optgroup>`;
  }).join('');
- if(!groups){toast('Add a Number, Currency, or Percentage field to another form before linking it.');return;}
- openModal('Link a number from another form',`<form id="smart-reference-form"><p>The original form owns this number. You can use it in this form’s calculations without copying or changing it.</p>
+ if(!groups){toast('Add a Number, Currency, Percentage or Calculation to another form before linking it.');return;}
+ openModal('Link a number from another form',`<form id="smart-reference-form"><p>Read an answer or calculated result from another form without copying or changing it.</p>
  <label>Source number<select name="reference" required><option value="">Choose a field</option>${groups}</select></label>
  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
  document.querySelector('#smart-reference-form').addEventListener('submit',event=>{
