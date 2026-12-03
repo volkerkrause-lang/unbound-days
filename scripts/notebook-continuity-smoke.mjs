@@ -133,7 +133,21 @@ try{
  const ipad=await device(820,1180);await openBudget(ipad);assert.equal(await ipad.locator(amount).inputValue(),'45.67');
  await desktop.context().setOffline(true);
  await ipad.locator(amount).fill('48.50');
- await ipad.locator('[data-budget-action="remove"][data-budget-item="delete-me"]').click();
+ const remove=ipad.locator('[data-budget-action="remove"][data-budget-item="delete-me"]');
+ await remove.scrollIntoViewIfNeeded();
+ const originalRemove=await remove.elementHandle(),editedAmount=await ipad.locator(amount).elementHandle();
+ const box=await remove.boundingBox();
+ assert.ok(box,'The existing budget delete button is visible');
+ assert.equal(await ipad.locator(amount).evaluate(el=>el===document.activeElement),true,'The amount has not blurred yet');
+ await ipad.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await ipad.mouse.down();
+ // Number inputs differ in when automation commits change. Exercise a
+ // late commit explicitly before pointer-up, as it can happen on blur.
+ await editedAmount.evaluate(el=>{if(el.isConnected)el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await editedAmount.dispose();
+ assert.equal(await originalRemove.evaluate(el=>el.isConnected),true,'Leaving the amount input must not replace the button while it is pressed');
+ await ipad.mouse.up();await originalRemove.dispose();
+ assert.equal(await ipad.locator('[data-budget-row="delete-me"]').count(),0,'The first click deletes the local row');
  await waitFor(async()=>{
   const items=JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories[0].items;
   return !items.some(x=>x.id==='delete-me')&&items.find(x=>x.id==='bill')?.planned===4850;

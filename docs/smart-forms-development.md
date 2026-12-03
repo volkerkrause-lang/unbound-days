@@ -391,3 +391,7 @@ Cross-form links do not travel with duplicated forms or template files.
 - Website links show the destination hostname and open only by choice; no previews, external requests, or new services run in the background. Links require full HTTP(S) addresses without embedded credentials.
 - Information boxes present plain-text instructions in Use mode and are edited in Design. Both components store their content as notebook answers so reusable layouts never export the saved address or text.
 - Verify in `scripts/smart-form-content-smoke.mjs` on desktop, both iPad orientations and phone.
+
+### Budget amount blur and adjacent actions
+- Amount edits no longer rebuild the planner when the field loses focus. Totals refresh in place, so the first press on Delete or another action can complete while the amount is saved.
+- The continuity test now presses Delete while an amount is still focused, checks that the exact button stays mounted through pointer-down, confirms local deletion, then confirms both changes in synthetic SQL and after other devices reopen.
