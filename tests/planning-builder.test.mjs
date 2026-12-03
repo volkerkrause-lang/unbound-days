@@ -185,3 +185,16 @@ test('cross-form links resolve only another active form’s direct number and re
  assert.equal(resolveNumericFormReference('broken',options),null);
  assert.equal(isFormRelationshipKey('form:x:custom:y:form-reference'),true);
 });
+
+test('form styles export only supported paper and accent names and no answer data',async()=>{
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const source={...addComponent(blankDefinition(),'note','note'),pageStyle:{paper:'ruled',accent:'plum',css:'not a style'}};
+ source.components[0].accent='ochre';source.components[0].value='PRIVATE ANSWER';
+ const layout=templateDefinitionForTransfer(source,'A layout');
+ assert.deepEqual(layout.pageStyle,{paper:'ruled',accent:'plum'});
+ assert.equal(layout.components[0].accent,'ochre');
+ assert.equal(layout.components[0].value,undefined);
+ source.pageStyle={paper:'__proto__',accent:['sage']};source.components[0].accent='url(outside)';
+ const safe=templateDefinitionForTransfer(source,'A layout');
+ assert.equal(safe.pageStyle,undefined);assert.equal(safe.components[0].accent,undefined);
+});

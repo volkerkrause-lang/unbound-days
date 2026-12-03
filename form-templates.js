@@ -1,4 +1,4 @@
-import {parseDefinition} from './planning-builder.js?v=0.4.36';
+import {parseDefinition,formAccent,formPageStyle} from './planning-builder.js?v=0.4.37';
 import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.3';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.5';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.2';
@@ -40,6 +40,7 @@ export function templateDefinitionForTransfer(source,name){
  const components=source.components.map(raw=>{
   if(!plain(raw)||!layoutId(raw.id)||typeof raw.type!=='string')throw transferError();
   const component={id:raw.id,type:raw.type,title:textWithLimit(raw.title,120)||'Component'};
+  const accent=formAccent(raw.accent);if(accent)component.accent=accent;
   if(['wide','compact','tall'].includes(raw.size))component.size=raw.size;
   if(raw.type==='rating'&&['stars','percentage','levels'].includes(raw.ratingStyle))component.ratingStyle=raw.ratingStyle;
   if(raw.type==='currency'&&['GBP','EUR','USD'].includes(raw.unit))component.unit=raw.unit;
@@ -65,6 +66,7 @@ export function templateDefinitionForTransfer(source,name){
   return component;
  });
  const layout={version:1,title:name,presentation:'form',components};
+ const pageStyle=formPageStyle(source.pageStyle);if(Object.keys(pageStyle).length)layout.pageStyle=pageStyle;
  if(!parseDefinition(JSON.stringify(layout)))throw transferError();
  const fields=new Map(components.map(field=>[field.id,field]));
  for(const field of tableFormulaFields('',components,()=>''))fields.set(field.id,field);

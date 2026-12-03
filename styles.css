@@ -2117,3 +2117,22 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-chart-track[data-chart-signed="true"]::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;z-index:1;border-left:1px solid #5c695f}
 .custom-chart-track i{position:absolute;inset-block:0;left:var(--bar-start);width:var(--bar-width);border-radius:3px;background:#49745c}
 .custom-chart-track i.negative{background:#a55449}
+
+/* Optional notebook finishes. Omitting the data attributes keeps old pages unchanged. */
+.custom-page-style,.custom-component-style{margin-block:8px}
+.custom-page-style>summary,.custom-component-style>summary{color:#4e6057;cursor:pointer;min-height:32px;line-height:32px}
+.custom-page-style>div{display:flex;gap:12px;flex-wrap:wrap;margin-block:6px 12px}
+.custom-page-style label,.custom-component-style label{display:grid;gap:4px;max-width:100%;font-size:13px;overflow-wrap:anywhere}
+.custom-page-style select,.custom-component-style select{min-height:40px;min-width:0;max-width:100%}
+.custom-builder .custom-page[data-page-paper="plain"]{background-image:none}
+.custom-builder .custom-page[data-page-paper="ruled"]{background-image:linear-gradient(#6e858529 1px,transparent 1px);background-size:100% 26px}
+.custom-builder .custom-page[data-page-paper="grid"]{background-image:linear-gradient(#6e858529 1px,transparent 1px),linear-gradient(90deg,#6e858529 1px,transparent 1px);background-size:24px 24px}
+.custom-page[data-page-accent="sage"],[data-component-accent="sage"]{--form-accent:#35594a}
+.custom-page[data-page-accent="slate"],[data-component-accent="slate"]{--form-accent:#3e5770}
+.custom-page[data-page-accent="plum"],[data-component-accent="plum"]{--form-accent:#704561}
+.custom-page[data-page-accent="ochre"],[data-component-accent="ochre"]{--form-accent:#79541f}
+.custom-page[data-page-accent]{border-top:5px solid var(--form-accent)}
+.custom-page[data-page-accent] .form-wordmark,.custom-page[data-page-accent] .form-letterhead h1,.custom-page[data-page-accent] .custom-structure-heading h2,.custom-page .custom-structure-heading[data-component-accent] h2{color:var(--form-accent)}
+.custom-page[data-page-accent] .custom-structure-divider,.custom-page .custom-structure-divider[data-component-accent],.custom-page .custom-structure-edit[data-component-accent] .custom-structure-divider{border-color:var(--form-accent)}
+.custom-builder .custom-page[data-page-accent] .custom-component:not(.custom-rule-highlight),.custom-builder .custom-page .custom-component[data-component-accent]:not(.custom-rule-highlight){border-inline-start:3px solid var(--form-accent)}
+.custom-builder .custom-page .custom-component[data-component-accent]:not(.custom-rule-highlight) h2{color:var(--form-accent)}
