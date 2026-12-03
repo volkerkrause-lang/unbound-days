@@ -242,3 +242,13 @@ original, choosing the linked month if needed; simply opening it does not
 change the saved month. Deleted entries become unavailable without
 recreating them. Unlinking leaves the original entry alone, and form or
 component copies and templates never inherit the relationship.
+
+### To-Do sync review follow-up
+
+Pending deletion reviews are separate from active tasks. When Today or a
+list is empty, Show all tasks clears that filter without changing the
+opening preference. A pending deletion can be cancelled individually by
+restoring the last checked active Google version for the connected account.
+Reviewing alone changes nothing, and stale reviews cannot apply after a
+snapshot or account changes. Bulk comparison does not apply Google
+deletions. No migration or forced sync was run.
