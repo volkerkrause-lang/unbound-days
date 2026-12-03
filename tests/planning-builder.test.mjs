@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -436,4 +436,23 @@ test('cross-form calculation links resolve one result, detect cycles and bound l
  assert.deepEqual(resolveNumericFormReference(ref('bridge'),options).value,{ok:true,value:864});
  for(let i=0;i<18;i++)linked('nested-'+i,i===17?'bridge':'nested-'+(i+1));
  assert.equal(resolveNumericFormReference(ref('nested-0'),options).value.code,'depth');
+});
+
+test('goal status actions require an opted-in fresh crossing and share the conflict guard',()=>{
+ const goal={id:'goal',type:'goal-tracker'},check={id:'check',type:'checkbox'},status={id:'stage',type:'status',items:[{id:'done',label:'Done'}]};
+ const fields=[goal,check,status],base='form:form:custom:';
+ const values={[base+'goal:goal-target']:'100',[base+'goal:goal-current']:'100'};
+ const entry=key=>values[key],before={current:'90',target:'100'},state={target:'stage',choice:'done',enabled:true};
+ const evaluate=previous=>goalStatusChange('form',goal,fields,entry,previous);
+ assert.equal(evaluate(before),null);
+ values[base+'goal:status-action']=JSON.stringify(state);
+ assert.deepEqual(evaluate(before),{key:base+'stage:value',value:'done',label:'Done'});
+ assert.equal(evaluate({current:'105',target:'100'}),null);
+ assert.equal(evaluate({current:'90',target:'105'}),null);
+ assert.equal(evaluate({current:'-1',target:'100'}),null);
+ values[base+'check:status-action']=JSON.stringify(state);
+ assert.equal(evaluate(before),null);assert.equal(checkboxStatusChange('form',check,fields,entry),null);
+ delete values[base+'check:status-action'];
+ values[base+'goal:goal-current']='99.99';
+ assert.equal(evaluate(before),null);
 });

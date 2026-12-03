@@ -488,34 +488,46 @@ function statusActionDestination(action,fields){
  const field=fields.find(c=>c.id===action.target&&c.type==='status'),choice=field?.items?.find(c=>c.id===action.choice);
  return choice?{field,choice}:null;
 }
-function competingStatusAction(form,checkbox,action,fields,entry){
+const statusTriggerField=field=>['checkbox','goal-tracker'].includes(field?.type);
+function competingStatusAction(form,trigger,action,fields,entry){
  return fields.some(other=>{
-  if(other.type!=='checkbox'||other.id===checkbox.id)return false;
+  if(!statusTriggerField(other)||other.id===trigger.id)return false;
   const candidate=readStatusAction(entry(entryKey(form,other,'status-action')));
   return candidate.enabled&&candidate.target===action.target&&statusActionDestination(candidate,fields)!==null;
  });
 }
-export function checkboxStatusChange(form,checkbox,fields,entry){
- if(checkbox?.type!=='checkbox')return null;
- const action=readStatusAction(entry(entryKey(form,checkbox,'status-action')));
- if(!action.enabled||competingStatusAction(form,checkbox,action,fields,entry))return null;
+function plannedStatusChange(form,trigger,fields,entry){
+ const action=readStatusAction(entry(entryKey(form,trigger,'status-action')));
+ if(!action.enabled||competingStatusAction(form,trigger,action,fields,entry))return null;
  const destination=statusActionDestination(action,fields);
  return destination?{key:entryKey(form,destination.field),value:destination.choice.id,label:destination.choice.label}:null;
 }
-function renderStatusAction(form,checkbox,fields,entry,esc,polished){
- const action=readStatusAction(entry(entryKey(form,checkbox,'status-action'))),statuses=fields.filter(c=>c.type==='status');
+export function checkboxStatusChange(form,checkbox,fields,entry){
+ return checkbox?.type==='checkbox'?plannedStatusChange(form,checkbox,fields,entry):null;
+}
+export function goalStatusChange(form,goal,fields,entry,before){
+ if(goal?.type!=='goal-tracker'||!before)return null;
+ const target=entry(entryKey(form,goal,'goal-target'));
+ if(before.target!==target)return null;
+ const previous=goalTrackerProgress(before.current,target),updated=goalTrackerProgress(entry(entryKey(form,goal,'goal-current')),target);
+ if(previous.complete!==false||updated.complete!==true)return null;
+ return plannedStatusChange(form,goal,fields,entry);
+}
+function renderStatusAction(form,trigger,fields,entry,esc,polished){
+ const action=readStatusAction(entry(entryKey(form,trigger,'status-action'))),statuses=fields.filter(c=>c.type==='status');
  if(!statuses.length&&!action.target)return '';
- const field=statuses.find(c=>c.id===action.target),destination=statusActionDestination(action,fields);
- const conflict=!!destination&&competingStatusAction(form,checkbox,action,fields,entry);
- const summary=action.enabled?(destination&&!conflict?`When checked, set ${field.title} to ${destination.choice.label}.`:conflict?'Paused: another checkbox also controls this status.':'Paused: the selected status or option is no longer available.'):'Status rule is off.';
+ const field=statuses.find(c=>c.id===action.target),destination=statusActionDestination(action,fields),goal=trigger.type==='goal-tracker';
+ const when=goal?'When progress reaches the target':'When checked';
+ const conflict=!!destination&&competingStatusAction(form,trigger,action,fields,entry);
+ const summary=action.enabled?(destination&&!conflict?`${when}, set ${field.title} to ${destination.choice.label}.`:conflict?'Paused: another rule also controls this status.':'Paused: the selected status or option is no longer available.'):'Status rule is off.';
  if(polished)return action.enabled?`<p class="planner-guide">${esc(summary)}</p>`:'';
- return `<details class="custom-input-suggestion custom-status-action"><summary>When checked: change a status</summary>
+ return `<details class="custom-input-suggestion custom-status-action"><summary>${when}: change a status</summary>
   <div class="custom-rule-controls">
-   <label>Status field<select aria-label="Status field to change" data-custom-status-config="${checkbox.id}" data-status-part="target"><option value="">Choose a status field</option>${statuses.map(c=>`<option value="${c.id}" ${c.id===action.target?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>
-   <label>Set to<select aria-label="Status to set" data-custom-status-config="${checkbox.id}" data-status-part="choice" ${!field?'disabled':''}><option value="">Choose a status</option>${(field?.items||[]).map(c=>`<option value="${c.id}" ${c.id===action.choice?'selected':''}>${esc(c.label)}</option>`).join('')}</select></label>
+   <label>Status field<select aria-label="Status field to change" data-custom-status-config="${trigger.id}" data-status-part="target"><option value="">Choose a status field</option>${statuses.map(c=>`<option value="${c.id}" ${c.id===action.target?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>
+   <label>Set to<select aria-label="Status to set" data-custom-status-config="${trigger.id}" data-status-part="choice" ${!field?'disabled':''}><option value="">Choose a status</option>${(field?.items||[]).map(c=>`<option value="${c.id}" ${c.id===action.choice?'selected':''}>${esc(c.label)}</option>`).join('')}</select></label>
   </div>
-  <p>${esc(!action.enabled&&conflict?'Another checkbox already controls this status.':summary)} Unchecking will not reverse the change.</p>
-  <button type="button" data-custom-status-toggle="${checkbox.id}" ${!action.enabled&&(!destination||conflict)?'disabled':''}>${action.enabled?'Turn off status rule':'Enable status rule'}</button>
+  <p>${esc(!action.enabled&&conflict?'Another rule already controls this status.':summary)} ${goal?'Runs only when you finish editing the current amount in Use mode. Lowering the amount will not reverse it.':'Unchecking will not reverse the change.'}</p>
+  <button type="button" data-custom-status-toggle="${trigger.id}" ${!action.enabled&&(!destination||conflict)?'disabled':''}>${action.enabled?'Turn off status rule':'Enable status rule'}</button>
  </details>`;
 }
 
@@ -696,7 +708,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   const reminder=entry(entryKey(form,c,'notebook-reminder'));
   body+=`<details class="custom-notebook-reminder"><summary>Notebook reminder${Object.hasOwn(notebookReminderLead,reminder)?' · On':''}</summary><label>Show in Planning Tools<select data-custom-notebook-reminder="${esc(c.id)}" aria-label="Notebook reminder for ${esc(c.title)}">${[['','Off'],['due','On the due date'],['1-day','1 day before'],['7-days','7 days before'],['30-days','30 days before']].map(([value,label])=>`<option value="${value}" ${(reminder||'')===value?'selected':''}>${label}</option>`).join('')}</select></label><p>Stays visible after the date until you turn it off${c.type==='milestone'?' or mark the milestone complete':''}. This does not send notifications.</p></details>`;
  }
- if(c.type==='checkbox')body+=renderStatusAction(form,c,fields,entry,esc,polished);
+ if(statusTriggerField(c))body+=renderStatusAction(form,c,fields,entry,esc,polished);
  if(c.type==='location'){
   const address=entry(key),description=entry(entryKey(form,c,'description')),maps=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
   body=`<div class="custom-location"><input data-entry="${key}" value="${esc(address)}" placeholder="Address" aria-label="Address"><input data-entry="${entryKey(form,c,'description')}" value="${esc(description)}" placeholder="Location description (optional)" aria-label="Location description"><a class="secondary" data-custom-map="${c.id}" href="${maps}" target="_blank" rel="noopener" ${address?'':'hidden'}>Open directions in Google Maps</a></div>`;
@@ -846,7 +858,7 @@ export function createPlanningBuilder(options){
  const saveStatusAction=(form,field,action)=>{
   const data=entries(),key=entryKey(form,field,'status-action'),before=data[key];
   data[key]=JSON.stringify(action);
-  if(save({acceptRecoveryMirror:true})===false){
+  if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
    if(before===undefined)delete data[key];else data[key]=before;
    toast('The status rule could not be saved.');
    return false;
@@ -1034,7 +1046,7 @@ export function createPlanningBuilder(options){
   if(data.customItemMove){updateComponent(form,data.customItemMove,c=>{const items=c.items||[],from=items.findIndex(item=>item.id===data.item),to=from+Number(data.direction);if(from>=0&&to>=0&&to<items.length)[items[from],items[to]]=[items[to],items[from]];});render();return true;}
   if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();globalThis.document?.querySelector(`[data-custom-component="${data.customItemRemove}"] .custom-option-editor`)?.setAttribute('open','');return true;}
   if(data.customStatusToggle){
-   const def=get(form),field=def?.components.find(c=>c.type==='checkbox'&&c.id===data.customStatusToggle);
+   const def=get(form),field=def?.components.find(c=>statusTriggerField(c)&&c.id===data.customStatusToggle);
    if(!field||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return true;
    const read=key=>entries()[key],action=readStatusAction(read(entryKey(form,field,'status-action')));
    if(!action.enabled&&(!statusActionDestination(action,def.components)||competingStatusAction(form,field,action,def.components,read)))return true;
@@ -1448,7 +1460,28 @@ export function createPlanningBuilder(options){
   if(target.matches('.custom-slider input'))target.nextElementSibling.textContent=target.value+'%';
   return false;
  };
+ const goalStarts=new WeakMap();
  const changed=target=>{
+  if(target.dataset.formGoalAmount==='current'){
+   const before=goalStarts.get(target);goalStarts.delete(target);
+   const form=current(),def=get(form),data=entries(),key=target.dataset.entry;
+   if(!before||before.notebook!==(options.notebookIdentity?.()||data)||def?.presentation!=='form'||data[`form:${form}:layout-edit`]==='yes'||options.blocked?.()||target.validity?.badInput||data[key]!==target.value)return;
+   const goal=def.components.find(c=>c.type==='goal-tracker'&&entryKey(form,c,'goal-current')===key);
+   const change=goalStatusChange(form,goal,def.components,k=>data[k],before);
+   if(!change||data[change.key]===change.value)return;
+   const saved=data[change.key];data[change.key]=change.value;
+   if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
+    if(saved===undefined)delete data[change.key];else data[change.key]=saved;
+    toast('The goal’s status change could not be saved.');
+    return;
+   }
+   const control=target.closest?.('[data-custom-page]')?.querySelector(`select[data-entry="${CSS.escape(change.key)}"]`);
+   if(control)control.value=change.value;
+   refreshFormEffects();
+   toast(`Status set to ${change.label}.`);
+   return;
+  }
+
   if(target.dataset.customCalendarTimeSource){
    const form=current(),def=get(form),field=def?.components.find(c=>c.id===target.dataset.customCalendarTimeSource&&linkableDates.includes(c.type));
    if(!field)return;
@@ -1637,7 +1670,7 @@ export function createPlanningBuilder(options){
    });render();openTableEditor(field);return;
   }
   if(target.dataset.customStatusConfig){
-   const form=current(),def=get(form),field=def?.components.find(c=>c.type==='checkbox'&&c.id===target.dataset.customStatusConfig);
+   const form=current(),def=get(form),field=def?.components.find(c=>statusTriggerField(c)&&c.id===target.dataset.customStatusConfig);
    if(!field||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
    const part=target.dataset.statusPart,value=target.value,action=readStatusAction(entries()[entryKey(form,field,'status-action')]);
    if(!['target','choice'].includes(part)||value===action[part])return;
@@ -1812,6 +1845,16 @@ export function createPlanningBuilder(options){
   const page=document.querySelector('[data-custom-page]');
   const form=current();
   if(form&&page?.closest('.polished-form'))queueMicrotask(()=>applyRepeatingRows(form,page));
+  if(page?.closest('.polished-form')){
+   page.addEventListener('input',event=>{
+    const target=event.target,key=target.dataset?.entry;
+    if(target.dataset?.formGoalAmount!=='current'||!key?.startsWith(`form:${current()}:custom:`)||!key.endsWith(':goal-current')||goalStarts.has(target))return;
+    const data=entries();
+    goalStarts.set(target,{notebook:options.notebookIdentity?.()||data,current:data[key],target:data[key.slice(0,-7)+'target']});
+   },{capture:true});
+   page.addEventListener('focusout',event=>queueMicrotask(()=>goalStarts.delete(event.target)));
+  }
+
   page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshBudgetReferences();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshTableSearches(page);refreshFormEffects();});
   refreshTableSearches(page,true);
   page?.addEventListener('focusout',event=>{
