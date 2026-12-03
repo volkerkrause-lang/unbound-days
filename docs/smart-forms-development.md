@@ -599,3 +599,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Review a linked Budget Planner amount
 - A GBP Currency field can preview changing the planned amount on an eligible one-off line in the Budget Planner's active month. Explicit **Save planned amount** changes only that plan. No payment is made; actuals, other entries and other months stay intact.
 - Debt-linked, recurring, non-GBP, savings, transfer and ambiguous lines retain their normal Budget Planner workflow. A changed form value, changed target budget, or unchecked signed-in account blocks applying from an open review.
+
+### Optional goal completion date
+- In the Goal Tracker, enter a monthly contribution and the date of the first planned contribution to estimate when the target will be reached. The estimate uses exact hundredths, counts the first contribution and retains the chosen monthly day where possible, clamping it for shorter months.
+- The estimate does not schedule or make a payment, assume interest, change the goal status or add a Calendar event. Leaving the optional fields blank does not change ordinary goal tracking.

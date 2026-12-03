@@ -33,7 +33,7 @@ try{
   await page.getByRole('button',{name:/Goal tracker/}).click();
   const current=canvas.getByRole('spinbutton',{name:'Current amount for Goal tracker'});
   const target=canvas.getByRole('spinbutton',{name:'Target amount for Goal tracker'});
-  const tracker=canvas.locator('[data-form-goal-tracker]'),bar=tracker.locator('progress'),label=tracker.locator('output');
+  const tracker=canvas.locator('[data-form-goal-tracker]'),bar=tracker.locator('progress'),label=tracker.locator('[data-form-goal-status]');
   assert.equal(await bar.isVisible(),false);
   assert.equal(await label.textContent(),'Set a target to see your progress.');
   await target.fill('15');
