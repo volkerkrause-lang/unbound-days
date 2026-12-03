@@ -1,12 +1,15 @@
 import * as Accounts from './accounts.js';
 import {accountConfig} from './account-config.js';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent} from './account-sync.js?v=0.4.3';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent} from './account-sync.js?v=0.4.4';
 import {resolveConflict} from './sync.js?v=0.4.21';
 export function mountAccounts({getState,empty,apply,persist,setCloud,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
  const active=()=>!stopped&&!!bootId&&!blocked();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,setCloud,active:()=>!stopped&&!!bootId,blocked,editing,render:()=>{if(!blocked())render();},validate:content=>validateBackup(validationNotebook(content,empty())),conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ // Blurring a field during a tap can run before the target receives click.
+ // Avoid repaint until the pressed control has had time to handle the action.
+ const presses=new Set();
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,setCloud,active:()=>!stopped&&!!bootId,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>validateBackup(validationNotebook(content,empty())),conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);
@@ -113,7 +116,20 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,render,open
   window.addEventListener('online',check);
   window.addEventListener('pageshow',event=>{if(event.persisted)check();});
   window.addEventListener('focus',check);
-  document.addEventListener('focusout',()=>{if(cloudText==='Changes waiting for editor')setTimeout(check,0);});
+  let editorTimer;
+  const afterEditor=()=>{
+   clearTimeout(editorTimer);
+   editorTimer=setTimeout(()=>{
+    if(presses.size||editing())return;
+    sync.flushRender();
+    if(cloudText==='Changes waiting for editor')check();
+   },0);
+  };
+  document.addEventListener('pointerdown',event=>presses.add(event.pointerId),true);
+  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{presses.delete(event.pointerId);afterEditor();},true);
+  window.addEventListener('blur',()=>presses.clear());
+  document.addEventListener('focusout',afterEditor);
+  document.querySelector('#modal').addEventListener('close',afterEditor);
   timer=setInterval(()=>{if(document.visibilityState==='visible')check();},20000);}
  if(Accounts.recovery)setTimeout(recoveryForm,0);
  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;document.body.append(file);

@@ -603,3 +603,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Optional goal completion date
 - In the Goal Tracker, enter a monthly contribution and the date of the first planned contribution to estimate when the target will be reached. The estimate uses exact hundredths, counts the first contribution and retains the chosen monthly day where possible, clamping it for shorter months.
 - The estimate does not schedule or make a payment, assume interest, change the goal status or add a Calendar event. Leaving the optional fields blank does not change ordinary goal tracking.
+
+### Keep the Budget Planner editable during a cloud check
+- An unchanged cloud check on open no longer rebuilds an already visible Budget Planner. If a remote change finishes persisting while a control gains focus or is pressed, redraw waits until the interaction ends.
+- The account tests pause an in-progress cloud check while editing, assert that the original amount input and delete button survive, then check that the first click saves the deletion to the synthetic database.

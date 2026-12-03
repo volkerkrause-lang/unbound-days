@@ -26,6 +26,25 @@ test('deferred cloud reconciliation refreshes the view only after local persiste
   assert.equal(state.entries['cloud-note'],'newer writing');assert.equal(rendered,true);
  }finally{delete globalThis.navigator;}
 });
+test('a focus or press starting during persistence defers the redraw until idle',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  const base=empty(),remote={...empty(),entries:{'cloud-note':'newer writing'}};
+  let state={...base,_cloud:{revision:1,base}},renders=0,editing=false,reads=0;
+  let release,arrived;
+  const held=new Promise(resolve=>release=resolve),persistStarted=new Promise(resolve=>arrived=resolve);
+  const client={from:()=>({select:()=>({limit:async()=>{reads++;return {data:[{data:remote,revision:2}]};}})})};
+  const sync=createSync({client,getState:()=>state,empty,apply:(data,meta)=>state={...data,_cloud:meta},persist:async()=>{arrived();await held;},editing:()=>editing,render:()=>renders++,status:()=>{},conflict:()=>assert.fail('unexpected conflict')});
+  const pending=sync.sync();await persistStarted;
+  editing=true;release();await pending;
+  assert.equal(state.entries['cloud-note'],'newer writing');
+  assert.equal(renders,0,'persistence completion does not replace a live editor');
+  sync.flushRender();assert.equal(renders,0,'a pressed control is also protected');
+  editing=false;sync.flushRender();sync.flushRender();
+  assert.equal(renders,1,'the view catches up exactly once when idle');
+  assert.equal(reads,1,'flushing an applied change does not read the cloud again');
+ }finally{delete globalThis.navigator;}
+});
 test('database denies cross-account access and self-appointed admin; CAS/imports stay atomic',async()=>{
  const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);

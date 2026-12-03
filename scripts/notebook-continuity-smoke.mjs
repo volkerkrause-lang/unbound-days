@@ -17,7 +17,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 async function cloud(){return (await db.query('select data,revision from public.notebooks')).rows[0];}
 async function waitFor(predicate,message){for(let i=0;i<120;i++){if(await predicate())return;await new Promise(resolve=>setTimeout(resolve,150));}throw Error(message);}
 const errors=[];
-async function device(width,height){
+async function device(width,height,beforeNotebookRead){
  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
  await ctx.addInitScript(session=>{
   const key='sb-msgitgnzgfrsaxgklohy-auth-token';
@@ -32,6 +32,7 @@ async function device(width,height){
   if(url.pathname==='/auth/v1/logout')return send({});
   if(url.pathname==='/auth/v1/token')return send(session);
   if(url.pathname==='/rest/v1/notebooks'){
+   await beforeNotebookRead?.();
    const {data,revision}=await cloud();return send(url.searchParams.get('select')==='revision'?[{revision}]:[{data,revision}]);
   }
   if(url.pathname==='/rest/v1/rpc/save_notebook'){
@@ -130,12 +131,26 @@ try{
  assert.equal(await createdAmount.inputValue(),'12.34','the previous month retained its saved entry');
  await desktop.locator(amount).fill('45.67');
  await waitFor(async()=>{const b=(await cloud()).data.entries[key];return typeof b==='string'&&JSON.parse(b).months['2026-11'].categories[0].items[0].planned===4567;},'Focused desktop edit did not reach SQL');
- const ipad=await device(820,1180);await openBudget(ipad);assert.equal(await ipad.locator(amount).inputValue(),'45.67');
+ let pauseBudgetRead=false,releaseRead,readStarted;
+ const heldRead=new Promise(resolve=>releaseRead=resolve),waitingRead=new Promise(resolve=>readStarted=resolve);
+ const ipad=await device(820,1180,()=>{
+  if(pauseBudgetRead){pauseBudgetRead=false;readStarted();return heldRead;}
+ });
+ const savedOnIpad=()=>ipad.waitForFunction(()=>document.querySelector('#save-status')?.textContent==='Saved to cloud');
+ await savedOnIpad();pauseBudgetRead=true;
+ await openBudget(ipad);await Promise.race([waitingRead,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Opening an existing budget did not start a cloud check')),12000);timer.unref();})]);
+ assert.equal(await ipad.locator(amount).inputValue(),'45.67');
  await desktop.context().setOffline(true);
  await ipad.locator(amount).fill('48.50');
  const remove=ipad.locator('[data-budget-action="remove"][data-budget-item="delete-me"]');
  await remove.scrollIntoViewIfNeeded();
  const originalRemove=await remove.elementHandle(),editedAmount=await ipad.locator(amount).elementHandle();
+ // Loading an already shown budget starts a cloud check. Hold it until the
+ // user starts editing; a completed unchanged refresh must not repaint it.
+ releaseRead();await savedOnIpad();
+ await ipad.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await editedAmount.evaluate(el=>el.isConnected&&el===document.activeElement),true,'Finishing the open-budget check preserves the active editor');
+ assert.equal(await originalRemove.evaluate(el=>el.isConnected),true,'Finishing the open-budget check preserves the original delete target');
  const box=await remove.boundingBox();
  assert.ok(box,'The existing budget delete button is visible');
  assert.equal(await ipad.locator(amount).evaluate(el=>el===document.activeElement),true,'The amount has not blurred yet');

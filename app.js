@@ -9,8 +9,8 @@ import {createTaskView} from './task-view.js?v=0.1.3';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';
-import {mountAccounts} from './account-ui.js?v=0.4.3';
-import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.3';
+import {mountAccounts} from './account-ui.js?v=0.4.4';
+import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.4';
 import * as Gym from './gym.js?v=0.4.17';
 import * as PackGo from './pack-go.js?v=0.4.25';
 import {createMatrix} from './matrix.js?v=0.4.17';
@@ -1374,7 +1374,7 @@ function plannerClick(data){
  if('plannerHome'in data){if(!plannerMode)plannerMode='forms';plannerManagingForms=false;plannerPage=null;render();return true;}
  if('plannerLegacy'in data){plannerPage='legacy';render();return true;}
  if(data.plannerTemplate){plannerNew(data.plannerTemplate);return true;}
- if(data.plannerOpen){section='goals';closed=false;plannerPage=data.plannerOpen;state.entries[`form:${plannerPage}:accessed`]=new Date().toISOString();save();plannerMode=plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom'?'custom':'forms';render();const openedRecord=plannerRecords().find(r=>r.key===data.plannerOpen);if(openedRecord?.template.id==='household-budget'&&Accounts.user&&accountManager){Promise.resolve(accountManager.refresh?.()).then(()=>{if(plannerPage===data.plannerOpen&&!closed)render();}).catch(()=>{});}return true;}
+ if(data.plannerOpen){section='goals';closed=false;plannerPage=data.plannerOpen;state.entries[`form:${plannerPage}:accessed`]=new Date().toISOString();save();plannerMode=plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom'?'custom':'forms';render();const openedRecord=plannerRecords().find(r=>r.key===data.plannerOpen);if(openedRecord?.template.id==='household-budget'&&Accounts.user&&accountManager){Promise.resolve(accountManager.refresh?.()).then(()=>{if(plannerPage===data.plannerOpen&&!closed&&document.querySelector('.budget-cloud-loading, [data-budget-action=retry-load]'))render();}).catch(()=>{});}return true;}
  if(data.plannerCopy){const record=plannerRecords().find(r=>r.key===data.plannerCopy);if(record&&record.template.id!=='custom'){const title=record.title+' — custom';customBuilder.create(title,definitionFromTemplate(record.template,plannerFlows[record.template.id],title));toast('Copied into Build Your Own.');}return true;}
  if(data.plannerDelete){deletePlanningSheet(data.plannerDelete);return true;}
  if(data.plannerArchive){const k=`form:${data.plannerArchive}:archived`;state.entries[k]=entry(k)==='yes'?'no':'yes';save();plannerPage=null;render();return true;}
