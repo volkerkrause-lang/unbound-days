@@ -238,3 +238,16 @@ test('website blocks accept full web URLs and never render disallowed schemes or
  assert.deepEqual(template.components.map(c=>c.type),['website-link','info-box']);
  assert.ok(template.components.every(c=>c.value===undefined));
 });
+
+test('goal tracker validates inputs, handles zero and caps completion without rounding a partial goal to complete',async()=>{
+ const {goalTrackerProgress}=await import('../planning-builder.js');
+ assert.deepEqual(goalTrackerProgress('', '100'),{percent:0,remaining:100,complete:false});
+ assert.deepEqual(goalTrackerProgress('29','100'),{percent:29,remaining:71,complete:false});
+ assert.deepEqual(goalTrackerProgress('1.25','2.50'),{percent:50,remaining:1.25,complete:false});
+ assert.equal(goalTrackerProgress('9999','10000').percent,99);
+ for(const value of ['100','120','1e308'])assert.deepEqual(goalTrackerProgress(value,'100'),{percent:100,remaining:0,complete:true});
+ for(const [current,target] of [['',''],['1','0'],['1','-2'],['1','Infinity'],['-1','5'],['words','5']])assert.ok(goalTrackerProgress(current,target).message);
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const clean=templateDefinitionForTransfer({version:1,components:[{id:'g',type:'goal-tracker',title:'Goal',current:25,target:50}]},'Goals');
+ assert.deepEqual(clean.components,[{id:'g',type:'goal-tracker',title:'Goal'}]);
+});
