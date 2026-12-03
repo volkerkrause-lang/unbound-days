@@ -7,6 +7,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 try{
  for(const [name,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['phone',390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
+  await page.clock.setFixedTime(new Date('2027-06-03T12:00:00Z'));
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const origin=new URL(url).origin;
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
@@ -68,8 +69,9 @@ try{
   assert.deepEqual(cycle.months['2027-03'],saved.months['2027-03'],'forecast does not change the subsequent month');
   await open();assert.equal(await page.getByLabel('Payday schedule').inputValue(),'last-weekday');
   assert.equal(await page.locator('[data-budget-cycle-end]').textContent(),'£1,475.00');
-  await page.getByText('Manage Budget',{exact:true}).click();
-  const monthSelector=page.locator('input[data-budget-active-month]');
+  const monthBar=page.getByRole('navigation',{name:'Change budget month'});
+  const monthSelector=monthBar.getByLabel('Budget month',{exact:true});
+  assert.equal(await monthSelector.isVisible(),true,'no settings menu is required');
   await monthSelector.fill('2027-05');
   if((await budget()).active!=='2027-05')await monthSelector.dispatchEvent('change');
   assert.equal((await budget()).active,'2027-05');
@@ -80,8 +82,34 @@ try{
   assert.match(await heading.textContent(),/28 May.*29 Jun/);
   await open();assert.equal(await page.getByLabel('Payday schedule').inputValue(),'last-working-day');
   assert.match(await heading.textContent(),/28 May.*29 Jun/);
+  assert.match(await monthBar.locator('[data-budget-active-cycle]').textContent(),/28 May 2027.*30 Jun 2027/);
+  const beforeSwitch=await budget();
+  await page.getByRole('button',{name:'Pin as notebook tab',exact:true}).click();
+  await monthBar.getByRole('button',{name:'This month',exact:true}).click();
+  assert.equal(await monthSelector.inputValue(),'2027-06');
+  assert.match(await monthBar.locator('[data-budget-active-cycle]').textContent(),/30 Jun 2027.*30 Jul 2027/);
+  await monthBar.getByRole('button',{name:'Payday forecast'}).click();
+  assert.match(await heading.textContent(),/30 Jun.*29 Jul/);
+  await monthBar.getByRole('button',{name:'Next budget month'}).click();
+  assert.match(await heading.textContent(),/30 Jul.*30 Aug/);
+  assert.match(await monthBar.locator('[data-budget-active-cycle]').textContent(),/30 Jul 2027.*31 Aug 2027/);
+  assert.equal((await budget()).months['2027-07'].categories.flatMap(c=>c.items).length,1);
+  assert.equal((await budget()).months['2027-07'].openingBalance,null);
+  await page.reload();
+  const openCover=page.locator('[data-action="open"]');
+  const pinnedBudget=page.locator('.section-tabs [data-nav-tab-id="form:qa"]');
+  await openCover.or(pinnedBudget).first().waitFor();
+  if(await openCover.isVisible())await openCover.click();
+  await pinnedBudget.click();
+  assert.equal(await monthSelector.inputValue(),'2027-07','the same tab reopens in the last selected month');
+  await monthBar.getByRole('button',{name:'Previous budget month'}).click();
+  assert.equal(await monthSelector.inputValue(),'2027-06');
+  await monthBar.getByRole('button',{name:'Previous budget month'}).click();
+  assert.equal(await monthSelector.inputValue(),'2027-05');
+  assert.deepEqual((await budget()).months['2027-05'],beforeSwitch.months['2027-05'],'the older month is not overwritten');
+  assert.equal(await page.evaluate(()=>{const n=document.querySelector('.budget-month-navigation');return n.scrollWidth<=n.clientWidth+1;}),true,'month controls fit without sideways scrolling');
   assert.deepEqual(errors,[]);
-  console.log(name+': exact-row debt without duplication, weekday/England bank-holiday pay cycle and date-balance forecast passed');
+  console.log(name+': exact-row debt without duplication, weekday/England bank-holiday pay cycle and date-balance forecast, pinned month reuse and historical figures passed');
   await page.close();
  }
 } finally {await browser.close();}

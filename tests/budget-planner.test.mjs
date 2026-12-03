@@ -47,7 +47,7 @@ test('CSV output quotes values safely',()=>{
 
 test('September starter budget preserves written subtotals and calculates from individual lines',()=>{
  const bag={};let writes=0;
- const planner=createBudgetPlanner({entries:()=>bag,form:()=>'starter',save:()=>writes++,render:()=>{},esc:value=>String(value),toast:()=>{},schedule:()=>{}});
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=>'starter',now:()=>new Date(2026,8,16,12),save:()=>writes++,render:()=>{},esc:value=>String(value),toast:()=>{},schedule:()=>{}});
  planner.initialise();
  const data=JSON.parse(bag['budget:starter:data']),month=data.months[data.active];
  const totals=monthTotals(month);
@@ -134,7 +134,7 @@ test('legacy detailed view opens in the simple view and preserves old entry data
 
 test('planned and actual edits are written back to the notebook before the app save runs',()=>{
  const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
- const bag={},planner=createBudgetPlanner({entries:()=>bag,form:()=>'input-save',save:()=>{},render:()=>{},toast:()=>{}});
+ const bag={},planner=createBudgetPlanner({entries:()=>bag,form:()=>'input-save',now:()=>new Date(2026,8,16,12),save:()=>{},render:()=>{},toast:()=>{}});
  try{
   planner.initialise();
   const month=JSON.parse(bag['budget:input-save:data']).months['2026-09'];
@@ -151,7 +151,7 @@ test('planned and actual edits are written back to the notebook before the app s
 
 test('typing an item or category name updates the cloud-bound budget payload immediately',()=>{
  const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
- const bag={},planner=createBudgetPlanner({entries:()=>bag,form:()=>'text-input-save',save:()=>true,render:()=>{},toast:()=>{}});
+ const bag={},planner=createBudgetPlanner({entries:()=>bag,form:()=>'text-input-save',now:()=>new Date(2026,8,16,12),save:()=>true,render:()=>{},toast:()=>{}});
  try{
   planner.initialise();
   const month=JSON.parse(bag['budget:text-input-save:data']).months['2026-09'];
@@ -194,11 +194,11 @@ test('cash-flow view shows scheduled bills, future balance and a clear route to 
 
 test('budget edits survive leaving and reopening the planner',()=>{
  const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
- try{const bag={},save=()=>true,first=createBudgetPlanner({entries:()=>bag,form:()=>'persistent',save,render:()=>{},toast:()=>{}});
+ try{const bag={},save=()=>true,first=createBudgetPlanner({entries:()=>bag,form:()=>'persistent',now:()=>new Date(2026,8,16,12),save,render:()=>{},toast:()=>{}});
   first.initialise();
   const salary=JSON.parse(bag['budget:persistent:data']).months['2026-09'].categories[0].items[0];
   first.input({dataset:{budgetItem:salary.id,budgetField:'planned'},value:'6100.50'});
-  const reopened=createBudgetPlanner({entries:()=>bag,form:()=>'persistent',save,render:()=>{},toast:()=>{}});
+  const reopened=createBudgetPlanner({entries:()=>bag,form:()=>'persistent',now:()=>new Date(2026,8,16,12),save,render:()=>{},toast:()=>{}});
   assert.match(reopened.render(),/value="6100\.50"/);
   assert.equal(JSON.parse(bag['budget:persistent:data']).months['2026-09'].categories[0].items[0].planned,610050);
  }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
@@ -206,7 +206,7 @@ test('budget edits survive leaving and reopening the planner',()=>{
 
 test('a rejected notebook save rolls the budget back instead of showing an unsaved edit as saved',()=>{
  const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
- try{const bag={},messages=[];let allowSave=true;const planner=createBudgetPlanner({entries:()=>bag,form:()=>'blocked',save:()=>allowSave,render:()=>{},toast:m=>messages.push(m)});
+ try{const bag={},messages=[];let allowSave=true;const planner=createBudgetPlanner({entries:()=>bag,form:()=>'blocked',now:()=>new Date(2026,8,16,12),save:()=>allowSave,render:()=>{},toast:m=>messages.push(m)});
   planner.initialise();
   allowSave=false;
   const before=bag['budget:blocked:data'],salary=JSON.parse(before).months['2026-09'].categories[0].items[0];
@@ -220,7 +220,7 @@ test('a rejected notebook save rolls the budget back instead of showing an unsav
 
 test('a failed budget deletion leaves the saved entry visible and offers no false Undo state',()=>{
  const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
- try{const bag={},messages=[];let allowSave=true;const planner=createBudgetPlanner({entries:()=>bag,form:()=>'blocked-delete',save:()=>allowSave,render:()=>{},toast:m=>messages.push(m)});
+ try{const bag={},messages=[];let allowSave=true;const planner=createBudgetPlanner({entries:()=>bag,form:()=>'blocked-delete',now:()=>new Date(2026,8,16,12),save:()=>allowSave,render:()=>{},toast:m=>messages.push(m)});
   planner.initialise();
   const before=bag['budget:blocked-delete:data'],rent=JSON.parse(before).months['2026-09'].categories.flatMap(category=>category.items).find(item=>item.name==='Rent');
   allowSave=false;
@@ -388,4 +388,34 @@ test('reviewed form amounts update only the exact active one-off GBP plan',()=>{
  assert.equal(run('23'),null);
  data.debts=[];data.months['2026-12'].categories[0].items.push({...item});
  assert.equal(run('23'),null);
+});
+
+test('budget opens on the local current month when new, but saved months and their actuals stay intact',()=>{
+ const now=()=>new Date(2026,11,3,12),key='budget:month-navigation:data',bag={};
+ const planner=()=>createBudgetPlanner({entries:()=>bag,form:()=> 'month-navigation',now,save:()=>true,render:()=>{},toast:()=>{}});
+ planner().initialise();
+ assert.equal(JSON.parse(bag[key]).active,'2026-12');
+ assert.match(planner().render(),/December 2026/);
+ const entry={id:'rent',name:'Rent',planned:90000,actual:87000,actualEntered:true,status:'paid',frequency:'Monthly',dueDay:1,fixed:true};
+ const old={name:'September 2026 — My Budget',openingBalance:12300,view:'cashflow',categories:[{id:'fixed',name:'Fixed costs',kind:'expense',items:[entry,{id:'one',name:'One-off',frequency:'One-off',planned:2500}]}]};
+ bag[key]=JSON.stringify({version:1,active:'2026-09',months:{'2026-09':old},paydayMode:'last-working-day',goals:[],debts:[]});
+ assert.match(planner().render(),/September 2026/);
+ planner().handle({budgetAction:'this-month'});
+ let data=JSON.parse(bag[key]);
+ assert.equal(data.active,'2026-12');
+ assert.deepEqual(data.months['2026-09'],old);
+ assert.equal(data.months['2026-12'].view,'cashflow');
+ assert.equal(data.months['2026-12'].openingBalance,null);
+ const rows=data.months['2026-12'].categories.flatMap(c=>c.items);
+ assert.equal(rows.length,1);assert.equal(rows[0].name,'Rent');
+ assert.equal(rows[0].actual,null);assert.equal(rows[0].status,'planned');
+ assert.match(planner().render(),/Next payday: <strong>Fri, 29 Jan 2027/);
+ planner().handle({budgetAction:'next-month'});
+ assert.equal(JSON.parse(bag[key]).active,'2027-01');
+ planner().handle({budgetAction:'previous-month'});
+ assert.equal(JSON.parse(bag[key]).active,'2026-12');
+ planner().changed({dataset:{budgetActiveMonth:''},value:'2026-09'});
+ data=JSON.parse(bag[key]);
+ assert.deepEqual(data.months['2026-09'],old);
+ assert.equal(data.active,'2026-09');
 });

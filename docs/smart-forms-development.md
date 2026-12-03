@@ -607,3 +607,8 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Keep the Budget Planner editable during a cloud check
 - An unchanged cloud check on open no longer rebuilds an already visible Budget Planner. If a remote change finishes persisting while a control gains focus or is pressed, redraw waits until the interaction ends.
 - The account tests pause an in-progress cloud check while editing, assert that the original amount input and delete button survive, then check that the first click saves the deletion to the synthetic database.
+
+### Reuse a pinned Budget Planner across months
+- New Budget Planners use the current local month. Existing budgets keep their stored months until the user switches. Every Budget Planner view now exposes the month, previous and next controls, **This month**, and **Payday forecast** above the figures.
+- The same tab retains the selected month after reopening. A new month carries eligible recurring plans from the most recent earlier month, not historical actuals, one-off items or the opening balance. Returning to an existing month restores its saved amounts; it is not overwritten.
+- With the last-working-day setting, the month names the payday that starts the cycle. The two paydays are shown together, and the forecast runs up to but excludes the next payday.

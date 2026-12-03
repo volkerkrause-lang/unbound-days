@@ -3,6 +3,11 @@ import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './pa
 const FREQUENCIES=['One-off','Weekly','Fortnightly','Every four weeks','Monthly','Quarterly','Every six months','Annually','Custom'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const uuid=()=>crypto.randomUUID();
+const monthKeyFor=date=>String(date.getFullYear()).padStart(4,'0')+'-'+String(date.getMonth()+1).padStart(2,'0');
+const monthName=key=>new Date(key+'-01T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const adjacentMonth=(key,offset)=>{
+ const date=new Date(key+'-01T12:00:00');date.setMonth(date.getMonth()+offset);return monthKeyFor(date);
+};
 export function moneyToMinor(value){
  const s=String(value??'').trim().replace(/[£,\s]/g,'');
  if(!s)return 0;
@@ -115,8 +120,8 @@ function dateInMonth(value,month){if(!value)return value;const [, ,day]=value.sp
 function category(name,kind,items=[],extra={}){
  return {id:uuid(),name,kind,colour:'',icon:'',collapsed:false,archived:false,items,...extra};
 }
-function starterMonth(){
- return {name:'September 2026 — My Budget',currency:'GBP',openingBalance:null,confirmed:false,mode:'simple',categories:[
+function starterMonth(month){
+ return {name:monthName(month)+' — My Budget',currency:'GBP',openingBalance:null,confirmed:false,mode:'simple',categories:[
  category('Income','income',[item('Monthly income',524000,{fixed:true,frequency:'Monthly'})]),
  category('Running Costs','expense',[item('Mum',17200,{fixed:true}),item('Kids',150000,{fixed:true,flow:'debt'}),item('Rent',140000,{fixed:true})]),
  category('Utilities','expense',[item('Thames Water',0,{fixed:true}),item('Council Tax',0,{fixed:true}),item('Octopus Energy',8900,{fixed:true}),item('Hyperoptic',2500,{fixed:true}),item('Phone',1600,{fixed:true}),item('Unclear handwritten utility',2280,{fixed:true,notes:'Handwritten label unclear; amount approximately £22.80'})]),
@@ -133,7 +138,7 @@ function blankMonth(label){
  ],sourceFigures:null};
 }
 const parse=(raw,active)=>{
- if(raw==null||raw==='')return {version:1,active,months:{[active]:starterMonth()},goals:[],debts:[],updatedAt:new Date().toISOString()};
+ if(raw==null||raw==='')return {version:1,active,months:{[active]:starterMonth(active)},goals:[],debts:[],updatedAt:new Date().toISOString()};
  try{const d=typeof raw==='string'?JSON.parse(raw):clone(raw),month=d?.months?.[active];if(d?.version===1&&month&&Array.isArray(month.categories)&&month.categories.every(c=>c&&Array.isArray(c.items))&&(!d.goals||Array.isArray(d.goals)))return d;}catch{}
  return {version:1,active,months:{},goals:[],updatedAt:new Date().toISOString(),corrupt:true};
 };
@@ -200,7 +205,7 @@ export function csvForMonth(m,month=''){
  for(const c of m.categories)for(const i of c.items){const actual=actualValue(i),difference=actual==null?'':moneyFromMinor(c.kind==='income'?actual-Number(i.planned):Number(i.planned)-actual);lines.push([month,c.name,i.name,moneyFromMinor(i.planned),actual==null?'':moneyFromMinor(actual),difference,i.dueDate,i.status,i.frequency,i.flow,i.notes||'']);}
  return lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
 }
-export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toast,schedule,syncDebtPayoffCalendar,openModal,closeModal,cloudStatus,cloudReady,canInitialise=()=>true,refreshCloud}){
+export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toast,schedule,syncDebtPayoffCalendar,openModal,closeModal,cloudStatus,cloudReady,canInitialise=()=>true,refreshCloud,now=()=>new Date()}){
  const key=()=> 'budget:'+form()+':data';
  let undoRecord=null,undoTimer=null,debtUndoRecord=null,debtUndoTimer=null,editing=false,saveBlockedNotified=false,saveFailed=false;
  const read=()=>parse(entries()[key()],dateOf(entries()[key()]));
@@ -224,7 +229,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  // Input autosaves before blur. Ignore timestamp-only writes on a successful
  // draft, but still allow explicit saves and retries after a failed save.
  const persist=(d,{force=false}={})=>{if(d?.corrupt)return false;const storageKey=key(),previous=entries()[storageKey];if(!force&&!saveFailed&&previous!=null&&previous!==''){const prior=parse(previous,dateOf(previous));const {updatedAt:_old,...before}=prior,{updatedAt:_new,...after}=d;if(!prior.corrupt&&JSON.stringify(before)===JSON.stringify(after))return true;}d.updatedAt=new Date().toISOString();entries()[storageKey]=JSON.stringify(d);const result=save();if(result===false){if(previous===undefined)delete entries()[storageKey];else entries()[storageKey]=previous;saveFailed=true;const status=globalThis.document?.querySelector?.('[data-budget-save-state]');if(status)status.textContent='Not saved';if(!saveBlockedNotified){toast?.('This budget could not be saved. Resolve the notebook’s save or recovery warning, then try again.');saveBlockedNotified=true;}return false;}const payoffEvents=repaymentTimeline(d.debts||[]).map(event=>({debtId:event.id,name:event.name,date:event.date.toISOString().slice(0,10),finalPayment:event.finalPayment,monthlyReleased:event.monthlyReleased}));for(const debt of d.debts||[])if(debt.status==='settled'&&debt.settledDate)payoffEvents.push({debtId:debt.id,name:debt.name,date:debt.settledDate,settled:true});if(syncDebtPayoffCalendar?.({planner:form(),events:payoffEvents}))save();saveFailed=false;const status=globalThis.document?.querySelector?.('[data-budget-save-state]');if(status)status.textContent=savedLabel();saveBlockedNotified=false;return true;};
- function dateOf(raw){try{return (typeof raw==='string'?JSON.parse(raw):raw)?.active||'2026-09';}catch{return '2026-09';}}
+ function dateOf(raw){try{return (typeof raw==='string'?JSON.parse(raw):raw)?.active||monthKeyFor(now());}catch{return monthKeyFor(now());}}
  const fmt=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(Number(n||0)/100);
  const e=esc||((s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
  const forecastDates=new Map();
@@ -266,11 +271,15 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   if(view==='detailed'){view='simple';m.view='simple';m.mode='simple';persist(d);}
   if(!['simple','detailed','breakdown','trends','payments','cashflow','debts'].includes(view))view='simple';
   const categories=m.categories.filter(c=>!c.archived),income=tot.income,fixedShare=income>0?Math.max(0,Math.min(100,tot.fixed/income*100)):0;
-  const monthLabel=m.name?.split(' — ')[0]||new Date(d.active+'-01T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const monthLabel=m.name?.split(' — ')[0]||monthName(d.active),thisMonth=monthKeyFor(now());
+  const dateLabel=date=>date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const period=calendarPaydayMode(d)?calendarPaydayTimeline(d):null;
+  const cycleSummary=period?'<span data-budget-active-cycle>Payday: <strong>'+e(dateLabel(period.start))+'</strong> · Next payday: <strong>'+e(dateLabel(period.end))+'</strong></span>':'';
+  const monthNavigation='<nav class="budget-month-navigation" aria-label="Change budget month"><div class="budget-month-controls"><button type="button" data-budget-action="previous-month" aria-label="Previous budget month" title="Previous budget month">‹</button><label>Budget month<input type="month" data-budget-active-month min="0001-01" max="9999-12" value="'+e(d.active)+'"></label><button type="button" data-budget-action="next-month" aria-label="Next budget month" title="Next budget month">›</button></div><button type="button" data-budget-action="this-month" '+(d.active===thisMonth?'aria-current="date"':'')+'>This month</button><button type="button" data-budget-action="payday-forecast" aria-pressed="'+(view==='cashflow')+'">Payday forecast</button>'+cycleSummary+'</nav>';
   const viewLabel=view==='cashflow'?'Cash flow':view==='debts'?'Debt & Repayments':view[0].toUpperCase()+view.slice(1);
   const summary='<section class="budget-summary" aria-label="Monthly financial summary"><div class="budget-summary-income"><span>💷 Total income</span><strong data-budget-summary="income">'+fmt(tot.income)+'</strong></div><div class="budget-summary-fixed"><span>🧾 Fixed costs</span><strong data-budget-summary="fixed">'+fmt(tot.fixed)+'</strong></div><div class="budget-summary-available"><span>🌿 Left after fixed costs</span><strong data-budget-summary="available" class="'+(tot.availableToAllocate<0?'over':'positive')+'">'+fmt(tot.availableToAllocate)+'</strong></div></section>';
   const allocation='<div class="budget-allocation" role="img" aria-label="'+(income?Math.round(fixedShare):0)+'% of income is committed to fixed costs"><div><i style="--allocation-fixed:'+fixedShare+'%"></i></div><small>Fixed costs use '+(income?Math.round(fixedShare):0)+'% of income</small></div>';
-  const menuTools='<details class="budget-tools"><summary>Manage Budget</summary><div class="budget-toolbar"><label>Budget month <input type="month" data-budget-active-month value="'+e(d.active)+'"></label><button type="button" data-budget-action="copy">Copy month</button><button type="button" data-budget-action="add-category">Add category</button><button type="button" data-budget-action="what-if">What-if calculator</button><button type="button" data-budget-action="csv">Export CSV</button><button type="button" data-budget-action="print">Print</button></div></details>';
+  const menuTools='<details class="budget-tools"><summary>Manage Budget</summary><div class="budget-toolbar"><button type="button" data-budget-action="copy">Copy month</button><button type="button" data-budget-action="add-category">Add category</button><button type="button" data-budget-action="what-if">What-if calculator</button><button type="button" data-budget-action="csv">Export CSV</button><button type="button" data-budget-action="print">Print</button></div></details>';
   const menuViews='<details class="budget-tools budget-view-menu"><summary>More views <span>Current: '+viewLabel+'</span></summary><div class="budget-toolbar">'+[['simple','Budget'],['cashflow','Cash flow'],['breakdown','Breakdown'],['trends','Trends'],['payments','Payments'],['debts','Debt &amp; Repayments']].map(([v,label])=>'<button type="button" data-budget-action="select-view" data-budget-view="'+v+'" aria-pressed="'+(view===v)+'">'+label+'</button>').join('')+'</div></details>';
   const header=view==='detailed'?'<div class="budget-columns"><span>Item</span><span>Planned</span><span>Actual</span><span>Difference</span><span>Due / status</span></div>':'';
   const body=categories.map(c=>{
@@ -289,7 +298,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   if(view==='payments'){const today=new Date().toISOString().slice(0,10),items=categories.flatMap(c=>c.items.map(i=>({c,i}))).filter(x=>x.i.dueDate||x.i.frequency!=='One-off').sort((a,b)=>(a.i.dueDate||'9999').localeCompare(b.i.dueDate||'9999'));viewBody='<section class="budget-payments"><h3>Upcoming and recurring payments</h3>'+items.map(({c,i})=>{const status=i.status==='paid'?'paid':i.dueDate&&i.dueDate<today?'overdue':i.status||'planned';return '<article><div><strong>'+e(i.name)+'</strong><small>'+e(c.name)+' · '+e(i.frequency||'One-off')+' · '+e(i.dueDate||'Due date not set')+'</small></div><strong>'+fmt(i.planned)+'</strong><span class="payment-status">'+e(status)+'</span>'+(i.status==='paid'?'':'<button type="button" data-budget-action="mark-paid" data-budget-item="'+i.id+'">Mark paid</button>')+(i.dueDate?'<button type="button" data-budget-action="calendar-item" data-budget-item="'+i.id+'">Add reminder</button>':'')+'<button type="button" class="budget-delete-entry" data-budget-action="remove" data-budget-item="'+i.id+'" aria-label="Delete '+e(i.name)+'" title="Delete entry">🗑</button></article>';}).join('')+(items.length?'':'<p>No payments are scheduled for this month.</p>')+'</section>'}
   if(view==='cashflow'){
    const lastWeekday=calendarPaydayMode(d),lookupKey=key()+':'+d.active;
-   const timeline=lastWeekday?calendarPaydayTimeline(d):paydayCycleTimeline(d.months,d.active,m.paydayDay||26);
+   const timeline=lastWeekday?period:paydayCycleTimeline(d.months,d.active,m.paydayDay||26);
    const dateLabel=date=>date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
    const localDay=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
    const balanceLabel=value=>value==null?'Not available':fmt(value);
@@ -311,7 +320,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   }
   if(view==='debts')viewBody=debtView(d,m);
   const undo=undoRecord&&undoRecord.expires>Date.now()?'<div class="budget-undo" role="status">Entry deleted <button type="button" data-budget-action="undo-delete">Undo</button></div>':debtUndoRecord&&debtUndoRecord.expires>Date.now()?'<div class="budget-undo" role="status">Debt deleted <button type="button" data-budget-action="undo-debt-delete">Undo</button></div>':'';
-  return '<div class="budget-planner"><div class="budget-title"><div><span class="eyebrow">Planning Tools · Money &amp; Finances</span><h2><span class="budget-title-icon" aria-hidden="true">£</span> Budget Planner</h2><p class="budget-month-label">'+e(monthLabel)+'</p></div><div class="budget-title-actions"><button type="button" class="secondary budget-debt-shortcut" data-budget-action="debt-shortcut">'+(view==='debts'?'Back to budget':'Debt &amp; Repayments')+'</button><span class="budget-save-state" role="status" data-budget-save-state>'+((saveFailed)?'Not saved':e(savedLabel()))+'</span></div></div>'+summary+allocation+menuTools+menuViews+undo+'<div class="budget-grid">'+viewBody+'</div>'+(view==='debts'?'':goalPanel)+'</div>';
+  return '<div class="budget-planner"><div class="budget-title"><div><span class="eyebrow">Planning Tools · Money &amp; Finances</span><h2><span class="budget-title-icon" aria-hidden="true">£</span> Budget Planner</h2><p class="budget-month-label">'+e(monthLabel)+'</p></div><div class="budget-title-actions"><button type="button" class="secondary budget-debt-shortcut" data-budget-action="debt-shortcut">'+(view==='debts'?'Back to budget':'Debt &amp; Repayments')+'</button><span class="budget-save-state" role="status" data-budget-save-state>'+((saveFailed)?'Not saved':e(savedLabel()))+'</span></div></div>'+monthNavigation+summary+allocation+menuTools+menuViews+undo+'<div class="budget-grid">'+viewBody+'</div>'+(view==='debts'?'':goalPanel)+'</div>';
  }
  function debtView(d,m){
   const debts=Array.isArray(d.debts)?d.debts:[],overview=debtOverview(debts),timeline=repaymentTimeline(debts),budgetItems=m.categories.filter(c=>!c.archived&&c.kind!=='income').flatMap(c=>c.items.map(i=>({category:c,item:i}))),
@@ -393,7 +402,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
    globalThis.document?.querySelector('[data-budget-balance-date]')?.focus({preventScroll:true});return;
   }
   if(el.dataset.budgetPaydayDay!==undefined){const day=el.value===''?26:Number(el.value);if(!Number.isInteger(day)||day<1||day>31){toast?.('Enter a payday from 1 to 31.');renderApp();return;}m.paydayDay=day;if(!persist(d)){renderApp();return;}renderApp();return;}
-  if(el.dataset.budgetActiveMonth!==undefined){const next=el.value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(next)||next===d.active)return;d.active=next;if(!d.months[next]){const fresh=blankMonth(new Date(next+'-01T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' Budget');const previous=Object.keys(d.months).filter(x=>x<next).sort().pop();if(previous){const from=d.months[previous];for(const c of from.categories){let target=fresh.categories.find(x=>x.name===c.name);if(!target){target=clone(c);target.id=uuid();target.items=[];fresh.categories.push(target);}target.items=c.items.filter(i=>recurrenceApplies(i,next,previous)).map(i=>({...clone(i),id:uuid(),recurringId:i.recurringId||i.id,recurringStartMonth:i.recurringStartMonth||i.startDate?.slice(0,7)||previous,dueDate:dateInMonth(i.dueDate,next),actual:null,actualEntered:false,status:'planned'}));}}d.months[next]=fresh;}persist(d);renderApp();return;}
+  if(el.dataset.budgetActiveMonth!==undefined){switchMonth(d,el.value,'[data-budget-active-month]');return;}
   if(el.dataset.budgetCategoryName){const c=m.categories.find(x=>x.id===el.dataset.budgetCategoryName);if(c){c.name=el.value.trim()||c.name;if(!persist(d))renderApp();}return;}
   if(el.dataset.budgetItemName){for(const c of m.categories){const i=c.items.find(x=>x.id===el.dataset.budgetItemName);if(i){i.name=el.value.trim()||i.name;if(!persist(d))renderApp();return;}}}
   if(!iid)return;
@@ -511,11 +520,39 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   formEl.addEventListener('input',calculate);formEl.addEventListener('change',calculate);calculate();
   formEl.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();const plan=calculate();debt.repaymentPlan={repaymentAmount:plan.repayment,extraPerPayment:plan.extra,oneOffPayment:plan.oneOff,frequency:plan.frequency,targetDate:plan.targetDate,updatedAt:new Date().toISOString()};debt.repaymentAmount=plan.repayment;debt.frequency=plan.frequency;syncLinkedDebtEntry(d,debt);persist(d);closeModal?.();renderApp();});
  }
+ function switchMonth(d,next,focus){
+  if(d.corrupt||!budgetMonthKey.test(next)||next.startsWith('0000-')||next===d.active)return;
+  if(!Object.hasOwn(d.months,next)){
+   const fresh=blankMonth(monthName(next)+' Budget');
+   const previous=Object.keys(d.months).filter(key=>budgetMonthKey.test(key)&&key<next).sort().pop();
+   const source=previous&&d.months[previous];
+   if(source&&Array.isArray(source.categories)&&source.categories.every(c=>Array.isArray(c?.items))){
+    for(const category of source.categories){
+     let target=fresh.categories.find(c=>c.name===category.name&&c.kind===category.kind);
+     if(!target){target={...clone(category),id:uuid(),items:[]};fresh.categories.push(target);}
+     target.items=category.items.filter(item=>recurrenceApplies(item,next,previous)).map(item=>({
+      ...clone(item),id:uuid(),recurringId:item.recurringId||item.id,recurringStartMonth:item.recurringStartMonth||item.startDate?.slice(0,7)||previous,
+      dueDate:dateInMonth(item.dueDate,next),actual:null,actualEntered:false,status:'planned'
+     }));
+    }
+   }
+   // Keep the forecast visible when starting the next month from that view.
+   if(d.months[d.active]?.view==='cashflow'){fresh.view='cashflow';fresh.mode='cashflow';}
+   d.months[next]=fresh;
+  }
+  d.active=next;
+  persist(d);renderApp();
+  globalThis.document?.querySelector?.(focus)?.focus?.({preventScroll:true});
+ }
  function handle(data){
   const action=data.budgetAction;if(!action)return false;
   if(action==='retry-load'){Promise.resolve(refreshCloud?.()).then(renderApp);return true;}
-  const d=read(),m=d.months[d.active],ci=m.categories.findIndex(c=>c.id===data.budgetCategory),cat=m.categories[ci];
-  if(d.corrupt)return true;
+  const d=read();if(d.corrupt)return true;
+  if(['previous-month','next-month','this-month'].includes(action)){
+   const next=action==='this-month'?monthKeyFor(now()):adjacentMonth(d.active,action==='next-month'?1:-1);
+   switchMonth(d,next,'[data-budget-action="'+action+'"]');return true;
+  }
+  const m=d.months[d.active],ci=m.categories.findIndex(c=>c.id===data.budgetCategory),cat=m.categories[ci];
   if(action==='add-debt'){showDebtForm(d,m);return true;}
   if(action==='add-row-debt'){showDebtForm(d,m,data.budgetItem);return true;}
   if(action==='record-row-debt-balance'){showRowDebtBalance(d,data.budgetDebt);return true;}
@@ -530,7 +567,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
    globalThis.document?.querySelector('[data-budget-action="debt-shortcut"]')?.focus({preventScroll:true});
    return true;
   }
-  if(action==='select-view'){const selected=data.budgetView;if(['simple','cashflow','breakdown','trends','payments','debts'].includes(selected)){m.view=selected;m.mode=selected;persist(d);renderApp();}return true;}
+  if(action==='select-view'||action==='payday-forecast'){const selected=action==='payday-forecast'?'cashflow':data.budgetView;if(['simple','cashflow','breakdown','trends','payments','debts'].includes(selected)){m.view=selected;m.mode=selected;persist(d);renderApp();}return true;}
   if(action==='breakdown-basis'){m.breakdownBasis=data.budgetBasis==='actual'?'actual':'planned';persist(d);renderApp();return true;}
   if(action==='breakdown-category'&&cat){cat.collapsed=false;m.view='simple';m.mode='simple';persist(d);renderApp();return true;}
   if(action==='trend-period'){const n=Number(data.budgetPeriod);if([3,6,12].includes(n)){m.trendPeriod=n;persist(d);renderApp();}return true;}
