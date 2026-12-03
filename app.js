@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.51';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.52';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -9,8 +9,8 @@ import {createTaskView} from './task-view.js?v=0.1.2';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';
-import {mountAccounts} from './account-ui.js';
-import {scopeKey,notebookEntries} from './account-sync.js';
+import {mountAccounts} from './account-ui.js?v=0.4.1';
+import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.1';
 import * as Gym from './gym.js?v=0.4.17';
 import * as PackGo from './pack-go.js?v=0.4.25';
 import {createMatrix} from './matrix.js?v=0.4.17';
@@ -19,9 +19,9 @@ import * as Google from './google.js?v=0.4.18';
 import * as Dropbox from './dropbox.js?v=0.4.18';
 import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
-import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
+import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.19';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.63';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.64';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -870,7 +870,7 @@ function chooseExistingFormRecord(kind,update){
   error.textContent='The link could not be saved. Reopen the form and try again.';
  });
 }
-const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
+const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
  schedule:({title,date:targetDate,source,preset})=>{

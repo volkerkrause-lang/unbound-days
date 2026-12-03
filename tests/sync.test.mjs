@@ -35,3 +35,15 @@ test('collection records and saved-item membership are included in the account s
 test('cloud content excludes session credentials and Google caches',()=>{const x=notebookContent({settings:{googleClientId:'id',selectedCalendars:['a'],cover:2},cachedGoogle:['private']});assert.deepEqual(x.settings,{cover:2});assert.equal(x.cachedGoogle,undefined);assert.deepEqual(unwrapBackup({format:'unbound-days-snapshot-v2',data:{version:1}}),{version:1});});
 test('account cloud payload carries the full saved cover, including its year and lettering options',()=>{const x=notebookContent({settings:{cover:112,coverYear:2027,owner:'Volker',title:'Planner',coverInk:'#273238',coverPosition:64,customCover:'data:image/jpeg;base64,abc'},entries:{'cover:personalisation':'{"lettering":"name","press":"deboss"}'}});assert.deepEqual(x.settings,{cover:112,coverYear:2027,owner:'Volker',title:'Planner',coverInk:'#273238',coverPosition:64,customCover:'data:image/jpeg;base64,abc'});assert.equal(x.entries['cover:personalisation'],'{"lettering":"name","press":"deboss"}');});
 test('competing cover changes remain available for explicit resolution',()=>{const base={settings:{cover:4,coverYear:2026,owner:'A',title:'Old',coverInk:'#e4c18c'}},local={settings:{cover:112,coverYear:2027,owner:'Volker',title:'Local title',coverInk:'#273238'}},remote={settings:{cover:89,coverYear:2028,owner:'Vossi',title:'Cloud title',coverInk:'#fff9ec'}};const result=mergeNotebook(base,local,remote);assert.equal(result.data.settings.cover,112);assert.equal(result.data.settings.coverYear,2027);assert.deepEqual(result.conflicts.map(c=>c.path.join('.')).sort(),['settings.cover','settings.coverYear','settings.coverInk','settings.owner','settings.title'].sort());for(const conflict of result.conflicts)resolveConflict(result.data,conflict,'remote');assert.deepEqual(result.data.settings,remote.settings);});
+
+test('recurring table row and simultaneous manual addition preserve both records',()=>{
+ const key='form:sample:custom:table:table:order',row='repeat-weekly-2026-11-30';
+ const base={entries:{[key]:'["first"]'}};
+ const local={entries:{[key]:JSON.stringify(['first',row]),[key+':local']:'2026-11-30'}};
+ const remote={entries:{[key]:'["first","manual"]',[key+':remote']:'keep'}};
+ const result=mergeNotebook(base,local,remote);
+ assert.deepEqual(result.conflicts,[]);
+ assert.deepEqual(JSON.parse(result.data.entries[key]),['first',row,'manual']);
+ assert.equal(result.data.entries[key+':local'],'2026-11-30');
+ assert.equal(result.data.entries[key+':remote'],'keep');
+});

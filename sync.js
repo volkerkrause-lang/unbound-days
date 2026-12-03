@@ -1,3 +1,5 @@
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.1.16';
+
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
 // their values, preserving array order and JSON's omission of undefined fields.
@@ -17,6 +19,11 @@ export function mergeNotebook(base,local,remote){
   if(same(l,r)||same(b,r))return copy(l);
   if(same(b,l))return copy(r);
   if(path.length===2&&path[0]==='entries'&&/^form:[a-z0-9-]+:(accessed|edited)$/.test(path[1])&&typeof l==='string'&&typeof r==='string')return l>r?l:r;
+  // Only append-only recurring rows commute. Preserve explicit reorder conflicts.
+  if(path.length===2&&path[0]==='entries'&&/^form:[a-z0-9-]+:custom:[a-z0-9-]+:table:order$/i.test(path[1])&&typeof l==='string'&&typeof r==='string'){
+   const combined=mergeRepeatingTableAppends(b,l,r);
+   if(combined!==null)return combined;
+  }
   // This timestamp describes all budget changes. It is never a competing edit.
   if(path.length===3&&path[0]==='entries'&&/^budget:.+:data$/.test(path[1])&&path[2]==='updatedAt'&&typeof l==='string'&&typeof r==='string')return l>r?l:r;
   if(path[0]==='habits'&&path[2]==='checks'&&Array.isArray(l)&&Array.isArray(r))return [...new Set([...l,...r])].sort();

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tableRowCalculation,tableSummaryText,tableFormulaFields,tableSearchTerms,tableRowMatches,readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
-import {parseDefinition,serialiseDefinition,addComponent,blankDefinition} from '../planning-builder.js';
+import {nextRecurringTableRow,mergeRepeatingTableAppends,tableRowCalculation,tableSummaryText,tableFormulaFields,tableSearchTerms,tableRowMatches,readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
+import {recurringChecklistPeriod,isFormRelationshipKey,parseDefinition,serialiseDefinition,addComponent,blankDefinition} from '../planning-builder.js';
 
 test('repeatable rows distinguish empty, intentionally removed and malformed structures',()=>{
  assert.deepEqual(readTableOrder(undefined),[]);
@@ -155,4 +155,34 @@ test('calculated columns reuse visible number inputs and feed totals without sto
  assert.equal(Object.keys(entries).some(k=>k.endsWith(':total')),false);
  const {templateDefinitionForTransfer}=await import('../form-templates.js');
  assert.deepEqual(templateDefinitionForTransfer({version:1,components:[field]},'Sample').components[0].columns[2],total);
+});
+
+test('repeated table rows use one stable dated row per period without reviving deleted rows',()=>{
+ const field={id:'tab',type:'table',columns:[{id:'date',type:'date'}]};
+ const base=tableBase('sample',field.id),entry={};
+ const plan=(when='2026-12-02T20:00:00Z')=>nextRecurringTableRow('sample',field,key=>entry[key],recurringChecklistPeriod,new Date(when));
+ assert.equal(plan(),null);
+ entry[base+':recurrence']=JSON.stringify({cadence:'weekly',column:'date',zone:'Europe/London'});
+ const row='repeat-weekly-2026-11-30',date=tableCell(base,row,'date'),order=base+':order';
+ assert.deepEqual(plan(),{[order]:JSON.stringify([row]),[date]:'2026-11-30'});
+ entry[base+':removed:'+row]='yes';
+ assert.equal(plan(),null);
+ delete entry[base+':removed:'+row];
+ entry[date]='2026-12-01';
+ assert.deepEqual(plan(),{[order]:JSON.stringify([row])});
+ Object.assign(entry,plan());
+ assert.equal(plan(),null);
+ assert.deepEqual(plan('2026-12-20T20:00:00Z'),{[order]:JSON.stringify([row,'repeat-weekly-2026-12-14']),[tableCell(base,'repeat-weekly-2026-12-14','date')]:'2026-12-14'});
+ field.columns[0].hidden=true;
+ assert.equal(plan('2026-12-20T20:00:00Z'),null);
+ assert.equal(isFormRelationshipKey(base+':recurrence'),true);
+});
+
+test('recurring rows merge with concurrent appends, not conflicting reorders',()=>{
+ const recurring='repeat-monthly-2026-12-01';
+ const encode=JSON.stringify;
+ assert.deepEqual(JSON.parse(mergeRepeatingTableAppends(encode(['one']),encode(['one',recurring]),encode(['one','manual',recurring]))),['one',recurring,'manual']);
+ assert.equal(mergeRepeatingTableAppends(encode(['one','two']),encode(['one','two',recurring]),encode(['two','one'])),null);
+ assert.equal(mergeRepeatingTableAppends(undefined,encode(['one']),encode(['two'])),null);
+ assert.equal(mergeRepeatingTableAppends(undefined,'invalid',encode([recurring])),null);
 });

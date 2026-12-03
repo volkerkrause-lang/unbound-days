@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.6';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.7';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.15';
+import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.16';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -300,7 +300,7 @@ export function formExistingRecords(kind,{events=[],tasks=[],lists=[]}={}){
   seen.add(record.id);return true;
  }).map(record=>({id:record.id,title:record.title.trim(),date:readFormDate(record.date).ok?record.date:'',done:record.done===true})).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'en-GB'));
 }
-export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|status-action|budget-row|form-reference|notebook-note|notebook-media|notebook-reminder)$/.test(key);
+export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|status-action|budget-row|form-reference|notebook-note|notebook-media|notebook-reminder|table:recurrence)$/.test(key);
 export function resolveFormNoteLink(notes,id){
  if(typeof id!=='string'||!id||id.length>200)return null;
  const note=(notes||[]).find(item=>item?.id===id&&!item.deleted&&!item.archived);
@@ -1402,6 +1402,21 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customTableRepeat){
+   const form=current(),field=get(form)?.components.find(c=>c.type==='table'&&c.id===target.dataset.customTableRepeat);
+   if(!field)return;
+   const data=entries(),key=tableBase(form,field.id)+':recurrence',raw=data[key],previous=readTableRecurrence(raw),part=target.dataset.repeatPart,dates=tableDateColumns(field),value=target.value;
+   const cadence=part==='cadence'?value:previous?.cadence||'';
+   const column=part==='column'?dates.find(col=>col.id===value):dates.find(col=>col.id===previous?.column)||dates[0];
+   if(options.blocked?.()||!['cadence','column'].includes(part)||(cadence&&(!column||!Object.hasOwn(TABLE_RECURRENCE,cadence)))){target.value=(part==='cadence'?previous?.cadence:previous?.column)||'';return;}
+   if(cadence)data[key]=JSON.stringify({cadence,column:column.id,zone:previous?.zone||localChecklistZone()});
+   else delete data[key];
+   if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){if(raw===undefined)delete data[key];else data[key]=raw;}
+   render();
+   const control=globalThis.document?.querySelector(`[data-custom-table-repeat="${field.id}"][data-repeat-part="${part}"]`);
+   control?.closest('details')?.setAttribute('open','');control?.focus({preventScroll:true});
+   return;
+  }
   if(target.dataset.customNotebookReminder){
    const form=current(),field=get(form)?.components.find(c=>c.id===target.dataset.customNotebookReminder&&linkableDates.includes(c.type));
    if(!field)return;
@@ -1716,6 +1731,19 @@ export function createPlanningBuilder(options){
   update();if(voice.session?.phase==='recording')voiceTimer=setInterval(update,500);
  }
  globalThis.addEventListener?.('beforeunload',event=>{if(voice.session){event.preventDefault();event.returnValue='';}});
+ const applyRepeatingRows=(form,page)=>{
+  if(!page?.isConnected||current()!==form||options.blocked?.()||options.canRepeatRows?.()===false)return;
+  const def=get(form),data=entries(),read=key=>data[key];
+  if(def?.presentation!=='form'||read(`form:${form}:layout-edit`)==='yes'||read(`form:${form}:archived`)==='yes'||read(`form:${form}:deleted`)==='yes')return;
+  const now=new Date(),changes=Object.assign({},...def.components.filter(c=>c.type==='table').map(field=>nextRecurringTableRow(form,field,read,recurringChecklistPeriod,now)));
+  const keys=Object.keys(changes);
+  if(!keys.length)return;
+  const previous=keys.map(key=>[key,read(key)]);
+  Object.assign(data,changes);
+  if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
+   for(const [key,value] of previous)if(value===undefined)delete data[key];else data[key]=value;
+  }else render();
+ };
  const mount=()=>{
   observers.forEach(o=>o.disconnect());observers.length=0;updateVoiceControls();
   timers.forEach(clearInterval);timers=[];
@@ -1723,6 +1751,8 @@ export function createPlanningBuilder(options){
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
+  const form=current();
+  if(form&&page?.closest('.polished-form'))queueMicrotask(()=>applyRepeatingRows(form,page));
   page?.addEventListener('notebook-content-updated',()=>{refreshReferenceFields();refreshBudgetReferences();refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshTableSearches(page);refreshFormEffects();});
   refreshTableSearches(page,true);
   page?.addEventListener('focusout',event=>{
