@@ -264,6 +264,16 @@ function renderDateTracker(form,c,entry,esc){
 }
 
 function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${structureTypes.includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
+export function formExistingRecords(kind,{events=[],tasks=[],lists=[]}={}){
+ if(!['calendar-event','task'].includes(kind))return [];
+ const source=kind==='calendar-event'?events:tasks;
+ const seen=new Set();
+ return source.filter(record=>{
+  if(!record||typeof record.id!=='string'||!record.id||seen.has(record.id)||typeof record.title!=='string'||!record.title.trim()||record.deleted||record.archived)return false;
+  if(kind==='task'&&(!isLocalFormTask(record,lists)||record.taskConflict||record.taskSyncUncertain||record.taskSyncError))return false;
+  seen.add(record.id);return true;
+ }).map(record=>({id:record.id,title:record.title.trim(),date:readFormDate(record.date).ok?record.date:'',done:record.done===true})).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'en-GB'));
+}
 export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|status-action|budget-row|form-reference|notebook-note|notebook-media)$/.test(key);
 export function resolveFormNoteLink(notes,id){
  if(typeof id!=='string'||!id||id.length>200)return null;
@@ -296,14 +306,17 @@ export function resolveFormMediaLink(notes,read,raw){
  const asset=page&&readFormMediaAssets(read(page.id)).find(item=>item.id===ref.asset);
  return asset?{page,asset}:null;
 }
+function isLocalFormTask(task,lists){
+ if(!task||task.deleted||task.archived||task.google||task.googleTask||task.taskSyncUncertain||task.taskConflict)return false;
+ const list=task.listId||'local';
+ if(list==='local')return true;
+ if(typeof list!=='string'||list.startsWith('gt:'))return false;
+ return (lists||[]).some(item=>item.id===list&&!item.googleList&&!item.unavailable);
+}
 export function localTaskForFormAction(tasks,lists,id){
  if(typeof id!=='string'||!id)return null;
  const task=tasks.find(item=>item.id===id);
- if(!task||task.deleted||task.archived||task.google||task.googleTask||task.taskSyncUncertain||task.taskConflict)return null;
- const list=task.listId||'local';
- if(list==='local')return task;
- if(typeof list!=='string'||list.startsWith('gt:'))return null;
- return (lists||[]).some(item=>item.id===list&&!item.googleList&&!item.unavailable)?task:null;
+ return isLocalFormTask(task,lists)?task:null;
 }
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
 export const isFormReferenceSource=field=>['number','currency','percentage'].includes(field?.type);
@@ -602,6 +615,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
     ${!polished?`<button type="button" data-custom-task-action="${c.id}">${taskActionOn?'Turn off linked task completion':'Enable linked task completion'}</button><p>Unchecking the box will not reopen a task. This rule only works with an Unbound task in this notebook.</p>`:''}
    </div>`;
  const taskButton=`<button type="button" data-custom-task="${c.id}">${linkedTask?'Open linked task':'Create a task'}</button>`;
+ const pickExisting=(kind,label)=>`<button type="button" data-custom-existing-record="${c.id}" data-record-kind="${kind}">${label}</button>`;
  const unlink=(kind,label)=>`<button type="button" class="text-action" data-custom-unlink="${c.id}" data-link-kind="${kind}">Unlink ${label}</button>`;
  if(c.type==='deadline'){
   const status=deadlineStatus(chosenDate);
@@ -609,8 +623,8 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  }
  if(linkableDates.includes(c.type)||c.type==='checkbox'){
   body+=`<details class="custom-form-links"><summary>${c.type==='checkbox'?'To-Do link':'Calendar and To-Do'}</summary>
-   <p>Saving creates a link. ${c.type==='checkbox'?'Completing a checkbox does not change its linked task unless you turn on the rule.':'Later edits here do not change the linked record.'}</p>
-   <div class="custom-form-link-actions">${linkableDates.includes(c.type)&&c.type!=='deadline'?calendarButton:''}${calendarPresets}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
+   <p>Link an existing record or save a new one. ${c.type==='checkbox'?'Completing a checkbox does not change its linked task unless you turn on the rule.':'Later edits here do not change the linked record.'}</p>
+   <div class="custom-form-link-actions">${linkableDates.includes(c.type)&&c.type!=='deadline'?calendarButton:''}${calendarPresets}${taskButton}${linkableDates.includes(c.type)&&!linkedCalendar?pickExisting('calendar-event','Link an existing event'):''}${!linkedTask?pickExisting('task','Link an existing task'):''}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
  }
  if(c.type==='checkbox')body+=renderStatusAction(form,c,fields,entry,esc,polished);
  if(c.type==='location'){
@@ -1067,6 +1081,21 @@ export function createPlanningBuilder(options){
    const control=globalThis.document?.querySelector(`[data-custom-task-action="${c.id}"]`);
    control?.closest('details')?.setAttribute('open','');control?.focus({preventScroll:true});
    toast(disable?'Linked task completion is off.':'Enabled. The next tick will complete the linked task.');
+   return true;
+  }
+  if(data.customExistingRecord){
+   const field=get(form)?.components.find(c=>c.id===data.customExistingRecord);
+   const kind=data.recordKind,isEvent=kind==='calendar-event';
+   const valid=c=>c&&(isEvent?linkableDates.includes(c.type):kind==='task'&&(c.type==='checkbox'||linkableDates.includes(c.type)));
+   if(!valid(field)||options.blocked?.())return true;
+   const key=entryKey(form,field,kind),previous=entries()[key],identity=options.notebookIdentity?.();
+   if(previous)return true;
+   options.chooseExistingFormRecord?.(kind,recordId=>{
+    if(options.blocked?.()||current()!==form||identity!==options.notebookIdentity?.()||entries()[key]!==previous||!valid(get(form)?.components.find(c=>c.id===field.id)))return false;
+    const data=entries();data[key]=recordId;
+    if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){if(previous===undefined)delete data[key];else data[key]=previous;return false;}
+    render();toast('Linked. The original record was not changed.');return true;
+   });
    return true;
   }
   if(data.customCalendar||data.customTask||data.customUnlink){

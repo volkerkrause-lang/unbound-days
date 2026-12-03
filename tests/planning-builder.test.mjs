@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -371,4 +371,19 @@ test('formatted note preview renders a small safe subset and preserves literal t
  const html=renderFormattedNoteText('**Bold** and *italic*\n<mark>literal</mark>\n\n- One\n- Two\n\n1. First\n2. Second',esc);
  assert.equal(html,'<p><strong>Bold</strong> and <em>italic</em><br>&lt;mark&gt;literal&lt;/mark&gt;</p><ul><li>One</li><li>Two</li></ul><ol><li>First</li><li>Second</li></ol>');
  assert.match(renderFormattedNoteText('  ',esc),/No note written/);
+});
+
+test('existing record picker excludes unavailable records and does not change the notebook',()=>{
+ const model={events:[{id:'one',title:'Existing meeting',date:'2027-01-04'},{id:'gone',title:'Hidden event',deleted:true}],
+  lists:[{id:'named'},{id:'remote',googleList:{id:'g'}}],tasks:[
+   {id:'ok',title:'Local task',listId:'named'},
+   {id:'done',title:'Finished local task',done:true},
+   {id:'a',title:'Archived',archived:true},{id:'d',title:'Deleted',deleted:true},
+   {id:'o',title:'Task with uncertain save',taskSyncUncertain:true},{id:'r',title:'Google-linked list',listId:'remote'},
+   {id:'g',title:'Google task',googleTask:{id:'g'}},{id:'e',title:'Sync problem',taskSyncError:'missing'}]};
+ const before=JSON.stringify(model);
+ assert.deepEqual(formExistingRecords('calendar-event',model).map(r=>r.id),['one']);
+ assert.deepEqual(formExistingRecords('task',model).map(r=>r.id),['done','ok']);
+ assert.deepEqual(formExistingRecords('unknown',model),[]);
+ assert.equal(JSON.stringify(model),before);
 });
