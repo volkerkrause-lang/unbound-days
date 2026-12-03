@@ -552,3 +552,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Repeating table rows (development)
 - Opt-in daily, weekly or monthly repeating row on an active date column, generated for the current period on entry to Use mode or reopening a form already in Use. No background jobs or missed-period backfill. The configured time zone is stored with the schedule. Existing rows remain when turned off, and a removed repeating row stays removed for that period.
 - A predictable row ID prevents two devices from creating duplicate rows for the same period. A merge of append-only changes preserves manual additions made alongside an automatically added row. Conflicting reorders still enter review. Signed-in generation waits until the notebook has checked its account data.
+
+### Carry a form time into a new Calendar appointment
+- When a form has a Time component, choose it under a Date, Deadline or Milestone’s Calendar and To-Do settings in Design. New Calendar drafts use the answer as the start and suggest a 15-minute slot, including when it runs into the next day. The draft remains editable and local by default.
+- No chosen or valid Time leaves the normal date-only behaviour (the reminder preset still supplies 09:00). A linked existing event keeps its own time. Template transfer includes only the in-form relationship, not the answers.

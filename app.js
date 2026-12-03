@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.52';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.53';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.19';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.64';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.65';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -873,7 +873,7 @@ function chooseExistingFormRecord(kind,update){
 const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
- schedule:({title,date:targetDate,source,preset})=>{
+ schedule:({title,date:targetDate,time,source,preset})=>{
   const linked=entry(source+':calendar-event');
   if(linked&&!findEvent(linked)){toast('The linked event is unavailable. Reconnect Calendar or unlink it before creating another.');return;}
   eventForm(linked||null,{localByDefault:true});
@@ -882,9 +882,9 @@ const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||acc
   form.querySelector('[name=title]').value=title||'Planning deadline';
   form.querySelector('[name=date]').value=targetDate;form.querySelector('[name=endDate]').value=targetDate;
   if(preset==='yearly')form.elements.repeat.value='yearly';
-  if(preset==='reminder'){
-   form.elements.time.value='09:00';form.elements.endTime.value='09:15';form.elements.reminder.value='1440';
-  }
+  const timing=formCalendarDraftTimes(targetDate,time)||(preset==='reminder'?formCalendarDraftTimes(targetDate,'09:00'):null);
+  if(timing)for(const [name,value] of Object.entries(timing))form.elements[name].value=value;
+  if(preset==='reminder')form.elements.reminder.value='1440';
  },
  linkTask:({title,date:targetDate,source})=>{
   const linked=entry(source+':task');

@@ -1,4 +1,4 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.64';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.65';
 import {FORMULA_OPERATIONS,isSummaryFormula,formulaSources,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.6';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.1.16';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.1.7';
@@ -91,6 +91,7 @@ export function templateDefinitionForTransfer(source,name){
     if(typeof id==='string'&&id!==field.id&&acceptsFormulaOperand(fields.get(id),op,key))field.formula[key]=id;
    }
   }
+  if(['date','deadline','milestone'].includes(field.type)&&typeof raw.calendarTimeSource==='string'&&fields.get(raw.calendarTimeSource)?.type==='time')field.calendarTimeSource=raw.calendarTimeSource;
   if(field.type==='progress'&&typeof raw.progressSource==='string'&&canTrackProgress(fields.get(raw.progressSource)))field.progressSource=raw.progressSource;
   if(plain(raw.rule)&&option(raw.rule.action,RULE_ACTIONS)){
    const {source,condition,action,compare}=raw.rule,trigger=fields.get(typeof source==='string'?source:'');

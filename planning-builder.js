@@ -388,6 +388,20 @@ function formFormulaFields(form,components,entry,resolve,resolveBudget){
  return [...fields,...tableFormulaFields(form,components,entry)];
 }
 const linkableDates=['date','deadline','milestone'];
+export function formCalendarDraftTimes(date,time){
+ const day=readFormDate(date);
+ if(!day.ok||typeof time!=='string'||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time))return null;
+ const [hour,minute]=time.split(':').map(Number);
+ const end=new Date((day.value*1440+hour*60+minute+15)*60000).toISOString();
+ const endDate=end.slice(0,10);
+ if(!readFormDate(endDate).ok)return null;
+ return {time,endDate,endTime:end.slice(11,16)};
+}
+function resolveFormCalendarTime(component,fields,read){
+ const source=fields.find(field=>field.type==='time'&&field.id===component.calendarTimeSource);
+ return source?read(source):'';
+}
+
 const structureTypes=['heading','subheading','divider','spacer'];
 const spacerSizes={small:'Small',medium:'Medium',large:'Large'};
 export const formSpacerSize=value=>Object.hasOwn(spacerSizes,value)?value:'';
@@ -640,10 +654,15 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   const status=deadlineStatus(chosenDate);
   body=`<div class="custom-deadline"><input type="date" data-entry="${key}" value="${esc(chosenDate)}" aria-label="${esc(c.title)} date"><output class="deadline-badge ${status.includes('overdue')?'overdue':''}" data-custom-countdown="${esc(key)}">${esc(status||'Choose a date')}</output>${calendarButton}</div>`;
  }
+ const timeFields=!polished&&!linkedCalendar&&linkableDates.includes(c.type)?fields.filter(field=>field.type==='time'):[];
+ const timeSetting=!polished&&!linkedCalendar&&linkableDates.includes(c.type)&&(timeFields.length||c.calendarTimeSource)?`
+  <label class="custom-formula-field">Start time for new events<select data-custom-calendar-time-source="${esc(c.id)}" aria-label="Start time for new events">
+   <option value="">No time field</option>${c.calendarTimeSource&&!timeFields.some(field=>field.id===c.calendarTimeSource)?`<option value="${esc(c.calendarTimeSource)}" disabled selected>Time field unavailable</option>`:''}${timeFields.map(field=>`<option value="${esc(field.id)}" ${field.id===c.calendarTimeSource?'selected':''}>${esc(field.title||'Time')}</option>`).join('')}
+  </select></label><p>Uses the current answer as the start time for new drafts only. You can review and change the time before saving.</p>`:'';
  if(linkableDates.includes(c.type)||c.type==='checkbox'){
   body+=`<details class="custom-form-links"><summary>${c.type==='checkbox'?'To-Do link':'Calendar and To-Do'}</summary>
    <p>Link an existing record or save a new one. ${c.type==='checkbox'?'Completing a checkbox does not change its linked task unless you turn on the rule.':'Later edits here do not change the linked record.'}</p>
-   <div class="custom-form-link-actions">${linkableDates.includes(c.type)&&c.type!=='deadline'?calendarButton:''}${calendarPresets}${taskButton}${linkableDates.includes(c.type)&&!linkedCalendar?pickExisting('calendar-event','Link an existing event'):''}${!linkedTask?pickExisting('task','Link an existing task'):''}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${taskRule}</details>`;
+   <div class="custom-form-link-actions">${linkableDates.includes(c.type)&&c.type!=='deadline'?calendarButton:''}${calendarPresets}${taskButton}${linkableDates.includes(c.type)&&!linkedCalendar?pickExisting('calendar-event','Link an existing event'):''}${!linkedTask?pickExisting('task','Link an existing task'):''}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div>${timeSetting}${taskRule}</details>`;
  }
  if(linkableDates.includes(c.type)){
   const reminder=entry(entryKey(form,c,'notebook-reminder'));
@@ -1122,7 +1141,7 @@ export function createPlanningBuilder(options){
    return true;
   }
   if(data.customCalendar||data.customTask||data.customUnlink){
-   const c=requireDefinition(form).components.find(field=>field.id===(data.customCalendar||data.customTask||data.customUnlink));
+   const fields=requireDefinition(form).components,c=fields.find(field=>field.id===(data.customCalendar||data.customTask||data.customUnlink));
    if(!c||(!linkableDates.includes(c.type)&&c.type!=='checkbox')||options.blocked?.())return true;
    const source=`form:${form}:custom:${c.id}`,value=entries()[entryKey(form,c)];
    if(data.customUnlink&&['task','calendar-event'].includes(data.linkKind)){
@@ -1133,7 +1152,7 @@ export function createPlanningBuilder(options){
     render();toast('Link removed. The original record is still saved.');return true;
    }
    const validDate=linkableDates.includes(c.type)&&readFormDate(value).ok;
-   if(data.customCalendar&&c.type!=='checkbox'&&(validDate||entries()[`${source}:calendar-event`]))schedule({title:c.title,date:validDate?value:'',source,preset:['reminder','yearly'].includes(data.calendarPreset)?data.calendarPreset:''});
+   if(data.customCalendar&&c.type!=='checkbox'&&(validDate||entries()[`${source}:calendar-event`]))schedule({title:c.title,date:validDate?value:'',time:resolveFormCalendarTime(c,fields,field=>entries()[entryKey(form,field)]),source,preset:['reminder','yearly'].includes(data.calendarPreset)?data.calendarPreset:''});
    else if(data.customTask)linkTask?.({title:c.title,date:validDate?value:'',source});
    return true;
   }
@@ -1402,6 +1421,18 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customCalendarTimeSource){
+   const form=current(),def=get(form),field=def?.components.find(c=>c.id===target.dataset.customCalendarTimeSource&&linkableDates.includes(c.type));
+   if(!field)return;
+   const value=target.value,previous=field.calendarTimeSource;
+   if(options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes')||(value&&!def.components.some(c=>c.id===value&&c.type==='time'))){target.value=previous||'';return;}
+   const data=entries(),key=definitionKey(form),raw=data[key];
+   if(value)field.calendarTimeSource=value;else delete field.calendarTimeSource;
+   data[key]=serialiseDefinition(def);
+   if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){if(raw===undefined)delete data[key];else data[key]=raw;target.value=previous||'';}
+   return;
+  }
+
   if(target.dataset.customTableRepeat){
    const form=current(),field=get(form)?.components.find(c=>c.type==='table'&&c.id===target.dataset.customTableRepeat);
    if(!field)return;
