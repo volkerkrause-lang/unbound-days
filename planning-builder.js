@@ -1,8 +1,8 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
-import {FORMULA_OPERATIONS,isNumericField,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.0';
+import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaArity,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.1';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,renderTable} from './form-tables.js?v=0.1.0';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.1';
 const actionIcons={
  'custom-library':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  'planner-root':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -147,10 +147,10 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   body+=`<details class="custom-input-suggestion"><summary>Suggestions</summary>${hasPreset?'<p>A percentage calculation already uses this amount.</p>':rate?`<button type="button" data-custom-percent-hint="${c.id}">Calculate ${esc(rate.title||'a percentage')} of this amount</button>`:'<p>Add a Percentage field to calculate part of this amount.</p>'}</details>`;
  }
  if(c.type==='calculation'){
-  const formula=c.formula||{},sources=fields.filter(field=>field.id!==c.id&&isNumericField(field));
+  const formula=c.formula||{},op=formula.op||'add',sources=fields.filter(field=>field.id!==c.id&&acceptsFormulaOperand(field,op));
   const label=(field,i)=>`${i+1}. ${field.title||'Untitled field'}`;
-  const operand=(id,part,text)=>`<label class="custom-formula-field">${text}<select aria-label="${text}" data-custom-formula="${c.id}" data-formula-part="${part}"><option value="">Choose a field</option>${id&&!sources.some(field=>field.id===id)?`<option value="${esc(id)}" selected disabled>Unavailable field</option>`:''}${sources.map((field,i)=>`<option value="${field.id}" ${field.id===id?'selected':''}>${esc(label(field,i))}</option>`).join('')}</select></label>`;
-  body=`${polished?'':`<div class="custom-formula-design">${operand(formula.left,'left','First field')}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${(formula.op||'add')===id?'selected':''}>${label}</option>`).join('')}</select></label>${operand(formula.right,'right','Second field')}</div>`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>`;
+  const operand=(id,part,text)=>`<label class="custom-formula-field">${text}<select aria-label="${text}" data-custom-formula="${c.id}" data-formula-part="${part}"><option value="">Choose a field</option>${id&&!sources.some(field=>field.id===id)?`<option value="${esc(id)}" selected disabled>Unavailable field</option>`:''}${sources.map((field,i)=>`<option value="${esc(field.id)}" ${field.id===id?'selected':''}>${esc(label(field,i))}</option>`).join('')}</select></label>`;
+  body=`${polished?'':`<div class="custom-formula-design">${operand(formula.left,'left',op==='daysBetween'?'Start date':formulaArity(op)===1?'Source field':'First field')}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${(formula.op||'add')===id?'selected':''}>${label}</option>`).join('')}</select></label>${formulaArity(op)===2?operand(formula.right,'right',op==='daysBetween'?'End date':'Second field'):''}</div>`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>`;
  }
  if(c.type==='note')body=`<textarea class="ruled custom-note" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
  if(c.type==='checklist'){
@@ -185,12 +185,13 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
 
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo=''}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
- const results=calculateFormResults(definition.components,id=>entry(`form:${record.key}:custom:${id}:value`));
+ const sources=[...definition.components,...tableFormulaFields(record.key,definition.components,entry)];
+ const results=calculateFormResults(sources,id=>entry(`form:${record.key}:custom:${id}:value`));
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
  const positions=definition.components.length?`<label class="custom-place-label">Insert at <select data-custom-position><option value="">End of page</option>${definition.components.map((c,i)=>`<option value="${c.id}">${i+1}. Before ${esc(c.title||'Untitled')}</option>`).join('')}</select></label>`:'';
  const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<div class="custom-picker-item"><button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button><span class="custom-picker-grip" aria-hidden="true" data-custom-drag-add="${type}" title="Drag ${item.label} onto the page">⋮⋮</span></div>`;}).join('')}</div></section>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:definition.components,result:results.get(c.id),rowUndo:tableUndo===c.id})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary>${positions}<div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to arrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished,fields:sources,result:results.get(c.id),rowUndo:tableUndo===c.id})).join('')||`<div class="custom-empty" ${polished?'':'data-custom-drop'}><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 export function renderCustomLibrary({records,esc}){
@@ -299,7 +300,8 @@ export function createPlanningBuilder(options){
  const refreshCalculations=()=>{
   const outputs=globalThis.document?.querySelectorAll('[data-custom-result]');if(!outputs?.length)return;
   const form=current(),def=form&&get(form);if(!def)return;
-  const results=calculateFormResults(def.components,field=>entries()[`form:${form}:custom:${field}:value`]);
+  const sources=[...def.components,...tableFormulaFields(form,def.components,key=>entries()[key])];
+  const results=calculateFormResults(sources,field=>entries()[`form:${form}:custom:${field}:value`]);
   for(const output of outputs){const result=results.get(output.dataset.customResult),value=displayFormCalculation(result);if(output.value!==value)output.value=value;output.dataset.resultState=result?.ok?'ready':'notice';}
  };
  const openTableEditor=id=>globalThis.document?.querySelector(`[data-custom-component="${id}"] .custom-table-design`)?.setAttribute('open','');
@@ -331,7 +333,7 @@ export function createPlanningBuilder(options){
  };
  const input=target=>{
   const form=current();if(!form)return false;
-  if(target.hasAttribute('data-custom-number'))refreshCalculations();
+  if(target.hasAttribute('data-custom-number')||target.hasAttribute('data-custom-table-cell')||target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshCalculations();
   if(target.hasAttribute('data-custom-table-cell'))refreshTableSummaries();
   if(target.dataset.customTableLabel){
    updateComponent(form,target.dataset.customTableLabel,c=>{const col=c.columns?.find(option=>option.id===target.dataset.tableColumn);if(col)col.label=target.value;});return true;
@@ -363,9 +365,20 @@ export function createPlanningBuilder(options){
   }
   if(target.dataset.customFormula){
    const form=current(),field=target.dataset.customFormula,part=target.dataset.formulaPart,value=target.value;
-   if(part==='op'?!Object.hasOwn(FORMULA_OPERATIONS,value):!['left','right'].includes(part)||value&&!get(form)?.components.some(c=>c.id===value&&c.id!==field&&isNumericField(c)))return;
-   updateComponent(form,field,c=>{if(c.type==='calculation')c.formula={...c.formula,[part]:value};});
-   refreshCalculations();return;
+   const def=get(form),calc=def?.components.find(c=>c.id===field&&c.type==='calculation');if(!calc)return;
+   if(part==='op'){
+    if(!Object.hasOwn(FORMULA_OPERATIONS,value))return;
+    const previous=calc.formula?.op||'add';
+    updateComponent(form,field,c=>{c.formula={...c.formula,op:value};});
+    if(formulaArity(previous)!==formulaArity(value)||(previous==='daysBetween')!==(value==='daysBetween')){
+     render();globalThis.document?.querySelector(`[data-custom-formula="${field}"][data-formula-part="op"]`)?.focus({preventScroll:true});
+    }else refreshCalculations();
+   }else if(['left','right'].includes(part)){
+    const sources=[...def.components,...tableFormulaFields(form,def.components,key=>entries()[key])];
+    if(value&&!sources.some(c=>c.id===value&&c.id!==field&&acceptsFormulaOperand(c,calc.formula?.op||'add')))return;
+    updateComponent(form,field,c=>{c.formula={...c.formula,[part]:value};});refreshCalculations();
+   }
+   return;
   }
   if(target.dataset.customUnit&&['GBP','EUR','USD'].includes(target.value)){
    const field=target.dataset.customUnit;

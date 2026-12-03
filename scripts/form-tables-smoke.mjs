@@ -59,8 +59,31 @@ try{
   assert.equal(await page.getByLabel('Due, row 1',{exact:true}).count(),0);
   await page.getByRole('button',{name:'Restore column',exact:true}).click();
   assert.equal(await page.getByLabel('Due, row 1',{exact:true}).inputValue(),'2040-05-04');
+  await page.locator('[data-custom-add="calculation"]').click();
+  const formula=page.locator('[data-custom-formula][data-formula-part="op"]');
+  await formula.first().selectOption('annual');
+  const source=page.getByLabel('Source field',{exact:true});
+  const sumRef=await source.locator('option').last().getAttribute('value');
+  assert.ok(sumRef.startsWith('table:'));
+  await source.selectOption(sumRef);
+  const calcs=page.locator('[data-custom-result]');
+  assert.equal(await calcs.first().textContent(),'123');
+  await page.getByLabel('Amount, row 1',{exact:true}).fill('11');
+  assert.equal(await calcs.first().textContent(),'132');
+  for(let i=0;i<2;i++)await page.locator('[data-custom-add="date"]').click();
+  await page.locator('[data-custom-add="calculation"]').click();
+  const dates=await page.locator('.custom-date-input [data-entry]').evaluateAll(list=>list.map(el=>el.dataset.entry.split(':').at(-2)));
+  await formula.last().selectOption('daysBetween');
+  await page.getByLabel('Start date',{exact:true}).selectOption(dates[0]);
+  await page.getByLabel('End date',{exact:true}).selectOption(dates[1]);
+  await page.locator('.custom-date-input [data-entry]').first().fill('2040-05-04');
+  await page.locator('.custom-date-input [data-entry]').last().fill('2040-05-09');
+  assert.equal(await calcs.last().textContent(),'5');
+  await page.getByRole('button',{name:'Use',exact:true}).click();
+  await open();await page.locator('[data-planner-open]').first().click();
+  assert.deepEqual(await calcs.allTextContents(),['132','5']);
   assert.deepEqual(errors,[]);
-  console.log(name+': table editing, row order, undo, reload, hidden-column recovery and live total passed');
+  console.log(name+': table editing, live summary references and date formulas passed');
   await page.close();
  }
 }finally{await browser.close();}

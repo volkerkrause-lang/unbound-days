@@ -195,3 +195,15 @@ column structure, not entered rows. This release supports 100 visible rows
 per table and adds no dependencies or schema. Numeric column summaries support
 sum, average, count, minimum and maximum; referencing them from other
 calculation fields and richer views remain follow-up work.
+
+### Dates, table references and recurring equivalents
+
+Calculation can use a visible numeric table column’s configured summary
+(sum, average, minimum, maximum or count) as a source. The reference uses
+the table and column IDs, not headings or screen position. Edits to cells
+and row membership update dependent results. Removing or hiding a source
+shows a message until it is restored. Days between dates counts calendar
+days from start to end without daylight-saving offsets. Monthly-to-annual
+and annual-to-monthly equivalents use a single source, including a table
+summary; they are estimates, not lending or interest forecasts. Reusable
+definitions contain reference IDs, not calculated or entered values.
