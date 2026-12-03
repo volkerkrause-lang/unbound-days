@@ -146,7 +146,7 @@ const COMPONENT_GROUPS=[
  {label:'Plan & go',types:['date','time','deadline','milestone','location','website-link']}
 ];
 const componentHelp={
- 'website-link':'Keep a useful website handy','note-link':'Open an existing notebook page','notebook-media':'Reuse an image or file from Notes & Ideas','info-box':'Add instructions or a callout',
+ 'website-link':'Keep a useful website handy','note-link':'Open an existing notebook page','notebook-media':'Attach a file or reuse one from Notes & Ideas','info-box':'Add instructions or a callout',
  'goal-tracker':'Show progress toward a target',
  heading:'Name a section',subheading:'Label a group without splitting the section',spacer:'Leave breathing room between groups',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
@@ -621,9 +621,9 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(c.type==='goal-tracker')body=renderGoalTracker(form,c,entry,esc);
  if(c.type==='notebook-media'){
   const raw=entry(entryKey(form,c,'notebook-media')),link=resolveMediaLink?.(raw);
-  body=`<figure class="custom-linked-media" data-form-media="${c.id}"><img ${link?.asset.image?`src="${esc(link.asset.data)}"`:'hidden'} alt="${esc(link?.asset.name||'')}" loading="lazy" decoding="async"><figcaption>${link?`${esc(link.asset.name)} · ${esc(link.page.title)}`:raw?'This attachment is unavailable.':'Choose an image or file already in Notes &amp; Ideas.'}</figcaption></figure>
+  body=`<figure class="custom-linked-media" data-form-media="${c.id}"><img ${link?.asset.image?`src="${esc(link.asset.data)}"`:'hidden'} alt="${esc(link?.asset.name||'')}" loading="lazy" decoding="async"><figcaption>${link?`${esc(link.asset.name)} · ${esc(link.page.title)}`:raw?'This attachment is unavailable.':'Choose or attach a file stored in Notes &amp; Ideas.'}</figcaption></figure>
    <div class="custom-form-link-actions"><button type="button" data-custom-media-link="${c.id}" data-note-link-action="open" ${link?'':'hidden'}>Open source attachment</button>
-   ${polished?'':`<button type="button" data-custom-media-link="${c.id}" data-note-link-action="choose">${raw?'Change attachment':'Choose an attachment'}</button>${raw?`<button type="button" class="text-action" data-custom-media-link="${c.id}" data-note-link-action="remove">Unlink attachment</button>`:''}`}</div>`;
+   ${polished?'':`<button type="button" data-custom-media-link="${c.id}" data-note-link-action="choose">${raw?'Change attachment':'Choose an attachment'}</button><button type="button" data-custom-media-link="${c.id}" data-note-link-action="attach">Attach a new file</button>${raw?`<button type="button" class="text-action" data-custom-media-link="${c.id}" data-note-link-action="remove">Unlink attachment</button>`:''}`}</div>`;
  }
  if(c.type==='note-link'){
   const raw=entry(entryKey(form,c,'notebook-note')),link=resolveNoteLink?.(raw);
@@ -1177,12 +1177,15 @@ export function createPlanningBuilder(options){
     if(blocked()||identity!==options.notebookIdentity?.()||entries()[key]!==previous||!get(form)?.components.some(c=>c.id===component.id&&c.type===type))return false;
     if(value!==undefined&&!resolve?.(value))return false;
     if(value===undefined)delete entries()[key];else entries()[key]=value;
-    if(save({acceptRecoveryMirror:true})===false){if(previous===undefined)delete entries()[key];else entries()[key]=previous;toast('The page link could not be saved.');return false;}
+    let saved=false;
+    try{saved=save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})!==false;}catch{}
+    if(!saved){if(previous===undefined)delete entries()[key];else entries()[key]=previous;toast('The page link could not be saved.');return false;}
     render();return true;
    };
    if(data.noteLinkAction==='open')(media?options.openMediaLink:options.openNoteLink)?.(previous);
    else if(get(form).presentation!=='form'||entries()[`form:${form}:layout-edit`]==='yes'){
     if(data.noteLinkAction==='choose')(media?options.chooseMediaLink:options.chooseNoteLink)?.({value:previous,update});
+    if(media&&data.noteLinkAction==='attach')options.attachMediaLink?.({update});
     if(data.noteLinkAction==='remove'&&previous&&update())toast(media?'Link removed. The original attachment is unchanged.':'Link removed. The original page is unchanged.');
    }
    return true;
