@@ -439,3 +439,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - Each editable table number column can optionally show its running total beside each entry. The running figure follows stored row order, reflects edits immediately, excludes removed rows, and updates on undo.
 - Running totals do not add editable cells or stored copies. The setting travels with a layout; the figures are calculated from that sheet's rows.
 - Run `node scripts/smart-form-running-totals-smoke.mjs` across desktop, both iPad orientations, and phone.
+
+### Conditional calculations
+- The If greater than operation compares two numeric fields and displays one of two result fields. Equality follows the Otherwise path.
+- Only the chosen result field is evaluated. Empty values, incompatible explicit currencies and active circular references are handled without executing user-supplied code. Layouts retain the four field references, not their answers.
+- Run `node scripts/smart-form-conditional-smoke.mjs` on desktop, both iPad orientations, and phone.
