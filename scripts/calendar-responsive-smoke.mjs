@@ -1,12 +1,16 @@
 // Isolated staging checks: synthetic notebook only, no signed-in account.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true});
+const url=process.env.UNBOUND_TEST_URL||'http://localhost:4173/';
+const proxy=process.env.UNBOUND_TEST_PROXY;
+const browser=await chromium.launch({headless:true,...(proxy?{proxy:{server:proxy}}:{})});
 try {
  for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-landscape',1194,834,true],['ipad-portrait',834,1194,true],['mobile',390,844,true]]){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:touch,reducedMotion:'reduce'});
+  if(process.env.UNBOUND_TEST_LAYOUT&&name!==process.env.UNBOUND_TEST_LAYOUT)continue;
+  const context=await browser.newContext({viewport:{width,height},hasTouch:touch,reducedMotion:'reduce',ignoreHTTPSErrors:!!proxy,serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(process.env.UNBOUND_TEST_URL||'http://localhost:4173/');
+  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+  await page.goto(url);
   await page.locator('[data-action="open"]').click();
   await page.locator('.bookmark-today').click();
   await page.getByLabel('Priority 1',{exact:true}).fill('Responsive writing');
