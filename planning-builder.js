@@ -1,7 +1,6 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 const actionIcons={
- 'custom-layout':'M3 3h18v18H3zM3 9h18M9 9v12',
  'custom-library':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  'planner-root':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  'planner-home':'M3 6h6l2 3h10v12H3z',
@@ -21,9 +20,9 @@ export function compactFormToolbar(html){
  return html.replace(/<button([^>]+)>([^<]*)<\/button>/g,(whole,attrs,label)=>{
   const name=attrs.match(/\bdata-([a-z-]+)(?:=|\s|$)/)?.[1],path=actionIcons[name];
   if(!path)return whole;
-  const title=label.trim(),iconPath=name==='custom-layout'?(title==='Edit layout'?'m4 16 12-12 4 4-12 12-5 1zM13 7l4 4':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'):name==='template-save'?'M4 3h11l5 5v13H4zM14 3v6h6M12 11l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5-3 1.5.5-3.5L7 14.5l3.5-.5z':path;
+  const title=label.trim(),iconPath=name==='template-save'?'M4 3h11l5 5v13H4zM14 3v6h6M12 11l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5-3 1.5.5-3.5L7 14.5l3.5-.5z':path;
   attrs=attrs.replace(/\s(?:aria-label|title)="[^"]*"/g,'').replace(/class="([^"]*)"/,(_,classes)=>`class="${classes} form-icon-action"`);
-  const caption=name==='custom-layout'?(title==='Edit layout'?'Edit':'View'):name==='planner-pin'?(/^(Unpin|Remove)/.test(title)?'Unpin':'Pin'):actionCaptions[name]||title;
+  const caption=name==='planner-pin'?(/^(Unpin|Remove)/.test(title)?'Unpin':'Pin'):actionCaptions[name]||title;
   return `<button${attrs} aria-label="${title}" title="${title}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPath}"/></svg><span class="form-action-label" aria-hidden="true">${caption}</span></button>`;
  });
 }
@@ -36,6 +35,17 @@ const COMPONENTS={
  stopwatch:{label:'Stopwatch',icon:'◷',title:'Stopwatch',size:'wide'},
  deadline:{label:'Date & deadline',icon:'◫',title:'Deadline',size:'wide'},
  location:{label:'Address & location',icon:'⌖',title:'Location',size:'wide'}
+};
+
+const COMPONENT_GROUPS=[
+ {label:'Write & capture',types:['note','drawing','voice']},
+ {label:'Track & check',types:['checklist','rating','stopwatch']},
+ {label:'Plan & go',types:['deadline','location']}
+];
+const componentHelp={
+ note:'Write or dictate',drawing:'Sketch with a pen',voice:'Record a quick thought',
+ checklist:'Tick off a list',rating:'Track a score',stopwatch:'Time an activity',
+ deadline:'Count down to a date',location:'Save a place & directions'
 };
 
 const clone=value=>structuredClone(value);
@@ -88,8 +98,10 @@ export function renderComponent({form,component:c,entry,esc,polished=false}){
  let body='';
  if(c.type==='note')body=`<textarea class="ruled custom-note" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
  if(c.type==='checklist'){
-  const items=c.items||[],done=items.filter(item=>entry(entryKey(form,c,'checked-'+item.id))==='yes').length;
-  body=`<div class="custom-progress"><progress value="${done}" max="${Math.max(1,items.length)}"></progress><span>${done}/${items.length}</span></div><div class="custom-checklist">${items.map(item=>`<div class="custom-check-row"><button type="button" class="habit-check ${entry(entryKey(form,c,'checked-'+item.id))==='yes'?'checked':''}" data-custom-check="${c.id}" data-item="${item.id}" aria-pressed="${entry(entryKey(form,c,'checked-'+item.id))==='yes'}">${entry(entryKey(form,c,'checked-'+item.id))==='yes'?'✓':''}</button><input data-custom-item-label="${c.id}" data-item="${item.id}" value="${esc(item.label)}" aria-label="Checklist item"><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="-1" aria-label="Move item up">↑</button><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="1" aria-label="Move item down">↓</button><button type="button" data-custom-item-remove="${c.id}" data-item="${item.id}" aria-label="Remove item">×</button></div>`).join('')}</div><button type="button" class="text-action" data-custom-item-add="${c.id}">+ Add item</button>`;
+  const items=c.items||[],isChecked=item=>entry(entryKey(form,c,'checked-'+item.id))==='yes',done=items.filter(isChecked).length;
+  body=`<div class="custom-progress"><progress value="${done}" max="${Math.max(1,items.length)}" aria-label="Checklist progress"></progress><span>${done}/${items.length}</span></div>
+   <div class="custom-checklist">${items.map(item=>`<div class="custom-check-row"><button type="button" class="habit-check ${isChecked(item)?'checked':''}" data-custom-check="${c.id}" data-item="${item.id}" aria-label="${esc(item.label||'Checklist item')}" aria-pressed="${isChecked(item)}">${isChecked(item)?'✓':''}</button>
+   ${polished?`<span class="custom-check-label">${esc(item.label)}</span>`:`<input data-custom-item-label="${c.id}" data-item="${item.id}" value="${esc(item.label)}" aria-label="Checklist item"><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="-1" aria-label="Move item up">↑</button><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="1" aria-label="Move item down">↓</button><button type="button" data-custom-item-remove="${c.id}" data-item="${item.id}" aria-label="Remove item">×</button>`}</div>`).join('')}</div>${polished?'':`<button type="button" class="text-action" data-custom-item-add="${c.id}">+ Add item</button>`}`;
  }
  if(c.type==='drawing')body=`<div class="custom-ink-toolbar" role="toolbar" aria-label="Drawing tools">${[['pen','Ink pen'],['pencil','Pencil'],['eraser','Eraser']].map(([tool,label])=>`<button type="button" data-custom-ink-tool="${tool}" data-component="${c.id}" aria-label="${label}" title="${label}" aria-pressed="${tool==='pen'}">${drawingIcon(tool)}</button>`).join('')}<label class="custom-ink-colour" title="Ink colour"><span class="sr-only">Ink colour</span><input type="color" data-custom-ink-colour="${c.id}" value="#313a41" aria-label="Ink colour"></label><details class="custom-size-picker"><summary aria-label="Pen and eraser thickness" title="Thickness">${drawingIcon('size')}<output>3</output></summary><label>Thickness <output data-size-value>3</output><input type="range" min="1" max="40" step="1" value="3" data-custom-ink-size="${c.id}" aria-label="Pen and eraser size"></label></details>${[['undo','Undo'],['redo','Redo'],['clear','Clear drawing']].map(([tool,label])=>`<button type="button" data-custom-ink-${tool}="${c.id}" aria-label="${label}" title="${label}">${drawingIcon(tool)}</button>`).join('')}</div><canvas class="custom-drawing-canvas" data-custom-canvas="${c.id}" aria-label="${esc(c.title)} drawing area"></canvas>`;
  if(c.type==='voice'){
@@ -118,8 +130,9 @@ export function renderComponent({form,component:c,entry,esc,polished=false}){
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate=''}){
  if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
- const library=Object.entries(COMPONENTS).map(([type,item])=>`<button type="button" data-custom-add="${type}"><span>${item.icon}</span><strong>${item.label}</strong></button>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary" data-custom-layout>${polished?'Edit layout':'View form'}</button><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div><div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label><span>Saved automatically</span></div><details class="custom-component-library" ${polished?'hidden':'open'}><summary>Add a component</summary><div>${library}</div></details><div class="custom-page" data-custom-page>${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished})).join('')||'<div class="custom-empty"><strong>Your page is ready.</strong><span>Add a component above to begin arranging it.</span></div>'}</div></div>`);
+ const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
+ const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button>`;}).join('')}</div></section>`).join('');
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary><div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished})).join('')||`<div class="custom-empty"><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 export function renderCustomLibrary({records,esc}){
@@ -144,7 +157,14 @@ export function createPlanningBuilder(options){
   if('customLibrary'in data){options.library();return true;}
   if('customNew'in data){create();return true;}
   if(!form||!get(form)){toast(unreadableFormMessage);return true;}
-  if('customLayout'in data){const def=get(form),polished=def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes';def.presentation='form';set(form,def);entries()[`form:${form}:layout-edit`]=polished?'yes':'no';save();render();return true;}
+  if(data.customLayout==='design'||data.customLayout==='use'){
+   const def=requireDefinition(form),editKey=`form:${form}:layout-edit`,use=def.presentation==='form'&&entries()[editKey]!=='yes';
+   if(use===(data.customLayout==='use'))return true;
+   entries()[editKey]=data.customLayout==='design'?'yes':'no';
+   set(form,{...def,presentation:'form'});
+   render();globalThis.document?.querySelector(`[data-custom-layout="${data.customLayout}"]`)?.focus({preventScroll:true});
+   return true;
+  }
   if(data.customAdd){const def=addComponent(get(form),data.customAdd,id());set(form,def);render();return true;}
   if(data.customMove){set(form,moveComponent(get(form),data.customMove,Number(data.direction)));render();return true;}
   if(data.customDuplicate){const newId=id(),prefix=`form:${form}:custom:${data.customDuplicate}:`,target=`form:${form}:custom:${newId}:`;set(form,duplicateComponent(get(form),data.customDuplicate,newId));for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[target+key.slice(prefix.length)]=value;save();render();return true;}

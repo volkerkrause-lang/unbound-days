@@ -5,7 +5,9 @@ const url=process.env.UNBOUND_TEST_URL||'http://localhost:4173/';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(process.env.UNBOUND_TEST_PROXY?{proxy:{server:process.env.UNBOUND_TEST_PROXY}}:{})});
 try{
  for(const [device,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['mobile',390,844]]){
-  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
+  const touch=device!=='desktop';
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,reducedMotion:'reduce',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
+  const activate=locator=>touch?locator.tap():locator.press('Enter');
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   // Keep all test writes in this isolated browser; never access an account.
   await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
@@ -34,17 +36,32 @@ try{
   await page.locator('[data-planner-open="legacy-sheet"]').first().click();
   assert.equal(await page.locator('.custom-note').inputValue(),'Existing answer');
   await page.locator('.custom-note').fill('Updated legacy answer');
-  await page.locator('[data-custom-add="checklist"]').click();
+  assert.equal(await page.getByRole('group',{name:'Form mode'}).getByRole('button',{name:'Design'}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('.custom-picker-group').count(),3);
+  assert.equal(await page.locator('[data-custom-add]').count(),8);
+  await activate(page.locator('[data-custom-add="checklist"]'));
+  await page.getByRole('textbox',{name:'Checklist item',exact:true}).fill('Keep my place');
+  const use=page.getByRole('group',{name:'Form mode'}).getByRole('button',{name:'Use'});
+  await activate(use);
+  assert.equal(await use.getAttribute('aria-pressed'),'true');
+  if(!touch)assert.equal(await use.evaluate(el=>el===document.activeElement),true);
+  assert.equal(await page.locator('[data-custom-add], [data-custom-item-label], [data-custom-move]').count(),0);
+  await activate(page.getByRole('button',{name:'Keep my place',exact:true}));
+  assert.equal(await page.getByRole('button',{name:'Keep my place',exact:true}).getAttribute('aria-pressed'),'true');
   await openForms();
   await page.locator('[data-planner-open="legacy-sheet"]').first().click();
   assert.equal(await page.locator('.custom-note').inputValue(),'Updated legacy answer');
-  assert.equal(await page.locator('[data-custom-check]').count(),1);
+  assert.equal(await use.getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('button',{name:'Keep my place',exact:true}).getAttribute('aria-pressed'),'true');
+  await activate(page.getByRole('group',{name:'Form mode'}).getByRole('button',{name:'Design'}));
+  assert.equal(await page.getByRole('textbox',{name:'Checklist item',exact:true}).inputValue(),'Keep my place');
+  assert.equal(await page.locator('.custom-component-library').evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries);
   assert.equal(saved['form:future:custom-definition'],future);
   assert.equal(saved['form:future:custom:future-note:value'],'Protected answer');
   assert.equal(JSON.parse(saved['form:legacy-sheet:custom-definition']).components[0].id,'original-note');
   assert.deepEqual(errors,[]);
-  console.log(device+': legacy answer and layout changes survive reopen; newer layout and answer remain intact');
+  console.log(device+': Design/Use, component picker and checklist survive reopen; legacy and newer data remain intact');
   await page.close();
  }
 }finally{await browser.close();}

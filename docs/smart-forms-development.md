@@ -104,3 +104,14 @@ browser scenarios ran at desktop, iPad landscape, iPad portrait and phone
 sizes. The compatibility scenario edits a legacy note, adds a checklist,
 reopens the sheet and verifies that an unsupported future layout and its
 answer still match the original bytes.
+
+### First visible builder improvement
+
+Design and Use are separate, labelled controls with a visible current mode.
+Design has a grouped component picker with descriptions and all eight existing
+building blocks. On a phone it wraps instead of requiring a horizontally
+scrolling strip. Use hides the picker and layout controls but keeps answers,
+check-off, drawing, voice, ratings, timing and calendar actions available.
+Switching modes uses the existing saved layout and preference, with no data
+format migration or new services. Item labels and structure remain editable in
+Design. Touch/mouse reordering and richer layout controls are subsequent work.
