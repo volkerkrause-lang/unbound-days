@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -137,4 +137,16 @@ test('saved lists ignore opening metadata but preserve work, legacy layouts and 
  assert.equal(formHasSavedWork({record:{...generic,tabbed:true},fields}),true);
  assert.equal(formHasSavedWork({record:generic,fields,hasInk:true}),true);
  assert.equal(formHasSavedWork({record:generic,fields,hasExternalData:true}),true);
+});
+
+test('recurring checklists use local calendar periods without replacing existing tick keys',()=>{
+ const at=new Date('2040-06-01T00:15:00Z');
+ assert.equal(recurringChecklistPeriod('daily',at,'UTC'),'daily:2040-06-01');
+ assert.equal(recurringChecklistPeriod('daily',at,'America/New_York'),'daily:2040-05-31');
+ assert.equal(recurringChecklistPeriod('weekly',new Date('2040-06-04T00:15:00Z')),'weekly:2040-06-04');
+ assert.equal(recurringChecklistPeriod('monthly',at),'monthly:2040-06-01');
+ assert.equal(recurringChecklistPeriod('monthly',at,'America/New_York'),'monthly:2040-05-01');
+ assert.equal(recurringChecklistPeriod('invalid',at),'');
+ assert.equal(checklistMarkKey('f',{id:'c'},'item'),'form:f:custom:c:checked-item');
+ assert.equal(checklistMarkKey('f',{id:'c'},'item','daily:2040-06-01'),'form:f:custom:c:checklist-period:daily:2040-06-01:item');
 });
