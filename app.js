@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.23';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.24';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,localTaskForFormAction} from './planning-builder.js?v=0.4.35';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference} from './planning-builder.js?v=0.4.36';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -753,6 +753,38 @@ function openBudgetLink(value){
  if(input){input.focus();input.scrollIntoView({block:'nearest'});}
  else toast(`Linked entry: ${row.name} · ${row.month}`);
 }
+function resolveFormReference(destination,raw){
+ if(typeof raw!=='string'||!raw)return null;
+ return resolveNumericFormReference(raw,{destination,recordFor:key=>plannerRecords().find(record=>record.key===key),
+  definitionFor:key=>customBuilder.get(key),answerFor:(form,field)=>state.entries[`form:${form}:custom:${field}:value`]});
+}
+function chooseFormReference({form,value,update}){
+ const records=plannerRecords().filter(record=>record.key!==form&&record.template.id==='custom'&&!record.archived);
+ const current=resolveFormReference(form,value);
+ const groups=records.map(record=>{
+  const fields=customBuilder.get(record.key)?.components.filter(isFormReferenceSource)||[];
+  if(!fields.length)return '';
+  return `<optgroup label="${esc(record.title)}">${fields.map(field=>{
+   const ref=JSON.stringify({form:record.key,field:field.id});
+   return `<option value="${esc(ref)}" ${current?.form===record.key&&current.field===field.id?'selected':''}>${esc(field.title||'Untitled field')}</option>`;
+  }).join('')}</optgroup>`;
+ }).join('');
+ if(!groups){toast('Add a Number, Currency, or Percentage field to another form before linking it.');return;}
+ openModal('Link a number from another form',`<form id="smart-reference-form"><p>The original form owns this number. You can use it in this form’s calculations without copying or changing it.</p>
+ <label>Source number<select name="reference" required><option value="">Choose a field</option>${groups}</select></label>
+ <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
+ document.querySelector('#smart-reference-form').addEventListener('submit',event=>{
+  event.preventDefault();event.stopPropagation();
+  const ref=event.currentTarget.elements.reference.value;
+  if(!resolveFormReference(form,ref)){toast('That field is no longer available.');return;}
+  if(update(ref))closeModal();
+ });
+}
+function openFormReference(destination,value){
+ const reference=resolveFormReference(destination,value);
+ if(!reference){toast('The original field is no longer available.');return;}
+ plannerClick({plannerOpen:reference.form});
+}
 const findLocalFormTask=taskId=>localTaskForFormAction(state.tasks,state.settings.taskLists,taskId);
 const canCompleteLinkedTask=taskId=>!!findLocalFormTask(taskId);
 function completeLinkedFormTask(taskId){
@@ -761,7 +793,7 @@ function completeLinkedFormTask(taskId){
  const previous=task.done,had=Object.hasOwn(task,'done');task.done=true;
  return ()=>{if(had)task.done=previous;else delete task.done;};
 }
-const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseBudgetLink,openBudgetLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
+const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
  schedule:({title,date:targetDate,source,preset})=>{
@@ -1085,7 +1117,7 @@ function renderPlanner(){
   return pin+(record.template.id==='household-budget'?getBudgetPlanner().render():getMovingPlanner().render());
  }
  if(plannerPage==='legacy')return `<button class="secondary" data-planner-home>All forms</button>${renderLegacyGoals()}`;
- if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`),resolveBudgetLink,canCompleteLinkedTask});
+ if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`),resolveBudgetLink,canCompleteLinkedTask,resolveFormReference});
  if(record?.template.id==='gym')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Routine / session name')}</div>${gym.render()}`);
  if(record?.template.id==='pack-go')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Packing list name')}</div>${packing.render()}`);
  if(record){const t=record.template,f=plannerFlows[t.id],count=Math.min(100,Math.max(4,Number(entry(plannerKey('rows')))||4));return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>${plannerPinned?'My forms':'Choose from Forms'}</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Name this form')}${plannerField('date',t.group==='plan'?'Target date (optional)':'Review date (optional)','date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'),f.contextTitle,'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>`<tr class="${entry(plannerKey('flow-done-'+r))==='yes'?'planner-row-done':''}"><td><button class="habit-check ${entry(plannerKey('flow-done-'+r))==='yes'?'checked':''}" data-planner-done="${r}" aria-label="Mark row ${r+1} done" aria-pressed="${entry(plannerKey('flow-done-'+r))==='yes'}">${entry(plannerKey('flow-done-'+r))==='yes'?'✓':''}</button></td>${f.columns.map((c,i)=>`<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`),`${c}, row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count<100?'<button class="text-action" data-planner-row>Add a row</button>':''}</section><details class="planner-extra" ${entry(plannerKey('flow-note'))?'open':''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'),f.noteTitle,'data-no-quick-delete')}</details>${plannerPrevious(record,count)}<details class="planner-extra" ${entry(plannerKey('next'))?'open':''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'),'Action to schedule','data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`);}
