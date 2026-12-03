@@ -385,3 +385,4 @@ Cross-form links do not travel with duplicated forms or template files.
 - Updated older checks to verify every saved Quick Capture item, the visible pinned-form caption, and the intended full-width open iPad notebook while preserving the closed cover clearance check.
 - The development workflow now exercises both Smart Form styling and responsive sections.
 - On phones the writing toolbar could cover the collection rename button. It now stays below that form without blocking Save or removing dictation.
+- The deployed cold-start test also exposed missing versioned imports. Precache now covers the notebook's full module graph so the first offline reload does not depend on a second online visit after installation.
