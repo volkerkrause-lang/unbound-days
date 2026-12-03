@@ -1,6 +1,6 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
-import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaArity,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.1';
+import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaArity,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.1';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.0';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.1';
@@ -128,6 +128,7 @@ export function deadlineStatus(value,today=new Date()){
 }
 
 function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${['heading','divider'].includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
+export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task)$/.test(key);
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
@@ -178,9 +179,19 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   const elapsed=Number(entry(entryKey(form,c,'elapsed')))||0,running=entry(entryKey(form,c,'running'))==='yes';
   body=`<div class="custom-stopwatch"><output data-stopwatch="${c.id}" data-elapsed="${elapsed}" data-running="${running}" data-started="${esc(entry(entryKey(form,c,'started')))}">${formatTime(elapsed)}</output><button type="button" data-custom-stopwatch="${c.id}" data-command="${running?'pause':'start'}">${running?'Pause':elapsed?'Resume':'Start'}</button><button type="button" data-custom-stopwatch="${c.id}" data-command="reset">Reset</button></div>`;
  }
+ const linkedCalendar=entry(entryKey(form,c,'calendar-event')),linkedTask=entry(entryKey(form,c,'task'));
+ const chosenDate=entry(key),hasDate=readFormDate(chosenDate).ok;
+ const calendarButton=`<button type="button" data-custom-calendar="${c.id}" ${linkedCalendar||hasDate?'':'disabled'}>${linkedCalendar?'Open linked event':'Add to calendar'}</button>`;
+ const taskButton=`<button type="button" data-custom-task="${c.id}">${linkedTask?'Open linked task':'Create a task'}</button>`;
+ const unlink=(kind,label)=>`<button type="button" class="text-action" data-custom-unlink="${c.id}" data-link-kind="${kind}">Unlink ${label}</button>`;
  if(c.type==='deadline'){
-  const value=entry(key),status=deadlineStatus(value);
-  body=`<div class="custom-deadline"><input type="date" data-entry="${key}" value="${esc(value)}" aria-label="${esc(c.title)} date"><span class="deadline-badge ${status.includes('overdue')?'overdue':''}">${esc(status||'Choose a date')}</span><button type="button" data-custom-calendar="${c.id}" ${value?'':'disabled'}>Add to calendar</button></div>`;
+  const status=deadlineStatus(chosenDate);
+  body=`<div class="custom-deadline"><input type="date" data-entry="${key}" value="${esc(chosenDate)}" aria-label="${esc(c.title)} date"><span class="deadline-badge ${status.includes('overdue')?'overdue':''}">${esc(status||'Choose a date')}</span>${calendarButton}</div>`;
+ }
+ if(['date','deadline','checkbox'].includes(c.type)){
+  body+=`<details class="custom-form-links"><summary>${c.type==='checkbox'?'To-Do link':'Calendar and To-Do'}</summary>
+   <p>Saving creates a link. Later edits here do not change the linked record.</p>
+   <div class="custom-form-link-actions">${c.type==='date'?calendarButton:''}${taskButton}${linkedCalendar&&c.type!=='checkbox'?unlink('calendar-event','event'):''}${linkedTask?unlink('task','task'):''}</div></details>`;
  }
  if(c.type==='location'){
   const address=entry(key),description=entry(entryKey(form,c,'description')),maps=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
@@ -212,7 +223,7 @@ export function renderCustomLibrary({records,esc}){
 export function formatTime(ms){const total=Math.max(0,Math.floor(Number(ms||0)/1000)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;return hours?`${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`:`${minutes}:${String(seconds).padStart(2,'0')}`;}
 
 export function createPlanningBuilder(options){
- const {entries,ink,save,render,toast,id,esc,schedule}=options;let removed=null,removedRow=null,stopReorder=null,timers=[],voiceTimer=null;
+ const {entries,ink,save,render,toast,id,esc,schedule,linkTask}=options;let removed=null,removedRow=null,stopReorder=null,timers=[],voiceTimer=null;
  const definitionKey=form=>`form:${form}:custom-definition`;
  const get=form=>parseDefinition(entries()[definitionKey(form)],entries()[`form:${form}:title`]);
  const requireDefinition=form=>{const value=get(form);if(!value)throw Error(unreadableFormMessage);return value;};
@@ -251,7 +262,7 @@ export function createPlanningBuilder(options){
    toast(`Moved to position ${from+direction+1} of ${def.components.length}.`);
    return true;
   }
-  if(data.customDuplicate){const newId=id(),prefix=`form:${form}:custom:${data.customDuplicate}:`,target=`form:${form}:custom:${newId}:`;set(form,duplicateComponent(get(form),data.customDuplicate,newId));for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[target+key.slice(prefix.length)]=value;save();render();return true;}
+  if(data.customDuplicate){const newId=id(),prefix=`form:${form}:custom:${data.customDuplicate}:`,target=`form:${form}:custom:${newId}:`;set(form,duplicateComponent(get(form),data.customDuplicate,newId));for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix)&&!isFormRelationshipKey(key))entries()[target+key.slice(prefix.length)]=value;save();render();return true;}
   if(data.customRemove){const result=removeComponent(get(form),data.customRemove);removed={form,notebook:options.notebookIdentity?.()||entries(),component:result.removed,index:result.index};set(form,result.definition);render();toast('Component removed. Undo is available.');return true;}
   if('customUndo'in data&&removed?.component&&removed.form===form&&removed.notebook===(options.notebookIdentity?.()||entries())){const def=requireDefinition(form);if(def.components.some(c=>c.id===removed.component.id)){removed=null;render();return true;}def.components.splice(Math.max(0,removed.index),0,removed.component);set(removed.form,def);removed=null;render();return true;}
   if(data.customTableAction){
@@ -307,10 +318,21 @@ export function createPlanningBuilder(options){
   if(data.customRatingStyle){updateComponent(form,data.customRatingStyle,c=>c.ratingStyle=data.style);render();return true;}
   if(data.customRating){entries()[`form:${form}:custom:${data.customRating}:value`]=String(data.value);save();render();return true;}
   if(data.customStopwatch){const base=`form:${form}:custom:${data.customStopwatch}:`,elapsed=Number(entries()[base+'elapsed'])||0,running=entries()[base+'running']==='yes';if(data.command==='reset'){entries()[base+'elapsed']='0';entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='pause'&&running){entries()[base+'elapsed']=String(elapsed+(Date.now()-Number(entries()[base+'started']||Date.now())));entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='start'&&!running){entries()[base+'started']=String(Date.now());entries()[base+'running']='yes';}save();render();return true;}
-  if(data.customCalendar){const c=get(form).components.find(x=>x.id===data.customCalendar),date=entries()[`form:${form}:custom:${c.id}:value`];schedule({title:c.title,date,source:`form:${form}:custom:${c.id}`});return true;}
+  if(data.customCalendar||data.customTask||data.customUnlink){
+   const c=requireDefinition(form).components.find(field=>field.id===(data.customCalendar||data.customTask||data.customUnlink));
+   if(!c||!['date','deadline','checkbox'].includes(c.type)||options.blocked?.())return true;
+   const source=`form:${form}:custom:${c.id}`,value=entries()[entryKey(form,c)];
+   if(data.customUnlink&&['task','calendar-event'].includes(data.linkKind)){
+    delete entries()[`${source}:${data.linkKind}`];save();render();toast('Link removed. The original record is still saved.');return true;
+   }
+   const validDate=['date','deadline'].includes(c.type)&&readFormDate(value).ok;
+   if(data.customCalendar&&c.type!=='checkbox'&&(validDate||entries()[`${source}:calendar-event`]))schedule({title:c.title,date:validDate?value:'',source});
+   else if(data.customTask)linkTask?.({title:c.title,date:validDate?value:'',source});
+   return true;
+  }
   if(data.customAudioDelete){if(voice.session){toast('Stop recording before deleting a voice memo.');return true;}delete entries()[`form:${form}:custom:${data.customAudioDelete}:audio`];delete entries()[`form:${form}:custom:${data.customAudioDelete}:duration`];save();render();return true;}
   if(data.customRecord){await recordAudio(form,data.customRecord);return true;}
-  if(data.customFormDuplicate){const old=data.customFormDuplicate,source=requireDefinition(old),title=(entries()[`form:${old}:title`]||'Custom form')+' copy',next=create(title,{...clone(source),title}),prefix=`form:${old}:custom:`;for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[`form:${next}:custom:`+key.slice(prefix.length)]=value;for(const [key,value] of Object.entries(ink()))if(key.startsWith(`planner:${old}:`))ink()[`planner:${next}:`+key.slice(`planner:${old}:`.length)]=clone(value);save();render();return true;}
+  if(data.customFormDuplicate){const old=data.customFormDuplicate,source=requireDefinition(old),title=(entries()[`form:${old}:title`]||'Custom form')+' copy',next=create(title,{...clone(source),title}),prefix=`form:${old}:custom:`;for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix)&&!isFormRelationshipKey(key))entries()[`form:${next}:custom:`+key.slice(prefix.length)]=value;for(const [key,value] of Object.entries(ink()))if(key.startsWith(`planner:${old}:`))ink()[`planner:${next}:`+key.slice(`planner:${old}:`.length)]=clone(value);save();render();return true;}
   if(data.customInkUndo||data.customInkRedo||data.customInkClear||data.customInkTool)return true;
   return false;
  };

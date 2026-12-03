@@ -2057,3 +2057,9 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-linked-progress{display:flex;align-items:center;gap:10px;margin:8px 0 3px}
 .custom-linked-progress progress{flex:1;min-width:0;accent-color:#426556;height:15px}
 .custom-linked-progress output{font-weight:600;color:#365849}
+
+.custom-form-links{margin:8px 0 1px;color:#4a5d51;font:13px var(--ui)}
+.custom-form-links summary{cursor:pointer;padding:8px 0;min-height:37px}
+.custom-form-links p{margin:4px 0 8px}
+.custom-form-link-actions{display:flex;flex-wrap:wrap;gap:6px}
+.custom-form-link-actions button{min-height:40px;padding:5px 8px;border:1px solid #d7cfbf;border-radius:5px;background:#fffdf7;color:#344a43}
