@@ -222,3 +222,19 @@ test('grouped sections can move without changing fields or absorbing the preface
  assert.equal(imported.components[3].sectionLayout,'two');
  assert.equal(imported.components[5].sectionLayout,undefined);
 });
+
+test('website blocks accept full web URLs and never render disallowed schemes or credentials',async()=>{
+ const {formWebsiteUrl,renderComponent}=await import('../planning-builder.js');
+ assert.equal(formWebsiteUrl(' https://example.test/path?q=1#top ').href,'https://example.test/path?q=1#top');
+ assert.equal(formWebsiteUrl('http://example.test/').hostname,'example.test');
+ for(const value of ['example.test','//example.test','mailto:hello@example.test','file:///notes','javascript:void(0)','https://user:secret@example.test/','https:///example.test','https://exa mple.test','https://example.test/\\no',null]){
+  assert.equal(formWebsiteUrl(value),null,String(value));
+ }
+ const link={id:'link',type:'website-link',title:'Link'},esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+ assert.doesNotMatch(renderComponent({form:'sheet',component:link,entry:()=> 'javascript:void(0)',esc,polished:true}),/href=|javascript:/);
+ assert.match(renderComponent({form:'sheet',component:link,entry:()=> 'https://example.test/',esc,polished:true}),/href="https:\/\/example.test\/" target="_blank" rel="noopener noreferrer"/);
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const template=templateDefinitionForTransfer({version:1,components:[{...link,value:'https://private.example.test/'},{id:'info',type:'info-box',title:'Info',value:'Private text'}]},'Example');
+ assert.deepEqual(template.components.map(c=>c.type),['website-link','info-box']);
+ assert.ok(template.components.every(c=>c.value===undefined));
+});
