@@ -2171,3 +2171,15 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-goal-tracker progress{width:100%;height:13px;accent-color:#4b6c56}
 .custom-goal-tracker progress[hidden]{display:none}
 .custom-goal-tracker output{font-size:13px;color:#405847}
+
+.custom-status-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;align-items:start}
+.custom-status-lane{min-width:0;border:1px solid #d7cfbf;border-radius:8px;background:#f5f2e8;padding:8px}
+.custom-status-lane[data-status-lane="doing"]{background:#eef2f4}
+.custom-status-lane[data-status-lane="done"]{background:#edf3e9}
+.custom-status-lane>h3{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#42564b;margin:4px 0 9px}
+.custom-status-lane>h3 span{font-size:12px}
+.custom-status-lane>p{font-size:13px;color:#546454}
+.custom-status-lane .custom-table-cards{display:grid;grid-template-columns:minmax(0,1fr)}
+.custom-status-lane .custom-table-card{min-width:0}
+.custom-record-table select,.custom-status-lane select,.custom-table-card select{min-width:0;max-width:100%;min-height:38px}
+@media(max-width:600px){.custom-status-board{grid-template-columns:minmax(0,1fr)}}

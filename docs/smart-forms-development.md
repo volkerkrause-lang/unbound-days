@@ -404,3 +404,8 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Budget Planner during the first account check
 - An unchanged account startup check no longer replaces a populated Budget Planner. If a sheet did show a loading placeholder, the current sheet still leaves that placeholder when the check finishes.
 - The startup tests cover both cases without relaxing any cross-device SQL, edit or delete assertions.
+
+### Shared-record status boards
+- An editable table with a visible Status column can show a Status board, with To do, In progress and Done lanes. Blank and legacy values remain intact under No status until deliberately changed.
+- Moving a card uses the same row and status cell as Table or Cards, preserving totals, row ordering, and other fields. Hiding the last Status column falls back to Table without deleting its data.
+- Run `node scripts/smart-form-status-board-smoke.mjs` across desktop, both iPad orientations, and phone.

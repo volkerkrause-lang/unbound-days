@@ -58,3 +58,19 @@ test('numeric charts keep zero and negatives, omit invalid values and handle ove
  const large=tableChartData(['a','b'],()=>Number.MAX_VALUE);
  assert.equal(large.sum,null);assert.equal(large.average,Number.MAX_VALUE);
 });
+
+
+test('status board groups stable row IDs and falls back if its column is hidden',async()=>{
+ const {groupRowsByStatus,tableViewPreference,tableBase}=await import('../form-tables.js');
+ const values={r1:'doing',r2:'old custom value',r3:'done',r4:'doing',r5:'todo'};
+ assert.deepEqual([...groupRowsByStatus(Object.keys(values),id=>values[id])],[['',['r2']],['todo',['r5']],['doing',['r1','r4']],['done',['r3']]]);
+ const field={id:'t',type:'table',columns:[{id:'item',type:'text'},{id:'status',type:'status'}]},base=tableBase('f',field.id);
+ const entry=key=>key===base+':view'?'board':undefined;
+ assert.equal(tableViewPreference('f',field,entry).view,'board');
+ field.columns[1].hidden=true;
+ assert.equal(tableViewPreference('f',field,entry).view,'table');
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const definition=templateDefinitionForTransfer({version:1,components:[field]},'Board');
+ assert.equal(definition.components[0].columns[1].type,'status');
+ assert.equal(definition.components[0].columns[1].hidden,true);
+});
