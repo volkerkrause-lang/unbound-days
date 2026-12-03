@@ -79,3 +79,23 @@ test('savings and repayment forecasts use three sources and remain chainable num
  savings.formula.third='sum';
  assert.equal(evaluate(fields,answers).get('savings').code,'cycle');
 });
+
+test('visual conditional results evaluate just the selected branch and detect active cycles',()=>{
+ const choice={id:'choice',type:'calculation',formula:{op:'ifGreater',left:'actual',right:'limit',third:'above',fourth:'otherwise'}};
+ const cyc=calc('otherwise','add','choice','limit');
+ const fields=[num('actual'),num('limit'),num('above'),choice,cyc];
+ const selected=evaluate(fields,{actual:'31',limit:'30',above:'8'});
+ assert.deepEqual(selected.get('choice'),{ok:true,value:8});
+ assert.equal(evaluate(fields,{actual:'30',limit:'30',above:'8'}).get('choice').code,'cycle');
+ assert.equal(evaluate(fields,{actual:'',limit:'30',above:'8'}).get('choice').code,'empty');
+ const mixed=[{...num('actual','currency'),unit:'GBP'},{...num('limit','currency'),unit:'EUR'},num('above'),choice,cyc];
+ assert.equal(evaluate(mixed,{actual:'31',limit:'30',above:'8'}).get('choice').code,'currency');
+});
+test('conditional layouts retain four safe numeric references and do not require inactive values',async()=>{
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const choice={id:'choice',type:'calculation',formula:{op:'ifGreater',left:'actual',right:'limit',third:'above',fourth:'otherwise'}};
+ const fields=[num('actual'),num('limit'),num('above'),num('otherwise'),choice];
+ assert.equal(evaluate(fields,{actual:'0',limit:'0',above:'',otherwise:'7'}).get('choice').value,7);
+ assert.equal(evaluate(fields,{actual:'1',limit:'0',above:'',otherwise:'7'}).get('choice').code,'empty');
+ assert.deepEqual(templateDefinitionForTransfer({version:1,components:fields},'Example').components[4].formula,choice.formula);
+});

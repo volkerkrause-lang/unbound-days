@@ -5,14 +5,14 @@ import {projectDebt} from './debt-tracker.js';
 export const FORMULA_OPERATIONS=Object.freeze({
  add:'Add',subtract:'Subtract',multiply:'Multiply',divide:'Divide',percentOf:'Percent of',
  daysBetween:'Days between dates',annual:'Monthly to annual',monthly:'Annual to monthly',
- monthsToSave:'Savings goal: months to reach',monthsToRepay:'Debt: months to repay'
+ monthsToSave:'Savings goal: months to reach',monthsToRepay:'Debt: months to repay',ifGreater:'If greater than'
 });
 const numericTypes=new Set(['number','currency','percentage']);
 export const isNumericField=field=>numericTypes.has(field?.type)||['calculation','table-summary','reference-number'].includes(field?.type);
 export const isDateField=field=>['date','deadline'].includes(field?.type);
 const forecasts=new Set(['monthsToSave','monthsToRepay']);
-export const formulaArity=op=>forecasts.has(op)?3:['annual','monthly'].includes(op)?1:2;
-export const formulaParts=op=>['left','right','third'].slice(0,formulaArity(op));
+export const formulaArity=op=>op==='ifGreater'?4:forecasts.has(op)?3:['annual','monthly'].includes(op)?1:2;
+export const formulaParts=op=>['left','right','third','fourth'].slice(0,formulaArity(op));
 export const acceptsFormulaOperand=(field,op,part='left')=>{
  if(op==='daysBetween')return isDateField(field);
  if(!isNumericField(field))return false;
@@ -24,6 +24,7 @@ export const forecastAssumptions=op=>op==='monthsToSave'?'Estimated months. Assu
 
 
 const errors={
+ comparison:'Choose two fields to compare.',branch:'Choose a field for this outcome.',
  missing:'Choose two fields.',removed:'A selected field was removed.',empty:'Fill in the source fields.',
  invalid:'Enter a valid number.',date:'Enter a valid date.',type:'Choose fields that match this operation.',cycle:'These calculations refer to each other.',
  zero:'Cannot divide by zero.',range:'Result is outside the supported range.',
@@ -70,6 +71,25 @@ function forecastResult(op,inputs,sourceFields){
 }
 export function calculateFormResults(fields,readValue){
  const values=new Map(),visiting=new Set(),lookup=new Map(fields.filter(field=>isNumericField(field)||isDateField(field)).map(field=>[field.id,field]));
+ const currencyOf=field=>(field?.sourceType||field?.type)==='currency'?field.unit||'GBP':'';
+ const differentCurrencies=(a,b)=>!!(currencyOf(a)&&currencyOf(b)&&currencyOf(a)!==currencyOf(b));
+ function conditional(formula,depth){
+  if(!formula.left||!formula.right)return invalid('comparison');
+  const left=lookup.get(formula.left),right=lookup.get(formula.right);
+  if(!left||!right)return invalid('removed');
+  if(!isNumericField(left)||!isNumericField(right))return invalid('type');
+  if(differentCurrencies(left,right)||differentCurrencies(lookup.get(formula.third),lookup.get(formula.fourth)))return invalid('currency');
+  const one=resolve(formula.left,depth+1),two=resolve(formula.right,depth+1);
+  const invalidInput=[one,two].find(value=>value.code==='cycle')||[one,two].find(value=>!value.ok);
+  if(invalidInput)return invalidInput;
+  const branch=one.value>two.value?formula.third:formula.fourth;
+  if(!branch)return invalid('branch');
+  const field=lookup.get(branch);
+  if(!field)return invalid('removed');
+  if(!isNumericField(field))return invalid('type');
+  return resolve(branch,depth+1);
+ }
+
  function resolve(id,depth=0){
   if(!id)return invalid('missing');
   if(depth>=128)return invalid('depth');
@@ -82,6 +102,12 @@ export function calculateFormResults(fields,readValue){
   }
   const formula=field.formula||{},op=formula.op||'add';
   if(!Object.hasOwn(FORMULA_OPERATIONS,op))return invalid('operation');
+  if(op==='ifGreater'){
+   visiting.add(id);
+   let result;try{result=conditional(formula,depth);}finally{visiting.delete(id);}
+   if(result.code!=='depth')values.set(id,result);
+   return result;
+  }
   const parts=formulaParts(op),references=parts.map(part=>formula[part]||'');
   const chosen=references.filter(Boolean),sourceFields=chosen.map(input=>lookup.get(input));
   if(parts.some((part,i)=>!references[i]&&!(op==='monthsToRepay'&&part==='third')))return parts.length===1?{ok:false,code:'missing',message:'Choose a source field.'}:op==='monthsToSave'?{ok:false,code:'missing',message:'Choose saved amount, target and monthly contribution.'}:invalid('missing');
