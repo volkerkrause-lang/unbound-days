@@ -1,5 +1,5 @@
 import {projectDebt,debtOverview,repaymentTimeline,monthlyRepayment} from './debt-tracker.js';
-import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js';
+import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js?v=0.1.1';
 const FREQUENCIES=['One-off','Weekly','Fortnightly','Every four weeks','Monthly','Quarterly','Every six months','Annually','Custom'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const uuid=()=>crypto.randomUUID();
@@ -82,12 +82,12 @@ export function paydayCycleTimeline(months,monthKey,paydayDay=26,today=new Date(
  const rows=[],unscheduled=[];let balance=Number(monthData.openingBalance||0),incomeTotal=0;
  const collect=(data,key,lower,upper,includeIncome=false)=>{
   const all=(data?.categories||[]).filter(c=>!c.archived).flatMap(c=>(c.items||[]).map(item=>({category:c,item})));
-  for(const row of all){const isIncome=row.category.kind==='income',isFixed=!isIncome&&row.item.fixed&&row.item.flow!=='transfer'&&row.item.flow!=='savings';if(!isIncome&&!isFixed)continue;
+  for(const row of all){const onPayday=row.item.paymentTiming==='payday',isIncome=row.category.kind==='income',isFixed=!isIncome&&(row.item.fixed||onPayday)&&row.item.flow!=='transfer'&&row.item.flow!=='savings';if(!isIncome&&!isFixed||onPayday&&row.item.status==='skipped')continue;
    const amount=Number(row.item.planned||0);if(amount<=0)continue;
    if(isIncome&&!includeIncome)continue;
    const day=paymentDay(row.item,new Date(Number(key.slice(0,4)),Number(key.slice(5,7)),0).getDate());
-   if(day==null){unscheduled.push({...row,amount,type:isIncome?'income':'cost'});continue;}
-   const date=calendarDate(Number(key.slice(0,4)),Number(key.slice(5,7)),day);
+   if(!onPayday&&day==null){unscheduled.push({...row,amount,type:isIncome?'income':'cost'});continue;}
+   const date=onPayday?(key===monthKey?start:end):calendarDate(Number(key.slice(0,4)),Number(key.slice(5,7)),day);
    if(date<lower||date>=upper)continue;
    rows.push({...row,amount,date,type:isIncome?'income':'cost'});
   }
@@ -235,7 +235,14 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  const forecastDates=new Map();
  const calendarPaydayMode=d=>d.paydayMode==='last-weekday'||d.paydayMode==='last-working-day';
  const calendarPaydayTimeline=d=>weekdayPaydayTimeline(d.months,d.active,d.paydayMode==='last-working-day'?{mode:'fixed-day',paydayDay:31,legacyPaydayDate:paydayDate}:{mode:'last-weekday'});
- const dayField=(c,i)=>i.flow!=='transfer'&&i.flow!=='savings'?'<label class="budget-pay-day"><span>'+(c.kind==='income'?'Income day':'Payment day')+'</span><input type="number" min="1" max="31" step="1" data-budget-field="dueDay" data-budget-item="'+i.id+'" value="'+e(String(i.dueDayOverridden?i.dueDay||'':i.dueDay||String(i.dueDate||'').slice(-2)||''))+'" placeholder="'+(c.kind==='income'?'Payday':'—')+'" aria-label="'+(c.kind==='income'?'Income day (blank uses payday)':'Usual payment day of month, 1 to 31')+'"></label>':'';
+ const dayField=(c,i)=>{
+  if(i.flow==='transfer'||i.flow==='savings')return '';
+  const income=c.kind==='income',timing=i.paymentTiming==='payday'?'payday':'day';
+  const choice=income?'':'<label class="budget-pay-timing"><span>Payment timing</span><select data-budget-field="paymentTiming" data-budget-item="'+i.id+'" aria-label="Payment timing"><option value="day" '+(timing==='day'?'selected':'')+'>Day of month</option><option value="payday" '+(timing==='payday'?'selected':'')+'>On payday</option></select></label>';
+  const day=timing==='payday'&&!income?'':'<label class="budget-pay-day"><span>'+(income?'Income day':'Payment day')+'</span><input type="number" min="1" max="31" step="1" data-budget-field="dueDay" data-budget-item="'+i.id+'" value="'+e(String(i.dueDayOverridden?i.dueDay||'':i.dueDay||String(i.dueDate||'').slice(-2)||''))+'" placeholder="'+(income?'Payday':'—')+'" aria-label="'+(income?'Income day (blank uses payday)':'Payment day of month, 1 to 31')+'"></label>';
+  const label=timing==='payday'&&!income?'<span class="budget-payday-value" data-budget-payment-timing="'+i.id+'">On payday</span>':'';
+  return income?day:'<div class="budget-payment-timing">'+choice+day+label+'</div>';
+ };
  const linkedDebt=(debts,i)=>debts.find(debt=>debt.status!=='deleted'&&debt.linkedBudgetItemId&&(debt.linkedBudgetItemId===i.id||debt.linkedBudgetItemId===i.recurringId));
  const canLinkDebt=(c,i)=>!c.archived&&c.kind!=='income'&&i.flow!=='transfer'&&i.flow!=='savings';
  const debtDate=value=>{
@@ -409,6 +416,24 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   for(const c of m.categories){const i=c.items.find(x=>x.id===iid);if(!i)continue;const f=el.dataset.budgetField;
    if(f==='planned'||f==='actual')setBudgetAmount(i,f,el.value);
    else if(f==='fixed')i.fixed=el.checked;
+   else if(f==='paymentTiming'){
+    if(!['day','payday'].includes(el.value)||c.kind==='income'||i.flow==='transfer'||i.flow==='savings')return;
+    i.paymentTiming=el.value;
+    // A recurring entry may already exist in a later saved month. Align
+    // only its unpaid matching copies so the forecast doesn't apply both
+    // a numbered date and payday to the same recurring expense.
+    if(i.frequency!=='One-off'){
+     const recurring=i.recurringId||i.id,currentMonth=monthKeyFor(now());
+     for(const [monthKey,month] of Object.entries(d.months)){
+      if(!budgetMonthKey.test(monthKey)||monthKey<=d.active||monthKey<currentMonth||!Array.isArray(month?.categories))continue;
+      const matches=month.categories.filter(category=>category&&category.kind!=='income'&&!category.archived&&Array.isArray(category.items))
+       .flatMap(category=>category.items.filter(row=>row&&(row.recurringId||row.id)===recurring));
+      if(matches.length!==1)continue;
+      const [match]=matches;
+      if(match.frequency!=='One-off'&&!match.archived&&!match.deleted&&!['paid','skipped'].includes(match.status)&&actualValue(match)===null&&match.flow!=='transfer'&&match.flow!=='savings')match.paymentTiming=el.value;
+     }
+    }
+   }
    else if(f==='dueDay'){const day=el.value===''?null:Number(el.value);if(day!==null&&(!Number.isInteger(day)||day<1||day>31)){toast?.('Enter a day from 1 to 31.');renderApp();return;}i.dueDay=day;i.dueDayOverridden=true;}
    else i[f]=el.value;
    if(i.linkedDebtId){const debt=(d.debts||[]).find(x=>x.id===i.linkedDebtId);if(debt){if(f==='planned')debt.repaymentAmount=Number(i.planned||0);if(f==='frequency')debt.frequency=i.frequency;if(f==='dueDay')debt.paymentDay=i.dueDay;}}

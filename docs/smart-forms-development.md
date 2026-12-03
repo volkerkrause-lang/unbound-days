@@ -617,3 +617,7 @@ Cross-form links do not travel with duplicated forms or template files.
 - The app no longer reloads the open page when its service worker changes. The updated app shell is picked up on the next normal open.
 - Opening selects a readable local copy, reuses the newer valid recovery copy if available, and does not rewrite the main notebook merely for being opened. An unreadable primary copy is set aside before later changes can replace it.
 - If neither copy can safely be used, the Notebook recovery controls offer the unreadable copy for download, recent snapshots, a file restore and, when signed in, a read-only download of the saved account copy. Ordinary cloud writes stay blocked until recovery.
+
+### Schedule a budget payment on payday
+- Eligible expense entries can use **Payment timing → On payday**, independently of fixed calendar payment days. The forecast puts that payment on the cycle’s opening payday under the planner’s chosen schedule and does not count the following payday in the same cycle.
+- Selecting a date-based payment again retains the previous numbered day. An explicit timing change also updates matching unrecorded copies in saved future months, without changing amounts or past months. Other entries are not converted automatically. The option changes the forecast only: it never sets up or moves a bank payment.

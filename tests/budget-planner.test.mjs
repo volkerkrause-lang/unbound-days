@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {moneyToMinor,moneyFromMinor,monthTotals,cashflowTimeline,csvForMonth,savedBudgetRows,plannedBudgetReview,createBudgetPlanner,recurrenceApplies} from '../budget-planner.js';
+import {moneyToMinor,moneyFromMinor,monthTotals,cashflowTimeline,paydayCycleTimeline,csvForMonth,savedBudgetRows,plannedBudgetReview,createBudgetPlanner,recurrenceApplies} from '../budget-planner.js';
 
 test('money conversion uses integer minor units and rounds by entered pence',()=>{
  assert.equal(moneyToMinor('22.80'),2280);
@@ -86,6 +86,47 @@ test('cash-flow timeline includes opening balance, dated income and fixed costs,
  const explicitlyUnscheduled=cashflowTimeline({categories:[{name:'Fixed',kind:'expense',items:[{name:'Old dated bill',planned:7000,fixed:true,dueDate:'2026-11-05',dueDay:null,dueDayOverridden:true}]}]},'2026-11');
  assert.equal(explicitlyUnscheduled.rows.length,0,'clearing the day overrides a legacy full-date value');
  assert.equal(explicitlyUnscheduled.unscheduledCosts,7000);
+});
+
+test('fixed-day payday forecast aligns linked payments to the configured payday, not their stale day number',()=>{
+ const months={
+  '2027-05':{openingBalance:100000,categories:[
+   {kind:'income',items:[{id:'salary',planned:200000}]},
+   {kind:'expense',items:[{id:'kids',name:'Kids',planned:50000,fixed:false,paymentTiming:'payday',dueDay:26},{id:'skip-kids',planned:1500,paymentTiming:'payday',status:'skipped'},{id:'fixed-26',name:'Fixed 26th',planned:10000,fixed:true,dueDay:26}]}
+  ]},
+  '2027-06':{openingBalance:0,categories:[
+   {kind:'income',items:[{id:'salary-june',planned:200000}]},
+   {kind:'expense',items:[{id:'kids-june',name:'Kids',planned:50000,fixed:true,paymentTiming:'payday',dueDay:26},{id:'fixed-26-june',name:'Fixed 26th',planned:10000,fixed:true,dueDay:26}]}
+  ]}
+ };
+ const cycle=paydayCycleTimeline(months,'2027-05',31,new Date(2027,4,29,12));
+ assert.equal(cycle.start.toISOString().slice(0,10),'2027-05-28','May payday 31 rolls to the preceding working day');
+ assert.deepEqual(cycle.rows.map(row=>row.date.toISOString().slice(0,10)),['2027-05-28','2027-06-26']);
+ assert.deepEqual(cycle.rows[0].events.map(event=>event.item.id),['salary','kids']);
+ assert.deepEqual(cycle.rows[1].events.map(event=>event.item.id),['fixed-26-june'],'numbered-day payments stay on the 26th');
+ const next=paydayCycleTimeline(months,'2027-06',31,new Date(2027,5,30,12));
+ assert.deepEqual(next.rows[0].events.map(event=>event.item.id),['salary-june','kids-june']);
+});
+
+test('expense payment timing is opt-in and switches between a fixed day and payday without changing the saved day',()=>{
+ const initial={version:1,active:'2027-05',months:{'2027-05':{name:'May 2027',categories:[
+  {id:'income',name:'Income',kind:'income',items:[{id:'salary',name:'Salary',planned:200000}]},
+  {id:'family',name:'Family',kind:'expense',items:[{id:'kids',name:'Kids',planned:50000,fixed:true,dueDay:26}]}
+ ]}},goals:[]};
+ const bag={'budget:timing:data':JSON.stringify(initial)},planner=createBudgetPlanner({entries:()=>bag,form:()=> 'timing',save:()=>true,render:()=>{},toast:()=>{}});
+ assert.match(planner.render(),/<select data-budget-field="paymentTiming" data-budget-item="kids" aria-label="Payment timing"><option value="day" selected>Day of month<\/option>/);
+ planner.changed({dataset:{budgetItem:'kids',budgetField:'paymentTiming'},value:'payday'});
+ let saved=JSON.parse(bag['budget:timing:data']);
+ assert.equal(saved.months['2027-05'].categories[1].items[0].paymentTiming,'payday');
+ assert.equal(saved.months['2027-05'].categories[1].items[0].dueDay,26,'the pre-existing numbered day is retained for switching back');
+ let html=planner.render();
+ assert.match(html,/class="budget-payday-value"[^>]*>On payday<\/span>/);
+ assert.doesNotMatch(html,/data-budget-field="dueDay" data-budget-item="kids"/);
+ planner.changed({dataset:{budgetItem:'kids',budgetField:'paymentTiming'},value:'day'});
+ saved=JSON.parse(bag['budget:timing:data']);
+ assert.equal(saved.months['2027-05'].categories[1].items[0].paymentTiming,'day');
+ assert.equal(saved.months['2027-05'].categories[1].items[0].dueDay,26);
+ html=planner.render();assert.match(html,/data-budget-field="dueDay" data-budget-item="kids"/);
 });
 
 test('monthly summary separates fixed commitments, flexible spending, savings and the unallocated balance',()=>{
@@ -418,4 +459,23 @@ test('budget opens on the local current month when new, but saved months and the
  data=JSON.parse(bag[key]);
  assert.deepEqual(data.months['2026-09'],old);
  assert.equal(data.active,'2026-09');
+});
+
+test('payday timing updates only unrecorded matching recurring rows in later current or future months',()=>{
+ const key='budget:future-timing:data';
+ const row={id:'support',name:'Support',planned:25000,dueDay:26,frequency:'Monthly',actual:null};
+ const monthly=(rows)=>({name:'Example',categories:[{id:'fixed',kind:'expense',name:'Fixed costs',items:rows}]});
+ const data={version:1,active:'2027-03',paydayMode:'last-working-day',months:{
+  '2027-03':monthly([row]),
+  '2027-04':monthly([{...row,id:'a',recurringId:'support'}]),
+  '2027-05':monthly([{...row,id:'future',recurringId:'support',planned:35000,actual:0},{...row,id:'other'}]),
+  '2027-06':monthly([{...row,id:'paid',recurringId:'support',actual:25000,actualEntered:true,status:'paid'}])
+ },goals:[],debts:[]};
+ const bag={[key]:JSON.stringify(data)};
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=> 'future-timing',now:()=>new Date(2027,4,3,12),save:()=>true,render:()=>{}});
+ planner.changed({dataset:{budgetItem:'support',budgetField:'paymentTiming'},value:'payday'});
+ const saved=JSON.parse(bag[key]);
+ assert.deepEqual(saved.months['2027-04'],data.months['2027-04']);
+ assert.deepEqual(saved.months['2027-05'],monthly([{...row,id:'future',recurringId:'support',planned:35000,actual:0,paymentTiming:'payday'},{...row,id:'other'}]));
+ assert.deepEqual(saved.months['2027-06'],data.months['2027-06']);
 });
