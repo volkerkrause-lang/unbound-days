@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -301,4 +301,26 @@ test('habit week starts Monday, uses a fixed timezone and rejects future or inva
  assert.equal(habitTrackerWeek(clock,'Europe/London','2026-03-23').week,'2026-03-23');
  assert.equal(habitTrackerWeek(clock,'Europe/London','2026-04-06').week,london.week);
  assert.equal(habitTrackerWeek(clock,'Europe/London','2026-03-31').week,london.week);
+});
+
+test('status automation is opt-in, rejects competing rules and saves or rolls back atomically',()=>{
+ const check={type:'checkbox',id:'check'},other={type:'checkbox',id:'other'},status={type:'status',id:'status',items:[{id:'done',label:'Done'}]},fields=[check,other,status];
+ const source='form:f:custom:check:',checkKey=source+'value',statusKey='form:f:custom:status:value',
+  action={target:'status',choice:'done',enabled:true},data={'form:f:custom-definition':serialiseDefinition({version:1,components:fields}),[statusKey]:'waiting'};
+ const resolve=()=>checkboxStatusChange('f',check,fields,key=>data[key]);
+ assert.equal(resolve(),null);
+ data[source+'status-action']=JSON.stringify({...action,enabled:false});assert.equal(resolve(),null);
+ data[source+'status-action']=JSON.stringify(action);assert.equal(resolve().key,statusKey);
+ data['form:f:custom:other:status-action']=JSON.stringify(action);assert.equal(resolve(),null);
+ delete data['form:f:custom:other:status-action'];
+ assert.equal(isFormRelationshipKey(source+'status-action'),true);
+ let accept=false,count=0,lastToast='';
+ const builder=createPlanningBuilder({entries:()=>data,current:()=> 'f',ink:()=>({}),save:()=>{count++;return accept;},toast:x=>lastToast=x});
+ const control={dataset:{customAnswer:checkKey},checked:true};
+ builder.changed(control);assert.equal(data[statusKey],'waiting');assert.equal(data[checkKey],undefined);assert.equal(control.checked,false);
+ accept=true;control.checked=true;
+ builder.changed(control);assert.equal(data[statusKey],'done');assert.equal(data[checkKey],'yes');assert.match(lastToast,/Done/);
+ data[statusKey]='waiting';
+ builder.changed(control);assert.equal(data[statusKey],'waiting');
+ control.checked=false;builder.changed(control);assert.equal(data[statusKey],'waiting');assert.equal(data[checkKey],'no');assert.equal(count,3);
 });

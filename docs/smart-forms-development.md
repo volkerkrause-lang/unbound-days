@@ -452,3 +452,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Habit tracker
 - Added a responsive weekly habit tracker with date-specific ticks, earlier-week review and a checked-days count. The tracker retains the notebook timezone chosen at first use so travelling does not shift saved ticks to a different date.
 - Opening, paging through weeks and advancing into a new week make no writes. No scheduled service, reminder, schema change or external integration is required.
+
+### Optional status action
+- A Smart Form checkbox can set one explicitly chosen Status field on the same form. Setup is off until enabled; choosing a different target or option disables it. Unchecking does not reverse it and manual status edits remain possible.
+- The tick and status share one save with rollback, opening or syncing a form does not run rules, and competing assignments pause rather than race. Copies and templates do not inherit the active rule.
