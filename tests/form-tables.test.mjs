@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tableSearchTerms,tableRowMatches,readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
+import {tableRowCalculation,tableSummaryText,tableFormulaFields,tableSearchTerms,tableRowMatches,readTableOrder,tableVisibleRows,tableAggregate,tableBase,tableCell,groupRowsByDate,tableViewPreference,tableChartData} from '../form-tables.js';
 import {parseDefinition,serialiseDefinition,addComponent,blankDefinition} from '../planning-builder.js';
 
 test('repeatable rows distinguish empty, intentionally removed and malformed structures',()=>{
@@ -132,4 +132,27 @@ test('row search finds terms across visible cells without needing an exact phras
  assert.equal(tableRowMatches(tableSearchTerms('done hidden'),['Café booking','Done','42']),false);
  assert.equal(tableRowMatches(tableSearchTerms('  '),[]),true);
  assert.equal(tableRowMatches(tableSearchTerms('0'),[0,'Waiting']),true);
+});
+
+test('calculated columns reuse visible number inputs and feed totals without storing results',async()=>{
+ const field={id:'table',type:'table',title:'Purchase list',columns:[
+  {id:'unit',type:'number',label:'Unit price'},{id:'qty',type:'number',label:'Quantity'},
+  {id:'total',type:'calculated',label:'Line total',aggregate:'sum',calc:{operation:'multiply',left:'unit',right:'qty'}}
+ ]};
+ const [unit,qty,total]=field.columns,base=tableBase('sample',field.id),entries={[base+':order']:JSON.stringify(['a','b','c'])};
+ for(const [row,one,two] of [['a','12.5','3'],['b','0','1'],['c','','7']]){
+  entries[tableCell(base,row,unit.id)]=one;entries[tableCell(base,row,qty.id)]=two;
+ }
+ const read=key=>entries[key];
+ assert.deepEqual(tableRowCalculation(total,'a',base,read,field.columns),{ok:true,value:37.5});
+ assert.deepEqual(tableRowCalculation(total,'b',base,read,field.columns),{ok:true,value:0});
+ assert.equal(tableRowCalculation(total,'c',base,read,field.columns).code,'empty');
+ assert.equal(tableSummaryText(total,['a','b','c'],base,read,field.columns),'37.5');
+ assert.deepEqual(tableFormulaFields('sample',[field],read)[0].read(),{ok:true,value:37.5});
+ assert.equal(tableRowCalculation({...total,calc:{...total.calc,operation:'divide',left:'qty',right:'unit'}},'b',base,read,field.columns).code,'zero');
+ assert.equal(tableRowCalculation(total,'a',base,read,[unit,{...qty,hidden:true},total]).code,'source');
+ assert.equal(tableRowCalculation({...total,calc:{...total.calc,right:'total'}},'a',base,read,field.columns).code,'source');
+ assert.equal(Object.keys(entries).some(k=>k.endsWith(':total')),false);
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ assert.deepEqual(templateDefinitionForTransfer({version:1,components:[field]},'Sample').components[0].columns[2],total);
 });

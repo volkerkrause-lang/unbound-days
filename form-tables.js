@@ -1,6 +1,6 @@
 import {readFormNumber,readFormDate,displayFormCalculation} from './form-calculations.js?v=0.1.5';
 
-export const TABLE_COLUMN_TYPES={text:'Text',number:'Number',date:'Date',status:'Status'};
+export const TABLE_COLUMN_TYPES={text:'Text',number:'Number',calculated:'Calculated number',date:'Date',status:'Status'};
 export const TABLE_TOTALS={sum:'Total',average:'Average',min:'Minimum',max:'Maximum',count:'Count'};
 export const tableDefaultColumns=id=>[{id:id+'-text',label:'Item',type:'text'},{id:id+'-amount',label:'Amount',type:'number',aggregate:'sum'}];
 export const tableBase=(form,id)=>`form:${form}:custom:${id}:table`;
@@ -15,6 +15,25 @@ export function readTableOrder(raw){
  }catch{return null;}
 }
 export const tableVisibleRows=(order,base,entry)=>order.filter(id=>entry(`${base}:removed:${id}`)!=='yes');
+export const TABLE_ROW_OPERATIONS={add:'Add (+)',subtract:'Subtract (−)',multiply:'Multiply (×)',divide:'Divide (÷)'};
+export const tableIsNumeric=column=>['number','calculated'].includes(column?.type);
+export const tableCalculationSources=columns=>columns.filter(column=>column.type==='number'&&!column.hidden);
+export function tableRowCalculation(column,row,base,entry,columns){
+ const {operation,left,right}=column.calc||{};
+ if(!Object.hasOwn(TABLE_ROW_OPERATIONS,operation)||!left||!right)return {ok:false,code:'empty',message:'Choose two number columns.'};
+ const sources=tableCalculationSources(columns);
+ if(!sources.some(source=>source.id===left)||!sources.some(source=>source.id===right))return {ok:false,code:'source',message:'A source column is unavailable.'};
+ const a=readFormNumber(entry(tableCell(base,row,left))),b=readFormNumber(entry(tableCell(base,row,right)));
+ if(!a.ok||!b.ok)return [a,b].every(item=>item.ok||item.code==='empty')?{ok:false,code:'empty',message:'—'}:{ok:false,code:'invalid',message:'Check numeric entries.'};
+ if(operation==='divide'&&b.value===0)return {ok:false,code:'zero',message:'Cannot divide by zero.'};
+ const value=operation==='add'?a.value+b.value:operation==='subtract'?a.value-b.value:operation==='multiply'?a.value*b.value:a.value/b.value;
+ return Number.isFinite(value)?{ok:true,value:Object.is(value,-0)?0:value}:{ok:false,code:'range',message:'Result is outside the supported range.'};
+}
+function tableNumericValue(column,row,base,entry,columns){
+ if(column.type!=='calculated')return entry(tableCell(base,row,column.id));
+ const result=tableRowCalculation(column,row,base,entry,columns);
+ return result.ok?result.value:result.code==='empty'?undefined:NaN;
+}
 export function tableAggregate(raw,aggregate){
  if(!Object.hasOwn(TABLE_TOTALS,aggregate))return null;
  const values=raw.map(readFormNumber).filter(result=>result.code!=='empty');
@@ -42,17 +61,18 @@ export function tableRunningTotals(column,rows,base,entry){
  }
  return totals;
 }
-export function tableSummaryText(column,rows,base,entry){
- return displayFormCalculation(tableAggregate(rows.map(row=>entry(tableCell(base,row,column.id))),column.aggregate));
+export function tableSummaryText(column,rows,base,entry,columns=[]){
+ return displayFormCalculation(tableAggregate(rows.map(row=>tableNumericValue(column,row,base,entry,columns)),column.aggregate));
 }
 export function tableFormulaFields(form,fields,entry){
  return fields.filter(field=>field.type==='table').flatMap(table=>{
   const base=tableBase(form,table.id);
-  return (table.columns||tableDefaultColumns(table.id)).filter(col=>!col.hidden&&col.type==='number'&&Object.hasOwn(TABLE_TOTALS,col.aggregate)).map(col=>({
+  const columns=table.columns||tableDefaultColumns(table.id);
+  return columns.filter(col=>!col.hidden&&tableIsNumeric(col)&&Object.hasOwn(TABLE_TOTALS,col.aggregate)).map(col=>({
    id:`table:${table.id}:${col.id}`,type:'table-summary',title:`${table.title||'Table'} · ${TABLE_TOTALS[col.aggregate]} of ${col.label||'Column'}`,
    read:()=>{
     const order=readTableOrder(entry(base+':order'));
-    return order?tableAggregate(tableVisibleRows(order,base,entry).map(row=>entry(tableCell(base,row,col.id))),col.aggregate):{ok:false,message:'The saved rows cannot be read.'};
+    return order?tableAggregate(tableVisibleRows(order,base,entry).map(row=>tableNumericValue(col,row,base,entry,columns)),col.aggregate):{ok:false,message:'The saved rows cannot be read.'};
    }
   }));
  });
@@ -63,7 +83,7 @@ export function tableDateColumns(field){
  return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&column.type==='date');
 }
 export function tableNumericColumns(field){
- return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&column.type==='number');
+ return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&tableIsNumeric(column));
 }
 export function tableStatusColumns(field){
  return (field.columns||tableDefaultColumns(field.id)).filter(column=>!column.hidden&&column.type==='status');
@@ -139,7 +159,7 @@ export function renderNumericChart(form,field,rows,entry,esc){
  if(!numericColumn)return '<p>No visible number column is available.</p>';
  const base=tableBase(form,field.id),all=field.columns||tableDefaultColumns(field.id);
  const labelColumn=all.find(col=>!col.hidden&&col.type==='text');
- const data=tableChartData(rows,row=>entry(tableCell(base,row,numericColumn.id)));
+ const data=tableChartData(rows,row=>tableNumericValue(numericColumn,row,base,entry,all));
  if(!data.points.length)return '<p class="custom-table-empty">There are no valid numbers to chart. Enter values in Table or Cards.</p>';
  const signed=data.points.some(p=>p.value<0),span=signed?50:100;
  const num=n=>n===null?'Out of range':displayFormCalculation({ok:true,value:n});
@@ -169,8 +189,8 @@ export function tableDashboardMetrics(form,field,rows,entry){
   metrics.push({id:'dated',label:`Dated · ${names}`,value:String(rows.length-undated)});
   metrics.push({id:'undated',label:`No date · ${names}`,value:String(undated)});
  }
- const columns=(field.columns||tableDefaultColumns(field.id)).filter(col=>!col.hidden&&col.type==='number'&&Object.hasOwn(TABLE_TOTALS,col.aggregate));
- for(const column of columns)metrics.push({id:'numeric-'+column.id,label:`${TABLE_TOTALS[column.aggregate]} · ${column.label||'Number'}`,value:tableSummaryText(column,rows,base,entry)});
+ const columns=field.columns||tableDefaultColumns(field.id);
+ for(const column of columns.filter(col=>!col.hidden&&tableIsNumeric(col)&&Object.hasOwn(TABLE_TOTALS,col.aggregate)))metrics.push({id:'numeric-'+column.id,label:`${TABLE_TOTALS[column.aggregate]} · ${column.label||'Number'}`,value:tableSummaryText(column,rows,base,entry,columns)});
  return metrics;
 }
 export function renderTableDashboard(form,field,rows,entry,esc){
@@ -191,11 +211,17 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  const title=col=>esc(col.label||'Column');
  const running=new Map(columns.filter(col=>col.type==='number'&&col.runningTotal===true).map(col=>[col.id,tableRunningTotals(col,rows,base,entry)]));
  const buildSelect=(values,selected,blank='')=>(blank?`<option value="">${blank}</option>`:'')+Object.entries(values).map(([id,label])=>`<option value="${id}" ${selected===id?'selected':''}>${label}</option>`).join('');
+ const calculationControls=col=>{
+  if(col.type!=='calculated')return '';
+  const calc=col.calc||{},sources=Object.fromEntries(tableCalculationSources(columns).map(source=>[source.id,title(source)]));
+  const control=(part,label,values,blank)=>`<label>${label}<select aria-label="${label}" data-custom-table-calculation="${c.id}" data-table-column="${col.id}" data-table-part="${part}">${buildSelect(values,calc[part],blank)}${calc[part]&&!Object.hasOwn(values,calc[part])?`<option value="${esc(calc[part])}" disabled selected>Unavailable column</option>`:''}</select></label>`;
+  return `<div class="custom-table-calculation-controls">${control('operation','Row calculation',TABLE_ROW_OPERATIONS,'Choose an operation')}${control('left','First number column',sources,'Choose a column')}${control('right','Second number column',sources,'Choose a column')}</div>`;
+ };
  const editor=polished?'':`<details class="custom-table-design"><summary>Edit columns</summary>${all.map(col=>`<div class="custom-table-column" data-table-column-design="${col.id}">
   ${col.hidden?`<span>${title(col)} (hidden)</span><button type="button" data-custom-table-action="restore-column" data-table-id="${c.id}" data-table-column="${col.id}">Restore column</button>`:`
    <label>Name<input aria-label="Column name" maxlength="80" value="${title(col)}" data-custom-table-label="${c.id}" data-table-column="${col.id}"></label>
    <label>Type<select aria-label="Column type" data-custom-table-type="${c.id}" data-table-column="${col.id}">${buildSelect(TABLE_COLUMN_TYPES,col.type)}</select></label>
-   ${col.type==='number'?`<label>Summary<select aria-label="Column summary" data-custom-table-aggregate="${c.id}" data-table-column="${col.id}">${buildSelect(TABLE_TOTALS,col.aggregate,'No summary')}</select></label><label class="custom-running-option"><input type="checkbox" data-custom-table-running="${c.id}" data-table-column="${col.id}" ${col.runningTotal===true?'checked':''}> Running total</label>`:''}
+   ${tableIsNumeric(col)?`<label>Summary<select aria-label="Column summary" data-custom-table-aggregate="${c.id}" data-table-column="${col.id}">${buildSelect(TABLE_TOTALS,col.aggregate,'No summary')}</select></label>${col.type==='number'?`<label class="custom-running-option"><input type="checkbox" data-custom-table-running="${c.id}" data-table-column="${col.id}" ${col.runningTotal===true?'checked':''}> Running total</label>`:''}`:''}${calculationControls(col)}
    <button type="button" data-custom-table-action="hide-column" data-table-id="${c.id}" data-table-column="${col.id}" ${columns.length<2?'disabled':''}>Hide column</button>`}</div>`).join('')}
    <button type="button" data-custom-table-action="add-column" data-table-id="${c.id}" ${all.length>=8?'disabled':''}>+ Add column</button></details>`;
  const {view,dates,numbers,statuses,dateColumn,numericColumn,statusColumn,checklistOpen}=tableViewPreference(form,c,entry);
@@ -207,6 +233,10 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  const chooseStatus=['board','checklist','dashboard'].includes(view)&&statuses.length>1?`<label class="custom-formula-field">Group by status column<select data-custom-table-status-column="${esc(c.id)}" aria-label="Group by status column">${statuses.map(col=>`<option value="${esc(col.id)}" ${col.id===statusColumn?.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:'';
  const input=(row,col)=>{
   const key=tableCell(base,row,col.id),type=Object.hasOwn(TABLE_COLUMN_TYPES,col.type)?col.type:'text';
+  if(type==='calculated'){
+   const result=tableRowCalculation(col,row,base,entry,all);
+   return `<output class="custom-table-calculated" data-table-calculated="${esc(c.id)}" data-table-column="${esc(col.id)}" data-table-row="${esc(row)}" data-result-state="${result.ok?'ready':'notice'}" aria-label="${title(col)}, row ${rowNumbers.get(row)}">${esc(displayFormCalculation(result))}</output>`;
+  }
   if(type==='status'){
    const value=String(entry(key)??''),legacy=value&&!Object.hasOwn(TABLE_STATUSES,value);
    return `<select data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${view==='board'&&col.id===statusColumn?.id?'data-table-group-status':''} aria-label="${title(col)}, row ${rowNumbers.get(row)}">${buildSelect(TABLE_STATUSES,value,'No status')}${legacy?`<option value="${esc(value)}" selected disabled>Existing: ${esc(value)}</option>`:''}</select>`;
@@ -256,7 +286,7 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
   return `<div class="custom-record-calendar" data-table-calendar="${esc(c.id)}"><div class="custom-record-calendar-nav">${control(model.previous,'Previous month','←','previous')}<h3 aria-live="polite">${esc(monthLabel)}</h3>${control(model.next,'Next month','→','next')}</div><label>Jump to month<input type="month" data-custom-table-calendar-month="${esc(c.id)}" aria-label="Jump to month" value="${esc(model.month)}"></label><div class="custom-record-calendar-grid" role="group" aria-label="${esc(monthLabel)} dates">${weekdays}${cells}</div>${control('undated:'+model.month,'No date set, '+count(model.undated.length),'No date set · '+model.undated.length,'undated',model.day==='')}<section class="custom-record-calendar-list" aria-label="${esc(selectedLabel)}"><h3>${esc(selectedLabel)}</h3>${model.selected.length?cards(model.selected):'<p>No records here.</p>'}</section><p class="planner-guide">This view only shows Smart Form records. Use Table or Cards to add records.</p></div>`;
  };
  const grid=view==='dashboard'?`<section class="custom-record-dashboard" data-smart-dashboard="${esc(c.id)}" aria-label="Record summary">${renderTableDashboard(form,c,rows,entry,esc)}</section>`:view==='calendar'?calendar():view==='checklist'?checklist():view==='chart'?`<section class="custom-record-chart" data-smart-chart="${esc(c.id)}">${renderNumericChart(form,c,rows,entry,esc)}</section>`:!rows.length?'<p class="custom-table-empty">No rows yet. Add one when you’re ready.</p>':view==='cards'?cards(rows):view==='dates'?agenda():view==='board'?board():tableGrid();
- const summary=columns.filter(col=>col.type==='number'&&Object.hasOwn(TABLE_TOTALS,col.aggregate)).map(col=>`<div><span>${esc(TABLE_TOTALS[col.aggregate])}: ${title(col)}</span><output data-custom-table-total="${c.id}" data-table-column="${col.id}">${esc(tableSummaryText(col,rows,base,entry))}</output></div>`).join('');
+ const summary=columns.filter(col=>tableIsNumeric(col)&&Object.hasOwn(TABLE_TOTALS,col.aggregate)).map(col=>`<div><span>${esc(TABLE_TOTALS[col.aggregate])}: ${title(col)}</span><output data-custom-table-total="${c.id}" data-table-column="${col.id}">${esc(tableSummaryText(col,rows,base,entry,all))}</output></div>`).join('');
  if(view==='dashboard')return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}<p class="planner-guide">Summaries use all current records. Use Table or Cards to edit the source records.</p>`;
  if(view==='calendar'||view==='checklist')return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}${rowUndo&&view==='calendar'?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
  if(view==='chart')return `${editor}${viewSwitch}${chooseNumber}${grid}<p class="planner-guide">Switch to Table or Cards to edit the records.</p>`;

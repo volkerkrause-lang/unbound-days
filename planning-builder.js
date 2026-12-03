@@ -3,7 +3,7 @@ import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.5';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule} from './form-rules.js?v=0.1.5';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,renderTable} from './form-tables.js?v=0.1.13';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.14';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -679,7 +679,7 @@ export function createPlanningBuilder(options){
   const toolbar=search.closest('[data-table-search]'),terms=tableSearchTerms(search.value),rows=[...root.querySelectorAll('[data-smart-row]')];
   let visible=0;
   for(const row of rows){
-   const cells=[...row.querySelectorAll('[data-custom-table-cell]')];
+   const cells=[...row.querySelectorAll('[data-custom-table-cell],[data-table-calculated]')];
    const match=!terms.length||tableRowMatches(terms,cells.map(cell=>cell.tagName==='SELECT'?cell.selectedOptions[0]?.textContent:cell.value));
    row.toggleAttribute('data-filtered-out',!match);row.hidden=!match;
    if(match)visible++;
@@ -979,8 +979,8 @@ export function createPlanningBuilder(options){
   }
  };
  const refreshTableSummaries=()=>{
-  const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]'),charts=globalThis.document?.querySelectorAll('[data-smart-chart]'),dashboards=globalThis.document?.querySelectorAll('[data-smart-dashboard]'),running=globalThis.document?.querySelectorAll('[data-table-running-total]');
-  if(!outputs?.length&&!charts?.length&&!dashboards?.length&&!running?.length)return;
+  const outputs=globalThis.document?.querySelectorAll('[data-custom-table-total]'),charts=globalThis.document?.querySelectorAll('[data-smart-chart]'),dashboards=globalThis.document?.querySelectorAll('[data-smart-dashboard]'),running=globalThis.document?.querySelectorAll('[data-table-running-total]'),calculated=globalThis.document?.querySelectorAll('[data-table-calculated]');
+  if(!outputs?.length&&!charts?.length&&!dashboards?.length&&!running?.length&&!calculated?.length)return;
   const form=current(),def=form&&get(form);if(!def)return;
   const entry=key=>entries()[key];
   for(const el of outputs||[]){
@@ -988,8 +988,16 @@ export function createPlanningBuilder(options){
    const col=table&&(table.columns||tableDefaultColumns(table.id)).find(c=>c.id===el.dataset.tableColumn);if(!col)continue;
    const base=tableBase(form,table.id),order=readTableOrder(entry(base+':order'));
    if(!order)continue;
-   const value=tableSummaryText(col,tableVisibleRows(order,base,entry),base,entry);
+   const value=tableSummaryText(col,tableVisibleRows(order,base,entry),base,entry,table.columns||tableDefaultColumns(table.id));
    if(el.value!==value)el.value=value;
+  }
+  for(const output of calculated||[]){
+   const {tableCalculated,tableColumn,tableRow}=output.dataset,table=def.components.find(c=>c.type==='table'&&c.id===tableCalculated);
+   const columns=table&&(table.columns||tableDefaultColumns(table.id)),column=columns?.find(c=>c.type==='calculated'&&c.id===tableColumn);
+   if(!column)continue;
+   const result=tableRowCalculation(column,tableRow,tableBase(form,table.id),entry,columns),label=displayFormCalculation(result);
+   if(output.value!==label)output.value=label;
+   output.dataset.resultState=result.ok?'ready':'notice';
   }
   const cumulative=new Map();
   for(const output of running||[]){
@@ -1303,6 +1311,20 @@ export function createPlanningBuilder(options){
    const form=current(),key=target.dataset.customProgressSource,value=target.value;
    if(value&&!get(form)?.components.some(c=>c.id===value&&canTrackProgress(c)))return;
    updateComponent(form,key,c=>{if(c.type==='progress')c.progressSource=value;});refreshFormEffects();return;
+  }
+  if(target.dataset.customTableCalculation){
+   const form=current(),def=get(form),id=target.dataset.customTableCalculation,columnId=target.dataset.tableColumn;
+   const part=target.dataset.tablePart,value=target.value;
+   if(!def||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const table=def.components.find(c=>c.type==='table'&&c.id===id),columns=table?.columns;
+   const column=columns?.find(c=>c.type==='calculated'&&c.id===columnId&&!c.hidden);
+   if(!column||!['operation','left','right'].includes(part))return;
+   if(value&&!(part==='operation'?Object.hasOwn(TABLE_ROW_OPERATIONS,value):tableCalculationSources(columns).some(c=>c.id===value)))return;
+   const key=definitionKey(form),data=entries(),before=data[key],previous=column.calc?.[part]||'';
+   if(previous===value)return;
+   column.calc={...column.calc,[part]:value};data[key]=serialiseDefinition(def);
+   if(save({acceptRecoveryMirror:true})===false){data[key]=before;target.value=previous;toast('The column calculation could not be saved.');return;}
+   refreshTableSummaries();refreshCalculations();return;
   }
   if(target.dataset.customTableRunning){
    const form=current(),id=target.dataset.customTableRunning,column=target.dataset.tableColumn,def=get(form);
