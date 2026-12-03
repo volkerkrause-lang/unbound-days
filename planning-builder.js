@@ -1,9 +1,9 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
-import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.6';
+import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.7';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.7';
-import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.16';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.8';
+import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.17';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -345,26 +345,54 @@ export function localTaskForFormAction(tasks,lists,id){
  return isLocalFormTask(task,lists)?task:null;
 }
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
-export const isFormReferenceSource=field=>['number','currency','percentage'].includes(field?.type);
-export function resolveNumericFormReference(raw,{destination,recordFor,definitionFor,answerFor}){
- let ref;
- try{ref=JSON.parse(raw);}catch{return null;}
- if(!ref||typeof ref.form!=='string'||typeof ref.field!=='string'||ref.form===destination||
-   ref.form.length>100||ref.field.length>100||!ref.form||!ref.field||safeId(ref.form)!==ref.form||safeId(ref.field)!==ref.field)return null;
- const record=recordFor(ref.form);
- if(!record||record.template.id!=='custom'||record.archived||record.deleted)return null;
- const field=definitionFor(record.key)?.components.find(candidate=>candidate.id===ref.field);
- if(!isFormReferenceSource(field))return null;
- return {form:record.key,field:field.id,formTitle:String(record.title||'Custom form'),fieldTitle:String(field.title||'Date field')||'Untitled field',
-  sourceType:field.type,unit:field.type==='currency'&&['GBP','EUR','USD'].includes(field.unit)?field.unit:field.type==='currency'?'GBP':'',
-  value:readFormNumber(answerFor(record.key,field.id))};
+export const isFormReferenceSource=field=>['number','currency','percentage','calculation'].includes(field?.type);
+export function resolveNumericFormReference(raw,{destination,recordFor,definitionFor,answerFor,entryFor,resolveBudgetLink}){
+ const active=new Set(),results=new Map(),records=new Map(),definitions=new Map();
+ let evaluations=0;
+ const lookup=(cache,key,read)=>{
+  if(!cache.has(key))cache.set(key,read(key));
+  return cache.get(key);
+ };
+ const failure=(code,message)=>({ok:false,code,message});
+ const resolve=(from,raw)=>{
+  let ref;
+  try{ref=JSON.parse(raw);}catch{return null;}
+  if(!ref||typeof ref.form!=='string'||typeof ref.field!=='string'||ref.form===from||
+    ref.form.length>100||ref.field.length>100||!ref.form||!ref.field||safeId(ref.form)!==ref.form||safeId(ref.field)!==ref.field)return null;
+  const record=lookup(records,ref.form,recordFor);
+  if(!record||record.template.id!=='custom'||record.archived||record.deleted)return null;
+  const def=lookup(definitions,record.key,definitionFor),field=def?.components.find(candidate=>candidate.id===ref.field);
+  if(!isFormReferenceSource(field))return null;
+  return {
+   form:record.key,field:field.id,formTitle:String(record.title||'Custom form'),fieldTitle:String(field.title||'Untitled field'),
+   sourceType:field.type,unit:field.type==='currency'&&['GBP','EUR','USD'].includes(field.unit)?field.unit:field.type==='currency'?'GBP':'',
+   get value(){
+    const key=entryKey(record.key,field);
+    if(results.has(key))return results.get(key);
+    if(active.has(key))return failure('cycle','These calculations refer to each other across forms.');
+    if(active.size>=16||++evaluations>200)return failure('depth','This chain of linked calculations is too long.');
+    if(field.type!=='calculation'){
+     const value=readFormNumber(answerFor(record.key,field.id));results.set(key,value);return value;
+    }
+    active.add(key);
+    try{
+     const read=entryFor||(()=>undefined),fields=formFormulaFields(record.key,def.components,read,resolve,resolveBudgetLink);
+     const result=calculateFormResults(fields,id=>answerFor(record.key,id),{only:field.id}).get(field.id);
+     if(result.code!=='depth')results.set(key,result);
+     return result;
+    }finally{active.delete(key);}
+   }
+  };
+ };
+ return resolve(destination,raw);
 }
 function linkedNumberLabel(raw,reference){
  if(!raw)return 'Choose a number to link.';
  if(!reference)return 'The linked number is unavailable.';
- if(!reference.value.ok)return reference.value.code==='empty'?'Enter a value in the original form.':reference.value.message;
- if(reference.sourceType==='currency')return new Intl.NumberFormat('en-GB',{style:'currency',currency:reference.unit}).format(reference.value.value);
- return displayFormCalculation(reference.value)+(reference.sourceType==='percentage'?'%':'');
+ const value=reference.value;
+ if(!value.ok)return value.code==='empty'?'Enter a value in the original form.':value.message;
+ if(reference.sourceType==='currency')return new Intl.NumberFormat('en-GB',{style:'currency',currency:reference.unit}).format(value.value);
+ return displayFormCalculation(value)+(reference.sourceType==='percentage'?'%':'');
 }
 const budgetAmountFormat=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
 export function linkedBudgetAmount(row,mode='planned'){

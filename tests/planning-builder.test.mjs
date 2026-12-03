@@ -174,7 +174,7 @@ test('a rejected checkbox save rolls back the linked completion and answer toget
  assert.equal(attempts,1);assert.equal(done,false);assert.equal(control.checked,false);assert.equal(values[key],undefined);
 });
 
-test('cross-form links resolve only another active form’s direct number and retain zero',()=>{
+test('cross-form links resolve another active form’s number and retain zero',()=>{
  const record={key:'source',title:'Source',template:{id:'custom'}};
  const field={id:'amount',type:'currency',title:'Amount',unit:'EUR'},raw=JSON.stringify({form:'source',field:'amount'});
  const options={destination:'target',recordFor:id=>id==='source'?record:null,definitionFor:()=>({components:[field]}),answerFor:()=>0};
@@ -182,7 +182,7 @@ test('cross-form links resolve only another active form’s direct number and re
  assert.deepEqual(reference.value,{ok:true,value:0});assert.equal(reference.unit,'EUR');
  assert.equal(resolveNumericFormReference(raw,{...options,destination:'source'}),null);
  assert.equal(resolveNumericFormReference(raw,{...options,recordFor:()=>({...record,archived:true})}),null);
- assert.equal(resolveNumericFormReference(raw,{...options,definitionFor:()=>({components:[{...field,type:'calculation'}]})}),null);
+ assert.equal(resolveNumericFormReference(raw,{...options,definitionFor:()=>({components:[{...field,type:'calculation'}]})}).value.code,'missing');
  assert.equal(resolveNumericFormReference('broken',options),null);
  assert.equal(isFormRelationshipKey('form:x:custom:y:form-reference'),true);
 });
@@ -414,4 +414,26 @@ test('Smart Form calendar times are validated and keep their civil date through 
  assert.deepEqual(formCalendarDraftTimes('2026-12-31','23:55'),{time:'23:55',endDate:'2027-01-01',endTime:'00:10'});
  for(const time of ['',undefined,'7:05','24:00','09:60','07:05:00'])assert.equal(formCalendarDraftTimes('2026-12-03',time),null);
  assert.equal(formCalendarDraftTimes('2026-02-30','09:00'),null);
+});
+
+test('cross-form calculation links resolve one result, detect cycles and bound long paths',()=>{
+ const definitions={},entries={};
+ const ref=(form,field='result')=>JSON.stringify({form,field});
+ const numeric=(form,value)=>{definitions[form]={components:[{id:'input',type:'number'},{id:'result',type:'calculation',formula:{op:'annual',left:'input'}}]};
+  entries[`form:${form}:custom:input:value`]=value;};
+ const linked=(form,source)=>{
+  definitions[form]={components:[{id:'linked',type:'reference-number'},{id:'result',type:'calculation',formula:{op:'annual',left:'linked'}}]};
+  entries[`form:${form}:custom:linked:form-reference`]=ref(source);
+ };
+ const options={destination:'consumer',recordFor:key=>({key,title:key,template:{id:'custom'}}),definitionFor:key=>definitions[key],entryFor:key=>entries[key],answerFor:(form,id)=>entries[`form:${form}:custom:${id}:value`]};
+ numeric('source','5');linked('bridge','source');
+ assert.deepEqual(resolveNumericFormReference(ref('bridge'),options).value,{ok:true,value:720});
+ definitions.source.components.push({id:'unrelated',type:'calculation',formula:{op:'annual',left:'unrelated'}});
+ assert.deepEqual(resolveNumericFormReference(ref('bridge'),options).value,{ok:true,value:720});
+ linked('source','bridge');
+ assert.equal(resolveNumericFormReference(ref('bridge'),options).value.code,'cycle');
+ numeric('source','6');
+ assert.deepEqual(resolveNumericFormReference(ref('bridge'),options).value,{ok:true,value:864});
+ for(let i=0;i<18;i++)linked('nested-'+i,i===17?'bridge':'nested-'+(i+1));
+ assert.equal(resolveNumericFormReference(ref('nested-0'),options).value.code,'depth');
 });
