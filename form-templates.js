@@ -1,4 +1,4 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout} from './planning-builder.js?v=0.4.52';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.53';
 import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.5';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.12';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.4';
@@ -43,6 +43,7 @@ export function templateDefinitionForTransfer(source,name){
   const accent=formAccent(raw.accent);if(accent)component.accent=accent;
   const sectionLayout=formSectionLayout(raw.sectionLayout);if(raw.type==='heading'&&sectionLayout)component.sectionLayout=sectionLayout;
   if(['wide','compact','tall'].includes(raw.size))component.size=raw.size;
+  if(raw.type==='spacer'&&formSpacerSize(raw.spacing))component.spacing=raw.spacing;
   if(raw.type==='rating'&&['stars','percentage','levels'].includes(raw.ratingStyle))component.ratingStyle=raw.ratingStyle;
   if(raw.type==='currency'&&['GBP','EUR','USD'].includes(raw.unit))component.unit=raw.unit;
   if(raw.type==='reference-budget'&&raw.budgetAmount==='actual')component.budgetAmount='actual';

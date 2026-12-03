@@ -460,3 +460,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Linked Budget Planner amounts
 - A read-only Smart Form component can reference the planned or actual amount of one saved Budget Planner entry and use it as a GBP calculation input. Actual zero remains zero; blank actuals and removed sources are reported instead of substituted.
 - Existing Currency fields retain their independent value. The link does not write to the budget. Templates retain the layout and amount mode, not the source row or its figures.
+
+### Subheadings and space
+- Added subheadings within existing sections and Space blocks with small, medium or large responsive spacing. Use mode renders real headings and visual space without design controls.
+- Both are part of the saved layout and transferable templates. Subheadings do not break sections; space blocks hold no personal data.

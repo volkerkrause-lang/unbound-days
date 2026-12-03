@@ -2238,3 +2238,10 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-habit-tracker button:disabled{opacity:.48;cursor:default}
 .custom-habit-tracker output{font-size:.84rem}
 @media(max-width:767px){.custom-habit-days{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}}
+
+.custom-structure-subheading,.custom-structure-spacer{grid-column:1/-1}
+.custom-structure-subheading{margin:.3rem 0 0;color:var(--form-accent,#344a43);font:600 1.1rem/1.25 var(--serif);overflow-wrap:anywhere}
+.custom-structure-spacer{height:clamp(9px,1.85vw,22px);margin:0}
+.custom-structure-spacer[data-spacer-size=small]{height:clamp(4px,.8vw,10px)}
+.custom-structure-spacer[data-spacer-size=large]{height:clamp(18px,3.5vw,42px)}
+.custom-structure-spacer.spacer-preview{margin-top:7px;border:1px dashed #aa9d83;border-radius:4px;background:#fffdf7}
