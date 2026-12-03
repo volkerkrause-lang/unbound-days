@@ -73,6 +73,7 @@ const COMPONENTS={
  ...INPUT_COMPONENTS,
  'website-link':{label:'Website link',icon:'↗',title:'Website link',size:'wide'},
  'info-box':{label:'Information box',icon:'ⓘ',title:'Information',size:'wide'},
+ 'goal-tracker':{label:'Goal tracker',icon:'◎',title:'Goal tracker',size:'wide'},
  progress:{label:'Progress bar',icon:'▰',title:'Progress',size:'wide'},
  table:{label:'Editable table',icon:'▦',title:'Table',size:'wide'},
  heading:{label:'Section heading',icon:'¶',title:'New section',size:'wide'},
@@ -96,11 +97,12 @@ const COMPONENT_GROUPS=[
  {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','table']},
  {label:'Write & capture',types:['short-text','note','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
- {label:'Track & check',types:['checklist','progress','rating','slider','stopwatch']},
+ {label:'Track & check',types:['checklist','progress','goal-tracker','rating','slider','stopwatch']},
  {label:'Plan & go',types:['date','time','deadline','location','website-link']}
 ];
 const componentHelp={
  'website-link':'Keep a useful website handy','info-box':'Add instructions or a callout',
+ 'goal-tracker':'Show progress toward a target',
  heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
  dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
@@ -255,12 +257,32 @@ function renderWebsiteLink(c,key,read,esc,polished){
  const raw=String(read(key)||''),url=formWebsiteUrl(raw);
  return `<div class="custom-website"><a class="secondary custom-website-open" data-form-website-link="${c.id}" ${url?`href="${esc(url.href)}"`:'hidden'} target="_blank" rel="noopener noreferrer">${url?`Visit ${esc(url.hostname)}`:''}</a>
  <p class="custom-website-hint" data-form-website-hint="${c.id}">${websiteHint(raw,url)}</p>
- ${polished?'':`<label>Website address<input type="url" inputmode="url" data-entry="${key}" data-form-website-address maxlength="2048" aria-label="Website address for ${esc(c.title||'this link')}" placeholder="https://example.com" autocapitalize="off" spellcheck="false" value="${esc(raw)}"></label>`}</div>`;
+ ${polished?'':`<label>Website address<input type="url" inputmode="url" data-entry="${key}" data-preserve-case data-form-website-address maxlength="2048" aria-label="Website address for ${esc(c.title||'this link')}" placeholder="https://example.com" autocapitalize="off" spellcheck="false" value="${esc(raw)}"></label>`}</div>`;
 }
 function renderInformationBox(c,key,read,esc,polished){
  const raw=String(read(key)||'');
  return polished?`<p class="custom-information-text" data-form-information="${c.id}">${esc(raw||'No information added yet.')}</p>`
-  :`<label class="custom-information-editor">Information text<textarea rows="4" maxlength="2000" data-entry="${key}" aria-label="Information text for ${esc(c.title||'this box')}" placeholder="Add instructions or a short note for this page.">${esc(raw)}</textarea></label>`;
+  :`<label class="custom-information-editor">Information text<textarea rows="4" maxlength="2000" data-preserve-case data-entry="${key}" aria-label="Information text for ${esc(c.title||'this box')}" placeholder="Add instructions or a short note for this page.">${esc(raw)}</textarea></label>`;
+}
+
+export function goalTrackerProgress(currentRaw,targetRaw){
+ const target=readFormNumber(targetRaw),current=readFormNumber(currentRaw);
+ if(!target.ok||target.value<=0)return {message:target.code==='empty'?'Set a target to see your progress.':'Enter a target greater than zero.'};
+ if(!current.ok&&current.code!=='empty'||current.ok&&current.value<0)return {message:'Enter an amount of zero or more.'};
+ const value=current.ok?current.value:0,complete=value>=target.value;
+ const percent=complete?100:Math.min(99,Math.round(value/target.value*100));
+ return {percent,remaining:complete?0:target.value-value,complete};
+}
+const goalTrackerNumber=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:12});
+const goalTrackerLabel=result=>result.message||(result.complete?'Goal reached · 100%':`${result.percent}% · ${goalTrackerNumber.format(result.remaining)} remaining`);
+function renderGoalTracker(form,c,read,esc){
+ const current=entryKey(form,c,'goal-current'),target=entryKey(form,c,'goal-target');
+ const validInput=value=>readFormNumber(value).ok?String(value).trim():'';
+ const title=esc(c.title||'Goal tracker'),result=goalTrackerProgress(read(current),read(target));
+ return `<div class="custom-goal-tracker" data-form-goal-tracker="${c.id}"><div class="custom-goal-amounts">
+  <label>Current amount<input type="number" min="0" step="any" inputmode="decimal" data-preserve-case data-form-goal-amount="current" data-entry="${current}" aria-label="Current amount for ${title}" value="${esc(validInput(read(current)))}" placeholder="0"></label>
+  <label>Target amount<input type="number" min="0" step="any" inputmode="decimal" data-preserve-case data-form-goal-amount="target" data-entry="${target}" aria-label="Target amount for ${title}" value="${esc(validInput(read(target)))}" placeholder="Set a target"></label>
+ </div><progress aria-label="${title} progress" max="100" value="${result.percent??0}" ${result.message?'hidden':''}></progress><output>${esc(goalTrackerLabel(result))}</output></div>`;
 }
 
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
@@ -274,6 +296,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
  if(c.type==='website-link')body=renderWebsiteLink(c,key,entry,esc,polished);
  if(c.type==='info-box')body=renderInformationBox(c,key,entry,esc,polished);
+ if(c.type==='goal-tracker')body=renderGoalTracker(form,c,entry,esc);
  if(c.type==='progress'){
   const sources=fields.filter(canTrackProgress),answer=formAnswer(form,fields,entry),value=progressFor(c,fields,answer);
   body=`${polished?'':`<label class="custom-formula-field">Track completion of<select aria-label="Progress source" data-custom-progress-source="${c.id}"><option value="">Choose a checklist or checkbox</option>${sources.map(source=>`<option value="${source.id}" ${c.progressSource===source.id?'selected':''}>${esc(source.title||'Untitled field')}</option>`).join('')}</select></label>`}<div class="custom-linked-progress" data-custom-linked-progress="${c.id}"><progress max="100" value="${value??0}" aria-label="${esc(c.title)}"></progress><output>${value==null?'Choose a source':`${value}%`}</output></div>`;
@@ -709,8 +732,23 @@ export function createPlanningBuilder(options){
   link.hidden=!url;link.textContent=url?`Visit ${url.hostname}`:'';
   hint.textContent=websiteHint(raw,url);
  };
+ const refreshGoalTracker=(card,syncInputs=false)=>{
+  if(!card)return;
+  const read=part=>{
+   const control=card.querySelector(`[data-form-goal-amount="${part}"]`);
+   if(!control)return '';
+   if(syncInputs&&control!==document.activeElement){
+    const value=entries()[control.dataset.entry];control.value=readFormNumber(value).ok?String(value).trim():'';
+   }
+   return control.value;
+  };
+  const result=goalTrackerProgress(read('current'),read('target')),bar=card.querySelector('progress'),text=card.querySelector('output');
+  if(bar){bar.hidden=!!result.message;bar.value=result.percent??0;}
+  const label=goalTrackerLabel(result);if(text&&text.textContent!==label)text.textContent=label;
+ };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
+  for(const card of page.querySelectorAll('[data-form-goal-tracker]'))refreshGoalTracker(card,true);
   for(const link of page.querySelectorAll('[data-form-website-link]')){
    const component=link.closest('[data-custom-component]'),field=component?.querySelector('[data-form-website-address]');
    refreshWebsite(component,field===document.activeElement?field.value:entries()[`form:${current()}:custom:${link.dataset.formWebsiteLink}:value`]);
@@ -729,6 +767,7 @@ export function createPlanningBuilder(options){
  };
  const input=target=>{
   const form=current();if(!form)return false;
+  if(target.hasAttribute('data-form-goal-amount'))refreshGoalTracker(target.closest('[data-form-goal-tracker]'));
   if(target.hasAttribute('data-form-website-address'))refreshWebsite(target.closest('[data-custom-component]'),target.value);
   if(target.hasAttribute('data-custom-number')||target.hasAttribute('data-custom-table-cell')||target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshCalculations();
   if(target.type==='date'&&target.dataset.entry?.startsWith(`form:${form}:custom:`)&&target.dataset.entry.endsWith(':value')){

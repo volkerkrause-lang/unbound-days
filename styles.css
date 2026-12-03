@@ -2163,3 +2163,11 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-website-hint{font-size:12px;margin:0;color:#53635a}
 .custom-builder .custom-information-box:not(.custom-rule-highlight){background:#f1f4eb}
 .custom-information-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#354b3d;line-height:1.5}
+
+.custom-goal-tracker{display:grid;gap:8px;min-width:0}
+.custom-goal-amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:8px}
+.custom-goal-amounts label{display:grid;gap:4px;min-width:0;font-size:13px}
+.custom-goal-amounts input{width:100%;min-width:0;box-sizing:border-box}
+.custom-goal-tracker progress{width:100%;height:13px;accent-color:#4b6c56}
+.custom-goal-tracker progress[hidden]{display:none}
+.custom-goal-tracker output{font-size:13px;color:#405847}
