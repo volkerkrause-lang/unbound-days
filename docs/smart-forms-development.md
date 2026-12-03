@@ -219,3 +219,14 @@ retain their answers. A Progress bar reads a linked checklist or checkbox
 and updates as it is ticked; the optional suggestion adds the bar only on
 request. This is local presentation logic, not a recurring action or external
 integration. No schema or dependencies were added.
+
+### Opt-in Calendar and To-Do links
+
+Date and deadline components can create a linked appointment or task through
+the existing save dialogs. A checkbox can create or open a linked task.
+Starting a new linked record defaults to the local notebook; choosing a
+connected Google destination is still an explicit choice. Cancelling does
+not create a record. Existing links open the saved record, and unlinking
+keeps that record intact. Duplicating a form copies ordinary answers but not
+its links. Changing the form answer does not silently reschedule a record.
+This slice adds no automatic provider calls, account migrations or services.

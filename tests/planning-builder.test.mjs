@@ -115,3 +115,11 @@ test('structural components insert relative to stable anchors without replacing 
  assert.equal(original.components.length,1);
  assert.equal(divided.components[0].size,'wide');
 });
+
+test('link references belong to the original component, not copied answers',async()=>{
+ const {isFormRelationshipKey}=await import('../planning-builder.js');
+ assert.equal(isFormRelationshipKey('form:source:custom:deadline:calendar-event'),true);
+ assert.equal(isFormRelationshipKey('form:source:custom:deadline:task'),true);
+ assert.equal(isFormRelationshipKey('form:source:custom:deadline:value'),false);
+ assert.equal(isFormRelationshipKey('form:source:custom:table:table:cell:row:task'),false);
+});
