@@ -46,6 +46,9 @@ try{
   assert.ok(!Object.entries(await entries()).some(([key,value])=>key.startsWith('form:')&&String(value).includes('data:image/png')));
   await button('Use').click();assert.equal(await button('Change attachment').count(),0);
   await page.reload();await library();await open('sample');
+  assert.deepEqual(JSON.parse((await entries())[linkKey]),{page:'source',asset:'image-one'});
+  await preview.scrollIntoViewIfNeeded();
+  assert.equal(await preview.evaluate(async el=>{await el.decode();return el.naturalWidth;}),1);
   assert.equal(await preview.isVisible(),true);
   await button('Design').click();await button('Change attachment').click();
   await chooser.selectOption({label:'Tickets.pdf'});await button('Save link').click();

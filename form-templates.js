@@ -1,6 +1,6 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout} from './planning-builder.js?v=0.4.46';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout} from './planning-builder.js?v=0.4.47';
 import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.3';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.9';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.10';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.2';
 
 // String-backed records participate in existing recovery, account and Drive sync.
@@ -61,6 +61,7 @@ export function templateDefinitionForTransfer(source,name){
     const clean={id:column.id,label:textWithLimit(column.label,120),type:column.type};
     if(column.hidden===true)clean.hidden=true;
     if(column.type==='number'&&option(column.aggregate,TABLE_TOTALS))clean.aggregate=column.aggregate;
+    if(column.type==='number'&&column.runningTotal===true)clean.runningTotal=true;
     return clean;
    });
   }

@@ -434,3 +434,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - An Image or attachment component links to a file already attached in Notes & Ideas, storing only the page and attachment IDs. Supported notebook images preview directly; other files open at their original page.
 - No upload, external image request, or duplicate stored file is made. Unlinking and templates do not modify or copy the source attachment.
 - Verify using `node scripts/smart-form-media-link-smoke.mjs` on desktop, both iPad orientations, and phone.
+
+### Running totals
+- Each editable table number column can optionally show its running total beside each entry. The running figure follows stored row order, reflects edits immediately, excludes removed rows, and updates on undo.
+- Running totals do not add editable cells or stored copies. The setting travels with a layout; the figures are calculated from that sheet's rows.
+- Run `node scripts/smart-form-running-totals-smoke.mjs` across desktop, both iPad orientations, and phone.

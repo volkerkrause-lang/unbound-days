@@ -30,6 +30,18 @@ export function tableAggregate(raw,aggregate){
  }
  return Number.isFinite(result)?{ok:true,value:result}:{ok:false,message:'Result is outside the supported range.'};
 }
+export function tableRunningTotals(column,rows,base,entry){
+ const totals=new Map();let sum=0,started=false,error='';
+ for(const row of rows){
+  const value=readFormNumber(entry(tableCell(base,row,column.id)));
+  if(!error&&value.code!=='empty'){
+   if(!value.ok)error='Check numeric entries.';
+   else{sum+=value.value;started=true;if(!Number.isFinite(sum))error='Result is outside the supported range.';}
+  }
+  totals.set(row,error||(started?displayFormCalculation({ok:true,value:Object.is(sum,-0)?0:sum}):'—'));
+ }
+ return totals;
+}
 export function tableSummaryText(column,rows,base,entry){
  return displayFormCalculation(tableAggregate(rows.map(row=>entry(tableCell(base,row,column.id))),column.aggregate));
 }
@@ -170,12 +182,13 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  if(!order)return '<p role="alert">This table’s saved row order could not be read. The table and all its answers have been kept unchanged.</p>';
  const rows=tableVisibleRows(order,base,entry);
  const title=col=>esc(col.label||'Column');
+ const running=new Map(columns.filter(col=>col.type==='number'&&col.runningTotal===true).map(col=>[col.id,tableRunningTotals(col,rows,base,entry)]));
  const buildSelect=(values,selected,blank='')=>(blank?`<option value="">${blank}</option>`:'')+Object.entries(values).map(([id,label])=>`<option value="${id}" ${selected===id?'selected':''}>${label}</option>`).join('');
  const editor=polished?'':`<details class="custom-table-design"><summary>Edit columns</summary>${all.map(col=>`<div class="custom-table-column" data-table-column-design="${col.id}">
   ${col.hidden?`<span>${title(col)} (hidden)</span><button type="button" data-custom-table-action="restore-column" data-table-id="${c.id}" data-table-column="${col.id}">Restore column</button>`:`
    <label>Name<input aria-label="Column name" maxlength="80" value="${title(col)}" data-custom-table-label="${c.id}" data-table-column="${col.id}"></label>
    <label>Type<select aria-label="Column type" data-custom-table-type="${c.id}" data-table-column="${col.id}">${buildSelect(TABLE_COLUMN_TYPES,col.type)}</select></label>
-   ${col.type==='number'?`<label>Summary<select aria-label="Column summary" data-custom-table-aggregate="${c.id}" data-table-column="${col.id}">${buildSelect(TABLE_TOTALS,col.aggregate,'No summary')}</select></label>`:''}
+   ${col.type==='number'?`<label>Summary<select aria-label="Column summary" data-custom-table-aggregate="${c.id}" data-table-column="${col.id}">${buildSelect(TABLE_TOTALS,col.aggregate,'No summary')}</select></label><label class="custom-running-option"><input type="checkbox" data-custom-table-running="${c.id}" data-table-column="${col.id}" ${col.runningTotal===true?'checked':''}> Running total</label>`:''}
    <button type="button" data-custom-table-action="hide-column" data-table-id="${c.id}" data-table-column="${col.id}" ${columns.length<2?'disabled':''}>Hide column</button>`}</div>`).join('')}
    <button type="button" data-custom-table-action="add-column" data-table-id="${c.id}" ${all.length>=8?'disabled':''}>+ Add column</button></details>`;
  const {view,dates,numbers,statuses,dateColumn,numericColumn,statusColumn,checklistOpen}=tableViewPreference(form,c,entry);
@@ -190,7 +203,9 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
    const value=String(entry(key)??''),legacy=value&&!Object.hasOwn(TABLE_STATUSES,value);
    return `<select data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${view==='board'&&col.id===statusColumn?.id?'data-table-group-status':''} aria-label="${title(col)}, row ${rowNumbers.get(row)}">${buildSelect(TABLE_STATUSES,value,'No status')}${legacy?`<option value="${esc(value)}" selected disabled>Existing: ${esc(value)}</option>`:''}</select>`;
   }
-  return `<input type="${type}" ${type==='number'?'step="any" inputmode="decimal"':type==='text'?'maxlength="200"':''} data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${['dates','calendar'].includes(view)&&col.id===dateColumn?.id?'data-table-group-date':''} value="${esc(entry(key))}" aria-label="${title(col)}, row ${rowNumbers.get(row)}">`;
+  const field=`<input type="${type}" ${type==='number'?'step="any" inputmode="decimal"':type==='text'?'maxlength="200"':''} data-preserve-case data-entry="${esc(key)}" data-custom-table-cell ${['dates','calendar'].includes(view)&&col.id===dateColumn?.id?'data-table-group-date':''} value="${esc(entry(key))}" aria-label="${title(col)}, row ${rowNumbers.get(row)}">`;
+  const total=running.get(col.id)?.get(row);
+  return total===undefined?field:`${field}<span class="custom-running-total">Running total <output aria-label="Running total for ${title(col)}, row ${rowNumbers.get(row)}" data-table-running-total="${esc(c.id)}" data-table-column="${esc(col.id)}" data-table-row="${esc(row)}">${esc(total)}</output></span>`;
  };
  const actions=row=>{
   const number=rowNumbers.get(row),attrs=`data-table-id="${esc(c.id)}" data-table-row="${esc(row)}"`;

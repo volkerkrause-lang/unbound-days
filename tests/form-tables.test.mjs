@@ -112,3 +112,16 @@ test('dashboard summarises only live records and visible configured columns',asy
  assert.deepEqual(Object.fromEntries(metrics.map(item=>[item.id,item.value])),{count:'2',completed:'1 of 2',completion:'50%',dated:'1',undated:'1','numeric-amt':'7'});
  assert.equal(metrics.find(x=>x.id==='numeric-amt').label,'Total · Amount');
 });
+
+test('running totals follow row order, preserve blanks and flag invalid values without storing extra cells',async()=>{
+ const {tableRunningTotals,tableBase}=await import('../form-tables.js');
+ const col={id:'n',type:'number',label:'Amount',runningTotal:true},base=tableBase('f','t');
+ const amounts={blank:'',a:'12.50',b:'-2.50',bad:'old text',after:'9'};
+ const entry=key=>amounts[key.split(':').at(-2)];
+ assert.deepEqual([...tableRunningTotals(col,['blank','a','b','bad','after'],base,entry)],[['blank','—'],['a','12.5'],['b','10'],['bad','Check numeric entries.'],['after','Check numeric entries.']]);
+ assert.deepEqual([...tableRunningTotals(col,['b','blank','a'],base,entry)],[['b','-2.5'],['blank','-2.5'],['a','10']]);
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const template=templateDefinitionForTransfer({version:1,components:[{id:'t',type:'table',columns:[col,{id:'text',type:'text',label:'Plain',runningTotal:true}]}]},'Example');
+ assert.equal(template.components[0].columns[0].runningTotal,true);
+ assert.equal(template.components[0].columns[1].runningTotal,undefined);
+});
