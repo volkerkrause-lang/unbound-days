@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,habitTrackerWeek,checkboxStatusChange,goalStatusChange,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,starterDefinition,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -468,4 +468,16 @@ test('currency shortcuts stay opt-in, exclude other currencies and do not duplic
  assert.deepEqual(currencyFormSuggestions({id:'x',type:'number'},fields),[]);
  const many=Array.from({length:21},(_,i)=>({id:'amount-'+i,type:'currency'}));
  assert.equal(currencyFormSuggestions(many[0],many).some(m=>m.id==='sum'),false);
+});
+
+test('linked local calendar date review keeps the duration and excludes managed appointments',()=>{
+ const event={date:'2026-12-31',endDate:'2027-01-01',lastDate:'2026-12-31',time:'21:30',endTime:'00:00',repeat:'none'};
+ assert.deepEqual(linkedLocalDateChange(event,'2027-02-03'),{date:'2027-02-03',endDate:'2027-02-04',lastDate:'2027-02-03'});
+ assert.deepEqual(linkedLocalDateChange({date:'2026-12-01',endDate:'2026-12-03',allDay:true},'2027-02-27'),{date:'2027-02-27',endDate:'2027-03-01',lastDate:'2027-03-01'});
+ assert.equal(linkedLocalDateChange(event,event.date),null);
+ assert.equal(linkedLocalDateChange(event,'2027-02-30'),null);
+ assert.equal(linkedLocalDateChange({...event,google:{}},'2027-02-03'),null);
+ assert.equal(linkedLocalDateChange({...event,repeat:'weekly'},'2027-02-03'),null);
+ assert.equal(linkedLocalDateChange({...event,source:'budget-debt-payoff'},'2027-02-03'),null);
+ assert.equal(linkedLocalDateChange({...event,mealPlannerId:'meal'},'2027-02-03'),null);
 });
