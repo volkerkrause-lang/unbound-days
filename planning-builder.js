@@ -513,6 +513,24 @@ export function goalStatusChange(form,goal,fields,entry,before){
  if(previous.complete!==false||updated.complete!==true)return null;
  return plannedStatusChange(form,goal,fields,entry);
 }
+const inputCurrency=field=>['GBP','EUR','USD'].includes(field?.unit)?field.unit:'GBP';
+export function currencyFormSuggestions(field,fields){
+ if(field?.type!=='currency')return [];
+ const unit=inputCurrency(field),formulas=fields.filter(c=>c.type==='calculation').map(c=>c.formula||{});
+ const suggestions=[
+  {id:'annual',label:'Monthly amount → annual equivalent',title:'Annual equivalent',formula:{op:'annual',left:field.id}},
+  {id:'monthly',label:'Annual amount → monthly equivalent',title:'Monthly equivalent',formula:{op:'monthly',left:field.id}}
+ ].filter(({formula})=>!formulas.some(item=>item.op===formula.op&&item.left===field.id));
+ const matching=fields.filter(c=>c.type==='currency'&&inputCurrency(c)===unit).map(c=>c.id);
+ if(matching.length>1&&matching.length<=SUMMARY_FIELD_LIMIT&&!formulas.some(formula=>{
+  if(formula.op!=='sum')return false;
+  const sources=formulaSources(formula.sources);
+  return sources.length===matching.length&&matching.every(id=>sources.includes(id));
+ })){
+  suggestions.push({id:'sum',label:`Add total of ${matching.length} ${unit} amounts`,title:'Total of money amounts',formula:{op:'sum',sources:matching}});
+ }
+ return suggestions;
+}
 function renderStatusAction(form,trigger,fields,entry,esc,polished){
  const action=readStatusAction(entry(entryKey(form,trigger,'status-action'))),statuses=fields.filter(c=>c.type==='status');
  if(!statuses.length&&!action.target)return '';
@@ -610,7 +628,8 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(!polished&&c.type==='currency'){
   const rate=fields.find(field=>field.type==='percentage');
   const hasPreset=fields.some(field=>field.type==='calculation'&&field.formula?.op==='percentOf'&&field.formula.right===c.id);
-  body+=`<details class="custom-input-suggestion"><summary>Suggestions</summary>${hasPreset?'<p>A percentage calculation already uses this amount.</p>':rate?`<button type="button" data-custom-percent-hint="${c.id}">Calculate ${esc(rate.title||'a percentage')} of this amount</button>`:'<p>Add a Percentage field to calculate part of this amount.</p>'}</details>`;
+  const shortcuts=currencyFormSuggestions(c,fields).map(({id,label})=>`<button type="button" data-custom-money-hint="${esc(c.id)}" data-money-suggestion="${id}">${esc(label)}</button>`).join('');
+  body+=`<details class="custom-input-suggestion custom-money-suggestions"><summary>Suggestions</summary><div class="custom-form-link-actions">${shortcuts}${!hasPreset&&rate?`<button type="button" data-custom-percent-hint="${c.id}">Calculate ${esc(rate.title||'a percentage')} of this amount</button>`:''}</div>${!shortcuts&&(!rate||hasPreset)?'<p>The available calculations have already been added.</p>':''}</details>`;
  }
  if(c.type==='currency'){
   const link=entry(entryKey(form,c,'budget-row')),budget=link&&resolveBudgetLink?.(link);
@@ -1034,6 +1053,26 @@ export function createPlanningBuilder(options){
   }
   if(data.customDateHint){
    updateComponent(form,data.customDateHint,c=>{if(c.type==='date')c.showCountdown=!c.showCountdown;});render();return true;
+  }
+  if(data.customMoneyHint){
+   const def=get(form),amount=def?.components.find(c=>c.id===data.customMoneyHint&&c.type==='currency');
+   if(!amount||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return true;
+   const suggestion=currencyFormSuggestions(amount,def.components).find(item=>item.id===data.moneySuggestion);
+   if(!suggestion)return true;
+   const field=id(),next=addComponent(def,'calculation',field,{anchor:amount.id,side:'after'});
+   const component=next.components.find(c=>c.id===field);
+   Object.assign(component,{title:suggestion.title,formula:suggestion.formula});
+   const key=definitionKey(form),dataEntries=entries(),previous=dataEntries[key];
+   dataEntries[key]=serialiseDefinition(next);
+   if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
+    if(previous===undefined)delete dataEntries[key];else dataEntries[key]=previous;
+    toast('The calculation could not be saved.');
+    return true;
+   }
+   render();
+   globalThis.document?.querySelector(`[data-custom-title="${field}"]`)?.focus();
+   toast('Calculation added.');
+   return true;
   }
   if(data.customPercentHint){
    const def=requireDefinition(form),amount=def.components.find(c=>c.id===data.customPercentHint&&c.type==='currency'),rate=def.components.find(c=>c.type==='percentage');

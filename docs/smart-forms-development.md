@@ -565,3 +565,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Goal-to-status action
 - A Goal Tracker can opt in to setting one Status field in the same form. It runs on committing a below-target to reached-target edit of the current amount in Use mode. Enabling the rule, reopening, changing the target or lowering progress does not apply or reverse a status.
 - Checkbox and goal rules cannot both control the same status. Existing competing settings are paused, and removed status choices are not recreated. Status rules do not copy into duplicated sheets or portable templates and never write to an external app.
+
+### One-click Currency suggestions
+- In Design, Currency Suggestions can add editable monthly-to-annual, annual-to-monthly and same-currency total formulas. Totals use the currently selected currency’s amount fields and never combine currencies or convert exchange rates. Adding an amount does not create a formula by itself.
+- Suggestions do not insert an identical formula twice and remain out of Use mode. Existing percentage suggestions and Budget Planner links are still available.
