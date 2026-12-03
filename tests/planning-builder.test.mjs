@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -277,4 +277,17 @@ test('linked media allows only existing notebook files and safe embedded image p
  assert.equal(resolveFormMediaLink(notes,()=>source,ref('source','remote')),null);
  assert.equal(resolveFormMediaLink(notes,()=>source,'{'),null);
  assert.equal(isFormRelationshipKey('form:sheet:custom:asset:notebook-media'),true);
+});
+
+test('date trackers count local calendar days and keep completion independent of the date',()=>{
+ const today=new Date(2026,2,29,19);
+ assert.equal(formDateTrackerStatus('milestone','2026-03-29',false,today),'Due today');
+ assert.equal(formDateTrackerStatus('milestone','2026-03-28',false,today),'1 day overdue');
+ assert.equal(formDateTrackerStatus('milestone','2026-03-28',true,today),'Completed');
+ assert.equal(formDateTrackerStatus('milestone','2026-03-31',false,today),'2 days remaining');
+ assert.equal(formDateTrackerStatus('milestone','',false,today),'Choose a target date');
+ assert.equal(formDateTrackerStatus('days-since','2026-02-30',false,today),'Enter a valid start date');
+ assert.equal(formDateTrackerStatus('days-since','2026-03-28',false,today),'1 day elapsed');
+ assert.equal(formDateTrackerStatus('days-since','2026-03-31',false,today),'Starts in 2 days');
+ assert.equal(formDateTrackerStatus('days-since','2026-03-29',false,today),'Starts today');
 });
