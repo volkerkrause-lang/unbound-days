@@ -488,3 +488,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Formatted notes
 - Added Formatted note without altering existing ruled notes. It has optional bold, italic, bulleted and numbered lists, a notebook preview, and a native text editor for typing or dictation.
 - The preview escapes all note text and renders only known formatting. Notes use existing saved answers; template export includes the block but not what someone wrote.
+
+### Cross-device continuity acceptance
+- Run `npm run test:browser:smart-forms-sync` against the local build or set `UNBOUND_TEST_URL` to the development site. Auth and REST use isolated synthetic sessions and a local PostgreSQL database running the repository's actual notebook migration; hosted Supabase is not accessed.
+- Covers independent browser profiles, per-user read isolation, a held save, confirmed revisions, same-field conflicts, offline writing followed by restart, component order and deletion, an intentionally empty layout, and a shared pinned tab.
