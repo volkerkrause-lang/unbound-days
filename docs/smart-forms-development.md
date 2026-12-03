@@ -484,3 +484,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Starter layout gallery
 - Build Your Own now has a separate, optional gallery of 14 editable, data-free layouts. Browsing does not write notebook data. Choosing Use layout creates a distinct Smart Form.
 - This does not change the nine Choose from Forms folders or the six existing dedicated planner launchers. Starters use the same editor, calculations, tables, habits and checklist components.
+
+### Formatted notes
+- Added Formatted note without altering existing ruled notes. It has optional bold, italic, bulleted and numbered lists, a notebook preview, and a native text editor for typing or dictation.
+- The preview escapes all note text and renders only known formatting. Notes use existing saved answers; template export includes the block but not what someone wrote.

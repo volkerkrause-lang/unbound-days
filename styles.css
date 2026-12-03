@@ -2278,3 +2278,15 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-starter-card p,.custom-starter-card small{font-size:.85rem;color:#655846}
 .custom-starter-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--starter-soft);color:var(--starter-accent)}
 .custom-starter-card button{justify-self:start;min-height:40px;margin-top:.35rem}
+
+.custom-formatted-note{display:grid;gap:.65rem;min-width:0}
+.custom-formatted-note>[data-custom-note-editor]{justify-self:start;min-height:38px}
+.custom-formatted-note [hidden]{display:none!important}
+.custom-note-format-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .5rem}
+.custom-note-format-tools button{min-height:38px;padding:.3rem .55rem;border:1px solid #cbbda8;border-radius:6px;background:#fffdf7;color:#4d4437}
+.custom-formatted-note .ruled{width:100%;min-height:7.5rem}
+.custom-note-preview{max-width:100%;overflow-wrap:anywhere;line-height:1.5;color:#40392f}
+.custom-note-preview p,.custom-note-preview ul,.custom-note-preview ol{margin:.3rem 0}
+.custom-note-preview ul,.custom-note-preview ol{padding-inline-start:1.4em}
+.custom-note-preview ul{list-style:disc}
+.custom-note-preview ol{list-style:decimal}
