@@ -653,7 +653,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
    const money=minor=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(minor/100);
    body+=`<details class="custom-budget-link custom-form-links" ${link?'open':''}><summary>Budget Planner link</summary>
     ${budget?`<p><strong>${esc(budget.name)}</strong> · ${esc(budget.month)}<br>Planned <strong>${money(budget.planned)}</strong>${budget.actual===null?'':` · Actual <strong>${money(budget.actual)}</strong>`}${budget.dueDate?`<br>Due ${esc(budget.dueDate)}`:''}</p>`:link?'<p role="status">This budget entry is unavailable.</p>':'<p>Show an existing budget entry here. Edit its figures in Budget Planner; this field stays separate.</p>'}
-    <div class="custom-form-link-actions">${budget?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="open">Open Budget Planner</button>`:''}${!polished?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="choose">${link?'Change budget link':'Link a budget entry'}</button>`:''}${link?`<button type="button" class="text-action" data-custom-budget="${c.id}" data-budget-link-action="remove">Unlink budget entry</button>`:''}</div></details>`;
+    <div class="custom-form-link-actions">${budget?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="open">Open Budget Planner</button>`:''}${budget?.canReviewPlanned&&inputCurrency(c)==='GBP'?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="review-planned">Review planned amount</button>`:''}${!polished?`<button type="button" data-custom-budget="${c.id}" data-budget-link-action="choose">${link?'Change budget link':'Link a budget entry'}</button>`:''}${link?`<button type="button" class="text-action" data-custom-budget="${c.id}" data-budget-link-action="remove">Unlink budget entry</button>`:''}</div></details>`;
   }
  }
  if(c.type==='reference-budget'){
@@ -1219,6 +1219,14 @@ export function createPlanningBuilder(options){
    };
    if(data.budgetLinkAction==='choose')options.chooseBudgetLink?.({value:previous,update});
    if(data.budgetLinkAction==='open')options.openBudgetLink?.(previous);
+   if(data.budgetLinkAction==='review-planned'&&component.type==='currency'&&inputCurrency(component)==='GBP'&&previous){
+    const valueKey=entryKey(form,component),amount=entries()[valueKey],isCurrent=()=>{
+     const latest=get(form)?.components.find(c=>c.id===component.id);
+     return !blocked()&&notebook===options.notebookIdentity?.()&&entries()[key]===previous&&entries()[valueKey]===amount&&latest?.type==='currency'&&inputCurrency(latest)==='GBP';
+    };
+    options.reviewBudgetLink?.({value:previous,amount,isCurrent});
+   }
+
    if(data.budgetLinkAction==='remove'&&previous&&update())toast('Link removed. The budget entry is unchanged.');
    return true;
   }

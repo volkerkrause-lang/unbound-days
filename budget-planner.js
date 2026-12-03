@@ -139,6 +139,29 @@ const parse=(raw,active)=>{
 };
 // Inspect already saved rows without the normal planner's starter-month fallback.
 const budgetMonthKey=/^\d{4}-(0[1-9]|1[0-2])$/;
+function canReviewBudgetAmount(data,month,category,row){
+ if(!budgetMonthKey.test(month)||data.active!==month||!['income','expense'].includes(category.kind)||data.months[month].currency&&data.months[month].currency!=='GBP')return false;
+ if(row.frequency!=='One-off'||row.recurringId||row.linkedDebtId||row.goalId||!(row.flow==null||row.flow==='cash')||row.deleted||row.archived||category.archived)return false;
+ if(data.debts!=null&&!Array.isArray(data.debts))return false;
+ return !(data.debts||[]).some(debt=>debt?.status!=='deleted'&&debt?.linkedBudgetItemId===row.id);
+}
+export function plannedBudgetReview(raw,month,id,value,now=new Date()){
+ if(typeof raw!=='string'||!budgetMonthKey.test(month)||typeof id!=='string'||!id||id.length>150)return null;
+ const input=String(value??'').trim();
+ if(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(input))return null;
+ const amount=moneyToMinor(input.startsWith('.')?'0'+input:input);
+ if(!Number.isSafeInteger(amount)||amount<0)return null;
+ let data;
+ try{data=JSON.parse(raw);}catch{return null;}
+ const categories=data?.months?.[month]?.categories;
+ if(data?.version!==1||!Array.isArray(categories)||categories.some(category=>!Array.isArray(category?.items)))return null;
+ const matches=categories.flatMap(category=>category.items.filter(row=>row?.id===id).map(row=>({category,row})));
+ if(matches.length!==1)return null;
+ const {category,row}=matches[0],prior=Number(row.planned??0);
+ if(!canReviewBudgetAmount(data,month,category,row)||!Number.isSafeInteger(prior)||prior===amount||typeof row.name!=='string'||!row.name.trim())return null;
+ row.planned=amount;data.updatedAt=now.toISOString();
+ return {name:row.name,category:typeof category.name==='string'?category.name:'',month,prior,amount,raw:JSON.stringify(data)};
+}
 export function savedBudgetRows(raw){
  let data;
  try{data=typeof raw==='string'?JSON.parse(raw):raw;}catch{return [];}
@@ -159,7 +182,7 @@ export function savedBudgetRows(raw){
     if(!Number.isSafeInteger(planned)||(actual!==null&&!Number.isSafeInteger(actual)))continue;
     monthRows.push({month,id:item.id,name:item.name,category:typeof category.name==='string'?category.name:'',planned,actual,
       dueDate:typeof item.dueDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.dueDate)?item.dueDate:'',
-      active:month===data.active});
+      active:month===data.active,canReviewPlanned:canReviewBudgetAmount(data,month,category,item)});
    }
   }
   rows.push(...monthRows.filter(row=>!ambiguous.has(row.id)));

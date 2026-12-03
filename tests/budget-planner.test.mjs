@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {moneyToMinor,moneyFromMinor,monthTotals,cashflowTimeline,csvForMonth,savedBudgetRows,createBudgetPlanner,recurrenceApplies} from '../budget-planner.js';
+import {moneyToMinor,moneyFromMinor,monthTotals,cashflowTimeline,csvForMonth,savedBudgetRows,plannedBudgetReview,createBudgetPlanner,recurrenceApplies} from '../budget-planner.js';
 
 test('money conversion uses integer minor units and rounds by entered pence',()=>{
  assert.equal(moneyToMinor('22.80'),2280);
@@ -366,4 +366,26 @@ test('account startup does not redraw an already visible budget but does release
  assert.match(saved.render(),/Saved budget/);
  finish();await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(redraws,0,'completing a cloud check without changed data keeps existing buttons and fields mounted');
+});
+
+test('reviewed form amounts update only the exact active one-off GBP plan',()=>{
+ const item={id:'train',name:'Train',planned:5600,actual:4300,actualEntered:true,frequency:'One-off',flow:'cash',notes:'keep',dueDate:'2026-12-09'};
+ const other={...item,id:'other',planned:120000,frequency:'Monthly'};
+ const data={version:1,active:'2026-12',months:{
+  '2026-12':{currency:'GBP',categories:[{name:'Travel',kind:'expense',items:[item,other]}]},
+  '2027-01':{currency:'GBP',categories:[{name:'Travel',kind:'expense',items:[{...item}]}]}
+ },goals:[],debts:[],extra:'keep'};
+ const raw=()=>JSON.stringify(data),run=(value,month=data.active,id='train')=>plannedBudgetReview(raw(),month,id,value,new Date('2026-12-05T00:00:00Z'));
+ const change=run('63.50'),updated=JSON.parse(change.raw);
+ assert.deepEqual([change.prior,change.amount,change.month],[5600,6350,'2026-12']);
+ assert.deepEqual(updated.months['2026-12'].categories[0].items,[{...item,planned:6350},other]);
+ assert.deepEqual(updated.months['2027-01'],data.months['2027-01']);
+ assert.equal(updated.extra,'keep');assert.equal(item.planned,5600);
+ assert.equal(run('.95').amount,95);assert.equal(run('0').amount,0);
+ for(const invalid of ['','-1','7.999','56.00','1e10','9999999999999999999'])assert.equal(run(invalid),null);
+ assert.equal(run('23','2027-01'),null);assert.equal(run('23','2026-12','other'),null);
+ data.debts.push({id:'credit',linkedBudgetItemId:'train'});
+ assert.equal(run('23'),null);
+ data.debts=[];data.months['2026-12'].categories[0].items.push({...item});
+ assert.equal(run('23'),null);
 });
