@@ -2073,3 +2073,13 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .section-tabs [data-tab-drop="before"]::after,.section-tabs [data-tab-drop="after"]::after{content:"";position:absolute;top:4px;bottom:4px;width:3px;background:#ffe5a2;border-radius:2px;box-shadow:0 0 0 1px #675026;pointer-events:none}
 .section-tabs [data-tab-drop="before"]::after{left:1px}
 .section-tabs [data-tab-drop="after"]::after{right:1px}
+
+.planner-record-card{display:grid;min-width:0;align-content:start;gap:.28rem}
+.planner-record-card[hidden]{display:none}
+.planner-record-card .planner-card,.planner-record-card .planner-saved-item,.planner-record-card .planner-recent-item{width:100%}
+.planner-record-explicit{border:1px solid #a8bb9f;border-radius:10px;padding:3px;background:#edf3e8}
+.planner-record-explicit .planner-card,.planner-record-explicit .planner-saved-item,.planner-record-explicit .planner-recent-item{background:#f6faf1}
+.planner-record-footer{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:0 .28rem .24rem}
+.planner-record-footer button{margin-inline-start:auto;min-height:34px}
+.planner-record-badge{border-radius:12px;background:#dcead3;color:#36513e;padding:.12rem .48rem;font-size:.78rem}
+.planner-record-badge.on-tab{background:#e9e2f0;color:#514261}

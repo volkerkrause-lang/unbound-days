@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar} from './planning-builder.js?v=0.4.28';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard} from './planning-builder.js?v=0.4.29';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -767,6 +767,74 @@ const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalCh
 const templateLibrary=createTemplateLibrary({entries:()=>state.entries,save,render,id,esc,openModal,closeModal,builder:customBuilder,current:()=>plannerPage,toast});
 const customTemplate={id:'custom',title:'Custom planning page',summary:'A page assembled from your own reusable components.',sections:[],columns:[],group:'custom'};
 function plannerRecords(){return Object.keys(state.entries).filter(k=>/^form:[a-z0-9-]+:type$/.test(k)).map(k=>{const key=k.split(':')[1],type=entry(k),template=type==='custom'?customTemplate:plannerTemplates.find(t=>t.id===type);return template?{key,template,title:entry(`form:${key}:title`)||template.title,archived:entry(`form:${key}:archived`)==='yes',pinned:entry(`form:${key}:pinned`)==='yes'}:null;}).filter(r=>r&&entry(`form:${r.key}:deleted`)!=='yes');}
+let emptyPackingFields,emptyPackingKeys;
+function savedPlanningForms(records){
+ const fields=new Map(records.map(r=>[r.key,{}])),inked=new Set(),tabbed=new Set(navigationTabRecords(true).filter(tab=>tab.kind==='form').map(tab=>tab.formKey));
+ for(const [key,value] of Object.entries(state.entries)){
+  if(!key.startsWith('form:'))continue;
+  const end=key.indexOf(':',5);if(end>0) {
+   const record=fields.get(key.slice(5,end));
+   if(record)Object.defineProperty(record,key.slice(end+1),{value,enumerable:true});
+  }
+ }
+ for(const [key,value] of Object.entries(state.ink||{})){
+  if(!value||(Array.isArray(value)&&!value.length))continue;
+  const match=/^(?:planner|form):([^:]+):/.exec(key);if(match)inked.add(match[1]);
+ }
+ if(records.some(record=>record.template.id==='pack-go')){
+  if(!emptyPackingFields){
+   const draft={};PackGo.initialisePacking(draft,'empty-preview');
+   emptyPackingFields=Object.entries(draft).map(([key,value])=>[key.slice('form:empty-preview:'.length),value]);
+   emptyPackingKeys=new Set(emptyPackingFields.map(([key])=>key));
+  }
+  for(const record of records.filter(record=>record.template.id==='pack-go')){
+   const items=fields.get(record.key);
+   if(emptyPackingFields.every(([key,value])=>items[key]===value))fields.set(record.key,Object.fromEntries(Object.entries(items).filter(([key])=>!emptyPackingKeys.has(key))));
+  }
+ }
+ return records.map(record=>({...record,tabbed:tabbed.has(record.key),explicitlySaved:fields.get(record.key)?.['saved-sheet']==='yes'})).filter(record=>formHasSavedWork({
+  record,fields:fields.get(record.key),definition:record.template.id==='custom'?customBuilder.get(record.key):undefined,
+  hasInk:inked.has(record.key),hasExternalData:record.template.id==='household-budget'&&Object.hasOwn(state.entries,`budget:${record.key}:data`)
+ }));
+}
+function savePlanningSheet(key){
+ const record=plannerRecords().find(item=>item.key===key);
+ if(!record||accountLocked||externalChange||storageCorrupt)return;
+ const storedKey=`form:${record.key}:saved-sheet`;
+ if(!savedPlanningForms([record]).length){toast('Add a component or enter some details before saving this form.');return;}
+ const keys=[storedKey,`form:${key}:custom-definition`,`form:${key}:layout-edit`],previous=keys.map(k=>state.entries[k]);
+ if(record.template.id==='custom'&&!customBuilder.finish(key)){toast('This layout cannot be changed. Its saved data is intact.');return;}
+ state.entries[storedKey]='yes';
+ if(save()===false){
+  keys.forEach((k,i)=>{if(previous[i]===undefined)delete state.entries[k];else state.entries[k]=previous[i];});
+  toast('The form could not be saved.');return;
+ }
+ render();toast('Form saved. Check the notebook status for cloud sync.');
+}
+function deletePlanningSheet(key){
+ const record=plannerRecords().find(item=>item.key===key);
+ if(!record||accountLocked||externalChange||storageCorrupt)return;
+ const notebook=KEY,pinned=navigationTabRecords(true).some(tab=>tab.formKey===record.key)||record.pinned;
+ const saved=entry(`form:${key}:saved-sheet`)==='yes';
+ const label=pinned?'This form is on a notebook tab. Deleting it will also remove that tab. To keep your form, cancel and remove only the tab. ':saved?'This is a form you explicitly saved. ':'';
+ confirmAction('Delete form?',label+`Delete “${record.title}” from your forms? The reusable template and other sheets are not affected.`,()=>{
+  if(!plannerRecords().some(item=>item.key===key))return;
+  if(KEY!==notebook||accountLocked||externalChange||storageCorrupt)throw Error('The notebook changed. Reopen it before deleting this form.');
+  if(!pinned&&navigationTabRecords(true).some(tab=>tab.formKey===key))throw Error('The form was pinned elsewhere. Reopen the confirmation to review its tab.');
+  const deletedKey=`form:${key}:deleted`,pinKey=`form:${key}:pinned`,before=[state.entries[deletedKey],state.entries[pinKey],state.settings.customTabs,state.settings.navigationOrder];
+  snapshot();
+  if(pinned)removeNavigationTab(key,{preserve:false});
+  state.entries[deletedKey]='yes';state.entries[pinKey]='no';
+  if(save()===false){
+   for(const [object,name,value] of [[state.entries,deletedKey,before[0]],[state.entries,pinKey,before[1]],[state.settings,'customTabs',before[2]],[state.settings,'navigationOrder',before[3]]]){
+    if(value===undefined)delete object[name];else object[name]=value;
+   }
+   throw Error('The deletion could not be saved.');
+  }
+  if(plannerPage===key)plannerPage=null;
+  render();
+ });
+}
 const BUILTIN_NAV_TABS=[{id:'calendar',label:'Calendar',kind:'builtin'},{id:'goals',label:'Planning Tools',kind:'builtin'},{id:'tasks',label:'To do',kind:'builtin'},{id:'launchpad',label:'Notes & Ideas',kind:'builtin'}];
 const NAV_TAB_COLOURS={sage:'Sage',ink:'Blue',plum:'Plum',rose:'Rose',copper:'Copper',slate:'Slate'};
 const NAV_TAB_ICONS={
@@ -802,11 +870,12 @@ function addNavigationTab(formKey,label){
  else state.settings.customTabs.push({id:id(),formKey,label:String(label||record.title).trim()||record.title});
  const order=navigationOrder();if(!order.includes(tabId))order.push(tabId);state.settings.navigationOrder=order;state.entries[`form:${formKey}:pinned`]='yes';state.entries[`form:${formKey}:archived`]='no';
 }
-function removeNavigationTab(formKey){
+function removeNavigationTab(formKey,{preserve=true}={}){
  state.settings??={};
  state.settings.customTabs=(state.settings.customTabs||[]).filter(tab=>tab.formKey!==formKey);
  state.settings.navigationOrder=navigationOrder().filter(tabId=>tabId!=='form:'+formKey);
  state.entries[`form:${formKey}:pinned`]='no';
+ if(preserve)state.entries[`form:${formKey}:saved-sheet`]='yes';
 }
 function moveNavigationTab(tabId,delta){
  const order=navigationOrder(),index=order.indexOf(tabId),target=index+delta;if(index<0||target<0||target>=order.length)return;
@@ -963,7 +1032,7 @@ document.addEventListener('change',event=>{
  save();
 });
 document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(button.dataset.action==='manage-tabs'){event.preventDefault();manageNavigationTabs();return;}if(button.dataset.navMove){event.preventDefault();moveNavigationTab(button.dataset.navId,Number(button.dataset.navMove));manageNavigationTabs();return;}if(button.dataset.navHide){event.preventDefault();setNavigationTabHidden(button.dataset.navHide,button.dataset.hidden!=='true');return;}if(button.dataset.navRemove){event.preventDefault();removeNavigationTab(button.dataset.navRemove);save();closeModal();render();toast('Tab removed. The form and its writing are still saved.');}});
-function deleteFormButton(key){return `<button class="form-delete" data-planner-delete="${key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button>`;}
+function deleteFormButton(key){return `<button type="button" class="secondary form-secondary-action" data-planner-save="${esc(key)}">Save form</button><button class="form-delete" data-planner-delete="${key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button>`;}
 function plannerKey(field){return `form:${plannerPage}:${field}`;}
 function plannerTitle(){if(plannerPage==='legacy')return 'Your existing goals';const r=plannerRecords().find(r=>r.key===plannerPage);return r?r.title:plannerPinned?'My forms':plannerMode==='custom'?'Build Your Own':plannerMode==='forms'?'Choose from Forms':'Planning Tools';}
 function plannerField(field,label,type='text'){const k=plannerKey(field),defaultTitle=field==='title'&&entry(k)==='My Planning Page';return `<label class="planner-label">${esc(label)}<input type="${type}" data-entry="${k}" ${defaultTitle?'data-select-default-title="true"':''} data-no-writing-tools data-no-quick-delete aria-label="${esc(label)}" value="${esc(entry(k))}"></label>`;}
@@ -991,7 +1060,7 @@ function renderPlanner(){
  if(plannerMode==='meals')return mealPlanner.render();
  const records=plannerRecords(),record=records.find(r=>r.key===plannerPage);
  if(['household-budget','moving-planner'].includes(record?.template.id)){
-  const pin=`<div class="planner-toolbar dedicated-planner-tab-action"><button type="button" class="secondary" data-planner-pin="${esc(record.key)}">Pin as tab</button></div>`;
+  const pin=`<div class="planner-toolbar dedicated-planner-tab-action"><button type="button" class="secondary" data-planner-pin="${esc(record.key)}">${record.pinned?'Unpin form':'Pin as tab'}</button>${deleteFormButton(record.key)}</div>`;
   return pin+(record.template.id==='household-budget'?getBudgetPlanner().render():getMovingPlanner().render());
  }
  if(plannerPage==='legacy')return `<button class="secondary" data-planner-home>All forms</button>${renderLegacyGoals()}`;
@@ -1001,13 +1070,13 @@ function renderPlanner(){
  if(record){const t=record.template,f=plannerFlows[t.id],count=Math.min(100,Math.max(4,Number(entry(plannerKey('rows')))||4));return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>${plannerPinned?'My forms':'Choose from Forms'}</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Name this form')}${plannerField('date',t.group==='plan'?'Target date (optional)':'Review date (optional)','date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'),f.contextTitle,'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>`<tr class="${entry(plannerKey('flow-done-'+r))==='yes'?'planner-row-done':''}"><td><button class="habit-check ${entry(plannerKey('flow-done-'+r))==='yes'?'checked':''}" data-planner-done="${r}" aria-label="Mark row ${r+1} done" aria-pressed="${entry(plannerKey('flow-done-'+r))==='yes'}">${entry(plannerKey('flow-done-'+r))==='yes'?'✓':''}</button></td>${f.columns.map((c,i)=>`<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`),`${c}, row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count<100?'<button class="text-action" data-planner-row>Add a row</button>':''}</section><details class="planner-extra" ${entry(plannerKey('flow-note'))?'open':''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'),f.noteTitle,'data-no-quick-delete')}</details>${plannerPrevious(record,count)}<details class="planner-extra" ${entry(plannerKey('next'))?'open':''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'),'Action to schedule','data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`);}
  if(plannerPinned){plannerPage=null;const pinned=records.filter(r=>r.pinned&&!r.archived);return `<div class="planner-toolbar"><button class="secondary" data-planner-library>Browse all forms</button></div><div class="planner-cards">${pinned.map(r=>`<button class="planner-card" data-planner-open="${r.key}">${plannerToolIcon(r.template.id,plannerHomeCategory(r.template)?.id)}<strong>${esc(r.title)}</strong><span>${esc(r.template.title)}</span></button>`).join('')||'<p class="empty-note">Open a saved form and choose “Add to My forms tab” to keep it here.</p>'}</div>`;}
 
- if(plannerMode==='custom')return renderCustomLibrary({records:records.filter(r=>r.template.id==='custom'),esc});
+ if(plannerMode==='custom')return renderCustomLibrary({records:savedPlanningForms(records.filter(r=>r.template.id==='custom')),esc});
  if(!plannerMode)return `<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose from Forms</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div>`;
 
- plannerPage=null;const templateRecords=records.filter(r=>r.template.id!=='custom'),active=templateRecords.filter(r=>!r.archived).sort((a,b)=>Number(b.pinned)-Number(a.pinned)),archived=templateRecords.filter(r=>r.archived);
- if(plannerManagingForms)return `<div class="planner-hub planner-management"><div class="planner-toolbar"><button class="text-action" data-planner-manage-back>‹ Choose from Forms</button></div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label><div class="planner-saved-list">${active.map(r=>`<button class="planner-saved-item" data-planner-open="${r.key}" data-saved-match="${esc((r.title+' '+r.template.title).toLowerCase())}"><strong>${esc(r.title)}</strong><span>${esc(r.template.title)}${entry(`form:${r.key}:date`)?' · '+esc(entry(`form:${r.key}:date`)):''}</span></button>`).join('')||'<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p>${archived.length?`<details><summary>Archived forms (${archived.length})</summary>${archived.map(r=>`<button class="planner-saved-item" data-planner-open="${r.key}">${esc(r.title)}</button>`).join('')}</details>`:''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></div></section>${templateLibrary.html()}</div>`;
+ plannerPage=null;const templateRecords=savedPlanningForms(records.filter(r=>r.template.id!=='custom')),active=templateRecords.filter(r=>!r.archived).sort((a,b)=>Number(b.pinned)-Number(a.pinned)),archived=templateRecords.filter(r=>r.archived);
+ if(plannerManagingForms)return `<div class="planner-hub planner-management"><div class="planner-toolbar"><button class="text-action" data-planner-manage-back>‹ Choose from Forms</button></div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label><div class="planner-saved-list">${active.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item',search:true,subtitle:record.template.title+(entry(`form:${record.key}:date`)?' · '+entry(`form:${record.key}:date`):'')})).join('')||'<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p>${archived.length?`<details><summary>Archived forms (${archived.length})</summary>${archived.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item'})).join('')}</details>`:''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></div></section>${templateLibrary.html()}</div>`;
  const recent=active.slice().sort((a,b)=>(entry(`form:${b.key}:accessed`)||entry(`form:${b.key}:edited`)||'').localeCompare(entry(`form:${a.key}:accessed`)||entry(`form:${a.key}:edited`)||'')).slice(0,3);
- return `<div class="planner-hub planner-explore"><div class="planner-toolbar"><button class="text-action planner-back" data-planner-root>‹ <span>Planning Tools</span></button></div><section class="planner-my-forms"><div class="planner-section-heading"><div><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p></div><button class="text-action" data-planner-manage>${active.length?'View All':'Manage My Forms'}</button></div>${recent.length?`<div class="planner-recent-list">${recent.map(r=>`<button class="planner-recent-item" data-planner-open="${r.key}">${plannerToolIcon(r.template.id,plannerHomeCategory(r.template)?.id)}<span><strong>${esc(r.title)}</strong><small>${esc(r.template.title)} · ${plannerEditedLabel(r.key)}</small></span></button>`).join('')}</div>${active.length>3?'<button class="text-action planner-manage-link" data-planner-manage>View All My Forms</button>':''}`:'<p class="planner-empty">No forms saved yet <small>Forms you start using will appear here.</small></p>'}</section><section class="planner-explore-forms"><h2>Explore Forms</h2><p class="planner-guide">Ready-made forms for everyday planning.</p><label class="planner-search-label"><span class="sr-only">Search forms</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search forms..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section></div>`;
+ return `<div class="planner-hub planner-explore"><div class="planner-toolbar"><button class="text-action planner-back" data-planner-root>‹ <span>Planning Tools</span></button></div><section class="planner-my-forms"><div class="planner-section-heading"><div><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p></div><button class="text-action" data-planner-manage>${active.length?'View All':'Manage My Forms'}</button></div>${recent.length?`<div class="planner-recent-list">${recent.map(record=>renderSavedFormCard({record,esc,kind:'planner-recent-item',subtitle:plannerEditedLabel(record.key),icon:plannerToolIcon(record.template.id,plannerHomeCategory(record.template)?.id)})).join('')}</div>${active.length>3?'<button class="text-action planner-manage-link" data-planner-manage>View All My Forms</button>':''}`:'<p class="planner-empty">No forms saved yet <small>Forms you start using will appear here.</small></p>'}</section><section class="planner-explore-forms"><h2>Explore Forms</h2><p class="planner-guide">Ready-made forms for everyday planning.</p><label class="planner-search-label"><span class="sr-only">Search forms</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search forms..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section></div>`;
 
 }
 function plannerHomeCategory(t){return plannerCategories.find(c=>c.templates.includes(t.id));}
@@ -1032,6 +1101,7 @@ function plannerClick(data){
  }
  if(plannerMode==='meals'&&Object.keys(data).some(key=>key.startsWith('mp')))return mealPlanner.handle(data).catch(err=>toast(err.message));
  if(typeof plannerMode!=='undefined'&&plannerMode==='travel'&&Object.keys(data).some(key=>key.startsWith('travel')))return getTravelPlanner().handle(data).catch(err=>toast(err.message));
+ if('templateSaveSheet'in data||data.plannerSave){savePlanningSheet(data.plannerSave||plannerPage);return true;}
  if(Object.keys(data).some(key=>key.startsWith('template'))){try{return templateLibrary.handle(data);}catch(err){toast(err.message);return true;}}
  if('plannerRoot'in data){plannerMode=null;plannerPinned=false;plannerManagingForms=false;plannerPage=null;plannerCategory=null;plannerSearch='';section='goals';render();return true;}
  if('plannerManage'in data){plannerManagingForms=true;plannerSavedSearch='';plannerCategory=null;plannerSearch='';render();return true;}
@@ -1049,7 +1119,7 @@ function plannerClick(data){
  if(data.plannerTemplate){plannerNew(data.plannerTemplate);return true;}
  if(data.plannerOpen){section='goals';closed=false;plannerPage=data.plannerOpen;state.entries[`form:${plannerPage}:accessed`]=new Date().toISOString();save();plannerMode=plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom'?'custom':'forms';render();const openedRecord=plannerRecords().find(r=>r.key===data.plannerOpen);if(openedRecord?.template.id==='household-budget'&&Accounts.user&&accountManager){Promise.resolve(accountManager.refresh?.()).then(()=>{if(plannerPage===data.plannerOpen&&!closed)render();}).catch(()=>{});}return true;}
  if(data.plannerCopy){const record=plannerRecords().find(r=>r.key===data.plannerCopy);if(record&&record.template.id!=='custom'){const title=record.title+' — custom';customBuilder.create(title,definitionFromTemplate(record.template,plannerFlows[record.template.id],title));toast('Copied into Build Your Own.');}return true;}
- if(data.plannerDelete){const key=data.plannerDelete;confirmAction('Delete form','Delete this planning sheet? Your reusable template and other filled sheets will be kept.',()=>{snapshot();state.entries[`form:${key}:deleted`]='yes';state.entries[`form:${key}:pinned`]='no';save();plannerPage=null;render();});return true;}
+ if(data.plannerDelete){deletePlanningSheet(data.plannerDelete);return true;}
  if(data.plannerArchive){const k=`form:${data.plannerArchive}:archived`;state.entries[k]=entry(k)==='yes'?'no':'yes';save();plannerPage=null;render();return true;}
  if('plannerRow'in data){state.entries[plannerKey('rows')]=String(Math.min(100,(Number(entry(plannerKey('rows')))||4)+1));save();render();return true;}
  if('plannerTask'in data&&!entry(plannerKey('next')).trim()||'plannerEvent'in data&&!entry(plannerKey('next')).trim()){toast('Write the action you want to schedule first.');return true;}

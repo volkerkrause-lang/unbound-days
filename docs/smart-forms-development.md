@@ -269,3 +269,13 @@ grip with touch; swiping a tab label still scrolls the strip. When a tab
 has focus, Alt + Shift + Left or Right changes its position. The settings
 gear still manages colour, label, visibility and removal. Removing a tab
 only unpins it; its original form and entries remain in Planning Tools.
+
+### Saved form housekeeping
+
+Build Your Own and My Forms now omit sheets that only contain known
+starter values. Existing content, forms on tabs, explicitly saved sheets
+and unknown legacy layouts are preserved. Save form marks a sheet with a
+visible Saved badge; On a tab identifies linked notebook tabs. Delete
+requires confirmation and explains when the corresponding tab would also
+be removed. It removes the sheet from the lists without purging its
+content or touching its reusable template.
