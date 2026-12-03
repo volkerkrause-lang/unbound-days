@@ -10,3 +10,17 @@ export function reschedule(tasks,ids,date){return tasks.map(t=>ids.includes(t.id
 // Undo pending deletion in place. A confirmed Google deletion restores a local
 // copy, requiring an explicit list selection before any new Google creation.
 export function restoreTask(tasks,item,newId){const existing=tasks.find(t=>t.id===item.id);if(existing&&!existing.googleTask?.base?.deleted){existing.deleted=false;delete existing.taskSyncError;return existing;}const {googleTask,google,sync,taskConflict,taskSyncError,taskSyncUncertain,taskOriginDevice,...copy}=structuredClone(item);const restored={...copy,id:newId,listId:'local',parentId:'',deleted:false};tasks.push(restored);return restored;}
+
+// Make a separate notebook-only copy without reviving a pending sync item.
+export function notebookTaskRecovery(task){
+ if(!task?.deleted||typeof task.id!=='string'||!task.id||typeof task.title!=='string'||!task.title.trim()||
+   (!task.taskConflict&&!task.taskSyncError&&!task.taskSyncUncertain)||task.taskConflict?.remote?.deleted===false)return null;
+ let id;
+ try{id='recovered-'+encodeURIComponent(task.id);}catch{return null;}
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(task.date||'')?task.date:'';
+ const parsed=date?new Date(date+'T12:00:00Z'):null;
+ return {id,recoveredFromTaskId:task.id,listId:'local',title:task.title.trim(),notes:typeof task.notes==='string'?task.notes:'',
+  date:parsed&&Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===date?date:'',
+  time:/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(task.time||'')?task.time:'',
+  priority:['urgent','important','time'].includes(task.priority)?task.priority:'important',done:false};
+}

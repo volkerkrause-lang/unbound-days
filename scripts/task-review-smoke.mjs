@@ -36,7 +36,7 @@ try{
   // Confirm the same served controller's connected-account path with a mock identity,
   // not with a real Google session. No remote calls, records or credentials.
   await page.evaluate(async()=>{
-   const {createTaskView}=await import('/task-view.js?v=0.1.2');
+   const {createTaskView}=await import('/task-view.js?v=0.1.3');
    const sandbox=document.createElement('section');sandbox.id='review-test';document.body.replaceChildren(sandbox);
    const task={id:'pending',title:'Local version',deleted:true,priority:'urgent',googleTask:{account:'test',list:'x',id:'y'},taskConflict:{etag:'v1',remote:{title:'Google version',deleted:false}}};
    const missing={id:'missing',title:'Appraisal example',listId:'appraisal',deleted:true,googleTask:{account:'test',list:'z',id:'m'},taskConflict:{reason:'missing'}};
@@ -53,7 +53,7 @@ try{
   await sandbox.getByRole('button',{name:'Review sync'}).click();
   const missingReview=sandbox.getByRole('dialog');
   await missingReview.getByText('That does not confirm it was deleted.',{exact:false}).waitFor();
-  assert.equal(await missingReview.locator('[data-task-resolve]').count(),0);
+  assert.equal(await missingReview.getByRole('button',{name:'Restore Google task to Unbound'}).count(),0);
   assert.equal(await sandbox.getAttribute('data-saved'),'1');
   await sandbox.getByRole('button',{name:'My tasks 0'}).click();
   await sandbox.getByRole('button',{name:'Review sync'}).click();

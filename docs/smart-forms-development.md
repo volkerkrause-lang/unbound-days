@@ -573,3 +573,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Exact status filters in Table and Cards
 - Combine Find records with a status filter. When a table has multiple visible Status columns, options are grouped by column. “No status” only matches records with the selected column blank, not a saved legacy status.
 - Search and filters carry between Table and Cards but are not written to the notebook. Clear restores the full list. Totals always cover all records; filtered views temporarily hide insertion/reordering controls to avoid ambiguity.
+
+### Recover a flagged task without a Google copy
+- A deletion review with no active Google version can explicitly preview and save an open task under My tasks using the retained notebook title, notes, due date, time and priority. It does not revive or acknowledge the original pending entry, move a Google task or call Google.
+- Confirmed active Google copies still use the existing restore path. Recovery is offered only when usable information was kept, and one original review cannot create duplicate notebook copies.

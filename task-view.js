@@ -1,4 +1,4 @@
-import {lists,colours,filterTasks,moveList,duplicateTask} from './tasks.js';
+import {lists,colours,filterTasks,moveList,duplicateTask,notebookTaskRecovery} from './tasks.js?v=0.4.1';
 import {sameNotebookValue} from './sync.js';
 export function createTaskView({getState,save,render,esc,today,addDays,openModal,closeModal,taskForm,tools,toast,connection=()=>'Reconnect Google in Settings',syncTasks,identity=()=>'',device=()=>''}){
  let selected=new Set(),selectionMode=false,reorder=false,showArchived=false,undo=null,listDeleteUndo=null,listDeleteTimer=null,googleReviewChoices=[],individualReview=null,press,dragId,dragX,scrollTimer,touchTarget,stripScroll=0,swipe=null,swipeOpenId=null,archivedUndo=null,completionUndo=null,completionBusy=new Set(),completionTimer=null,completionPulse=null,completionPulseTimer=null;
@@ -33,7 +33,9 @@ export function createTaskView({getState,save,render,esc,today,addDays,openModal
   const notebook=getState(),t=notebook.tasks.find(t=>t.id===id),account=identity();
   if(!t)return;
   const conflict=t.taskConflict,remote=conflict?.remote,attached=!!account&&t.googleTask?.account===account;
-  individualReview={task:t,id,account,notebook,conflict:conflict?structuredClone(conflict):null};
+  const copy=notebookTaskRecovery(t),hasCopy=copy&&notebook.tasks.some(task=>task.id===copy.id||task.recoveredFromTaskId===id);
+  individualReview={task:t,id,account,notebook,conflict:conflict?structuredClone(conflict):null,copy};
+
   const button=(choice,label,style='secondary')=>`<button type="button" class="${style}" data-task-resolve="${esc(id)}" data-choice="${choice}">${label}</button>`;
   const options=t.deleted&&t.taskSyncUncertain?'<p>A previous save could not be confirmed. Check Google Tasks for the original. No change will be sent from this review.</p>':t.taskSyncUncertain?
    `<p>A previous save could not be confirmed. Check Google Tasks before linking an existing task; don't create another copy yet.</p><form id="task-link-existing" data-id="${esc(id)}"><label>Existing Google task ID<input name="remoteId" required></label><button class="primary">Link and check Google</button></form>`:
@@ -46,9 +48,40 @@ export function createTaskView({getState,save,render,esc,today,addDays,openModal
     '<p>The Google version is marked deleted or could not be confirmed as active. Nothing will be deleted or recreated from this review.</p>'):
    `<p>Choose the version to keep. ${remote.deleted?'Google marks this task deleted. Applying that status will hide it from your Unbound list.':'Your Unbound-only details, such as priority and goals, stay.'}</p>${button('remote',remote.deleted?'Apply Google’s deleted status':'Use Google fields')}${button('local','Keep Unbound fields')}`;
   const summary=remote?`<dl><dt>Unbound title</dt><dd>${esc(t.title||'Untitled task')}</dd><dt>Google title</dt><dd>${esc(remote.title||'Untitled task')}</dd>${t.notes&&t.notes!==remote.notes?`<dt>Unbound notes</dt><dd>${esc(t.notes)}</dd><dt>Google notes</dt><dd>${esc(remote.notes||'None')}</dd>`:''}</dl>`:`<p><strong>${esc(t.title||'Untitled task')}</strong></p>`;
-  openModal(t.deleted?'Review pending task deletion':'Review Google task',summary+options);
+  const recovery=hasCopy?'<p>A notebook copy was already made. This original is still under sync review.</p>':copy?`<p>If you still need it, make a new open task in My tasks from the information saved here. This does not restore, delete or change anything in Google.</p>${button('recover-preview','Recover as notebook task')}`:'';
+  openModal(t.deleted?'Review pending task deletion':'Review Google task',summary+options+recovery);
+ }
+ function recoverTaskReview(id,choice){
+  const pending=individualReview,notebook=getState(),original=notebook.tasks.find(task=>task.id===id);
+  const copy=notebookTaskRecovery(original);
+  if(!pending||!copy||pending.id!==id||pending.task!==original||pending.notebook!==notebook||pending.account!==identity()||
+    !sameNotebookValue(pending.conflict,original.taskConflict||null)||!sameNotebookValue(pending.copy,copy)){
+   toast('The review changed. Close it and reopen the task review.');return;
+  }
+  if(notebook.tasks.some(task=>task.id===copy.id||task.recoveredFromTaskId===id)){
+   showTaskReview(id);toast('A notebook copy was already made.');return;
+  }
+  if(choice==='recover-preview'){
+   pending.previewed=true;
+   openModal('Recover as notebook task',`<p><strong>${esc(copy.title)}</strong></p>${copy.date?`<p>Due: ${esc(copy.date)}</p>`:''}
+    ${copy.notes?`<p>${esc(copy.notes)}</p>`:''}<p>This creates an open task in My tasks. The original stays in sync review and Google Tasks is not changed.</p>
+    <div class="modal-footer"><button type="button" class="secondary" data-task-review="${esc(id)}">Cancel</button><button type="button" class="primary" data-task-resolve="${esc(id)}" data-choice="recover-local">Save to My tasks</button></div>`);
+   return;
+  }
+  if(!pending.previewed)return;
+  const oldPrefs=notebook.settings.taskView;notebook.tasks.push(copy);notebook.settings.taskView={...prefs(),list:'local',filter:'all'};
+  let saved=false;
+  try{saved=save({skipGoogleTaskSync:true,acceptRecoveryMirror:true})!==false;}catch{}
+  if(!saved){
+   notebook.tasks.pop();if(oldPrefs===undefined)delete notebook.settings.taskView;else notebook.settings.taskView=oldPrefs;
+   toast('The notebook copy could not be saved. The original was not changed.');return;
+  }
+  individualReview=null;closeModal();showArchived=false;selected.clear();selectionMode=false;render();
+  toast('Notebook copy saved in My tasks. Google Tasks was not changed.');
  }
  function resolveTaskReview(id,choice){
+  if(choice==='recover-preview'||choice==='recover-local'){recoverTaskReview(id,choice);return;}
+
   const pending=individualReview,notebook=getState(),account=identity(),t=notebook.tasks.find(task=>task.id===id),conflict=t?.taskConflict;
   if(!pending||pending.id!==id||pending.task!==t||pending.notebook!==notebook||!account||pending.account!==account||t.googleTask?.account!==account||t.taskSyncUncertain||!conflict?.remote||!sameNotebookValue(pending.conflict,conflict)){
    toast('The review changed. Close it and open the task review again.');return;

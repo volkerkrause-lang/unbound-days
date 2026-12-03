@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lists,filterTasks,moveList,duplicateTask,reschedule,restoreTask} from '../tasks.js';
+import {lists,filterTasks,moveList,duplicateTask,reschedule,restoreTask,notebookTaskRecovery} from '../tasks.js';
 test('legacy tasks remain in My tasks and Today combines lists without completed/deleted records',()=>{const tasks=[{id:'old',date:'2026-10-14'},{id:'remote',listId:'work',date:'2026-10-14'},{id:'done',date:'2026-10-14',done:true},{id:'deleted',date:'2026-10-14',deleted:true}];assert.deepEqual(filterTasks(tasks,{today:'2026-10-14',filter:'today'}).map(t=>t.id),['old','remote']);assert.deepEqual(filterTasks(tasks,{today:'2026-10-14',list:'local'}).map(t=>t.id),['old']);});
 test('pinned lists sort before movable lists and removed list preferences are harmless',()=>{const state={settings:{taskLists:[{id:'a',title:'A'},{id:'b',title:'B'}],taskListOrder:['gone','b','local','a'],taskListPins:['a']}};assert.deepEqual(lists(state).map(l=>l.id),['a','b','local']);assert.deepEqual(moveList(['a','b','local'],'b',-1),['b','a','local']);assert.deepEqual(moveList(['a'],'a',-1),['a']);});
 test('duplicate preserves writing and planner links but strips remote identity and completion',()=>{const original={id:'old',title:'Example',notes:'Keep this',goal:'Goal',ideaId:'idea',done:true,google:{id:'remote'},googleTask:{id:'remote'},sync:{pending:true},completed:'yesterday',steps:[{id:'step',title:'Do it',done:true}]};const next=duplicateTask(original,'new');assert.equal(next.id,'new');assert.equal(next.done,false);assert.equal(next.notes,original.notes);assert.equal(next.ideaId,'idea');assert.equal(next.google,undefined);assert.equal(next.googleTask,undefined);assert.equal(next.sync,undefined);assert.notEqual(next.steps[0].id,'step');assert.equal(next.steps[0].done,false);assert.equal(original.steps[0].done,true);});
@@ -166,8 +166,41 @@ test('a missing Google copy gives useful next steps without authorising any chan
  assert.match(body,/does not confirm it was deleted/);
  assert.match(body,/matching account and list/);
  assert.match(body,/close this review without changing either list/);
- assert.doesNotMatch(body,/data-task-resolve|task-link-existing/);
+ assert.doesNotMatch(body,/data-choice="(restore|remote|local)"|task-link-existing/);
+ assert.match(body,/Recover as notebook task/);
  view.click({taskResolve:'missing',choice:'restore'});
  assert.equal(writes,0);
  assert.deepEqual(state,before);
+});
+
+test('a deleted review item can produce one safe notebook-only recovery record',()=>{
+ const task={id:'google:<pending>',deleted:true,title:' Retain this task ',notes:'Keep the plan',date:'2027-02-09',time:'18:30',priority:'urgent',done:true,
+  listId:'gt:list',taskConflict:{reason:'missing'},googleTask:{account:'x',base:{deleted:false}},parentId:'remote-parent',taskSyncError:'old'};
+ const copy=notebookTaskRecovery(task);
+ assert.deepEqual(copy,{id:'recovered-google%3A%3Cpending%3E',recoveredFromTaskId:task.id,listId:'local',title:'Retain this task',notes:'Keep the plan',date:'2027-02-09',time:'18:30',priority:'urgent',done:false});
+ assert.deepEqual(notebookTaskRecovery({...task}),copy);
+ assert.equal(task.deleted,true);assert.equal(task.googleTask.account,'x');
+ assert.equal(notebookTaskRecovery({...task,taskConflict:{remote:{deleted:false}}}),null);
+ assert.equal(notebookTaskRecovery({...task,deleted:false}),null);
+ assert.equal(notebookTaskRecovery({...task,taskConflict:null,taskSyncError:null}),null);
+ assert.equal(notebookTaskRecovery({...task,title:'  '}),null);
+ assert.equal(notebookTaskRecovery({...task,date:'2027-02-30',time:'25:30'}).date,'');
+ assert.equal(notebookTaskRecovery({...task,date:'bad',time:'25:30'}).time,'');
+});
+
+test('notebook recovery requires preview, rolls back a failed save and keeps the original review',()=>{
+ const original={id:'missing',title:'Still needed',deleted:true,listId:'gt:list',taskConflict:{reason:'missing'}};
+ const state={tasks:[original],settings:{}},source=structuredClone(original);
+ let writes=0,allow=false;
+ const view=createTaskView({getState:()=>state,save:options=>{assert.equal(options.skipGoogleTaskSync,true);writes++;return allow;},render:()=>{},esc:String,openModal:()=>{},closeModal:()=>{},toast:()=>{}});
+ const action=choice=>view.click({taskResolve:original.id,choice});
+ view.click({taskReview:original.id});action('recover-local');
+ assert.equal(writes,0);
+ action('recover-preview');action('recover-local');
+ assert.equal(writes,1);assert.deepEqual(state.tasks,[source]);assert.equal(state.settings.taskView,undefined);
+ allow=true;
+ action('recover-local');
+ assert.equal(writes,2);assert.equal(state.tasks.length,2);assert.deepEqual(state.tasks[0],source);
+ view.click({taskReview:original.id});action('recover-preview');action('recover-local');
+ assert.equal(writes,2);assert.equal(state.tasks.length,2);
 });
