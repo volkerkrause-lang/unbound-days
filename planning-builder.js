@@ -70,6 +70,17 @@ export function parseDefinition(raw,title='My planning page'){
 export const serialiseDefinition=value=>JSON.stringify(value);
 export function addComponent(definition,type,id){if(!COMPONENTS[type])return clone(definition);const next=clone(definition);next.components.push(component(type,id));return next;}
 export function moveComponent(definition,id,direction){const next=clone(definition),index=next.components.findIndex(c=>c.id===id),target=index+direction;if(index<0||target<0||target>=next.components.length)return next;[next.components[index],next.components[target]]=[next.components[target],next.components[index]];return next;}
+// Calculate against the latest layout; use identities rather than stale indices.
+export function moveComponentBeside(definition,id,anchor,side){
+ if(id===anchor||!['before','after'].includes(side))return definition;
+ const from=definition.components.findIndex(c=>c.id===id),to=definition.components.findIndex(c=>c.id===anchor);
+ if(from<0||to<0)return definition;
+ const index=to-Number(from<to)+Number(side==='after');
+ if(from===index)return definition;
+ const next=clone(definition),[item]=next.components.splice(from,1);
+ next.components.splice(index,0,item);
+ return next;
+}
 export function removeComponent(definition,id){const next=clone(definition),index=next.components.findIndex(c=>c.id===id);if(index<0)return {definition:next,removed:null,index:-1};const [removed]=next.components.splice(index,1);return {definition:next,removed,index};}
 export function duplicateComponent(definition,id,newId){const next=clone(definition),index=next.components.findIndex(c=>c.id===id);if(index<0)return next;const copy=clone(next.components[index]);copy.id=safeId(newId);copy.title+=' copy';next.components.splice(index+1,0,copy);return next;}
 export function definitionFromTemplate(template,flow,title=template.title){
@@ -89,7 +100,7 @@ export function deadlineStatus(value,today=new Date()){
  return days===0?'Due today':days>0?`${days} day${days===1?'':'s'} remaining`:`${Math.abs(days)} day${days===-1?'':'s'} overdue`;
 }
 
-function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button><button type="button" data-custom-resize="${c.id}" aria-label="Resize ${esc(c.title)}">↔</button><button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" draggable="true" data-custom-drag="${c.id}" title="Drag to reorder">⋮⋮</span></div>`;}
+function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button><button type="button" data-custom-resize="${c.id}" aria-label="Resize ${esc(c.title)}">↔</button><button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
 function entryKey(form,c,field='value'){return `form:${form}:custom:${c.id}:${field}`;}
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
@@ -132,7 +143,7 @@ export function renderBuilder({record,definition,entry,esc,undoAvailable=false,e
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const modeBar=`<div class="custom-mode-bar"><div class="custom-mode-switch" role="group" aria-label="Form mode"><button type="button" data-custom-layout="design" aria-pressed="${!polished}">Design</button><button type="button" data-custom-layout="use" aria-pressed="${polished}">Use</button></div><p>${polished?'Fill in your form. Switch to Design to change its layout.':'Add and arrange components to make this page your own.'}</p></div>`;
  const library=COMPONENT_GROUPS.map(group=>`<section class="custom-picker-group" aria-label="${group.label}"><h3>${group.label}</h3><div>${group.types.map(type=>{const item=COMPONENTS[type];return `<button type="button" data-custom-add="${type}"><span aria-hidden="true">${item.icon}</span><strong>${item.label}</strong><small>${componentHelp[type]}</small></button>`;}).join('')}</div></section>`).join('');
- return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary><div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished})).join('')||`<div class="custom-empty"><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
+ return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div>${modeBar}${polished?'':`<div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label></div><details class="custom-component-library" open><summary>Component library</summary><div class="custom-picker-groups">${library}</div></details>`}<div class="custom-page" data-custom-page>${!polished&&definition.components.length>1?'<p class="custom-move-hint">Drag a grip or use the arrow buttons to rearrange your page.</p>':''}${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished})).join('')||`<div class="custom-empty"><strong>${polished?'This page is empty.':'Start with one component'}</strong><span>${polished?'Switch to Design to build your form.':'Choose something from the library above to add it to your page.'}</span></div>`}</div></div>`);
 }
 
 export function renderCustomLibrary({records,esc}){
@@ -143,7 +154,7 @@ export function renderCustomLibrary({records,esc}){
 export function formatTime(ms){const total=Math.max(0,Math.floor(Number(ms||0)/1000)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;return hours?`${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`:`${minutes}:${String(seconds).padStart(2,'0')}`;}
 
 export function createPlanningBuilder(options){
- const {entries,ink,save,render,toast,id,esc,schedule}=options;let removed=null,dragged=null,timers=[],voiceTimer=null;
+ const {entries,ink,save,render,toast,id,esc,schedule}=options;let removed=null,stopReorder=null,timers=[],voiceTimer=null;
  const definitionKey=form=>`form:${form}:custom-definition`;
  const get=form=>parseDefinition(entries()[definitionKey(form)],entries()[`form:${form}:title`]);
  const requireDefinition=form=>{const value=get(form);if(!value)throw Error(unreadableFormMessage);return value;};
@@ -166,7 +177,15 @@ export function createPlanningBuilder(options){
    return true;
   }
   if(data.customAdd){const def=addComponent(get(form),data.customAdd,id());set(form,def);render();return true;}
-  if(data.customMove){set(form,moveComponent(get(form),data.customMove,Number(data.direction)));render();return true;}
+  if(data.customMove){
+   const def=requireDefinition(form),direction=Number(data.direction),from=def.components.findIndex(c=>c.id===data.customMove);
+   if(from<0||![-1,1].includes(direction))return true;
+   if(!def.components[from+direction]){toast(direction<0?'Already at the top.':'Already at the bottom.');return true;}
+   set(form,moveComponent(def,data.customMove,direction));render();
+   globalThis.document?.querySelector(`[data-custom-move="${def.components[from].id}"][data-direction="${direction}"]`)?.focus({preventScroll:true});
+   toast(`Moved to position ${from+direction+1} of ${def.components.length}.`);
+   return true;
+  }
   if(data.customDuplicate){const newId=id(),prefix=`form:${form}:custom:${data.customDuplicate}:`,target=`form:${form}:custom:${newId}:`;set(form,duplicateComponent(get(form),data.customDuplicate,newId));for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[target+key.slice(prefix.length)]=value;save();render();return true;}
   if(data.customResize){updateComponent(form,data.customResize,c=>c.size=c.size==='compact'?'wide':c.size==='wide'?'tall':'compact');render();return true;}
   if(data.customRemove){const result=removeComponent(get(form),data.customRemove);removed={form,notebook:options.notebookIdentity?.()||entries(),component:result.removed,index:result.index};set(form,result.definition);render();toast('Component removed. Undo is available.');return true;}
@@ -239,10 +258,65 @@ export function createPlanningBuilder(options){
   observers.forEach(o=>o.disconnect());observers.length=0;updateVoiceControls();
   timers.forEach(clearInterval);timers=[];
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
-  document.querySelectorAll('[data-custom-drag]').forEach(handle=>handle.addEventListener('dragstart',()=>dragged=handle.dataset.customDrag));
-  document.querySelectorAll('[data-custom-drop]').forEach(target=>{target.addEventListener('dragover',e=>e.preventDefault());target.addEventListener('drop',e=>{e.preventDefault();if(!dragged||dragged===target.dataset.customDrop)return;const def=get(current()),from=def?.components.findIndex(c=>c.id===dragged),to=def?.components.findIndex(c=>c.id===target.dataset.customDrop);dragged=null;if(from==null||from<0||to<0)return;const [item]=def.components.splice(from,1);def.components.splice(to,0,item);set(current(),def);render();});});
+  stopReorder?.();
+  document.querySelectorAll('[data-custom-drag]').forEach(handle=>mountReorder(handle,current()));
   document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>mountCanvas(canvas,current()));
  };
+ function mountReorder(handle,form){
+  const page=handle.closest('[data-custom-page]'),source=handle.closest('[data-custom-drop]');
+  if(!page||!source)return;
+  let drag=null;
+  function locate(x,y){
+   const candidate=document.elementFromPoint(x,y)?.closest('[data-custom-drop]');
+   const target=candidate&&page.contains(candidate)&&candidate!==source?candidate:null;
+   const rect=target?.getBoundingClientRect();
+   const side=rect&&y>=rect.top+rect.height/2?'after':'before';
+   if(drag.target===target&&drag.side===side)return;
+   if(drag.target)delete drag.target.dataset.dropPosition;
+   drag.target=target;drag.side=side;
+   if(target)target.dataset.dropPosition=side;
+  }
+  function scrollAtEdge(){
+   if(!drag?.started)return;
+   const {x,y}=drag;
+   if(y>=0&&y<55)window.scrollBy(0,-12);
+   else if(y>window.innerHeight-55&&y<window.innerHeight)window.scrollBy(0,12);
+   locate(x,y);
+   drag.frame=requestAnimationFrame(scrollAtEdge);
+  }
+  function end(event,commit=false){
+   if(!drag||(event&&event.pointerId!==drag.pointer))return;
+   if(commit&&drag.started)locate(event.clientX,event.clientY);
+   const {target,side,started,notebook,pointer,frame}=drag;drag=null;
+   if(frame)cancelAnimationFrame(frame);
+   if(target)delete target.dataset.dropPosition;
+   delete source.dataset.dragMoving;
+   stopReorder=null;
+   if(handle.hasPointerCapture(pointer))handle.releasePointerCapture(pointer);
+   if(!commit||!started||!target||form!==current()||options.blocked?.()||(options.notebookIdentity?.()||entries())!==notebook)return;
+   const def=get(form);if(!def||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const next=moveComponentBeside(def,handle.dataset.customDrag,target.dataset.customDrop,side);
+   if(next===def)return;
+   set(form,next);render();toast(`Moved to position ${next.components.findIndex(c=>c.id===handle.dataset.customDrag)+1} of ${next.components.length}.`);
+  }
+  handle.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||drag||options.blocked?.())return;
+   stopReorder?.();
+   drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,originX:e.clientX,originY:e.clientY,notebook:options.notebookIdentity?.()||entries()};
+   stopReorder=()=>end();
+   e.preventDefault();handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove',e=>{
+   if(drag?.pointer!==e.pointerId)return;
+   drag.x=e.clientX;drag.y=e.clientY;
+   if(!drag.started&&Math.hypot(drag.x-drag.originX,drag.y-drag.originY)<6)return;
+   if(!drag.started){drag.started=true;source.dataset.dragMoving='yes';drag.frame=requestAnimationFrame(scrollAtEdge);}
+   locate(drag.x,drag.y);
+  });
+  handle.addEventListener('pointerup',e=>end(e,true));
+  handle.addEventListener('pointercancel',e=>end(e));
+  handle.addEventListener('lostpointercapture',e=>end(e));
+ }
  const canvasHistory=new Map(),observers=[];
  function mountCanvas(canvas,form){
   const componentId=canvas.dataset.customCanvas,key=`planner:${form}:${componentId}`,toolbar=canvas.previousElementSibling;let paths=clone(ink()[key]||[]),history=canvasHistory.get(key)||{undo:[],redo:[]},active=null,tool='pen',colour='#313a41',size=3,ctx,pointer=null;canvasHistory.set(key,history);let undo=history.undo,redo=history.redo;const stylusOnly=navigator.maxTouchPoints>1&&!options.allowFinger?.();canvas.style.touchAction='none';const persistInk=(live=false)=>{ink()[key]=live?paths:clone(paths);if(live&&options.protectInk)options.protectInk(key,paths);else save();};

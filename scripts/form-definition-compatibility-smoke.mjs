@@ -56,12 +56,46 @@ try{
   await activate(page.getByRole('group',{name:'Form mode'}).getByRole('button',{name:'Design'}));
   assert.equal(await page.getByRole('textbox',{name:'Checklist item',exact:true}).inputValue(),'Keep my place');
   assert.equal(await page.locator('.custom-component-library').evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
+  const order=()=>page.locator('[data-custom-component]').evaluateAll(nodes=>nodes.map(el=>el.dataset.customComponent));
+  const [noteId,listId]=await order();
+  const grip=page.locator(`[data-custom-drag="${listId}"]`),target=page.locator(`[data-custom-drop="${noteId}"]`);
+  await target.evaluate(el=>el.scrollIntoView({block:'start'}));
+  const g=await grip.boundingBox(),t=await target.boundingBox();
+  const start={x:Math.round(g.x+g.width/2),y:Math.round(g.y+g.height/2)},end={x:Math.round(t.x+t.width/2),y:Math.round(t.y+Math.min(26,t.height/4))};
+  if(touch){
+   const cdp=await page.context().newCDPSession(page);
+   const dispatch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+   await dispatch('touchStart',[start]);await dispatch('touchMove',[end]);
+   assert.equal(await target.getAttribute('data-drop-position'),'before');
+   await dispatch('touchCancel',[]);
+   assert.deepEqual(await order(),[noteId,listId]);
+   assert.equal(await target.getAttribute('data-drop-position'),null);
+   await dispatch('touchStart',[start]);await dispatch('touchMove',[end]);
+   assert.equal(await target.getAttribute('data-drop-position'),'before');
+   await dispatch('touchEnd',[]);
+  }else{
+   await page.mouse.move(start.x,start.y);await page.mouse.down();await page.mouse.move(end.x,end.y,{steps:8});
+   assert.equal(await target.getAttribute('data-drop-position'),'before');
+   await page.mouse.up();
+  }
+  assert.deepEqual(await order(),[listId,noteId]);
+  const moveDown=page.locator(`[data-custom-move="${listId}"][data-direction="1"]`);
+  if(!touch){
+   await moveDown.press('Enter');
+   assert.equal(await moveDown.evaluate(el=>el===document.activeElement),true);
+   assert.deepEqual(await order(),[noteId,listId]);
+   // Reorder again without having to find the control after the page rerenders.
+   await page.locator(`[data-custom-move="${listId}"][data-direction="-1"]`).press('Enter');
+  }
+  await openForms();
+  await page.locator('[data-planner-open="legacy-sheet"]').first().click();
+  assert.deepEqual(await order(),[listId,noteId]);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries);
   assert.equal(saved['form:future:custom-definition'],future);
   assert.equal(saved['form:future:custom:future-note:value'],'Protected answer');
-  assert.equal(JSON.parse(saved['form:legacy-sheet:custom-definition']).components[0].id,'original-note');
+  assert.equal(JSON.parse(saved['form:legacy-sheet:custom-definition']).components.find(c=>c.type==='note').id,'original-note');
   assert.deepEqual(errors,[]);
-  console.log(device+': Design/Use, component picker and checklist survive reopen; legacy and newer data remain intact');
+  console.log(device+': Drag preview, order and answers survive reopen; unsupported layout stays intact');
   await page.close();
  }
 }finally{await browser.close();}

@@ -115,3 +115,14 @@ check-off, drawing, voice, ratings, timing and calendar actions available.
 Switching modes uses the existing saved layout and preference, with no data
 format migration or new services. Item labels and structure remain editable in
 Design. Touch/mouse reordering and richer layout controls are subsequent work.
+
+### Component rearranging
+
+Design supports dragging existing components with touch, mouse or pen. The
+drop marker shows whether the moved component will go before or after the
+target. Dragging near the viewport edge scrolls the page; cancelling keeps the
+previous order. The labelled up/down buttons remain available and retain
+keyboard focus for repeated moves, with position announcements. Moving
+components keeps their original IDs, values and drawings, with no data
+migration or added dependencies. Dragging new components from the picker
+and more explicit responsive layouts remain separate work.

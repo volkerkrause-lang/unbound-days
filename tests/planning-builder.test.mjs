@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -91,4 +91,16 @@ test('simultaneous layout reorders and deletion versus edit stay explicit confli
   resolveConflict(result.data,result.conflicts[0],'remote');
   assert.deepEqual(parseDefinition(result.data.entries[key]),theirs);
  }
+});
+
+
+test('drop before and after use stable identities and do not change the source',()=>{
+ const initial=['a','b','c','d'].reduce((form,id)=>addComponent(form,'note',id),blankDefinition());
+ const ids=form=>form.components.map(c=>c.id).join('');
+ assert.equal(ids(moveComponentBeside(initial,'a','c','after')),'bcad');
+ assert.equal(ids(moveComponentBeside(initial,'d','b','before')),'adbc');
+ assert.equal(ids(initial),'abcd');
+ assert.equal(moveComponentBeside(initial,'a','b','before'),initial);
+ assert.equal(moveComponentBeside(initial,'a','missing','after'),initial);
+ assert.equal(moveComponentBeside(initial,'a','a','after'),initial);
 });
