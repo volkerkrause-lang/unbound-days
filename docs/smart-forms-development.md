@@ -252,3 +252,12 @@ restoring the last checked active Google version for the connected account.
 Reviewing alone changes nothing, and stale reviews cannot apply after a
 snapshot or account changes. Bulk comparison does not apply Google
 deletions. No migration or forced sync was run.
+
+### Budget debt payoff access
+
+Budget Planner now has a direct Debt & Repayments button. The Add debt
+dialog previews the payoff as the outstanding balance, repayment,
+frequency and optional interest rate are entered. The preview does not
+save anything. Saving re-reads the current month's data so an open draft
+does not overwrite intervening edits. Category Archive controls were
+removed, not archived records.
