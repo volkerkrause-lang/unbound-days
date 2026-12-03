@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.37';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.38';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.49';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.50';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';

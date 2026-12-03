@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -290,4 +290,15 @@ test('date trackers count local calendar days and keep completion independent of
  assert.equal(formDateTrackerStatus('days-since','2026-03-28',false,today),'1 day elapsed');
  assert.equal(formDateTrackerStatus('days-since','2026-03-31',false,today),'Starts in 2 days');
  assert.equal(formDateTrackerStatus('days-since','2026-03-29',false,today),'Starts today');
+});
+
+test('habit week starts Monday, uses a fixed timezone and rejects future or invalid weeks',()=>{
+ const clock=new Date('2026-03-29T23:30:00Z');
+ const london=habitTrackerWeek(clock,'Europe/London');
+ assert.equal(london.week,'2026-03-30');
+ assert.deepEqual(london.days,['2026-03-30','2026-03-31','2026-04-01','2026-04-02','2026-04-03','2026-04-04','2026-04-05']);
+ assert.equal(habitTrackerWeek(clock,'America/New_York').today,'2026-03-29');
+ assert.equal(habitTrackerWeek(clock,'Europe/London','2026-03-23').week,'2026-03-23');
+ assert.equal(habitTrackerWeek(clock,'Europe/London','2026-04-06').week,london.week);
+ assert.equal(habitTrackerWeek(clock,'Europe/London','2026-03-31').week,london.week);
 });
