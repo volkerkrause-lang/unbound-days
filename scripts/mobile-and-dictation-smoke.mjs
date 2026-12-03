@@ -44,7 +44,7 @@ for(const [device,width,height] of [['desktop',1366,1024],['ipad-landscape',1180
   await page.locator('[data-custom-add="drawing"]').click();await page.getByLabel('Pen and eraser thickness',{exact:true}).click();const slider=page.getByLabel('Pen and eraser size',{exact:true});assert.ok((await slider.boundingBox()).width>180);await slider.fill('12');assert.equal(await page.locator('[data-size-value]').textContent(),'12');await page.getByLabel('Pen and eraser thickness',{exact:true}).click();
   await page.locator('[data-custom-add="voice"]').click();assert.equal(await page.locator('[data-custom-record] .record-control').count(),1);
   await page.locator('[data-planner-pin]').click();assert.equal(await page.locator('.polished-form').count(),1);assert.equal(await field.inputValue(),edited);
-  await page.getByRole('button',{name:'Edit layout',exact:true}).click();await page.locator('[data-template-save-sheet]').click();assert.equal(await page.locator('.polished-form').count(),1);
+  await page.getByRole('button',{name:'Design',exact:true}).click();await page.locator('[data-template-save-sheet]').click();assert.equal(await page.locator('.polished-form').count(),1);
   const toolbar=page.locator('.planner-toolbar').first();assert.ok((await toolbar.boundingBox()).height<50);assert.ok(await page.locator('.form-action-label').first().isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   await page.screenshot({path:`/tmp/unbound-${device}-improvements.png`,fullPage:true});
