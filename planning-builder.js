@@ -4,6 +4,44 @@ import {FORMULA_OPERATIONS,isNumericField,acceptsFormulaOperand,formulaArity,rea
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.0';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule} from './form-rules.js?v=0.1.0';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableFormulaFields,renderTable} from './form-tables.js?v=0.1.1';
+const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
+const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
+ if(!Object.hasOwn(checklistCadences,cadence)||!Number.isFinite(now.getTime()))return '';
+ const config={year:'numeric',month:'2-digit',day:'2-digit',timeZone:zone};
+ let formatter;
+ try{formatter=new Intl.DateTimeFormat('en-GB',config);}catch{formatter=new Intl.DateTimeFormat('en-GB',{...config,timeZone:'UTC'});}
+ const parts=Object.fromEntries(formatter.formatToParts(now).map(({type,value})=>[type,value]));
+ const day=`${parts.year.padStart(4,'0')}-${parts.month}-${parts.day}`;
+ if(cadence==='daily')return 'daily:'+day;
+ if(cadence==='monthly')return 'monthly:'+day.slice(0,7)+'-01';
+ const monday=new Date(day+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+ return 'weekly:'+monday.toISOString().slice(0,10);
+}
+function checklistPeriod(form,field,entry,now=new Date()){
+ if(field?.type!=='checklist'||!Object.hasOwn(checklistCadences,field.cadence))return '';
+ return recurringChecklistPeriod(field.cadence,now,entry(entryKey(form,field,'checklist-zone'))||localChecklistZone());
+}
+function checklistPeriodLabel(period){
+ if(!period)return '';
+ const [cadence,day]=period.split(':'),date=new Date(day+'T12:00:00Z');
+ const label=date.toLocaleDateString('en-GB',{timeZone:'UTC',day:cadence==='monthly'?undefined:'numeric',month:'long',year:'numeric'});
+ return cadence==='weekly'?'Week of '+label:label;
+}
+export function checklistMarkKey(form,field,item,period=''){
+ return entryKey(form,field,period?'checklist-period:'+period+':'+item:'checked-'+item);
+}
+function formAnswer(form,fields,entry,now=new Date()){
+ const byId=new Map(fields.map(field=>[field.id,field])),periods=new Map();
+ return (id,part='value')=>{
+  const field=byId.get(id);
+  if(field?.type==='checklist'&&part.startsWith('checked-')){
+   if(!periods.has(id))periods.set(id,checklistPeriod(form,field,entry,now));
+   return entry(checklistMarkKey(form,field,part.slice(8),periods.get(id)));
+  }
+  return entry(`form:${form}:custom:${id}:${part}`);
+ };
+}
 const actionIcons={
  'custom-library':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  'planner-root':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -139,7 +177,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
  if(c.type==='progress'){
-  const sources=fields.filter(canTrackProgress),answer=(id,part='value')=>entry(`form:${form}:custom:${id}:${part}`),value=progressFor(c,fields,answer);
+  const sources=fields.filter(canTrackProgress),answer=formAnswer(form,fields,entry),value=progressFor(c,fields,answer);
   body=`${polished?'':`<label class="custom-formula-field">Track completion of<select aria-label="Progress source" data-custom-progress-source="${c.id}"><option value="">Choose a checklist or checkbox</option>${sources.map(source=>`<option value="${source.id}" ${c.progressSource===source.id?'selected':''}>${esc(source.title||'Untitled field')}</option>`).join('')}</select></label>`}<div class="custom-linked-progress" data-custom-linked-progress="${c.id}"><progress max="100" value="${value??0}" aria-label="${esc(c.title)}"></progress><output>${value==null?'Choose a source':`${value}%`}</output></div>`;
  }
  if(c.type==='table')body=renderTable({form,c,entry,esc,polished,rowUndo});
@@ -170,10 +208,12 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  }
  if(c.type==='note')body=`<textarea class="ruled custom-note" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
  if(c.type==='checklist'){
-  const items=c.items||[],isChecked=item=>entry(entryKey(form,c,'checked-'+item.id))==='yes',done=items.filter(isChecked).length;
-  body=`<div class="custom-progress"><progress value="${done}" max="${Math.max(1,items.length)}" aria-label="Checklist progress"></progress><span>${done}/${items.length}</span></div>
-   <div class="custom-checklist">${items.map(item=>`<div class="custom-check-row"><button type="button" class="habit-check ${isChecked(item)?'checked':''}" data-custom-check="${c.id}" data-item="${item.id}" aria-label="${esc(item.label||'Checklist item')}" aria-pressed="${isChecked(item)}">${isChecked(item)?'✓':''}</button>
-   ${polished?`<span class="custom-check-label">${esc(item.label)}</span>`:`<input data-custom-item-label="${c.id}" data-item="${item.id}" value="${esc(item.label)}" aria-label="Checklist item"><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="-1" aria-label="Move item up">↑</button><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="1" aria-label="Move item down">↓</button><button type="button" data-custom-item-remove="${c.id}" data-item="${item.id}" aria-label="Remove item">×</button>`}</div>`).join('')}</div>${polished?'':`<button type="button" class="text-action" data-custom-item-add="${c.id}">+ Add item</button>`}`;
+  const items=c.items||[],period=checklistPeriod(form,c,entry),isChecked=item=>entry(checklistMarkKey(form,c,item.id,period))==='yes',done=items.filter(isChecked).length;
+  const cadence=period?c.cadence:'';
+  const setting=polished?'':`<details class="custom-input-suggestion" ${cadence?'open':''}><summary>Repeat checklist</summary><label class="custom-formula-field">Start a fresh checklist<select aria-label="Checklist repeat" data-custom-checklist-cadence="${c.id}"><option value="">Never (keep ticks)</option>${Object.entries(checklistCadences).map(([key,label])=>`<option value="${key}" ${cadence===key?'selected':''}>${label}</option>`).join('')}</select></label><p>Each period has its own ticks. Turning repeat off brings back your original checklist.</p></details>`;
+  body=`${setting}<div data-checklist-status="${c.id}" data-checklist-period="${period}">${period?`<small class="checklist-current-period" data-checklist-period-label>${esc(checklistPeriodLabel(period))}</small>`:''}<div class="custom-progress"><progress value="${done}" max="${Math.max(1,items.length)}" aria-label="Checklist progress"></progress><span>${done}/${items.length}</span></div>
+   <div class="custom-checklist">${items.map(item=>`<div class="custom-check-row"><button type="button" class="habit-check ${isChecked(item)?'checked':''}" data-custom-check="${c.id}" data-period="${period}" data-item="${item.id}" aria-label="${esc(item.label||'Checklist item')}" aria-pressed="${isChecked(item)}">${isChecked(item)?'✓':''}</button>
+   ${polished?`<span class="custom-check-label">${esc(item.label)}</span>`:`<input data-custom-item-label="${c.id}" data-item="${item.id}" value="${esc(item.label)}" aria-label="Checklist item"><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="-1" aria-label="Move item up">↑</button><button type="button" data-custom-item-move="${c.id}" data-item="${item.id}" data-direction="1" aria-label="Move item down">↓</button><button type="button" data-custom-item-remove="${c.id}" data-item="${item.id}" aria-label="Remove item">×</button>`}</div>`).join('')}</div>${polished?'':`<button type="button" class="text-action" data-custom-item-add="${c.id}">+ Add item</button>`}</div>`;
  }
  if(c.type==='drawing')body=`<div class="custom-ink-toolbar" role="toolbar" aria-label="Drawing tools">${[['pen','Ink pen'],['pencil','Pencil'],['eraser','Eraser']].map(([tool,label])=>`<button type="button" data-custom-ink-tool="${tool}" data-component="${c.id}" aria-label="${label}" title="${label}" aria-pressed="${tool==='pen'}">${drawingIcon(tool)}</button>`).join('')}<label class="custom-ink-colour" title="Ink colour"><span class="sr-only">Ink colour</span><input type="color" data-custom-ink-colour="${c.id}" value="#313a41" aria-label="Ink colour"></label><details class="custom-size-picker"><summary aria-label="Pen and eraser thickness" title="Thickness">${drawingIcon('size')}<output>3</output></summary><label>Thickness <output data-size-value>3</output><input type="range" min="1" max="40" step="1" value="3" data-custom-ink-size="${c.id}" aria-label="Pen and eraser size"></label></details>${[['undo','Undo'],['redo','Redo'],['clear','Clear drawing']].map(([tool,label])=>`<button type="button" data-custom-ink-${tool}="${c.id}" aria-label="${label}" title="${label}">${drawingIcon(tool)}</button>`).join('')}</div><canvas class="custom-drawing-canvas" data-custom-canvas="${c.id}" aria-label="${esc(c.title)} drawing area"></canvas>`;
  if(c.type==='voice'){
@@ -349,7 +389,22 @@ export function createPlanningBuilder(options){
   if(data.customItemAdd){updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:id(),label:isChoiceInput(c.type)?'New option':'New item'});});render();if(get(form)?.components.some(c=>c.id===data.customItemAdd&&isChoiceInput(c.type)))globalThis.document?.querySelector(`[data-custom-component="${data.customItemAdd}"] .custom-option-editor`)?.setAttribute('open','');return true;}
   if(data.customItemMove){updateComponent(form,data.customItemMove,c=>{const items=c.items||[],from=items.findIndex(item=>item.id===data.item),to=from+Number(data.direction);if(from>=0&&to>=0&&to<items.length)[items[from],items[to]]=[items[to],items[from]];});render();return true;}
   if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();globalThis.document?.querySelector(`[data-custom-component="${data.customItemRemove}"] .custom-option-editor`)?.setAttribute('open','');return true;}
-  if(data.customCheck){const key=`form:${form}:custom:${data.customCheck}:checked-${data.item}`;entries()[key]=entries()[key]==='yes'?'no':'yes';save();render();return true;}
+  if(data.customCheck){
+   if(options.blocked?.())return true;
+   const field=requireDefinition(form).components.find(c=>c.id===data.customCheck&&c.type==='checklist');
+   if(!field?.items?.some(item=>item.id===data.item))return true;
+   const dataEntries=entries(),read=key=>dataEntries[key],period=checklistPeriod(form,field,read);
+   if((data.period||'')!==period){refreshChecklistStatus();refreshFormEffects();toast('A new checklist period started. Tap again to tick this period.');return true;}
+   const key=checklistMarkKey(form,field,data.item,period),zoneKey=entryKey(form,field,'checklist-zone'),previous=read(key),previousZone=read(zoneKey);
+   if(period&&!previousZone)dataEntries[zoneKey]=localChecklistZone();
+   dataEntries[key]=previous==='yes'?'no':'yes';
+   if(save()===false){
+    if(previous===undefined)delete dataEntries[key];else dataEntries[key]=previous;
+    if(previousZone===undefined)delete dataEntries[zoneKey];
+    return true;
+   }
+   render();return true;
+  }
   if(data.customRatingStyle){updateComponent(form,data.customRatingStyle,c=>c.ratingStyle=data.style);render();return true;}
   if(data.customRating){entries()[`form:${form}:custom:${data.customRating}:value`]=String(data.value);save();render();return true;}
   if(data.customStopwatch){const base=`form:${form}:custom:${data.customStopwatch}:`,elapsed=Number(entries()[base+'elapsed'])||0,running=entries()[base+'running']==='yes';if(data.command==='reset'){entries()[base+'elapsed']='0';entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='pause'&&running){entries()[base+'elapsed']=String(elapsed+(Date.now()-Number(entries()[base+'started']||Date.now())));entries()[base+'running']='no';delete entries()[base+'started'];}else if(data.command==='start'&&!running){entries()[base+'started']=String(Date.now());entries()[base+'running']='yes';}save();render();return true;}
@@ -412,7 +467,7 @@ export function createPlanningBuilder(options){
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
   const form=current(),def=form&&get(form);if(!def)return;
   const use=def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes';
-  const fields=def.components,byId=new Map(fields.map(c=>[c.id,c])),answer=(id,part='value')=>entries()[`form:${form}:custom:${id}:${part}`];
+  const fields=def.components,byId=new Map(fields.map(c=>[c.id,c])),answer=formAnswer(form,fields,key=>entries()[key]);
   for(const block of page.querySelectorAll('[data-custom-component]')){
    const field=byId.get(block.dataset.customComponent);if(!field)continue;
    const effect=use?evaluateRule(field,fields,answer):'';
@@ -423,6 +478,32 @@ export function createPlanningBuilder(options){
    const value=progressFor(field,fields,answer);
    bar.querySelector('progress').value=value??0;bar.querySelector('output').value=value==null?'Choose a source':`${value}%`;
   }
+ };
+ const refreshChecklistStatus=()=>{
+  const page=globalThis.document?.querySelector('[data-custom-page]'),form=current(),def=form&&get(form);
+  if(!page||!def)return false;
+  const byId=new Map(def.components.filter(field=>field.type==='checklist').map(field=>[field.id,field])),read=key=>entries()[key];
+  let changedPeriod=false;
+  for(const block of page.querySelectorAll('[data-checklist-status]')){
+   const field=byId.get(block.dataset.checklistStatus);if(!field)continue;
+   const period=checklistPeriod(form,field,read);
+   if(block.dataset.checklistPeriod!==period){
+    block.dataset.checklistPeriod=period;changedPeriod=true;
+    const label=block.querySelector('[data-checklist-period-label]');if(label)label.textContent=checklistPeriodLabel(period);
+   }
+   let done=0;
+   for(const button of block.querySelectorAll('[data-custom-check]')){
+    const checked=read(checklistMarkKey(form,field,button.dataset.item,period))==='yes';
+    button.dataset.period=period;
+    button.setAttribute('aria-pressed',String(checked));button.classList.toggle('checked',checked);
+    const mark=checked?'✓':'';if(button.textContent!==mark)button.textContent=mark;
+    if(checked)done++;
+   }
+   const progress=block.querySelector('.custom-progress progress'),count=block.querySelector('.custom-progress span');
+   if(progress&&progress.value!==done)progress.value=done;
+   if(count){const text=`${done}/${field.items?.length||0}`;if(count.textContent!==text)count.textContent=text;}
+  }
+  return changedPeriod;
  };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
@@ -458,6 +539,16 @@ export function createPlanningBuilder(options){
   return false;
  };
  const changed=target=>{
+  if(target.dataset.customChecklistCadence){
+   const form=current(),cadence=target.value,field=requireDefinition(form).components.find(c=>c.id===target.dataset.customChecklistCadence&&c.type==='checklist');
+   if(!field||options.blocked?.()||(cadence&&!Object.hasOwn(checklistCadences,cadence)))return;
+   const zoneKey=entryKey(form,field,'checklist-zone');
+   if(cadence&&!entries()[zoneKey])entries()[zoneKey]=localChecklistZone();
+   updateComponent(form,field.id,c=>{if(cadence)c.cadence=cadence;else delete c.cadence;});
+   render();
+   const control=globalThis.document?.querySelector(`[data-custom-checklist-cadence="${field.id}"]`);
+   control?.closest('details')?.setAttribute('open','');control?.focus({preventScroll:true});return;
+  }
   if(target.dataset.customRule){
    const form=current(),id=target.dataset.customRule,part=target.dataset.rulePart,value=target.value;
    const def=get(form),component=def?.components.find(c=>c.id===id);if(!component)return;
@@ -578,7 +669,15 @@ export function createPlanningBuilder(options){
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
-  document.querySelector('[data-custom-page]')?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshFormEffects();});
+  const page=document.querySelector('[data-custom-page]');
+  page?.addEventListener('notebook-content-updated',()=>{refreshCalculations();refreshSimpleFields();refreshTableSummaries();refreshChecklistStatus();refreshFormEffects();});
+  if(page?.querySelector('[data-checklist-period-label]')){
+   const interval=setInterval(()=>{
+    if(!page.isConnected){clearInterval(interval);return;}
+    if(refreshChecklistStatus())refreshFormEffects();
+   },30000);
+   timers.push(interval);
+  }
   refreshFormEffects();
   document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>mountCanvas(canvas,current()));
  };

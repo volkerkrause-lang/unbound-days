@@ -302,3 +302,13 @@ silently change the appointment. Notebook alerts work while Unbound is
 open; the reminder check now finds the day before the event and avoids
 repeating an alert for the same occurrence. No push service or always-on
 job was added.
+
+### Recurring checklists
+
+A checklist can stay as it is or start fresh daily, each Monday or on the
+first of the month. Changing the repeat option does not erase anything:
+ticks have separate keys for each period and the old non-repeating list
+returns when repeat is turned off. The checklist and its linked progress
+read the same period; a visible checklist updates when the period changes
+without writing a reset or creating another form. The original time zone
+is retained with the live sheet, not with the reusable template.
