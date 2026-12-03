@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia} from './note-media.js?v=0.4.17';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.48';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.49';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,unwrapBackup} from './sync.js?v=0.4.18';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.60';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.61';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -843,7 +843,34 @@ function completeLinkedFormTask(taskId){
  const previous=task.done,had=Object.hasOwn(task,'done');task.done=true;
  return ()=>{if(had)task.done=previous;else delete task.done;};
 }
-const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
+function chooseExistingFormRecord(kind,update){
+ const label=kind==='calendar-event'?'Calendar event':'To-Do task';
+ const records=()=>formExistingRecords(kind,{events:state.events,tasks:state.tasks,lists:state.settings.taskLists||[]});
+ const initial=records();
+ if(!initial.length){toast(`No existing Unbound ${label.toLowerCase()} is available to link.`);return;}
+ openModal(`Link an existing ${label}`,`<form id="form-existing-record">
+  <p>This links a record already in this notebook. It won’t make a copy or edit the original.</p>
+  <label>Find a record<input type="search" data-existing-record-search placeholder="Search by name or date" autocomplete="off" data-no-writing-tools></label>
+  <label>${label}<select name="record" required></select></label><p data-record-count role="status"></p>
+  <p class="error-text" data-record-error role="alert"></p><div class="modal-footer">
+  <button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
+ const picker=document.querySelector('#form-existing-record'),query=picker.querySelector('[data-existing-record-search]'),select=picker.elements.record;
+ const renderOptions=()=>{
+  const current=select.value,words=query.value.toLowerCase().trim().split(/\s+/),found=initial.filter(record=>words.every(word=>(record.title+' '+record.date).toLowerCase().includes(word)));
+  select.innerHTML='<option value="">Choose a record</option>'+found.slice(0,80).map(record=>`<option value="${esc(record.id)}">${esc([record.title,record.date,record.done?'Completed':''].filter(Boolean).join(' · '))}</option>`).join('');
+  if(found.slice(0,80).some(record=>record.id===current))select.value=current;
+  picker.querySelector('[data-record-count]').textContent=!found.length?'No matching records.':found.length>80?`Showing 80 of ${found.length}. Search to narrow the list.`:`${found.length} ${found.length===1?'record':'records'}`;
+ };
+ query.addEventListener('input',renderOptions);renderOptions();
+ picker.addEventListener('submit',event=>{
+  event.preventDefault();event.stopPropagation();
+  const error=picker.querySelector('[data-record-error]'),id=select.value;
+  if(!records().some(record=>record.id===id)){error.textContent='That record is no longer available.';return;}
+  if(update(id)){closeModal();return;}
+  error.textContent='The link could not be saved. Reopen the form and try again.';
+ });
+}
+const customBuilder=createPlanningBuilder({blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
  schedule:({title,date:targetDate,source,preset})=>{

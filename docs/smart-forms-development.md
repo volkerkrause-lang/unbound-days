@@ -501,3 +501,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Budget debt and payday view
 - Existing expense entries can track a dated debt balance directly underneath the row. The payoff date and payment count use the existing debt record and the scheduled payment already in the budget, without adding a duplicate expense.
 - Cash flow can use the last working day (using regular England bank holidays) or the last weekday (Monday to Friday) instead of a fixed calendar day. A date lookup previews the balance and remaining scheduled expenses between paydays. Existing month accounting and fixed-day settings are preserved. Missing starting balances and unentered budget months are flagged rather than estimated as confirmed balances.
+
+### Link an existing calendar event or task
+- A date, deadline or milestone can link an existing Unbound Calendar event, and these components plus checkboxes can link an existing Unbound task. The searchable picker stores a link only after confirmation. It does not create or edit records.
+- Link choices exclude deleted records and tasks with unresolved sync. Unlinking keeps the original event or task. Existing Google-connected creation/opening behaviour and separate explicit task-completion consent are unchanged.
