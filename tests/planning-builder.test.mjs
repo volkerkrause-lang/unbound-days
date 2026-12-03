@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,habitTrackerWeek,checkboxStatusChange,linkedBudgetAmount,formSpacerSize,createPlanningBuilder,formHasSavedWork,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -332,4 +332,20 @@ test('linked budget amounts use signed minor units, preserve zero and do not sub
  assert.deepEqual(linkedBudgetAmount({actual:0},'actual'),{ok:true,value:0});
  assert.deepEqual(linkedBudgetAmount({actual:-123},'actual'),{ok:true,value:-1.23});
  assert.equal(linkedBudgetAmount({actual:1.4},'actual').code,'invalid');
+});
+
+test('subheadings and spaces stay inside their section and round-trip as layout components',async()=>{
+ let form=blankDefinition('Weekend notes');
+ for(const type of ['heading','subheading','spacer','note','divider'])form=addComponent(form,type,type);
+ form.components[0].sectionLayout='two';form.components[2].spacing='large';
+ const loaded=parseDefinition(serialiseDefinition(form));
+ const groups=groupFormSections(loaded.components);
+ assert.equal(groups.length,1);
+ assert.deepEqual(groups[0].fields.map(x=>x.type),['heading','subheading','spacer','note','divider']);
+ assert.equal(formSpacerSize(groups[0].fields[2].spacing),'large');
+ assert.equal(formSpacerSize('1400px'),'');
+ const {templateDefinitionForTransfer}=await import('../form-templates.js');
+ const transfer=templateDefinitionForTransfer(loaded,'Weekend notes');
+ assert.equal(transfer.components[2].spacing,'large');
+ assert.equal(transfer.components[1].type,'subheading');
 });

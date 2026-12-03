@@ -116,6 +116,8 @@ const COMPONENTS={
  progress:{label:'Progress bar',icon:'▰',title:'Progress',size:'wide'},
  table:{label:'Editable table',icon:'▦',title:'Table',size:'wide'},
  heading:{label:'Section heading',icon:'¶',title:'New section',size:'wide'},
+ subheading:{label:'Subheading',icon:'¶',title:'Subheading',size:'wide'},
+ spacer:{label:'Space',icon:'↕',title:'Space',size:'wide'},
  divider:{label:'Divider',icon:'─',title:'Divider',size:'wide'},
  number:{label:'Number',icon:'#',title:'Number',size:'wide'},
  currency:{label:'Currency',icon:'£',title:'Amount',size:'wide'},
@@ -135,7 +137,7 @@ const COMPONENTS={
 };
 
 const COMPONENT_GROUPS=[
- {label:'Structure',types:['heading','divider','info-box']},
+ {label:'Structure',types:['heading','subheading','divider','spacer','info-box']},
  {label:'Numbers & totals',types:['number','currency','percentage','calculation','reference-number','reference-budget','table']},
  {label:'Write & capture',types:['short-text','note','note-link','notebook-media','drawing','voice']},
  {label:'Choices',types:['checkbox','dropdown','status','multiple-choice']},
@@ -145,7 +147,7 @@ const COMPONENT_GROUPS=[
 const componentHelp={
  'website-link':'Keep a useful website handy','note-link':'Open an existing notebook page','notebook-media':'Reuse an image or file from Notes & Ideas','info-box':'Add instructions or a callout',
  'goal-tracker':'Show progress toward a target',
- heading:'Name a section',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
+ heading:'Name a section',subheading:'Label a group without splitting the section',spacer:'Leave breathing room between groups',divider:'Separate parts of your page',table:'Add rows and running totals',progress:'Show checklist completion',
  'short-text':'Write a quick answer',checkbox:'Mark one thing complete',date:'Choose a calendar date',time:'Choose a time',
  dropdown:'Choose one option',status:'Track a status', 'multiple-choice':'Choose several options',slider:'Pick a score from 0 to 100',
  number:'Enter a number',currency:'Enter a money amount',percentage:'Enter a percentage',calculation:'Build a formula', 'reference-number':'Read a number from another form','reference-budget':'Read a planned or actual amount from Budget Planner',
@@ -260,7 +262,7 @@ function renderDateTracker(form,c,entry,esc){
  </div>`;
 }
 
-function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${['heading','divider'].includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
+function control(key,c,esc){return `<div class="custom-component-actions"><button type="button" data-custom-move="${c.id}" data-direction="-1" aria-label="Move ${esc(c.title)} up">↑</button><button type="button" data-custom-move="${c.id}" data-direction="1" aria-label="Move ${esc(c.title)} down">↓</button><button type="button" data-custom-duplicate="${c.id}" aria-label="Copy ${esc(c.title)}" title="Copy component"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy</span></button>${structureTypes.includes(c.type)?'':`<select class="custom-component-width" data-custom-width="${c.id}" aria-label="Size of ${esc(c.title)}">${[['wide','Full'],['compact','Half'],['tall','Tall']].map(([value,label])=>`<option value="${value}" ${(c.size||'wide')===value?'selected':''}>${label}</option>`).join('')}</select>`}<button type="button" class="danger" data-custom-remove="${c.id}" aria-label="Remove ${esc(c.title)}">×</button><span class="custom-drag-handle" aria-hidden="true" data-custom-drag="${c.id}" title="Drag to move this component">⋮⋮</span></div>`;}
 export const isFormRelationshipKey=key=>/^form:[^:]+:custom:[^:]+:(?:calendar-event|task|task-action|status-action|budget-row|form-reference|notebook-note|notebook-media)$/.test(key);
 export function resolveFormNoteLink(notes,id){
  if(typeof id!=='string'||!id||id.length>200)return null;
@@ -345,6 +347,9 @@ function formFormulaFields(form,components,entry,resolve,resolveBudget){
  });
  return [...fields,...tableFormulaFields(form,components,entry)];
 }
+const structureTypes=['heading','subheading','divider','spacer'];
+const spacerSizes={small:'Small',medium:'Medium',large:'Large'};
+export const formSpacerSize=value=>Object.hasOwn(spacerSizes,value)?value:'';
 const papers={plain:'Plain',ruled:'Ruled',grid:'Grid'};
 const accents={sage:'Sage',slate:'Slate blue',plum:'Plum',ochre:'Ochre'};
 const styleToken=(value,choices)=>typeof value==='string'&&Object.hasOwn(choices,value)?value:'';
@@ -441,14 +446,17 @@ function renderStatusAction(form,checkbox,fields,entry,esc,polished){
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
 export function renderComponent({form,component:c,entry,esc,polished=false,fields=[],result,rowUndo=false,resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink}){
- const structural=['heading','divider'].includes(c.type),accent=formAccent(c.accent);
+ const structural=structureTypes.includes(c.type),accent=formAccent(c.accent),space=formSpacerSize(c.spacing)||'medium';
  const style=accentAttribute('component-accent',accent);
  if(polished&&c.type==='heading')return `<section class="custom-structure-heading size-wide" data-custom-component="${c.id}"${style}><h2>${esc(c.title)}</h2></section>`;
+ if(polished&&c.type==='subheading')return `<h3 class="custom-structure-subheading size-wide" data-custom-component="${c.id}"${style}>${esc(c.title)}</h3>`;
+ if(polished&&c.type==='spacer')return `<div class="custom-structure-spacer size-wide" data-custom-component="${c.id}" data-spacer-size="${space}" aria-hidden="true"></div>`;
  if(polished&&c.type==='divider')return `<hr class="custom-structure-divider size-wide" data-custom-component="${c.id}"${style}>`;
- const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
+ const key=entryKey(form,c),head=`<header>${polished?`<h2>${esc(c.title)}</h2>`:c.type==='spacer'?'<strong>Space</strong>':titleInput(c,esc)}${polished?'':control(form,c,esc)}</header>`;
  let body=c.type==='divider'?'<hr class="custom-structure-divider">':renderSimpleInput({c,key,entry,esc,polished,deadlineStatus})||'';
  if(c.type==='website-link')body=renderWebsiteLink(c,key,entry,esc,polished);
  if(c.type==='info-box')body=renderInformationBox(c,key,entry,esc,polished);
+ if(c.type==='spacer')body=`<label class="custom-formula-field">Space size<select aria-label="Space size" data-custom-spacer-size="${c.id}">${Object.entries(spacerSizes).map(([size,label])=>`<option value="${size}" ${space===size?'selected':''}>${label}</option>`).join('')}</select></label><div class="custom-structure-spacer spacer-preview" data-spacer-size="${space}" aria-hidden="true"></div>`;
  if(['milestone','days-since'].includes(c.type))body=renderDateTracker(form,c,entry,esc);
  if(c.type==='habit-tracker')body=renderHabitTracker(form,c,entry,esc);
  if(c.type==='goal-tracker')body=renderGoalTracker(form,c,entry,esc);
@@ -570,7 +578,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  const conditional=polished?'':ruleEditor({component:c,fields,esc});
  const layout=formSectionLayout(c.sectionLayout);
  const sectionControl=polished||c.type!=='heading'?'':`<div class="custom-section-controls"><label>Section layout<select aria-label="Section layout for ${esc(c.title||'this section')}" data-custom-section-layout="${c.id}">${styleOptions(sectionLayouts,layout,'Heading only')}</select></label>${layout?`<small>Groups the components below, up to the next heading.${layout==='two'?' Set fields to Half to place them side by side.':''}</small><div class="custom-section-move"><button type="button" data-custom-section-move="${c.id}" data-direction="-1" aria-label="Move section ${esc(c.title)} up">↑ Section</button><button type="button" data-custom-section-move="${c.id}" data-direction="1" aria-label="Move section ${esc(c.title)} down">↓ Section</button></div>`:''}</div>`;
- const appearance=polished?'':`<details class="custom-component-style"><summary>Appearance</summary><label>Accent<select aria-label="Accent for ${esc(c.title||'this component')}" data-custom-component-style="${c.id}">${styleOptions(accents,accent,'Page default')}</select></label></details>`;
+ const appearance=polished||c.type==='spacer'?'':`<details class="custom-component-style"><summary>Appearance</summary><label>Accent<select aria-label="Accent for ${esc(c.title||'this component')}" data-custom-component-style="${c.id}">${styleOptions(accents,accent,'Page default')}</select></label></details>`;
  return `<section class="custom-component ${c.type==='info-box'?'custom-information-box':''} ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}${sectionControl}${appearance}</section>`;
 }
 
@@ -1340,9 +1348,22 @@ export function createPlanningBuilder(options){
    globalThis.document?.querySelector(`[data-custom-unit="${field}"]`)?.focus({preventScroll:true});
    return;
   }
+  if(target.dataset.customSpacerSize){
+   const form=current(),def=get(form),field=def?.components.find(c=>c.id===target.dataset.customSpacerSize&&c.type==='spacer');
+   const size=formSpacerSize(target.value);
+   if(!size||!field||options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes'))return;
+   const key=definitionKey(form),data=entries(),before=data[key],previous=formSpacerSize(field.spacing)||'medium';
+   if(previous===size)return;
+   if(size==='medium')delete field.spacing;else field.spacing=size;
+   data[key]=serialiseDefinition(def);
+   if(save({acceptRecoveryMirror:true})===false){data[key]=before;target.value=previous;toast('The spacing could not be saved.');}
+   const preview=target.closest('[data-custom-component]')?.querySelector('.spacer-preview');
+   if(preview)preview.dataset.spacerSize=target.value;
+   return;
+  }
   if(target.dataset.customWidth&&['wide','compact','tall'].includes(target.value)){
    const form=current(),field=target.dataset.customWidth;
-   updateComponent(form,field,c=>{if(!['heading','divider'].includes(c.type))c.size=target.value;});
+   updateComponent(form,field,c=>{if(!structureTypes.includes(c.type))c.size=target.value;});
    render();globalThis.document?.querySelector(`[data-custom-width="${field}"]`)?.focus({preventScroll:true});
    return;
   }
