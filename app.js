@@ -1,7 +1,7 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stageFormNoteAttachment} from './note-media.js?v=0.4.18';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.60';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.61';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js?v=0.4.1';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,sameNotebookValue,unwrapBackup} from './sync.js?v=0.4.21';
 import {chooseRecovery,readMirror,writeMirror} from './storage.js?v=0.4.18';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.72';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.73';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -29,7 +29,7 @@ import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.8';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
 import * as MealPlanner from './meal-planner.js?v=0.1.1';
-import {createBudgetPlanner,savedBudgetRows} from './budget-planner.js?v=0.4.9';
+import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.10';
 import {createMovingPlanner} from './moving-planner.js?v=0.1.4';
 
 const captureQuery=new URLSearchParams(location.search);
@@ -745,6 +745,29 @@ function chooseBudgetLink({value,update}){
   if(update(selected))closeModal();
  });
 }
+function reviewBudgetLink({value,amount,isCurrent}){
+ if(!isCurrent()||Accounts.user&&accountManager?.cloudChecked()!==true){toast('Wait for the notebook to finish checking the account before reviewing this change.');return;}
+ const row=resolveBudgetLink(value);
+ if(!row?.canReviewPlanned){toast('This item can only be edited in Budget Planner.');return;}
+ const key=`budget:${row.planner}:data`,before=state.entries[key];
+ const next=plannedBudgetReview(before,row.month,row.id,amount);
+ if(!next){toast('Enter a different, non-negative GBP amount with no more than two decimal places.');return;}
+ const display=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}),money=minor=>display.format(minor/100);
+ openModal('Review linked budget amount',`<p><strong>${esc(next.name)}</strong> · ${esc(next.month)}</p><p>${esc(next.category)}</p>
+  <dl><dt>Current planned amount</dt><dd>${money(next.prior)}</dd><dt>Proposed planned amount</dt><dd>${money(next.amount)}</dd></dl>
+  <p>Only this one-off planned amount in this budget month changes. No payment is made. Actual spending and other entries stay the same.</p>
+  <p class="error-text" id="review-budget-error" role="alert"></p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" id="review-budget-save">Save planned amount</button></div>`);
+ document.querySelector('#review-budget-save').addEventListener('click',()=>{
+  const error=document.querySelector('#review-budget-error'),fresh=resolveBudgetLink(value);
+  if(!isCurrent()||Accounts.user&&accountManager?.cloudChecked()!==true||state.entries[key]!==before||!fresh?.canReviewPlanned){
+   error.textContent='The form amount or budget changed. Close this review and reopen it.';return;
+  }
+  const data=state.entries;data[key]=next.raw;let saved=false;
+  try{saved=save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})!==false;}catch{}
+  if(!saved){data[key]=before;error.textContent='The planned amount could not be saved.';return;}
+  closeModal();render();toast('Planned amount updated in this notebook.');
+ });
+}
 function openBudgetLink(value){
  const row=resolveBudgetLink(value);
  if(!row){toast('This budget entry is unavailable.');return;}
@@ -946,7 +969,7 @@ function reviewSmartFormTaskDate(source,id,targetDate){
   detail:'This changes only the due date of this notebook task. Its time and other details stay the same. Google Tasks is not changed.',
   records:()=>state.tasks,resolve:taskDateReview,success:'Due date updated in this notebook.'});
 }
-const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,attachMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
+const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,reviewBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,attachMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
  open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
  library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
  schedule:({title,date:targetDate,time,source,preset})=>{

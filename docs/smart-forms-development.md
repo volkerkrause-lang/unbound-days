@@ -595,3 +595,7 @@ Cross-form links do not travel with duplicated forms or template files.
 - Syntax, build, offline startup graph and 316 unit tests passed. Local synthetic notebook and account continuity exercised stale writes, offline restart, cloud acknowledgement with the notebook SQL, deletions and cross-device reloads. No hosted account records were accessed.
 - Desktop, tablet and phone smoke checks covered Calendar, writing, navigation, form sections and linked attachment handling. The named browser widths are simulations, not hands-on physical-device accessibility checks. Public development checks used a fresh local notebook with no real Google session.
 - The Budget smoke test now independently checks England mode using a month where the last weekday is a bank holiday. Weekday mode uses 31 May 2027; working-day mode uses 28 May. The inline debt record remains separate from the expense amount and the test asserts no duplicate expense.
+
+### Review a linked Budget Planner amount
+- A GBP Currency field can preview changing the planned amount on an eligible one-off line in the Budget Planner's active month. Explicit **Save planned amount** changes only that plan. No payment is made; actuals, other entries and other months stay intact.
+- Debt-linked, recurring, non-GBP, savings, transfer and ambiguous lines retain their normal Budget Planner workflow. A changed form value, changed target budget, or unchecked signed-in account blocks applying from an open review.
