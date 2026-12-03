@@ -50,3 +50,19 @@ test('upcoming date rules include today and their endpoint, but not past, invali
  for(const compare of ['-1','3.1','','3651'])assert.equal(result('2026-12-03','no',{...rule,compare}),'');
  assert.match(describeRule(rule,milestone),/incomplete.*next 3 days/);
 });
+
+test('goals can trigger rules at the exact target and invalid amounts leave the form unchanged',()=>{
+ const goal={id:'savings',type:'goal-tracker',title:'Trip savings'};
+ const base={source:goal.id};
+ const run=(condition,action,current,target)=>evaluateRule({id:'next-step',rule:{...base,condition,action}},[goal],(_id,key)=>({'goal-current':current,'goal-target':target})[key]);
+ assert.equal(run('goalReached','show','99.99','100'),'hidden');
+ assert.equal(run('goalReached','show','100','100'),'');
+ assert.equal(run('goalReached','highlight','110','100'),'highlight');
+ assert.equal(run('goalBelow','highlight','0','100'),'highlight');
+ assert.equal(run('goalBelow','highlight','','100'),'highlight');
+ assert.equal(run('goalBelow','highlight','100','100'),'');
+ assert.equal(run('goalReached','show','102',''),'');
+ assert.equal(run('goalReached','hide','102','0'),'');
+ assert.equal(run('goalBelow','highlight','-5','100'),'');
+ assert.equal(describeRule({...base,condition:'goalReached',action:'show'},goal),'If Trip savings has reached its target, show this component.');
+});

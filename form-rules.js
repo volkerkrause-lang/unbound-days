@@ -6,6 +6,15 @@ const numbers={above:'is greater than',below:'is less than',equal:'is equal to'}
 const choices={choice:'is'};
 const dates={overdue:'is before today',withinDays:'is due within (days)'};
 const milestones={overdue:'is overdue and incomplete',withinDays:'is incomplete and due within (days)',completed:'is complete',incomplete:'is not complete'};
+const goals={goalReached:'has reached its target',goalBelow:'is below its target'};
+export function goalTrackerProgress(currentRaw,targetRaw){
+ const target=readFormNumber(targetRaw),current=readFormNumber(currentRaw);
+ if(!target.ok||target.value<=0)return {message:target.code==='empty'?'Set a target to see your progress.':'Enter a target greater than zero.'};
+ if(!current.ok&&current.code!=='empty'||current.ok&&current.value<0)return {message:'Enter an amount of zero or more.'};
+ const value=current.ok?current.value:0,complete=value>=target.value;
+ const percent=complete?100:Math.min(99,Math.round(value/target.value*100));
+ return {percent,remaining:complete?0:target.value-value,complete};
+}
 export function readRuleDayWindow(raw){
  const value=readFormNumber(raw);
  return value.ok&&Number.isInteger(value.value)&&value.value>=0&&value.value<=3650?value.value:null;
@@ -17,6 +26,7 @@ export function ruleConditions(field){
  if(['status','dropdown'].includes(field?.type))return choices;
  if(['date','deadline'].includes(field?.type))return dates;
  if(field?.type==='milestone')return milestones;
+ if(field?.type==='goal-tracker')return goals;
  return null;
 }
 export const canTrackProgress=field=>['checkbox','checklist'].includes(field?.type);
@@ -37,6 +47,10 @@ export function evaluateRule(target,components,answer,today=new Date()){
   matches=value===rule.compare;
  }else if(['completed','incomplete'].includes(rule.condition)){
   matches=(answer(source.id,'done')==='yes')===(rule.condition==='completed');
+ }else if(source.type==='goal-tracker'){
+  const goal=goalTrackerProgress(answer(source.id,'goal-current'),answer(source.id,'goal-target'));
+  if(goal.message)return '';
+  matches=(rule.condition==='goalReached')===goal.complete;
  }else if(isDateRule(rule)){
   const date=readFormDate(value),now=readFormDate(todayISO(today));
   if(!date.ok||!now.ok)return '';

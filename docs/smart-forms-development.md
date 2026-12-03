@@ -509,3 +509,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Notebook reminders for dates and milestones (development)
 - Each date, deadline and milestone can opt in to a Planning Tools reminder on the date or 1, 7 or 30 calendar days before. Overdue items stay visible until switched off or a milestone is marked complete. Dates and opt-in preferences use existing form storage; no events, tasks, push notifications or jobs are created.
 - The list links to saved forms and ignores removed fields, archived sheets and unreadable dates. Copying forms or components does not duplicate enabled reminders. Calendar reminder setup remains separate.
+
+### Goal-driven conditional rules (development)
+- A Goal Tracker can show, hide or highlight another component when the target is reached or progress is below the target. It uses the same numeric validation and exact comparison as the tracker. Missing or invalid targets leave the affected component unchanged.
+- Evaluation runs when answers change and when the form is opened. It does not edit saved answers, write to other notebook features, or require an external service. Rules remain in layout-only exports without exporting goal balances.

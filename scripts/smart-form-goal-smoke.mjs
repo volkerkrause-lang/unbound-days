@@ -6,6 +6,7 @@ const proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
  for(const [name,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['phone',390,844]]){
+  if(process.env.UNBOUND_TEST_LAYOUT&&name!==process.env.UNBOUND_TEST_LAYOUT)continue;
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   const errors=[];page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});page.setDefaultTimeout(25000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
@@ -48,11 +49,34 @@ try{
   assert.equal(await label.textContent(),'Enter a target greater than zero.');
   await target.fill('40');
   await current.fill('10');
+  const goalId=await tracker.getAttribute('data-form-goal-tracker');
+  const numeric=canvas.locator('[data-custom-component="n1"]');
+  await page.locator('[data-custom-add="note"]').click();
+  const note=canvas.locator('[data-custom-component]').filter({has:page.locator('.custom-note')});
+  const setRule=async(field,condition,action)=>{
+   await field.locator('.custom-rule-editor summary').click();
+   await field.getByLabel('Rule source',{exact:true}).selectOption(goalId);
+   await field.getByLabel('Rule condition',{exact:true}).selectOption(condition);
+   await field.getByLabel('Rule action',{exact:true}).selectOption(action);
+  };
+  await setRule(note,'goalReached','show');
+  await setRule(numeric,'goalBelow','highlight');
   await page.getByRole('button',{name:'Use',exact:true}).click();
   assert.equal(await label.textContent(),'25% · 30 remaining');
   assert.equal(await current.isEditable(),true);
   await current.fill('15');
   assert.equal(await bar.evaluate(el=>el.value),38);
+  assert.equal(await note.isVisible(),false);
+  assert.equal(await numeric.evaluate(el=>el.classList.contains('custom-rule-highlight')),true);
+  await current.fill('40');
+  assert.equal(await note.isVisible(),true);
+  assert.equal(await numeric.evaluate(el=>el.classList.contains('custom-rule-highlight')),false);
+  await note.locator('textarea').fill('Goal reached: saved follow-up');
+  await target.fill('45');
+  assert.equal(await note.isVisible(),false);
+  await target.fill('40');
+  await current.fill('15');
+  assert.equal(await note.isVisible(),false);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.reload();await library();await open('sample');
   assert.equal(await current.inputValue(),'15');
@@ -60,8 +84,12 @@ try{
   assert.equal(await label.textContent(),'38% · 25 remaining');
   assert.equal(await canvas.getByRole('spinbutton',{name:'First number'}).inputValue(),'17');
   assert.equal(Object.entries(await entries()).filter(([key])=>/:goal-(current|target)$/.test(key)).length,2);
+  assert.equal(await note.isVisible(),false);
+  assert.equal(await numeric.evaluate(el=>el.classList.contains('custom-rule-highlight')),true);
+  await current.fill('52');
+  assert.equal(await note.locator('textarea').inputValue(),'Goal reached: saved follow-up');
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log(name+': goal progress, validation, editing, and reload passed');
+  console.log(name+': goal progress, exact-target reveal, below-target highlighting and preserved answers passed');
  }
 }finally{await browser.close();}
