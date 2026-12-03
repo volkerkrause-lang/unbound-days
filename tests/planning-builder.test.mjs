@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,createPlanningBuilder} from '../planning-builder.js';
 
+import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
  let form=blankDefinition('Ward round');
  form=addComponent(form,'note','a');
@@ -38,4 +39,56 @@ test('deadline badges distinguish remaining, due and overdue days',()=>{
  assert.equal(deadlineStatus('2026-10-21',today),'2 days remaining');
  assert.equal(deadlineStatus('2026-10-19',today),'Due today');
  assert.equal(deadlineStatus('2026-10-18',today),'1 day overdue');
+});
+
+test('existing version-one layouts round trip without changing component or checklist identities',()=>{
+ const types=['note','checklist','drawing','voice','rating','stopwatch','deadline','location'];
+ const form=types.reduce((def,type)=>addComponent(def,type,type+'-old'),blankDefinition('Legacy'));
+ form.components[1].items.push({id:'back-up-1',label:'Kept'});
+ form.sourceTemplate='saved-original';
+ form.futureMetadata={retained:true};
+ assert.deepEqual(parseDefinition(serialiseDefinition(form)),form);
+ assert.deepEqual(parseDefinition(serialiseDefinition(blankDefinition())),blankDefinition());
+ assert.deepEqual(parseDefinition(undefined,'Uninitialised'),blankDefinition('Uninitialised'));
+});
+
+test('unreadable definitions are not treated as blank or partially understood',()=>{
+ const note={id:'note-old',type:'note'};
+ for(const raw of [null,'', '{broken', '{"version":2,"components":[]}',
+  JSON.stringify({version:1,components:[note,{...note,type:'unknown',id:'other'}]}),
+  JSON.stringify({version:1,components:[note,note]}),
+  JSON.stringify({version:1,components:[{id:'list',type:'checklist',items:[{id:'bad id'}]}]})
+ ])assert.equal(parseDefinition(raw),null);
+});
+
+test('editing, copying or finishing an unreadable sheet leaves layout, answers and ink intact',async()=>{
+ const raw=JSON.stringify({version:2,components:[{id:'note-old',type:'future-field'}]});
+ const entries={'form:legacy:type':'custom','form:legacy:title':'Legacy','form:legacy:custom-definition':raw,'form:legacy:custom:note-old:value':'Keep'};
+ const ink={'planner:legacy:drawing-old':[{points:[{x:.4,y:.5}]}]},before=structuredClone({entries,ink}),messages=[];
+ const builder=createPlanningBuilder({entries:()=>entries,ink:()=>ink,current:()=>'legacy',id:()=>'new',save:()=>assert.fail('must not save'),render:()=>assert.fail('must not render'),toast:m=>messages.push(m)});
+ assert.equal(builder.get('legacy'),null);
+ assert.equal(builder.finish('legacy'),false);
+ assert.throws(()=>builder.set('legacy',blankDefinition()),/kept/);
+ assert.throws(()=>builder.create('Copy',JSON.parse(raw)),/kept/);
+ assert.equal(await builder.handle({customAdd:'note'}),true);
+ assert.equal(await builder.handle({customFormDuplicate:'legacy'}),true);
+ assert.equal(messages.length,2);
+ assert.deepEqual({entries,ink},before);
+});
+
+test('simultaneous layout reorders and deletion versus edit stay explicit conflicts',()=>{
+ const key='form:legacy:custom-definition',answer='form:legacy:custom:a:value';
+ const original=['a','b','c'].reduce((def,id)=>addComponent(def,'note',id),blankDefinition());
+ const changes=[
+  [moveComponent(original,'a',1),moveComponent(original,'c',-1)],
+  [removeComponent(original,'a').definition,{...original,components:original.components.map(c=>c.id==='a'?{...c,title:'Other device title'}:c)}]
+ ];
+ for(const [mine,theirs] of changes){
+  const base={entries:{[key]:serialiseDefinition(original),[answer]:'old'}},local={entries:{...base.entries,[key]:serialiseDefinition(mine)}},remote={entries:{...base.entries,[key]:serialiseDefinition(theirs),[answer]:'new'}};
+  const result=mergeNotebook(base,local,remote);
+  assert.deepEqual(result.conflicts.map(c=>c.path),[['entries',key]]);
+  assert.equal(result.data.entries[answer],'new');
+  resolveConflict(result.data,result.conflicts[0],'remote');
+  assert.deepEqual(parseDefinition(result.data.entries[key]),theirs);
+ }
 });

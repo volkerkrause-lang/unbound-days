@@ -43,9 +43,19 @@ const safeId=value=>String(value||'').replace(/[^a-zA-Z0-9-]/g,'');
 const component=(type,id)=>({id:safeId(id),type,title:COMPONENTS[type]?.title||'Component',size:COMPONENTS[type]?.size||'wide',ratingStyle:'stars',items:type==='checklist'?[{id:safeId(id)+'-item',label:'First item'}]:[]});
 
 export function blankDefinition(title='My planning page'){return {version:1,title,components:[]};}
+// A missing legacy definition can be initialized. An existing unreadable one
+// is not an empty form: retain the source and refuse all layout mutations.
+const validIds=items=>Array.isArray(items)&&items.every(item=>typeof item?.id==='string'&&item.id!==''&&safeId(item.id)===item.id)&&new Set(items.map(item=>item.id)).size===items.length;
+export const unreadableFormMessage='This form layout can’t be opened in this version of Unbound. Your saved layout and answers have been kept.';
 export function parseDefinition(raw,title='My planning page'){
- try{const value=JSON.parse(raw);if(value?.version===1&&Array.isArray(value.components))return {...value,title:value.title||title,components:value.components.filter(c=>c&&COMPONENTS[c.type]&&safeId(c.id)).map(c=>({...c,id:safeId(c.id)}))};}catch{}
- return blankDefinition(title);
+ if(raw===undefined)return blankDefinition(title);
+ if(typeof raw!=='string')return null;
+ try{
+  const value=JSON.parse(raw);
+  if(value?.version!==1||!validIds(value.components))return null;
+  if(value.components.some(c=>!Object.hasOwn(COMPONENTS,c.type)||(c.type==='checklist'&&c.items!=null&&!validIds(c.items))))return null;
+  return {...value,title:value.title||title};
+ }catch{return null;}
 }
 export const serialiseDefinition=value=>JSON.stringify(value);
 export function addComponent(definition,type,id){if(!COMPONENTS[type])return clone(definition);const next=clone(definition);next.components.push(component(type,id));return next;}
@@ -106,6 +116,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false}){
 }
 
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate=''}){
+ if(!definition)return `<div class="custom-builder"><div class="planner-toolbar"><button class="secondary" data-custom-library>Back to forms</button></div><div class="custom-empty" role="status"><strong>${esc(record.title)}</strong><span>${unreadableFormMessage}</span></div></div>`;
  const polished=definition.presentation==='form'&&entry(`form:${record.key}:layout-edit`)!=='yes';
  const library=Object.entries(COMPONENTS).map(([type,item])=>`<button type="button" data-custom-add="${type}"><span>${item.icon}</span><strong>${item.label}</strong></button>`).join('');
  return compactFormToolbar(`<div class="custom-builder ${polished?'polished-form':''}"><div class="planner-toolbar"><button class="secondary" data-custom-layout>${polished?'Edit layout':'View form'}</button><button class="secondary form-secondary-action" data-custom-library>Build Your Own</button><button class="secondary" data-planner-pin="${record.key}" aria-pressed="${record.pinned}">${record.pinned?'Unpin form':'Pin as notebook tab'}</button><button class="primary form-secondary-action" data-template-save>Save as Template</button><button class="secondary form-secondary-action" data-template-save-sheet>Save sheet</button>${editingTemplate?`<button class="secondary form-secondary-action" data-template-update="${esc(editingTemplate)}">Update Template</button>`:''}<button class="secondary form-secondary-action" data-custom-form-duplicate="${record.key}">Duplicate form</button>${undoAvailable?'<button class="secondary" data-custom-undo>Undo removal</button>':''}<button class="form-delete" data-planner-delete="${record.key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button></div><div class="custom-form-name"><label>Form name<input data-entry="form:${record.key}:title" value="${esc(record.title)}" maxlength="120"></label><span>Saved automatically</span></div><details class="custom-component-library" ${polished?'hidden':'open'}><summary>Add a component</summary><div>${library}</div></details><div class="custom-page" data-custom-page>${polished?`<div class="form-letterhead"><span class="form-wordmark">u · unbound</span><h1>${esc(record.title)}</h1><span>Your space to plan</span></div>`:''}${definition.components.map(c=>renderComponent({form:record.key,component:c,entry,esc,polished})).join('')||'<div class="custom-empty"><strong>Your page is ready.</strong><span>Add a component above to begin arranging it.</span></div>'}</div></div>`);
@@ -122,22 +133,24 @@ export function createPlanningBuilder(options){
  const {entries,ink,save,render,toast,id,esc,schedule}=options;let removed=null,dragged=null,timers=[],voiceTimer=null;
  const definitionKey=form=>`form:${form}:custom-definition`;
  const get=form=>parseDefinition(entries()[definitionKey(form)],entries()[`form:${form}:title`]);
- const set=(form,value)=>{entries()[definitionKey(form)]=serialiseDefinition(value);save();};
+ const requireDefinition=form=>{const value=get(form);if(!value)throw Error(unreadableFormMessage);return value;};
+ const set=(form,value)=>{requireDefinition(form);const raw=serialiseDefinition(value);if(!parseDefinition(raw))throw Error(unreadableFormMessage);entries()[definitionKey(form)]=raw;save();};
  const current=()=>options.current();
- const finish=form=>{const def=get(form);entries()[definitionKey(form)]=serialiseDefinition({...def,presentation:'form'});entries()[`form:${form}:layout-edit`]='no';};
- const create=(title='My planning page',definition=blankDefinition(title))=>{const key=id();entries()[`form:${key}:type`]='custom';entries()[`form:${key}:title`]=title;entries()[definitionKey(key)]=serialiseDefinition({...definition,title});save();options.open(key);return key;};
- const updateComponent=(form,componentId,fn)=>{const def=get(form),index=def.components.findIndex(c=>c.id===componentId);if(index<0)return;fn(def.components[index],def);set(form,def);};
+ const finish=form=>{const def=get(form);if(!def)return false;entries()[definitionKey(form)]=serialiseDefinition({...def,presentation:'form'});entries()[`form:${form}:layout-edit`]='no';return true;};
+ const create=(title='My planning page',definition=blankDefinition(title))=>{const raw=serialiseDefinition({...definition,title});if(!parseDefinition(raw))throw Error(unreadableFormMessage);const key=id();entries()[`form:${key}:type`]='custom';entries()[`form:${key}:title`]=title;entries()[definitionKey(key)]=raw;save();options.open(key);return key;};
+ const updateComponent=(form,componentId,fn)=>{const def=get(form),index=def?.components.findIndex(c=>c.id===componentId);if(index==null||index<0)return;fn(def.components[index],def);set(form,def);};
  const handle=async data=>{
   const form=current();
   if('customLibrary'in data){options.library();return true;}
   if('customNew'in data){create();return true;}
+  if(!form||!get(form)){toast(unreadableFormMessage);return true;}
   if('customLayout'in data){const def=get(form),polished=def.presentation==='form'&&entries()[`form:${form}:layout-edit`]!=='yes';def.presentation='form';set(form,def);entries()[`form:${form}:layout-edit`]=polished?'yes':'no';save();render();return true;}
   if(data.customAdd){const def=addComponent(get(form),data.customAdd,id());set(form,def);render();return true;}
   if(data.customMove){set(form,moveComponent(get(form),data.customMove,Number(data.direction)));render();return true;}
   if(data.customDuplicate){const newId=id(),prefix=`form:${form}:custom:${data.customDuplicate}:`,target=`form:${form}:custom:${newId}:`;set(form,duplicateComponent(get(form),data.customDuplicate,newId));for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[target+key.slice(prefix.length)]=value;save();render();return true;}
   if(data.customResize){updateComponent(form,data.customResize,c=>c.size=c.size==='compact'?'wide':c.size==='wide'?'tall':'compact');render();return true;}
-  if(data.customRemove){const result=removeComponent(get(form),data.customRemove);removed={form,component:result.removed,index:result.index};set(form,result.definition);render();toast('Component removed. Undo is available.');return true;}
-  if('customUndo'in data&&removed?.component){const def=get(removed.form);def.components.splice(Math.max(0,removed.index),0,removed.component);set(removed.form,def);removed=null;render();return true;}
+  if(data.customRemove){const result=removeComponent(get(form),data.customRemove);removed={form,notebook:options.notebookIdentity?.()||entries(),component:result.removed,index:result.index};set(form,result.definition);render();toast('Component removed. Undo is available.');return true;}
+  if('customUndo'in data&&removed?.component&&removed.form===form&&removed.notebook===(options.notebookIdentity?.()||entries())){const def=requireDefinition(form);if(def.components.some(c=>c.id===removed.component.id)){removed=null;render();return true;}def.components.splice(Math.max(0,removed.index),0,removed.component);set(removed.form,def);removed=null;render();return true;}
   if(data.customItemAdd){updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:id(),label:'New item'});});render();return true;}
   if(data.customItemMove){updateComponent(form,data.customItemMove,c=>{const items=c.items||[],from=items.findIndex(item=>item.id===data.item),to=from+Number(data.direction);if(from>=0&&to>=0&&to<items.length)[items[from],items[to]]=[items[to],items[from]];});render();return true;}
   if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();return true;}
@@ -148,7 +161,7 @@ export function createPlanningBuilder(options){
   if(data.customCalendar){const c=get(form).components.find(x=>x.id===data.customCalendar),date=entries()[`form:${form}:custom:${c.id}:value`];schedule({title:c.title,date,source:`form:${form}:custom:${c.id}`});return true;}
   if(data.customAudioDelete){if(voice.session){toast('Stop recording before deleting a voice memo.');return true;}delete entries()[`form:${form}:custom:${data.customAudioDelete}:audio`];delete entries()[`form:${form}:custom:${data.customAudioDelete}:duration`];save();render();return true;}
   if(data.customRecord){await recordAudio(form,data.customRecord);return true;}
-  if(data.customFormDuplicate){const old=data.customFormDuplicate,source=get(old),title=(entries()[`form:${old}:title`]||'Custom form')+' copy',next=create(title,{...clone(source),title}),prefix=`form:${old}:custom:`;for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[`form:${next}:custom:`+key.slice(prefix.length)]=value;for(const [key,value] of Object.entries(ink()))if(key.startsWith(`planner:${old}:`))ink()[`planner:${next}:`+key.slice(`planner:${old}:`.length)]=clone(value);save();render();return true;}
+  if(data.customFormDuplicate){const old=data.customFormDuplicate,source=requireDefinition(old),title=(entries()[`form:${old}:title`]||'Custom form')+' copy',next=create(title,{...clone(source),title}),prefix=`form:${old}:custom:`;for(const [key,value] of Object.entries(entries()))if(key.startsWith(prefix))entries()[`form:${next}:custom:`+key.slice(prefix.length)]=value;for(const [key,value] of Object.entries(ink()))if(key.startsWith(`planner:${old}:`))ink()[`planner:${next}:`+key.slice(`planner:${old}:`.length)]=clone(value);save();render();return true;}
   if(data.customInkUndo||data.customInkRedo||data.customInkClear||data.customInkTool)return true;
   return false;
  };
@@ -171,7 +184,7 @@ export function createPlanningBuilder(options){
   readBlob:blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error('Could not read the recording. Your previous memo has been kept.'));reader.readAsDataURL(blob);}),
   store:(session,data,duration)=>{
    if(options.blocked?.()||(options.notebookIdentity?.()||entries())!==session.notebook)throw Error('The notebook changed while recording. The memo was not added to a different account.');
-   if(!get(session.form).components.some(c=>c.id===session.component&&c.type==='voice'))throw Error('The voice memo component was removed before recording finished.');
+   if(!get(session.form)?.components.some(c=>c.id===session.component&&c.type==='voice'))throw Error('The voice memo component was removed before recording finished.');
    const base=`form:${session.form}:custom:${session.component}:`;
    entries()[base+'audio']=data;entries()[base+'duration']=formatTime(duration);save();
   },
@@ -207,7 +220,7 @@ export function createPlanningBuilder(options){
   timers.forEach(clearInterval);timers=[];
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
   document.querySelectorAll('[data-custom-drag]').forEach(handle=>handle.addEventListener('dragstart',()=>dragged=handle.dataset.customDrag));
-  document.querySelectorAll('[data-custom-drop]').forEach(target=>{target.addEventListener('dragover',e=>e.preventDefault());target.addEventListener('drop',e=>{e.preventDefault();if(!dragged||dragged===target.dataset.customDrop)return;const def=get(current()),from=def.components.findIndex(c=>c.id===dragged),to=def.components.findIndex(c=>c.id===target.dataset.customDrop);const [item]=def.components.splice(from,1);def.components.splice(to,0,item);set(current(),def);dragged=null;render();});});
+  document.querySelectorAll('[data-custom-drop]').forEach(target=>{target.addEventListener('dragover',e=>e.preventDefault());target.addEventListener('drop',e=>{e.preventDefault();if(!dragged||dragged===target.dataset.customDrop)return;const def=get(current()),from=def?.components.findIndex(c=>c.id===dragged),to=def?.components.findIndex(c=>c.id===target.dataset.customDrop);dragged=null;if(from==null||from<0||to<0)return;const [item]=def.components.splice(from,1);def.components.splice(to,0,item);set(current(),def);render();});});
   document.querySelectorAll('[data-custom-canvas]').forEach(canvas=>mountCanvas(canvas,current()));
  };
  const canvasHistory=new Map(),observers=[];
@@ -226,7 +239,7 @@ export function createPlanningBuilder(options){
   const redoButton=toolbar?.querySelector('[data-custom-ink-redo]');if(redoButton)redoButton.onclick=()=>{if(redo.length){undo.push(clone(paths));paths=redo.pop();ink()[key]=paths;save();draw();}};
   const clearButton=toolbar?.querySelector('[data-custom-ink-clear]');if(clearButton)clearButton.onclick=()=>{undo.push(clone(paths));redo.length=0;paths=[];ink()[key]=paths;save();draw();};
  }
- return {create,get,set,finish,handle,input,changed,mount,hasUndo:()=>!!removed,definitionFromTemplate,cancelRecording:()=>voice.cancel()};
+ return {create,get,set,finish,requireDefinition,handle,input,changed,mount,hasUndo:()=>!!removed?.component&&removed.form===current()&&removed.notebook===(options.notebookIdentity?.()||entries()),definitionFromTemplate,cancelRecording:()=>voice.cancel()};
 }
 
 export {COMPONENTS};
