@@ -513,3 +513,7 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Goal-driven conditional rules (development)
 - A Goal Tracker can show, hide or highlight another component when the target is reached or progress is below the target. It uses the same numeric validation and exact comparison as the tracker. Missing or invalid targets leave the affected component unchanged.
 - Evaluation runs when answers change and when the form is opened. It does not edit saved answers, write to other notebook features, or require an external service. Rules remain in layout-only exports without exporting goal balances.
+
+### Repeating table rows (development)
+- Opt-in daily, weekly or monthly repeating row on an active date column, generated for the current period on entry to Use mode or reopening a form already in Use. No background jobs or missed-period backfill. The configured time zone is stored with the schedule. Existing rows remain when turned off, and a removed repeating row stays removed for that period.
+- A predictable row ID prevents two devices from creating duplicate rows for the same period. A merge of append-only changes preserves manual additions made alongside an automatically added row. Conflicting reorders still enter review. Signed-in generation waits until the notebook has checked its account data.

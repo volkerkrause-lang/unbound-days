@@ -15,6 +15,36 @@ export function readTableOrder(raw){
  }catch{return null;}
 }
 export const tableVisibleRows=(order,base,entry)=>order.filter(id=>entry(`${base}:removed:${id}`)!=='yes');
+export const TABLE_RECURRENCE={daily:'Daily',weekly:'Weekly (Monday)',monthly:'Monthly (first day)'};
+export function readTableRecurrence(raw){
+ if(typeof raw!=='string'||!raw||raw.length>250)return null;
+ try{
+  const {cadence,column,zone}=JSON.parse(raw);
+  if(!Object.hasOwn(TABLE_RECURRENCE,cadence)||typeof column!=='string'||!/^[a-z0-9-]+$/i.test(column)||typeof zone!=='string'||!zone)return null;
+  return {cadence,column,zone};
+ }catch{return null;}
+}
+export function nextRecurringTableRow(form,field,entry,periodFor,now=new Date()){
+ const base=tableBase(form,field.id),setting=readTableRecurrence(entry(base+':recurrence'));
+ if(!setting||!tableDateColumns(field).some(c=>c.id===setting.column))return null;
+ const orderKey=base+':order',order=readTableOrder(entry(orderKey));
+ if(!order||tableVisibleRows(order,base,entry).length>=100)return null;
+ const date=periodFor(setting.cadence,now,setting.zone).split(':')[1];
+ if(!readFormDate(date).ok)return null;
+ const row=`repeat-${setting.cadence}-${date}`;
+ if(order.includes(row)||entry(base+':removed:'+row)==='yes')return null;
+ const dateKey=tableCell(base,row,setting.column);
+ return {[orderKey]:JSON.stringify([...order,row]),...(entry(dateKey)==null?{[dateKey]:date}:{})};
+}
+export function mergeRepeatingTableAppends(baseRaw,localRaw,remoteRaw){
+ const orders=[baseRaw,localRaw,remoteRaw].map(readTableOrder);
+ if(orders.some(order=>!order))return null;
+ const [base,local,remote]=orders;
+ if([local,remote].some(order=>order.length<base.length||base.some((row,i)=>order[i]!==row)))return null;
+ const appended=[...local.slice(base.length),...remote.slice(base.length)];
+ if(!appended.some(row=>/^repeat-(daily|weekly|monthly)-[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(row)))return null;
+ return JSON.stringify([...new Set([...base,...appended])]);
+}
 export const TABLE_ROW_OPERATIONS={add:'Add (+)',subtract:'Subtract (−)',multiply:'Multiply (×)',divide:'Divide (÷)'};
 export const tableIsNumeric=column=>['number','calculated'].includes(column?.type);
 export const tableCalculationSources=columns=>columns.filter(column=>column.type==='number'&&!column.hidden);
@@ -225,6 +255,12 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
    <button type="button" data-custom-table-action="hide-column" data-table-id="${c.id}" data-table-column="${col.id}" ${columns.length<2?'disabled':''}>Hide column</button>`}</div>`).join('')}
    <button type="button" data-custom-table-action="add-column" data-table-id="${c.id}" ${all.length>=8?'disabled':''}>+ Add column</button></details>`;
  const {view,dates,numbers,statuses,dateColumn,numericColumn,statusColumn,checklistOpen}=tableViewPreference(form,c,entry);
+ const recurrence=readTableRecurrence(entry(base+':recurrence')),validRepeatDate=dates.some(col=>col.id===recurrence?.column);
+ const repeat=polished?(recurrence&&validRepeatDate?`<p class="planner-guide">Repeating row · ${TABLE_RECURRENCE[recurrence.cadence]} · adds the current period when you open this form in Use mode.</p>`:''):`
+ <details class="custom-table-design custom-table-repeat"><summary>Repeating row${recurrence?' · '+TABLE_RECURRENCE[recurrence.cadence]:''}</summary>
+ <p class="planner-guide">Add one blank row dated at the start of the current period when you open this form in Use mode. No missed periods are filled in. Turning this off keeps existing rows.</p>
+ ${dates.length||recurrence?`<label>Repeat<select data-custom-table-repeat="${esc(c.id)}" data-repeat-part="cadence" aria-label="Repeat row">${buildSelect(TABLE_RECURRENCE,recurrence?.cadence,'Off')}</select></label>${recurrence&&dates.length>1?`<label>Date column<select data-custom-table-repeat="${esc(c.id)}" data-repeat-part="column" aria-label="Repeating row date column">${!validRepeatDate?'<option value="">Choose an active date column</option>':''}${dates.map(col=>`<option value="${esc(col.id)}" ${recurrence.column===col.id?'selected':''}>${title(col)}</option>`).join('')}</select></label>`:''}${!validRepeatDate&&recurrence?'<p class="planner-guide">Paused: the date column is unavailable. Restore it or choose a date column and turn repeat back on.</p>':''}`:'<p class="planner-guide">Add a date column under Edit columns to use repeating rows.</p>'}
+ </details>`;
  const rowNumbers=new Map(rows.map((row,index)=>[row,index+1]));
  const viewSwitch=`<div class="custom-table-views" role="group" aria-label="Record view">${Object.entries(TABLE_VIEWS).filter(([key])=>['dates','calendar'].includes(key)?dates.length:key==='chart'?numbers.length:['board','checklist'].includes(key)?statuses.length:true).map(([key,label])=>`<button type="button" data-custom-table-action="change-view" data-table-id="${esc(c.id)}" data-table-view="${key}" aria-pressed="${key===view}">${label}</button>`).join('')}</div>`;
  const rowSearch=['table','cards'].includes(view)?`<div class="custom-table-search" data-table-search="${esc(c.id)}"><div class="custom-table-search-controls"><label>Find records<input type="search" data-custom-table-search="${esc(c.id)}" maxlength="100" placeholder="Search visible columns" data-no-writing-tools data-no-quick-delete autocapitalize="off"></label><button type="button" data-custom-table-search-clear="${esc(c.id)}" hidden>Clear</button></div><p class="planner-guide" data-table-search-count role="status" hidden></p></div>`:'';
@@ -287,8 +323,8 @@ export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  };
  const grid=view==='dashboard'?`<section class="custom-record-dashboard" data-smart-dashboard="${esc(c.id)}" aria-label="Record summary">${renderTableDashboard(form,c,rows,entry,esc)}</section>`:view==='calendar'?calendar():view==='checklist'?checklist():view==='chart'?`<section class="custom-record-chart" data-smart-chart="${esc(c.id)}">${renderNumericChart(form,c,rows,entry,esc)}</section>`:!rows.length?'<p class="custom-table-empty">No rows yet. Add one when you’re ready.</p>':view==='cards'?cards(rows):view==='dates'?agenda():view==='board'?board():tableGrid();
  const summary=columns.filter(col=>tableIsNumeric(col)&&Object.hasOwn(TABLE_TOTALS,col.aggregate)).map(col=>`<div><span>${esc(TABLE_TOTALS[col.aggregate])}: ${title(col)}</span><output data-custom-table-total="${c.id}" data-table-column="${col.id}">${esc(tableSummaryText(col,rows,base,entry,all))}</output></div>`).join('');
- if(view==='dashboard')return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}<p class="planner-guide">Summaries use all current records. Use Table or Cards to edit the source records.</p>`;
- if(view==='calendar'||view==='checklist')return `${editor}${viewSwitch}${chooseDate}${chooseStatus}${grid}${rowUndo&&view==='calendar'?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
- if(view==='chart')return `${editor}${viewSwitch}${chooseNumber}${grid}<p class="planner-guide">Switch to Table or Cards to edit the records.</p>`;
- return `${editor}${viewSwitch}${rowSearch}${chooseDate}${chooseStatus}${grid}<div class="custom-table-tools"><button type="button" data-custom-table-action="add-row" data-table-id="${c.id}" ${rows.length>=100?'disabled':''}>+ Add row</button>${rowUndo?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}<span>${rows.length} row${rows.length===1?'':'s'}</span></div>${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
+ if(view==='dashboard')return `${editor}${repeat}${viewSwitch}${chooseDate}${chooseStatus}${grid}<p class="planner-guide">Summaries use all current records. Use Table or Cards to edit the source records.</p>`;
+ if(view==='calendar'||view==='checklist')return `${editor}${repeat}${viewSwitch}${chooseDate}${chooseStatus}${grid}${rowUndo&&view==='calendar'?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
+ if(view==='chart')return `${editor}${repeat}${viewSwitch}${chooseNumber}${grid}<p class="planner-guide">Switch to Table or Cards to edit the records.</p>`;
+ return `${editor}${repeat}${viewSwitch}${rowSearch}${chooseDate}${chooseStatus}${grid}<div class="custom-table-tools"><button type="button" data-custom-table-action="add-row" data-table-id="${c.id}" ${rows.length>=100?'disabled':''}>+ Add row</button>${rowUndo?`<button type="button" data-custom-table-action="undo-row" data-table-id="${c.id}">Undo row removal</button>`:''}<span>${rows.length} row${rows.length===1?'':'s'}</span></div>${summary?`<div class="custom-table-summary">${summary}</div>`:''}`;
 }
