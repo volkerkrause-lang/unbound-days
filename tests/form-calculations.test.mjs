@@ -42,3 +42,20 @@ test('removed inputs, blank inputs, zero division and circular references never 
  assert.equal(filled.get('unsupported').code,'operation');
  assert.equal(filled.get('unconfigured').code,'missing');
 });
+
+test('calendar-day arithmetic is strict and independent of daylight-saving changes',()=>{
+ const fields=[num('out','date'),num('return','deadline'),num('ordinary'),calc('days','daysBetween','out','return')];
+ assert.equal(evaluate(fields,{out:'2027-03-27',return:'2027-03-29'}).get('days').value,2);
+ assert.equal(evaluate(fields,{out:'2027-03-29',return:'2027-03-27'}).get('days').value,-2);
+ assert.equal(evaluate(fields,{out:'2027-02-30',return:'2027-03-01'}).get('days').code,'date');
+ assert.equal(evaluate([...fields,calc('bad','daysBetween','out','ordinary')],{}).get('bad').code,'type');
+});
+
+test('monthly and annual equivalents use one source and can depend on a live table result',()=>{
+ let summary=20;
+ const fields=[{type:'table-summary',id:'table:prices:cost',read:()=>({ok:true,value:summary})},calc('year','annual','table:prices:cost',''),calc('month','monthly','year','')];
+ assert.equal(evaluate(fields).get('year').value,240);
+ assert.equal(evaluate(fields).get('month').value,20);
+ summary=17.5;
+ assert.equal(evaluate(fields).get('year').value,210);
+});

@@ -1,4 +1,4 @@
-import {readFormNumber,displayFormCalculation} from './form-calculations.js?v=0.1.0';
+import {readFormNumber,displayFormCalculation} from './form-calculations.js?v=0.1.1';
 
 export const TABLE_COLUMN_TYPES={text:'Text',number:'Number',date:'Date'};
 export const TABLE_TOTALS={sum:'Total',average:'Average',min:'Minimum',max:'Maximum',count:'Count'};
@@ -32,6 +32,18 @@ export function tableAggregate(raw,aggregate){
 }
 export function tableSummaryText(column,rows,base,entry){
  return displayFormCalculation(tableAggregate(rows.map(row=>entry(tableCell(base,row,column.id))),column.aggregate));
+}
+export function tableFormulaFields(form,fields,entry){
+ return fields.filter(field=>field.type==='table').flatMap(table=>{
+  const base=tableBase(form,table.id);
+  return (table.columns||tableDefaultColumns(table.id)).filter(col=>!col.hidden&&col.type==='number'&&Object.hasOwn(TABLE_TOTALS,col.aggregate)).map(col=>({
+   id:`table:${table.id}:${col.id}`,type:'table-summary',title:`${table.title||'Table'} · ${TABLE_TOTALS[col.aggregate]} of ${col.label||'Column'}`,
+   read:()=>{
+    const order=readTableOrder(entry(base+':order'));
+    return order?tableAggregate(tableVisibleRows(order,base,entry).map(row=>entry(tableCell(base,row,col.id))),col.aggregate):{ok:false,message:'The saved rows cannot be read.'};
+   }
+  }));
+ });
 }
 export function renderTable({form,c,entry,esc,polished,rowUndo=false}){
  const base=tableBase(form,c.id),order=readTableOrder(entry(base+':order')),all=c.columns||tableDefaultColumns(c.id),columns=all.filter(col=>!col.hidden);
