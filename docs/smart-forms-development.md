@@ -340,3 +340,12 @@ extend left of zero; the exact numbers are also shown as text. Blank or
 invalid values are excluded and noted. The graph shows up to 25 values,
 while the summary includes all valid records. It reads the same rows as
 Table and Cards, without saving a separate copy or using a chart service.
+
+### Optional linked task completion
+
+A checkbox with a local Unbound To-Do link can enable one action: when
+the checkbox is ticked, complete that existing task. Enabling the rule,
+opening a form, receiving sync data or unticking the box does not run it.
+The action is scoped to the exact linked local task, and is not copied by
+duplicate or template actions. Google tasks are excluded. The task
+completion and checkbox answer share one guarded save.

@@ -1,4 +1,4 @@
-import {parseDefinition} from './planning-builder.js?v=0.4.33';
+import {parseDefinition} from './planning-builder.js?v=0.4.34';
 import {FORMULA_OPERATIONS,acceptsFormulaOperand,formulaArity,readFormNumber} from './form-calculations.js?v=0.1.1';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields} from './form-tables.js?v=0.1.3';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress} from './form-rules.js?v=0.1.0';
