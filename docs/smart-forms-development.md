@@ -147,3 +147,13 @@ custom tab without deleting its underlying form, label or saved position.
 Move and remove remain available. These settings use the existing account
 save, with no new schema, dependency or service. Icon/colour controls and
 additional mobile navigation refinement remain pending.
+
+### Tab appearance and phone navigation
+
+Rename any pinned form tab and pick a built-in icon and colour; legacy pins
+acquire settings only when edited. Names, appearance, visibility and ordering
+save through the existing notebook account data. The same form remains linked.
+On a phone the tab row scrolls horizontally and the manager button remains
+visible. Use the manager grips to reorder by touch or mouse, or its labelled
+arrows by keyboard; desktop tab-strip drag remains available. This update adds
+no dependencies or hosted schema changes.
