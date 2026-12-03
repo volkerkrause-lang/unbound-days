@@ -2213,3 +2213,8 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-record-dashboard-grid>div:nth-child(3n){background:#f5efe5}
 .custom-record-dashboard-grid dt{font-size:12px;color:#4e6155;overflow-wrap:anywhere}
 .custom-record-dashboard-grid dd{margin:0;font:600 18px var(--serif);color:#324e40;overflow-wrap:anywhere}
+
+.custom-linked-media{margin:0;min-width:0;display:grid;gap:8px}
+.custom-linked-media img{display:block;max-width:100%;max-height:360px;object-fit:contain;object-position:left center;border-radius:6px}
+.custom-linked-media img[hidden]{display:none}
+.custom-linked-media figcaption{min-width:0;overflow-wrap:anywhere;color:#526657;font-size:13px}

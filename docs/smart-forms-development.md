@@ -429,3 +429,8 @@ Cross-form links do not travel with duplicated forms or template files.
 - A Note or Idea link opens an existing page or Idea subpage from the same notebook. Only its ID is stored; titles are read from the original page and no writing is copied.
 - Missing pages show an unavailable state. Removing a link never edits or removes the original page. Duplicate forms and exported templates omit the page link.
 - Run `node scripts/smart-form-note-link-smoke.mjs` across desktop, both iPad orientations, and phone.
+
+### Reuse existing notebook media
+- An Image or attachment component links to a file already attached in Notes & Ideas, storing only the page and attachment IDs. Supported notebook images preview directly; other files open at their original page.
+- No upload, external image request, or duplicate stored file is made. Unlinking and templates do not modify or copy the source attachment.
+- Verify using `node scripts/smart-form-media-link-smoke.mjs` on desktop, both iPad orientations, and phone.
