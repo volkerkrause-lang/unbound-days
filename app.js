@@ -226,7 +226,7 @@ function render(){
  calendarHighlightCleanup();applyTheme();if(closed){previousView='';renderCover();renderRibbons();updateSaveStatus();return;}const plannerNavigation=section==='goals'?(plannerMode==='travel'?`travel:${getTravelPlanner().screenKey()}`:plannerMode||'root'):'';const navigationKey=section+':'+view+':'+date+':'+(['notes','launchpad'].includes(section)?noteId:'')+':'+plannerNavigation;const turn=previousView&&previousView!==navigationKey;const oldDate=previousView.split(':')[2];const backwards=oldDate&&date<oldDate;const departing=turn?capturePage(document.querySelector('.book')):null;const titles={calendar:view==='year'?`${year()} at a glance`:view==='month'?`${months[month()]} ${year()}`:view==='week'?`${formatDate(monday(date),{day:'numeric',month:'short'})} — ${formatDate(addDays(monday(date),6),{day:'numeric',month:'short',year:'numeric'})}`:formatDate(date,{weekday:'long',day:'numeric',month:'long'}),goals:plannerTitle(),tasks:'To do',notes:'Notes & ideas',habits:`${months[month()]} habits`,reflection:`${months[month()]} reflection`,launchpad:'Notes & Ideas'};
 const mobileViews=`<nav class="mobile-view-switch" aria-label="Mobile calendar view">${['day','week','month','year'].map(v=>`<button data-mobile-view="${v}" aria-pressed="${section==='calendar'&&view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</nav>`;
 const navTabs=navigationTabRecords(),selectedCustomTab=navTabs.some(tab=>tab.kind==='form'&&tab.formKey===plannerPage)&&section==='goals';
-const orderedTabsMarkup=navTabs.map(tab=>tab.kind==='builtin'?`<button class="section-tab" data-nav-tab-id="${esc(tab.id)}" data-section="${esc(tab.id)}" draggable="true" aria-current="${section===tab.id&&!(tab.id==='goals'&&(plannerPinned||selectedCustomTab))?'page':'false'}">${esc(tab.label)}</button>`:`<button class="section-tab mobile-pinned-tab" data-nav-tab-id="${esc(tab.id)}" data-planner-open="${esc(tab.formKey)}" draggable="true" ${tab.tone?`data-tab-tone="${esc(tab.tone)}"`:''} aria-current="${section==='goals'&&plannerPage===tab.formKey?'page':'false'}">${pinnedTabCaption(tab)}</button>`).join('')+'<button class="section-tab section-tab-manage" data-action="manage-tabs" aria-label="Manage notebook tabs" title="Manage notebook tabs">☷</button>';
+const orderedTabsMarkup=navTabs.map(tab=>tab.kind==='builtin'?`<button class="section-tab" data-nav-tab-id="${esc(tab.id)}" data-section="${esc(tab.id)}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" aria-current="${section===tab.id&&!(tab.id==='goals'&&(plannerPinned||selectedCustomTab))?'page':'false'}">${esc(tab.label)}${navigationTabGrip()}</button>`:`<button class="section-tab mobile-pinned-tab" data-nav-tab-id="${esc(tab.id)}" data-planner-open="${esc(tab.formKey)}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" ${tab.tone?`data-tab-tone="${esc(tab.tone)}"`:''} aria-current="${section==='goals'&&plannerPage===tab.formKey?'page':'false'}">${pinnedTabCaption(tab)}${navigationTabGrip()}</button>`).join('')+'<button class="section-tab section-tab-manage" data-action="manage-tabs" aria-label="Manage notebook tabs" title="Tab settings">⚙</button>';
 
 
 app.innerHTML=`<div class="book-shell"><nav class="section-tabs" aria-label="Notebook sections">${orderedTabsMarkup}</nav><button class="bookmark-today" data-action="today" title="Go to today" aria-label="Go to today">TODAY</button><div class="book section-${section} view-${view} ${section==='goals'&&plannerMode?`planner-mode-${plannerMode}`:''} ${turn?'turning':''}" ${section==='calendar'&&view==='day'?'data-day-swipe="true"':''}>${section==='calendar'?mobileViews:''}<div class="book-head ${section==='calendar'?`calendar-page-head calendar-page-head-${view} month-tone-${month()+1}`:''}"><div><div class="eyebrow">${section==='calendar'&&view==='week'?`Week ${isoWeek(date).week} · `:''}Unbound</div><h1>${titles[section]}</h1></div>${section==='calendar'?'<div class="calendar-header-art" aria-hidden="true"><i></i><i></i><i></i></div>':''}<div class="date-controls" ${!['calendar','habits','reflection'].includes(section)?'hidden':''}><button class="round-button" data-action="prev" aria-label="Previous ${view}">‹</button><select id="year-select" aria-label="Planner year">${Array.from({length:21},(_,i)=>year()-10+i).map(y=>`<option ${y===year()?'selected':''}>${y}</option>`).join('')}</select><button class="round-button" data-action="next" aria-label="Next ${view}">›</button>${section==='calendar'&&view==='day'?weatherMarkup():`<button class="today-button" data-action="today">Today</button>${section==='calendar'?(view==='week'?weekWeatherMarkup():'<button class="primary" data-action="add-event">+ Event</button>'):''}`}</div></div><div class="page-content">${section==='calendar'?calendarHighlightMarkup():''}${section==='calendar'?'<div class="calendar-highlight-surface">':''}${renderSection()}${section==='calendar'?'<canvas id="calendar-highlight-canvas" aria-label="Calendar highlighter overlay"></canvas></div>':''}</div><footer class="page-footer">${section==='calendar'?`<div class="view-switch" aria-label="Calendar view">${['year','month','week','day'].map(v=>`<button data-view="${v}" class="${v===view?'active':''}" aria-pressed="${v===view}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`:''}</footer></div><nav class="month-tabs" aria-label="Months">${months.map((m,i)=>`<button class="month-tab ${i===month()?'active':''}" data-month="${i}" aria-label="${m}">${m.slice(0,3).toUpperCase()}</button>`).join('')}</nav></div>`;previousView=navigationKey;
@@ -787,6 +787,9 @@ function navigationTabRecords(includeHidden=false){
  const order=Array.isArray(state.settings.navigationOrder)?state.settings.navigationOrder:[],byId=new Map(available.map(tab=>[tab.id,tab]));
  return [...order,...available.map(tab=>tab.id)].filter((id,index,list)=>byId.has(id)&&list.indexOf(id)===index).map(id=>byId.get(id)).filter(tab=>includeHidden||!tab.hidden);
 }
+function navigationTabGrip(){
+ return '<span class="section-tab-grip" data-notebook-tab-grip aria-hidden="true" title="Drag to move this tab"></span>';
+}
 function navigationOrder(){return navigationTabRecords(true).map(tab=>tab.id);}
 function saveNavigationOrder(order){state.settings.navigationOrder=[...new Set(order.filter(Boolean))];save();}
 function customNavigationTab(formKey){return (Array.isArray(state.settings?.customTabs)?state.settings.customTabs:[]).find(tab=>tab?.formKey===formKey);}
@@ -829,14 +832,94 @@ function manageNavigationTabs(){
   <label>Icon<select aria-label="Icon" data-nav-icon="${esc(tab.formKey)}">${options(iconLabels,tab.icon,'None')}</select></label>
   <label>Colour<select aria-label="Colour" data-nav-tone="${esc(tab.formKey)}">${options(NAV_TAB_COLOURS,tab.tone,'Automatic')}</select></label>
   ${tab.hidden?'<small class="navigation-tab-hidden-tag">Hidden</small>':''}</div>`;
- openModal('Notebook tabs',`<p>Drag the grips or use the arrows to reorder tabs. On a phone, swipe the tab strip to see more tabs. Hide a tab to keep its place without removing the form.</p>
+ openModal('Notebook tabs',`<p>Drag the grip on a notebook tab to move it, or use the arrows here. With a tab focused, press Alt + Shift + Left or Right. On a phone, swipe the tab strip to see more tabs. Hide a tab to keep its place without removing the form.</p>
  <div class="navigation-tab-manager">${tabs.map((tab,index)=>`<div class="navigation-tab-manager-row" data-nav-manager-id="${esc(tab.id)}"><span class="navigation-tab-drag" aria-hidden="true" data-nav-manager-drag="${esc(tab.id)}" title="Drag to reorder">⋮⋮</span>${tab.kind==='form'?tabFields(tab):`<strong>${esc(tab.label)}</strong>`}
   <div class="navigation-tab-manager-actions"><button type="button" class="secondary" data-nav-move="-1" data-nav-id="${esc(tab.id)}" ${index===0?'disabled':''} aria-label="Move ${esc(tab.label)} earlier">↑</button><button type="button" class="secondary" data-nav-move="1" data-nav-id="${esc(tab.id)}" ${index===tabs.length-1?'disabled':''} aria-label="Move ${esc(tab.label)} later">↓</button>${tab.kind==='form'?`<button type="button" class="secondary" data-nav-hide="${esc(tab.formKey)}" data-hidden="${tab.hidden===true}">${tab.hidden?'Restore tab':'Hide tab'}</button><button type="button" class="text-action danger" data-nav-remove="${esc(tab.formKey)}">Remove tab</button>`:''}</div></div>`).join('')}</div>
   <div class="modal-footer"><button type="button" class="primary" data-action="close-modal">Done</button></div>`);
 }
-document.addEventListener('dragstart',event=>{const tab=event.target.closest?.('.section-tabs [data-nav-tab-id]');if(!tab)return;event.dataTransfer?.setData('text/plain',tab.dataset.navTabId);if(event.dataTransfer)event.dataTransfer.effectAllowed='move';});
-document.addEventListener('dragover',event=>{if(event.target.closest?.('.section-tabs [data-nav-tab-id]'))event.preventDefault();});
-document.addEventListener('drop',event=>{const target=event.target.closest?.('.section-tabs [data-nav-tab-id]'),tabId=event.dataTransfer?.getData('text/plain');if(!target||!tabId||target.dataset.navTabId===tabId)return;event.preventDefault();const order=navigationOrder(),from=order.indexOf(tabId),to=order.indexOf(target.dataset.navTabId);if(from<0||to<0)return;order.splice(from,1);order.splice(to,0,tabId);saveNavigationOrder(order);render();});
+const notebookTabSelector='.section-tabs [data-nav-tab-id]';
+let notebookTabDrag=null,touchNotebookTabDrag=null;
+function clearNotebookTabDrop(drag){
+ if(drag?.target)delete drag.target.dataset.tabDrop;
+ if(drag)drag.target=null;
+}
+function notebookTabDrop(drag,target,x){
+ clearNotebookTabDrop(drag);
+ if(!target||target===drag.source||!drag.source.isConnected)return;
+ const rect=target.getBoundingClientRect();
+ drag.target=target;drag.side=x<rect.left+rect.width/2?'before':'after';
+ target.dataset.tabDrop=drag.side;
+}
+function reorderNotebookTab(fromId,toId,side,keyboard=false){
+ if(accountLocked||storageCorrupt||externalChange||modal.open)return;
+ const order=navigationOrder(),from=order.indexOf(fromId),to=order.indexOf(toId);
+ if(from<0||to<0||from===to)return;
+ const index=to-Number(from<to)+Number(side==='after');
+ if(from===index)return;
+ const previous=state.settings.navigationOrder;
+ order.splice(from,1);order.splice(index,0,fromId);
+ state.settings.navigationOrder=order;
+ if(save()===false){
+  if(previous===undefined)delete state.settings.navigationOrder;else state.settings.navigationOrder=previous;
+  return;
+ }
+ render();
+ const moved=document.querySelector(`${notebookTabSelector}[data-nav-tab-id="${CSS.escape(fromId)}"]`);
+ if(keyboard)moved?.focus({preventScroll:true});
+ moved?.scrollIntoView({block:'nearest',inline:'nearest'});
+ if(keyboard)toast('Tab moved.');
+}
+document.addEventListener('dragstart',event=>{
+ const tab=event.target.closest?.(notebookTabSelector);
+ if(!tab||touchNotebookTabDrag||!event.dataTransfer)return;
+ notebookTabDrag={source:tab,target:null};
+ event.dataTransfer.setData('text/plain',tab.dataset.navTabId);event.dataTransfer.effectAllowed='move';
+});
+document.addEventListener('dragover',event=>{
+ if(!notebookTabDrag)return;
+ const tab=event.target.closest?.(notebookTabSelector);
+ if(tab){event.preventDefault();event.dataTransfer.dropEffect='move';}
+ notebookTabDrop(notebookTabDrag,tab,event.clientX);
+});
+document.addEventListener('drop',event=>{
+ const drag=notebookTabDrag;notebookTabDrag=null;
+ if(!drag)return;
+ const target=event.target.closest?.(notebookTabSelector);
+ notebookTabDrop(drag,target,event.clientX);clearNotebookTabDrop(drag);
+ if(!target||target===drag.source)return;
+ event.preventDefault();reorderNotebookTab(drag.source.dataset.navTabId,target.dataset.navTabId,drag.side);
+});
+document.addEventListener('dragend',()=>{clearNotebookTabDrop(notebookTabDrag);notebookTabDrag=null;});
+document.addEventListener('pointerdown',event=>{
+ const grip=event.target.closest?.('[data-notebook-tab-grip]'),source=grip?.closest(notebookTabSelector);
+ if(!source||event.pointerType==='mouse'||!event.isPrimary||event.button!==0||touchNotebookTabDrag)return;
+ event.preventDefault();grip.setPointerCapture(event.pointerId);
+ touchNotebookTabDrag={grip,source,pointer:event.pointerId,x:event.clientX,target:null};
+});
+document.addEventListener('pointermove',event=>{
+ const drag=touchNotebookTabDrag;
+ if(drag?.pointer!==event.pointerId||(!drag.target&&Math.abs(event.clientX-drag.x)<6))return;
+ const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(notebookTabSelector);
+ notebookTabDrop(drag,target,event.clientX);
+});
+function finishNotebookTabDrag(event){
+ const drag=touchNotebookTabDrag;if(drag?.pointer!==event.pointerId)return;
+ touchNotebookTabDrag=null;
+ const target=drag.target,side=drag.side;clearNotebookTabDrop(drag);
+ if(drag.grip.hasPointerCapture(event.pointerId))drag.grip.releasePointerCapture(event.pointerId);
+ if(event.type==='pointerup'&&target&&drag.source.isConnected)reorderNotebookTab(drag.source.dataset.navTabId,target.dataset.navTabId,side);
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,finishNotebookTabDrag);
+document.addEventListener('click',event=>{
+ if(event.target.closest?.('[data-notebook-tab-grip]')){event.preventDefault();event.stopImmediatePropagation();}
+},true);
+document.addEventListener('keydown',event=>{
+ const tab=event.target.closest?.(notebookTabSelector);
+ if(!tab||!event.altKey||!event.shiftKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+ event.preventDefault();
+ const direction=event.key==='ArrowLeft'?-1:1,list=[...tab.parentElement.querySelectorAll('[data-nav-tab-id]')],target=list[list.indexOf(tab)+direction];
+ if(target)reorderNotebookTab(tab.dataset.navTabId,target.dataset.navTabId,direction<0?'before':'after',true);
+});
 let tabManagerDrag=null;
 document.addEventListener('pointerdown',event=>{
  const grip=event.target.closest?.('[data-nav-manager-drag]');
@@ -876,7 +959,7 @@ document.addEventListener('change',event=>{
  else if(field.dataset.navTone){if(Object.hasOwn(NAV_TAB_COLOURS,field.value))tab.tone=field.value;else delete tab.tone;}
  else if(field.dataset.navIcon){if(Object.hasOwn(NAV_TAB_ICONS,field.value))tab.icon=field.value;else delete tab.icon;}
  const button=document.querySelector(`.section-tabs [data-nav-tab-id="form:${formKey}"]`);
- if(button){button.innerHTML=pinnedTabCaption(tab);if(tab.tone)button.dataset.tabTone=tab.tone;else delete button.dataset.tabTone;}
+ if(button){button.innerHTML=pinnedTabCaption(tab)+navigationTabGrip();if(tab.tone)button.dataset.tabTone=tab.tone;else delete button.dataset.tabTone;}
  save();
 });
 document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(button.dataset.action==='manage-tabs'){event.preventDefault();manageNavigationTabs();return;}if(button.dataset.navMove){event.preventDefault();moveNavigationTab(button.dataset.navId,Number(button.dataset.navMove));manageNavigationTabs();return;}if(button.dataset.navHide){event.preventDefault();setNavigationTabHidden(button.dataset.navHide,button.dataset.hidden!=='true');return;}if(button.dataset.navRemove){event.preventDefault();removeNavigationTab(button.dataset.navRemove);save();closeModal();render();toast('Tab removed. The form and its writing are still saved.');}});
