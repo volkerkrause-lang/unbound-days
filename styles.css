@@ -1954,3 +1954,15 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 @media(pointer:coarse){.custom-component-width{min-height:44px}}
 .custom-picker-item>button{touch-action:manipulation}
 .custom-picker-item>button>*{pointer-events:none}
+
+/* Tab actions for the dedicated planners and the notebook tab manager. */
+.dedicated-planner-tab-action{justify-content:flex-start;margin:0 0 10px}
+.dedicated-planner-tab-action button{min-height:42px}
+.navigation-tab-hidden-tag{font-size:11px;color:#57665d;background:#e6eee7;padding:3px 6px;border-radius:4px}
+.navigation-tab-manager-actions{flex-wrap:wrap}
+@media(max-width:650px){
+ .navigation-tab-manager .navigation-tab-manager-row{display:grid;grid-template-columns:1rem minmax(0,1fr);align-items:center}
+ .navigation-tab-manager .navigation-tab-manager-actions{grid-column:2;justify-content:flex-start;margin:0;width:auto}
+ .navigation-tab-manager .navigation-tab-manager-row input{width:100%}
+ .navigation-tab-manager .navigation-tab-hidden-tag{grid-column:2;justify-self:start}
+}

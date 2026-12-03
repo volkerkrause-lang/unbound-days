@@ -13,12 +13,12 @@ const session={access_token:'synthetic.access.token',refresh_token:'synthetic-re
 const key='budget:qa:data';
 const budget={version:1,active:'2026-11',months:{'2026-11':{name:'QA',categories:[{id:'bills',name:'Bills',kind:'expense',items:[{id:'bill',name:'Example payment',planned:3000,fixed:true,frequency:'Monthly'},{id:'delete-me',name:'Disposable example',planned:40,frequency:'One-off'}]}]}},goals:[],debts:[]};
 const db=new PGlite();
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(process.env.UNBOUND_TEST_PROXY?{proxy:{server:process.env.UNBOUND_TEST_PROXY}}:{})});
 async function cloud(){return (await db.query('select data,revision from public.notebooks')).rows[0];}
 async function waitFor(predicate,message){for(let i=0;i<120;i++){if(await predicate())return;await new Promise(resolve=>setTimeout(resolve,150));}throw Error(message);}
 const errors=[];
 async function device(width,height){
- const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
+ const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
  await ctx.addInitScript(session=>{
   const key='sb-msgitgnzgfrsaxgklohy-auth-token';
   if(sessionStorage.getItem('continuity-signed-out')!=='yes'&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(session));
@@ -68,9 +68,18 @@ try{
  await db.query('insert into auth.users values($1)',[user.id]);
  await db.exec("set role authenticated");
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user.id]);
- const legacy={version:1,events:[],tasks:[],notes:[],habits:[],entries:{'form:qa:type':'household-budget','form:qa:title':'QA budget','form:qa:pinned':'yes',[key]:budget},ink:{},trash:[],bookmarks:[],settings:{favorites:[],cover:0,ink:'#313a41'}};
+ const legacy={version:1,events:[],tasks:[],notes:[],habits:[],entries:{'form:qa:type':'household-budget','form:qa:title':'QA budget','form:qa:pinned':'no',[key]:budget},ink:{},trash:[],bookmarks:[],settings:{favorites:[],cover:0,ink:'#313a41'}};
  await db.query('select public.save_notebook($1,0,$2,null)',[JSON.stringify(legacy),crypto.randomUUID()]);
  const desktop=await device(1440,900);await openBudget(desktop);
+ const budgetTab='.section-tabs [data-nav-tab-id="form:qa"]',tabManager='[data-action="manage-tabs"]:visible';
+ assert.equal(await desktop.locator(budgetTab).count(),0);
+ await desktop.getByRole('button',{name:'Pin as notebook tab',exact:true}).click();
+ await desktop.locator(budgetTab).waitFor();
+ await waitFor(async()=>(await cloud()).data.settings.customTabs?.filter(t=>t.formKey==='qa').length===1,'Pin was not confirmed in SQL');
+ const pinnedState=(await cloud()).data;
+ assert.equal(Object.keys(pinnedState.entries).filter(k=>pinnedState.entries[k]==='household-budget'&&k.endsWith(':type')).length,1,'pinning did not create another Budget Planner');
+ const savedTabOrder=pinnedState.settings.navigationOrder;
+
  await desktop.locator('[data-budget-action="add-item"][data-budget-category="bills"]').click();
  const createdName=desktop.locator('[data-budget-item-name]').last(),createdId=await createdName.getAttribute('data-budget-item-name');
  await createdName.fill('Created sync check');
@@ -105,7 +114,20 @@ try{
  await desktop.locator('[data-budget-row="delete-me"]').waitFor({state:'detached'});
  await desktop.waitForFunction(()=>document.querySelector('[data-budget-field="planned"][data-budget-item="bill"]')?.value==='48.50');
  assert.equal((await cloud()).revision,beforeStaleResume,'a stale offline view did not write an obsolete revision');
+ await desktop.locator(tabManager).click();
+ await desktop.locator('[data-nav-hide="qa"]').click();
+ await desktop.locator(budgetTab).waitFor({state:'detached'});
+ await waitFor(async()=>(await cloud()).data.settings.customTabs?.find(t=>t.formKey==='qa')?.hidden===true,'Hidden tab did not reach SQL');
+ assert.deepEqual((await cloud()).data.settings.navigationOrder,savedTabOrder);
  const mobile=await device(390,844);await openBudget(mobile);
+ assert.equal(await mobile.locator(budgetTab).count(),0,'hidden tab stays hidden on another device');
+ await mobile.locator(tabManager).click();
+ await mobile.getByRole('button',{name:'Restore tab',exact:true}).click();
+ await mobile.locator(budgetTab).waitFor();
+ await waitFor(async()=>(await cloud()).data.settings.customTabs?.find(t=>t.formKey==='qa')?.hidden!==true,'Restored tab did not reach SQL');
+ assert.deepEqual((await cloud()).data.settings.navigationOrder,savedTabOrder);
+ await mobile.locator('#modal [data-action="close-modal"]').first().click();
+
  assert.equal(await mobile.locator('[data-budget-row="delete-me"]').count(),0);
  await mobile.reload();await openBudget(mobile);
  assert.equal(await mobile.locator(amount).inputValue(),'48.50');assert.equal(await mobile.locator('[data-budget-row="delete-me"]').count(),0);

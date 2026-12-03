@@ -256,7 +256,7 @@ if(weatherOpen){
 if(!turn){const nextPage=document.querySelector('.page-content');if(nextPage)nextPage.scrollTop=oldScroll;window.scrollTo({top:oldWindow,behavior:'instant'});}
 
 const navigation=document.querySelector('.section-tabs'),manageTab=navigation?.querySelector('.section-tab-manage');if(navigation){for(const child of navigation.children){const sectionId=child.dataset.section;if(['calendar','goals','tasks','launchpad'].includes(sectionId)){child.dataset.navTabId=sectionId;child.draggable=true;}}for(const tab of navigationTabRecords()){const node=[...navigation.children].find(child=>child.dataset.navTabId===tab.id);if(node)navigation.insertBefore(node,manageTab||null);}}
-document.querySelectorAll('[data-planner-pin]').forEach(button=>{const record=plannerRecords().find(item=>item.key===button.dataset.plannerPin);if(record)button.textContent=record.pinned?'Remove tab':'Pin as tab';});
+document.querySelectorAll('[data-planner-pin]').forEach(button=>{const record=plannerRecords().find(item=>item.key===button.dataset.plannerPin);if(record){const label=record.pinned?'Remove tab':'Pin as tab';const caption=button.querySelector('.form-action-label');if(caption)caption.textContent=record.pinned?'Unpin':'Pin';else button.textContent=label;button.setAttribute('aria-label',record.pinned?'Unpin from notebook tabs':'Pin as notebook tab');button.setAttribute('aria-pressed',String(record.pinned));button.title=label;}});
 
 if(departing&&!matchMedia('(prefers-reduced-motion: reduce)').matches)animatePageTurn(document.querySelector('.book'),departing,backwards,swipeTurnProgress);swipeTurnProgress=0;
 
@@ -724,20 +724,20 @@ const templateLibrary=createTemplateLibrary({entries:()=>state.entries,save,rend
 const customTemplate={id:'custom',title:'Custom planning page',summary:'A page assembled from your own reusable components.',sections:[],columns:[],group:'custom'};
 function plannerRecords(){return Object.keys(state.entries).filter(k=>/^form:[a-z0-9-]+:type$/.test(k)).map(k=>{const key=k.split(':')[1],type=entry(k),template=type==='custom'?customTemplate:plannerTemplates.find(t=>t.id===type);return template?{key,template,title:entry(`form:${key}:title`)||template.title,archived:entry(`form:${key}:archived`)==='yes',pinned:entry(`form:${key}:pinned`)==='yes'}:null;}).filter(r=>r&&entry(`form:${r.key}:deleted`)!=='yes');}
 const BUILTIN_NAV_TABS=[{id:'calendar',label:'Calendar',kind:'builtin'},{id:'goals',label:'Planning Tools',kind:'builtin'},{id:'tasks',label:'To do',kind:'builtin'},{id:'launchpad',label:'Notes & Ideas',kind:'builtin'}];
-function navigationTabRecords(){
+function navigationTabRecords(includeHidden=false){
  state.settings??={};
  const records=plannerRecords(),byForm=new Map(records.filter(r=>!r.archived).map(r=>[r.key,r])),custom=Array.isArray(state.settings.customTabs)?state.settings.customTabs:[],seen=new Set(),available=[...BUILTIN_NAV_TABS];
- for(const tab of custom){const record=byForm.get(tab?.formKey);if(!record||seen.has(record.key))continue;const id='form:'+record.key;seen.add(record.key);available.push({id,formKey:record.key,label:String(tab.label||record.title).trim()||record.title,kind:'form',title:record.title});}
+ for(const tab of custom){const record=byForm.get(tab?.formKey);if(!record||seen.has(record.key))continue;const id='form:'+record.key;seen.add(record.key);available.push({id,formKey:record.key,label:String(tab.label||record.title).trim()||record.title,kind:'form',title:record.title,hidden:tab.hidden===true});}
  // Older notebooks represented pinned forms with form:*:pinned entries. Keep
  // those tabs visible and migrate them to the managed representation on the
  // next explicit pin/unpin action, without changing their saved form data.
  for(const record of records.filter(r=>r.pinned&&!r.archived)){if(seen.has(record.key))continue;seen.add(record.key);available.push({id:'form:'+record.key,formKey:record.key,label:record.title,kind:'form',title:record.title,legacy:true});}
  const order=Array.isArray(state.settings.navigationOrder)?state.settings.navigationOrder:[],byId=new Map(available.map(tab=>[tab.id,tab]));
- return [...order,...available.map(tab=>tab.id)].filter((id,index,list)=>byId.has(id)&&list.indexOf(id)===index).map(id=>byId.get(id));
+ return [...order,...available.map(tab=>tab.id)].filter((id,index,list)=>byId.has(id)&&list.indexOf(id)===index).map(id=>byId.get(id)).filter(tab=>includeHidden||!tab.hidden);
 }
-function navigationOrder(){return navigationTabRecords().map(tab=>tab.id);}
+function navigationOrder(){return navigationTabRecords(true).map(tab=>tab.id);}
 function saveNavigationOrder(order){state.settings.navigationOrder=[...new Set(order.filter(Boolean))];save();}
-function customNavigationTab(formKey){return (state.settings.customTabs||[]).find(tab=>tab.formKey===formKey);}
+function customNavigationTab(formKey){return (Array.isArray(state.settings?.customTabs)?state.settings.customTabs:[]).find(tab=>tab?.formKey===formKey);}
 function addNavigationTab(formKey,label){
  state.settings??={};
  const record=plannerRecords().find(item=>item.key===formKey);if(!record)return;
@@ -757,9 +757,20 @@ function moveNavigationTab(tabId,delta){
  const order=navigationOrder(),index=order.indexOf(tabId),target=index+delta;if(index<0||target<0||target>=order.length)return;
  [order[index],order[target]]=[order[target],order[index]];saveNavigationOrder(order);render();
 }
+function setNavigationTabHidden(formKey,hidden){
+ const record=plannerRecords().find(item=>item.key===formKey&&item.pinned&&!item.archived);
+ if(!record)return;
+ if(!customNavigationTab(formKey))addNavigationTab(formKey,record.title);
+ const tab=customNavigationTab(formKey);
+ if(!tab)return;
+ if(hidden)tab.hidden=true;else delete tab.hidden;
+ save();render();manageNavigationTabs();
+ document.querySelector(`[data-nav-hide="${formKey}"]`)?.focus();
+ toast(hidden?'Tab hidden. You can restore it in Notebook tabs.':'Tab restored.');
+}
 function manageNavigationTabs(){
- const tabs=navigationTabRecords();
- openModal('Notebook tabs',`<p>Drag tabs on the notebook to reorder them. On touch devices, use the arrows below. Removing a tab keeps the form and all of its writing.</p><div class="navigation-tab-manager">${tabs.map((tab,index)=>`<div class="navigation-tab-manager-row" data-nav-manager-id="${esc(tab.id)}"><span class="navigation-tab-drag" aria-hidden="true">⋮⋮</span>${tab.kind==='form'?`<input type="text" data-nav-label="${esc(tab.formKey)}" value="${esc(tab.label)}" maxlength="60" aria-label="Tab label for ${esc(tab.label)}">`:`<strong>${esc(tab.label)}</strong>`}<div class="navigation-tab-manager-actions"><button type="button" class="secondary" data-nav-move="-1" data-nav-id="${esc(tab.id)}" ${index===0?'disabled':''} aria-label="Move ${esc(tab.label)} earlier">↑</button><button type="button" class="secondary" data-nav-move="1" data-nav-id="${esc(tab.id)}" ${index===tabs.length-1?'disabled':''} aria-label="Move ${esc(tab.label)} later">↓</button>${tab.kind==='form'?`<button type="button" class="text-action danger" data-nav-remove="${esc(tab.formKey)}">Remove tab</button>`:''}</div></div>`).join('')}</div><div class="modal-footer"><button type="button" class="primary" data-action="close-modal">Done</button></div>`);
+ const tabs=navigationTabRecords(true);
+ openModal('Notebook tabs',`<p>Drag tabs on the notebook to reorder them. On touch devices, use the arrows below. Hide a tab to keep its place for later. Unpinning also keeps the form and its writing.</p><div class="navigation-tab-manager">${tabs.map((tab,index)=>`<div class="navigation-tab-manager-row" data-nav-manager-id="${esc(tab.id)}"><span class="navigation-tab-drag" aria-hidden="true">⋮⋮</span>${tab.kind==='form'?`<input type="text" data-nav-label="${esc(tab.formKey)}" value="${esc(tab.label)}" maxlength="60" aria-label="Tab label for ${esc(tab.label)}">${tab.hidden?'<small class="navigation-tab-hidden-tag">Hidden</small>':''}`:`<strong>${esc(tab.label)}</strong>`}<div class="navigation-tab-manager-actions"><button type="button" class="secondary" data-nav-move="-1" data-nav-id="${esc(tab.id)}" ${index===0?'disabled':''} aria-label="Move ${esc(tab.label)} earlier">↑</button><button type="button" class="secondary" data-nav-move="1" data-nav-id="${esc(tab.id)}" ${index===tabs.length-1?'disabled':''} aria-label="Move ${esc(tab.label)} later">↓</button>${tab.kind==='form'?`<button type="button" class="secondary" data-nav-hide="${esc(tab.formKey)}" data-hidden="${tab.hidden===true}">${tab.hidden?'Restore tab':'Hide tab'}</button><button type="button" class="text-action danger" data-nav-remove="${esc(tab.formKey)}">Remove tab</button>`:''}</div></div>`).join('')}</div><div class="modal-footer"><button type="button" class="primary" data-action="close-modal">Done</button></div>`);
 }
 let navigationTouchDrag=null,navigationClickSuppressed=false;
 document.addEventListener('dragstart',event=>{const tab=event.target.closest?.('.section-tabs [data-nav-tab-id]');if(!tab)return;event.dataTransfer?.setData('text/plain',tab.dataset.navTabId);if(event.dataTransfer)event.dataTransfer.effectAllowed='move';});
@@ -769,7 +780,7 @@ document.addEventListener('pointerdown',event=>{const tab=event.target.closest?.
 document.addEventListener('pointermove',event=>{const drag=navigationTouchDrag;if(!drag||drag.pointerId!==event.pointerId)return;if(!drag.dragging&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<10)return;drag.dragging=true;event.preventDefault();});
 document.addEventListener('pointerup',event=>{const drag=navigationTouchDrag;if(!drag||drag.pointerId!==event.pointerId)return;navigationTouchDrag=null;if(!drag.dragging)return;const target=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('.section-tabs [data-nav-tab-id]');if(!target||target.dataset.navTabId===drag.tabId)return;const order=navigationOrder(),from=order.indexOf(drag.tabId),to=order.indexOf(target.dataset.navTabId);if(from<0||to<0)return;order.splice(from,1);order.splice(to,0,drag.tabId);navigationClickSuppressed=true;saveNavigationOrder(order);render();setTimeout(()=>navigationClickSuppressed=false,0);});
 document.addEventListener('change',event=>{const field=event.target.closest?.('[data-nav-label]');if(!field)return;const tab=(state.settings.customTabs||[]).find(item=>item.formKey===field.dataset.navLabel);if(!tab)return;const record=plannerRecords().find(item=>item.key===tab.formKey);tab.label=field.value.trim()||record?.title||'Form';save();render();manageNavigationTabs();});
-document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(navigationClickSuppressed){event.preventDefault();event.stopImmediatePropagation();navigationClickSuppressed=false;return;}if(button.dataset.action==='manage-tabs'){event.preventDefault();manageNavigationTabs();return;}if(button.dataset.navMove){event.preventDefault();moveNavigationTab(button.dataset.navId,Number(button.dataset.navMove));manageNavigationTabs();return;}if(button.dataset.navRemove){event.preventDefault();removeNavigationTab(button.dataset.navRemove);save();closeModal();render();toast('Tab removed. The form and its writing are still saved.');}});
+document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(navigationClickSuppressed){event.preventDefault();event.stopImmediatePropagation();navigationClickSuppressed=false;return;}if(button.dataset.action==='manage-tabs'){event.preventDefault();manageNavigationTabs();return;}if(button.dataset.navMove){event.preventDefault();moveNavigationTab(button.dataset.navId,Number(button.dataset.navMove));manageNavigationTabs();return;}if(button.dataset.navHide){event.preventDefault();setNavigationTabHidden(button.dataset.navHide,button.dataset.hidden!=='true');return;}if(button.dataset.navRemove){event.preventDefault();removeNavigationTab(button.dataset.navRemove);save();closeModal();render();toast('Tab removed. The form and its writing are still saved.');}});
 function deleteFormButton(key){return `<button class="form-delete" data-planner-delete="${key}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button>`;}
 function plannerKey(field){return `form:${plannerPage}:${field}`;}
 function plannerTitle(){if(plannerPage==='legacy')return 'Your existing goals';const r=plannerRecords().find(r=>r.key===plannerPage);return r?r.title:plannerPinned?'My forms':plannerMode==='custom'?'Build Your Own':plannerMode==='forms'?'Choose from Forms':'Planning Tools';}
@@ -796,10 +807,12 @@ let movingPlannerInstance;function getMovingPlanner(){return movingPlannerInstan
 function renderPlanner(){
  if(typeof plannerMode!=='undefined'&&plannerMode==='travel')return getTravelPlanner().render();
  if(plannerMode==='meals')return mealPlanner.render();
- if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='household-budget')return getBudgetPlanner().render();
- if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='moving-planner')return getMovingPlanner().render();
- if(plannerPage==='legacy')return `<button class="secondary" data-planner-home>All forms</button>${renderLegacyGoals()}`;
  const records=plannerRecords(),record=records.find(r=>r.key===plannerPage);
+ if(['household-budget','moving-planner'].includes(record?.template.id)){
+  const pin=`<div class="planner-toolbar dedicated-planner-tab-action"><button type="button" class="secondary" data-planner-pin="${esc(record.key)}">Pin as tab</button></div>`;
+  return pin+(record.template.id==='household-budget'?getBudgetPlanner().render():getMovingPlanner().render());
+ }
+ if(plannerPage==='legacy')return `<button class="secondary" data-planner-home>All forms</button>${renderLegacyGoals()}`;
  if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),editingTemplate:entry(`form:${record.key}:template-edit`)});
  if(record?.template.id==='gym')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Routine / session name')}</div>${gym.render()}`);
  if(record?.template.id==='pack-go')return compactFormToolbar(`<div class="planner-toolbar"><button class="secondary" data-planner-home>Choose from Forms</button><button class="secondary" data-planner-pin="${record.key}">${record.pinned?'Remove from My forms':'Add to My forms tab'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Packing list name')}</div>${packing.render()}`);
