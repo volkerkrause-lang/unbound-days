@@ -492,3 +492,8 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Cross-device continuity acceptance
 - Run `npm run test:browser:smart-forms-sync` against the local build or set `UNBOUND_TEST_URL` to the development site. Auth and REST use isolated synthetic sessions and a local PostgreSQL database running the repository's actual notebook migration; hosted Supabase is not accessed.
 - Covers independent browser profiles, per-user read isolation, a held save, confirmed revisions, same-field conflicts, offline writing followed by restart, component order and deletion, an intentionally empty layout, and a shared pinned tab.
+
+### My Forms deletion and back buttons
+- Saved forms and reusable templates have distinct confirmations. Deleting a saved form hides it across reloads and retains recovery data; removing a reusable template does not delete its filled-in forms. The form confirmation reports blocked storage or a changed notebook instead of doing nothing.
+- Choose from Forms now offers explicit Back to Planning Tools and Back to categories controls.
+- To-Do shows deletion reviews for the selected list, or a count labelled across all lists in All tasks. When no Google copy is available, the details explain the last check and do not approve or retry deletion.

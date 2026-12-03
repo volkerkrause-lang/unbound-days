@@ -1,4 +1,4 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.59';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.60';
 import {FORMULA_OPERATIONS,isSummaryFormula,formulaSources,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.1.6';
 import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.1.15';
 import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.1.6';
@@ -136,7 +136,7 @@ export function createTemplateLibrary({entries,save,render,id,esc,openModal,clos
   const matches=templates().filter(t=>query?(t.name+' '+(t.description||'')).toLowerCase().includes(query.toLowerCase()):(t.parent||'')===folder);
   const icon=(name)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${name==='export'?'<path d="M9 3h6v8h4l-7 6-7-6h4V3M4 15v6h16v-6"/>':name.includes('delete')?'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>':name.includes('duplicate')?'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>':name.includes('move')?'<path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4m10-8 4 4-4 4"/>':name==='folder-plus'?'<path d="M3 20V5h7l2 3h9v12H3Zm9-9v6m-3-3h6"/>':name==='new'?'<path d="M5 3h10l4 4v14H5V3Zm7 7v8m-4-4h8"/>':'<path d="m4 16 12-12 4 4L8 20H4v-4Zm10-10 4 4"/>'}</svg>`;
   const action=(name,key,label)=>`<button class="text-action template-icon-action" title="${label}" aria-label="${label}" data-template-${name}="${esc(key)}">${icon(name)}</button>`;
-  return `<section class="my-template-library"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3h15v18H5zM2 6h6M2 10h6M2 14h6M2 18h6M11 7h6M11 11h6"/></svg> My Forms</h2><p class="planner-guide">Reusable templates. Opening one creates a separate planning sheet.</p><div class="planner-toolbar"><button class="secondary" data-template-folder="">My Forms</button>${folder?`<button class="secondary" data-template-folder="${esc(find(folder,'folder')?.parent||'')}">Up a folder</button><span>${esc(path(folder))}</span>`:''}<button class="secondary" data-template-new-folder>${icon('folder-plus')} New Folder</button><button class="secondary" data-custom-new>${icon('new')} New Form</button><button type="button" class="secondary" data-template-import>Import template</button></div><label>Search saved templates<input type="search" id="my-template-search" value="${esc(query)}" data-no-writing-tools></label><div id="my-template-results">${results()}</div></section>`;
+  return `<section class="my-template-library"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3h15v18H5zM2 6h6M2 10h6M2 14h6M2 18h6M11 7h6M11 11h6"/></svg> Reusable templates</h2><p class="planner-guide">Reusable templates. Opening one creates a separate planning sheet.</p><div class="planner-toolbar"><button class="secondary" data-template-folder="">My Forms</button>${folder?`<button class="secondary" data-template-folder="${esc(find(folder,'folder')?.parent||'')}">Up a folder</button><span>${esc(path(folder))}</span>`:''}<button class="secondary" data-template-new-folder>${icon('folder-plus')} New Folder</button><button class="secondary" data-custom-new>${icon('new')} New Form</button><button type="button" class="secondary" data-template-import>Import template</button></div><label>Search saved templates<input type="search" id="my-template-search" value="${esc(query)}" data-no-writing-tools></label><div id="my-template-results">${results()}</div></section>`;
   function results(){return `<div class="template-folders">${!query?folders().filter(f=>(f.parent||'')===folder).map(f=>`<div><button class="secondary" data-template-folder="${esc(f.id)}"><span class="folder-art" aria-hidden="true" style="--folder-colour:${/^#[0-9a-f]{6}$/i.test(f.colour||'')?f.colour:['#718b80','#8a7894','#a58351','#68889c'][[...f.id].reduce((n,c)=>n+c.charCodeAt(0),0)%4]}"></span><span>${esc(f.name)}</span></button>${action('folder-rename',f.id,'Rename')}${action('folder-move',f.id,'Move')}${action('folder-delete',f.id,'Delete')}</div>`).join(''):''}</div><h3 class="template-location-label">${query?'Search results':folder?esc(path(folder)):'Unfiled forms'}</h3><div class="planner-cards">${matches.map(t=>`<article class="template-card"><button class="planner-card" data-template-use="${esc(t.id)}"><strong>${esc(t.name)}</strong><span>${esc(t.description||'')}</span><small>${esc((t.definition?.components||[]).map(c=>c.title).join(' · '))}</small></button><div>${action('edit',t.id,'Edit layout')}${action('rename',t.id,'Rename / details')}${action('duplicate',t.id,'Duplicate')}${action('move',t.id,'Move')}${action('export',t.id,'Export template')}${action('delete',t.id,'Delete')}</div></article>`).join('')||'<p class="planner-guide">No templates here yet. Use Save as Template in Build Your Own.</p>'}</div>`;}
  }
  function handle(data){
@@ -156,6 +156,11 @@ export function createTemplateLibrary({entries,save,render,id,esc,openModal,clos
   for(const [field,kind,op] of [['templateFolderRename','folder','rename'],['templateFolderMove','folder','move'],['templateFolderDelete','folder','delete'],['templateRename','template','rename'],['templateMove','template','move'],['templateDelete','template','delete']]){
    if(!(field in data))continue;const r=find(data[field],kind);if(!r)return true;
    const operation=kind+'-'+op;
+   if(operation==='template-delete'){
+    if(blocked())throw Error('Reload the notebook before deleting this template.');
+    form('Delete '+esc(r.name),operation,r.id,'<p>Delete this reusable layout? Forms already made from it stay in your notebook.</p>','Delete template');
+    return true;
+   }
    if(op==='delete')form('Delete '+r.name,operation,r.id,`<p>${kind==='folder'?'Delete this folder and its subfolders? Choose what happens to the templates inside.':'Delete this reusable template? Existing planning sheets are preserved.'}</p>${kind==='folder'?`<label>Templates<select name="contents"><option value="move">Move to another folder</option><option value="delete">Delete templates too</option></select></label><label>Move to<select name="parent">${destinations('',r.id)}</select></label>`:''}<label><input type="checkbox" name="confirmed" required> Confirm deletion</label>`);
    else if(op==='move')form('Move '+r.name,operation,r.id,`<label>Destination<select name="parent">${destinations(r.parent,kind==='folder'?r.id:'')}</select></label>`);
    else form('Rename '+r.name,operation,r.id,kind==='folder'?`<label>Name<input name="name" required maxlength="120" value="${esc(r.name)}"></label><label>Colour<input type="color" name="colour" value="${/^#[0-9a-f]{6}$/i.test(r.colour||'')?r.colour:'#718b80'}"></label>`:nameFields(r));return true;
@@ -192,6 +197,17 @@ export function createTemplateLibrary({entries,save,render,id,esc,openModal,clos
    }).catch(error=>{const message=formElement.querySelector('#form-error');if(message)message.textContent=error.message;})
      .finally(()=>{submitButton.disabled=false;});
    return true;
+  }
+  if(op==='template-delete'){
+   if(blocked())throw Error('Reload the notebook before deleting this template.');
+   const storage=entries(),current=find(key);
+   if(!current)throw Error('This template no longer exists.');
+   const previous=storage[prefix+key];
+   putRecord(storage,{...current,deleted:true});
+   if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
+    storage[prefix+key]=previous;throw Error('The template could not be deleted. Reload and try again.');
+   }
+   closeModal();render();toast('Reusable template removed.');return true;
   }
   if(op==='save'){const definition={...builder.requireDefinition(key),presentation:'form'};putRecord(entries(),templateFromDefinition(id(),data.name,data.description,definition,data.parent));entries()[`form:${key}:custom-definition`]=JSON.stringify(definition);entries()[`form:${key}:layout-edit`]='no';}
   else if(op==='update'){if(!data.confirmed)throw Error('Confirm replacement.');const r=find(key);if(!r)throw Error('Template no longer exists.');putRecord(entries(),{...r,...data,definition:clone({...builder.requireDefinition(current()),title:data.name,presentation:'form'})});}

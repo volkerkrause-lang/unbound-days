@@ -36,22 +36,35 @@ try{
   // Confirm the same served controller's connected-account path with a mock identity,
   // not with a real Google session. No remote calls, records or credentials.
   await page.evaluate(async()=>{
-   const {createTaskView}=await import('/task-view.js?v=0.1.1');
+   const {createTaskView}=await import('/task-view.js?v=0.1.2');
    const sandbox=document.createElement('section');sandbox.id='review-test';document.body.replaceChildren(sandbox);
    const task={id:'pending',title:'Local version',deleted:true,priority:'urgent',googleTask:{account:'test',list:'x',id:'y'},taskConflict:{etag:'v1',remote:{title:'Google version',deleted:false}}};
-   const state={settings:{},tasks:[task]};
+   const missing={id:'missing',title:'Appraisal example',listId:'appraisal',deleted:true,googleTask:{account:'test',list:'z',id:'m'},taskConflict:{reason:'missing'}};
+   const state={settings:{taskLists:[{id:'appraisal',title:'Appraisal'}]},tasks:[task,missing]};
    function render(){sandbox.innerHTML=view.html();}
    const view=createTaskView({getState:()=>state,identity:()=> 'test',today:()=> '2040-05-01',save:()=>{sandbox.dataset.saved=String(Number(sandbox.dataset.saved||0)+1);return true;},render,esc:String,toast:()=>{},openModal:(title,body)=>{sandbox.insertAdjacentHTML('beforeend',`<div role="dialog"><h2>${title}</h2>${body}</div>`);},closeModal:()=>sandbox.querySelector('[role=dialog]')?.remove()});
    render();sandbox.addEventListener('click',event=>{const b=event.target.closest('button');if(b){event.stopPropagation();view.click(b.dataset);}});
   });
-  await page.getByRole('button',{name:'Review sync'}).click();
-  assert.equal(await page.locator('#review-test').getAttribute('data-saved'),null);
-  await page.getByRole('button',{name:'Restore Google task to Unbound'}).click();
+  const sandbox=page.locator('#review-test');
+  await sandbox.getByText('Hidden tasks with sync questions (2) · across all lists',{exact:true}).waitFor();
+  await sandbox.getByRole('button',{name:'Appraisal 0'}).click();
+  await sandbox.getByText('Hidden tasks with sync questions (1) · in this list',{exact:true}).waitFor();
+  assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
+  await sandbox.getByRole('button',{name:'Review sync'}).click();
+  const missingReview=sandbox.getByRole('dialog');
+  await missingReview.getByText('That does not confirm it was deleted.',{exact:false}).waitFor();
+  assert.equal(await missingReview.locator('[data-task-resolve]').count(),0);
+  assert.equal(await sandbox.getAttribute('data-saved'),'1');
+  await sandbox.getByRole('button',{name:'My tasks 0'}).click();
+  await sandbox.getByRole('button',{name:'Review sync'}).click();
+  assert.equal(await sandbox.getAttribute('data-saved'),'2');
+  await sandbox.getByRole('button',{name:'Restore Google task to Unbound'}).click();
   await page.getByRole('button',{name:'Edit Google version'}).waitFor();
-  assert.equal(await page.locator('#review-test').getAttribute('data-saved'),'1');
-  assert.equal(await page.locator('.task-deletion-reviews').count(),0);
+  assert.equal(await sandbox.getAttribute('data-saved'),'3');
+  assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
+  assert.equal(await sandbox.locator('[data-task-review="missing"]').count(),1);
   assert.deepEqual(errors,[]);
-  console.log(name+': Today escape, disconnected safety, and explicit active Google task recovery passed');
+  console.log(name+': Today escape, list scope, missing-copy safety, and explicit active Google task recovery passed');
   await page.close();
  }
 }finally{await browser.close();}
