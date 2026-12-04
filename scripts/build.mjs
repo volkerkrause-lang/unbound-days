@@ -3,6 +3,8 @@ import {mkdir,copyFile,cp} from 'node:fs/promises';
 await mkdir('_site',{recursive:true});
 await build({entryPoints:['sdk.js'],outfile:'_site/supabase-client.js',bundle:true,format:'esm',platform:'browser',minify:true});
 await build({entryPoints:['travel-document-extractor.js'],outfile:'_site/travel-extractor.js',bundle:true,format:'esm',platform:'browser',minify:true});
+await build({entryPoints:['survey-qr.js'],outfile:'_site/survey-qr.js',bundle:true,format:'esm',platform:'browser',minify:true,banner:{js:'/*! QR Code Generator: copyright 2009 Kazuhiko Arase, MIT. See THIRD_PARTY_SURVEY_QR.md. */'}});
+await copyFile('docs/THIRD_PARTY_SURVEY_QR.md','_site/THIRD_PARTY_SURVEY_QR.md');
 await mkdir('_site/ocr/lang',{recursive:true});
 await mkdir('_site/ocr',{recursive:true});
 await Promise.all([

@@ -304,7 +304,7 @@ if(shared!==null){
   const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id;
   const link=shareUrl.href, invite=surveyInvitation(survey,link);
   activeInvite={link,...invite};
-  const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2><article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}<button type="button" data-mode="close" class="subtle">Close responses</button></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
+  const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2><article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
   setScreen(survey.title,`${steps(3)}<div class="result-top"><aside class="no-print">${sharing}</aside><div><div class="survey-actions results-tools no-print">${action('Refresh results','refresh')}${rows.length?action('Export CSV','export-csv'):''}${action('Print report','print')}</div>${results(survey,rows)}${rows.length?`<section class="survey-panel individual no-print"><h2>Individual responses</h2><p class="muted">Choose a reply to read its answers. Submission dates aren’t available yet.</p><label for="response-number">Select response</label><select id="response-number">${rows.map((_,i)=>`<option value="${i}">Response ${i+1}</option>`).join('')}</select><div id="individual-response"></div></section>`:''}</div></div>`,{kicker:'SHARE & RESULTS',intro:survey.intro,backToList:true,focus:true});
   if(rows.length){
    const picker=panel.querySelector('#response-number');
@@ -405,6 +405,28 @@ if(shared!==null){
   if(mode==='share-native'){
    const invite=activeInvite;if(!invite||typeof navigator.share!=='function')return;
    navigator.share({title:selected.title,text:invite.text,url:invite.link}).catch(err=>{if(err.name!=='AbortError')notice('Device sharing is unavailable. Use WhatsApp, email or Copy link.');});
+   return;
+  }
+  if(mode==='show-qr'){
+   const preview=panel.querySelector('.qr-preview'),invite=activeInvite;
+   if(!preview||!invite)return;
+   if(!preview.hidden){preview.hidden=true;button.textContent='Show QR code';return;}
+   button.disabled=true;
+   try{
+    const {drawSurveyQr}=await import('./survey-qr.js?v=1');
+    if(!preview.isConnected||activeInvite!==invite)return;
+    if(!preview.firstChild){
+     const canvas=document.createElement('canvas');
+     canvas.setAttribute('role','img');canvas.setAttribute('aria-label','QR code for the public survey link');
+     drawSurveyQr(canvas,invite.link);
+     const save=document.createElement('a');
+     save.className='survey-btn quiet';save.textContent='Download QR image';
+     save.download='unbound-survey-qr.png';save.href=canvas.toDataURL('image/png');
+     preview.append(canvas,save);
+    }
+    preview.hidden=false;button.textContent='Hide QR code';
+   }catch{notice('Could not make the QR code. You can still copy the link.');}
+   finally{button.disabled=false;}
    return;
   }
   if(mode==='export-csv'){downloadResponses();return;}

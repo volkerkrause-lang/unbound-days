@@ -94,3 +94,6 @@ fieldset[data-question].drop-before::before{top:-11px}fieldset[data-question].dr
  .comments{max-height:none;overflow:visible}
  .bars{print-color-adjust:exact}
 }
+
+.qr-preview{display:grid;gap:.55rem;justify-items:center;padding:.6rem;border-radius:1rem;background:#fffdf5;border:1px solid var(--line)}
+.qr-preview canvas{display:block;width:min(100%,220px);height:auto;image-rendering:pixelated}

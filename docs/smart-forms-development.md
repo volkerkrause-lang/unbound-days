@@ -661,3 +661,8 @@ Audit of the existing development release: published questions are immutable; th
 - WhatsApp and email carry the title, description, question count, a clearly labelled reading-and-answering estimate, and the unchanged blank reply link. Device sharing appears only where supported. The share-screen artwork is the public Open Graph cover, never a private user image or response. No messaging integration or third-party tracking was added.
 - Survey owners can review each reply, download an Excel-compatible CSV (formula-looking entries remain text), and print a chart summary. Existing replies have no timestamp or elapsed-time data; no completion metrics or chronological claims are inferred.
 - QR and later analytics can be added independently. Typed/conditional questions and scheduled surveys must use a versioned server-side validator preserving existing public links and response formats. Keep working on independent UI slices if Unbound database-admin access is unavailable.
+
+### Premium Survey Studio, release 4: in the notebook and on a QR code
+
+- Opt in to the Surveys tab from Manage notebook tabs or the existing Planning Tools survey category. Hide/restore retains its position; remove affects only navigation. Reordering uses the existing notebook settings and save path. No survey or ordinary notebook content is written by the tab itself.
+- QR is generated and downloadable in the browser from the exact public response URL, including the link fragment. It uses one pinned offline MIT QR generator, no lookup, redirect, network QR API or paid service. Tested decoding independently as well as through the browser. Published links and legacy survey data are unchanged.
