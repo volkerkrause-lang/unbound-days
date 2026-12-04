@@ -10,6 +10,7 @@ async function checkLayouts(page,selector){
   await page.setViewportSize(layout);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no horizontal overflow at '+layout.width);
   const card=page.locator(selector).first();
+  await card.waitFor({state:"visible"});
   assert.equal(await card.isVisible(),true);
   const box=await card.boundingBox();assert.ok(box.width<=layout.width&&box.x>=0);
  }
@@ -17,6 +18,7 @@ async function checkLayouts(page,selector){
 const user={id:'00000000-0000-4000-8000-000000000042',email:'survey-owner@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
 const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 let survey=null,answers=[],publicAccountRequests=0;
+const drafts=new Map();
 async function page(owner){
  const ctx=await browser.newContext({viewport:owner?{width:1440,height:900}:{width:390,height:844},hasTouch:!owner,serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
  if(owner)await ctx.addInitScript(session=>localStorage.setItem('sb-msgitgnzgfrsaxgklohy-auth-token',JSON.stringify(session)),session);
@@ -27,6 +29,16 @@ async function page(owner){
   if(path==='/auth/v1/user'&&owner)return send(user);
   if(path==='/rest/v1/surveys'&&owner)return send(req.headers().accept?.includes('object+json')?survey:survey?[survey]:[]);
   if(path==='/rest/v1/survey_answers'&&owner)return send(answers);
+  if(path==='/rest/v1/survey_drafts'&&owner)return send([...drafts.values()]);
+  if(path==='/rest/v1/rpc/save_survey_draft'&&owner){
+   const p=req.postDataJSON(), prior=drafts.get(p.p_id);
+   if((prior?.revision||0)!==p.p_expected)return send({message:'draft_conflict'},400);
+   const revision=p.p_expected+1;drafts.set(p.p_id,{id:p.p_id,revision,body:p.p_body});return send(revision);
+  }
+  if(path==='/rest/v1/rpc/delete_survey_draft'&&owner){
+   const p=req.postDataJSON();if(drafts.get(p.p_id)?.revision!==p.p_expected)return send(null);
+   drafts.delete(p.p_id);return send(true);
+  }
   if(path==='/rest/v1/rpc/create_survey'&&owner){
    const p=req.postDataJSON();survey={id,title:p.p_title,intro:p.p_intro,questions:p.p_questions,open:true,responses:0};return send(id);
   }
@@ -61,6 +73,7 @@ try{
  }
  await owner.getByRole('button',{name:'Design my own survey'}).click();
  await owner.getByLabel('Survey title').fill('Saturday plans');
+ await owner.getByRole('button',{name:'Next: Add questions'}).click();
  await owner.getByLabel('Question text').fill('Do you like the plan?');
  await owner.getByRole('button',{name:'Add question'}).click();
  await owner.getByLabel('Question text').nth(1).fill('How useful is it?');
@@ -71,6 +84,12 @@ try{
  assert.equal(await owner.getByLabel('Question text').nth(1).inputValue(),'Anything missing?');
  await owner.locator('fieldset').nth(1).getByRole('button',{name:/move down/i}).click();
  await checkLayouts(owner,'#survey-editor fieldset');
+ await owner.getByText('Draft saved to cloud',{exact:true}).waitFor();
+ await owner.reload();
+ await owner.getByRole('button',{name:'Edit draft'}).click();
+ assert.equal(await owner.getByLabel('Survey title').inputValue(),'Saturday plans');
+ await owner.getByRole('button',{name:'Next: Add questions'}).click();
+ assert.equal(await owner.getByLabel('Question text').nth(2).inputValue(),'Anything missing?');
  await owner.getByRole('button',{name:'Continue to review'}).click();
  await owner.getByRole('heading',{name:'Review & publish'}).waitFor();
  const publish=owner.getByRole('button',{name:'Publish blank survey'});
@@ -79,8 +98,7 @@ try{
  await owner.getByText('Preview what recipients will see').click();
  assert.equal(await owner.getByRole('radio',{name:'Yes',exact:true}).isDisabled(),true);
  await checkLayouts(owner,'.survey-preview');
- await owner.getByRole('button',{name:'Back to design'}).click();
- assert.equal(await owner.getByLabel('Survey title').inputValue(),'Saturday plans');
+ await owner.getByRole('button',{name:'Back to questions'}).click();
  assert.equal(await owner.getByLabel('Question text').nth(2).inputValue(),'Anything missing?');
  await owner.getByRole('button',{name:'Continue to review'}).click();
  assert.equal(await owner.locator('.survey-preview').getAttribute('open'),null,'preview is optional');
@@ -115,6 +133,17 @@ try{
  owner.once('dialog',dialog=>dialog.accept());await owner.getByRole('button',{name:'Close responses'}).click();
  await owner.getByText('This survey is no longer accepting responses.').waitFor();
  await visitor.reload();await visitor.getByRole('heading',{name:'Survey unavailable'}).waitFor();
+ await owner.getByRole('button',{name:'Back to surveys'}).click();
+ await owner.getByRole('heading',{name:'Saturday plans',exact:true}).first().waitFor();
+ await owner.getByLabel('Search surveys').fill('no match');
+ await owner.getByText('No matching surveys').waitFor();
+ await owner.getByLabel('Search surveys').fill('Saturday');
+ await owner.getByLabel('View',{exact:true}).selectOption('list');
+ assert.equal(await owner.locator('#survey-list.list-view').count(),1);
+ owner.once('dialog',dialog=>dialog.accept());
+ await owner.getByRole('button',{name:'Delete draft',exact:true}).click();
+ await owner.getByRole('button',{name:'Delete draft',exact:true}).waitFor({state:'detached'});
+ assert.equal(survey.title,'Saturday plans');
  assert.deepEqual(errors,[]);assert.equal(publicAccountRequests,0);
  console.log('Survey design, public phone submission, owner charts/sharing, and closing passed with synthetic backend.');
 }finally{await browser.close();}

@@ -641,3 +641,11 @@ Cross-form links do not travel with duplicated forms or template files.
 - Design is the primary action. Review makes clear that the author does not answer the survey. Optional read-only preview cannot submit. Publishing still confirms who can respond before creating the link.
 - WhatsApp and email open prewritten invitations, with the blank survey link on its own line. The static cover adds public Open Graph artwork without releasing survey titles, questions, or responses to preview crawlers. Personal WhatsApp sharing does not embed interactive third-party forms; WhatsApp Flows is a separate Business Platform integration and was not introduced.
 - New warm paper, lilac and apricot styling and compact back navigation for desktop, tablet and phone. No database, permissions or cost changes.
+
+### Premium Survey Studio, release 1: foundations and classic visual system
+
+Audit of the existing development release: published questions are immutable; the current create/close/read/submit functions and answer rows are deliberately preserved. The public route uses link-scoped reads and no private session; the DB tests confirm owner isolation. The original authoring screen had no persistent unfinished draft, no separate questions step, and no real measurement of completion rate or duration. This release does not infer those statistics from counts.
+
+- Add an optional private drafts migration with owner-only reads, revision-checked saves and deletion. Until enabled, the authoring flow clearly reports that draft cloud saving is unavailable and keeps the publish workflow working. The original live schema does not need to change to serve existing links. Published copies are not modified by draft edits or deletion.
+- Rework the workspace in the classic Unbound palette, add the separate Design, Add questions, Preview and Publish & share stages, and add survey totals, filters, sorting, card/list views and duplication of published definitions (not responses).
+- Next: validate hosted drafts with real owner access; improve question controls, drag and drop and typed/conditional answers using a backward-compatible server contract; then improve distribution, results and templates; finish notebook pinning and multi-device acceptance. The selected visual mockup was not attached to the brief; this release follows its written palette.
