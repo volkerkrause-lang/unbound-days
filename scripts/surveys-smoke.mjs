@@ -68,9 +68,24 @@ try{
  assert.ok((await cover.body()).length<300000);
  await owner.getByRole('link',{name:'Back to notebook'}).waitFor();
  await checkLayouts(owner,'.workflow-cards');
+ const navigation=owner.getByRole('navigation',{name:'Survey Studio sections'});
+ await navigation.getByRole('button',{name:'Overview',exact:true}).waitFor();
+ assert.equal(await navigation.getByRole('button',{name:'Overview',exact:true}).getAttribute('aria-current'),'page');
+ await navigation.getByRole('button',{name:'Responses',exact:true}).click();
+ await owner.getByRole('heading',{name:'Responses',exact:true}).waitFor();
+ await navigation.getByRole('button',{name:'Overview',exact:true}).click();
+ await owner.getByRole('heading',{name:'Survey Studio',exact:true}).waitFor();
+ await checkLayouts(owner,'.studio-welcome');
+ if(process.env.SURVEY_SCREENSHOTS){
+  await owner.screenshot({path:'/tmp/survey-studio-overview.png',fullPage:true});
+  await owner.setViewportSize(viewports[0]);
+  await owner.screenshot({path:'/tmp/survey-studio-overview-mobile.png',fullPage:true});
+  await owner.setViewportSize(viewports[3]);
+ }
  await owner.getByRole('button',{name:'View an example'}).click();
  await owner.getByRole('heading',{name:'Sample results'}).waitFor();
  await owner.getByText('Most selected: In the park (67%)').waitFor();
+ assert.equal(await owner.locator('.chart-donut').count(),1);
  await checkLayouts(owner,'.chart-card');
  if(process.env.SURVEY_SCREENSHOTS){
   await owner.screenshot({path:'/tmp/unbound-survey-desktop.png',fullPage:true});
@@ -176,6 +191,7 @@ try{
  await checkLayouts(owner,'.sharing');
  const visitor=await page(false);visitor.on('pageerror',e=>errors.push(e.message));
  await visitor.goto(link);
+ assert.equal(await visitor.getByRole('navigation',{name:'Survey Studio sections'}).isVisible(),false);
  assert.equal(await visitor.getByRole('progressbar').getAttribute('value'),'0');
  assert.equal(await visitor.locator('input:checked').count(),0);
  await visitor.getByRole('radio',{name:'Yes',exact:true}).check();
@@ -270,6 +286,7 @@ try{
  assert.deepEqual(answers[0].answers,[[0,1],null,0,null,0]);
  await author.getByRole('button',{name:'Refresh results'}).click();
  await author.getByText('Average: 0 · 1 answer').waitFor();
+ assert.equal(await author.locator('.chart-card').filter({hasText:'Which colours?'}).locator('.chart-donut').count(),0,'multi-select is not a pie chart');
  await author.locator('#individual-response').getByText('Green; Bronze',{exact:true}).waitFor();
  await author.getByRole('button',{name:'Show QR code'}).click();
  await author.getByRole('img',{name:'QR code for the public survey link'}).waitFor();

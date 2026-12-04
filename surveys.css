@@ -102,3 +102,38 @@ fieldset[data-question].drop-before::before{top:-11px}fieldset[data-question].dr
 .required-question{display:inline-flex;gap:.45rem;align-items:center;font-size:.9rem;min-height:44px;font-weight:650}
 .required-question input[type=checkbox]{display:inline-block;min-height:auto;width:1.25rem;height:1.25rem;accent-color:var(--accent);margin:0}
 .option-list input[type=checkbox]{min-height:0;display:inline-block;width:1.12rem;height:1.12rem}
+
+/* An ivory notebook workspace with bronze section dividers and a sage landscape. */
+body:not(.respondent){background:radial-gradient(ellipse at 92% 0,#e9e5d1 0,transparent 32rem),#f7f2e8;min-height:100vh}
+body:not(.respondent) #survey-hero{background:radial-gradient(ellipse at 95% 10%,#d8e0c9,transparent 65%),linear-gradient(112deg,#fbf3e4,#eee8d3);color:var(--ink);border-color:#dcd0b1;min-height:7.2rem;padding:clamp(1rem,3.3vw,1.9rem)}
+body:not(.respondent) #survey-hero::after{border-color:#ffffff7d}
+body:not(.respondent) #survey-hero .eyebrow{color:#7a4e23}
+body:not(.respondent) #survey-hero #survey-intro{color:#534d40}
+body:not(.respondent) #survey-hero h1{font-size:clamp(2rem,5vw,3.3rem)}
+body:not(.respondent) #survey-hero .hero-art{max-height:7.5rem;justify-self:end;width:min(100%,13rem);filter:none}
+.studio-navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,48rem);gap:.25rem;padding:.25rem;background:#fffbf1;border:1px solid #e1d3b5;border-radius:1rem;box-shadow:var(--shadow);margin:0 0 1.05rem}
+.studio-navigation button[data-mode]{color:#493b29;background:none;border:1px solid transparent;border-radius:.68rem;font-size:.91rem;gap:.45rem;padding:.45rem .5rem}
+.studio-navigation button[data-mode] svg{color:#8f612f;flex:none}
+.studio-navigation button[data-mode]:hover{background:#f4ebd5}
+.studio-navigation button[data-mode][aria-current=page]{background:linear-gradient(130deg,#edd69e,#d2b47b);border-color:#c5a164;color:#3a2a14}
+.studio-welcome{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1rem;align-items:stretch}
+.welcome-card{isolation:isolate;position:relative;overflow:hidden;border:1px solid #d7cfb6;border-radius:1.05rem;background:#f7edd7;box-shadow:var(--shadow);min-width:0}
+.welcome-card::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#faf1dc 0,#faf1dcf5 42%,#faf1dc20 81%);pointer-events:none}
+.welcome-art{position:absolute;z-index:-2;inset:0;width:100%;height:100%}
+.welcome-card>div{padding:clamp(1rem,2.4vw,1.5rem);max-width:29rem}
+.welcome-card h2{font-size:clamp(1.65rem,3.2vw,2.45rem);margin:.2rem 0 .45rem}
+.welcome-card p:not(.eyebrow){color:#4d493a;max-width:32ch}
+.welcome-card .studio-entry{margin:.75rem 0 0;display:flex;gap:.25rem .5rem}
+button.studio-primary[data-mode]{background:linear-gradient(132deg,#f3dca8,#c4a067);border-color:#a9834f;color:#332612;font-size:1rem;min-height:46px}
+button.studio-primary[data-mode]:hover{background:linear-gradient(132deg,#f8e2ad,#d2af76)}
+.studio-welcome #library-overview{margin:0}
+.overview-stats{height:100%;align-items:stretch}
+.overview-stats .stat{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.overview-stats .stat svg{margin-bottom:.6rem;color:#925f29}
+.workflow-cards{margin:1rem 0 1.65rem}
+.chart-distribution{display:grid;grid-template-columns:minmax(0,1fr) 5.7rem;align-items:center;gap:.8rem}
+.chart-donut{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:1px solid #ab9e7a}
+.chart-donut span{display:grid;place-items:center;width:68%;aspect-ratio:1;border-radius:50%;font-weight:800;background:var(--paper)}
+@media(max-width:760px){.studio-welcome{grid-template-columns:1fr}.overview-stats .stat{min-height:100px}}
+@media(max-width:500px){.studio-navigation button[data-mode]{flex-direction:column;gap:.25rem;font-size:.77rem;padding:.35rem .16rem;min-height:53px}.studio-navigation button svg{width:17px;height:17px}.welcome-card::before{background:linear-gradient(90deg,#faf1dce8,#faf1dcd9 48%,#faf1dc30)}.welcome-card>div{max-width:100%}.welcome-card .studio-entry{display:flex}.overview-stats .stat{min-height:87px}.chart-distribution{grid-template-columns:minmax(0,1fr) 4.4rem}}
+@media print{.studio-navigation{display:none!important}}
