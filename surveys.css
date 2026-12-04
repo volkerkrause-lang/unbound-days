@@ -151,3 +151,7 @@ button.studio-primary[data-mode]:hover{background:linear-gradient(132deg,#f8e2ad
  .answer-footer>.guided-controls{display:flex;order:-1;width:100%}.guided-controls button{flex:1}
  .respondent-views button{flex:1}
 }
+#private-template-gallery:not(:empty){margin-bottom:1.45rem;background:#f0e8d7;padding:.8rem 1rem;border:1px solid #e4d6b7;border-radius:1rem}
+#private-template-gallery .summary-actions{margin:.1rem 0 .75rem}
+#private-template-gallery .survey-actions{margin:.3rem 0 0}
+#private-template-gallery .survey-actions button{font-size:.8rem;min-height:44px}

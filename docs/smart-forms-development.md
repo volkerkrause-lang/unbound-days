@@ -686,3 +686,7 @@ The chosen dashboard reference was recovered. The release follows its warm ivory
 ### Premium Survey Studio, release 8: optional guided respondent view
 
 Recipients can switch between a single page and one question at a time, using the same response and their current answers in memory. Hidden branches are excluded and cleared when their trigger changes. The guided view validates each step and returns to a missing required answer on final submit; repeat clicks share the same guarded receipt. Nothing is written to browser storage by the view control. The author preview can narrow to a phone-size frame; it remains read-only. No schema changes were introduced.
+
+### Premium Survey Studio, release 9: private reusable templates
+
+Owners can save a definition as a private template from the draft preview or published survey dashboard. My templates supports editing, reuse as an independent draft and confirmed deletion. Copying whitelists author-written definition fields only, remaps stable rule references, leaves opening and closing dates behind, and never copies responses or a published link. Reuses the private draft RLS and revision checks; drafts and templates together keep the existing 20-item cap. The original 10 starters remain available without a migration, while personal templates wait for the already-provided private draft setup.
