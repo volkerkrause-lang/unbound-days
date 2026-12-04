@@ -20,7 +20,7 @@ const user={id:'00000000-0000-4000-8000-000000000042',email:'survey-owner@exampl
 const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 let survey=null,answers=[],publicAccountRequests=0;
 const drafts=new Map();
-let enableAdvanced=false;
+let capability=1;
 async function page(owner){
  const ctx=await browser.newContext({viewport:owner?{width:1440,height:900}:{width:390,height:844},hasTouch:!owner,serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
  if(owner)await ctx.addInitScript(session=>{
@@ -45,12 +45,12 @@ async function page(owner){
    const p=req.postDataJSON();if(drafts.get(p.p_id)?.revision!==p.p_expected)return send(null);
    drafts.delete(p.p_id);return send(true);
   }
-  if(path==='/rest/v1/rpc/survey_definition_contract'&&owner)return enableAdvanced?send(2):send({code:'PGRST202'},404);
-  if(['/rest/v1/rpc/create_survey','/rest/v1/rpc/create_survey_v2'].includes(path)&&owner){
-   const p=req.postDataJSON();survey={id,title:p.p_title,intro:p.p_intro,questions:p.p_questions,open:true,responses:0,contract:path.endsWith("_v2")?2:1};return send(id);
+  if(path==='/rest/v1/rpc/survey_definition_contract'&&owner)return capability>1?send(capability):send({code:'PGRST202'},404);
+  if(['/rest/v1/rpc/create_survey','/rest/v1/rpc/create_survey_v2','/rest/v1/rpc/create_survey_v3'].includes(path)&&owner){
+   const p=req.postDataJSON();survey={id,title:p.p_title,intro:p.p_intro,questions:p.p_questions,open:true,responses:0,contract:path.endsWith("_v3")?3:path.endsWith("_v2")?2:1,routing:p.p_routing,thank_you:p.p_thank_you,opens_at:p.p_opens_at,closes_at:p.p_closes_at};return send(id);
   }
-  if(['/rest/v1/rpc/read_shared_survey','/rest/v1/rpc/read_shared_survey_v2'].includes(path))return send(survey?.open&&survey.contract===(path.endsWith('_v2')?2:1)?{title:survey.title,intro:survey.intro,questions:survey.questions}:null);
-  if(['/rest/v1/rpc/submit_survey','/rest/v1/rpc/submit_survey_v2'].includes(path)&&survey?.open&&survey.contract===(path.endsWith('_v2')?2:1)){
+  if(['/rest/v1/rpc/read_shared_survey','/rest/v1/rpc/read_shared_survey_v2','/rest/v1/rpc/read_shared_survey_v3'].includes(path))return send(survey?.open&&survey.contract===(path.endsWith('_v3')?3:path.endsWith('_v2')?2:1)?{title:survey.title,intro:survey.intro,questions:survey.questions,routing:survey.routing,thankYou:survey.thank_you}:null);
+  if(['/rest/v1/rpc/submit_survey','/rest/v1/rpc/submit_survey_v2','/rest/v1/rpc/submit_survey_v3'].includes(path)&&survey?.open&&survey.contract===(path.endsWith('_v3')?3:path.endsWith('_v2')?2:1)){
    answers.push({answers:req.postDataJSON().p_answers});survey.responses=answers.length;return send(true);
   }
   if(path==='/rest/v1/rpc/close_survey'&&owner){survey.open=false;return send(true);}
@@ -245,7 +245,7 @@ try{
  assert.equal(await owner.getByLabel('Question text').nth(0).inputValue(),'How clearly were the main ideas explained?');
  await owner.getByLabel('Question text').nth(0).fill('How clear was the demonstration?');
  assert.equal(survey.title,'Saturday plans','applying a template must not change a published survey');
- enableAdvanced=true;
+ capability=2;
  answers.length=0;
  const author=await page(true);
  author.on('pageerror',e=>errors.push(e.message));
@@ -290,6 +290,41 @@ try{
  await author.locator('#individual-response').getByText('Green; Bronze',{exact:true}).waitFor();
  await author.getByRole('button',{name:'Show QR code'}).click();
  await author.getByRole('img',{name:'QR code for the public survey link'}).waitFor();
+ capability=3; answers.length=0;
+ const routingOwner=await page(true);
+ routingOwner.on('pageerror',e=>errors.push(e.message));
+ await routingOwner.goto(origin+'/surveys.html');
+ await routingOwner.getByRole('button',{name:'Create a survey'}).click();
+ await routingOwner.getByLabel('Survey title').fill('Weekend plans');
+ await routingOwner.getByText('Survey settings',{exact:true}).click();
+ await routingOwner.getByLabel('Thank-you message (optional)').fill('Thanks for planning with us.');
+ await routingOwner.getByRole('button',{name:'Next: Add questions'}).click();
+ await routingOwner.getByLabel('Question text').fill('Coming on Saturday?');
+ await routingOwner.getByRole('button',{name:/^Written answer Answer/}).click();
+ await routingOwner.getByLabel('Question text').nth(1).fill('What should we book?');
+ await routingOwner.getByLabel('Show this question').nth(1).selectOption({label:'After Coming on Saturday?: Yes'});
+ await routingOwner.locator('[data-question]').nth(1).getByRole('button',{name:/move up/i}).click();
+ await routingOwner.getByText('Rule needs review',{exact:true}).waitFor({state:'attached'});
+ await routingOwner.getByRole('button',{name:'Continue to review'}).click();
+ await routingOwner.getByText('Review the rule on question 1. It must use an option on an earlier single-choice question.').waitFor();
+ await routingOwner.locator('[data-question]').nth(0).getByRole('button',{name:/move down/i}).click();
+ assert.equal(await routingOwner.getByLabel('Show this question').nth(1).locator('option:checked').textContent(),'After Coming on Saturday?: Yes');
+ await routingOwner.getByRole('button',{name:'Continue to review'}).click();
+ routingOwner.once('dialog',dialog=>dialog.accept());
+ await routingOwner.getByRole('button',{name:'Publish blank survey'}).click();
+ const routedLink=await routingOwner.getByLabel('Survey link').inputValue();
+ assert.equal(routedLink,link+'&v=3');
+ const routingGuest=await page(false);routingGuest.on('pageerror',e=>errors.push(e.message));
+ await routingGuest.goto(routedLink);
+ await routingGuest.getByRole('heading',{name:'Weekend plans',exact:true}).waitFor();
+ assert.equal(await routingGuest.getByLabel('Your answer',{exact:true}).isVisible(),false);
+ await routingGuest.getByRole('radio',{name:'Yes',exact:true}).check();
+ await routingGuest.getByLabel('Your answer',{exact:true}).fill('This entry should be cleared when hidden.');
+ await routingGuest.getByRole('radio',{name:'No',exact:true}).check();
+ assert.equal(await routingGuest.getByLabel('Your answer',{exact:true}).isVisible(),false);
+ await routingGuest.getByRole('button',{name:'Send response'}).click();
+ await routingGuest.getByText('Thanks for planning with us.',{exact:true}).waitFor();
+ assert.deepEqual(answers[0].answers,[1,null]);
  assert.deepEqual(errors,[]);assert.equal(publicAccountRequests,0);
  console.log('Survey design, public phone submission, owner charts/sharing, and closing passed with synthetic backend.');
 }finally{await browser.close();}

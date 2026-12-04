@@ -137,3 +137,6 @@ button.studio-primary[data-mode]:hover{background:linear-gradient(132deg,#f8e2ad
 @media(max-width:760px){.studio-welcome{grid-template-columns:1fr}.overview-stats .stat{min-height:100px}}
 @media(max-width:500px){.studio-navigation button[data-mode]{flex-direction:column;gap:.25rem;font-size:.77rem;padding:.35rem .16rem;min-height:53px}.studio-navigation button svg{width:17px;height:17px}.welcome-card::before{background:linear-gradient(90deg,#faf1dce8,#faf1dcd9 48%,#faf1dc30)}.welcome-card>div{max-width:100%}.welcome-card .studio-entry{display:flex}.overview-stats .stat{min-height:87px}.chart-distribution{grid-template-columns:minmax(0,1fr) 4.4rem}}
 @media print{.studio-navigation{display:none!important}}
+.design-settings{margin-top:.85rem;padding:.75rem;border:1px solid var(--line);background:#f6efdf;border-radius:.65rem}
+.design-settings summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.route-picker{grid-column:1/-1;padding:.4rem .6rem;border-radius:.65rem;background:#f7efdb}

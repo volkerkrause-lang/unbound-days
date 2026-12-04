@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+test('v3 routing checks branches before writing, honours schedules and preserves v2',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;`);
+  const a='00000000-0000-4000-8000-000000000011',b='00000000-0000-4000-8000-000000000012';
+  const assume=async(role,id='')=>{await db.exec('reset role;set role '+role);await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);};
+  const migrate=async name=>{await db.exec('reset role');await db.exec(await readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8'));};
+  const val=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
+  const rows=(sql,args=[])=>db.query(sql,args).then(r=>r.rows);
+  await db.query('insert into auth.users values ($1),($2)',[a,b]);
+  await migrate('202612040001_surveys.sql');await migrate('202612040002_survey_drafts.sql');await migrate('202612040003_survey_questions_v2.sql');
+  await assume('authenticated',a);
+  const questions=[{kind:'choice',prompt:'Going?',options:['Yes','No'],required:true},{kind:'text',prompt:'Tell us more',required:true}];
+  const v2=await val("select public.create_survey_v2('Old v2','',$1)",[JSON.stringify(questions)]);
+  await migrate('202612040004_survey_routing.sql');
+  await assume('authenticated',a);
+  const routing=[null,{source:0,option:0}];
+  const make=(routes=routing,opens=null,closes=null)=>val("select public.create_survey_v3('New','',$1,$2,$3,$4,'Thanks for helping!')",[JSON.stringify(questions),JSON.stringify(routes),opens,closes]);
+  await assert.rejects(make([{source:1,option:0},null]),/invalid_routing/);
+  await assert.rejects(make([null,{source:0,option:4}]),/invalid_routing/);
+  await assert.rejects(make([null,{source:0,option:0,secret:true}]),/invalid_routing/);
+  await assert.rejects(make(routing,'2030-02-01','2030-01-01'),/invalid_survey_dates/);
+  assert.equal((await rows('select id from public.surveys')).length,1,'invalid transactions must not create rows');
+  const id=await make();
+  const future=await make(routing,'2190-01-01',null);
+  const expired=await make(routing,null,'2000-01-01');
+  await assume('anon');
+  const read=id=>val("select public.read_shared_survey_v3($1)",[id]);
+  const submit=(dest,answers,n=21)=>val("select public.submit_survey_v3($1,$2,$3)",[dest,'00000000-0000-4000-8000-0000000000'+n,JSON.stringify(answers)]);
+  await assert.rejects(make(),/permission denied/);
+  assert.deepEqual(await read(id),{title:'New',intro:'',questions,routing,thankYou:'Thanks for helping!',contract:3});
+  assert.equal(await read(v2),null);
+  assert.equal((await val('select public.read_shared_survey_v2($1)',[v2])).title,'Old v2');
+  assert.equal(await read(future),null);
+  assert.equal(await read(expired),null);
+  await assert.rejects(submit(future,[0,'ok']),/unavailable/);
+  await assert.rejects(submit(expired,[0,'ok']),/unavailable/);
+  await assert.rejects(submit(id,[1,'Hidden answer']),/invalid_answers/);
+  await assert.rejects(submit(id,[0,null]),/invalid_answers/);
+  assert.equal(await submit(id,[0,'See you there']),true);
+  assert.equal(await submit(id,[1,null],22),true);
+  assert.equal(await submit(id,[1,null],22),true);
+  assert.equal(await val("select public.submit_survey_v2($1,'00000000-0000-4000-8000-000000000023','[1,\"Legacy handling\"]')",[v2]),true);
+  await assert.rejects(rows('select answers from public.survey_answers'),/permission denied/);
+  await assume('authenticated',b);
+  assert.deepEqual(await rows('select answers from public.survey_answers'),[]);
+  await assume('authenticated',a);
+  assert.equal(await val('select responses from public.surveys where id=$1',[id]),2);
+ }finally{await db.close();}
+});
