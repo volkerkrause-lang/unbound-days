@@ -725,3 +725,7 @@ Owners can save a definition as a private template from the draft preview or pub
 
 ### Blank-first custom forms
 - Build Your Own now offers blank creation without a starter-layout picker. Previously saved forms, including forms made from a layout, retain their content. Choose from Forms remains separate.
+
+### Quiet, compact To-Do
+- To-Do no longer surfaces the sync-review queue or offers bulk application of Google fields. Settings → Tasks → Task sync details preserves optional diagnosis, read-only checks against Google, and individual recovery. Opening it does not change tasks or resolve conflicts.
+- Phones keep list ribbons visible and place secondary list/task actions behind a small ellipsis in the ribbon row. Tablet and desktop retain the visible action bar.

@@ -30,41 +30,18 @@ test('bulk move and reschedule preserve unrelated task fields and roll back on s
 });
 test('restoring pending deletion keeps identity; confirmed Google deletion creates only a local recovery copy',()=>{const pending={id:'pending',title:'Writing',deleted:true,googleTask:{id:'remote',base:{deleted:false}}};const tasks=[pending];restoreTask(tasks,{...pending},'new');assert.equal(tasks.length,1);assert.equal(pending.deleted,false);assert.equal(pending.googleTask.id,'remote');const deleted={id:'deleted',title:'Original',notes:'Keep',deleted:true,googleTask:{id:'gone',base:{deleted:true}}};tasks.push(deleted);const restored=restoreTask(tasks,deleted,'restored');assert.equal(restored.googleTask,undefined);assert.equal(restored.listId,'local');assert.equal(restored.notes,'Keep');assert.equal(deleted.deleted,true);});
 
-test('Google review batch resolves a large backlog in one save while preserving planner extras and account boundaries',()=>{
- const task=i=>({id:String(i),title:'Local writing',notes:'Local notes',goal:'Keep goal',priority:'urgent',googleTask:{account:'a',id:'remote-'+i},taskSyncError:'Review needed',taskConflict:{remote:{title:'Google writing',notes:'Google notes',date:'2026-10-29',done:true,deleted:false,parentId:''},etag:'etag-'+i}});
- const state={tasks:Array.from({length:1500},(_,i)=>task(i)),settings:{}};
- const other={...task('other'),googleTask:{account:'b',id:'other'}};
- const uncertain={...task('uncertain'),taskSyncUncertain:{kind:'create'}};
- const missing={...task('missing'),taskConflict:{reason:'missing'}};
- const deletion=task('deletion');deletion.taskConflict.remote.deleted=true;
- state.tasks.push(other,uncertain,missing,deletion);
- const untouched=structuredClone([other,uncertain,missing,deletion]);let writes=0,dialog='',account='a';
- const view=createTaskView({getState:()=>state,save:()=>writes++,render:()=>{},esc:String,today:()=> '2026-10-29',openModal:(_title,body)=>dialog=body,closeModal:()=>{},toast:()=>{},identity:()=>account});
- assert.match(view.html(),/Use Google fields for all 1500 reviews/);
- view.click({taskAction:'use-google-reviews'});assert.match(dialog,/1500 reviewed tasks/);assert.equal(writes,0);
- view.click({taskAction:'confirm-google-reviews'});assert.equal(writes,1);
- for(const t of state.tasks.slice(0,1500)){assert.equal(t.title,'Google writing');assert.equal(t.notes,'Google notes');assert.equal(t.deleted,false);assert.equal(t.goal,'Keep goal');assert.equal(t.priority,'urgent');assert.equal(t.taskConflict,undefined);assert.equal(t.taskSyncError,undefined);assert.equal(t.googleTask.base.title,'Google writing');assert.notEqual(t.googleTask.base,t.taskConflict?.remote);}
- assert.deepEqual([other,uncertain,missing,deletion],untouched);
- assert.doesNotMatch(view.html(),/data-task-action="use-google-reviews"/);
- view.click({taskAction:'confirm-google-reviews'});assert.equal(writes,1);
-});
-
-test('Google review batch refuses a changed conflict or switched account after the confirmation opens',()=>{
- const state={tasks:[{id:'review',title:'Local',googleTask:{account:'a',id:'remote'},taskConflict:{remote:{title:'Google'},etag:'1'}}],settings:{}};
- let account='a',writes=0;
- const view=createTaskView({getState:()=>state,save:()=>writes++,render:()=>{},openModal:()=>{},closeModal:()=>{},toast:()=>{},identity:()=>account});
- view.click({taskAction:'use-google-reviews'});state.tasks[0].taskConflict.remote.title='New Google change';
- view.click({taskAction:'confirm-google-reviews'});assert.equal(writes,0);assert.equal(state.tasks[0].title,'Local');assert.ok(state.tasks[0].taskConflict);
- view.click({taskAction:'use-google-reviews'});account='b';view.click({taskAction:'confirm-google-reviews'});
- assert.equal(writes,0);assert.equal(state.tasks[0].title,'Local');assert.ok(state.tasks[0].taskConflict);
-});
-
-test('Google review confirmation tolerates database key reordering without accepting changed values',()=>{
- const state={tasks:[{id:'review',title:'Local',googleTask:{account:'a',id:'remote'},taskConflict:{remote:{title:'Google',done:true,deleted:false},etag:'1'}}],settings:{}};let writes=0;
- const view=createTaskView({getState:()=>state,save:()=>writes++,render:()=>{},openModal:()=>{},closeModal:()=>{},toast:()=>{},identity:()=> 'a'});
- view.click({taskAction:'use-google-reviews'});
- state.tasks[0].taskConflict={etag:'1',remote:{deleted:false,done:true,title:'Google'}};
- view.click({taskAction:'confirm-google-reviews'});assert.equal(writes,1);assert.equal(state.tasks[0].title,'Google');assert.equal(state.tasks[0].taskConflict,undefined);
+test('To-Do does not show sync reviews or allow applying Google fields in bulk',()=>{
+ const state={tasks:[{id:'live',title:'Local writing',notes:'Local notes',googleTask:{account:'a'},taskConflict:{remote:{title:'Google writing',deleted:false}}}],settings:{}};
+ const before=structuredClone(state);let writes=0,dialog='';
+ const view=createTaskView({getState:()=>state,save:()=>writes++,render:()=>{},esc:String,today:()=> '2040-05-01',openModal:(_title,body)=>dialog=body});
+ assert.match(view.html(),/Local writing/);
+ assert.doesNotMatch(view.html(),/Review sync|Google change needs review|Use Google fields for all/);
+ view.click({taskAction:'use-google-reviews'});view.click({taskAction:'confirm-google-reviews'});
+ assert.equal(dialog,'');
+ view.click({taskAction:'sync-details'});
+ assert.match(dialog,/Local writing/);
+ assert.doesNotMatch(dialog,/Use Google fields for all/);
+ assert.equal(writes,0);assert.deepEqual(state,before);
 });
 
 test('task selection and revealed archive actions are labelled, compact and operable',()=>{
@@ -112,7 +89,7 @@ test('pending deletion is separate from active tasks, and All tasks clears Today
   {id:'pending',title:'Pending',deleted:true,taskSyncError:'Unresolved'}
  ]};
  const view=createTaskView({getState:()=>state,save:()=>true,render:()=>{},esc:String,today:()=> '2040-05-01'});
- assert.match(view.html(),/No tasks due today/);assert.match(view.html(),/Hidden tasks with sync questions \(1\) · across all lists/);
+ assert.match(view.html(),/No tasks due today/);assert.doesNotMatch(view.html(),/Hidden tasks with sync questions|data-task-review=/);
  assert.doesNotMatch(view.html(),/data-task-row="later"|data-task-row="pending"/);
  view.click({tlist:'all'});
  assert.equal(state.settings.taskView.opening,'today');
@@ -135,26 +112,22 @@ test('explicit task recovery never applies a pending deletion and rejects change
  assert.equal(task.priority,'urgent');assert.equal(task.taskConflict,undefined);assert.equal(state.settings.taskView.filter,'all');
 });
 
-test('hidden task review counts follow the selected list without mixing in active tasks',()=>{
+test('on-demand diagnostics list unresolved records without treating them as active tasks',()=>{
  const state={settings:{taskLists:[{id:'appraisal',title:'Appraisal'}]},tasks:[
   {id:'active',title:'An active task',listId:'appraisal'},
   {id:'hidden-local',title:'Hidden local task',deleted:true,taskSyncUncertain:{kind:'create'}},
   {id:'hidden-appraisal',title:'Hidden appraisal task',listId:'appraisal',deleted:true,taskConflict:{reason:'missing'}},
   {id:'resolved',title:'Already dealt with',deleted:true}
- ]};
- const view=createTaskView({getState:()=>state,save:()=>true,render:()=>{},esc:String,today:()=> '2040-05-01'});
- assert.match(view.html(),/Hidden tasks with sync questions \(2\) · across all lists/);
- assert.doesNotMatch(view.html(),/Already dealt with/);
- view.click({tlist:'local'});
- assert.match(view.html(),/No active tasks in this list/);
- assert.match(view.html(),/Hidden tasks with sync questions \(1\) · in this list/);
- assert.match(view.html(),/Hidden local task[\s\S]*My tasks · Previous Google save not confirmed/);
- assert.doesNotMatch(view.html(),/Hidden appraisal task/);
+ ]};let dialog='';
+ const view=createTaskView({getState:()=>state,save:()=>true,render:()=>{},esc:String,today:()=> '2040-05-01',openModal:(_title,body)=>dialog=body});
  view.click({tlist:'appraisal'});
  assert.match(view.html(),/data-task-row="active"/);
- assert.match(view.html(),/Hidden tasks with sync questions \(1\) · in this list/);
- assert.match(view.html(),/Hidden appraisal task[\s\S]*Appraisal · Linked task not found in Google/);
- assert.doesNotMatch(view.html(),/Hidden local task|data-task-row="hidden-appraisal"/);
+ assert.doesNotMatch(view.html(),/Hidden local task|Hidden appraisal task|Already dealt with/);
+ view.click({taskAction:'sync-details'});
+ assert.match(dialog,/2 tasks need a sync check/);
+ assert.match(dialog,/Hidden local task/);
+ assert.match(dialog,/Hidden appraisal task/);
+ assert.doesNotMatch(dialog,/Already dealt with|An active task/);
 });
 
 test('a missing Google copy gives useful next steps without authorising any changes',()=>{
@@ -205,20 +178,15 @@ test('notebook recovery requires preview, rolls back a failed save and keeps the
  assert.equal(writes,2);assert.equal(state.tasks.length,2);
 });
 
-test('large hidden sync reviews show an accurate count without drawing every task or saving changes',()=>{
+test('large review backlogs stay out of To-Do and open on demand without saving',()=>{
  const state={settings:{},tasks:Array.from({length:1374},(_,i)=>({id:`r${i}`,title:`Hidden ${i}`,deleted:true,taskConflict:{reason:'missing'}}))};
- let writes=0;
- const view=createTaskView({getState:()=>state,save:()=>{writes++;return true;},render:()=>{},esc:String,today:()=> '2040-05-01'});
- let html=view.html();
- assert.match(html,/Hidden tasks with sync questions \(1374\) · across all lists/);
- assert.equal((html.match(/data-task-review=/g)||[]).length,20);
- assert.match(html,/20 of 1374 shown/);
- view.click({taskAction:'show-more-hidden'});
- html=view.html();
- assert.match(html,/class="planner-extra task-deletion-reviews" open/);
- assert.equal((html.match(/data-task-review=/g)||[]).length,40);
+ let writes=0,dialog='';
+ const view=createTaskView({getState:()=>state,save:()=>{writes++;return true;},render:()=>{},esc:String,today:()=> '2040-05-01',openModal:(_title,body)=>dialog=body});
+ assert.doesNotMatch(view.html(),/1374|data-task-review=|Hidden tasks with sync questions/);
+ view.click({taskAction:'sync-details'});
+ assert.match(dialog,/1374 tasks need a sync check/);
+ assert.equal((dialog.match(/data-task-review=/g)||[]).length,20);
+ assert.match(dialog,/20 of 1374 shown/);
  assert.equal(writes,0);
  assert.equal(state.tasks.filter(t=>t.deleted).length,1374);
- view.click({tlist:'local'});
- assert.match(view.html(),/20 of 1374 shown/);
 });
