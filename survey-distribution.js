@@ -9,7 +9,9 @@ export function surveyInvitation(survey,link){
  return {detail,text,message:text+'\n\n'+link};
 }
 export function responseCell(q,value){
- if(q.kind==='choice')return Number.isInteger(value)&&value>=0&&value<q.options.length?q.options[value]:'';
+ if(q.kind==='multi')return Array.isArray(value)?value.filter(n=>Number.isInteger(n)&&q.options[n]!=null).map(n=>q.options[n]).join('; '):'';
+ if(q.kind==='number')return Number.isFinite(value)?String(value):'';
+ if(['choice','select'].includes(q.kind))return Number.isInteger(value)&&value>=0&&value<q.options.length?q.options[value]:'';
  if(q.kind==='rating')return Number.isInteger(value)&&value>=1&&value<=5?String(value):'';
  return typeof value==='string'?value:'';
 }

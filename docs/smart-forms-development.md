@@ -666,3 +666,9 @@ Audit of the existing development release: published questions are immutable; th
 
 - Opt in to the Surveys tab from Manage notebook tabs or the existing Planning Tools survey category. Hide/restore retains its position; remove affects only navigation. Reordering uses the existing notebook settings and save path. No survey or ordinary notebook content is written by the tab itself.
 - QR is generated and downloadable in the browser from the exact public response URL, including the link fragment. It uses one pinned offline MIT QR generator, no lookup, redirect, network QR API or paid service. Tested decoding independently as well as through the browser. Published links and legacy survey data are unchanged.
+
+### Premium Survey Studio, release 5: versioned question types and optional replies
+
+- Preserve existing surveys and their legacy API contract. Add a strictly validated v2 contract for required/optional questions, checkboxes, dropdowns, short text, numbers and dates. V2 public links carry `&v=2` in the fragment. Old links retain their original routes and reply validation.
+- The author UI only enables v2 types after a confirmed authenticated capability response. The release remains compatible with the previous Supabase schema. The additive migration is staged in GitHub and not applied by Pages.
+- Required answers cannot be skipped; optional unanswered values remain null (not zero), and checkbox progress counts questions, not boxes. Existing and new answer formats are covered by owner isolation, public submissions, result summaries, QR and CSV rendering tests. Further settings and conditional branching should use this versioned foundation, not weaken legacy validation.

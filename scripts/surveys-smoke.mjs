@@ -20,6 +20,7 @@ const user={id:'00000000-0000-4000-8000-000000000042',email:'survey-owner@exampl
 const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 let survey=null,answers=[],publicAccountRequests=0;
 const drafts=new Map();
+let enableAdvanced=false;
 async function page(owner){
  const ctx=await browser.newContext({viewport:owner?{width:1440,height:900}:{width:390,height:844},hasTouch:!owner,serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
  if(owner)await ctx.addInitScript(session=>{
@@ -44,11 +45,12 @@ async function page(owner){
    const p=req.postDataJSON();if(drafts.get(p.p_id)?.revision!==p.p_expected)return send(null);
    drafts.delete(p.p_id);return send(true);
   }
-  if(path==='/rest/v1/rpc/create_survey'&&owner){
-   const p=req.postDataJSON();survey={id,title:p.p_title,intro:p.p_intro,questions:p.p_questions,open:true,responses:0};return send(id);
+  if(path==='/rest/v1/rpc/survey_definition_contract'&&owner)return enableAdvanced?send(2):send({code:'PGRST202'},404);
+  if(['/rest/v1/rpc/create_survey','/rest/v1/rpc/create_survey_v2'].includes(path)&&owner){
+   const p=req.postDataJSON();survey={id,title:p.p_title,intro:p.p_intro,questions:p.p_questions,open:true,responses:0,contract:path.endsWith("_v2")?2:1};return send(id);
   }
-  if(path==='/rest/v1/rpc/read_shared_survey')return send(survey?.open?{title:survey.title,intro:survey.intro,questions:survey.questions}:null);
-  if(path==='/rest/v1/rpc/submit_survey'&&survey?.open){
+  if(['/rest/v1/rpc/read_shared_survey','/rest/v1/rpc/read_shared_survey_v2'].includes(path))return send(survey?.open&&survey.contract===(path.endsWith('_v2')?2:1)?{title:survey.title,intro:survey.intro,questions:survey.questions}:null);
+  if(['/rest/v1/rpc/submit_survey','/rest/v1/rpc/submit_survey_v2'].includes(path)&&survey?.open&&survey.contract===(path.endsWith('_v2')?2:1)){
    answers.push({answers:req.postDataJSON().p_answers});survey.responses=answers.length;return send(true);
   }
   if(path==='/rest/v1/rpc/close_survey'&&owner){survey.open=false;return send(true);}
@@ -80,6 +82,7 @@ try{
  await owner.getByLabel('Survey title').fill('Saturday plans');
  await owner.getByLabel('Introduction (optional)').fill('Help plan Saturday.');
  await owner.getByRole('button',{name:'Next: Add questions'}).click();
+ assert.equal(await owner.getByRole('button',{name:/^Checkboxes Select/}).count(),0,'old backend keeps only legacy types');
  await owner.getByLabel('Question text').fill('Do you like the plan?');
  await owner.getByRole('button',{name:/^Rating Choose/}).click();
  await owner.getByLabel('Question text').nth(1).fill('How useful is it?');
@@ -226,6 +229,50 @@ try{
  assert.equal(await owner.getByLabel('Question text').nth(0).inputValue(),'How clearly were the main ideas explained?');
  await owner.getByLabel('Question text').nth(0).fill('How clear was the demonstration?');
  assert.equal(survey.title,'Saturday plans','applying a template must not change a published survey');
+ enableAdvanced=true;
+ answers.length=0;
+ const author=await page(true);
+ author.on('pageerror',e=>errors.push(e.message));
+ await author.goto(origin+'/surveys.html');
+ await author.getByRole('button',{name:'Create a survey'}).click();
+ await author.getByLabel('Survey title').fill('Typed survey');
+ await author.getByRole('button',{name:'Next: Add questions'}).click();
+ await author.getByLabel('Question text').fill('Which colours?');
+ await author.getByLabel('Answer type').selectOption('multi');
+ await author.getByLabel('Options (two to six, one per line)').fill('Green\nBronze');
+ await author.getByRole('button',{name:/^Date Pick/}).click();
+ await author.getByLabel('Question text').nth(1).fill('Preferred date?');
+ await author.getByRole('checkbox',{name:'Required question'}).nth(1).uncheck();
+ await author.getByRole('button',{name:/^Number Enter/}).click();
+ await author.getByLabel('Question text').nth(2).fill('How many?');
+ await author.getByRole('button',{name:/^Short text A few/}).click();
+ await author.getByLabel('Question text').nth(3).fill('Another detail?');
+ await author.getByRole('checkbox',{name:'Required question'}).nth(3).uncheck();
+ await author.getByRole('button',{name:/^Dropdown Choose/}).click();
+ await author.getByLabel('Question text').nth(4).fill('Pick one answer?');
+ await author.getByRole('button',{name:'Continue to review'}).click();
+ author.once('dialog',dialog=>dialog.accept());
+ await author.getByRole('button',{name:'Publish blank survey'}).click();
+ const typedLink=await author.getByLabel('Survey link').inputValue();
+ assert.equal(typedLink,link+'&v=2');
+ const typedGuest=await page(false);
+ typedGuest.on('pageerror',e=>errors.push(e.message));
+ await typedGuest.goto(typedLink);
+ await typedGuest.getByLabel('Your number').fill('0');
+ await typedGuest.getByLabel('Your selection').selectOption('0');
+ await typedGuest.getByRole('button',{name:'Send response'}).click();
+ await typedGuest.getByText('Please answer question 1.').waitFor();
+ await typedGuest.getByRole('checkbox',{name:'Green'}).check();
+ await typedGuest.getByRole('checkbox',{name:'Bronze'}).check();
+ assert.equal(await typedGuest.getByRole('progressbar').getAttribute('value'),'3');
+ await typedGuest.getByRole('button',{name:'Send response'}).click();
+ await typedGuest.getByRole('heading',{name:'Thank you!'}).waitFor();
+ assert.deepEqual(answers[0].answers,[[0,1],null,0,null,0]);
+ await author.getByRole('button',{name:'Refresh results'}).click();
+ await author.getByText('Average: 0 · 1 answer').waitFor();
+ await author.locator('#individual-response').getByText('Green; Bronze',{exact:true}).waitFor();
+ await author.getByRole('button',{name:'Show QR code'}).click();
+ await author.getByRole('img',{name:'QR code for the public survey link'}).waitFor();
  assert.deepEqual(errors,[]);assert.equal(publicAccountRequests,0);
  console.log('Survey design, public phone submission, owner charts/sharing, and closing passed with synthetic backend.');
 }finally{await browser.close();}

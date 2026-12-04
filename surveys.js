@@ -1,6 +1,6 @@
-import {summarizeSurvey} from './survey-summary.js?v=1';
+import {summarizeSurvey} from './survey-summary.js?v=2';
 import {surveyTemplates,templateDraft} from './survey-templates.js?v=1';
-import {surveyInvitation,responseCell,surveyCsv} from './survey-distribution.js?v=1';
+import {surveyInvitation,responseCell,surveyCsv} from './survey-distribution.js?v=2';
 const panel=document.querySelector('#survey-content');
 const status=document.querySelector('#survey-status');
 const heading=document.querySelector('h1');
@@ -37,20 +37,45 @@ const kicker=document.querySelector('#survey-kicker');
 const intro=document.querySelector('#survey-intro');
 const overview='Ask what matters. Send a blank survey in moments, then see what people said in one place.';
 const plural=(n,word)=>n===1?word:word+'s';
-const types={choice:'Choice',rating:'Rating',text:'Written'};
+const legacyKinds=['choice','rating','text'];
+const optionKinds=['choice','select','multi'];
+const types={choice:'Choice',rating:'Rating',text:'Written',short:'Short answer',select:'Dropdown',multi:'Multiple selections',number:'Number',date:'Date'};
 const questionTools={
  choice:{label:'Single choice',detail:'Pick one option',icon:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>'},
  rating:{label:'Rating',detail:'Choose from 1 to 5',icon:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>'},
- text:{label:'Written answer',detail:'Answer in your own words',icon:'<path d="M5 6h14M5 11h14M5 16h9"/>'}
+ text:{label:'Written answer',detail:'Answer in your own words',icon:'<path d="M5 6h14M5 11h14M5 16h9"/>'},
+ short:{label:'Short text',detail:'A few words',icon:'<path d="M5 8h14M5 14h8"/>'},
+ select:{label:'Dropdown',detail:'Choose from a list',icon:'<path d="M4 6h16v12H4zM9 11l3 3 3-3"/>'},
+ multi:{label:'Checkboxes',detail:'Select all that apply',icon:'<path d="M4 5h16v14H4zM8 11l3 3 5-5"/>'},
+ number:{label:'Number',detail:'Enter a quantity',icon:'<path d="M9 4 7 20M17 4l-2 16M4 9h16M4 15h16"/>'},
+ date:{label:'Date',detail:'Pick a calendar day',icon:'<path d="M4 6h16v14H4zM4 10h16M8 4v4m8-4v4"/>'}
 };
 const questionIcon=kind=>`<span class="question-icon tone-${kind}" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${questionTools[kind].icon}</svg></span>`;
 const gripIcon='<svg aria-hidden="true" width="17" height="20" viewBox="0 0 16 20" fill="currentColor"><circle cx="5" cy="4" r="1.3"/><circle cx="11" cy="4" r="1.3"/><circle cx="5" cy="10" r="1.3"/><circle cx="11" cy="10" r="1.3"/><circle cx="5" cy="16" r="1.3"/><circle cx="11" cy="16" r="1.3"/></svg>';
 const steps=step=>`<ol class="stepbar" aria-label="Survey workflow">${['Design','Add questions','Preview','Publish & share'].map((label,i)=>`<li ${i===step?'aria-current="step"':''}><b>${i+1}</b>${label}</li>`).join('')}</ol>`;
+function answerControl(q,i){
+ const name='q'+i, required=q.required===false?'':'required';
+ if(q.kind==='text')return `<label><span class="sr-only">Your answer</span><textarea ${required} maxlength="500" name="${name}" placeholder="Write your answer here"></textarea></label>`;
+ if(q.kind==='short')return `<label><span class="sr-only">Your short answer</span><input type="text" ${required} maxlength="120" name="${name}"></label>`;
+ if(q.kind==='date')return `<label><span class="sr-only">Your date</span><input type="date" ${required} min="0001-01-01" max="9999-12-31" name="${name}"></label>`;
+ if(q.kind==='number')return `<label><span class="sr-only">Your number</span><input type="number" ${required} min="-1000000000" max="1000000000" step="any" name="${name}"></label>`;
+ if(q.kind==='select')return `<label><span class="sr-only">Your selection</span><select ${required} name="${name}"><option value="">Select an option</option>${q.options.map((v,n)=>`<option value="${n}">${escape(v)}</option>`).join('')}</select></label>`;
+ return `<div class="option-list ${q.kind==='rating'?'rating':''}">${labels(q).map((l,n)=>`<label><input ${q.kind==='multi'?'type="checkbox"':required+' type="radio"'} name="${name}" value="${q.kind==='rating'?n+1:n}">${escape(l)}</label>`).join('')}</div>${q.kind==='rating'?'<div class="rating-ends"><span>1 · Lowest</span><span>5 · Highest</span></div>':''}`;
+}
 function questionnaire(data,preview){
  const total=data.questions.length;
- const cards=data.questions.map((q,i)=>`<fieldset class="question-card" ${preview?'disabled':''}><legend>${String(i+1).padStart(2,'0')}. ${escape(q.prompt)}</legend><p class="eyebrow">${types[q.kind]}</p>${q.kind==='text'?`<label><span class="sr-only">Your answer</span><textarea required maxlength="500" name="q${i}" placeholder="Write your answer here"></textarea></label>`:`<div class="option-list ${q.kind==='rating'?'rating':''}">${labels(q).map((l,n)=>`<label><input required type="radio" name="q${i}" value="${q.kind==='rating'?n+1:n}">${escape(l)}</label>`).join('')}</div>${q.kind==='rating'?'<div class="rating-ends"><span>1 · Lowest</span><span>5 · Highest</span></div>':''}`}</fieldset>`).join('');
+ const cards=data.questions.map((q,i)=>`<fieldset class="question-card" ${preview?'disabled':''}><legend>${String(i+1).padStart(2,'0')}. ${escape(q.prompt)}</legend><p class="eyebrow">${types[q.kind]}${q.required===false?' · OPTIONAL':''}</p>${answerControl(q,i)}</fieldset>`).join('');
  if(preview)return `<div class="answer-body preview-body"><div class="answer-stack">${cards}</div></div>`;
  return `<div class="answer-body"><div class="progress-card"><strong id="progress-caption">Your progress</strong><output id="answered-count">0 / ${total}</output><progress aria-labelledby="progress-caption" value="0" max="${total}"></progress></div><form id="questionnaire" class="answer-stack">${cards}<div class="answer-footer"><small>Your answers are visible only to the survey owner.</small><button>Send response</button></div></form></div>`;
+}
+function formAnswers(questions,values){
+ return questions.map((q,i)=>{
+  const name='q'+i;
+  if(q.kind==='multi'){const all=values.getAll(name);return all.length?all.map(Number):null;}
+  const value=String(values.get(name)??'').trim();
+  if(!value)return null;
+  return ['choice','select','rating','number'].includes(q.kind)?Number(value):value;
+ });
 }
 function setScreen(title,markup,opts={}){
  heading.textContent=title;kicker.textContent=opts.kicker||'THE FEEDBACK STUDIO';intro.textContent=opts.intro||'';
@@ -59,12 +84,13 @@ function setScreen(title,markup,opts={}){
  listBack.hidden=!opts.backToList;
  const form=panel.querySelector('#questionnaire');
  if(form)form.oninput=()=>{
-  const progress=panel.querySelector('progress');const answers=[...new FormData(form).values()].filter(v=>String(v).trim()).length;
+  const progress=panel.querySelector('progress');const answers=new Set([...new FormData(form)].filter(([,v])=>String(v).trim()).map(([name])=>name)).size;
   progress.value=answers;panel.querySelector('#answered-count').textContent=`${answers} / ${progress.max}`;
  };
  if(opts.focus){heading.focus({preventScroll:true});window.scrollTo(0,0);}
 }
-const shared=new URLSearchParams(location.hash.slice(1)).get('s');
+const shareParams=new URLSearchParams(location.hash.slice(1));
+const shared=shareParams.get('s'),shareV2=shareParams.get('v')==='2';
 if(shared!==null){
  document.body.classList.add('respondent');document.querySelector('#survey-back').hidden=true;
  // The respondent never imports the account module, sends a stored login
@@ -72,17 +98,18 @@ if(shared!==null){
  setScreen('Opening survey…','');
  const receipt=crypto.randomUUID();
  try{
-  const data=safeId.test(shared)?await call('read_shared_survey',{p_id:shared}):null;
+  const data=safeId.test(shared)?await call(shareV2?'read_shared_survey_v2':'read_shared_survey',{p_id:shared}):null;
   if(!data)setScreen('Survey unavailable','<p>This link is invalid or the survey is no longer accepting replies.</p>');
   else{
    setScreen(data.title,questionnaire(data,false),{kicker:'SHARED SURVEY · NO SIGN-IN NEEDED',intro:data.intro});
    panel.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const values=new FormData(e.currentTarget);
-    const answers=data.questions.map((q,i)=>q.kind==='text'?String(values.get('q'+i)).trim():Number(values.get('q'+i)));
-    if(answers.some(x=>x==='')){notice('Please answer every question.');return;}
+    const answers=formAnswers(data.questions,values);
+    const missing=answers.findIndex((answer,i)=>answer===null&&data.questions[i].required!==false);
+    if(missing!==-1){notice('Please answer question '+(missing+1)+'.');panel.querySelector(`[name="q${missing}"]`)?.focus();return;}
     operation(e.submitter,async()=>{
-     if(!await call('submit_survey',{p_id:shared,p_receipt:receipt,p_answers:answers}))throw Error('not confirmed');
+     if(!await call(shareV2?'submit_survey_v2':'submit_survey',{p_id:shared,p_receipt:receipt,p_answers:answers}))throw Error('not confirmed');
      setScreen('Thank you!', '<article class="success-card"><div class="success-mark" aria-hidden="true">✓</div><h2>Response received</h2><p>Your response was sent to the survey owner. You can close this page.</p></article>',{focus:true});
     });
    };
@@ -90,6 +117,12 @@ if(shared!==null){
  }catch(error){setScreen('Survey unavailable','');notice(failure(error));}
 }else{
  account=await import('./accounts.js');
+ let advancedAvailable=false;
+ if(account.user){
+  try{advancedAvailable=await account.result(account.client.rpc('survey_definition_contract'))===2;}catch{}
+ }
+ const contractColumn=advancedAvailable?',contract':'';
+ const allowedKinds=advancedAvailable?Object.keys(questionTools):legacyKinds;
  const fresh=()=>({title:'',intro:'',questions:[{prompt:'',kind:'choice',options:'Yes\nNo'}]});
  let draft=fresh(),selected=null,selectedResponses=[],activeInvite=null,draftId=null,revision=0,draftReady=false,draftConflict=false,dirty=false,editStep=0,saveTimer,saveQueue=Promise.resolve();
  let library=[],filter='all',sorting='recent',view='cards',query='';
@@ -134,14 +167,14 @@ if(shared!==null){
  }
  function renderEditor(focus=false){
   notice('');
-  setScreen(editStep===0?'Design a survey':'Add questions',`${steps(editStep)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel" ${editStep===0?'':'hidden'}><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" ${editStep===1?'readonly':''} placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label></section><section aria-label="Survey questions" ${editStep===1?'':'hidden'}><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div>${draft.questions.length<12?`<div class="question-picker" aria-label="Add a question">${Object.entries(questionTools).map(([kind,type])=>`<button type="button" class="quiet question-option" data-mode="add" data-kind="${kind}">${questionIcon(kind)}<span><strong>${type.label}</strong><small>${type.detail}</small></span></button>`).join('')}</div>`:''}<p id="question-reorder-hint" class="muted reorder-hint">Drag the dotted grip, or focus it and use ↑ / ↓. Move buttons also work.</p><p class="sr-only" role="status" id="question-order-status"></p><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}" ${editStep===1?'':'disabled'}><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-handle-row">${questionIcon(q.kind)}<span class="muted question-kind-label">${questionTools[q.kind].label}</span><button type="button" class="quiet question-grip" aria-describedby="question-reorder-hint" aria-label="Reorder question ${i+1}" ${draft.questions.length<2?'disabled':''}>${gripIcon}</button></div><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" ${editStep===1?'required':''} value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind"><option value="choice" ${q.kind==='choice'?'selected':''}>Single choice</option><option value="rating" ${q.kind==='rating'?'selected':''}>Rating from 1 to 5</option><option value="text" ${q.kind==='text'?'selected':''}>Written answer</option></select></label><label class="options-wrap" ${q.kind==='choice'?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label></div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix single-choice questions, ratings and written answers. When the questions are ready, review and publish the blank survey.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">${editStep===0?'Next: Add questions →':'Continue to review →'}</button>${editStep===1?action('← Back to design','design-step'):''}<p data-draft-status role="status">${draftReady?(draftConflict?'Another device saved a newer version.':dirty?'Changes not yet confirmed':revision?'Draft saved to cloud':'Draft not started'):account.user?'Cloud drafts aren’t available yet. Keep this page open.':'Sign in to save drafts.'}</p>${draftReady?action('Save draft','save-draft')+'<button class="quiet" type="button" data-mode="save-copy" '+(draftConflict?'':'hidden')+'>Save as a copy</button>':''}</div></section></aside></form>`,{intro:'Give your survey a title, then add the questions you want people to answer.',backToList:true,focus});
+  setScreen(editStep===0?'Design a survey':'Add questions',`${steps(editStep)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel" ${editStep===0?'':'hidden'}><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" ${editStep===1?'readonly':''} placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label></section><section aria-label="Survey questions" ${editStep===1?'':'hidden'}><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div>${draft.questions.length<12?`<div class="question-picker" aria-label="Add a question">${allowedKinds.map(kind=>[kind,questionTools[kind]]).map(([kind,type])=>`<button type="button" class="quiet question-option" data-mode="add" data-kind="${kind}">${questionIcon(kind)}<span><strong>${type.label}</strong><small>${type.detail}</small></span></button>`).join('')}</div>`:''}<p id="question-reorder-hint" class="muted reorder-hint">Drag the dotted grip, or focus it and use ↑ / ↓. Move buttons also work.</p><p class="sr-only" role="status" id="question-order-status"></p><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}" ${editStep===1?'':'disabled'}><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-handle-row">${questionIcon(q.kind)}<span class="muted question-kind-label">${questionTools[q.kind].label}</span><button type="button" class="quiet question-grip" aria-describedby="question-reorder-hint" aria-label="Reorder question ${i+1}" ${draft.questions.length<2?'disabled':''}>${gripIcon}</button></div><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" ${editStep===1?'required':''} value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind">${allowedKinds.map(k=>`<option value="${k}" ${q.kind===k?'selected':''}>${questionTools[k].label}</option>`).join('')}</select></label>${advancedAvailable?`<label class="required-question"><input type="checkbox" class="required-toggle" ${q.required===false?'':'checked'}> Required question</label>`:''}<label class="options-wrap" ${optionKinds.includes(q.kind)?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label></div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix single-choice questions, ratings and written answers. When the questions are ready, review and publish the blank survey.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">${editStep===0?'Next: Add questions →':'Continue to review →'}</button>${editStep===1?action('← Back to design','design-step'):''}<p data-draft-status role="status">${draftReady?(draftConflict?'Another device saved a newer version.':dirty?'Changes not yet confirmed':revision?'Draft saved to cloud':'Draft not started'):account.user?'Cloud drafts aren’t available yet. Keep this page open.':'Sign in to save drafts.'}</p>${draftReady?action('Save draft','save-draft')+'<button class="quiet" type="button" data-mode="save-copy" '+(draftConflict?'':'hidden')+'>Save as a copy</button>':''}</div></section></aside></form>`,{intro:'Give your survey a title, then add the questions you want people to answer.',backToList:true,focus});
   const form=panel.querySelector('form');
   form.oninput=()=>{remember();queueSave();};
   form.onchange=e=>{
    if(!e.target.matches('.kind'))return;
    const card=e.target.closest('fieldset'),kind=e.target.value,opts=card.querySelector('.options');
-   card.querySelector('.options-wrap').hidden=kind!=='choice';
-   if(kind==='choice'&&!opts.value)opts.value='Yes\nNo';
+   card.querySelector('.options-wrap').hidden=!optionKinds.includes(kind);
+   if(optionKinds.includes(kind)&&!opts.value)opts.value='Yes\nNo';
    card.querySelector('.question-icon').outerHTML=questionIcon(kind);
    card.querySelector('.question-kind-label').textContent=questionTools[kind].label;
    remember();queueSave();
@@ -237,12 +270,14 @@ if(shared!==null){
   const form=panel.querySelector('#survey-editor');
   if(!form)return;
   draft.title=form.elements.title.value;draft.intro=form.elements.intro.value;
-  draft.questions=[...form.querySelectorAll('fieldset')].map(f=>({prompt:f.querySelector('.prompt').value,kind:f.querySelector('.kind').value,options:f.querySelector('.options').value}));
+  draft.questions=[...form.querySelectorAll('fieldset')].map(f=>({prompt:f.querySelector('.prompt').value,kind:f.querySelector('.kind').value,options:f.querySelector('.options').value,...(advancedAvailable?{required:f.querySelector('.required-toggle').checked}:{})}));
  }
  function definition(){
-  const questions=draft.questions.map(q=>({prompt:q.prompt.trim(),kind:q.kind,...(q.kind==='choice'?{options:q.options.split('\n').map(x=>x.trim()).filter(Boolean)}:{})}));
+  const questions=draft.questions.map(q=>({prompt:q.prompt.trim(),kind:q.kind,...(optionKinds.includes(q.kind)?{options:q.options.split('\n').map(x=>x.trim()).filter(Boolean)}:{})}));
   if(!draft.title.trim()||questions.some(q=>!q.prompt||q.options&&(q.options.length<2||q.options.length>6||q.options.some(x=>x.length>60)||new Set(q.options.map(x=>x.toLowerCase())).size!==q.options.length)))return null;
-  return {title:draft.title.trim(),intro:draft.intro.trim(),questions};
+  const contract=draft.questions.some(q=>!legacyKinds.includes(q.kind)||q.required===false)?2:1;
+  if(contract===2&&!advancedAvailable)return null;
+  return {title:draft.title.trim(),intro:draft.intro.trim(),contract,questions:contract===2?questions.map((q,i)=>({...q,required:draft.questions[i].required!==false})):questions};
  }
  function renderPreview(data){
   notice('');
@@ -279,7 +314,7 @@ if(shared!==null){
    renderLibrary();
   };
   try{
-   const rows=await account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses,created_at').order('created_at',{ascending:false}));
+   const rows=await account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses,created_at'+contractColumn).order('created_at',{ascending:false}));
    if(!box.isConnected)return;
    library=Array.isArray(rows)?rows:[];
    const total=library.reduce((sum,s)=>sum+Number(s.responses||0),0);
@@ -298,10 +333,10 @@ if(shared!==null){
  }
  const badge=(n,label)=>`<div class="stat"><strong class="stat-value">${n}</strong><span class="stat-label">${label}</span></div>`;
  async function show(id){
-  const survey=await account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses').eq('id',id).single());
+  const survey=await account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses'+contractColumn).eq('id',id).single());
   const rows=await account.result(account.client.from('survey_answers').select('answers').eq('survey_id',id).limit(250));
   selected=survey;selectedResponses=rows;
-  const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id;
+  const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id+(survey.contract===2?'&v=2':'');
   const link=shareUrl.href, invite=surveyInvitation(survey,link);
   activeInvite={link,...invite};
   const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2><article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
@@ -338,9 +373,10 @@ if(shared!==null){
  }
  function chart(q,i){
   const head=`<p class="eyebrow">${String(i+1).padStart(2,'0')} · ${types[q.kind]}</p><h3>${escape(q.prompt)}</h3>`;
-  if(q.kind==='text')return `<article class="chart-card">${head}<p class="chart-note">${q.count} written ${plural(q.count,'reply').replace('replys','replies')}</p>${q.count?`<ul class="comments">${q.comments.map(x=>`<li>${escape(x)}</li>`).join('')}</ul>`:''}</article>`;
+  if(q.kind==='number')return `<article class="chart-card">${head}<p class="chart-note">${q.count?'Average: '+q.mean.toLocaleString(undefined,{maximumFractionDigits:2})+' · '+q.count+' '+plural(q.count,'answer'):'No answers yet'}</p>${q.count?`<p>Range: ${Math.min(...q.values).toLocaleString()} to ${Math.max(...q.values).toLocaleString()}</p>`:''}</article>`;
+  if(['text','short','date'].includes(q.kind))return `<article class="chart-card">${head}<p class="chart-note">${q.count} ${plural(q.count,'answer')}</p>${q.count?`<ul class="comments">${q.comments.map(x=>`<li>${escape(x)}</li>`).join('')}</ul>`:''}</article>`;
   const headline=q.count?(q.kind==='rating'?`Average: ${q.mean.toFixed(1)} / 5`:`${q.top.length===1?'Most selected: ':'Joint most selected: '}${q.top.map(b=>escape(b.label)).join(', ')} (${q.top[0].percent}%)`):'No answers yet';
-  return `<article class="chart-card">${head}<p class="chart-note">${headline}</p><ul class="bars">${q.bins.map(b=>`<li><div class="bar-label"><span>${escape(b.label)}</span><span class="bar-value">${b.count} (${b.percent}%)</span></div><div class="bar-track" aria-hidden="true"><div class="bar-fill ${q.top.includes(b)?'highlight':''}" style="width:${b.percent}%"></div></div></li>`).join('')}</ul></article>`;
+  return `<article class="chart-card">${head}<p class="chart-note">${headline}${q.kind==='multi'?' · % of respondents who answered':''}</p><ul class="bars">${q.bins.map(b=>`<li><div class="bar-label"><span>${escape(b.label)}</span><span class="bar-value">${b.count} (${b.percent}%)</span></div><div class="bar-track" aria-hidden="true"><div class="bar-fill ${q.top.includes(b)?'highlight':''}" style="width:${b.percent}%"></div></div></li>`).join('')}</ul></article>`;
  }
  listBack.onclick=async()=>{
   remember();
@@ -380,7 +416,7 @@ if(shared!==null){
    if(mode==='add'){
     const kind=button.dataset.kind;
     if(!Object.hasOwn(questionTools,kind)||draft.questions.length>=12)return;
-    draft.questions.push({prompt:'',kind,options:kind==='choice'?'Yes\nNo':''});focus=draft.questions.length-1;
+    draft.questions.push({prompt:'',kind,options:optionKinds.includes(kind)?'Yes\nNo':''});focus=draft.questions.length-1;
    }
    else if(mode==='remove'){draft.questions.splice(i,1);focus=Math.min(i,draft.questions.length-1);}
    else if(mode==='duplicate'){draft.questions.splice(i+1,0,{...draft.questions[i]});focus=i+1;}
@@ -413,7 +449,7 @@ if(shared!==null){
    if(!preview.hidden){preview.hidden=true;button.textContent='Show QR code';return;}
    button.disabled=true;
    try{
-    const {drawSurveyQr}=await import('./survey-qr.js?v=1');
+    const {drawSurveyQr}=await import('./survey-qr.js?v=2');
     if(!preview.isConnected||activeInvite!==invite)return;
     if(!preview.firstChild){
      const canvas=document.createElement('canvas');
@@ -437,7 +473,7 @@ if(shared!==null){
     const data=definition();
     if(!confirm('Publish this survey? Anyone with its link can read the questions and respond. Your notebook and survey results will stay private. The published questions cannot be changed.'))return;
     await flushDraft();
-    const id=await account.result(account.client.rpc('create_survey',{p_title:data.title,p_intro:data.intro,p_questions:data.questions}));
+    const id=await account.result(account.client.rpc(data.contract===2?'create_survey_v2':'create_survey',{p_title:data.title,p_intro:data.intro,p_questions:data.questions}));
     dirty=false;
     try{await show(id);}catch{await list();notice('Survey published. Open it from My surveys to get the link.');}
    }else if(mode==='delete-draft'){

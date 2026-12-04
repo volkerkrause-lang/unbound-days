@@ -97,3 +97,8 @@ fieldset[data-question].drop-before::before{top:-11px}fieldset[data-question].dr
 
 .qr-preview{display:grid;gap:.55rem;justify-items:center;padding:.6rem;border-radius:1rem;background:#fffdf5;border:1px solid var(--line)}
 .qr-preview canvas{display:block;width:min(100%,220px);height:auto;image-rendering:pixelated}
+.tone-short{color:#4b6073;background:#e1e9ec}.tone-select{color:#775c2d;background:#f2e7ca}
+.tone-multi{color:#42624d;background:#e3eadd}.tone-number{color:#774f3a;background:#eddfd2}.tone-date{color:#2d5f64;background:#deebdf}
+.required-question{display:inline-flex;gap:.45rem;align-items:center;font-size:.9rem;min-height:44px;font-weight:650}
+.required-question input[type=checkbox]{display:inline-block;min-height:auto;width:1.25rem;height:1.25rem;accent-color:var(--accent);margin:0}
+.option-list input[type=checkbox]{min-height:0;display:inline-block;width:1.12rem;height:1.12rem}
