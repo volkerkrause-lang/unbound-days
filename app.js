@@ -29,7 +29,7 @@ import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.8';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
 import * as MealPlanner from './meal-planner.js?v=0.1.1';
-import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.13';
+import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.14';
 import {createMovingPlanner} from './moving-planner.js?v=0.1.4';
 
 const captureQuery=new URLSearchParams(location.search);
@@ -1462,7 +1462,7 @@ function renderPlanner(){
  if(typeof plannerMode!=='undefined'&&plannerMode==='travel')return getTravelPlanner().render();
  if(plannerMode==='meals')return mealPlanner.render();
  const records=plannerRecords(),record=records.find(r=>r.key===plannerPage);
- if(record?.template.id==='household-budget')return getBudgetPlanner().render({pinControl:plannerHeaderPin(),formActions:deleteFormButton(record.key)});
+ if(record?.template.id==='household-budget')return getBudgetPlanner().render({pinControl:plannerHeaderPin(),formKey:record.key});
  if(record?.template.id==='moving-planner')return `<div class="planner-toolbar dedicated-planner-tab-action">${deleteFormButton(record.key)}</div>`+getMovingPlanner().render();
  if(plannerPage==='legacy')return `<button class="secondary" data-planner-home>All forms</button>${renderLegacyGoals()}`;
  if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`),resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink,calendarDateReview,taskDateReview});
