@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
-const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
  for(const [name,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['phone',390,844]]){
   if(process.env.UNBOUND_TEST_LAYOUT&&name!==process.env.UNBOUND_TEST_LAYOUT)continue;
@@ -30,9 +30,10 @@ try{
    await tasks.click();
   };
   const notebook=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
-  const reviews=page.locator('.task-deletion-reviews'),dialog=page.locator('#modal');
+  const reviews=page.locator('.task-sync-diagnostics'),dialog=page.locator('#modal');
   const review=async id=>{
-   if(await reviews.getAttribute('open')===null)await reviews.locator('summary').click();
+   await page.locator('[data-action=settings]').click();
+   await dialog.getByRole('button',{name:'Task sync details'}).click();
    await reviews.locator(`[data-task-review="${id}"]`).click();
   };
   await open();

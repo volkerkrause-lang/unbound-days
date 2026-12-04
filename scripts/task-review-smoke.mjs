@@ -16,6 +16,7 @@ try{
    sessionStorage.setItem('task-review-fixture','yes');
    const tasks=[
     {id:'future',title:'Future example',date:'2040-06-01'},
+    {id:'archived',title:'An archived task',archived:true},
     {id:'pending',title:'Pending example',deleted:true,googleTask:{account:'synthetic',list:'test',id:'source'},taskConflict:{etag:'v1',remote:{title:'Remote example',deleted:false}}}
    ];
    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks,events:[],notes:[],habits:[],entries:{},ink:{},settings:{cover:0,favorites:[],taskView:{list:'all',filter:'today',opening:'today'}},trash:[],bookmarks:[]}));
@@ -23,9 +24,11 @@ try{
   await page.goto(url);
   const cover=page.locator('[data-action="open"]');if(await cover.isVisible())await cover.click();
   await page.locator('[data-section="tasks"]').click();
-  const reviews=page.locator('.task-deletion-reviews');
-  await reviews.getByRole('button',{name:'Review sync'}).click();
   const modal=page.locator('#modal');
+  assert.equal(await page.locator('.todo-view [data-task-review],.task-google-review-actions').count(),0);
+  await page.locator('[data-action=settings]').click();
+  await modal.getByRole('button',{name:'Task sync details'}).click();
+  await modal.locator('.task-sync-diagnostics').getByRole('button',{name:'Review sync'}).click();
   await modal.getByText('Reconnect the matching Google account',{exact:false}).waitFor();
   assert.equal(await modal.getByRole('button',{name:'Restore Google task to Unbound'}).count(),0);
   await modal.getByRole('button',{name:'Close'}).click();
@@ -38,6 +41,27 @@ try{
   assert.equal(await page.locator('[data-task-panel="menu"],.task-mobile-panels').count(),0);
   assert.equal(await taskInput.isVisible(),true);assert.equal(await ritualInput.isVisible(),true);assert.equal(await listStrip.isVisible(),true);
   if(width<=650){
+   const actions=page.getByRole('button',{name:'Task and list actions'}), toolbar=page.locator('.task-management');
+   assert.equal(await toolbar.isVisible(),false);
+   assert.equal(await actions.getAttribute('aria-expanded'),'false');
+   await actions.tap();
+   assert.equal(await toolbar.isVisible(),true);
+   assert.equal(await actions.getAttribute('aria-expanded'),'true');
+   await toolbar.getByTitle('Show archived tasks').tap();
+   await page.getByRole('button',{name:'Edit An archived task'}).waitFor();
+   assert.equal(await toolbar.isVisible(),false);
+   await actions.tap();await toolbar.getByTitle('Show active tasks').tap();
+   await page.getByRole('button',{name:'Edit Future example'}).waitFor();
+   await actions.tap();await toolbar.getByRole('button',{name:'Add list'}).tap();
+   await modal.getByRole('heading',{name:'New Unbound list'}).waitFor();
+   await modal.getByRole('button',{name:'Close'}).click();
+   await actions.tap();await toolbar.getByRole('button',{name:'Edit lists'}).tap();
+   await page.getByRole('button',{name:'Finish editing lists'}).filter({visible:true}).tap();
+   assert.equal(await toolbar.isVisible(),false);
+   await actions.tap();await toolbar.getByRole('button',{name:'Select tasks'}).tap();
+   await page.getByRole('checkbox',{name:'Select Future example'}).waitFor();
+   await page.getByRole('button',{name:'Cancel',exact:true}).tap();
+   assert.equal(await toolbar.isVisible(),false);
    assert.equal(await taskPanel.getAttribute('aria-expanded'),'true');
    const opened=(await page.locator('.task-entry-split').boundingBox()).height;
    await taskInput.fill('New phone task');
@@ -58,61 +82,57 @@ try{
    await page.getByRole('button',{name:'Edit New phone task'}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   }else{
+   assert.equal(await page.getByRole('button',{name:'Task and list actions'}).isVisible(),false);
+   assert.equal(await page.locator('.task-management').isVisible(),true);
    assert.equal(await taskPanel.isVisible(),false);assert.equal(await ritualPanel.isVisible(),false);
   }
 
   // Confirm the same served controller's connected-account path with a mock identity,
   // not with a real Google session. No remote calls, records or credentials.
   await page.evaluate(async()=>{
-   const {createTaskView}=await import('/task-view.js?v=0.1.6');
+   const {createTaskView}=await import('/task-view.js?v=0.1.7');
    const sandbox=document.createElement('section');sandbox.id='review-test';document.body.replaceChildren(sandbox);
    const task={id:'pending',title:'Local version',deleted:true,priority:'urgent',googleTask:{account:'test',list:'x',id:'y'},taskConflict:{etag:'v1',remote:{title:'Google version',deleted:false}}};
    const missing={id:'missing',title:'Appraisal example',listId:'appraisal',deleted:true,googleTask:{account:'test',list:'z',id:'m'},taskConflict:{reason:'missing'}};
    const old={id:'old',deleted:true,title:'Old already-deleted task',googleTask:{account:'test',list:'x',id:'old',base:{deleted:true}},taskConflict:{reason:'missing'}};
    const linked={id:'linked',deleted:true,listId:'gt:test:work',title:'Reviewable task',googleTask:{account:'test',list:'work',id:'review'},taskConflict:{reason:'missing'}};
    const state={settings:{taskLists:[{id:'appraisal',title:'Appraisal'},{id:linked.listId,title:'Work'}]},tasks:[task,missing,old,linked]};
-   function render(){sandbox.innerHTML=view.html();}
+   function render(){sandbox.querySelector('.todo-view')?.remove();sandbox.insertAdjacentHTML('afterbegin',view.html());}
    const view=createTaskView({getState:()=>state,identity:()=> 'test',recheckHidden:async ids=>{sandbox.dataset.rechecked=ids.join(',');return {confirmed:0,available:1,unverified:2};},today:()=> '2040-05-01',save:()=>{sandbox.dataset.saved=String(Number(sandbox.dataset.saved||0)+1);return true;},render,esc:String,toast:()=>{},openModal:(title,body)=>{sandbox.querySelector('[role=dialog]')?.remove();sandbox.insertAdjacentHTML('beforeend',`<div role="dialog"><h2>${title}</h2>${body}</div>`);},closeModal:()=>sandbox.querySelector('[role=dialog]')?.remove()});
    render();sandbox.addEventListener('input',event=>{event.stopPropagation();view.input(event.target);});sandbox.addEventListener('click',event=>{const b=event.target.closest('button');if(b){event.stopPropagation();view.click(b.dataset);}});
   });
   const sandbox=page.locator('#review-test');
-  await sandbox.getByText('Hidden tasks with sync questions (3) · across all lists',{exact:true}).waitFor();
-  if(await sandbox.locator('.task-deletion-reviews').getAttribute('open')===null)await sandbox.locator('.task-deletion-reviews summary').click();
+  assert.equal(await sandbox.locator('[data-task-review]').count(),0);
+  await sandbox.evaluate(el=>{el.insertAdjacentHTML('afterbegin','<button data-task-action="sync-details">Open sync details</button>');});
+  await sandbox.getByRole('button',{name:'Open sync details'}).click();
+  await sandbox.getByText('3 tasks need a sync check', {exact:false}).waitFor();
   await sandbox.getByRole('button',{name:'Recheck with Google'}).click();
   await sandbox.getByText('Nothing changed in Google Tasks.',{exact:false}).waitFor();
   assert.equal(await sandbox.getAttribute('data-rechecked'),'pending,missing,linked');
   assert.equal(await sandbox.locator('[data-task-review="old"]').count(),0);
-  const search=sandbox.getByRole('searchbox',{name:'Find a hidden task'});
+  const search=sandbox.getByRole('searchbox',{name:'Find a task'});
   await search.fill('appraisal');
   assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
   assert.equal(await sandbox.locator('[data-task-review="missing"]').count(),1);
-  await search.fill('');
-  assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),1);
   assert.equal(await sandbox.getAttribute('data-saved'),null);
-  await sandbox.getByRole('button',{name:'Appraisal 0'}).click();
-  await sandbox.getByText('Hidden tasks with sync questions (1) · in this list',{exact:true}).waitFor();
-  assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
-  await sandbox.getByRole('button',{name:'Review sync'}).click();
-  const missingReview=sandbox.getByRole('dialog');
-  await missingReview.getByText('That does not confirm it was deleted.',{exact:false}).waitFor();
-  assert.equal(await missingReview.getByRole('button',{name:'Restore Google task to Unbound'}).count(),0);
-  assert.equal(await sandbox.getAttribute('data-saved'),'1');
-  await sandbox.getByRole('button',{name:'My tasks 0'}).click();
-  await sandbox.getByRole('button',{name:'Review sync'}).click();
-  assert.equal(await sandbox.getAttribute('data-saved'),'2');
+  await sandbox.locator('[data-task-review="missing"]').click();
+  await sandbox.getByRole('dialog').getByText('That does not confirm it was deleted.',{exact:false}).waitFor();
+  assert.equal(await sandbox.getByRole('button',{name:'Restore Google task to Unbound'}).count(),0);
+  assert.equal(await sandbox.getAttribute('data-saved'),null);
+  await sandbox.getByRole('button',{name:'Open sync details'}).click();
+  await sandbox.locator('[data-task-review="pending"]').click();
   await sandbox.getByRole('button',{name:'Restore Google task to Unbound'}).click();
   await page.getByRole('button',{name:'Edit Google version'}).waitFor();
-  assert.equal(await sandbox.getAttribute('data-saved'),'3');
-  assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
-  assert.equal(await sandbox.locator('[data-task-review="missing"]').count(),1);
-  await sandbox.locator('.task-deletion-reviews summary').click();
+  assert.equal(await sandbox.getAttribute('data-saved'),'1');
+  assert.equal(await sandbox.locator('[data-task-review]').count(),0);
+  await sandbox.getByRole('button',{name:'Open sync details'}).click();
   await sandbox.locator('[data-task-review="missing"]').click();
   await sandbox.getByRole('button',{name:'Recover as notebook task'}).click();
   await sandbox.getByRole('button',{name:'Save to My tasks'}).click();
   await sandbox.getByRole('button',{name:'Edit Appraisal example'}).waitFor();
-  assert.equal(await sandbox.getAttribute('data-saved'),'4');
+  assert.equal(await sandbox.getAttribute('data-saved'),'2');
   assert.deepEqual(errors,[]);
-  console.log(name+': Today escape, compact task panels, scoped search, missing-copy safety, and individual Google and notebook recovery passed');
+  console.log(name+': Today escape, compact task actions and panels, private diagnostics, missing-copy safety, and individual Google and notebook recovery passed');
   await page.close();
  }
 }finally{await browser.close();}
