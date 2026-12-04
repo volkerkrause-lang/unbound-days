@@ -6,7 +6,7 @@ export function drawSurveyQr(canvas,href){
  const url=new URL(href);
  if(!['https:','http:'].includes(url.protocol)||url.origin!==location.origin||
     !/\/surveys\.html$/.test(url.pathname)||url.search||
-    !/^#s=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:&v=2)?$/i.test(url.hash))throw Error('Invalid public survey link');
+    !/^#s=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:&v=[23])?$/i.test(url.hash))throw Error('Invalid public survey link');
  const code=qrcode(0,'M');
  code.addData(url.href,'Byte');
  code.make();

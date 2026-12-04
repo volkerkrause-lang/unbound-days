@@ -79,9 +79,33 @@ function answerControl(q,i){
  if(q.kind==='select')return `<label><span class="sr-only">Your selection</span><select ${required} name="${name}"><option value="">Select an option</option>${q.options.map((v,n)=>`<option value="${n}">${escape(v)}</option>`).join('')}</select></label>`;
  return `<div class="option-list ${q.kind==='rating'?'rating':''}">${labels(q).map((l,n)=>`<label><input ${q.kind==='multi'?'type="checkbox"':required+' type="radio"'} name="${name}" value="${q.kind==='rating'?n+1:n}">${escape(l)}</label>`).join('')}</div>${q.kind==='rating'?'<div class="rating-ends"><span>1 · Lowest</span><span>5 · Highest</span></div>':''}`;
 }
+function visibility(data,answers){
+ const shown=[];
+ for(let i=0;i<data.questions.length;i++){
+  const rule=data.routing?.[i];
+  shown.push(!rule||(shown[rule.source]===true&&answers[rule.source]===rule.option));
+ }
+ return shown;
+}
+function syncRouting(form,data){
+ const values=formAnswers(data.questions,new FormData(form)), shown=visibility(data,values);
+ const fields=[...form.querySelectorAll('.question-card')];
+ fields.forEach((field,i)=>{
+  field.hidden=field.disabled=!shown[i];
+  if(!shown[i])for(const control of field.querySelectorAll('input,select,textarea')){
+   if(['checkbox','radio'].includes(control.type))control.checked=false;
+   else control.value='';
+  }
+ });
+ const answered=values.filter((v,i)=>shown[i]&&v!==null).length;
+ const progress=panel.querySelector('progress'),max=shown.filter(Boolean).length;
+ progress.max=max;progress.value=answered;
+ panel.querySelector('#answered-count').textContent=`${answered} / ${max}`;
+ return {answers:values.map((v,i)=>shown[i]?v:null),shown};
+}
 function questionnaire(data,preview){
  const total=data.questions.length;
- const cards=data.questions.map((q,i)=>`<fieldset class="question-card" ${preview?'disabled':''}><legend>${String(i+1).padStart(2,'0')}. ${escape(q.prompt)}</legend><p class="eyebrow">${types[q.kind]}${q.required===false?' · OPTIONAL':''}</p>${answerControl(q,i)}</fieldset>`).join('');
+ const cards=data.questions.map((q,i)=>`<fieldset class="question-card" ${preview?'disabled':''}><legend>${String(i+1).padStart(2,'0')}. ${escape(q.prompt)}</legend><p class="eyebrow">${types[q.kind]}${q.required===false?' · OPTIONAL':''}${preview&&data.routing?.[i]?' · CONDITIONAL':''}</p>${answerControl(q,i)}</fieldset>`).join('');
  if(preview)return `<div class="answer-body preview-body"><div class="answer-stack">${cards}</div></div>`;
  return `<div class="answer-body"><div class="progress-card"><strong id="progress-caption">Your progress</strong><output id="answered-count">0 / ${total}</output><progress aria-labelledby="progress-caption" value="0" max="${total}"></progress></div><form id="questionnaire" class="answer-stack">${cards}<div class="answer-footer"><small>Your answers are visible only to the survey owner.</small><button>Send response</button></div></form></div>`;
 }
@@ -114,7 +138,7 @@ function setScreen(title,markup,opts={}){
  if(opts.focus){heading.focus({preventScroll:true});window.scrollTo(0,0);}
 }
 const shareParams=new URLSearchParams(location.hash.slice(1));
-const shared=shareParams.get('s'),shareV2=shareParams.get('v')==='2';
+const shared=shareParams.get('s'),publicVersion=['2','3'].includes(shareParams.get('v'))?'_v'+shareParams.get('v'):'';
 if(shared!==null){
  document.body.classList.add('respondent');document.querySelector('#survey-back').hidden=true;
  // The respondent never imports the account module, sends a stored login
@@ -122,30 +146,44 @@ if(shared!==null){
  setScreen('Opening survey…','');
  const receipt=crypto.randomUUID();
  try{
-  const data=safeId.test(shared)?await call(shareV2?'read_shared_survey_v2':'read_shared_survey',{p_id:shared}):null;
+  const data=safeId.test(shared)?await call('read_shared_survey'+publicVersion,{p_id:shared}):null;
   if(!data)setScreen('Survey unavailable','<p>This link is invalid or the survey is no longer accepting replies.</p>');
   else{
    setScreen(data.title,questionnaire(data,false),{kicker:'SHARED SURVEY · NO SIGN-IN NEEDED',intro:data.intro});
-   panel.querySelector('form').onsubmit=e=>{
+   const form=panel.querySelector('form');
+   form.oninput=()=>syncRouting(form,data);
+   syncRouting(form,data);
+   form.onsubmit=e=>{
     e.preventDefault();
-    const values=new FormData(e.currentTarget);
-    const answers=formAnswers(data.questions,values);
-    const missing=answers.findIndex((answer,i)=>answer===null&&data.questions[i].required!==false);
+    const {answers,shown}=syncRouting(form,data);
+    const missing=answers.findIndex((answer,i)=>shown[i]&&answer===null&&data.questions[i].required!==false);
     if(missing!==-1){notice('Please answer question '+(missing+1)+'.');panel.querySelector(`[name="q${missing}"]`)?.focus();return;}
     operation(e.submitter,async()=>{
-     if(!await call(shareV2?'submit_survey_v2':'submit_survey',{p_id:shared,p_receipt:receipt,p_answers:answers}))throw Error('not confirmed');
-     setScreen('Thank you!', '<article class="success-card"><div class="success-mark" aria-hidden="true">✓</div><h2>Response received</h2><p>Your response was sent to the survey owner. You can close this page.</p></article>',{focus:true});
+     if(!await call('submit_survey'+publicVersion,{p_id:shared,p_receipt:receipt,p_answers:answers}))throw Error('not confirmed');
+     setScreen('Thank you!', `<article class="success-card"><div class="success-mark" aria-hidden="true">✓</div><h2>Response received</h2><p>${escape(data.thankYou||'Your response was sent to the survey owner. You can close this page.')}</p></article>`,{focus:true});
     });
    };
   }
  }catch(error){setScreen('Survey unavailable','');notice(failure(error));}
 }else{
  account=await import('./accounts.js');
- let advancedAvailable=false;
+ let contractVersion=1;
  if(account.user){
-  try{advancedAvailable=await account.result(account.client.rpc('survey_definition_contract'))===2;}catch{}
+  try{const v=await account.result(account.client.rpc('survey_definition_contract'));if([2,3].includes(v))contractVersion=v;}catch{}
  }
- const contractColumn=advancedAvailable?',contract':'';
+ const advancedAvailable=contractVersion>=2,routingAvailable=contractVersion>=3;
+ const contractColumn=(advancedAvailable?',contract':'')+(routingAvailable?',routing,opens_at,closes_at,thank_you':'');
+ const localDate=stamp=>{
+  if(!stamp)return '';
+  const time=new Date(stamp);
+  return Number.isFinite(time.valueOf())?new Date(time.getTime()-time.getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+ };
+ const dateStamp=value=>value&&Number.isFinite(new Date(value).valueOf())?new Date(value).toISOString():'';
+ const scheduled=s=>Boolean(s.opens_at&&new Date(s.opens_at)>new Date());
+ const expired=s=>Boolean(s.closes_at&&new Date(s.closes_at)<=new Date());
+ const canReceive=s=>s.open&&s.responses<250&&!scheduled(s)&&!expired(s);
+ const kindCanRoute=q=>q&&['choice','select'].includes(q.kind);
+ const optsFor=q=>String(q.options||'').split('\n').map(x=>x.trim()).filter(Boolean);
  const allowedKinds=advancedAvailable?Object.keys(questionTools):legacyKinds;
  const fresh=()=>({title:'',intro:'',questions:[{prompt:'',kind:'choice',options:'Yes\nNo'}]});
  let draft=fresh(),selected=null,selectedResponses=[],activeInvite=null,draftId=null,revision=0,draftReady=false,draftConflict=false,dirty=false,editStep=0,saveTimer,saveQueue=Promise.resolve();
@@ -189,11 +227,22 @@ if(shared!==null){
   draft=body;draftId=id;revision=rev;draftConflict=false;dirty=false;editStep=0;
   renderEditor(true);return true;
  }
+ function routeSelect(i){
+  const q=draft.questions[i],rule=q.rule;
+  const options=draft.questions.slice(0,i).filter(kindCanRoute).flatMap(source=>optsFor(source).map(choice=>({
+   key:JSON.stringify({source:source.key,choice}),label:`${source.prompt.trim()||'Earlier question'}: ${choice}`
+  })));
+  const current=rule?JSON.stringify(rule):'';
+  const invalid=current&&!options.some(option=>option.key===current);
+  return `<label class="route-picker"><span>Show this question</span><select class="route-select"><option value="">Always</option>${invalid?`<option value="${escape(current)}" selected>Rule needs review</option>`:''}${options.map(o=>`<option value="${escape(o.key)}" ${o.key===current?'selected':''}>After ${escape(o.label)}</option>`).join('')}</select>${invalid?'<small>Use an earlier single-choice question and a current option, or choose Always.</small>':''}</label>`;
+ }
  function renderEditor(focus=false){
+  if(routingAvailable)for(const q of draft.questions)q.key ||= crypto.randomUUID();
   notice('');
-  setScreen(editStep===0?'Design a survey':'Add questions',`${steps(editStep)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel" ${editStep===0?'':'hidden'}><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" ${editStep===1?'readonly':''} placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label></section><section aria-label="Survey questions" ${editStep===1?'':'hidden'}><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div>${draft.questions.length<12?`<div class="question-picker" aria-label="Add a question">${allowedKinds.map(kind=>[kind,questionTools[kind]]).map(([kind,type])=>`<button type="button" class="quiet question-option" data-mode="add" data-kind="${kind}">${questionIcon(kind)}<span><strong>${type.label}</strong><small>${type.detail}</small></span></button>`).join('')}</div>`:''}<p id="question-reorder-hint" class="muted reorder-hint">Drag the dotted grip, or focus it and use ↑ / ↓. Move buttons also work.</p><p class="sr-only" role="status" id="question-order-status"></p><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}" ${editStep===1?'':'disabled'}><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-handle-row">${questionIcon(q.kind)}<span class="muted question-kind-label">${questionTools[q.kind].label}</span><button type="button" class="quiet question-grip" aria-describedby="question-reorder-hint" aria-label="Reorder question ${i+1}" ${draft.questions.length<2?'disabled':''}>${gripIcon}</button></div><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" ${editStep===1?'required':''} value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind">${allowedKinds.map(k=>`<option value="${k}" ${q.kind===k?'selected':''}>${questionTools[k].label}</option>`).join('')}</select></label>${advancedAvailable?`<label class="required-question"><input type="checkbox" class="required-toggle" ${q.required===false?'':'checked'}> Required question</label>`:''}<label class="options-wrap" ${optionKinds.includes(q.kind)?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label></div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix single-choice questions, ratings and written answers. When the questions are ready, review and publish the blank survey.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">${editStep===0?'Next: Add questions →':'Continue to review →'}</button>${editStep===1?action('← Back to design','design-step'):''}<p data-draft-status role="status">${draftReady?(draftConflict?'Another device saved a newer version.':dirty?'Changes not yet confirmed':revision?'Draft saved to cloud':'Draft not started'):account.user?'Cloud drafts aren’t available yet. Keep this page open.':'Sign in to save drafts.'}</p>${draftReady?action('Save draft','save-draft')+'<button class="quiet" type="button" data-mode="save-copy" '+(draftConflict?'':'hidden')+'>Save as a copy</button>':''}</div></section></aside></form>`,{studio:'create',intro:'Give your survey a title, then add the questions you want people to answer.',backToList:true,focus});
+  setScreen(editStep===0?'Design a survey':'Add questions',`${steps(editStep)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel" ${editStep===0?'':'hidden'}><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" ${editStep===1?'readonly':''} placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label>${routingAvailable?`<details class="design-settings"><summary>Survey settings</summary><p class="muted">Dates use this device’s time zone. Leave them blank to publish immediately and close manually.</p><label><span>Open for responses (optional)</span><input type="datetime-local" name="opens" value="${escape(localDate(draft.opens))}"></label><label><span>Close responses (optional)</span><input type="datetime-local" name="closes" value="${escape(localDate(draft.closes))}"></label><label><span>Thank-you message (optional)</span><textarea name="thanks" maxlength="280">${escape(draft.thanks||'')}</textarea></label></details>`:''}</section><section aria-label="Survey questions" ${editStep===1?'':'hidden'}><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div>${draft.questions.length<12?`<div class="question-picker" aria-label="Add a question">${allowedKinds.map(kind=>[kind,questionTools[kind]]).map(([kind,type])=>`<button type="button" class="quiet question-option" data-mode="add" data-kind="${kind}">${questionIcon(kind)}<span><strong>${type.label}</strong><small>${type.detail}</small></span></button>`).join('')}</div>`:''}<p id="question-reorder-hint" class="muted reorder-hint">Drag the dotted grip, or focus it and use ↑ / ↓. Move buttons also work.</p><p class="sr-only" role="status" id="question-order-status"></p><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}" data-question-key="${escape(q.key||'')}" ${editStep===1?'':'disabled'}><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-handle-row">${questionIcon(q.kind)}<span class="muted question-kind-label">${questionTools[q.kind].label}</span><button type="button" class="quiet question-grip" aria-describedby="question-reorder-hint" aria-label="Reorder question ${i+1}" ${draft.questions.length<2?'disabled':''}>${gripIcon}</button></div><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" ${editStep===1?'required':''} value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind">${allowedKinds.map(k=>`<option value="${k}" ${q.kind===k?'selected':''}>${questionTools[k].label}</option>`).join('')}</select></label>${advancedAvailable?`<label class="required-question"><input type="checkbox" class="required-toggle" ${q.required===false?'':'checked'}> Required question</label>`:''}<label class="options-wrap" ${optionKinds.includes(q.kind)?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label>${routingAvailable?routeSelect(i):''}</div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix single-choice questions, ratings and written answers. When the questions are ready, review and publish the blank survey.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">${editStep===0?'Next: Add questions →':'Continue to review →'}</button>${editStep===1?action('← Back to design','design-step'):''}<p data-draft-status role="status">${draftReady?(draftConflict?'Another device saved a newer version.':dirty?'Changes not yet confirmed':revision?'Draft saved to cloud':'Draft not started'):account.user?'Cloud drafts aren’t available yet. Keep this page open.':'Sign in to save drafts.'}</p>${draftReady?action('Save draft','save-draft')+'<button class="quiet" type="button" data-mode="save-copy" '+(draftConflict?'':'hidden')+'>Save as a copy</button>':''}</div></section></aside></form>`,{studio:'create',intro:'Give your survey a title, then add the questions you want people to answer.',backToList:true,focus});
   const form=panel.querySelector('form');
-  form.oninput=()=>{remember();queueSave();};
+  const syncOptions=()=>{if(routingAvailable)for(const [i,current] of [...form.querySelectorAll('.route-picker')].entries())current.outerHTML=routeSelect(i);};
+  form.oninput=e=>{remember();queueSave();if(e.target.matches('.prompt,.options'))syncOptions();};
   form.onchange=e=>{
    if(!e.target.matches('.kind'))return;
    const card=e.target.closest('fieldset'),kind=e.target.value,opts=card.querySelector('.options');
@@ -201,7 +250,7 @@ if(shared!==null){
    if(optionKinds.includes(kind)&&!opts.value)opts.value='Yes\nNo';
    card.querySelector('.question-icon').outerHTML=questionIcon(kind);
    card.querySelector('.question-kind-label').textContent=questionTools[kind].label;
-   remember();queueSave();
+   remember();queueSave();syncOptions();
   };
   if(editStep===1)bindQuestionReorder(form.querySelector('#editor-questions'));
   form.onsubmit=e=>{
@@ -211,7 +260,7 @@ if(shared!==null){
     editStep=1;renderEditor(true);return;
    }
    const data=definition();
-   if(!data){notice('Enter all questions and two to six distinct, short options for each choice question.');return;}
+   if(!data){if(status.textContent)return;notice('Enter all questions and two to six distinct, short options for each choice question.');return;}
    renderPreview(data);
   };
  }
@@ -294,14 +343,27 @@ if(shared!==null){
   const form=panel.querySelector('#survey-editor');
   if(!form)return;
   draft.title=form.elements.title.value;draft.intro=form.elements.intro.value;
-  draft.questions=[...form.querySelectorAll('fieldset')].map(f=>({prompt:f.querySelector('.prompt').value,kind:f.querySelector('.kind').value,options:f.querySelector('.options').value,...(advancedAvailable?{required:f.querySelector('.required-toggle').checked}:{})}));
+  if(routingAvailable){draft.opens=dateStamp(form.elements.opens.value);draft.closes=dateStamp(form.elements.closes.value);draft.thanks=form.elements.thanks.value;}
+  draft.questions=[...form.querySelectorAll('fieldset')].map(f=>({prompt:f.querySelector('.prompt').value,kind:f.querySelector('.kind').value,options:f.querySelector('.options').value,...(advancedAvailable?{required:f.querySelector('.required-toggle').checked}:{}),...(routingAvailable?{key:f.dataset.questionKey,rule:JSON.parse(f.querySelector('.route-select').value||'null')}:{})}));
  }
  function definition(){
   const questions=draft.questions.map(q=>({prompt:q.prompt.trim(),kind:q.kind,...(optionKinds.includes(q.kind)?{options:q.options.split('\n').map(x=>x.trim()).filter(Boolean)}:{})}));
   if(!draft.title.trim()||questions.some(q=>!q.prompt||q.options&&(q.options.length<2||q.options.length>6||q.options.some(x=>x.length>60)||new Set(q.options.map(x=>x.toLowerCase())).size!==q.options.length)))return null;
-  const contract=draft.questions.some(q=>!legacyKinds.includes(q.kind)||q.required===false)?2:1;
-  if(contract===2&&!advancedAvailable)return null;
-  return {title:draft.title.trim(),intro:draft.intro.trim(),contract,questions:contract===2?questions.map((q,i)=>({...q,required:draft.questions[i].required!==false})):questions};
+  const wantsRouting=draft.questions.some(q=>q.rule)||draft.opens||draft.closes||draft.thanks?.trim();
+  const contract=wantsRouting?3:draft.questions.some(q=>!legacyKinds.includes(q.kind)||q.required===false)?2:1;
+  if(contract>contractVersion)return null;
+  const base={title:draft.title.trim(),intro:draft.intro.trim(),contract,questions:contract>1?questions.map((q,i)=>({...q,required:draft.questions[i].required!==false})):questions};
+  if(contract!==3)return base;
+  if(draft.opens&&draft.closes&&draft.opens>=draft.closes){notice('Choose a closing date after the opening date.');return null;}
+  const routing=[];
+  for(const [i,q] of draft.questions.entries()){
+   if(!q.rule){routing.push(null);continue;}
+   const source=draft.questions.findIndex(item=>item.key===q.rule.source);
+   const option=source>=0&&kindCanRoute(draft.questions[source])?questions[source].options.indexOf(q.rule.choice):-1;
+   if(source<0||source>=i||option<0){notice('Review the rule on question '+(i+1)+'. It must use an option on an earlier single-choice question.');return null;}
+   routing.push({source,option});
+  }
+  return {...base,routing,opens:draft.opens||null,closes:draft.closes||null,thanks:draft.thanks?.trim()||''};
  }
  function renderPreview(data){
   notice('');
@@ -319,11 +381,11 @@ if(shared!==null){
  function renderLibrary(){
   const box=panel.querySelector('#survey-list');
   if(!box)return;
-  const matching=library.filter(s=>(!query||s.title.toLowerCase().includes(query))&&(filter==='all'||filter==='active'&&s.open&&s.responses<250||filter==='closed'&&(!s.open||s.responses>=250)));
+  const matching=library.filter(s=>(!query||s.title.toLowerCase().includes(query))&&(filter==='all'||filter==='active'&&canReceive(s)||filter==='closed'&&(!s.open||expired(s)||s.responses>=250)||filter==='scheduled'&&s.open&&scheduled(s)));
   matching.sort((a,b)=>sorting==='title'?a.title.localeCompare(b.title):sorting==='responses'?b.responses-a.responses:String(b.created_at||'').localeCompare(String(a.created_at||'')));
   box.classList.toggle('list-view',view==='list');
   const help=responseIndex?'Open a survey to review replies, print a summary or export a CSV.':'Create a survey to start collecting replies.';
-  box.innerHTML=matching.length?matching.map(s=>`<article class="result-card"><span class="status-pill ${!s.open||s.responses>=250?'closed':''}">${s.open&&s.responses<250?'Open to replies':s.open?'Response limit reached':'Closed'}</span><h3>${escape(s.title)}</h3><p>${s.responses} ${plural(s.responses,'response')}${s.created_at?' · '+escape(new Date(s.created_at).toLocaleDateString()):''}</p><div class="survey-actions"><button type="button" class="quiet" data-mode="results" data-id="${escape(s.id)}">${responseIndex?'View responses':'Share and see results'}</button>${responseIndex?'':`<button type="button" class="subtle" data-mode="duplicate-survey" data-id="${escape(s.id)}">Duplicate</button>`}</div></article>`).join(''):`<article class="empty-card"><h3>${library.length?'No matching surveys':'No published surveys yet'}</h3><p>${library.length?'Try another search or filter.':help}</p></article>`;
+  box.innerHTML=matching.length?matching.map(s=>`<article class="result-card"><span class="status-pill ${!s.open||expired(s)||s.responses>=250?'closed':''}">${canReceive(s)?'Open to replies':s.open&&scheduled(s)?'Scheduled':s.open&&s.responses>=250?'Response limit reached':'Closed'}</span><h3>${escape(s.title)}</h3><p>${s.responses} ${plural(s.responses,'response')}${s.created_at?' · '+escape(new Date(s.created_at).toLocaleDateString()):''}</p><div class="survey-actions"><button type="button" class="quiet" data-mode="results" data-id="${escape(s.id)}">${responseIndex?'View responses':'Share and see results'}</button>${responseIndex?'':`<button type="button" class="subtle" data-mode="duplicate-survey" data-id="${escape(s.id)}">Duplicate</button>`}</div></article>`).join(''):`<article class="empty-card"><h3>${library.length?'No matching surveys':'No published surveys yet'}</h3><p>${library.length?'Try another search or filter.':help}</p></article>`;
  }
  const dashboardArt=`<svg class="welcome-art" viewBox="0 0 520 230" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
    <defs><linearGradient id="welcome-sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fcf0d2" stop-opacity=".3"/><stop offset="1" stop-color="#afc4ab"/></linearGradient><linearGradient id="welcome-hill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#88a58c"/><stop offset="1" stop-color="#4a765c"/></linearGradient><linearGradient id="welcome-board" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dec38c"/><stop offset="1" stop-color="#936d39"/></linearGradient></defs>
@@ -340,7 +402,7 @@ if(shared!==null){
  async function list(responsesOnly=false,focus=false){
   notice('');
   responseIndex=responsesOnly;
-  setScreen(responsesOnly?'Responses':'Survey Studio',`${responsesOnly?'':welcome()}<section id="draft-library" aria-label="Survey drafts"></section><section aria-labelledby="my-surveys-title"><div class="summary-actions"><h2 id="my-surveys-title">${responsesOnly?'Published surveys':'My surveys'}</h2></div><div id="survey-filters" class="library-filters" hidden><label>Search surveys<input id="survey-search" type="search" placeholder="Find a survey" value="${escape(query)}"></label><label>Status<select id="survey-filter"><option value="all">All statuses</option><option value="active">Active</option><option value="closed">Closed</option></select></label><label>Sort by<select id="survey-sort"><option value="recent">Newest first</option><option value="title">Title</option><option value="responses">Most responses</option></select></label><label>View<select id="survey-view" aria-label="View"><option value="cards">Cards</option><option value="list">List</option></select></label></div><div id="survey-list" class="list-grid"></div></section>`,{studio:responsesOnly?'responses':'overview',intro:responsesOnly?'Choose a published survey to review replies or export a report.':overview,backToList:responsesOnly,focus});
+  setScreen(responsesOnly?'Responses':'Survey Studio',`${responsesOnly?'':welcome()}<section id="draft-library" aria-label="Survey drafts"></section><section aria-labelledby="my-surveys-title"><div class="summary-actions"><h2 id="my-surveys-title">${responsesOnly?'Published surveys':'My surveys'}</h2></div><div id="survey-filters" class="library-filters" hidden><label>Search surveys<input id="survey-search" type="search" placeholder="Find a survey" value="${escape(query)}"></label><label>Status<select id="survey-filter"><option value="all">All statuses</option><option value="active">Active</option><option value="closed">Closed</option>${routingAvailable?'<option value="scheduled">Scheduled</option>':''}</select></label><label>Sort by<select id="survey-sort"><option value="recent">Newest first</option><option value="title">Title</option><option value="responses">Most responses</option></select></label><label>View<select id="survey-view" aria-label="View"><option value="cards">Cards</option><option value="list">List</option></select></label></div><div id="survey-list" class="list-grid"></div></section>`,{studio:responsesOnly?'responses':'overview',intro:responsesOnly?'Choose a published survey to review replies or export a report.':overview,backToList:responsesOnly,focus});
   const box=panel.querySelector('#survey-list');
   const isFirst=firstList;firstList=false;
   if(dirty)box.insertAdjacentHTML('beforebegin',`<p class="local-draft">Unsaved draft still open in this tab. ${action('Resume current draft','resume-local')}</p>`);
@@ -357,7 +419,7 @@ if(shared!==null){
    library=Array.isArray(rows)?rows:[];
    const total=library.reduce((sum,s)=>sum+Number(s.responses||0),0);
    const overviewBox=panel.querySelector('#library-overview');
-   if(overviewBox)overviewBox.innerHTML=`<div class="stats overview-stats">${badge(library.length,'Published surveys','published')}${badge(library.filter(s=>s.open&&s.responses<250).length,'Active surveys','active')}${badge(total,'Responses','responses')}</div>`;
+   if(overviewBox)overviewBox.innerHTML=`<div class="stats overview-stats">${badge(library.length,'Published surveys','published')}${badge(library.filter(canReceive).length,'Active surveys','active')}${badge(total,'Responses','responses')}</div>`;
    filters.hidden=!library.length;renderLibrary();
   }catch(error){if(box.isConnected)notice(failure(error));}
   const draftBox=panel.querySelector('#draft-library');if(!box.isConnected||!draftBox||responsesOnly)return;
@@ -375,10 +437,10 @@ if(shared!==null){
   const survey=await account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses'+contractColumn).eq('id',id).single());
   const rows=await account.result(account.client.from('survey_answers').select('answers').eq('survey_id',id).limit(250));
   selected=survey;selectedResponses=rows;
-  const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id+(survey.contract===2?'&v=2':'');
+  const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id+(survey.contract>=2?'&v='+survey.contract:'');
   const link=shareUrl.href, invite=surveyInvitation(survey,link);
   activeInvite={link,...invite};
-  const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2><article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
+  const sharing=survey.open&&survey.responses<250&&!expired(survey)?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2>${scheduled(survey)?`<p class="muted">Opens ${escape(new Date(survey.opens_at).toLocaleString())}</p>`:''}${survey.closes_at?`<p class="muted">Closes ${escape(new Date(survey.closes_at).toLocaleString())}</p>`:''}<article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
   setScreen(survey.title,`${steps(3)}<div class="result-top"><aside class="no-print">${sharing}</aside><div><div class="survey-actions results-tools no-print">${action('Refresh results','refresh')}${rows.length?action('Export CSV','export-csv'):''}${action('Print report','print')}</div>${results(survey,rows)}${rows.length?`<section class="survey-panel individual no-print"><h2>Individual responses</h2><p class="muted">Choose a reply to read its answers. Submission dates aren’t available yet.</p><label for="response-number">Select response</label><select id="response-number">${rows.map((_,i)=>`<option value="${i}">Response ${i+1}</option>`).join('')}</select><div id="individual-response"></div></section>`:''}</div></div>`,{studio:'responses',kicker:'SHARE & RESULTS',intro:survey.intro,backToList:true,focus:true});
   if(rows.length){
    const picker=panel.querySelector('#response-number');
@@ -454,7 +516,11 @@ if(shared!==null){
   }
   if(mode==='duplicate-survey'){
    const s=library.find(x=>x.id===button.dataset.id);
-   if(s&&startDraft({title:(s.title+' (copy)').slice(0,120),intro:s.intro,questions:s.questions.map(q=>({...q,options:q.options?.join('\n')||''}))}))queueSave();
+   if(s){
+    const qs=s.questions.map(q=>({...q,key:crypto.randomUUID(),options:q.options?.join('\n')||''}));
+    if(routingAvailable)for(const [i,r] of (s.routing||[]).entries())if(r)qs[i].rule={source:qs[r.source].key,choice:s.questions[r.source].options[r.option]};
+    if(startDraft({title:(s.title+' (copy)').slice(0,120),intro:s.intro,questions:qs,thanks:s.thank_you||''}))queueSave();
+   }
    return;
   }
   if(mode==='list'){remember();list();return;}
@@ -474,7 +540,7 @@ if(shared!==null){
     draft.questions.push({prompt:'',kind,options:optionKinds.includes(kind)?'Yes\nNo':''});focus=draft.questions.length-1;
    }
    else if(mode==='remove'){draft.questions.splice(i,1);focus=Math.min(i,draft.questions.length-1);}
-   else if(mode==='duplicate'){draft.questions.splice(i+1,0,{...draft.questions[i]});focus=i+1;}
+   else if(mode==='duplicate'){draft.questions.splice(i+1,0,{...draft.questions[i],key:crypto.randomUUID()});focus=i+1;}
    else{moveQuestion(i,i+(mode==='up'?-1:1),true);return;}
    renderEditor();queueSave();panel.querySelectorAll('.prompt')[focus]?.focus();return;
   }
@@ -504,7 +570,7 @@ if(shared!==null){
    if(!preview.hidden){preview.hidden=true;button.textContent='Show QR code';return;}
    button.disabled=true;
    try{
-    const {drawSurveyQr}=await import('./survey-qr.js?v=2');
+    const {drawSurveyQr}=await import('./survey-qr.js?v=3');
     if(!preview.isConnected||activeInvite!==invite)return;
     if(!preview.firstChild){
      const canvas=document.createElement('canvas');
@@ -528,7 +594,9 @@ if(shared!==null){
     const data=definition();
     if(!confirm('Publish this survey? Anyone with its link can read the questions and respond. Your notebook and survey results will stay private. The published questions cannot be changed.'))return;
     await flushDraft();
-    const id=await account.result(account.client.rpc(data.contract===2?'create_survey_v2':'create_survey',{p_title:data.title,p_intro:data.intro,p_questions:data.questions}));
+    const args={p_title:data.title,p_intro:data.intro,p_questions:data.questions};
+    if(data.contract===3)Object.assign(args,{p_routing:data.routing,p_opens_at:data.opens,p_closes_at:data.closes,p_thank_you:data.thanks});
+    const id=await account.result(account.client.rpc('create_survey'+(data.contract>1?'_v'+data.contract:''),args));
     dirty=false;
     try{await show(id);}catch{await list();notice('Survey published. Open it from My surveys to get the link.');}
    }else if(mode==='delete-draft'){
