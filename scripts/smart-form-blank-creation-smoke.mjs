@@ -12,7 +12,13 @@ try{
   await page.addInitScript(()=>{
    if(sessionStorage.getItem('form-starter-fixture'))return;
    sessionStorage.setItem('form-starter-fixture','yes');
-   const entries={};
+   const entries={
+    'form:existing:type':'custom',
+    'form:existing:title':'Weekly Review',
+    'form:existing:saved-sheet':'yes',
+    'form:existing:custom-definition':JSON.stringify({version:1,title:'Weekly Review',presentation:'form',components:[{id:'part-1',type:'note',title:'What went well?'}]}),
+    'form:existing:custom:part-1:value':'A saved answer'
+   };
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[],entries,ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   });
@@ -24,35 +30,25 @@ try{
   const entries=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries);
   const open=id=>page.locator(`[data-planner-open="${id}"]`).first().click();
   await page.goto(url);await library();
-  const gallery=page.locator('.custom-starters');
+  assert.equal(await page.getByText('Start from a layout',{exact:true}).count(),0);
+  assert.equal(await page.locator('[data-custom-starter]').count(),0);
   const definitions=async()=>Object.keys(await entries()).filter(key=>key.endsWith(':custom-definition'));
-  assert.equal((await definitions()).length,0);
-  await gallery.locator('summary').click();
-  assert.equal(await gallery.locator('[data-custom-starter]').count(),14);
-  assert.equal((await definitions()).length,0);
-  await gallery.getByRole('button',{name:'Use Subscription Manager layout',exact:true}).click();
-  let saved=await definitions();assert.equal(saved.length,1);
-  const original=saved[0].split(':')[1];
-  let canvas=page.locator('[data-custom-page]');
-  await canvas.getByRole('heading',{name:'Subscription Manager',exact:true}).waitFor();
-  await canvas.getByRole('button',{name:'+ Add row',exact:true}).click();
-  await canvas.getByRole('spinbutton',{name:'Monthly equivalent, row 1',exact:true}).fill('10');
-  assert.equal(await canvas.locator('[data-custom-result]').textContent(),'120');
-  await page.reload();await library();await open(original);
-  assert.equal(await canvas.locator('[data-custom-result]').textContent(),'120');
-  await page.reload();await library();
-  await gallery.locator('summary').click();
-  await gallery.getByRole('button',{name:'Use Subscription Manager layout',exact:true}).click();
-  saved=await definitions();assert.equal(saved.length,2);
-  assert.equal(await canvas.locator('input[data-custom-table-cell]').count(),0);
-  await page.getByRole('button',{name:'Design',exact:true}).click();
+  assert.deepEqual(await definitions(),['form:existing:custom-definition']);
+  await page.getByRole('button',{name:'+ New custom form',exact:true}).click();
+  const canvas=page.locator('[data-custom-page]');
+  await canvas.waitFor();
+  const newKey=(await definitions()).find(key=>key!=='form:existing:custom-definition');
+  assert.ok(newKey);
+  assert.deepEqual(JSON.parse((await entries())[newKey]).components,[]);
   await page.locator('[data-custom-add="note"]').click();
+  assert.equal(JSON.parse((await entries())[newKey]).components[0].type,'note');
+  await page.reload();await library();await open(newKey.split(':')[1]);
   assert.equal(await canvas.locator('textarea.custom-note').count(),1);
-  await page.reload();await library();await open(original);
-  assert.equal(await canvas.locator('textarea.custom-note').count(),0);
-  assert.equal(await canvas.locator('[data-custom-result]').textContent(),'120');
+  await page.reload();await library();await open('existing');
+  assert.ok(await canvas.getByText('What went well?',{exact:true}).first().isVisible());
+  assert.ok(await canvas.getByText('A saved answer',{exact:true}).count()||await canvas.locator('textarea.custom-note').first().inputValue()==='A saved answer');
   assert.deepEqual(errors,[]);
-  console.log(name+': no-write browsing, separate copies, editable layout and recalculation passed.');
+  console.log(name+': blank creation, adding a field, and saved form compatibility passed.');
   await page.close();
  }
 }finally{await browser.close();}
