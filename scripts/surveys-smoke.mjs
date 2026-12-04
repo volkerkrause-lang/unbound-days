@@ -157,6 +157,19 @@ try{
  assert.match(await owner.evaluate(()=>globalThis.__surveyShare.text),/estimated/);
  assert.equal(new URL(await owner.getByRole('link',{name:'Share by email'}).getAttribute('href')).searchParams.get('body').split('\n').at(-1),link);
  assert.equal(await owner.getByRole('button',{name:'Back to surveys'}).isVisible(),true);
+ await owner.getByRole('button',{name:'Show QR code',exact:true}).click();
+ const qr=owner.getByRole('img',{name:'QR code for the public survey link'});
+ await qr.waitFor();
+ const png=await qr.evaluate(canvas=>canvas.toDataURL('image/png'));
+ assert.match(png,/^data:image\/png;base64,/);
+ if(process.env.UNBOUND_QR_DECODER){
+  const pixels=await qr.evaluate(canvas=>({width:canvas.width,height:canvas.height,rgba:[...canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data]}));
+  const {default:decode}=await import(process.env.UNBOUND_QR_DECODER);
+  assert.equal(decode(new Uint8ClampedArray(pixels.rgba),pixels.width,pixels.height)?.data,link);
+ }
+ await owner.getByRole('button',{name:'Hide QR code',exact:true}).click();
+ assert.equal(await qr.isVisible(),false);
+
  await checkLayouts(owner,'.sharing');
  const visitor=await page(false);visitor.on('pageerror',e=>errors.push(e.message));
  await visitor.goto(link);
