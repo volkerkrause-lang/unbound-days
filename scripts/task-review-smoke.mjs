@@ -64,17 +64,24 @@ try{
   // Confirm the same served controller's connected-account path with a mock identity,
   // not with a real Google session. No remote calls, records or credentials.
   await page.evaluate(async()=>{
-   const {createTaskView}=await import('/task-view.js?v=0.1.5');
+   const {createTaskView}=await import('/task-view.js?v=0.1.6');
    const sandbox=document.createElement('section');sandbox.id='review-test';document.body.replaceChildren(sandbox);
    const task={id:'pending',title:'Local version',deleted:true,priority:'urgent',googleTask:{account:'test',list:'x',id:'y'},taskConflict:{etag:'v1',remote:{title:'Google version',deleted:false}}};
    const missing={id:'missing',title:'Appraisal example',listId:'appraisal',deleted:true,googleTask:{account:'test',list:'z',id:'m'},taskConflict:{reason:'missing'}};
-   const state={settings:{taskLists:[{id:'appraisal',title:'Appraisal'}]},tasks:[task,missing]};
+   const old={id:'old',deleted:true,title:'Old already-deleted task',googleTask:{account:'test',list:'x',id:'old',base:{deleted:true}},taskConflict:{reason:'missing'}};
+   const linked={id:'linked',deleted:true,listId:'gt:test:work',title:'Reviewable task',googleTask:{account:'test',list:'work',id:'review'},taskConflict:{reason:'missing'}};
+   const state={settings:{taskLists:[{id:'appraisal',title:'Appraisal'},{id:linked.listId,title:'Work'}]},tasks:[task,missing,old,linked]};
    function render(){sandbox.innerHTML=view.html();}
-   const view=createTaskView({getState:()=>state,identity:()=> 'test',today:()=> '2040-05-01',save:()=>{sandbox.dataset.saved=String(Number(sandbox.dataset.saved||0)+1);return true;},render,esc:String,toast:()=>{},openModal:(title,body)=>{sandbox.querySelector('[role=dialog]')?.remove();sandbox.insertAdjacentHTML('beforeend',`<div role="dialog"><h2>${title}</h2>${body}</div>`);},closeModal:()=>sandbox.querySelector('[role=dialog]')?.remove()});
+   const view=createTaskView({getState:()=>state,identity:()=> 'test',recheckHidden:async ids=>{sandbox.dataset.rechecked=ids.join(',');return {confirmed:0,available:1,unverified:2};},today:()=> '2040-05-01',save:()=>{sandbox.dataset.saved=String(Number(sandbox.dataset.saved||0)+1);return true;},render,esc:String,toast:()=>{},openModal:(title,body)=>{sandbox.querySelector('[role=dialog]')?.remove();sandbox.insertAdjacentHTML('beforeend',`<div role="dialog"><h2>${title}</h2>${body}</div>`);},closeModal:()=>sandbox.querySelector('[role=dialog]')?.remove()});
    render();sandbox.addEventListener('input',event=>{event.stopPropagation();view.input(event.target);});sandbox.addEventListener('click',event=>{const b=event.target.closest('button');if(b){event.stopPropagation();view.click(b.dataset);}});
   });
   const sandbox=page.locator('#review-test');
-  await sandbox.getByText('Hidden tasks with sync questions (2) · across all lists',{exact:true}).waitFor();
+  await sandbox.getByText('Hidden tasks with sync questions (3) · across all lists',{exact:true}).waitFor();
+  if(await sandbox.locator('.task-deletion-reviews').getAttribute('open')===null)await sandbox.locator('.task-deletion-reviews summary').click();
+  await sandbox.getByRole('button',{name:'Recheck with Google'}).click();
+  await sandbox.getByText('Nothing changed in Google Tasks.',{exact:false}).waitFor();
+  assert.equal(await sandbox.getAttribute('data-rechecked'),'pending,missing,linked');
+  assert.equal(await sandbox.locator('[data-task-review="old"]').count(),0);
   const search=sandbox.getByRole('searchbox',{name:'Find a hidden task'});
   await search.fill('appraisal');
   assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
@@ -99,7 +106,7 @@ try{
   assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
   assert.equal(await sandbox.locator('[data-task-review="missing"]').count(),1);
   await sandbox.locator('.task-deletion-reviews summary').click();
-  await sandbox.getByRole('button',{name:'Review sync'}).click();
+  await sandbox.locator('[data-task-review="missing"]').click();
   await sandbox.getByRole('button',{name:'Recover as notebook task'}).click();
   await sandbox.getByRole('button',{name:'Save to My tasks'}).click();
   await sandbox.getByRole('button',{name:'Edit Appraisal example'}).waitFor();

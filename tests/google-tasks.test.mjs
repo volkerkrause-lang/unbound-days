@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fields,remoteFields,body,mergeFields,createTaskSync,listKey} from '../google-tasks.js';
+import {fields,remoteFields,body,mergeFields,createTaskSync,listKey,needsHiddenTaskReview} from '../google-tasks.js';
 const account='test-account',key=listKey(account,'work');
 function fixture({tasks=[],records=[],failPost=false,failPatch=false,failPersist=false}={}){
  const state={tasks,settings:{}},calls=[];let saved=0;
@@ -26,3 +26,47 @@ test('imported subtasks retain parent identity and newly created subtasks use pa
 test('parents with active subtasks are protected from cascade deletion',async()=>{const f=fixture({tasks:[linked(undefined,{deleted:true})],records:[remote(),remote({id:'child',parent:'remote'})]});await f.sync.sync();assert.equal(f.calls.filter(c=>c.method==='DELETE').length,0);assert.match(f.state.tasks[0].taskSyncError,/subtasks/);});
 test('another Google account or creator device cannot send pending tasks',async()=>{const f=fixture({tasks:[{id:'new',listId:key,title:'New',taskOriginDevice:'other'}]});await f.sync.sync();assert.equal(f.calls.filter(c=>c.method).length,0);const g=fixture({tasks:[linked(undefined,{googleTask:{account:'other',list:'work',id:'remote'}})]});await g.sync.sync();assert.equal(g.calls.filter(c=>c.method).length,0);});
 test('account switch while fetching cannot apply data or issue writes',async()=>{const state={tasks:[],settings:{}},calls=[];let active=true;const sync=createTaskSync({getState:()=>state,identity:()=>account,active:()=>active,persist:async()=>{},api:async path=>{calls.push(path);active=false;return {items:[{id:'work',title:'Work'}]};}});await sync.sync();assert.equal(state.settings.taskLists,undefined);assert.equal(calls.length,1);});
+
+test('acknowledged deletion records do not inflate a 1,348-task review queue',async()=>{
+ const stale=Array.from({length:1346},(_,i)=>linked(remote({id:'old-'+i,deleted:true}),{id:'old-'+i,taskConflict:{reason:'missing'}}));
+ const unknown=linked(remote({id:'unknown'}),{id:'unknown',deleted:true,taskConflict:{reason:'missing'}});
+ const uncertain=linked(remote({id:'uncertain',deleted:true}),{id:'uncertain',taskConflict:{reason:'missing'},taskSyncUncertain:{kind:'create'}});
+ const f=fixture({tasks:[...stale,unknown,uncertain]});
+ assert.equal(f.state.tasks.filter(needsHiddenTaskReview).length,2);
+ await f.sync.sync();await f.sync.sync();
+ assert.equal(stale.every(task=>task.deleted&&task.title==='Task'&&task.notes==='Notes'&&!task.taskConflict),true);
+ assert.equal(f.state.tasks.length,1348);
+ assert.equal(f.state.tasks.filter(needsHiddenTaskReview).length,2);
+ assert.equal(f.calls.some(call=>call.method),false);
+});
+test('sparse Google deletion does not erase saved task writing',async()=>{
+ const t=linked();
+ const f=fixture({tasks:[t],records:[{id:'remote',deleted:true,etag:'deleted'}]});
+ await f.sync.sync();
+ assert.equal(t.deleted,true);assert.equal(t.googleTask.base.deleted,true);
+ assert.equal(t.title,'Task');assert.equal(t.notes,'Notes');
+});
+test('read-only recheck distinguishes active Google copies, confirmed deletions and unverified records',async()=>{
+ const a=linked(remote({id:'active'}),{id:'a',deleted:true,taskConflict:{reason:'missing'}});
+ const b=linked(remote({id:'removed'}),{id:'b',deleted:true,taskConflict:{reason:'missing'}});
+ const c=linked(remote({id:'missing'}),{id:'c',deleted:true,taskConflict:{reason:'missing'}});
+ const d=linked(remote({id:'other'}),{id:'d',deleted:true,taskConflict:{reason:'missing'}});
+ const e=linked(remote({id:'live'}),{id:'e',notes:'Local pending edit'});
+ const rows=[remote({id:'active',title:'Still active'}),{id:'removed',deleted:true,etag:'deleted'},remote({id:'live'})];
+ const f=fixture({tasks:[a,b,c,d,e],records:rows});
+ assert.deepEqual(await f.sync.recheckHidden(['a','b','c','e']),{confirmed:1,available:1,unverified:1});
+ assert.equal(a.deleted,true);assert.equal(a.title,'Task');assert.equal(a.taskConflict.remote.title,'Still active');
+ assert.equal(b.deleted,true);assert.equal(b.notes,'Notes');assert.equal(b.taskConflict,undefined);
+ assert.equal(c.taskConflict.reason,'missing');assert.equal(d.taskConflict.reason,'missing');assert.equal(e.notes,'Local pending edit');
+ assert.equal(f.calls.length,1);assert.equal(f.calls.some(call=>call.method),false);
+});
+test('read-only recheck neither resolves edited tasks nor applies a stale check after a local edit',async()=>{
+ const t=linked(undefined,{deleted:true,notes:'Unsent text',taskConflict:{reason:'missing'}}),state={tasks:[t],settings:{}};
+ const snapshots=[];
+ const engine=createTaskSync({getState:()=>state,identity:()=>account,persist:async()=>snapshots.push(structuredClone(t)),api:async()=>({items:[{id:'remote',deleted:true}]})});
+ assert.deepEqual(await engine.recheckHidden([t.id]),{confirmed:0,available:0,unverified:1});
+ assert.equal(t.notes,'Unsent text');assert.equal(t.taskConflict.reason,'reported-deleted');
+ const stale=createTaskSync({getState:()=>state,identity:()=>account,persist:async()=>assert.fail('Should not save'),api:async()=>{t.notes='Changed during check';return {items:[]};}});
+ await assert.rejects(stale.recheckHidden([t.id]),/changed while checking/);
+ assert.equal(t.notes,'Changed during check');
+});
