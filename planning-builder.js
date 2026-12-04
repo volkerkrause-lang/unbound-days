@@ -843,72 +843,11 @@ export function renderFormBatch({records,archived=false,cards}){
  if(!records.length)return cards;
  return `<div data-planner-batch="${archived?'archived':'active'}"><div class="planner-toolbar planner-batch-toolbar"><button type="button" class="secondary" data-planner-batch-mode aria-pressed="false">Select forms</button><button type="button" class="secondary" data-planner-batch-all hidden>Select all shown</button><button type="button" class="secondary ${archived?'danger':''}" data-planner-batch-apply="${archived?'delete':'archive'}" hidden disabled>${archived?'Delete selected':'Archive selected'}</button>${archived?'<button type="button" class="secondary danger" data-planner-batch-apply="delete-all">Delete all archived</button>':''}<span data-planner-batch-count aria-live="polite" hidden></span></div>${cards}</div>`;
 }
-// These are prompt-free layout definitions, separate from the six dedicated
-// planners in Choose from Forms. Building a starter never provisions a service.
-const starterTable=(...columns)=>({columns:columns.map(([id,label,type,aggregate])=>({id,label,type,...(aggregate?{aggregate}:{})}))});
-const starterChecklist=(...labels)=>({items:labels.map((label,i)=>({id:'item-'+(i+1),label}))});
-const starterGroups=[
- {label:'Organise your life',tone:'sage',icon:'list',layouts:[
-  ['life-admin','Life Administration Tracker','Keep renewals and paperwork from slipping by.',[
-   ['table','What needs attention',starterTable(['item','Item','text'],['due','Due date','date'],['status','Status','status'],['next','Next step','text'])],['note','Useful details']]],
-  ['waiting-for','Waiting For Tracker','See who owes a reply and when to follow up.',[
-   ['table','Awaiting a reply',starterTable(['item','What I’m waiting for','text'],['person','Person or team','text'],['followup','Follow up','date'],['status','Status','status'])]]],
-  ['weekly-review','Weekly Review','Reflect, reset and choose what comes next.',[
-   ['heading','Look back'],['note','What went well?'],['note','What would I change?'],['heading','Next week'],['checklist','Reset checklist',starterChecklist('Review the diary','Clear loose ends','Choose three priorities')],['note','Top priorities']]],
-  ['decision','Decision Assistant','Compare options and record why you chose one.',[
-   ['short-text','What am I deciding?'],['table','Options and trade-offs',starterTable(['option','Option','text'],['benefit','Benefit','text'],['cost','Trade-off','text'],['score','Score','number'])],['note','Decision and reasons']]]
- ]},
- {label:'Money and plans',tone:'ochre',icon:'coin',layouts:[
-  ['subscriptions','Subscription Manager','Track recurring charges and renewal dates.',[
-   ['table','Subscriptions',starterTable(['service','Service','text'],['monthly','Monthly equivalent','number','sum'],['renew','Renewal','date'],['status','Status','status'])],['calculation','Estimated annual cost',{formula:{op:'annual',left:'table:part-1:monthly'}}]]],
-  ['debt','Debt Repayment Planner','Estimate time to repay from a balance, payment and rate.',[
-   ['currency','Outstanding balance'],['currency','Monthly payment'],['percentage','Annual interest rate'],['calculation','Estimated months to repay',{formula:{op:'monthsToRepay',left:'part-1',right:'part-2',third:'part-3'}}],['note','Repayment notes']]],
-  ['savings','Savings Goal Tracker','Set a target and estimate when you’ll reach it.',[
-   ['currency','Already saved'],['currency','Savings target'],['currency','Monthly contribution'],['calculation','Estimated months to target',{formula:{op:'monthsToSave',left:'part-1',right:'part-2',third:'part-3'}}]]],
-  ['holiday','Holiday Planner','Put an itinerary, costs and packing in one notebook page.',[
-   ['milestone','Departure'],['table','Itinerary and bookings',starterTable(['item','Booking or activity','text'],['date','Date','date'],['cost','Cost','number','sum'],['status','Status','status'])],['checklist','Packing',starterChecklist('Travel documents','Chargers','Medicines')],['location','Useful address']]]
- ]},
- {label:'Habits and growth',tone:'plum',icon:'book',layouts:[
-  ['habit','Habit Tracker','Tick off a habit one day at a time.',[
-   ['habit-tracker','My habit'],['note','What helped this week?']]],
-  ['reading','Reading List','Keep your books, progress and reflections together.',[
-   ['table','Books',starterTable(['book','Book','text'],['author','Author','text'],['status','Reading status','status'],['rating','Rating','number'])],['note','Notes and favourite passages']]],
-  ['cpd','Professional Development and CPD Tracker','Record learning hours and what you’ll apply.',[
-   ['table','CPD log',starterTable(['activity','Activity','text'],['date','Date','date'],['hours','Hours','number','sum'],['learning','Learning point','text'])],['milestone','Next review'],['note','Reflection and evidence']]],
-  ['project','Personal Project Planner','Break a project into steps and milestones.',[
-   ['short-text','Project aim'],['milestone','Target date'],['table','Next steps',starterTable(['action','Action','text'],['due','Due','date'],['status','Status','status'])],['note','Decisions and open questions']]]
- ]},
- {label:'Around the home',tone:'slate',icon:'home',layouts:[
-  ['maintenance','Home Maintenance Planner','Keep track of jobs, dates and costs.',[
-   ['table','Maintenance jobs',starterTable(['job','Job','text'],['area','Area','text'],['due','Due','date'],['cost','Estimated cost','number','sum'],['status','Status','status'])],['note','Contacts and warranties']]],
-  ['shopping','Shopping List','Add items in a simple tick-list.',[
-   ['checklist','Shopping list',starterChecklist('First item')],['note','Useful notes']]]
- ]}
-];
-export function starterDefinition(key){
- for(const group of starterGroups){
-  const selected=group.layouts.find(([id])=>id===key);if(!selected)continue;
-  const [,title,,parts]=selected;
-  return {version:1,title,presentation:'form',pageStyle:{paper:'plain',accent:group.tone},
-   components:parts.map(([type,label,extra],i)=>({...component(type,'part-'+(i+1)),title:label,...clone(extra||{})}))};
- }
- return null;
-}
-function starterGallery(esc){
- const icons={list:'M8 6h11M8 12h11M8 18h11M4 6h.01M4 12h.01M4 18h.01',coin:'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16m2.5 5H12a2 2 0 0 0 0 4h1a1 1 0 0 1 0 2h-3m2-8v10',book:'M4 5h6a2 2 0 0 1 2 2v13a3 3 0 0 0-3-3H4V5Zm16 0h-6a2 2 0 0 0-2 2v13a3 3 0 0 1 3-3h5V5Z',home:'M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6'};
- return `<details class="custom-starters"><summary>Start from a layout</summary><p class="planner-guide">Choose a layout only if you want to create a new editable form. Nothing is connected or filled in for you.</p>
-  ${starterGroups.map(group=>`<section class="custom-starter-group" data-starter-tone="${group.tone}"><h3>${esc(group.label)}</h3><div class="custom-starter-cards">
-  ${group.layouts.map(([id,title,description,parts])=>`<article class="custom-starter-card">
-   <span class="custom-starter-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[group.icon]}"/></svg></span>
-   <h4>${esc(title)}</h4><p>${esc(description)}</p><small>${parts.length} editable ${parts.length===1?'block':'blocks'}</small>
-   <button type="button" class="secondary" data-custom-starter="${id}" aria-label="Use ${esc(title)} layout">Use layout</button>
-  </article>`).join('')}</div></section>`).join('')}</details>`;
-}
 export function renderCustomLibrary({records,esc}){
  const active=records.filter(r=>!r.archived),archived=records.filter(r=>r.archived);
  const card=record=>renderSavedFormCard({record,esc,subtitle:'Custom planning page',selectable:true});
  const cards=group=>`<div class="planner-cards">${group.map(card).join('')}</div>`;
- return `<div class="custom-library"><div class="planner-toolbar"><button class="primary" data-custom-new>+ New custom form</button></div><p class="planner-intro">Forms you change are kept here. Use Save form to mark a sheet you want to keep using.</p>${active.length?renderFormBatch({records:active,cards:cards(active)}):'<p class="empty-note">No edited forms yet. Start with a blank page and add a component.</p>'}${starterGallery(esc)}${archived.length?`<details class="planner-extra" data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({records:archived,archived:true,cards:cards(archived)})}</details>`:''}</div>`;
+ return `<div class="custom-library"><div class="planner-toolbar"><button class="primary" data-custom-new>+ New custom form</button></div><p class="planner-intro">Forms you change are kept here. Use Save form to mark a sheet you want to keep using.</p>${active.length?renderFormBatch({records:active,cards:cards(active)}):'<p class="empty-note">No edited forms yet. Start with a blank page and add a component.</p>'}${archived.length?`<details class="planner-extra" data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({records:archived,archived:true,cards:cards(archived)})}</details>`:''}</div>`;
 }
 
 export function formatTime(ms){const total=Math.max(0,Math.floor(Number(ms||0)/1000)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;return hours?`${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`:`${minutes}:${String(seconds).padStart(2,'0')}`;}
@@ -990,12 +929,6 @@ export function createPlanningBuilder(options){
   const form=current();
   if('customLibrary'in data){options.library();return true;}
   if('customNew'in data){create();return true;}
-  if(data.customStarter){
-   if(form||options.blocked?.())return true;
-   const definition=starterDefinition(data.customStarter);
-   if(definition)create(definition.title,definition);
-   return true;
-  }
   if(!form||!get(form)){toast(unreadableFormMessage);return true;}
   if(data.customNoteEditor||data.customNoteFormat){
    const field=get(form)?.components.find(c=>c.type==='formatted-note'&&c.id===(data.customNoteEditor||data.customNoteFormat));

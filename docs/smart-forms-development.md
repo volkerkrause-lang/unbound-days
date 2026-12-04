@@ -722,3 +722,6 @@ Owners can save a definition as a private template from the draft preview or pub
 ### One pin control for notebook tabs
 - The same pushpin and Pin to tabs/Unpin tab wording are used beside the title of an open form, on saved form cards, and in tab settings. Surveys uses the same control in its catalogue and in tab settings.
 - The dedicated Travel and Meal planners can now be pinned with the same control. Unpin removes only the shortcut; the saved content stays. Hidden tabs can still be shown without changing their position.
+
+### Blank-first custom forms
+- Build Your Own now offers blank creation without a starter-layout picker. Previously saved forms, including forms made from a layout, retain their content. Choose from Forms remains separate.
