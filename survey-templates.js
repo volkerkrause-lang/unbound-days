@@ -20,3 +20,28 @@ export function templateDraft(id){
  if(id==='blank')return {title:'',intro:'',questions:[choice('','Yes','No')]};
  return {title:item.title,intro:item.intro,questions:structuredClone(item.questions)};
 }
+
+// Only copy author-editable definition fields. Never copy IDs, receipts,
+// responses, active windows, or sharing status from a published record.
+export function privateTemplate(source,newKey=()=>crypto.randomUUID()){
+ const sourceKeys=new Map();
+ const questions=source.questions.map(q=>{
+  const key=newKey();
+  if(q.key)sourceKeys.set(q.key,key);
+  return {key,kind:q.kind,prompt:q.prompt,options:Array.isArray(q.options)?q.options.join('\n'):q.options||'',required:q.required!==false};
+ });
+ for(const [i,q] of source.questions.entries()){
+  if(q.rule&&sourceKeys.has(q.rule.source))questions[i].rule={source:sourceKeys.get(q.rule.source),choice:q.rule.choice};
+  const route=source.routing?.[i];
+  if(route&&questions[route.source]){
+   const choice=source.questions[route.source].options?.[route.option];
+   if(typeof choice==='string')questions[i].rule={source:questions[route.source].key,choice};
+  }
+ }
+ return {isTemplate:true,title:source.title,intro:source.intro,thanks:source.thanks||source.thank_you||'',questions};
+}
+export function editableTemplateCopy(template,newKey){
+ const draft=privateTemplate(template,newKey);
+ delete draft.isTemplate;
+ return draft;
+}
