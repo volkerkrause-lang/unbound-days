@@ -52,6 +52,7 @@ try{
   assert.equal(await main.getByRole('button',{name:'Save form'}).count(),0);
   const setup=page.locator('[data-budget-action="add-row-debt"][data-budget-item="loan"]'),form=page.locator('#budget-debt-form');
   const amount=page.locator('[data-budget-field="planned"][data-budget-item="loan"]');
+  await page.locator('[data-budget-entry=loan] .budget-entry-toggle').click();
   await setup.click();
   assert.equal(await form.locator('[name="name"]').inputValue(),'Example loan');
   await form.locator('[name="balance"]').fill('400');

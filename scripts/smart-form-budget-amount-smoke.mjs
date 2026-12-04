@@ -71,7 +71,7 @@ try{
   await reopen();assert.equal(await output.textContent(),'£0.00');assert.equal(await calc.textContent(),'12.5');
   await fixtureActual(null);
   await reopen();assert.equal(await output.textContent(),'No actual amount entered.');assert.equal(await calc.textContent(),'No actual amount entered.');
-  await budget();await page.locator('[data-budget-action="remove"][data-budget-item="sample-row"]').click();
+  await budget();await page.locator('[data-budget-entry="sample-row"] .budget-entry-toggle').click();await page.locator('[data-budget-action="remove"][data-budget-item="sample-row"]').click();
   await reopen();
   assert.equal(await output.textContent(),'Link an available budget entry.');
   assert.equal(await calc.textContent(),'Link an available budget entry.');

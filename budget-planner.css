@@ -328,3 +328,30 @@
  .budget-menu .budget-menu-glyph{width:25px;height:25px;flex-basis:25px}
 }
 @media(prefers-reduced-motion:reduce){.budget-menu .budget-menu-chevron svg{transition:none}}
+
+/* Keep entry names and amounts readable; open details on each entry as needed. */
+.budget-entry-shell>.budget-line,.budget-planner:has(.actual) .budget-entry-shell>.budget-line{grid-template-columns:minmax(0,1fr) minmax(4.65rem,.55fr) 44px;gap:.28rem;align-items:center}
+.budget-entry-shell .budget-name,.budget-entry-shell .budget-money{min-height:42px;min-width:0}
+.budget-entry-shell .budget-line:has(.budget-entry-toggle[aria-expanded=true]){border-bottom-color:transparent}
+.budget-entry-toggle{display:grid;place-items:center;width:44px;height:44px;border:1px solid transparent;border-radius:8px;background:transparent;color:#3f5747;touch-action:manipulation}
+.budget-entry-toggle svg,.budget-entry-panel .budget-row-actions svg{width:18px;height:18px;flex:none}
+.budget-entry-toggle svg{fill:currentColor}
+.budget-entry-toggle:is(:hover,[aria-expanded=true]){border-color:#c5d3c2;background:#eaf0e6}
+.budget-entry-panel[hidden]{display:none!important}
+.budget-entry-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start;gap:.45rem;margin:0 0 .45rem;padding:.55rem;border:1px solid #e2d8c7;border-radius:9px;background:#fbf7ed}
+.budget-entry-panel .budget-payment-timing{gap:.38rem}
+.budget-entry-panel .budget-row-actions{justify-content:flex-start;gap:.25rem}
+.budget-entry-panel .budget-row-actions button{display:inline-flex;align-items:center;justify-content:center;gap:.25rem;width:auto;min-width:44px;min-height:44px;padding:.2rem .38rem}
+.budget-entry-panel .budget-row-actions button:disabled{opacity:.43;cursor:default}
+.budget-entry-panel .budget-row-actions svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.budget-entry-panel .budget-row-actions small{color:inherit;font-size:.72rem;font-weight:650}
+.budget-entry-panel .budget-entry-stop{font-size:.77rem}
+.budget-category-sort-group ol{list-style:none;margin:0;padding:0}
+.budget-category-sort-group li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.4rem;padding:.28rem 0;border-bottom:1px solid #e2d8c7}
+.budget-category-sort-group button{min-height:44px;min-width:44px}
+.budget-category-sort-group span{overflow-wrap:anywhere}
+@media(max-width:650px){
+ .budget-entry-panel{grid-template-columns:minmax(0,1fr)}
+ .budget-entry-shell:not(:has(.budget-entry-toggle[aria-expanded=true]))>.budget-row-debt{display:none}
+}
+@media print{.budget-entry-toggle,.budget-entry-panel{display:none!important}}

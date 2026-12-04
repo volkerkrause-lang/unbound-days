@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const url=process.env.UNBOUND_TEST_URL||'http://localhost:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
-const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
  for(const [name,width,height] of [['desktop',1366,950],['iPad',820,1180],['Android phone',390,844]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<1000,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
@@ -33,14 +33,15 @@ try{
    await tab.first().click();
   };
   await open();
-  const support=page.locator('[data-budget-row="support"]'),phone=page.locator('[data-budget-row="phone"]');
+  const support=page.locator('[data-budget-entry="support"]'),phone=page.locator('[data-budget-entry="phone"]');
   const timing=support.getByLabel('Payment timing',{exact:true});
+  await support.locator('.budget-entry-toggle').click();
   await timing.selectOption({label:'On payday'});
   assert.equal(await timing.inputValue(),'payday');
   assert.equal(await support.locator('[data-budget-field="dueDay"]').count(),0);
   assert.equal(await phone.locator('[data-budget-field="dueDay"]').inputValue(),'26');
   assert.equal(await timing.evaluate(field=>{
-   const row=field.closest('.budget-line'),a=field.getBoundingClientRect(),b=row.getBoundingClientRect();
+   const row=field.closest('.budget-entry-shell'),a=field.getBoundingClientRect(),b=row.getBoundingClientRect();
    return a.left>=b.left-1&&a.right<=b.right+1;
   }),true,'the payday selector fits inside its row');
   const status=page.getByRole('button',{name:'Payday forecast',exact:true});

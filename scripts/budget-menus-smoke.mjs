@@ -41,7 +41,7 @@ try{
   }
   await views.locator('summary').click();await manage.locator('summary').click();
   assert.equal(await views.getAttribute('open'),null);
-  assert.equal(await manage.getByRole('button').locator('.budget-menu-glyph svg').count(),8);
+  assert.equal(await manage.getByRole('button').locator('.budget-menu-glyph svg').count(),9);
   assert.deepEqual(await manage.getByRole('heading').allTextContents(),['Organise','Tools & export']);
   assert.equal(await manage.locator('.budget-menu-footer').getByRole('button',{name:'Delete form',exact:true}).isVisible(),true);
   assert.equal(await manage.locator('[data-budget-save-state]').isVisible(),true);
