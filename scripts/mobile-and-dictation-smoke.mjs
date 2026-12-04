@@ -46,7 +46,7 @@ for(const [device,width,height] of [['desktop',1366,1024],['ipad-landscape',1180
   await page.locator('[data-custom-add="voice"]').click();assert.equal(await page.locator('[data-custom-record] .record-control').count(),1);
   await page.locator('[data-planner-pin]').click();assert.equal(await page.locator('.polished-form').count(),1);assert.equal(await field.inputValue(),edited);
   await page.getByRole('button',{name:'Design',exact:true}).click();await page.locator('[data-template-save-sheet]').click();assert.equal(await page.locator('.polished-form').count(),1);
-  const toolbar=page.locator('.planner-toolbar').first();assert.ok((await toolbar.boundingBox()).height<50);assert.ok(await toolbar.locator('[data-planner-pin] .form-action-label').isVisible(),'the visible pin action retains its caption');
+  const toolbar=page.locator('.planner-toolbar').first();assert.ok((await toolbar.boundingBox()).height<50);assert.equal(await page.locator('.book-head [data-planner-pin] .form-action-label').textContent(),'Unpin tab');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   await page.screenshot({path:`/tmp/unbound-${device}-improvements.png`,fullPage:true});
   await page.reload();await page.locator('[data-action="open"]').click();assert.ok(await page.locator('.home-button').isVisible());await page.locator('.home-button').click();assert.ok(await page.locator('.cover-book').isVisible());await page.locator('[data-action="open"]').click();await page.locator('.section-tabs [data-planner-open]').click();assert.equal(await field.inputValue(),edited);assert.equal(await page.locator('.polished-form').count(),1);

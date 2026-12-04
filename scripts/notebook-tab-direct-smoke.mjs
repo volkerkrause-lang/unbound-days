@@ -76,7 +76,7 @@ try{
   await open();assert.deepEqual((await order()).slice(0,2),['calendar','form:qa']);
   const dataBefore=(await local()).entries['budget:qa:data'];
   await page.getByRole('button',{name:'Manage notebook tabs'}).click();
-  await page.locator('[data-nav-manager-id="form:qa"]').getByRole('button',{name:'Remove tab',exact:true}).click();
+  await page.locator('[data-nav-manager-id="form:qa"]').getByRole('button',{name:/^Unpin tab:/}).click();
   assert.equal(await dragged.count(),0);
   assert.equal((await local()).entries['budget:qa:data'],dataBefore);
   await tab('goals').click();

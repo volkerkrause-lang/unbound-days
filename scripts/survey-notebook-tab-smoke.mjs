@@ -31,7 +31,7 @@ try{
   const original=(await local()).entries;
   assert.equal(await survey.count(),0);
   await manage.click();
-  await page.getByRole('button',{name:'Add Surveys tab',exact:true}).click();
+  await page.getByRole('button',{name:'Pin to tabs: Surveys',exact:true}).click();
   await row.getByRole('button',{name:'Move Surveys earlier'}).click();
   await page.getByRole('button',{name:'Done',exact:true}).click();
   await survey.waitFor();
@@ -52,7 +52,7 @@ try{
   await cover.or(manage).first().waitFor();
   if(await cover.isVisible())await cover.click();
   await manage.click();
-  await row.getByRole('button',{name:'Remove tab',exact:true}).click();
+  await row.getByRole('button',{name:/^Unpin tab:/}).click();
   assert.equal(await survey.count(),0);
   const state=await local();
   assert.equal(state.settings.surveyTab,undefined);
