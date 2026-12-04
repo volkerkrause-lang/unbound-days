@@ -718,3 +718,7 @@ Owners can save a definition as a private template from the draft preview or pub
 ### Hidden To-Do sync reviews
 - A deleted record already confirmed by Google no longer appears as a missing-task warning when Google leaves the tombstone out of a later response. A sparse Google deletion record never replaces saved notebook writing. Unverified records and genuine conflicts remain available.
 - Recheck with Google reads the matching linked lists only. It reconciles the stored evidence without sending, restoring or deleting any Google tasks. Local notes remain intact; unmatched or uncertain tasks are not silently resolved.
+
+### One pin control for notebook tabs
+- The same pushpin and Pin to tabs/Unpin tab wording are used beside the title of an open form, on saved form cards, and in tab settings. Surveys uses the same control in its catalogue and in tab settings.
+- The dedicated Travel and Meal planners can now be pinned with the same control. Unpin removes only the shortcut; the saved content stays. Hidden tabs can still be shown without changing their position.

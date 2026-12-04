@@ -2328,3 +2328,18 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .planner-survey-card{color:var(--ink);text-decoration:none}
 .planner-survey-card:focus-visible{outline:3px solid #28584c;outline-offset:3px}
 .planner-survey-card .planner-category-medallion{--category-ink:#28584c;--category-tint:#dfefdc}
+
+/* One control for a page's notebook tab, including on touch screens. */
+.tab-pin-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;flex:none;padding:6px 10px;border:1px solid #b6c4b4;border-radius:8px;background:#f5f8f1;color:#36594a;font:650 12px/1.2 var(--ui);white-space:nowrap;touch-action:manipulation}
+.tab-pin-action:hover{background:#edf3e8;border-color:#839f90}
+.tab-pin-action[aria-pressed=true]{background:#e5eee3;border-color:#9db49d;color:#28483a}
+.tab-pin-action[aria-pressed=true] .tab-pin-head{fill:#b6c9b4}
+.tab-pin-action:focus-visible{outline:2px solid #527c72;outline-offset:2px}
+.tab-pin-action>svg{flex:none}
+.tab-pin-action>.form-action-label{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;font-size:inherit}
+.book-head>.tab-pin-action{align-self:center;margin-inline-start:auto}
+.planner-record-footer>.tab-pin-action{margin-inline-end:auto}
+@media(max-width:480px){.book-head>.tab-pin-action{font-size:11px;padding-inline:7px;gap:4px}.book-head>.tab-pin-action svg{width:16px;height:16px}}
+.book.planner-mode-forms>.book-head:has(>.tab-pin-action){display:flex}
+.book-head:has(>.tab-pin-action)>div:first-child{flex:1 1 0;min-width:0}
+.book-head:has(>.tab-pin-action) h1{overflow-wrap:anywhere}
