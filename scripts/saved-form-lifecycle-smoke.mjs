@@ -61,7 +61,14 @@ try{
   assert.equal(await card('edited-gym').count(),0);
   await page.getByRole('button',{name:'Health and Fitness',exact:false}).click();
   await page.getByRole('button',{name:'Back to categories',exact:true}).click();
-  assert.equal(await page.locator('.planner-category-grid [data-planner-category]').count(),9);
+  assert.equal(await page.locator('.planner-category-grid [data-planner-category]').count(),10);
+  await page.getByRole('button',{name:/create a survey/i}).click();
+  await page.getByRole('heading',{name:'Create a Survey',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:/open survey studio/i}).getAttribute('href'),'./surveys.html');
+  await page.getByRole('button',{name:'Back to categories',exact:true}).click();
+  await page.locator('#planner-search').fill('whatsapp');
+  assert.equal(await page.getByRole('link',{name:/open survey studio/i}).getAttribute('href'),'./surveys.html');
+  await page.locator('#planner-search').fill('');
   await page.getByRole('button',{name:'Back to Planning Tools',exact:true}).click();
   await page.locator('[data-planner-choice="custom"]').click();
   await card('legacy-custom').waitFor();await card('ink-custom').waitFor();
