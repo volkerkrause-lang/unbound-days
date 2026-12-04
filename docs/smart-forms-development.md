@@ -702,3 +702,8 @@ Owners can save a definition as a private template from the draft preview or pub
 - Reversible archive closes the public survey and preserves every reply. Restore returns it to the list without reopening the link. This is intentionally not a permanent deletion of published data. Management is owner-only and gated until migration 202612040005 is enabled.
 - New submissions receive a server-side timestamp. Earlier replies keep a blank date, still count in unfiltered results, and are clearly excluded from an explicit date filter. Dated reports, the response picker and CSV use UTC consistently; no completion or duration statistics are invented.
 - The previously sent setup bundle and its pinned artifact remain unchanged and valid for v3. This later migration is separately staged and is not required to use the earlier features. No live schema changes were made by Cloudflare.
+
+### Survey Responses and email invitations (4 December 2026)
+- Open a published survey from Responses to see its title, counts and analysis first. The design workflow, invitation and survey management stay on their own screens. Existing sharing controls are under My surveys → Share & manage. Publishing still opens sharing immediately.
+- Copy illustrated email creates formatted and plain-text clipboard versions from the public link and existing cover artwork, without sending mail or adding a service. Standard email sharing remains plain text. Interactive email is not portable across recipients' clients and would require separate sender registration for supported Gmail and Outlook formats.
+- No survey database or response format changed.

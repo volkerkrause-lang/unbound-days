@@ -8,6 +8,16 @@ export function surveyInvitation(survey,link){
  const text=[survey.title,survey.intro?.trim(),detail,'No sign-in needed.'].filter(Boolean).join('\n\n');
  return {detail,text,message:text+'\n\n'+link};
 }
+const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+export function surveyInvitationEmail(survey,link){
+ const url=new URL(link);
+ if(!['https:','http:'].includes(url.protocol))throw new TypeError('Invalid survey link');
+ const href=htmlEscape(url.href),cover=htmlEscape(new URL('./assets/survey-invitation-v3.jpg',url).href);
+ const title=htmlEscape(survey.title),intro=htmlEscape(survey.intro?.trim()).replace(/\r?\n/g,'<br>');
+ const invite=surveyInvitation(survey,url.href);
+ const html=`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;border:1px solid #d8c4a2;border-radius:14px;background-color:#fbf5e7;color:#213e30;font-family:Arial,sans-serif"><tbody><tr><td><a href="${href}"><img src="${cover}" alt="Unbound survey invitation" width="538" style="display:block;width:100%;max-width:538px;height:auto;border:0;border-radius:13px 13px 0 0"></a></td></tr><tr><td style="padding:24px"><p style="margin:0;color:#745127;font-size:12px;letter-spacing:2px">UNBOUND SURVEY</p><h1 style="font-family:Georgia,serif;font-size:28px;margin:10px 0">${title}</h1>${intro?`<p style="line-height:1.5">${intro}</p>`:''}<p style="font-size:14px;color:#4a584c">${htmlEscape(invite.detail)}. No sign-in needed.</p><p style="margin:24px 0 8px"><a href="${href}" style="display:inline-block;background-color:#234b39;color:#fff;text-decoration:none;padding:12px 19px;border-radius:8px;font-weight:bold">Open survey</a></p></td></tr></tbody></table>`;
+ return {html,text:invite.message};
+}
 export function responseCell(q,value){
  if(q.kind==='multi')return Array.isArray(value)?value.filter(n=>Number.isInteger(n)&&q.options[n]!=null).map(n=>q.options[n]).join('; '):'';
  if(q.kind==='number')return Number.isFinite(value)?String(value):'';

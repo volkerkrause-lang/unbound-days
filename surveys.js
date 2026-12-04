@@ -1,6 +1,6 @@
 import {summarizeSurvey} from './survey-summary.js?v=2';
 import {surveyTemplates,templateDraft,privateTemplate,editableTemplateCopy} from './survey-templates.js?v=2';
-import {surveyInvitation,responseCell,surveyCsv,surveyDay,filterSurveyRows,surveyDayTotals} from './survey-distribution.js?v=3';
+import {surveyInvitation,surveyInvitationEmail,responseCell,surveyCsv,surveyDay,filterSurveyRows,surveyDayTotals} from './survey-distribution.js?v=4';
 const panel=document.querySelector('#survey-content');
 const status=document.querySelector('#survey-status');
 const heading=document.querySelector('h1');
@@ -409,7 +409,7 @@ if(shared!==null){
    const rows=(await getDrafts()).filter(row=>row.body?.isTemplate===true);
    if(!gallery.isConnected)return;
    gallery.savedTemplates=new Map(rows.map(row=>[row.id,row]));
-   gallery.innerHTML=`<div class="summary-actions"><h2>My templates</h2><small>Private · shares storage with drafts</small></div>${rows.length?`<div class="template-grid">${rows.map(row=>`<article class="survey-template"><div class="template-flag">${questionIcon('text')}<span>Private template</span></div><h2>${escape(row.body.title||'Untitled template')}</h2><p>${escape(row.body.intro||'An editable questionnaire starting point.')}</p><div class="survey-actions"><button class="quiet" type="button" data-mode="use-private-template" data-id="${escape(row.id)}">Use template</button><button class="subtle" type="button" data-mode="edit-private-template" data-id="${escape(row.id)}">Edit template</button><button class="subtle" type="button" data-mode="delete-private-template" data-id="${escape(row.id)}">Delete template</button></div></article>`).join('')}</div>`:'<p class="muted">Save a template from a draft preview or an existing survey’s results page.</p>'}`;
+   gallery.innerHTML=`<div class="summary-actions"><h2>My templates</h2><small>Private · shares storage with drafts</small></div>${rows.length?`<div class="template-grid">${rows.map(row=>`<article class="survey-template"><div class="template-flag">${questionIcon('text')}<span>Private template</span></div><h2>${escape(row.body.title||'Untitled template')}</h2><p>${escape(row.body.intro||'An editable questionnaire starting point.')}</p><div class="survey-actions"><button class="quiet" type="button" data-mode="use-private-template" data-id="${escape(row.id)}">Use template</button><button class="subtle" type="button" data-mode="edit-private-template" data-id="${escape(row.id)}">Edit template</button><button class="subtle" type="button" data-mode="delete-private-template" data-id="${escape(row.id)}">Delete template</button></div></article>`).join('')}</div>`:'<p class="muted">Save a template from a draft preview or an existing survey’s Share & manage page.</p>'}`;
   }catch{if(gallery.isConnected)gallery.innerHTML='<p class="muted">Private templates could not be loaded. The starter templates are still available.</p>';}
  }
  async function storeTemplate(source){
@@ -462,7 +462,7 @@ if(shared!==null){
    {kind:'text',prompt:'What else would make the day work for you?'}
   ]};
   const rows=Array.from({length:12},(_,i)=>({answers:data.questions.map((q,index)=>q.kind==='text'?`Example written reply ${i+1} (sample only).`:q.kind==='rating'?[5,4,5,3,5,4,2,4,1,5,3,4][(i+index)%12]:i<6?0:(i+index)%q.options.length)}));
-  setScreen('Sample results',`${steps(3)}<nav class="survey-actions">${action('Design my own survey','edit')}</nav>${results(data,rows)}`,{studio:'responses',backToList:true,kicker:'EXAMPLE ONLY · NO RESPONSES COLLECTED',intro:'These example answers show how your questions will look in the results dashboard.',focus:true});
+  setScreen('Sample results',`${results(data,rows)}<nav class="survey-actions">${action('Design my own survey','edit')}</nav>`,{studio:'responses',backToList:true,kicker:'EXAMPLE ONLY · NO RESPONSES COLLECTED',intro:'These example answers show how your questions will look in the results dashboard.',focus:true});
  }
  function renderLibrary(){
   const box=panel.querySelector('#survey-list');
@@ -471,7 +471,7 @@ if(shared!==null){
   matching.sort((a,b)=>sorting==='title'?a.title.localeCompare(b.title):sorting==='responses'?b.responses-a.responses:String(b.created_at||'').localeCompare(String(a.created_at||'')));
   box.classList.toggle('list-view',view==='list');
   const help=responseIndex?'Open a survey to review replies, print a summary or export a CSV.':'Create a survey to start collecting replies.';
-  box.innerHTML=matching.length?matching.map(s=>`<article class="result-card"><span class="status-pill ${!s.open||expired(s)||s.responses>=250?'closed':''}">${s.archived_at?'Archived':canReceive(s)?'Open to replies':s.open&&scheduled(s)?'Scheduled':s.open&&s.responses>=250?'Response limit reached':'Closed'}</span><h3>${escape(s.title)}</h3><p>${s.responses} ${plural(s.responses,'response')}${s.created_at?' · '+escape(new Date(s.created_at).toLocaleDateString()):''}</p><div class="survey-actions"><button type="button" class="quiet" data-mode="results" data-id="${escape(s.id)}">${responseIndex?'View responses':'Share and see results'}</button>${responseIndex?'':`<button type="button" class="subtle" data-mode="duplicate-survey" data-id="${escape(s.id)}">Duplicate</button>`}</div></article>`).join(''):`<article class="empty-card"><h3>${library.length?'No matching surveys':'No published surveys yet'}</h3><p>${library.length?'Try another search or filter.':help}</p></article>`;
+  box.innerHTML=matching.length?matching.map(s=>`<article class="result-card"><span class="status-pill ${!s.open||expired(s)||s.responses>=250?'closed':''}">${s.archived_at?'Archived':canReceive(s)?'Open to replies':s.open&&scheduled(s)?'Scheduled':s.open&&s.responses>=250?'Response limit reached':'Closed'}</span><h3>${escape(s.title)}</h3><p>${s.responses} ${plural(s.responses,'response')}${s.created_at?' · '+escape(new Date(s.created_at).toLocaleDateString()):''}</p><div class="survey-actions"><button type="button" class="quiet" data-mode="results" data-id="${escape(s.id)}">View responses</button>${responseIndex?'':`<button type="button" class="quiet" data-mode="share-survey" data-id="${escape(s.id)}">Share &amp; manage</button><button type="button" class="subtle" data-mode="duplicate-survey" data-id="${escape(s.id)}">Duplicate</button>`}</div></article>`).join(''):`<article class="empty-card"><h3>${library.length?'No matching surveys':'No published surveys yet'}</h3><p>${library.length?'Try another search or filter.':help}</p></article>`;
  }
  const dashboardArt=`<svg class="welcome-art" viewBox="0 0 520 230" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
    <defs><linearGradient id="welcome-sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fcf0d2" stop-opacity=".3"/><stop offset="1" stop-color="#afc4ab"/></linearGradient><linearGradient id="welcome-hill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#88a58c"/><stop offset="1" stop-color="#4a765c"/></linearGradient><linearGradient id="welcome-board" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dec38c"/><stop offset="1" stop-color="#936d39"/></linearGradient></defs>
@@ -520,17 +520,17 @@ if(shared!==null){
   }catch{/* The original survey workflow is usable before the optional draft migration. */}
  }
  const badge=(n,label,key)=>`<div class="stat">${studioIcon(key)}<strong class="stat-value">${n}</strong><span class="stat-label">${label}</span></div>`;
+ const getSurvey=id=>account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses'+contractColumn).eq('id',id).single());
  async function show(id){
-  const survey=await account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses'+contractColumn).eq('id',id).single());
+  const previous=panel.firstElementChild;
+  const survey=await getSurvey(id);
   let responseQuery=account.client.from('survey_answers').select(managementAvailable?'answers,submitted_at':'answers').eq('survey_id',id).limit(250);
   if(managementAvailable)responseQuery=responseQuery.order('submitted_at',{ascending:false,nullsFirst:false});
   const rows=await account.result(responseQuery);
+  if(previous&&!previous.isConnected)return;
   selected=survey;allSelectedResponses=selectedResponses=rows;
-  const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id+(survey.contract>=2?'&v='+survey.contract:'');
-  const link=shareUrl.href, invite=surveyInvitation(survey,link);
-  activeInvite={link,...invite};
-  const sharing=!survey.archived_at&&survey.open&&survey.responses<250&&!expired(survey)?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2>${scheduled(survey)?`<p class="muted">Opens ${escape(new Date(survey.opens_at).toLocaleString())}</p>`:''}${survey.closes_at?`<p class="muted">Closes ${escape(new Date(survey.closes_at).toLocaleString())}</p>`:''}<article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
-  setScreen(survey.title,`${steps(3)}<div class="result-top"><aside class="no-print">${sharing}</aside><div><div class="survey-actions results-tools no-print">${action('Refresh results','refresh')}${rows.length?action('Export CSV','export-csv'):''}${action('Print report','print')}${draftReady?action('Save as private template','save-published-template'):''}${managementAvailable?action(survey.archived_at?'Restore survey':'Archive survey',survey.archived_at?'restore-survey':'archive-survey'):''}</div>${managementAvailable?`<form id="survey-date-filter" class="survey-panel no-print"><h2>Filter by response date</h2><p class="muted">Dates are in UTC. Older replies without a date are excluded only while a date filter is applied.</p><div class="report-dates"><label><span>From date</span><input type="date" name="from"></label><label><span>To date</span><input type="date" name="to"></label></div><div class="survey-actions"><button type="submit" class="quiet">Apply dates</button><button type="reset" class="subtle">Clear dates</button></div></form>`:''}<div id="survey-report-body"></div><div id="survey-individuals" class="no-print"></div></div></div>`,{studio:'responses',kicker:'SHARE & RESULTS',intro:survey.intro,backToList:true,focus:true});
+  activeInvite=null;
+  setScreen(survey.title,`<div class="response-report"><div id="survey-report-counts"></div><div id="survey-report-body"></div><div class="survey-actions results-tools no-print">${action('Refresh results','refresh')}${rows.length?action('Export CSV','export-csv'):''}${action('Print report','print')}</div>${managementAvailable?`<form id="survey-date-filter" class="survey-panel no-print"><h2>Filter by response date</h2><p class="muted">Dates are in UTC. Older replies without a date are excluded only while a date filter is applied.</p><div class="report-dates"><label><span>From date</span><input type="date" name="from"></label><label><span>To date</span><input type="date" name="to"></label></div><div class="survey-actions"><button type="submit" class="quiet">Apply dates</button><button type="reset" class="subtle">Clear dates</button></div></form>`:''}<div id="survey-individuals" class="no-print"></div></div>`,{studio:'responses',kicker:'SURVEY RESPONSES',backToList:true,focus:true});
   renderOwnerReport();
   const dates=panel.querySelector('#survey-date-filter');
   if(dates){
@@ -544,6 +544,17 @@ if(shared!==null){
    dates.onreset=()=>{selectedResponses=allSelectedResponses;notice('');renderOwnerReport();};
   }
  }
+ async function showShare(id){
+  const previous=panel.firstElementChild;
+  const survey=await getSurvey(id);
+  if(previous&&!previous.isConnected)return;
+  selected=survey;
+  const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id+(survey.contract>=2?'&v='+survey.contract:'');
+  const link=shareUrl.href, invite=surveyInvitation(survey,link);
+  activeInvite={link,...invite};
+  const sharing=!survey.archived_at&&survey.open&&survey.responses<250&&!expired(survey)?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2>${scheduled(survey)?`<p class="muted">Opens ${escape(new Date(survey.opens_at).toLocaleString())}</p>`:''}${survey.closes_at?`<p class="muted">Closes ${escape(new Date(survey.closes_at).toLocaleString())}</p>`:''}<article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${action('Copy illustrated email','copy-email')}${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><p class="muted email-copy-guide">Paste the illustrated invitation into a formatted email, or use Share by email for plain text.</p><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
+  setScreen(survey.title,`<div class="share-workspace">${sharing}<div class="survey-actions">${action('View responses','view-current-responses')}${draftReady?action('Save as private template','save-published-template'):''}${managementAvailable?action(survey.archived_at?'Restore survey':'Archive survey',survey.archived_at?'restore-survey':'archive-survey'):''}</div></div>`,{studio:'share',kicker:'PUBLISH & SHARE',backToList:true,focus:true});
+ }
  function timeline(rows){
   const {days,undated}=surveyDayTotals(rows);
   if(!days.length){
@@ -555,7 +566,9 @@ if(shared!==null){
  function renderOwnerReport(from='',to=''){
   const rows=selectedResponses;
   const body=panel.querySelector('#survey-report-body'),individuals=panel.querySelector('#survey-individuals');
-  body.innerHTML=(from||to?`<p class="report-filter-caption">Showing dated replies ${from?'from '+escape(from):''} ${to?'through '+escape(to):''} (UTC).</p>`:'')+results(selected,rows,Boolean(from||to))+(managementAvailable?timeline(rows):'');
+  const r=summarizeSurvey(selected.questions,rows);
+  panel.querySelector('#survey-report-counts').innerHTML=responseCounts(r);
+  body.innerHTML=(from||to?`<p class="report-filter-caption">Showing dated replies ${from?'from '+escape(from):''} ${to?'through '+escape(to):''} (UTC).</p>`:'')+results(selected,rows,Boolean(from||to),r)+(managementAvailable?timeline(rows):'');
   const exportButton=panel.querySelector('[data-mode=export-csv]');
   if(exportButton)exportButton.disabled=!rows.length;
   individuals.innerHTML=rows.length?`<section class="survey-panel individual"><h2>Individual responses</h2><p class="muted">${managementAvailable?'Dates are shown where recorded.':'Submission dates aren’t available yet.'}</p><label for="response-number">Select response</label><select id="response-number">${rows.map((row,i)=>`<option value="${i}">Response ${i+1}${surveyDay(row.submitted_at)?' · '+surveyDay(row.submitted_at):''}</option>`).join('')}</select><div id="individual-response"></div></section>`:'';
@@ -583,10 +596,13 @@ if(shared!==null){
   setTimeout(()=>URL.revokeObjectURL(href),1500);
  }
 
- function results(data,rows,filtered=false){
-  const r=summarizeSurvey(data.questions,rows);
+ function responseCounts(r){
   const stat=(n,label)=>`<div class="stat"><strong class="stat-value">${n}</strong><span class="stat-label">${label}</span></div>`;
-  return `<section aria-label="Response summary"><div class="stats">${stat(r.responses,plural(r.responses,'Response'))}${stat(r.questions,plural(r.questions,'Question'))}${stat(r.comments,'Written replies')}</div><div class="summary-actions"><h2>Response summary</h2></div>${r.responses?`<div class="charts-grid">${r.items.map(chart).join('')}</div>`:filtered?'<article class="empty-results"><h3>No replies in this date range</h3><p>Change the dates or clear the filter to see all replies.</p></article>':'<article class="empty-results"><h3>Waiting for responses</h3><p>Share your link. As people reply, refresh to see the results here.</p></article>'}</section>`;
+  return `<div class="stats" aria-label="Response counts">${stat(r.responses,plural(r.responses,'Response'))}${stat(r.questions,plural(r.questions,'Question'))}${stat(r.comments,r.comments===1?'Written reply':'Written replies')}</div>`;
+ }
+ function results(data,rows,filtered=false,summary=null){
+  const r=summary||summarizeSurvey(data.questions,rows);
+  return `<section aria-label="Response summary">${summary?'':responseCounts(r)}<div class="summary-actions"><h2>Response summary</h2></div>${r.responses?`<div class="charts-grid">${r.items.map(chart).join('')}</div>`:filtered?'<article class="empty-results"><h3>No replies in this date range</h3><p>Change the dates or clear the filter to see all replies.</p></article>':'<article class="empty-results"><h3>Waiting for responses</h3><p>Share your link. As people reply, refresh to see the results here.</p></article>'}</section>`;
  }
  const chartColours=['#2e6a55','#a96d47','#ad9048','#527a87','#829a69','#6b5565'];
  function donut(q){
@@ -609,7 +625,7 @@ if(shared!==null){
   remember();
   await flushDraft();
   if(dirty&&!confirm('Your latest edits are not saved. Leave them in this tab and go back?'))return;
-  list();window.scrollTo(0,0);heading.focus({preventScroll:true});
+  list(document.body.dataset.studioScreen==='responses'&&!panel.querySelector('#survey-list'),true);
  };
  async function handleOwnerAction(e){
   const button=e.target.closest('button[data-mode]');if(!button)return;
@@ -682,6 +698,19 @@ if(shared!==null){
    else{moveQuestion(i,i+(mode==='up'?-1:1),true);return;}
    renderEditor();queueSave();panel.querySelectorAll('.prompt')[focus]?.focus();return;
   }
+  if(mode==='copy-email'){
+   const invite=activeInvite;if(!invite)return;
+   const {html,text}=surveyInvitationEmail(selected,invite.link);
+   try{
+    if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('Clipboard unavailable');
+    await navigator.clipboard.write([new ClipboardItem({
+     'text/html':new Blob([html],{type:'text/html'}),
+     'text/plain':new Blob([text],{type:'text/plain'})
+    })]);
+    notice('Invitation copied. Paste it into a formatted email. Some email apps may hide the picture.');
+   }catch{notice('This browser couldn’t copy a formatted email. Use Share by email or Copy invitation instead.');}
+   return;
+  }
   if(mode==='copy'||mode==='copy-invite'){
    const link=panel.querySelector('#survey-link');
    const value=mode==='copy'?link?.value:activeInvite?.message;
@@ -736,13 +765,13 @@ if(shared!==null){
     if(data.contract===3)Object.assign(args,{p_routing:data.routing,p_opens_at:data.opens,p_closes_at:data.closes,p_thank_you:data.thanks});
     const id=await account.result(account.client.rpc('create_survey'+(data.contract>1?'_v'+data.contract:''),args));
     dirty=false;
-    try{await show(id);}catch{await list();notice('Survey published. Open it from My surveys to get the link.');}
+    try{await showShare(id);}catch{await list();notice('Survey published. Open it from My surveys to get the link.');}
    }else if(mode==='archive-survey'||mode==='restore-survey'){
     if(!managementAvailable||!selected)return;
     const archive=mode==='archive-survey',target=selected.id;
     if(!confirm(archive?'Archive this survey? The public link will close, and replies will be kept.':'Restore this survey to the list? It will stay closed to new replies.'))return;
     if(!await account.result(account.client.rpc('set_survey_archived',{p_id:target,p_archived:archive})))throw Error('not confirmed');
-    await show(target);
+    await showShare(target);
     notice(archive?'Survey archived. Find it using the Archived filter.':'Survey restored. It is still closed to new replies.');
    }else if(mode==='save-draft-template'){
     if(definition())await storeTemplate(draft);
@@ -763,10 +792,11 @@ if(shared!==null){
      await list();
     }
    }else if(mode==='results')await show(button.dataset.id);
-   else if(mode==='refresh')await show(selected.id);
+   else if(mode==='share-survey')await showShare(button.dataset.id);
+   else if(mode==='view-current-responses'||mode==='refresh')await show(selected.id);
    else if(mode==='close'&&confirm('Close this survey to new responses? Existing responses will remain available.')){
     if(!await account.result(account.client.rpc('close_survey',{p_id:selected.id})))throw Error('not confirmed');
-    await show(selected.id);
+    await showShare(selected.id);
    }
   });
  }
