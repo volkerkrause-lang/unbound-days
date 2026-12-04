@@ -2073,6 +2073,14 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .section-tabs [data-tab-drop="before"]::after,.section-tabs [data-tab-drop="after"]::after{content:"";position:absolute;top:4px;bottom:4px;width:3px;background:#ffe5a2;border-radius:2px;box-shadow:0 0 0 1px #675026;pointer-events:none}
 .section-tabs [data-tab-drop="before"]::after{left:1px}
 .section-tabs [data-tab-drop="after"]::after{right:1px}
+.section-tabs [data-tab-dragging="true"]{opacity:.72;z-index:2;box-shadow:0 4px 12px #49351e45}
+@media(max-width:760px){
+ /* Keep the drag affordance subtle, but make its touch target large enough to
+    grab reliably without stealing horizontal scrolling from the tab label. */
+ .section-tabs .section-tab[data-nav-tab-id]{padding-inline-end:36px!important}
+ .section-tabs .section-tab-grip{width:34px;opacity:.8}
+ .section-tabs .section-tab-grip::before{width:10px;height:14px;background-size:5px 5px}
+}
 
 .planner-record-card{display:grid;min-width:0;align-content:start;gap:.28rem}
 .planner-record-card[hidden]{display:none}
@@ -2307,3 +2315,15 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .planner-notebook-reminders small{display:block}
 .planner-notebook-reminders details{margin-top:.6rem}
 .custom-notebook-reminder label{display:grid;gap:.35rem;margin-top:.5rem;max-width:20rem}
+
+.planner-batch-toolbar{gap:.45rem;margin:.6rem 0 .45rem}
+.planner-batch-toolbar button,.planner-record-select{min-height:42px}
+.planner-record-select{display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;padding:0 .25rem;font:14px var(--ui)}
+.planner-record-select input{width:1.1rem;height:1.1rem;accent-color:#53654f}
+.planner-record-select[hidden],.planner-batch-toolbar [hidden]{display:none!important}
+.planner-batch-toolbar [data-planner-batch-count]{font:13px var(--ui)}
+[data-planner-archive-list]{margin-top:1rem}
+
+/* Planning Tools: shared questionnaires are separate from private notebook sheets. */
+.planner-survey-link{max-width:900px;margin:12px auto 22px}
+.planner-survey-link>a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.25em}

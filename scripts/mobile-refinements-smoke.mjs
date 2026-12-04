@@ -19,6 +19,7 @@ try{
  await page.locator('.shared-write-tools:visible [data-action="dictate"]').click();assert.match(await field.inputValue(),/Dictated test/);
  await field.blur();assert.equal(await page.locator('.shared-write-tools:visible').count(),0);
  await page.locator('[data-section="tasks"]').first().click();
+ if(await page.locator('[data-task-panel="menu"]').isVisible()){await page.locator('[data-task-panel="menu"]').click();await page.locator('[data-task-panel="task"]').click();}
  await page.locator('.task-ribbon-scroll').evaluate(el=>{el.scrollLeft=400;el.dispatchEvent(new Event('scroll'));});
  const left=await page.locator('.task-ribbon-scroll').evaluate(el=>el.scrollLeft);
  await page.locator('#task-quick input[name="title"]').fill('Tab persistence check');await page.locator('#task-quick button').click();

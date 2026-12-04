@@ -5,7 +5,7 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
- for(const [name,width,height] of [['desktop',1366,1024],['iPad',820,1180],['phone',390,844]]){
+ for(const [name,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['phone',390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
@@ -30,9 +30,40 @@ try{
   else{
    const session=await page.context().newCDPSession(page),start=await grip.boundingBox();
    const point={x:start.x+start.width/2,y:start.y+start.height/2};
+   const release={x:end.x+7,y:end.y+end.height/2};
+   const trace=()=>page.evaluate(()=>window.tabPointerTrace);
+   await page.evaluate(()=>{window.tabPointerTrace=[];for(const type of ['pointerdown','pointerup','pointercancel','contextmenu'])document.addEventListener(type,e=>window.tabPointerTrace.push({type,isTrusted:e.isTrusted}),true);});
+   assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.matches('[data-notebook-tab-grip]'),point),true,'drag grip must not be covered or clipped');
+   assert.equal(await grip.evaluate(el=>getComputedStyle(el).touchAction),'none');
+   const move=async(start,end)=>{for(let i=1;i<=8;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start.x+(end.x-start.x)*i/8,y:start.y+(end.y-start.y)*i/8}]});};
+   const before=await order();
    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-   for(let i=1;i<=6;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:point.x+(end.x+7-point.x)*i/6,y:end.y+end.height/2}]});
+   await move(point,release);
+   await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+   assert.deepEqual(await order(),before,'a cancelled drag must not change order');
+   assert.equal(await dragged.getAttribute('data-tab-dragging'),null);
+   assert.equal(await target.getAttribute('data-tab-drop'),null);
+   await page.evaluate(()=>{window.tabPointerTrace=[];});
+   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+   await page.waitForTimeout(650); // Hold as on a phone, rather than an immediate simulated mouse drag.
+   await move(point,release);
+   assert.equal(await target.getAttribute('data-tab-drop'),'before','drop marker must be on the intended neighbour');
+   assert.equal(await dragged.getAttribute('data-tab-dragging'),'true');
    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   assert.deepEqual(await trace(),[{type:'pointerdown',isTrusted:true},{type:'pointerup',isTrusted:true}],'dragging from grip should reach pointerup without browser cancellation');
+   if(name==='phone'){
+    const strip=page.locator('.section-tabs');
+    await strip.evaluate(el=>{el.scrollLeft=0;});
+    const label=await target.boundingBox(),point={x:label.x+22,y:label.y+label.height/2};
+    assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-nav-tab-id]')?.dataset.navTabId,point),'calendar');
+    assert.equal(await page.evaluate(({x,y})=>!!document.elementFromPoint(x,y)?.closest('[data-notebook-tab-grip]'),point),false);
+    await page.evaluate(()=>{window.tabPointerTrace=[];});
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await move(point,{x:point.x-97,y:point.y});
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await page.waitForFunction(()=>document.querySelector('.section-tabs').scrollLeft>10);
+    assert.equal((await trace()).some(e=>e.type==='pointercancel'&&e.isTrusted),true,'the label swipe should be a native scroll');
+   }
    await session.detach();
   }
   await page.waitForFunction(()=>document.querySelector('.section-tabs [data-nav-tab-id]')?.dataset.navTabId==='form:qa');

@@ -22,3 +22,20 @@ body:has(.task-selection-toolbar) .todo-view>.task-quick,body:has(.task-selectio
 .todo-card[data-task-row].selecting .task-archive-reveal{display:none}
 @media(max-width:650px){.todo-card[data-task-row]{grid-template-columns:minmax(0,1fr) auto!important;column-gap:7px!important;padding:8px!important}.todo-card[data-task-row]>.task-done-button{min-width:72px;min-height:44px;padding:7px 10px;font-size:12px}.todo-card[data-task-row].selecting{grid-template-columns:22px minmax(0,1fr)!important}.todo-card[data-task-row].selecting .task-name{font-size:14px!important}}
 @media(prefers-reduced-motion:reduce){.todo-card[data-task-row]>.task-done-button,.todo-card[data-task-row].completion-change{transition:none;animation:none}}
+
+/* Phones: keep task controls in reach without pushing the list off screen. */
+.task-mobile-panels{display:none}
+@media(max-width:650px){
+ .todo-view>.task-mobile-panels{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(2,minmax(0,1fr));gap:5px;margin:4px 0 8px}
+ .task-mobile-panels>button{min-width:0;min-height:44px;padding:4px;border:1px solid #d5c7ad;border-radius:7px;background:#f9f6ef;color:var(--ink);font:600 12px/1.2 var(--ui)}
+ .task-mobile-panels>button[aria-expanded=true]{background:#e3ece2;border-color:#a7bba7}
+ .task-mobile-panels>button small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 10px/1.2 var(--ui);margin-top:2px}
+ .todo-view:not(.task-mobile-menu-open)>:is(.task-list-strip,.task-management,.task-list-arrangement,.task-google-review-actions){display:none!important}
+ .todo-view:not(.task-mobile-task-open):not(.task-mobile-ritual-open)>.task-entry-split,
+ .todo-view:not(.task-mobile-task-open) #task-quick,
+ .todo-view:not(.task-mobile-ritual-open) #ritual-quick{display:none!important}
+ .todo-view>.task-entry-split{margin-top:4px}
+}
+.task-review-search{display:block;margin:8px 0;max-width:30em}
+.task-review-search>input{box-sizing:border-box;display:block;width:100%;margin:4px 0}
+.task-review-results>.todo-card>span,.task-review-results>.todo-card>small{min-width:0;overflow-wrap:anywhere}

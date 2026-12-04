@@ -204,3 +204,21 @@ test('notebook recovery requires preview, rolls back a failed save and keeps the
  view.click({taskReview:original.id});action('recover-preview');action('recover-local');
  assert.equal(writes,2);assert.equal(state.tasks.length,2);
 });
+
+test('large hidden sync reviews show an accurate count without drawing every task or saving changes',()=>{
+ const state={settings:{},tasks:Array.from({length:1374},(_,i)=>({id:`r${i}`,title:`Hidden ${i}`,deleted:true,taskConflict:{reason:'missing'}}))};
+ let writes=0;
+ const view=createTaskView({getState:()=>state,save:()=>{writes++;return true;},render:()=>{},esc:String,today:()=> '2040-05-01'});
+ let html=view.html();
+ assert.match(html,/Hidden tasks with sync questions \(1374\) · across all lists/);
+ assert.equal((html.match(/data-task-review=/g)||[]).length,20);
+ assert.match(html,/20 of 1374 shown/);
+ view.click({taskAction:'show-more-hidden'});
+ html=view.html();
+ assert.match(html,/class="planner-extra task-deletion-reviews" open/);
+ assert.equal((html.match(/data-task-review=/g)||[]).length,40);
+ assert.equal(writes,0);
+ assert.equal(state.tasks.filter(t=>t.deleted).length,1374);
+ view.click({tlist:'local'});
+ assert.match(view.html(),/20 of 1374 shown/);
+});

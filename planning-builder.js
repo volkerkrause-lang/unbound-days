@@ -826,10 +826,16 @@ export function formHasSavedWork({record,fields={},definition,hasInk=false,hasEx
   return typeof value==='string'?value.trim()!=='':true;
  });
 }
-export function renderSavedFormCard({record,esc,kind='planner-card',subtitle='',icon='',search=false}){
+export function renderSavedFormCard({record,esc,kind='planner-card',subtitle='',icon='',search=false,selectable=false}){
  const saved=record.explicitlySaved===true,tab=record.tabbed===true||record.pinned===true;
  const match=search?` data-saved-match="${esc((record.title+' '+record.template.title).toLowerCase())}"`:'';
- return `<article class="planner-record-card ${saved?'planner-record-explicit':''}" data-planner-record="${esc(record.key)}"${match}><button type="button" class="${kind}" data-planner-open="${esc(record.key)}">${icon}<strong>${esc(record.title)}</strong><span>${esc(subtitle||record.template.title)}</span></button><div class="planner-record-footer">${saved?'<span class="planner-record-badge">Saved</span>':''}${tab?'<span class="planner-record-badge on-tab">On a tab</span>':''}<button type="button" class="text-action danger" data-planner-delete="${esc(record.key)}" aria-label="Delete ${esc(record.title)}">Delete</button></div></article>`;
+ const select=selectable?`<label class="planner-record-select" hidden><input type="checkbox" data-planner-bulk-select="${esc(record.key)}" aria-label="Select ${esc(record.title)}">Select</label>`:'';
+ const restore=record.archived?`<button type="button" class="text-action" data-planner-restore="${esc(record.key)}" aria-label="Restore ${esc(record.title)}">Restore</button>`:'';
+ return `<article class="planner-record-card ${saved?'planner-record-explicit':''}" data-planner-record="${esc(record.key)}"${match}><button type="button" class="${kind}" data-planner-open="${esc(record.key)}">${icon}<strong>${esc(record.title)}</strong><span>${esc(subtitle||record.template.title)}</span></button><div class="planner-record-footer">${select}${saved?'<span class="planner-record-badge">Saved</span>':''}${tab?'<span class="planner-record-badge on-tab">On a tab</span>':''}${restore}<button type="button" class="text-action danger" data-planner-delete="${esc(record.key)}" aria-label="Delete ${esc(record.title)}">Delete</button></div></article>`;
+}
+export function renderFormBatch({records,archived=false,cards}){
+ if(!records.length)return cards;
+ return `<div data-planner-batch="${archived?'archived':'active'}"><div class="planner-toolbar planner-batch-toolbar"><button type="button" class="secondary" data-planner-batch-mode aria-pressed="false">Select forms</button><button type="button" class="secondary" data-planner-batch-all hidden>Select all shown</button><button type="button" class="secondary ${archived?'danger':''}" data-planner-batch-apply="${archived?'delete':'archive'}" hidden disabled>${archived?'Delete selected':'Archive selected'}</button>${archived?'<button type="button" class="secondary danger" data-planner-batch-apply="delete-all">Delete all archived</button>':''}<span data-planner-batch-count aria-live="polite" hidden></span></div>${cards}</div>`;
 }
 // These are prompt-free layout definitions, separate from the six dedicated
 // planners in Choose from Forms. Building a starter never provisions a service.
@@ -894,8 +900,9 @@ function starterGallery(esc){
 }
 export function renderCustomLibrary({records,esc}){
  const active=records.filter(r=>!r.archived),archived=records.filter(r=>r.archived);
- const card=record=>renderSavedFormCard({record,esc,subtitle:'Custom planning page'});
- return `<div class="custom-library"><div class="planner-toolbar"><button class="primary" data-custom-new>+ New custom form</button></div><p class="planner-intro">Forms you change are kept here. Use Save form to mark a sheet you want to keep using.</p><div class="planner-cards">${active.map(card).join('')||'<p class="empty-note">No edited forms yet. Start with a blank page and add a component.</p>'}</div>${starterGallery(esc)}${archived.length?`<details class="planner-extra"><summary>Archived forms (${archived.length})</summary><div class="planner-cards">${archived.map(card).join('')}</div></details>`:''}</div>`;
+ const card=record=>renderSavedFormCard({record,esc,subtitle:'Custom planning page',selectable:true});
+ const cards=group=>`<div class="planner-cards">${group.map(card).join('')}</div>`;
+ return `<div class="custom-library"><div class="planner-toolbar"><button class="primary" data-custom-new>+ New custom form</button></div><p class="planner-intro">Forms you change are kept here. Use Save form to mark a sheet you want to keep using.</p>${active.length?renderFormBatch({records:active,cards:cards(active)}):'<p class="empty-note">No edited forms yet. Start with a blank page and add a component.</p>'}${starterGallery(esc)}${archived.length?`<details class="planner-extra" data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({records:archived,archived:true,cards:cards(archived)})}</details>`:''}</div>`;
 }
 
 export function formatTime(ms){const total=Math.max(0,Math.floor(Number(ms||0)/1000)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;return hours?`${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`:`${minutes}:${String(seconds).padStart(2,'0')}`;}
