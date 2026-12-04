@@ -205,6 +205,34 @@ export function csvForMonth(m,month=''){
  for(const c of m.categories)for(const i of c.items){const actual=actualValue(i),difference=actual==null?'':moneyFromMinor(c.kind==='income'?actual-Number(i.planned):Number(i.planned)-actual);lines.push([month,c.name,i.name,moneyFromMinor(i.planned),actual==null?'':moneyFromMinor(actual),difference,i.dueDate,i.status,i.frequency,i.flow,i.notes||'']);}
  return lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
 }
+const budgetMenuPaths = {
+ views:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z',
+ manage:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',
+ ledger:'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5V3zm3 0v18m3-13h6m-6 4h6m-6 4h4',
+ flow:'M3 8h16m-4-4 4 4-4 4M21 16H5m4-4-4 4 4 4',
+ breakdown:'M11 3a9 9 0 1 0 10 10H11V3zm3-1v8h8a8 8 0 0 0-8-8z',
+ trends:'M4 4v15h16M7 15l5-5 3 2 5-6m-4 0h4v4',
+ payments:'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm-1 5h16M8 15h3m4 0h1',
+ debt:'M3.5 6h17v13h-17zM2 6l2-3h16l2 3M7 11h10m-10 4h5',
+ save:'M6 3h12v18l-6-4-6 4V3zm3 7 2 2 4-4',
+ month:'M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-9 4h2v2h-2z',
+ copy:'M8 8h12v12H8zM16 8V4H4v12h4',
+ add:'M3 6h7l2 2h9v12H3zm9 5v6m-3-3h6',
+ calculator:'M6 3h12v18H6zm3 4h6m-6 5h.01m3 0h.01m3 0h.01m-6 4h.01m3 0h.01m3 0h.01',
+ download:'M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4',
+ print:'M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7zm10-3h.01',
+ trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7',
+ chevron:'m6 9 6 6 6-6', check:'m5 12 4 4L19 6'
+};
+const budgetMenuIcon=(icon)=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${budgetMenuPaths[icon]}"/></svg>`;
+const budgetViewOptions=[
+ ['simple','Budget','ledger','sage'],['cashflow','Cash flow','flow','petrol'],
+ ['breakdown','Breakdown','breakdown','amber'],['trends','Trends','trends','petrol'],
+ ['payments','Payments','payments','sage'],['debts','Debt &amp; repayments','debt','copper']
+];
+const budgetMenuButton=(label,icon,tone,attrs,selected=false)=>`<button type="button" class="budget-menu-button" data-budget-tone="${tone}" ${attrs}><span class="budget-menu-glyph">${budgetMenuIcon(icon)}</span><span class="budget-menu-label">${label}</span>${selected?`<span class="budget-menu-current">${budgetMenuIcon('check')}</span>`:''}</button>`;
+const budgetMenuSummary=(label,icon)=>`<summary><span class="budget-menu-glyph">${budgetMenuIcon(icon)}</span><span>${label}</span><span class="budget-menu-chevron">${budgetMenuIcon('chevron')}</span></summary>`;
+
 export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toast,schedule,syncDebtPayoffCalendar,openModal,closeModal,cloudStatus,cloudReady,canInitialise=()=>true,refreshCloud,now=()=>new Date()}){
  const key=()=> 'budget:'+form()+':data';
  let undoRecord=null,undoTimer=null,debtUndoRecord=null,debtUndoTimer=null,editing=false,saveBlockedNotified=false,saveFailed=false;
@@ -263,7 +291,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  const itemRow=(c,i,mode)=>'<div class="budget-line" data-budget-row="'+i.id+'"><input class="budget-name" data-budget-item-name="'+i.id+'" value="'+e(i.name)+'" aria-label="Item name"><label class="budget-money"><span>£</span><input inputmode="decimal" type="number" min="0" step="0.01" data-budget-field="planned" data-budget-item="'+i.id+'" value="'+(i.name||Number(i.planned||0)!==0?e(moneyFromMinor(i.planned)):'')+'" placeholder="0.00" aria-label="Planned amount"></label>'+dayField(c,i)+
  (mode==='detailed'?'<label class="budget-money actual"><span>£</span><input inputmode="decimal" type="number" min="0" step="0.01" data-budget-field="actual" data-budget-item="'+i.id+'" value="'+(actualValue(i)==null?'':e(moneyFromMinor(actualValue(i))))+'" placeholder="Not entered" aria-label="Actual amount"></label><span class="budget-difference '+(actualValue(i)==null?'unknown':((c.kind==='income'?actualValue(i)-Number(i.planned):Number(i.planned)-actualValue(i))>=0?'favourable':'unfavourable'))+'">'+(actualValue(i)==null?'—':fmt(c.kind==='income'?actualValue(i)-Number(i.planned):Number(i.planned)-actualValue(i)))+'</span><div class="budget-due-status"><input type="date" data-budget-field="dueDate" data-budget-item="'+i.id+'" value="'+e(i.dueDate||'')+'" aria-label="Due date"><select data-budget-field="status" data-budget-item="'+i.id+'" aria-label="Payment status">'+['planned','due','paid','skipped'].map(x=>'<option '+(i.status===x?'selected':'')+'>'+x+'</option>').join('')+'</select><select data-budget-field="frequency" data-budget-item="'+i.id+'" aria-label="Recurrence">'+FREQUENCIES.map(x=>'<option '+(i.frequency===x?'selected':'')+'>'+e(x)+'</option>').join('')+'</select><select data-budget-field="flow" data-budget-item="'+i.id+'" aria-label="Financial treatment">'+['cash','savings','debt','transfer'].map(x=>'<option '+(i.flow===x?'selected':'')+'>'+x+'</option>').join('')+'</select><input type="date" data-budget-field="startDate" data-budget-item="'+i.id+'" value="'+e(i.startDate||'')+'" aria-label="Recurrence start date"><input type="date" data-budget-field="endDate" data-budget-item="'+i.id+'" value="'+e(i.endDate||'')+'" aria-label="Recurrence end date"><label class="budget-check"><input type="checkbox" data-budget-field="fixed" data-budget-item="'+i.id+'" '+(i.fixed?'checked':'')+'>Fixed</label><input data-budget-field="notes" data-budget-item="'+i.id+'" value="'+e(i.notes||'')+'" placeholder="Note" aria-label="Notes"></div>':'')+
  '<span class="budget-row-actions">'+(i.dueDate?'<button type="button" data-budget-action="calendar-item" data-budget-item="'+i.id+'" aria-label="Add payment reminder" title="Add payment reminder">▣</button>':'')+(i.frequency!=='One-off'?'<button type="button" data-budget-action="stop-recurrence" data-budget-item="'+i.id+'" aria-label="Stop future recurrence" title="Stop recurrence">⏹</button>':'')+'<button type="button" data-budget-action="up" data-budget-item="'+i.id+'" aria-label="Move item up" title="Move up">↑</button><button type="button" data-budget-action="down" data-budget-item="'+i.id+'" aria-label="Move item down" title="Move down">↓</button><button type="button" data-budget-action="move" data-budget-item="'+i.id+'" aria-label="Move to another category" title="Move category">↗</button><button type="button" class="budget-delete-entry" data-budget-action="remove" data-budget-item="'+i.id+'" aria-label="Delete entry" title="Delete entry">🗑</button></span></div>';
- function render({pinControl='',formActions=''}={}){
+ function render({pinControl='',formKey=''}={}){
   if(cloudInitialising&&entries()[key()]==null){
    waitingBudget=key();
    return '<div class="budget-planner"><h1>Budget Planner</h1><p class="budget-cloud-loading" role="status">Loading your latest budget from the cloud…</p></div>';
@@ -284,11 +312,16 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   const cycleSummary=period?'<p class="budget-cycle-dates" data-budget-active-cycle>Payday: <strong>'+e(dateLabel(period.start))+'</strong> · Next payday: <strong>'+e(dateLabel(period.end))+'</strong></p>':'';
   const monthNavigation='<nav class="budget-month-navigation" aria-label="Change budget month"><div class="budget-month-controls"><button type="button" data-budget-action="previous-month" aria-label="Previous budget month" title="Previous budget month">‹</button><input type="month" aria-label="Budget month" data-budget-active-month min="0001-01" max="9999-12" value="'+e(d.active)+'"><button type="button" data-budget-action="next-month" aria-label="Next budget month" title="Next budget month">›</button></div></nav>';
   const saveStatus='<span class="budget-save-state" role="status" data-budget-save-state>'+((saveFailed)?'Not saved':e(savedLabel()))+'</span>';
-  const viewLabel=view==='cashflow'?'Cash flow':view==='debts'?'Debt & Repayments':view[0].toUpperCase()+view.slice(1);
   const summary='<section class="budget-summary" aria-label="Monthly financial summary"><div class="budget-summary-income"><span>Income</span><strong data-budget-summary="income">'+fmt(tot.income)+'</strong></div><div class="budget-summary-fixed"><span>Fixed costs</span><strong data-budget-summary="fixed">'+fmt(tot.fixed)+'</strong></div><div class="budget-summary-available"><span>Left after fixed costs</span><strong data-budget-summary="available" class="'+(tot.availableToAllocate<0?'over':'positive')+'">'+fmt(tot.availableToAllocate)+'</strong></div></section>';
   const allocation='<div class="budget-allocation" role="img" aria-label="'+(income?Math.round(fixedShare):0)+'% of income is committed to fixed costs"><div><i style="--allocation-fixed:'+fixedShare+'%"></i></div><small>Fixed costs use '+(income?Math.round(fixedShare):0)+'% of income</small></div>';
-  const menuTools='<details class="budget-tools"><summary>Manage budget</summary><div class="budget-toolbar">'+formActions+'<button type="button" data-budget-action="this-month" '+(d.active===thisMonth?'aria-current="date"':'')+'>This month</button><button type="button" data-budget-action="copy">Copy month</button><button type="button" data-budget-action="add-category">Add category</button><button type="button" data-budget-action="what-if">What-if calculator</button><button type="button" data-budget-action="csv">Export CSV</button><button type="button" data-budget-action="print">Print</button>'+saveStatus+'</div></details>';
-  const menuViews='<details class="budget-tools budget-view-menu"><summary>More views <span>Current: '+viewLabel+'</span></summary><div class="budget-toolbar">'+[['simple','Budget'],['cashflow','Cash flow'],['breakdown','Breakdown'],['trends','Trends'],['payments','Payments'],['debts','Debt &amp; Repayments']].map(([v,label])=>'<button type="button" data-budget-action="select-view" data-budget-view="'+v+'" aria-pressed="'+(view===v)+'">'+label+'</button>').join('')+'</div></details>';
+  const formAttrs=formKey?e(formKey):'';
+  const action=(id,label,icon,tone)=>budgetMenuButton(label,icon,tone,`data-budget-action="${id}"${id==='this-month'&&d.active===thisMonth?' aria-current="date"':''}`);
+  const menuTools=`<details class="budget-tools budget-menu budget-manage-menu" name="budget-menus">${budgetMenuSummary('Manage budget','manage')}<div class="budget-menu-content">
+   <section class="budget-menu-group" aria-label="Manage this budget"><h3>Organise</h3><div class="budget-menu-grid">${formAttrs?budgetMenuButton('Save form','save','sage',`data-planner-save="${formAttrs}"`):''}${action('this-month','This month','month','sage')}${action('copy','Copy month','copy','petrol')}${action('add-category','Add category','add','sage')}</div></section>
+   <section class="budget-menu-group" aria-label="Planning and export"><h3>Tools &amp; export</h3><div class="budget-menu-grid">${action('what-if','What-if calculator','calculator','amber')}${action('csv','Export CSV','download','petrol')}${action('print','Print','print','petrol')}</div></section>
+   <div class="budget-menu-footer">${saveStatus}${formAttrs?budgetMenuButton('Delete form','trash','danger',`data-planner-delete="${formAttrs}"`):''}</div>
+  </div></details>`;
+  const menuViews=`<details class="budget-tools budget-view-menu budget-menu" name="budget-menus">${budgetMenuSummary('More views','views')}<div class="budget-menu-content budget-menu-grid">${budgetViewOptions.map(([id,label,icon,tone])=>budgetMenuButton(label,icon,tone,`data-budget-action="select-view" data-budget-view="${id}" aria-pressed="${view===id}"`,view===id)).join('')}</div></details>`;
   const header=view==='detailed'?'<div class="budget-columns"><span>Item</span><span>Planned</span><span>Actual</span><span>Difference</span><span>Due / status</span></div>':'';
   const body=categories.map(c=>{
    const amount=c.items.reduce((n,i)=>n+Number(i.planned||0),0),actual=c.items.reduce((n,i)=>n+Number(actualValue(i)||0),0),actualLabel=c.items.some(i=>actualValue(i)==null)?'Actual not fully entered':fmt(actual)+' actual';

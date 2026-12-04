@@ -732,3 +732,6 @@ Owners can save a definition as a private template from the draft preview or pub
 
 ### Budget Planner, figures first
 - One Budget Planner heading and month picker sit immediately above Income, Fixed costs and Left after fixed costs. Payday dates are shown in the forecast; Save form, Delete form, This month and save status are under Manage budget. Debt, forecast and the shared tab pin remain available below the figures. Budget storage and calculations are unchanged.
+
+### Budget menus
+- More views and Manage budget use compact disclosures and distinct accessible line icons. Current views have a check mark; management actions are grouped, with deletion separated from everyday tools. The totals remain above both menus.
