@@ -324,7 +324,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   if(view==='detailed'){view='simple';m.view='simple';m.mode='simple';persist(d);}
   if(!['simple','detailed','breakdown','trends','payments','cashflow','debts'].includes(view))view='simple';
   const entryScope=key()+':'+d.active,previousBudget=globalThis.document?.querySelector('[data-budget-entry-scope]');
-  const openEntries=new Set(previousBudget?.dataset.budgetEntryScope===entryScope?[...previousBudget.querySelectorAll('.budget-entry-toggle[aria-expanded="true"]')].map(btn=>btn.dataset.budgetItem):[]);
+  const openEntries=new Set(previousBudget?.dataset?.budgetEntryScope===entryScope?[...previousBudget.querySelectorAll('.budget-entry-toggle[aria-expanded="true"]')].map(btn=>btn.dataset.budgetItem):[]);
   const categories=m.categories.filter(c=>!c.archived),income=tot.income,fixedShare=income>0?Math.max(0,Math.min(100,tot.fixed/income*100)):0;
   const monthLabel=m.name?.split(' — ')[0]||monthName(d.active),thisMonth=monthKeyFor(now());
   const dateLabel=date=>date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
