@@ -120,3 +120,42 @@ test('a payday-linked expense follows the configured payday while numbered dates
  const next=paydayCycleTimeline(months,'2027-06',{mode:'fixed-day',paydayDay:31,legacyPaydayDate:lastWorkingDay});
  assert.deepEqual(next.rows[0].events.map(event=>event.item.id),['salary-june','kids-june']);
 });
+
+test('a November balance already including salary does not add that salary again; the cycle still reports it',()=>{
+ const data={
+  '2026-11':{...month(220000,[item('salary',{planned:220000})],[item('payday bill',{paymentTiming:'payday',planned:10000})]),openingBalanceTiming:'after-income'},
+  '2026-12':month(0,[item('next salary',{planned:220000}),item('separate income',{planned:2000,dueDay:16,frequency:'One-off'})],[item('broadband',{dueDay:9,planned:5000})])
+ };
+ const cycle=paydayCycleTimeline(data,'2026-11',{today:'2026-12-04'});
+ assert.equal(cycle.income,222000);
+ assert.equal(cycle.currentBalance,210000);
+ assert.equal(cycle.projectedEnd,207000);
+ assert.equal(cycle.events.find(x=>x.item.id==='salary').includedInOpening,true);
+ assert.equal(cycle.events.find(x=>x.item.id==='separate income').includedInOpening,false);
+ data['2026-11'].openingBalanceTiming='before-income';
+ assert.equal(paydayCycleTimeline(data,'2026-11',{today:'2026-12-04'}).currentBalance,430000);
+});
+
+test('linked December bills can use saved timing without replacing explicit dates or intentionally cleared dates',()=>{
+ const data={
+  '2026-11':month(0,[],[
+   item('rent',{dueDay:9}),item('utility'),item('cleared',{dueDay:12}),item('changed',{dueDay:11}),item('stored date',{dueDate:'2026-11-13'}),
+   item('unrelated',{dueDay:16,name:'Same label'})
+  ]),
+  '2026-12':month(null,[],[
+   item('rent dec',{recurringId:'rent'}),item('utility dec',{recurringId:'utility',dueDay:10}),
+   item('cleared dec',{recurringId:'cleared',dueDayOverridden:true}),item('changed dec',{recurringId:'changed',dueDay:22}),
+   item('old dated copy',{recurringId:'stored date',dueDate:'2026-11-13'}),
+   item('different',{name:'Same label'})
+  ])
+ };
+ const source=JSON.stringify(data);
+ const cycle=paydayCycleTimeline(data,'2026-11',{today:'2026-12-04'});
+ assert.deepEqual(cycle.events.map(e=>[e.dateKey,e.item.id]),[
+  ['2026-12-09','rent dec'],['2026-12-10','utility dec'],['2026-12-13','old dated copy'],['2026-12-22','changed dec']
+ ]);
+ assert.deepEqual(cycle.unscheduled.map(e=>[e.monthKey,e.item.id]),[['2026-12','cleared dec'],['2026-12','different']]);
+ assert.equal(paydayBalanceAt(cycle,'2026-12-30').balance,-4000);
+ assert.equal(paydayBalanceAt(cycle,'2026-12-30').futureCosts,0);
+ assert.equal(JSON.stringify(data),source);
+});

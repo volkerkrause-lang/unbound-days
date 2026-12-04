@@ -742,3 +742,7 @@ Owners can save a definition as a private template from the draft preview or pub
 ### Budget entry controls
 - Compact entry lines put the payee and amount first. The ellipsis opens timing and named actions; “Move” means a different category, while the up/down arrows reorder entries within their current category. The trash icon stays. The old reminder glyph was removed from entry rows; adding a reminder is still available in Payments.
 - Whole categories can be reordered under Manage budget without repeated arrow buttons below each category. No change to existing entry dates or amounts is triggered by opening an entry menu.
+
+### Payday forecast reconciliation
+- A per-month opening-balance choice distinguishes money recorded before payday income from a balance that already includes it. Opening-day income still appears in planned totals, but is not added a second time when marked included.
+- Known linked recurring copies can use an available payment day in the neighbouring month without rewriting either budget. Saved dates and explicitly cleared days take priority. Forecast warnings name the budget month and allow day entry for that exact bill. The date check shows scheduled expenses already deducted.

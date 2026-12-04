@@ -71,7 +71,7 @@ try{
   assert.match(await heading.textContent(),/26 Feb.*30 Mar/);
   const forecast=page.locator('[data-budget-cycle-balance]');
   assert.equal(await forecast.textContent(),'Not available');
-  const start=page.getByRole('spinbutton',{name:'Starting balance before payday'});
+  const start=page.getByRole('spinbutton',{name:'Starting balance',exact:true});
   await start.fill('100');await start.blur();
   const on=page.getByLabel('Check the balance on a date');
   await on.fill('2027-03-10');await on.dispatchEvent('change');

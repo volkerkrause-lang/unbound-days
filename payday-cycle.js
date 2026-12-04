@@ -57,8 +57,8 @@ function eventDate(item, key, type, isProjection, payday) {
   return dayKey(key, Math.min(day, daysIn(...parts(key))));
  }
  if (item.dueDayOverridden) return type === 'income' ? payday : '';
- if (exact && !isProjection) return exact;
- if (exact && isProjection) {
+ if (exact && !isProjection && (exact.slice(0, 7) === key || !intervals.has(item.frequency))) return exact;
+ if (exact) {
   const day = Number(exact.slice(-2));
   return dayKey(key, Math.min(day, daysIn(...parts(key))));
  }
@@ -72,6 +72,24 @@ const amountFor = item => {
 };
 const entries = data => (data?.categories || []).filter(category => !category.archived).flatMap(category =>
  (category.items || []).map(item => ({ category, item })));
+const knownTiming = item => item?.paymentTiming === 'payday'
+ || Number.isInteger(Number(item?.dueDay)) && Number(item.dueDay) >= 1 && Number(item.dueDay) <= 31
+ || !item?.dueDayOverridden && !!validatedDate(item?.dueDate);
+const recurringKey = item => intervals.has(item.frequency) ? (item.recurringId || item.id) : '';
+function timingPeers(data) {
+ const indexed = new Map();
+ for (const {category,item} of entries(data)) {
+  const id = recurringKey(item);
+  if (!id || category.kind === 'income' || ['savings','transfer'].includes(item.flow) || item.status === 'skipped' || item.deleted || item.archived) continue;
+  indexed.set(id, indexed.has(id) ? null : item);
+ }
+ return indexed;
+}
+function withPeerTiming(item, peer) {
+ // An explicit blank is intentional. Never guess matches from labels or values.
+ if (!peer || knownTiming(item) || item.dueDayOverridden || !knownTiming(peer)) return item;
+ return {...item, paymentTiming:peer.paymentTiming, dueDay:peer.dueDay, dueDate:peer.dueDate};
+}
 const openingFor = data => data?.openingBalance == null || data.openingBalance === '' ? null
  : Number.isSafeInteger(Number(data.openingBalance)) ? Number(data.openingBalance) : null;
 const latest = (rows, date) => rows.findLast(row => row.dateKey <= date);
@@ -96,6 +114,8 @@ export function paydayCycleTimeline(months, monthKey, options = {}) {
  const startDate = payday(monthKey), endDate = payday(nextKey);
  const currentMonth = months?.[monthKey], nextMonth = months?.[nextKey];
  const openingBalance = openingFor(currentMonth);
+ const openingIncludesIncome = currentMonth?.openingBalanceTiming === 'after-income';
+ const currentPeers=timingPeers(currentMonth),nextPeers=timingPeers(nextMonth);
  const events = [], unscheduled = [], missingMonths = [], projectedMonths = [];
  if (!currentMonth) missingMonths.push(monthKey);
  if (!nextMonth) missingMonths.push(nextKey);
@@ -104,20 +124,22 @@ export function paydayCycleTimeline(months, monthKey, options = {}) {
   for (const row of entries(data)) {
    const { item, category } = row;
    if (isProjection && !recursNext(item, monthKey, key)) continue;
-   if (!isProjection && item.status === 'skipped') continue;
+   if (item.status === 'skipped' || item.archived || item.deleted) continue;
    const type = category.kind === 'income' ? 'income' : 'cost';
-   const explicitlyDated=item.paymentTiming==='payday'||Number(item.dueDay)>0||(!item.dueDayOverridden&&!!validatedDate(item.dueDate));
+   const peerMap=key===monthKey?nextPeers:currentPeers;
+   const timing=type==='cost'&&!isProjection?withPeerTiming(item,peerMap.get(recurringKey(item))):item;
+   const explicitlyDated=knownTiming(timing);
    if (type === 'cost' && (item.flow === 'transfer' || item.flow === 'savings' || (!item.fixed&&!explicitlyDated))) continue;
    const amount = amountFor(item);
    if (!amount) continue;
-   const date = eventDate(item, key, type, isProjection, key === monthKey ? startDate : endDate);
+   const date = eventDate(timing, key, type, isProjection, key === monthKey ? startDate : endDate);
    const starts = validatedDate(item.startDate), ends = validatedDate(item.endDate);
    if (date && (date < startDate || date >= endDate || (starts && date < starts) || (ends && date > ends))) continue;
    if (!date && ((starts && starts >= endDate) || (ends && ends < startDate))) continue;
    const id = item.recurringId || item.id;
    if (id && seen.has(id)) continue;
    if (id) seen.add(id);
-   const event = { ...row, amount, type, date: date ? localDate(date) : null, dateKey: date, monthKey: key, projected: isProjection };
+   const event = { ...row, amount, type, date: date ? localDate(date) : null, dateKey: date, monthKey: key, projected: isProjection, includedInOpening: openingIncludesIncome && type === 'income' && date === startDate };
    if (date) events.push(event);
    else if (!isProjection) unscheduled.push(event);
   }
@@ -146,11 +168,12 @@ export function paydayCycleTimeline(months, monthKey, options = {}) {
  }
  const total = (values, type) => values.reduce((sum, event) => sum + (event.type === type ? event.amount : 0), 0);
  const income = total(candidateEvents, 'income'), costs = total(candidateEvents, 'cost');
+ const openingIncome = total(candidateEvents.filter(event => event.includedInOpening), 'income');
  let balance = openingBalance, futureCosts = costs;
- const projectedEnd = balance === null ? null : balance + income - costs;
+ const projectedEnd = balance === null ? null : balance + income - openingIncome - costs;
  const rows = [...groups].map(([dateKey, list]) => {
   const income = total(list, 'income'), costs = total(list, 'cost');
-  if (balance !== null) balance += income - costs;
+  if (balance !== null) balance += income - total(list.filter(event => event.includedInOpening), 'income') - costs;
   futureCosts -= costs;
   return { date: localDate(dateKey), dateKey, events: list, income, costs, balance, futureCosts, projectedEnd };
  });

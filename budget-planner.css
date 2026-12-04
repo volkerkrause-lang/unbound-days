@@ -355,3 +355,11 @@
  .budget-entry-shell:not(:has(.budget-entry-toggle[aria-expanded=true]))>.budget-row-debt{display:none}
 }
 @media print{.budget-entry-toggle,.budget-entry-panel{display:none!important}}
+
+/* Explain where each unscheduled bill belongs, without leaving the forecast. */
+.budget-cashflow-warning ul{grid-column:1/-1;min-width:0}
+.budget-cashflow-warning li>span{min-width:0;overflow-wrap:anywhere}
+.budget-cashflow-warning li>span small{display:block}
+.budget-cashflow-warning li>label{display:grid;gap:.2rem;color:#635438;font-size:.73rem;white-space:nowrap}
+.budget-cashflow-warning li input{width:5.1rem;min-height:42px;padding:.3rem .42rem;border:1px solid #d7bd84;border-radius:7px;background:#fffdf8}
+.budget-cashflow-summary [data-budget-cycle-deducted]{line-height:1.3;color:#485c50}
