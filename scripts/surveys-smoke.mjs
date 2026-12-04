@@ -98,6 +98,10 @@ try{
  await owner.getByLabel('Introduction (optional)').fill('Help plan Saturday.');
  await owner.getByRole('button',{name:'Next: Add questions'}).click();
  assert.equal(await owner.getByRole('button',{name:/^Checkboxes Select/}).count(),0,'old backend keeps only legacy types');
+ assert.equal(await owner.getByRole('button',{name:/Ask for a name/}).count(),0,'name shortcut waits for optional short-answer support');
+ await owner.getByRole('button',{name:/^Yes \/ No/}).click();
+ assert.equal(await owner.getByLabel('Question text').count(),1,'Yes/No uses the untouched placeholder');
+ assert.equal(await owner.getByLabel('Options (two to six, one per line)').inputValue(),'Yes\nNo');
  await owner.getByLabel('Question text').fill('Do you like the plan?');
  await owner.getByRole('button',{name:/^Rating Choose/}).click();
  await owner.getByLabel('Question text').nth(1).fill('How useful is it?');
@@ -199,6 +203,7 @@ try{
  assert.equal(await visitor.locator('input:checked').count(),0);
  await visitor.getByRole('radio',{name:'Yes',exact:true}).check();
  await visitor.getByRole('radio',{name:'4',exact:true}).check();
+ assert.equal(await visitor.locator('.rating-star[aria-hidden=true]').count(),5);
  await visitor.getByLabel('Your answer').fill('<b>More seats</b>');
  assert.equal(await visitor.getByRole('progressbar').getAttribute('value'),'3');
  await checkLayouts(visitor,'.question-card');
@@ -207,6 +212,7 @@ try{
  await visitor.getByRole('heading',{name:'Thank you!'}).waitFor();
  await owner.getByRole('button',{name:'Refresh results'}).click();
  await owner.getByText('Average: 4.0 / 5').waitFor();
+ assert.equal(await owner.locator('.rating-summary-stars').evaluate(el=>el.style.getPropertyValue('--rating-fill')),'80%');
  assert.equal(await owner.locator('.bar-fill').count(),7);
  await owner.getByText('Most selected: Yes (100%)').waitFor();
  await checkLayouts(owner,'.chart-card');
@@ -363,6 +369,11 @@ try{
  await routingOwner.getByRole('heading',{name:'Design a survey',exact:true}).waitFor();
  await routingOwner.getByRole('button',{name:'Next: Add questions'}).click();
  assert.equal(await routingOwner.getByLabel('Show this question').nth(1).locator('option:checked').textContent(),'After Coming on Saturday?: Yes');
+ await routingOwner.getByRole('button',{name:/Ask for a name/}).click();
+ await routingOwner.getByRole('button',{name:/Ask for a name/}).click();
+ assert.equal(await routingOwner.getByLabel('Question text').count(),3);
+ assert.equal(await routingOwner.getByLabel('Question text').nth(2).inputValue(),'Your name');
+ assert.equal(await routingOwner.getByRole('checkbox',{name:'Required question'}).nth(2).isChecked(),false);
  await routingOwner.getByText('Draft saved to cloud',{exact:true}).waitFor();
  await templatesNav.click();
  await privateGallery.getByRole('button',{name:'Delete template'}).waitFor();
