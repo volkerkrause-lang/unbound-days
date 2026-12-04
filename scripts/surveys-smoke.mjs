@@ -4,6 +4,16 @@ import {chromium} from 'playwright';
 const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173').origin;
 const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage'],...(process.env.UNBOUND_TEST_PROXY?{proxy:{server:process.env.UNBOUND_TEST_PROXY}}:{})});
 const id='eac476b2-0e12-4115-a2b9-8440c4418447';
+const viewports=[{width:390,height:844},{width:820,height:1180},{width:1180,height:820},{width:1440,height:900}];
+async function checkLayouts(page,selector){
+ for(const layout of viewports){
+  await page.setViewportSize(layout);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no horizontal overflow at '+layout.width);
+  const card=page.locator(selector).first();
+  assert.equal(await card.isVisible(),true);
+  const box=await card.boundingBox();assert.ok(box.width<=layout.width&&box.x>=0);
+ }
+}
 const user={id:'00000000-0000-4000-8000-000000000042',email:'survey-owner@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
 const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 let survey=null,answers=[],publicAccountRequests=0;
@@ -33,7 +43,17 @@ try{
  const owner=await page(true);
  const errors=[];owner.on('pageerror',e=>errors.push(e.message));
  await owner.goto(origin+'/surveys.html');
- await owner.getByRole('button',{name:'Design a survey'}).click();
+ await owner.getByRole('button',{name:'Try an example'}).click();
+ await owner.getByRole('heading',{name:'Sample results'}).waitFor();
+ await owner.getByText('Most selected: In the park (67%)').waitFor();
+ await checkLayouts(owner,'.chart-card');
+ if(process.env.SURVEY_SCREENSHOTS){
+  await owner.screenshot({path:'/tmp/unbound-survey-desktop.png',fullPage:true});
+  await owner.setViewportSize(viewports[0]);
+  await owner.screenshot({path:'/tmp/unbound-survey-phone.png',fullPage:true});
+  await owner.setViewportSize(viewports[3]);
+ }
+ await owner.getByRole('button',{name:'Design my own survey'}).click();
  await owner.getByLabel('Survey title').fill('Saturday plans');
  await owner.getByLabel('Question text').fill('Do you like the plan?');
  await owner.getByRole('button',{name:'Add question'}).click();
@@ -41,8 +61,16 @@ try{
  await owner.getByRole('button',{name:'Add question'}).click();
  await owner.getByLabel('Question text').nth(2).fill('Anything missing?');
  await owner.getByLabel('Answer type').nth(2).selectOption('text');
+ await owner.locator('fieldset').nth(2).getByRole('button',{name:/move up/i}).click();
+ assert.equal(await owner.getByLabel('Question text').nth(1).inputValue(),'Anything missing?');
+ await owner.locator('fieldset').nth(1).getByRole('button',{name:/move down/i}).click();
+ await checkLayouts(owner,'#survey-editor fieldset');
  await owner.getByRole('button',{name:'Preview survey'}).click();
- await owner.getByText(/preview.*not saved/i).waitFor();
+ await owner.getByText('RESPONDENT PREVIEW · TEST ANSWERS ARE NOT SAVED',{exact:true}).waitFor();
+ await owner.getByRole('button',{name:'See sample results'}).click();
+ await owner.getByRole('heading',{name:'Sample results'}).waitFor();
+ await owner.getByRole('button',{name:/back to preview/i}).click();
+ await owner.getByRole('heading',{name:'Saturday plans'}).waitFor();
  owner.once('dialog',dialog=>dialog.accept());await owner.getByRole('button',{name:'Publish survey'}).click();
  const link=await owner.getByLabel('Survey link').inputValue();
  assert.equal(link,origin+'/surveys.html#s='+id);
@@ -53,12 +81,16 @@ try{
  await visitor.getByRole('radio',{name:'Yes',exact:true}).check();
  await visitor.getByRole('radio',{name:'4',exact:true}).check();
  await visitor.getByLabel('Your answer').fill('<b>More seats</b>');
- assert.equal(await visitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.equal(await visitor.getByRole('progressbar').getAttribute('value'),'3');
+ await checkLayouts(visitor,'.question-card');
+ await visitor.setViewportSize(viewports[0]);
  await visitor.getByRole('button',{name:'Send response'}).click();
  await visitor.getByRole('heading',{name:'Thank you!'}).waitFor();
  await owner.getByRole('button',{name:'Refresh results'}).click();
  await owner.getByText('Average: 4.0 / 5').waitFor();
- assert.equal(await owner.locator('meter').count(),7);
+ assert.equal(await owner.locator('.bar-fill').count(),7);
+ await owner.getByText('Most selected: Yes (100%)').waitFor();
+ await checkLayouts(owner,'.chart-card');
  await owner.getByText('<b>More seats</b>',{exact:true}).waitFor();
  assert.equal(await owner.locator('.comments b').count(),0);
  owner.once('dialog',dialog=>dialog.accept());await owner.getByRole('button',{name:'Close responses'}).click();

@@ -2324,6 +2324,7 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .planner-batch-toolbar [data-planner-batch-count]{font:13px var(--ui)}
 [data-planner-archive-list]{margin-top:1rem}
 
-/* Planning Tools: shared questionnaires are separate from private notebook sheets. */
-.planner-survey-link{max-width:900px;margin:12px auto 22px}
-.planner-survey-link>a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.25em}
+/* Planning Tools: the Survey Studio opens from its Forms category. */
+.planner-survey-card{color:var(--ink);text-decoration:none}
+.planner-survey-card:focus-visible{outline:3px solid #28584c;outline-offset:3px}
+.planner-survey-card .planner-category-medallion{--category-ink:#28584c;--category-tint:#dfefdc}

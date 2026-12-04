@@ -628,3 +628,10 @@ Cross-form links do not travel with duplicated forms or template files.
 - Notebook tab grips have a larger phone touch target and drag feedback. Touch tests check hold, reorder, cancel and native label swipe.
 - Both saved-form libraries support batch archive and scoped archive deletion. The confirmation covers selected forms (or all archived forms in that library only) and linked tabs. Synced deletion markers prevent ordinary stale edits from resurrecting forms; retained backups are not securely erased.
 - Surveys have a separate designer, respondent view and private results page. A preview works without a database change. Publishing and public responses require the additive `202612040001_surveys.sql` migration in Unbound development Supabase; do not enable a sharing link until the survey has been saved successfully. No live schema changes or personal records were accessed. When enabled, questionnaires are accessible to anyone with their link, and responses are only visible to the signed-in owner. Do not collect sensitive information through the open link. Bounds are 20 surveys per owner and 250 responses per survey. No paid services were added.
+
+### 2026-12-04 — Survey Studio design and Forms category
+
+- **Choose from Forms → Create a Survey** now opens Survey Studio; the same tool is indexed in form search. No existing categories or saved forms were removed.
+- The studio has a three-step designer, preview and results flow; choice, rating and written prompts can be duplicated and reordered. Respondents can follow a completion indicator and respond without signing in.
+- The private results page shows response totals, top or tied choices with counts and percentages, rating averages and distributions, and written answers. The responsive sample dashboard works before sharing is enabled. It is explicitly labelled as sample data and never submits a response.
+- Live publish/share/submit still requires deploying the existing survey migration to Unbound development Supabase; this design change does not modify SQL, existing answers or project permissions.
