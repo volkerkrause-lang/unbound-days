@@ -251,7 +251,7 @@ if(shared!==null){
  const allowedKinds=advancedAvailable?Object.keys(questionTools):legacyKinds;
  const fresh=()=>({title:'',intro:'',questions:[{prompt:'',kind:'choice',options:'Yes\nNo'}]});
  let draft=fresh(),selected=null,selectedResponses=[],allSelectedResponses=[],activeInvite=null,draftId=null,revision=0,draftReady=false,draftConflict=false,dirty=false,editStep=0,saveTimer,saveQueue=Promise.resolve();
- let library=[],filter='all',sorting='recent',view='cards',query='',responseIndex=false;
+ let pdfScope='',library=[],filter='all',sorting='recent',view='cards',query='',responseIndex=false;
  const getDrafts=()=>account.result(account.client.from('survey_drafts').select('id,body,revision,updated_at').order('updated_at',{ascending:false}));
  const initialDrafts=account.user?getDrafts().then(rows=>{draftReady=Array.isArray(rows);return rows;}).catch(()=>null):Promise.resolve(null);
  let firstList=true;
@@ -530,7 +530,7 @@ if(shared!==null){
   if(previous&&!previous.isConnected)return;
   selected=survey;allSelectedResponses=selectedResponses=rows;
   activeInvite=null;
-  setScreen(survey.title,`<div class="response-report"><div id="survey-report-counts"></div><div id="survey-report-body"></div><div class="survey-actions results-tools no-print">${action('Refresh results','refresh')}${rows.length?action('Export CSV','export-csv'):''}${action('Print report','print')}</div>${managementAvailable?`<form id="survey-date-filter" class="survey-panel no-print"><h2>Filter by response date</h2><p class="muted">Dates are in UTC. Older replies without a date are excluded only while a date filter is applied.</p><div class="report-dates"><label><span>From date</span><input type="date" name="from"></label><label><span>To date</span><input type="date" name="to"></label></div><div class="survey-actions"><button type="submit" class="quiet">Apply dates</button><button type="reset" class="subtle">Clear dates</button></div></form>`:''}<div id="survey-individuals" class="no-print"></div></div>`,{studio:'responses',kicker:'SURVEY RESPONSES',backToList:true,focus:true});
+  setScreen(survey.title,`<div class="response-report"><div id="survey-report-counts"></div><div class="report-download no-print"><button type="button" data-mode="download-pdf">Download PDF</button><small>Includes charts and up to three written replies per question.</small></div><div id="survey-report-body"></div><div class="survey-actions results-tools no-print">${action('Refresh results','refresh')}${rows.length?action('Export CSV','export-csv'):''}${action('Print report','print')}</div>${managementAvailable?`<form id="survey-date-filter" class="survey-panel no-print"><h2>Filter by response date</h2><p class="muted">Dates are in UTC. Older replies without a date are excluded only while a date filter is applied.</p><div class="report-dates"><label><span>From date</span><input type="date" name="from"></label><label><span>To date</span><input type="date" name="to"></label></div><div class="survey-actions"><button type="submit" class="quiet">Apply dates</button><button type="reset" class="subtle">Clear dates</button></div></form>`:''}<div id="survey-individuals" class="no-print"></div></div>`,{studio:'responses',kicker:'SURVEY RESPONSES',backToList:true,focus:true});
   renderOwnerReport();
   const dates=panel.querySelector('#survey-date-filter');
   if(dates){
@@ -569,6 +569,9 @@ if(shared!==null){
   const r=summarizeSurvey(selected.questions,rows);
   panel.querySelector('#survey-report-counts').innerHTML=responseCounts(r);
   body.innerHTML=(from||to?`<p class="report-filter-caption">Showing dated replies ${from?'from '+escape(from):''} ${to?'through '+escape(to):''} (UTC).</p>`:'')+results(selected,rows,Boolean(from||to),r)+(managementAvailable?timeline(rows):'');
+  pdfScope=from||to?('Dated replies'+(from?' from '+from:'')+(to?' through '+to:'')+' (UTC)'):'All responses';
+  const pdf=panel.querySelector('.report-download');
+  pdf.hidden=!rows.length;
   const exportButton=panel.querySelector('[data-mode=export-csv]');
   if(exportButton)exportButton.disabled=!rows.length;
   individuals.innerHTML=rows.length?`<section class="survey-panel individual"><h2>Individual responses</h2><p class="muted">${managementAvailable?'Dates are shown where recorded.':'Submission dates aren’t available yet.'}</p><label for="response-number">Select response</label><select id="response-number">${rows.map((row,i)=>`<option value="${i}">Response ${i+1}${surveyDay(row.submitted_at)?' · '+surveyDay(row.submitted_at):''}</option>`).join('')}</select><div id="individual-response"></div></section>`:'';
@@ -751,6 +754,23 @@ if(shared!==null){
     preview.hidden=false;button.textContent='Hide QR code';
    }catch{notice('Could not make the QR code. You can still copy the link.');}
    finally{button.disabled=false;}
+   return;
+  }
+  if(mode==='download-pdf'){
+   if(!selectedResponses.length)return;
+   const title=selected.title,scope=pdfScope,summary=summarizeSurvey(selected.questions,selectedResponses);
+   button.disabled=true;button.textContent='Preparing PDF…';
+   try{
+    const {surveyReportPdf}=await import('./survey-report-pdf.js?v=1');
+    const file=await surveyReportPdf({title,summary,scope});
+    if(!button.isConnected)return;
+    const href=URL.createObjectURL(file),anchor=document.createElement('a');
+    anchor.href=href;
+    anchor.download=(title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,70)||'survey')+'-evaluation.pdf';
+    document.body.append(anchor);anchor.click();anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(href),30000);
+   }catch{if(button.isConnected)notice('Could not download the PDF. You can still use Print report.');}
+   finally{button.disabled=false;button.textContent='Download PDF';}
    return;
   }
   if(mode==='export-csv'){downloadResponses();return;}

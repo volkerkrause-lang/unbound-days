@@ -214,6 +214,7 @@ try{
  const visitor=await page(false);visitor.on('pageerror',e=>errors.push(e.message));
  await visitor.goto(link);
  assert.equal(await visitor.getByRole('navigation',{name:'Survey Studio sections'}).isVisible(),false);
+ assert.equal(await visitor.getByRole('button',{name:'Download PDF'}).count(),0);
  assert.equal(await visitor.getByRole('progressbar').getAttribute('value'),'0');
  assert.equal(await visitor.locator('input:checked').count(),0);
  await visitor.getByRole('radio',{name:'Yes',exact:true}).check();
@@ -232,6 +233,16 @@ try{
  assert.equal(await owner.locator('.response-report > :first-child').getAttribute('id'),'survey-report-counts');
  assert.deepEqual(await owner.locator('#survey-report-counts .stat-value').allTextContents(),['1','3','1']);
  await owner.getByRole('heading',{name:'Response summary'}).waitFor();
+ const reportDownload=owner.waitForEvent('download');
+ await owner.getByRole('button',{name:'Download PDF',exact:true}).click();
+ const report=await reportDownload;
+ assert.equal(report.suggestedFilename(),'saturday-plans-evaluation.pdf');
+ const reportBytes=await readFile(await report.path());
+ const reportStr=reportBytes.toString('latin1');
+ assert.ok(reportStr.startsWith('%PDF-1.4'));
+ assert.match(reportStr,/\/Count [1-9]/);
+ assert.match(reportStr,/\/Filter \/DCTDecode/);
+ if(process.env.UNBOUND_SAMPLE_PDF)await report.saveAs(process.env.UNBOUND_SAMPLE_PDF);
  await owner.getByRole('button',{name:'Refresh results'}).click();
  await owner.getByText('Average: 4.0 / 5').waitFor();
  assert.equal(await owner.locator('.rating-summary-stars').evaluate(el=>el.style.getPropertyValue('--rating-fill')),'80%');

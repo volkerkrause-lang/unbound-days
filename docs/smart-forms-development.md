@@ -707,3 +707,7 @@ Owners can save a definition as a private template from the draft preview or pub
 - Open a published survey from Responses to see its title, counts and analysis first. The design workflow, invitation and survey management stay on their own screens. Existing sharing controls are under My surveys → Share & manage. Publishing still opens sharing immediately.
 - Copy illustrated email creates formatted and plain-text clipboard versions from the public link and existing cover artwork, without sending mail or adding a service. Standard email sharing remains plain text. Interactive email is not portable across recipients' clients and would require separate sender registration for supported Gmail and Outlook formats.
 - No survey database or response format changed.
+
+### Branded survey evaluation PDF
+- Responses offers a one-click A4 PDF for populated results, including the current date filter, honest response counts, per-question distributions, numeric/rating summaries, and up to three labelled excerpts per question. Existing CSV, individual review and print remain for full data and selectable text.
+- PDF generation is local, with no credentials, new dependencies, integration, or data transfer. A small Unbound mark appears on each page and a decorative wax seal finishes the document.

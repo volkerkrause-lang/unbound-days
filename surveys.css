@@ -176,3 +176,5 @@ button.studio-primary[data-mode]:hover{background:linear-gradient(132deg,#f8e2ad
 .share-workspace{max-width:44rem}
 .response-report .individual{margin-top:0}
 .email-copy-guide{font-size:.85rem}
+.report-download{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem .9rem}
+.report-download small{color:var(--muted);font-size:.83rem}
