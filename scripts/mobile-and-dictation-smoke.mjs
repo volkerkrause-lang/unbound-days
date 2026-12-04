@@ -23,6 +23,7 @@ for(const [device,width,height] of [['desktop',1366,1024],['ipad-landscape',1180
   await page.locator('[data-task-widget-list]').selectOption('today');await page.locator('[data-task-widget="close"]').click();
   // Reproduce the reported growing-prefix results through the actual To-do field.
   await page.locator('[data-section="tasks"]').first().click();
+  if(await page.locator('[data-task-panel="task"]').isVisible())await page.locator('[data-task-panel="task"]').click();
   const quick=page.locator('#task-quick input[name="title"]');await quick.focus();
   await page.getByRole('button',{name:'Dictate',exact:true}).click();
   await page.getByRole('button',{name:'Dictate',exact:true}).click();assert.equal(await page.evaluate(()=>window.testRecognition.running),false);

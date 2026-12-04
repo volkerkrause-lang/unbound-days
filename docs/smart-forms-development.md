@@ -621,3 +621,10 @@ Cross-form links do not travel with duplicated forms or template files.
 ### Schedule a budget payment on payday
 - Eligible expense entries can use **Payment timing → On payday**, independently of fixed calendar payment days. The forecast puts that payment on the cycle’s opening payday under the planner’s chosen schedule and does not count the following payday in the same cycle.
 - Selecting a date-based payment again retains the previous numbered day. An explicit timing change also updates matching unrecorded copies in saved future months, without changing amounts or past months. Other entries are not converted automatically. The option changes the forecast only: it never sets up or moves a bank payment.
+
+### 2026-12-04 — Phone controls, bulk form cleanup, and Surveys preview
+
+- To Do uses independently collapsible list/menu, task and ritual controls on phones. Hidden sync-review tasks are searchable and loaded in batches; existing individual recovery paths remain explicit and no Google actions are taken just by browsing reviews.
+- Notebook tab grips have a larger phone touch target and drag feedback. Touch tests check hold, reorder, cancel and native label swipe.
+- Both saved-form libraries support batch archive and scoped archive deletion. The confirmation covers selected forms (or all archived forms in that library only) and linked tabs. Synced deletion markers prevent ordinary stale edits from resurrecting forms; retained backups are not securely erased.
+- Surveys have a separate designer, respondent view and private results page. A preview works without a database change. Publishing and public responses require the additive `202612040001_surveys.sql` migration in Unbound development Supabase; do not enable a sharing link until the survey has been saved successfully. No live schema changes or personal records were accessed. When enabled, questionnaires are accessible to anyone with their link, and responses are only visible to the signed-in owner. Do not collect sensitive information through the open link. Bounds are 20 surveys per owner and 250 responses per survey. No paid services were added.

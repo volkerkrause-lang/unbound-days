@@ -1,11 +1,11 @@
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stageFormNoteAttachment} from './note-media.js?v=0.4.18';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.62';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.63';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js?v=0.4.1';
-import {createTaskView} from './task-view.js?v=0.1.3';
+import {createTaskView} from './task-view.js?v=0.1.4';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';
@@ -21,7 +21,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,sameNotebookValue,unwrapBackup} from './sync.js?v=0.4.21';
 import {loadNotebookCopies,readMirror,writeMirror,validNotebook} from './storage.js?v=0.4.19';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.74';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.75';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.6';
@@ -531,7 +531,7 @@ if(coverGallery.click(data)||taskWidget.click(data)||taskView.click(data))return
 if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='gym'&&gym.handle(data))return;
 if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='pack-go'&&packing.handle(data))return;
 if(typeof plannerMode!=='undefined'&&plannerMode==='travel'&&Object.keys(data).some(key=>key.startsWith('travel'))){await getTravelPlanner().handle(data);return;}
-if(plannerClick(data))return;
+if(plannerClick(data,b))return;
 if(data.clearDayInk){const key=data.clearDayInk;if(!(state.ink[key]||[]).length)return;confirmAction('Clear handwritten notes?','This day’s handwriting will be removed.',()=>{snapshot();delete state.ink[key];save();render();});return;}
 if(data.clearEntry){const key=data.clearEntry;confirmAction('Clear this entry?',(data.entryLabel||'Writing')+' — this writing will be kept in Recently deleted.',()=>{snapshot();state.trash.unshift({id:id(),collection:'entries',item:{id:key,title:data.entryLabel||'Writing',text:entry(key)},time:new Date().toISOString()});state.trash=state.trash.slice(0,50);delete state.entries[key];save();render();});return;}
 if(data.deleteStep){const task=state.tasks.find(t=>t.id===data.parentTask),step=task?.steps?.find(s=>s.id===data.deleteStep);if(!step)return;confirmAction('Delete anchor step?',step.title,()=>{snapshot();state.trash.unshift({id:id(),collection:'steps',item:{...structuredClone(step),parentTask:task.id,title:step.title},time:new Date().toISOString()});state.trash=state.trash.slice(0,50);task.steps=task.steps.filter(s=>s.id!==step.id);save();render();});return;}
@@ -656,7 +656,7 @@ function attachWritingTools(root){
  holder.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
  if(!focusField?.isConnected||!fields.includes(focusField))focusField=null;
  holder.hidden=true;
- const position=()=>{if(holder.hidden||!focusField?.isConnected)return;if(document.querySelector('dialog[open]')&&!root.closest('dialog[open]')){holder.hidden=true;return;}const r=focusField.getBoundingClientRect(),v=window.visualViewport,bottom=(v?.offsetTop||0)+(v?.height||innerHeight),dialogHeader=root.closest('dialog[open]')?.querySelector('.modal-head'),headerBottom=dialogHeader?.getBoundingClientRect().bottom||0;const top=(v?.offsetTop||0)+Math.max(8,headerBottom+6),width=176,height=56;const y=r.top-height-6>=top?r.top-height-6:Math.min(r.bottom+6,bottom-height-6);holder.style.setProperty('left',Math.max(8,Math.min(r.right-width,innerWidth-width))+'px','important');holder.style.setProperty('top',Math.max(top,y)+'px','important');};
+ const position=()=>{if(holder.hidden||!focusField?.isConnected)return;if(document.querySelector('dialog[open]')&&!root.closest('dialog[open]')){holder.hidden=true;return;}const r=focusField.getBoundingClientRect(),v=window.visualViewport,bottom=(v?.offsetTop||0)+(v?.height||innerHeight),dialogHeader=root.closest('dialog[open]')?.querySelector('.modal-head'),headerBottom=dialogHeader?.getBoundingClientRect().bottom||0;const top=(v?.offsetTop||0)+Math.max(8,headerBottom+6),width=176,height=56;const below=r.bottom+6,above=r.top-height-6;const quickEntry=innerWidth<=650&&focusField.closest("#task-quick,#ritual-quick");const y=quickEntry&&below+height<=bottom?below:(above>=top?above:Math.min(below,bottom-height-6));holder.style.setProperty('left',Math.max(8,Math.min(r.right-width,innerWidth-width))+'px','important');holder.style.setProperty('top',Math.max(top,y)+'px','important');};
  fields.forEach(field=>{field.addEventListener('focus',()=>{focusField=field;holder.hidden=false;position();},{signal});field.addEventListener('blur',()=>{holder.hidden=true;},{signal});});holder.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;holder.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(focusField?.matches('[data-task-notes]')){const surface=focusField.closest('[data-task-note-writing]'),canvas=surface?.querySelector('[data-task-note-canvas]');if(canvas?.dataset.taskNoteInkReady){const enabled=b.dataset.action==='pencil';surface.classList.toggle('ink-active',enabled);canvas.style.pointerEvents=enabled?'auto':'none';canvas.style.touchAction=enabled?'none':'auto';if(!enabled&&b.dataset.action==='keyboard')focusField.focus({preventScroll:true});}}},{signal});
  root.addEventListener('scroll',position,{passive:true,capture:true,signal});
  window.visualViewport?.addEventListener('resize',position,{passive:true,signal});
@@ -1062,6 +1062,83 @@ function savePlanningSheet(key){
  }
  render();toast('Form saved. Check the notebook status for cloud sync.');
 }
+function plannerBatchState(container){
+ const shown=[...container.querySelectorAll('[data-planner-bulk-select]')].filter(field=>!field.closest('[data-planner-record]').hidden);
+ return {shown,selected:shown.filter(field=>field.checked)};
+}
+function plannerUpdateBatch(container){
+ const {shown,selected}=plannerBatchState(container);
+ const all=container.querySelector('[data-planner-batch-all]');
+ all.disabled=!shown.length;
+ all.textContent=shown.length&&shown.length===selected.length?'Clear shown selection':'Select all shown';
+ container.querySelector('[data-planner-batch-apply]:not([data-planner-batch-apply="delete-all"])').disabled=!selected.length;
+ container.querySelector('[data-planner-batch-count]').textContent=`${selected.length} selected`;
+}
+function plannerBatchClick(button){
+ const container=button.closest('[data-planner-batch]');
+ if(!container)return;
+ if(button.hasAttribute('data-planner-batch-mode')){
+  const on=button.getAttribute('aria-pressed')!=='true';
+  button.setAttribute('aria-pressed',String(on));button.textContent=on?'Done selecting':'Select forms';
+  container.querySelectorAll('.planner-record-select, [data-planner-batch-all], [data-planner-batch-count], [data-planner-batch-apply]:not([data-planner-batch-apply="delete-all"])').forEach(control=>{control.hidden=!on;});
+  if(!on)container.querySelectorAll('[data-planner-bulk-select]').forEach(field=>{field.checked=false;});
+ }else if(button.hasAttribute('data-planner-batch-all')){
+  const {shown,selected}=plannerBatchState(container);
+  shown.forEach(field=>{field.checked=selected.length!==shown.length;});
+ }else{
+  const operation=button.dataset.plannerBatchApply;
+  const fields=operation==='delete-all'?Array.from(container.querySelectorAll('[data-planner-bulk-select]')):plannerBatchState(container).selected;
+  const targets=fields.map(field=>field.dataset.plannerBulkSelect);
+  changePlanningArchive(targets,operation==='archive'?'archive':'delete',{all:operation==='delete-all',custom:plannerMode==='custom'});
+ }
+ plannerUpdateBatch(container);
+}
+function changePlanningArchive(keys,operation,{all=false,custom}={}){
+ const failIfChanged=()=>{if(accountLocked||externalChange||storageCorrupt)throw Error('Reload or recover the notebook before changing forms.');};
+ try{failIfChanged();}catch(err){toast(err.message);return;}
+ const notebook=KEY;
+ const list=()=>plannerRecords().filter(record=>custom===undefined||(record.template.id==='custom')===custom);
+ const isPinned=record=>record.pinned||(state.settings.customTabs||[]).some(tab=>tab.formKey===record.key);
+ const valid=record=>record.archived===(operation!=='archive');
+ const selected=new Set(keys);
+ const records=list().filter(record=>selected.has(record.key)&&valid(record));
+ if(!records.length)return;
+ const pinned=new Set(records.filter(isPinned).map(record=>record.key));
+ const noun=`${records.length} ${records.length===1?'form':'forms'}`;
+ const title=operation==='archive'?`Archive ${noun}`:operation==='delete'?`Delete ${noun} from archive`:'Restore form';
+ const pinWarning=pinned.size?` This will remove ${pinned.size} linked notebook ${pinned.size===1?'tab':'tabs'}. To keep the ${pinned.size===1?'tab':'tabs'}, cancel and leave the associated forms unselected.`:'';
+ const scope=custom?'Build Your Own':'My Forms';
+ const description=operation==='archive'?`Move ${noun} to Archived forms? You can restore archived forms later.`:operation==='delete'?`Remove ${all?'all '+noun+' currently shown in the archive for '+scope:noun+' from Archived forms'}? They can’t be restored from the library. Existing notebook backups may still contain copies. Other forms and templates won’t be changed.`:'';
+ const commit=()=>{
+  failIfChanged();if(KEY!==notebook)throw Error('The notebook changed. Reopen and review the forms again.');
+  const latest=list().filter(record=>selected.has(record.key)&&valid(record));
+  if(latest.length!==records.length||latest.some(record=>isPinned(record)!==pinned.has(record.key)))throw Error('The forms changed. Review the selection again.');
+  const before=new Map(),tabs=state.settings.customTabs,order=state.settings.navigationOrder;
+  function write(key,value){if(!before.has(key))before.set(key,state.entries[key]);state.entries[key]=value;}
+  if(operation==='delete')snapshot();
+  for(const record of latest){
+   const prefix=`form:${record.key}:`;
+   if(operation!=='restore'&&pinned.has(record.key)){
+    before.set(prefix+'pinned',state.entries[prefix+'pinned']);
+    removeNavigationTab(record.key,{preserve:false});
+   }
+   if(operation==='delete'){write(prefix+'deleted','yes');write(prefix+'pinned','no');}
+   else {write(prefix+'archived',operation==='archive'?'yes':'no');if(operation==='restore')write(prefix+'saved-sheet','yes');}
+  }
+  if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
+   for(const [key,value] of before){if(value===undefined)delete state.entries[key];else state.entries[key]=value;}
+   if(tabs===undefined)delete state.settings.customTabs;else state.settings.customTabs=tabs;
+   if(order===undefined)delete state.settings.navigationOrder;else state.settings.navigationOrder=order;
+   throw Error('The forms change could not be saved.');
+  }
+  if(selected.has(plannerPage))plannerPage=null;
+  render();
+  if(operation!=='restore')document.querySelector('[data-planner-archive-list]')?.setAttribute('open','');
+  toast(operation==='archive'?`Archived ${noun}.`:operation==='delete'?`Removed ${noun} from the archive.`:'Form restored.');
+ };
+ if(operation==='restore'){try{commit();}catch(err){toast(err.message);}return;}
+ confirmAction(title+'?',description+pinWarning,commit,title);
+}
 function deletePlanningSheet(key){
  const record=plannerRecords().find(item=>item.key===key);
  if(!record){toast('This form is already gone.');render();return;}
@@ -1223,12 +1300,14 @@ document.addEventListener('pointerdown',event=>{
 document.addEventListener('pointermove',event=>{
  const drag=touchNotebookTabDrag;
  if(drag?.pointer!==event.pointerId||(!drag.target&&Math.abs(event.clientX-drag.x)<6))return;
+ drag.source.dataset.tabDragging='true';
  const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(notebookTabSelector);
  notebookTabDrop(drag,target,event.clientX);
 });
 function finishNotebookTabDrag(event){
  const drag=touchNotebookTabDrag;if(drag?.pointer!==event.pointerId)return;
  touchNotebookTabDrag=null;
+ delete drag.source.dataset.tabDragging;
  const target=drag.target,side=drag.side;clearNotebookTabDrop(drag);
  if(drag.grip.hasPointerCapture(event.pointerId))drag.grip.releasePointerCapture(event.pointerId);
  if(event.type==='pointerup'&&target&&drag.source.isConnected)reorderNotebookTab(drag.source.dataset.navTabId,target.dataset.navTabId,side);
@@ -1338,10 +1417,14 @@ function renderPlanner(){
  if(plannerPinned){plannerPage=null;const pinned=records.filter(r=>r.pinned&&!r.archived);return `<div class="planner-toolbar"><button class="secondary" data-planner-library>Browse all forms</button></div><div class="planner-cards">${pinned.map(r=>`<button class="planner-card" data-planner-open="${r.key}">${plannerToolIcon(r.template.id,plannerHomeCategory(r.template)?.id)}<strong>${esc(r.title)}</strong><span>${esc(r.template.title)}</span></button>`).join('')||'<p class="empty-note">Open a saved form and choose “Add to My forms tab” to keep it here.</p>'}</div>`;}
 
  if(plannerMode==='custom')return renderCustomLibrary({records:savedPlanningForms(records.filter(r=>r.template.id==='custom')),esc});
- if(!plannerMode)return `<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose from Forms</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div><div data-planner-reminders>${renderFormNotebookReminders({records,entry,esc})}</div>`;
+ if(!plannerMode)return `<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose from Forms</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div><div class="planner-survey-link"><a class="text-action" href="./surveys.html">Surveys: create, share and see results ↗</a></div><div data-planner-reminders>${renderFormNotebookReminders({records,entry,esc})}</div>`;
 
  plannerPage=null;const templateRecords=savedPlanningForms(records.filter(r=>r.template.id!=='custom')),active=templateRecords.filter(r=>!r.archived).sort((a,b)=>Number(b.pinned)-Number(a.pinned)),archived=templateRecords.filter(r=>r.archived);
- if(plannerManagingForms)return `<div class="planner-hub planner-management"><div class="planner-toolbar">${plannerBackButton('planner-manage-back','Back to categories')}</div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label><div class="planner-saved-list">${active.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item',search:true,subtitle:record.template.title+(entry(`form:${record.key}:date`)?' · '+entry(`form:${record.key}:date`):'')})).join('')||'<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p>${archived.length?`<details><summary>Archived forms (${archived.length})</summary>${archived.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item'})).join('')}</details>`:''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></div></section>${templateLibrary.html()}</div>`;
+ if(plannerManagingForms){
+  const activeCards=`<div class="planner-saved-list">${active.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item',search:true,selectable:true,subtitle:record.template.title+(entry(`form:${record.key}:date`)?' · '+entry(`form:${record.key}:date`):'')})).join('')||'<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p></div>`;
+  const archivedCards=`<div class="planner-saved-list">${archived.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item',selectable:true})).join('')}</div>`;
+  return `<div class="planner-hub planner-management"><div class="planner-toolbar">${plannerBackButton('planner-manage-back','Back to categories')}</div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label>${renderFormBatch({records:active,cards:activeCards})}${archived.length?`<details data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({records:archived,archived:true,cards:archivedCards})}</details>`:''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></section>${templateLibrary.html()}</div>`;
+ }
  const recent=active.slice().sort((a,b)=>(entry(`form:${b.key}:accessed`)||entry(`form:${b.key}:edited`)||'').localeCompare(entry(`form:${a.key}:accessed`)||entry(`form:${a.key}:edited`)||'')).slice(0,3);
  return `<div class="planner-hub planner-explore"><div class="planner-toolbar">${plannerBackButton('planner-root','Back to Planning Tools')}</div><section class="planner-my-forms"><div class="planner-section-heading"><div><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p></div><button class="text-action" data-planner-manage>${active.length?'View All':'Manage My Forms'}</button></div>${recent.length?`<div class="planner-recent-list">${recent.map(record=>renderSavedFormCard({record,esc,kind:'planner-recent-item',subtitle:plannerEditedLabel(record.key),icon:plannerToolIcon(record.template.id,plannerHomeCategory(record.template)?.id)})).join('')}</div>${active.length>3?'<button class="text-action planner-manage-link" data-planner-manage>View All My Forms</button>':''}`:'<p class="planner-empty">No forms saved yet <small>Forms you start using will appear here.</small></p>'}</section><section class="planner-explore-forms"><h2 id="planner-explore-heading" tabindex="-1">Explore Forms</h2><p class="planner-guide">Ready-made forms for everyday planning.</p><label class="planner-search-label"><span class="sr-only">Search forms</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search forms..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section></div>`;
 
@@ -1367,10 +1450,13 @@ function plannerCatalogue(){
  const empty=query?'<p class="empty-note">No matching tools. Try “travel”, “packing” or “budget”. Your existing sheets are in My Forms.</p>':`<div class="planner-category-empty" style="${style(category)}">${plannerCategoryIcon(category)}<p>No pre-made tools in this category. You can build a page of your own.</p><button type="button" class="secondary" data-planner-choice="custom">Build Your Own</button></div>`;
  return `<div class="planner-catalogue-heading">${plannerBackButton('planner-categories','Back to categories')}<h2 class="planner-catalogue-title">${query?'Search results':esc(category.title)}</h2><span class="planner-result-count" role="status">${count(cards.length)}${query?' across all sections':''}</span></div>${!query?`<p class="planner-guide">${esc(category.summary)}</p>`:''}${cards.length?`<div class="planner-cards">${cards.map(form).join('')}</div>`:empty}`;
 }
-function plannerFilterSaved(){const query=(plannerManagingForms?plannerSavedSearch:plannerSearch).toLowerCase().trim(),buttons=app.querySelectorAll('[data-saved-match]');let count=0;buttons.forEach(b=>{b.hidden=!b.dataset.savedMatch.includes(query);if(!b.hidden)count++;});const message=document.querySelector('#planner-saved-no-match');if(message)message.hidden=!query||count>0||!buttons.length;}
+function plannerFilterSaved(){const query=(plannerManagingForms?plannerSavedSearch:plannerSearch).toLowerCase().trim(),buttons=app.querySelectorAll('[data-saved-match]');let count=0;buttons.forEach(b=>{b.hidden=!b.dataset.savedMatch.includes(query);if(!b.hidden)count++;else{const field=b.querySelector('[data-planner-bulk-select]');if(field)field.checked=false;}});app.querySelectorAll('[data-planner-batch]').forEach(plannerUpdateBatch);const message=document.querySelector('#planner-saved-no-match');if(message)message.hidden=!query||count>0||!buttons.length;}
 function plannerPrevious(record,count){const t=record.template,hasOld=t.sections.some((_,i)=>entry(plannerKey('section-'+i)))||Array.from({length:count},(_,r)=>t.columns.some((_,c)=>entry(plannerKey(`cell-${r}-${c}`)))).some(Boolean);if(!hasOld)return '';return `<details class="planner-extra"><summary>Your previous answers</summary><p class="planner-guide">Your earlier writing is kept here with its original headings. You can still edit it.</p>${t.sections.map((x,i)=>entry(plannerKey('section-'+i))?`<section><h2>${esc(x.title)}</h2>${ruled(plannerKey('section-'+i),x.title,'data-no-quick-delete')}</section>`:'').join('')}<div class="planner-table-scroll"><table class="planner-table"><thead><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>t.columns.some((_,c)=>entry(plannerKey(`cell-${r}-${c}`)))?`<tr>${t.columns.map((c,i)=>`<td>${ruled(plannerKey(`cell-${r}-${i}`),`${c}, previous row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`:'').join('')}</tbody></table></div></details>`;}
 function plannerNew(type){const t=plannerTemplates.find(t=>t.id===type);if(!t)return;if(type==='meal-week'){plannerManagingForms=false;plannerPinned=false;plannerPage=null;plannerMode='meals';section='goals';closed=false;render();return;}plannerManagingForms=false;plannerPage=id();const now=new Date().toISOString();state.entries[plannerKey('type')]=type;state.entries[plannerKey('title')]=t.title;state.entries[plannerKey('rows')]='4';state.entries[plannerKey('edited')]=now;state.entries[plannerKey('accessed')]=now;if(type==='pack-go')PackGo.initialisePacking(state.entries,plannerPage);save();plannerMode='forms';section='goals';closed=false;render();}
-function plannerClick(data){
+document.addEventListener('change',e=>{
+ if(e.target.matches('[data-planner-bulk-select]'))plannerUpdateBatch(e.target.closest('[data-planner-batch]'));
+});
+function plannerClick(data,button){
  if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='household-budget'&&getBudgetPlanner().handle(data))return true;
  if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='moving-planner'){
   if(data.moveSection)return getMovingPlanner().handle('section',data.moveSection);
@@ -1396,7 +1482,9 @@ function plannerClick(data){
  if(data.plannerTemplate){plannerNew(data.plannerTemplate);return true;}
  if(data.plannerOpen){section='goals';closed=false;plannerPage=data.plannerOpen;state.entries[`form:${plannerPage}:accessed`]=new Date().toISOString();save();plannerMode=plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom'?'custom':'forms';render();const openedRecord=plannerRecords().find(r=>r.key===data.plannerOpen);if(openedRecord?.template.id==='household-budget'&&Accounts.user&&accountManager){Promise.resolve(accountManager.refresh?.()).then(()=>{if(plannerPage===data.plannerOpen&&!closed&&document.querySelector('.budget-cloud-loading, [data-budget-action=retry-load]'))render();}).catch(()=>{});}return true;}
  if(data.plannerCopy){const record=plannerRecords().find(r=>r.key===data.plannerCopy);if(record&&record.template.id!=='custom'){const title=record.title+' — custom';customBuilder.create(title,definitionFromTemplate(record.template,plannerFlows[record.template.id],title));toast('Copied into Build Your Own.');}return true;}
- if(data.plannerDelete){deletePlanningSheet(data.plannerDelete);return true;}
+ if('plannerBatchMode'in data||'plannerBatchAll'in data||data.plannerBatchApply){plannerBatchClick(button);return true;}
+ if(data.plannerRestore){changePlanningArchive([data.plannerRestore],'restore');return true;}
+ if(data.plannerDelete){const record=plannerRecords().find(item=>item.key===data.plannerDelete);if(record?.archived)changePlanningArchive([record.key],'delete',{custom:record.template.id==='custom'});else deletePlanningSheet(data.plannerDelete);return true;}
  if(data.plannerArchive){const k=`form:${data.plannerArchive}:archived`;state.entries[k]=entry(k)==='yes'?'no':'yes';save();plannerPage=null;render();return true;}
  if('plannerRow'in data){state.entries[plannerKey('rows')]=String(Math.min(100,(Number(entry(plannerKey('rows')))||4)+1));save();render();return true;}
  if('plannerTask'in data&&!entry(plannerKey('next')).trim()||'plannerEvent'in data&&!entry(plannerKey('next')).trim()){toast('Write the action you want to schedule first.');return true;}

@@ -47,3 +47,18 @@ test('recurring table row and simultaneous manual addition preserve both records
  assert.equal(result.data.entries[key+':local'],'2026-11-30');
  assert.equal(result.data.entries[key+':remote'],'keep');
 });
+
+test('archive deletion tombstone survives an offline edit to the old form',()=>{
+ const base={entries:{'form:old:type':'custom','form:old:archived':'yes','form:old:answer':'before','form:other:answer':'unchanged'}};
+ const deletion=structuredClone(base);
+ deletion.entries['form:old:deleted']='yes';
+ const offline=structuredClone(base);
+ offline.entries['form:old:answer']='offline edit';
+ offline.entries['form:other:answer']='unrelated edit';
+ for(const [local,remote] of [[deletion,offline],[offline,deletion]]){
+  const {data,conflicts}=mergeNotebook(base,local,remote);
+  assert.equal(data.entries['form:old:deleted'],'yes');
+  assert.equal(data.entries['form:other:answer'],'unrelated edit');
+  assert.deepEqual(conflicts,[]);
+ }
+});
