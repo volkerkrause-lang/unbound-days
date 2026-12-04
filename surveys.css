@@ -170,3 +170,9 @@ button.studio-primary[data-mode]:hover{background:linear-gradient(132deg,#f8e2ad
 .survey-timeline{margin-top:1rem;border-color:#d9d2b9}
 .report-filter-caption{padding:.45rem .65rem;border-radius:.6rem;background:#eee4cb}
 @media(max-width:420px){.report-dates{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep reporting and distribution on separate, focused screens. */
+.response-report,.share-workspace{display:grid;gap:1rem;min-width:0}
+.share-workspace{max-width:44rem}
+.response-report .individual{margin-top:0}
+.email-copy-guide{font-size:.85rem}

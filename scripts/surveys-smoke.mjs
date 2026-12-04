@@ -26,6 +26,10 @@ async function page(owner){
  if(owner)await ctx.addInitScript(session=>{
   localStorage.setItem('sb-msgitgnzgfrsaxgklohy-auth-token',JSON.stringify(session));
   Object.defineProperty(navigator,'share',{value:async payload=>{globalThis.__surveyShare=payload;}});
+  Object.defineProperty(navigator,'clipboard',{value:{write:async ([invitation])=>{
+   globalThis.__surveyEmail={};
+   for(const type of invitation.types)globalThis.__surveyEmail[type]=await (await invitation.getType(type)).text();
+  }}});
   window.print=()=>{globalThis.__surveyPrint=true;};
  },session);
  await ctx.route('https://msgitgnzgfrsaxgklohy.supabase.co/**',async route=>{
@@ -199,6 +203,13 @@ try{
  await owner.getByRole('button',{name:'Hide QR code',exact:true}).click();
  assert.equal(await qr.isVisible(),false);
 
+ await owner.getByRole('button',{name:'Copy illustrated email'}).click();
+ await owner.getByText('Invitation copied.',{exact:false}).waitFor();
+ const email=await owner.evaluate(()=>globalThis.__surveyEmail);
+ assert.match(email['text/html'],/survey-invitation-v3\.jpg/);
+ assert.match(email['text/html'],/Open survey/);
+ assert.ok(email['text/html'].includes('href="'+link+'"'));
+ assert.ok(email['text/plain'].endsWith(link));
  await checkLayouts(owner,'.sharing');
  const visitor=await page(false);visitor.on('pageerror',e=>errors.push(e.message));
  await visitor.goto(link);
@@ -214,6 +225,13 @@ try{
  await visitor.setViewportSize(viewports[0]);
  await visitor.getByRole('button',{name:'Send response'}).click();
  await visitor.getByRole('heading',{name:'Thank you!'}).waitFor();
+ await navigation.getByRole('button',{name:'Responses',exact:true}).click();
+ await owner.getByRole('button',{name:'View responses'}).click();
+ await owner.locator('.response-report').waitFor();
+ assert.equal(await owner.locator('.sharing,.stepbar').count(),0,'responses does not render the publishing flow');
+ assert.equal(await owner.locator('.response-report > :first-child').getAttribute('id'),'survey-report-counts');
+ assert.deepEqual(await owner.locator('#survey-report-counts .stat-value').allTextContents(),['1','3','1']);
+ await owner.getByRole('heading',{name:'Response summary'}).waitFor();
  await owner.getByRole('button',{name:'Refresh results'}).click();
  await owner.getByText('Average: 4.0 / 5').waitFor();
  assert.equal(await owner.locator('.rating-summary-stars').evaluate(el=>el.style.getPropertyValue('--rating-fill')),'80%');
@@ -234,6 +252,10 @@ try{
  assert.equal(await owner.locator('.chart-card').first().isVisible(),true);
  await owner.emulateMedia({media:'screen'});
  assert.equal(await owner.locator('.comments b').count(),0);
+ await owner.getByRole('button',{name:'Back to surveys'}).click();
+ await owner.getByRole('heading',{name:'Responses',exact:true}).waitFor();
+ await navigation.getByRole('button',{name:'Overview',exact:true}).click();
+ await owner.getByRole('button',{name:'Share & manage'}).click();
  owner.once('dialog',dialog=>dialog.accept());await owner.getByRole('button',{name:'Close responses'}).click();
  await owner.getByText('This survey is no longer accepting responses.').waitFor();
  await visitor.reload();await visitor.getByRole('heading',{name:'Survey unavailable'}).waitFor();
@@ -297,10 +319,12 @@ try{
  await typedGuest.getByRole('button',{name:'Send response'}).click();
  await typedGuest.getByRole('heading',{name:'Thank you!'}).waitFor();
  assert.deepEqual(answers[0].answers,[[0,1],null,0,null,0]);
- await author.getByRole('button',{name:'Refresh results'}).click();
+ await author.getByRole('button',{name:'View responses'}).click();
  await author.getByText('Average: 0 · 1 answer').waitFor();
  assert.equal(await author.locator('.chart-card').filter({hasText:'Which colours?'}).locator('.chart-donut').count(),0,'multi-select is not a pie chart');
  await author.locator('#individual-response').getByText('Green; Bronze',{exact:true}).waitFor();
+ await author.getByRole('button',{name:'Overview',exact:true}).click();
+ await author.getByRole('button',{name:'Share & manage'}).click();
  await author.getByRole('button',{name:'Show QR code'}).click();
  await author.getByRole('img',{name:'QR code for the public survey link'}).waitFor();
  capability=3; answers.length=0;
@@ -392,7 +416,7 @@ try{
  survey.responses=answers.length;
  const reporter=await page(true);reporter.on('pageerror',e=>errors.push(e.message));
  await reporter.goto(origin+'/surveys.html');
- await reporter.getByRole('button',{name:'Share and see results'}).click();
+ await reporter.getByRole('button',{name:'View responses'}).click();
  await reporter.getByRole('heading',{name:'Replies over time'}).waitFor();
  await reporter.getByText('1 reply without a date.',{exact:false}).waitFor();
  await reporter.getByLabel('From date').fill('2026-12-13');
@@ -408,6 +432,8 @@ try{
  assert.doesNotMatch(csv,/Another day/);
  await reporter.getByRole('button',{name:'Clear dates'}).click();
  assert.equal(await reporter.locator('#response-number option').count(),3);
+ await reporter.getByRole('button',{name:'Overview',exact:true}).click();
+ await reporter.getByRole('button',{name:'Share & manage'}).click();
  reporter.once('dialog',dialog=>dialog.accept());
  await reporter.getByRole('button',{name:'Archive survey'}).click();
  await reporter.getByText('Survey archived. Find it using the Archived filter.',{exact:true}).waitFor();
@@ -417,7 +443,7 @@ try{
  await reporter.getByText('No matching surveys',{exact:true}).waitFor();
  await reporter.getByLabel('Status',{exact:true}).selectOption('archived');
  await reporter.locator('#survey-list').getByRole('heading',{name:'Weekend plans',exact:true}).waitFor();
- await reporter.getByRole('button',{name:'Share and see results'}).click();
+ await reporter.getByRole('button',{name:'Share & manage'}).click();
  reporter.once('dialog',dialog=>dialog.accept());
  await reporter.getByRole('button',{name:'Restore survey'}).click();
  await reporter.getByText('Survey restored. It is still closed to new replies.',{exact:true}).waitFor();
