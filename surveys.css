@@ -13,3 +13,28 @@ input:not([type=radio]),textarea,select{background:#fff;border:1px solid #92ab99
 @media(max-width:760px){.studio-grid,.result-top{grid-template-columns:1fr}.studio-rail{position:static}.studio-rail .survey-actions{flex-direction:row}.studio-rail .survey-actions button{flex:1 1 auto}.question-layout{grid-template-columns:1fr}#survey-hero{grid-template-columns:minmax(0,1fr) minmax(90px,27%);min-height:9rem}}
 @media(max-width:500px){.masthead{min-height:3.4rem}.mast-back{font-size:.88rem}#survey-hero,.respondent #survey-hero{min-height:0;grid-template-columns:minmax(0,1fr) 4.75rem;gap:.25rem}.hero-art{transform:scale(1.15);transform-origin:center}.list-grid,.charts-grid{grid-template-columns:1fr}.stats{gap:.45rem}.stat-label{font-size:.78rem}.answer-footer>button{width:100%;order:-1}.question-tools button{flex:1 1 auto}.sharing .survey-btn,.sharing button.quiet{flex:1 1 auto}}
 .option-list.rating input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+/* Survey Studio: warm paper, ink-purple controls, and distinct stage colours. */
+:root{--ink:#271d38;--muted:#5b5069;--accent:#583a7d;--accent-dark:#43275f;--line:#ded6e8;--paper:#fffcfa;--leaf:#eee5f7;--sand:#fff0dc;--bg:#f8f5f2;--shadow:0 12px 36px #4428630b;background:radial-gradient(ellipse at 86% 0,#ece4f8,transparent 55%),var(--bg)}
+#survey-hero{background:radial-gradient(ellipse at 95% 10%,#dac8f5,transparent 62%),linear-gradient(120deg,#fff4e7 4%,#fae7e9 55%,#eadaf6);border-color:#dfd2e8;box-shadow:var(--shadow)}
+.mast-back{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;font-size:.82rem;padding:.45rem .55rem;color:var(--muted);white-space:nowrap}
+.brand-divider{background:#bcadc7}
+button:not(.quiet,.subtle),.survey-btn:not(.quiet){background:linear-gradient(115deg,#613b85,#463a76);border-color:#543574}
+button:not(.quiet,.subtle,[disabled]):hover,.survey-btn:not(.quiet):hover{background:var(--accent-dark)}
+.quiet{border-color:#b3a0c7}.quiet:not([disabled]):hover,.subtle:not([disabled]):hover{background:#efe7f7}
+input:not([type=radio]),textarea,select{border-color:#ae9cbd}
+.stepbar{gap:.45rem}.stepbar li{border:1px solid var(--line);border-radius:2rem;padding:.27rem .65rem;background:#fffcfad9}.stepbar b{background:#efe6f8}.stepbar [aria-current=step]{background:#eee2fa;border-color:#b9a2cf}
+.studio-entry{margin:1.25rem 0 1rem;gap:.45rem 1rem}.studio-primary{padding:.78rem 1.3rem;min-height:52px;font-size:1.12rem;box-shadow:0 8px 24px #53347330}.small-action{font-size:.88rem}
+.workflow-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:0 0 2rem;list-style:none;padding:0}
+.workflow-cards li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.1rem .55rem;border-radius:1rem;border:1px solid var(--line);padding:.85rem;background:linear-gradient(125deg,#fbf1e6,#fcf7f3)}
+.workflow-cards li:nth-child(2){background:linear-gradient(125deg,#f8e6ef,#f9f0f5)}.workflow-cards li:nth-child(3){background:linear-gradient(125deg,#ece3fa,#f7f2fc)}
+.workflow-cards b{border-radius:50%;background:#fffafa;color:var(--accent);font-size:.73rem;display:grid;place-items:center;width:1.55rem;height:1.55rem;grid-row:span 2}.workflow-cards span{font-size:.87rem;color:var(--muted)}
+.rail-note,.review-panel,.sharing{background:linear-gradient(135deg,#fff6eb,#f3e9fb);border-color:#ddcfe9}
+.review-panel{max-width:46rem}.survey-preview{margin-top:1.25rem;max-width:46rem;border:1px solid var(--line);border-radius:1rem;padding:0 1rem 1rem;background:#fffcfa}
+.survey-preview:not([open]){padding-bottom:0}.survey-preview summary{font-weight:680;color:var(--accent);padding:.75rem 0;cursor:pointer;min-height:44px}.preview-body{margin:.8rem 0 0}.preview-body .option-list label,.preview-body .option-list input{cursor:default}.preview-intro{white-space:pre-line}
+.result-top{grid-template-columns:minmax(15rem,34%) minmax(0,1fr)}.results-tools{margin-top:0}.sharing .subtle{font-size:.85rem}
+.stat:nth-child(1){background:linear-gradient(135deg,#efe6fb,#fffaf8)}.stat:nth-child(2){background:linear-gradient(135deg,#f9e4ed,#fffaf8)}.stat:nth-child(3){background:linear-gradient(135deg,#ffeddc,#fffaf8)}
+.bar-track{background:#eae1f0}.bar-fill{background:linear-gradient(90deg,#b26e91,#9676bd)}.bar-fill.highlight{background:linear-gradient(90deg,#6c468f,#424d8b)}.bar-value,.chart-note{color:var(--muted)}
+.option-list label{background:#fbf8fe}.option-list label:has(:checked){background:#efe4fa;border-color:#9370b6}.option-list label:hover{border-color:#9476ad}.progress-card progress,.progress-card progress::-webkit-progress-bar{background:#e5dced}.empty-card,.empty-results{background:#fcf8fe}
+@media(max-width:760px){.result-top{grid-template-columns:1fr}}
+@media(max-width:500px){.studio-entry{display:grid;grid-template-columns:1fr}.small-action{justify-self:center}.workflow-cards{grid-template-columns:1fr;gap:.45rem}.workflow-cards li{padding:.6rem .7rem}.stepbar{font-size:.78rem}.stepbar li{padding:.21rem .42rem}.stepbar b{min-width:1.2rem;height:1.2rem}}

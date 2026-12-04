@@ -6,7 +6,8 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const safeId=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const notice=s=>{status.textContent=s;};
 const action=(label,mode)=>`<button type="button" class="quiet" data-mode="${mode}">${label}</button>`;
-const back='<a href="./" class="survey-btn quiet">Back to Unbound</a>';
+const backControl=document.querySelector('#survey-back');
+const listBack=document.querySelector('#survey-list-back');
 const labels=q=>q.kind==='rating'?['1','2','3','4','5']:q.options;
 const onlineOnly='Could not reach Unbound Surveys. Check your connection and try again.';
 const {accountConfig}=await import('./account-config.js');
@@ -32,17 +33,21 @@ const operation=async(button,task)=>{
 };
 const kicker=document.querySelector('#survey-kicker');
 const intro=document.querySelector('#survey-intro');
-const overview='Create a survey, share one link, and make sense of the responses in Unbound.';
+const overview='Ask what matters. Send a blank survey in moments, then see what people said in one place.';
 const plural=(n,word)=>n===1?word:word+'s';
 const types={choice:'Choice',rating:'Rating',text:'Written'};
-const steps=step=>`<ol class="stepbar" aria-label="Survey workflow">${['Design','Preview','Share & results'].map((label,i)=>`<li ${i===step?'aria-current="step"':''}><b>${i+1}</b>${label}</li>`).join('')}</ol>`;
+const steps=step=>`<ol class="stepbar" aria-label="Survey workflow">${['Design','Review & publish','Share & results'].map((label,i)=>`<li ${i===step?'aria-current="step"':''}><b>${i+1}</b>${label}</li>`).join('')}</ol>`;
 function questionnaire(data,preview){
  const total=data.questions.length;
- return `<div class="answer-body"><div class="progress-card"><strong id="progress-caption">Your progress</strong><output id="answered-count">0 / ${total}</output><progress aria-labelledby="progress-caption" value="0" max="${total}"></progress></div><form id="questionnaire" class="answer-stack">${data.questions.map((q,i)=>`<fieldset class="question-card"><legend>${String(i+1).padStart(2,'0')}. ${escape(q.prompt)}</legend><p class="eyebrow">${types[q.kind]}</p>${q.kind==='text'?`<label><span class="sr-only">Your answer</span><textarea required maxlength="500" name="q${i}" placeholder="Write your answer here"></textarea></label>`:`<div class="option-list ${q.kind==='rating'?'rating':''}">${labels(q).map((l,n)=>`<label><input required type="radio" name="q${i}" value="${q.kind==='rating'?n+1:n}">${escape(l)}</label>`).join('')}</div>${q.kind==='rating'?'<div class="rating-ends"><span>1 · Lowest</span><span>5 · Highest</span></div>':''}`}</fieldset>`).join('')}<div class="answer-footer"><small>${preview?'Answers in preview are not saved.':'Your answers are visible only to the survey owner.'}</small><button>${preview?'Try submitting':'Send response'}</button></div></form></div>`;
+ const cards=data.questions.map((q,i)=>`<fieldset class="question-card" ${preview?'disabled':''}><legend>${String(i+1).padStart(2,'0')}. ${escape(q.prompt)}</legend><p class="eyebrow">${types[q.kind]}</p>${q.kind==='text'?`<label><span class="sr-only">Your answer</span><textarea required maxlength="500" name="q${i}" placeholder="Write your answer here"></textarea></label>`:`<div class="option-list ${q.kind==='rating'?'rating':''}">${labels(q).map((l,n)=>`<label><input required type="radio" name="q${i}" value="${q.kind==='rating'?n+1:n}">${escape(l)}</label>`).join('')}</div>${q.kind==='rating'?'<div class="rating-ends"><span>1 · Lowest</span><span>5 · Highest</span></div>':''}`}</fieldset>`).join('');
+ if(preview)return `<div class="answer-body preview-body"><div class="answer-stack">${cards}</div></div>`;
+ return `<div class="answer-body"><div class="progress-card"><strong id="progress-caption">Your progress</strong><output id="answered-count">0 / ${total}</output><progress aria-labelledby="progress-caption" value="0" max="${total}"></progress></div><form id="questionnaire" class="answer-stack">${cards}<div class="answer-footer"><small>Your answers are visible only to the survey owner.</small><button>Send response</button></div></form></div>`;
 }
 function setScreen(title,markup,opts={}){
  heading.textContent=title;kicker.textContent=opts.kicker||'THE FEEDBACK STUDIO';intro.textContent=opts.intro||'';
  panel.innerHTML=markup;
+ backControl.hidden=!!opts.backToList||document.body.classList.contains('respondent');
+ listBack.hidden=!opts.backToList;
  const form=panel.querySelector('#questionnaire');
  if(form)form.oninput=()=>{
   const progress=panel.querySelector('progress');const answers=[...new FormData(form).values()].filter(v=>String(v).trim()).length;
@@ -78,9 +83,9 @@ if(shared!==null){
  account=await import('./accounts.js');
  const draft={title:'',intro:'',questions:[{prompt:'',kind:'choice',options:'Yes\nNo'}]};
  let selected=null;
- function renderEditor(){
+ function renderEditor(focus=false){
   notice('');
-  setScreen('Design a survey',`${steps(0)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel"><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label></section><section aria-label="Survey questions"><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}"><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" required value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind"><option value="choice" ${q.kind==='choice'?'selected':''}>Single choice</option><option value="rating" ${q.kind==='rating'?'selected':''}>Rating from 1 to 5</option><option value="text" ${q.kind==='text'?'selected':''}>Written answer</option></select></label><label class="options-wrap" ${q.kind==='choice'?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label></div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div><div class="survey-actions">${draft.questions.length<12?action('＋ Add question','add'):''}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix choice, 1 to 5 ratings and written answers. Preview the page people will see before you publish.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">Preview survey →</button>${action('My surveys','list')}</div></section></aside></form>`,{intro:'Build your questionnaire, then see it exactly as your respondents will.'});
+  setScreen('Design a survey',`${steps(0)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel"><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label></section><section aria-label="Survey questions"><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}"><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" required value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind"><option value="choice" ${q.kind==='choice'?'selected':''}>Single choice</option><option value="rating" ${q.kind==='rating'?'selected':''}>Rating from 1 to 5</option><option value="text" ${q.kind==='text'?'selected':''}>Written answer</option></select></label><label class="options-wrap" ${q.kind==='choice'?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label></div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div><div class="survey-actions">${draft.questions.length<12?action('＋ Add question','add'):''}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix single-choice questions, ratings and written answers. When the questions are ready, review and publish the blank survey.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">Continue to review →</button></div></section></aside></form>`,{intro:'Give your survey a title, then add the questions you want people to answer.',backToList:true,focus});
   const form=panel.querySelector('form');
   form.onchange=e=>{if(e.target.className==='kind')e.target.closest('fieldset').querySelector('.options-wrap').hidden=e.target.value!=='choice';};
   form.onsubmit=e=>{
@@ -103,21 +108,20 @@ if(shared!==null){
  }
  function renderPreview(data){
   notice('');
-  setScreen(data.title,`${steps(1)}<nav class="survey-actions">${action('← Back to design','edit')}${action('See sample results','sample')}<button type="button" data-mode="publish">Publish survey</button></nav><p class="eyebrow">RESPONDENT PREVIEW · TEST ANSWERS ARE NOT SAVED</p>${questionnaire(data,true)}`,{kicker:'RESPONDENT PREVIEW',intro:data.intro,focus:true});
-  panel.querySelector('form').onsubmit=e=>{e.preventDefault();notice('Preview only. Nothing was sent.');};
+  setScreen('Review & publish',`${steps(1)}<section class="survey-panel review-panel"><p class="eyebrow">READY TO SHARE</p><h2>${escape(data.title)}</h2><p>${data.questions.length} ${plural(data.questions.length,'question')} · No answers needed from you.</p><p class="muted">Publishing creates a blank survey link. Next you can share it by WhatsApp or email. Only you can see the replies.</p><div class="survey-actions"><button type="button" data-mode="publish">Publish blank survey →</button><button type="button" class="subtle" data-mode="edit">← Back to design</button></div></section><details class="survey-preview"><summary>Preview what recipients will see</summary><p class="muted">This is a read-only preview. Recipients can answer after opening your shared link.</p>${data.intro?`<p class="preview-intro">${escape(data.intro)}</p>`:''}${questionnaire(data,true)}</details>`,{intro:'Check your questions and get a link to send. You don’t fill anything in.',backToList:true,focus:true});
  }
- function renderSample(example=false){
-  const data=example?{title:'Saturday get-together',questions:[
+ function renderSample(){
+  const data={title:'Saturday get-together',questions:[
    {kind:'choice',prompt:'Where would you like to meet?',options:['In the park','At a café','At someone’s home']},
    {kind:'rating',prompt:'How convenient is Saturday afternoon?'},
    {kind:'text',prompt:'What else would make the day work for you?'}
-  ]}:definition();if(!data)return;
+  ]};
   const rows=Array.from({length:12},(_,i)=>({answers:data.questions.map((q,index)=>q.kind==='text'?`Example written reply ${i+1} (sample only).`:q.kind==='rating'?[5,4,5,3,5,4,2,4,1,5,3,4][(i+index)%12]:i<6?0:(i+index)%q.options.length)}));
-  setScreen('Sample results',`${steps(2)}<nav class="survey-actions">${example?action('← Back to my surveys','list'):action('← Back to preview','preview')}${action(example?'Design my own survey':'Edit my questions','edit')}</nav>${results(data,rows)}`,{kicker:'EXAMPLE ONLY · NO RESPONSES COLLECTED',intro:'These example answers show how your questions will look in the results dashboard.',focus:true});
+  setScreen('Sample results',`${steps(2)}<nav class="survey-actions">${action('Design my own survey','edit')}</nav>${results(data,rows)}`,{backToList:true,kicker:'EXAMPLE ONLY · NO RESPONSES COLLECTED',intro:'These example answers show how your questions will look in the results dashboard.',focus:true});
  }
  async function list(){
   notice('');
-  setScreen('Surveys',`<nav class="survey-actions">${back}<button type="button" data-mode="edit">Design a survey</button>${action('Try an example','example')}</nav><div id="survey-list" class="list-grid"></div>`,{intro:overview});
+  setScreen('Survey Studio',`<nav class="survey-actions studio-entry" aria-label="Get started"><button type="button" class="studio-primary" data-mode="edit">Design a survey <span aria-hidden="true">→</span></button><button type="button" class="subtle small-action" data-mode="example">View an example</button></nav><ol class="workflow-cards" aria-label="How it works"><li><b>01</b><strong>Design</strong><span>Add your title and questions.</span></li><li><b>02</b><strong>Publish</strong><span>Review and create a blank link.</span></li><li><b>03</b><strong>Share</strong><span>Send it out and see replies here.</span></li></ol><section aria-labelledby="my-surveys-title"><h2 id="my-surveys-title">My surveys</h2><div id="survey-list" class="list-grid"></div></section>`,{intro:overview});
   if(!account.user){notice('Open Unbound and sign in to publish surveys and see responses. You can design and preview without signing in.');return;}
   const box=panel.querySelector('#survey-list');
   try{
@@ -132,8 +136,8 @@ if(shared!==null){
   selected=survey;
   const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id;
   const link=shareUrl.href;
-  const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing"><p class="eyebrow">SEND THE LINK</p><h2>Share your survey</h2><p class="muted share-guide">Anyone with the link can respond, no Unbound account needed. Your results stay private.</p><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}<a class="survey-btn quiet" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(survey.title+' '+link)}">WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(link)}">Email</a></div><button type="button" data-mode="close" class="subtle">Close responses</button></section>`:'<p>This survey is no longer accepting responses.</p>';
-  setScreen(survey.title,`${steps(2)}<nav class="survey-actions">${action('Back to my surveys','list')}${action('Refresh results','refresh')}</nav><div class="result-top"><div>${results(survey,rows)}</div><aside>${sharing}</aside></div>`,{kicker:'PRIVATE RESULTS · SURVEY OWNER ONLY',intro:survey.intro});
+  const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2><p class="muted share-guide">Recipients can answer without an Unbound account. Replies come back here and only you can see them.</p><div class="survey-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent('Could you take a moment to answer my survey?\n'+survey.title+'\n'+link)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent('Could you take a moment to answer my survey?\n\n'+link)}">Share by email</a></div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}<button type="button" data-mode="close" class="subtle">Close responses</button></div></section>`:'<p>This survey is no longer accepting responses.</p>';
+  setScreen(survey.title,`${steps(2)}<div class="result-top"><aside>${sharing}</aside><div><div class="survey-actions results-tools">${action('Refresh results','refresh')}</div>${results(survey,rows)}</div></div>`,{kicker:'SHARE & RESULTS',intro:survey.intro,backToList:true,focus:true});
  }
  function results(data,rows){
   const r=summarizeSurvey(data.questions,rows);
@@ -146,13 +150,13 @@ if(shared!==null){
   const headline=q.count?(q.kind==='rating'?`Average: ${q.mean.toFixed(1)} / 5`:`${q.top.length===1?'Most selected: ':'Joint most selected: '}${q.top.map(b=>escape(b.label)).join(', ')} (${q.top[0].percent}%)`):'No answers yet';
   return `<article class="chart-card">${head}<p class="chart-note">${headline}</p><ul class="bars">${q.bins.map(b=>`<li><div class="bar-label"><span>${escape(b.label)}</span><span class="bar-value">${b.count} (${b.percent}%)</span></div><div class="bar-track" aria-hidden="true"><div class="bar-fill ${q.top.includes(b)?'highlight':''}" style="width:${b.percent}%"></div></div></li>`).join('')}</ul></article>`;
  }
+ listBack.onclick=()=>{remember();list();window.scrollTo(0,0);heading.focus({preventScroll:true});};
  panel.onclick=e=>{
   const button=e.target.closest('button[data-mode]');if(!button)return;
   const {mode}=button.dataset;
-  if(mode==='edit'){renderEditor();return;}
+  if(mode==='edit'){renderEditor(true);return;}
   if(mode==='list'){remember();list();return;}
-  if(mode==='sample'||mode==='example'){renderSample(mode==='example');return;}
-  if(mode==='preview'){const data=definition();if(data)renderPreview(data);return;}
+  if(mode==='example'){renderSample();return;}
   if(['add','remove','up','down','duplicate'].includes(mode)){
    remember();const question=button.closest('[data-question]');const i=Number(question?.dataset.question);let focus=i;
    if(mode==='add'){draft.questions.push({prompt:'',kind:'rating',options:''});focus=draft.questions.length-1;}
