@@ -1,4 +1,5 @@
 import {summarizeSurvey} from './survey-summary.js?v=1';
+import {surveyTemplates,templateDraft} from './survey-templates.js?v=1';
 const panel=document.querySelector('#survey-content');
 const status=document.querySelector('#survey-status');
 const heading=document.querySelector('h1');
@@ -36,6 +37,13 @@ const intro=document.querySelector('#survey-intro');
 const overview='Ask what matters. Send a blank survey in moments, then see what people said in one place.';
 const plural=(n,word)=>n===1?word:word+'s';
 const types={choice:'Choice',rating:'Rating',text:'Written'};
+const questionTools={
+ choice:{label:'Single choice',detail:'Pick one option',icon:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>'},
+ rating:{label:'Rating',detail:'Choose from 1 to 5',icon:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>'},
+ text:{label:'Written answer',detail:'Answer in your own words',icon:'<path d="M5 6h14M5 11h14M5 16h9"/>'}
+};
+const questionIcon=kind=>`<span class="question-icon tone-${kind}" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${questionTools[kind].icon}</svg></span>`;
+const gripIcon='<svg aria-hidden="true" width="17" height="20" viewBox="0 0 16 20" fill="currentColor"><circle cx="5" cy="4" r="1.3"/><circle cx="11" cy="4" r="1.3"/><circle cx="5" cy="10" r="1.3"/><circle cx="11" cy="10" r="1.3"/><circle cx="5" cy="16" r="1.3"/><circle cx="11" cy="16" r="1.3"/></svg>';
 const steps=step=>`<ol class="stepbar" aria-label="Survey workflow">${['Design','Add questions','Preview','Publish & share'].map((label,i)=>`<li ${i===step?'aria-current="step"':''}><b>${i+1}</b>${label}</li>`).join('')}</ol>`;
 function questionnaire(data,preview){
  const total=data.questions.length;
@@ -125,10 +133,19 @@ if(shared!==null){
  }
  function renderEditor(focus=false){
   notice('');
-  setScreen(editStep===0?'Design a survey':'Add questions',`${steps(editStep)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel" ${editStep===0?'':'hidden'}><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" ${editStep===1?'readonly':''} placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label></section><section aria-label="Survey questions" ${editStep===1?'':'hidden'}><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}" ${editStep===1?'':'disabled'}><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" ${editStep===1?'required':''} value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind"><option value="choice" ${q.kind==='choice'?'selected':''}>Single choice</option><option value="rating" ${q.kind==='rating'?'selected':''}>Rating from 1 to 5</option><option value="text" ${q.kind==='text'?'selected':''}>Written answer</option></select></label><label class="options-wrap" ${q.kind==='choice'?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label></div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div><div class="survey-actions">${draft.questions.length<12?action('＋ Add question','add'):''}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix single-choice questions, ratings and written answers. When the questions are ready, review and publish the blank survey.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">${editStep===0?'Next: Add questions →':'Continue to review →'}</button>${editStep===1?action('← Back to design','design-step'):''}<p data-draft-status role="status">${draftReady?(draftConflict?'Another device saved a newer version.':dirty?'Changes not yet confirmed':revision?'Draft saved to cloud':'Draft not started'):account.user?'Cloud drafts aren’t available yet. Keep this page open.':'Sign in to save drafts.'}</p>${draftReady?action('Save draft','save-draft')+'<button class="quiet" type="button" data-mode="save-copy" '+(draftConflict?'':'hidden')+'>Save as a copy</button>':''}</div></section></aside></form>`,{intro:'Give your survey a title, then add the questions you want people to answer.',backToList:true,focus});
+  setScreen(editStep===0?'Design a survey':'Add questions',`${steps(editStep)}<form id="survey-editor" class="studio-grid"><div class="studio-stack"><section class="survey-panel" ${editStep===0?'':'hidden'}><p class="eyebrow">THE BASICS</p><h2>What’s your survey about?</h2><label><span>Survey title</span><input maxlength="120" name="title" ${editStep===1?'readonly':''} placeholder="e.g. Help us plan our next get-together" required value="${escape(draft.title)}"></label><label><span>Introduction (optional)</span><textarea maxlength="600" name="intro" placeholder="Tell people why you’re asking.">${escape(draft.intro)}</textarea></label></section><section aria-label="Survey questions" ${editStep===1?'':'hidden'}><div class="summary-actions"><h2>Questions</h2><span class="muted">${draft.questions.length} / 12</span></div>${draft.questions.length<12?`<div class="question-picker" aria-label="Add a question">${Object.entries(questionTools).map(([kind,type])=>`<button type="button" class="quiet question-option" data-mode="add" data-kind="${kind}">${questionIcon(kind)}<span><strong>${type.label}</strong><small>${type.detail}</small></span></button>`).join('')}</div>`:''}<p id="question-reorder-hint" class="muted reorder-hint">Drag the dotted grip, or focus it and use ↑ / ↓. Move buttons also work.</p><p class="sr-only" role="status" id="question-order-status"></p><div id="editor-questions">${draft.questions.map((q,i)=>`<fieldset data-question="${i}" ${editStep===1?'':'disabled'}><legend>Question ${String(i+1).padStart(2,'0')}</legend><div class="question-handle-row">${questionIcon(q.kind)}<span class="muted question-kind-label">${questionTools[q.kind].label}</span><button type="button" class="quiet question-grip" aria-describedby="question-reorder-hint" aria-label="Reorder question ${i+1}" ${draft.questions.length<2?'disabled':''}>${gripIcon}</button></div><div class="question-layout"><label><span>Question text</span><input class="prompt" maxlength="180" placeholder="Ask one thing at a time" ${editStep===1?'required':''} value="${escape(q.prompt)}"></label><label class="qtype-label"><span>Answer type</span><select class="kind"><option value="choice" ${q.kind==='choice'?'selected':''}>Single choice</option><option value="rating" ${q.kind==='rating'?'selected':''}>Rating from 1 to 5</option><option value="text" ${q.kind==='text'?'selected':''}>Written answer</option></select></label><label class="options-wrap" ${q.kind==='choice'?'':'hidden'}><span>Options (two to six, one per line)</span><textarea class="options" maxlength="380">${escape(q.options)}</textarea></label></div><div class="question-tools">${i>0?action('↑ Move up','up'):''}${i<draft.questions.length-1?action('↓ Move down','down'):''}${draft.questions.length<12?action('Duplicate','duplicate'):''}${draft.questions.length>1?action('Remove question','remove'):''}</div></fieldset>`).join('')}</div></section></div><aside class="studio-rail"><section class="survey-panel rail-note"><p class="eyebrow">BEFORE YOU SHARE</p><h2>Make it yours</h2><p>Mix single-choice questions, ratings and written answers. When the questions are ready, review and publish the blank survey.</p><p><small>Anyone with a published link can answer. Only your account can see results. Avoid asking for sensitive information.</small></p><div class="survey-actions"><button type="submit">${editStep===0?'Next: Add questions →':'Continue to review →'}</button>${editStep===1?action('← Back to design','design-step'):''}<p data-draft-status role="status">${draftReady?(draftConflict?'Another device saved a newer version.':dirty?'Changes not yet confirmed':revision?'Draft saved to cloud':'Draft not started'):account.user?'Cloud drafts aren’t available yet. Keep this page open.':'Sign in to save drafts.'}</p>${draftReady?action('Save draft','save-draft')+'<button class="quiet" type="button" data-mode="save-copy" '+(draftConflict?'':'hidden')+'>Save as a copy</button>':''}</div></section></aside></form>`,{intro:'Give your survey a title, then add the questions you want people to answer.',backToList:true,focus});
   const form=panel.querySelector('form');
   form.oninput=()=>{remember();queueSave();};
-  form.onchange=e=>{if(e.target.className==='kind')e.target.closest('fieldset').querySelector('.options-wrap').hidden=e.target.value!=='choice';};
+  form.onchange=e=>{
+   if(!e.target.matches('.kind'))return;
+   const card=e.target.closest('fieldset'),kind=e.target.value,opts=card.querySelector('.options');
+   card.querySelector('.options-wrap').hidden=kind!=='choice';
+   if(kind==='choice'&&!opts.value)opts.value='Yes\nNo';
+   card.querySelector('.question-icon').outerHTML=questionIcon(kind);
+   card.querySelector('.question-kind-label').textContent=questionTools[kind].label;
+   remember();queueSave();
+  };
+  if(editStep===1)bindQuestionReorder(form.querySelector('#editor-questions'));
   form.onsubmit=e=>{
    e.preventDefault();remember();
    if(editStep===0){
@@ -139,6 +156,81 @@ if(shared!==null){
    if(!data){notice('Enter all questions and two to six distinct, short options for each choice question.');return;}
    renderPreview(data);
   };
+ }
+ function moveQuestion(from,to,focusGrip=false){
+  if(from===to||to<0||to>=draft.questions.length)return;
+  remember();
+  const [question]=draft.questions.splice(from,1);
+  draft.questions.splice(to,0,question);
+  renderEditor();queueSave();
+  const grip=panel.querySelectorAll('.question-grip')[to];
+  if(focusGrip)grip?.focus({preventScroll:true});
+  grip?.scrollIntoView({block:'nearest',behavior:'instant'});
+  panel.querySelector('#question-order-status').textContent=`Question moved to position ${to+1} of ${draft.questions.length}.`;
+ }
+ function bindQuestionReorder(list){
+  let drag=null;
+  function mark(){
+   if(!drag?.moved)return;
+   const {clientX:x,clientY:y}=drag, b=list.getBoundingClientRect();
+   let to=drag.from;
+   if(x>=b.left-24&&x<=b.right+24&&y>=b.top-24&&y<=b.bottom+24){
+    // Find the nearest question, including gaps. The target's final ordinal is
+    // the drop position so the same action behaves identically by key or pointer.
+    to=drag.cards.reduce((best,card,i)=>{
+     const box=card.getBoundingClientRect(),prev=drag.cards[best].getBoundingClientRect();
+     return Math.abs(y-(box.top+box.height/2))<Math.abs(y-(prev.top+prev.height/2))?i:best;
+    },drag.from);
+   }
+   if(to!==drag.to){
+    drag.cards[drag.to]?.classList.remove('drop-before','drop-after');
+    if(to!==drag.from)drag.cards[to]?.classList.add(to>drag.from?'drop-after':'drop-before');
+    drag.to=to;
+   }
+  }
+  function frame(){
+   if(!drag?.moved)return;
+   const y=drag.clientY;
+   if(y<75)window.scrollBy(0,-Math.ceil((75-y)/4));
+   else if(y>innerHeight-75)window.scrollBy(0,Math.ceil((y-innerHeight+75)/4));
+   mark();
+   drag.raf=requestAnimationFrame(frame);
+  }
+  function end(commit){
+   if(!drag)return;
+   const d=drag;drag=null;
+   cancelAnimationFrame(d.raf);
+   for(const card of d.cards)card.classList.remove('is-dragging','drop-before','drop-after');
+   if(commit&&d.moved)moveQuestion(d.from,d.to,true);
+  }
+  list.addEventListener('pointerdown',e=>{
+   const grip=e.target.closest('.question-grip');if(!grip||grip.disabled||drag||!e.isPrimary||e.button!==0)return;
+   const from=Number(grip.closest('[data-question]').dataset.question);
+   drag={id:e.pointerId,grip,from,to:from,start:[e.clientX,e.clientY],cards:[...list.querySelectorAll('[data-question]')]};
+   grip.setPointerCapture(e.pointerId);
+  });
+  list.addEventListener('pointermove',e=>{
+   if(drag?.id!==e.pointerId)return;
+   drag.clientX=e.clientX;drag.clientY=e.clientY;
+   if(!drag.moved&&Math.hypot(e.clientX-drag.start[0],e.clientY-drag.start[1])>=8){
+    drag.moved=true;drag.cards[drag.from].classList.add('is-dragging');frame();
+   }
+   mark();
+  });
+  list.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId)end(true);});
+  list.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)end(false);});
+  list.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)end(false);});
+  list.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&drag){end(false);return;}
+   const grip=e.target.closest('.question-grip');
+   if(!grip||!['ArrowUp','ArrowDown'].includes(e.key))return;
+   e.preventDefault();
+   const from=Number(grip.closest('[data-question]').dataset.question);
+   moveQuestion(from,from+(e.key==='ArrowUp'?-1:1),true);
+  });
+ }
+ function renderTemplates(){
+  setScreen('Survey templates',`<div class="template-grid">${surveyTemplates.map(t=>`<article class="survey-template"><div class="template-flag">${questionIcon(t.kind)}<span>${escape(t.tag)}</span></div><h2>${escape(t.title)}</h2><p>${escape(t.intro||'Create your own questions and design from a blank page.')}</p><small>${t.questions.length?t.questions.length+' editable questions':'Empty starter'}</small><button class="quiet" type="button" data-mode="use-template" data-id="${t.id}" aria-label="Use ${escape(t.title)} template">Use template <span aria-hidden="true">→</span></button></article>`).join('')}</div>`,{intro:'Pick a starting point, then change any title, question or answer choice. Nothing is shared until you publish.',backToList:true,focus:true});
  }
  function remember(){
   const form=panel.querySelector('#survey-editor');
@@ -174,7 +266,7 @@ if(shared!==null){
  }
  async function list(){
   notice('');
-  setScreen('Survey Studio',`<nav class="survey-actions studio-entry" aria-label="Get started"><button type="button" class="studio-primary" data-mode="edit">Create a survey <span aria-hidden="true">→</span></button><button type="button" class="subtle small-action" data-mode="example">View an example</button></nav><ol class="workflow-cards" aria-label="How it works"><li><b>01</b><strong>Design</strong><span>Give your survey a purpose.</span></li><li><b>02</b><strong>Add questions</strong><span>Choose what to ask.</span></li><li><b>03</b><strong>Preview</strong><span>See what recipients will see.</span></li><li><b>04</b><strong>Publish & share</strong><span>Send a blank link and gather replies.</span></li></ol><section aria-label="Survey overview" id="library-overview"></section><section id="draft-library" aria-label="Survey drafts"></section><section aria-labelledby="my-surveys-title"><div class="summary-actions"><h2 id="my-surveys-title">My surveys</h2></div><div id="survey-filters" class="library-filters" hidden><label>Search surveys<input id="survey-search" type="search" placeholder="Find a survey" value="${escape(query)}"></label><label>Status<select id="survey-filter"><option value="all">All statuses</option><option value="active">Active</option><option value="closed">Closed</option></select></label><label>Sort by<select id="survey-sort"><option value="recent">Newest first</option><option value="title">Title</option><option value="responses">Most responses</option></select></label><label>View<select id="survey-view" aria-label="View"><option value="cards">Cards</option><option value="list">List</option></select></label></div><div id="survey-list" class="list-grid"></div></section>`,{intro:overview});
+  setScreen('Survey Studio',`<nav class="survey-actions studio-entry" aria-label="Get started"><button type="button" class="studio-primary" data-mode="edit">Create a survey <span aria-hidden="true">→</span></button><button type="button" class="subtle small-action" data-mode="templates">Templates</button><button type="button" class="subtle small-action" data-mode="example">View an example</button></nav><ol class="workflow-cards" aria-label="How it works"><li><b>01</b><strong>Design</strong><span>Give your survey a purpose.</span></li><li><b>02</b><strong>Add questions</strong><span>Choose what to ask.</span></li><li><b>03</b><strong>Preview</strong><span>See what recipients will see.</span></li><li><b>04</b><strong>Publish & share</strong><span>Send a blank link and gather replies.</span></li></ol><section aria-label="Survey overview" id="library-overview"></section><section id="draft-library" aria-label="Survey drafts"></section><section aria-labelledby="my-surveys-title"><div class="summary-actions"><h2 id="my-surveys-title">My surveys</h2></div><div id="survey-filters" class="library-filters" hidden><label>Search surveys<input id="survey-search" type="search" placeholder="Find a survey" value="${escape(query)}"></label><label>Status<select id="survey-filter"><option value="all">All statuses</option><option value="active">Active</option><option value="closed">Closed</option></select></label><label>Sort by<select id="survey-sort"><option value="recent">Newest first</option><option value="title">Title</option><option value="responses">Most responses</option></select></label><label>View<select id="survey-view" aria-label="View"><option value="cards">Cards</option><option value="list">List</option></select></label></div><div id="survey-list" class="list-grid"></div></section>`,{intro:overview});
   const box=panel.querySelector('#survey-list');
   const isFirst=firstList;firstList=false;
   if(dirty)box.insertAdjacentHTML('beforebegin',`<p class="local-draft">Unsaved draft still open in this tab. ${action('Resume current draft','resume-local')}</p>`);
@@ -250,12 +342,23 @@ if(shared!==null){
   }
   if(mode==='list'){remember();list();return;}
   if(mode==='example'){renderSample();return;}
+  if(mode==='templates'){renderTemplates();return;}
+  if(mode==='use-template'){
+   await initialDrafts;
+   const preset=templateDraft(button.dataset.id);
+   if(preset&&startDraft(preset)&&preset.title)queueSave();
+   return;
+  }
   if(['add','remove','up','down','duplicate'].includes(mode)){
    remember();const question=button.closest('[data-question]');const i=Number(question?.dataset.question);let focus=i;
-   if(mode==='add'){draft.questions.push({prompt:'',kind:'rating',options:''});focus=draft.questions.length-1;}
+   if(mode==='add'){
+    const kind=button.dataset.kind;
+    if(!Object.hasOwn(questionTools,kind)||draft.questions.length>=12)return;
+    draft.questions.push({prompt:'',kind,options:kind==='choice'?'Yes\nNo':''});focus=draft.questions.length-1;
+   }
    else if(mode==='remove'){draft.questions.splice(i,1);focus=Math.min(i,draft.questions.length-1);}
    else if(mode==='duplicate'){draft.questions.splice(i+1,0,{...draft.questions[i]});focus=i+1;}
-   else{focus=i+(mode==='up'?-1:1);[draft.questions[i],draft.questions[focus]]=[draft.questions[focus],draft.questions[i]];}
+   else{moveQuestion(i,i+(mode==='up'?-1:1),true);return;}
    renderEditor();queueSave();panel.querySelectorAll('.prompt')[focus]?.focus();return;
   }
   if(mode==='copy'){

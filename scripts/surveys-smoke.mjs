@@ -75,14 +75,50 @@ try{
  await owner.getByLabel('Survey title').fill('Saturday plans');
  await owner.getByRole('button',{name:'Next: Add questions'}).click();
  await owner.getByLabel('Question text').fill('Do you like the plan?');
- await owner.getByRole('button',{name:'Add question'}).click();
+ await owner.getByRole('button',{name:/^Rating Choose/}).click();
  await owner.getByLabel('Question text').nth(1).fill('How useful is it?');
- await owner.getByRole('button',{name:'Add question'}).click();
+ await owner.getByRole('button',{name:/^Written answer Answer/}).click();
  await owner.getByLabel('Question text').nth(2).fill('Anything missing?');
- await owner.getByLabel('Answer type').nth(2).selectOption('text');
+ assert.equal(await owner.getByLabel('Answer type').nth(2).inputValue(),'text');
  await owner.locator('fieldset').nth(2).getByRole('button',{name:/move up/i}).click();
  assert.equal(await owner.getByLabel('Question text').nth(1).inputValue(),'Anything missing?');
  await owner.locator('fieldset').nth(1).getByRole('button',{name:/move down/i}).click();
+ // Keyboard operation keeps grip focus and announces the new ordinal.
+ await owner.getByRole('button',{name:'Reorder question 3'}).press('ArrowUp');
+ assert.equal(await owner.getByLabel('Question text').nth(1).inputValue(),'Anything missing?');
+ await owner.getByRole('button',{name:'Reorder question 2'}).press('ArrowDown');
+ assert.equal(await owner.getByLabel('Question text').nth(2).inputValue(),'Anything missing?');
+ const dragPoints=async(page,from,to)=>{
+  const target=page.locator('[data-question]').nth(to);
+  const handle=page.getByRole('button',{name:'Reorder question '+(from+1)});
+  await handle.scrollIntoViewIfNeeded();
+  const grip=await handle.boundingBox(),card=await target.boundingBox();
+  return [{x:grip.x+grip.width/2,y:grip.y+grip.height/2},
+   {x:card.x+card.width/2,y:card.y+card.height/2}];
+ };
+ const mouseDrag=async(from,to)=>{
+  const [a,b]=await dragPoints(owner,from,to);
+  await owner.mouse.move(a.x,a.y);await owner.mouse.down();
+  await owner.mouse.move(b.x,b.y,{steps:8});await owner.mouse.up();
+ };
+ await mouseDrag(2,1);
+ assert.equal(await owner.getByLabel('Question text').nth(1).inputValue(),'Anything missing?');
+ await mouseDrag(1,2);
+ assert.equal(await owner.getByLabel('Question text').nth(2).inputValue(),'Anything missing?');
+ // Real browser touch pointer input, on a narrow viewport.
+ const touch=await owner.context().newCDPSession(owner);
+ await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ await owner.setViewportSize(viewports[0]);
+ await owner.getByRole('button',{name:'Reorder question 2'}).evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-125));
+ const [ta,tb]=await dragPoints(owner,1,2);
+ assert.ok(tb.y<viewports[0].height&&tb.y>0,'touch drop target fits in view');
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[ta]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:(ta.x+tb.x)/2,y:(ta.y+tb.y)/2}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[tb]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert.equal(await owner.getByLabel('Question text').nth(2).inputValue(),'How useful is it?');
+ await touch.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+ await owner.getByRole('button',{name:'Reorder question 3'}).press('ArrowUp');
  await checkLayouts(owner,'#survey-editor fieldset');
  await owner.getByText('Draft saved to cloud',{exact:true}).waitFor();
  await owner.reload();
@@ -144,6 +180,16 @@ try{
  await owner.getByRole('button',{name:'Delete draft',exact:true}).click();
  await owner.getByRole('button',{name:'Delete draft',exact:true}).waitFor({state:'detached'});
  assert.equal(survey.title,'Saturday plans');
+ await owner.getByRole('button',{name:'Templates',exact:true}).click();
+ await owner.getByRole('heading',{name:'Survey templates'}).waitFor();
+ assert.equal(await owner.locator('.survey-template').count(),10);
+ await checkLayouts(owner,'.template-grid');
+ await owner.getByRole('button',{name:'Use Teaching session feedback template'}).click();
+ await owner.getByLabel('Survey title').fill('My training feedback');
+ await owner.getByRole('button',{name:'Next: Add questions'}).click();
+ assert.equal(await owner.getByLabel('Question text').nth(0).inputValue(),'How clearly were the main ideas explained?');
+ await owner.getByLabel('Question text').nth(0).fill('How clear was the demonstration?');
+ assert.equal(survey.title,'Saturday plans','applying a template must not change a published survey');
  assert.deepEqual(errors,[]);assert.equal(publicAccountRequests,0);
  console.log('Survey design, public phone submission, owner charts/sharing, and closing passed with synthetic backend.');
 }finally{await browser.close();}
