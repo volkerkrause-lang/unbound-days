@@ -140,3 +140,14 @@ button.studio-primary[data-mode]:hover{background:linear-gradient(132deg,#f8e2ad
 .design-settings{margin-top:.85rem;padding:.75rem;border:1px solid var(--line);background:#f6efdf;border-radius:.65rem}
 .design-settings summary{cursor:pointer;font-weight:700;color:var(--accent)}
 .route-picker{grid-column:1/-1;padding:.4rem .6rem;border-radius:.65rem;background:#f7efdb}
+
+.respondent-views,.preview-sizes{display:flex;flex-wrap:wrap;gap:.45rem}
+.respondent-views button,.preview-sizes button{font-size:.87rem}
+.respondent-views button[aria-pressed=true],.preview-sizes button[aria-pressed=true]{border-color:#867553;background:#efe4ca;color:#523a23}
+.guided-controls{display:flex;flex-wrap:wrap;gap:.55rem}
+.guided-status{margin:0;font-size:.87rem;color:var(--muted)}
+.preview-frame{margin:1rem 0 0}.phone-preview{max-width:390px;margin:1rem auto 0;padding:.3rem;border:1px solid #dfd4b9;border-radius:.85rem;background:#fbf7ea}
+@media(max-width:500px){
+ .answer-footer>.guided-controls{display:flex;order:-1;width:100%}.guided-controls button{flex:1}
+ .respondent-views button{flex:1}
+}

@@ -156,6 +156,9 @@ try{
  assert.equal(await publish.isEnabled(),true);
  assert.equal(await owner.getByRole('button',{name:/try submitting|send response/i}).count(),0);
  await owner.getByText('Preview what recipients will see').click();
+ await owner.getByRole('button',{name:'Phone',exact:true}).click();
+ assert.ok((await owner.locator('.preview-frame').boundingBox()).width<=390);
+ await owner.getByRole('button',{name:'Desktop',exact:true}).click();
  assert.equal(await owner.getByRole('radio',{name:'Yes',exact:true}).isDisabled(),true);
  await checkLayouts(owner,'.survey-preview');
  await owner.getByRole('button',{name:'Back to questions'}).click();
@@ -318,13 +321,29 @@ try{
  await routingGuest.goto(routedLink);
  await routingGuest.getByRole('heading',{name:'Weekend plans',exact:true}).waitFor();
  assert.equal(await routingGuest.getByLabel('Your answer',{exact:true}).isVisible(),false);
+ await routingGuest.getByRole('button',{name:'One at a time'}).click();
+ await routingGuest.getByText('Question 1 of 1',{exact:true}).waitFor();
+ await routingGuest.getByRole('button',{name:'Send response'}).click();
+ await routingGuest.getByText('Please answer question 1.').waitFor();
  await routingGuest.getByRole('radio',{name:'Yes',exact:true}).check();
+ await routingGuest.getByText('Question 1 of 2',{exact:true}).waitFor();
+ await routingGuest.getByRole('button',{name:'Next'}).click();
+ await routingGuest.getByText('Question 2 of 2',{exact:true}).waitFor();
  await routingGuest.getByLabel('Your answer',{exact:true}).fill('This entry should be cleared when hidden.');
+ await routingGuest.getByRole('button',{name:'All questions'}).click();
+ assert.equal(await routingGuest.getByLabel('Your answer',{exact:true}).inputValue(),'This entry should be cleared when hidden.');
+ await routingGuest.getByRole('button',{name:'One at a time'}).click();
+ await routingGuest.getByRole('button',{name:'Back',exact:false}).click();
  await routingGuest.getByRole('radio',{name:'No',exact:true}).check();
  assert.equal(await routingGuest.getByLabel('Your answer',{exact:true}).isVisible(),false);
- await routingGuest.getByRole('button',{name:'Send response'}).click();
+ await routingGuest.getByText('Question 1 of 1',{exact:true}).waitFor();
+ await routingGuest.evaluate(()=>{
+  const form=document.querySelector('#questionnaire'),send=form.querySelector('[data-answer-send]');
+  form.requestSubmit(send);form.requestSubmit(send);
+ });
  await routingGuest.getByText('Thanks for planning with us.',{exact:true}).waitFor();
  assert.deepEqual(answers[0].answers,[1,null]);
+ assert.equal(answers.length,1,'only one response was sent by two submit events');
  assert.deepEqual(errors,[]);assert.equal(publicAccountRequests,0);
  console.log('Survey design, public phone submission, owner charts/sharing, and closing passed with synthetic backend.');
 }finally{await browser.close();}
