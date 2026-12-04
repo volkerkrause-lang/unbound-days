@@ -23,14 +23,14 @@ for(const [device,width,height] of [['desktop',1366,1024],['ipad-landscape',1180
   await page.locator('[data-task-widget-list]').selectOption('today');await page.locator('[data-task-widget="close"]').click();
   // Reproduce the reported growing-prefix results through the actual To-do field.
   await page.locator('[data-section="tasks"]').first().click();
-  if(await page.locator('[data-task-panel="task"]').isVisible())await page.locator('[data-task-panel="task"]').click();
+  if(await page.locator('[data-task-panel="task"][aria-expanded="false"]').isVisible())await page.locator('[data-task-panel="task"][aria-expanded="false"]').click();
   const quick=page.locator('#task-quick input[name="title"]');await quick.focus();
   await page.getByRole('button',{name:'Dictate',exact:true}).click();
   await page.getByRole('button',{name:'Dictate',exact:true}).click();assert.equal(await page.evaluate(()=>window.testRecognition.running),false);
   await page.getByRole('button',{name:'Dictate',exact:true}).click();
   await page.evaluate(()=>window.testRecognition.emitSlots(['alright','alright let’s','alright let’s dictate a task']));
   assert.equal(await quick.inputValue(),'Alright let’s dictate a task');
-  await page.locator('#task-quick button').click();
+  await page.locator('#task-quick button[type=submit]').click();
   assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.some(t=>t.title==='Alright let’s dictate a task')));
   await page.locator('[data-section="goals"]').first().click();await page.locator('[data-planner-choice="custom"]').click();await page.locator('[data-custom-new]').click();const defaultFormTitle=page.locator('.custom-form-name input');await defaultFormTitle.focus();assert.equal(await defaultFormTitle.evaluate(el=>el.selectionEnd-el.selectionStart),await defaultFormTitle.inputValue().then(v=>v.length));await defaultFormTitle.fill('Clinical Page');
   await page.locator('[data-custom-add="note"]').click();const field=page.locator('.custom-note');await field.fill('Bring the blue folder tomorrow.');

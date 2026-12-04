@@ -711,3 +711,6 @@ Owners can save a definition as a private template from the draft preview or pub
 ### Branded survey evaluation PDF
 - Responses offers a one-click A4 PDF for populated results, including the current date filter, honest response counts, per-question distributions, numeric/rating summaries, and up to three labelled excerpts per question. Existing CSV, individual review and print remain for full data and selectable text.
 - PDF generation is local, with no credentials, new dependencies, integration, or data transfer. A small Unbound mark appears on each page and a decorative wax seal finishes the document.
+
+### Mobile To-Do entry panels
+- Task-list tabs and list actions stay in view. Task and ritual forms open normally on phones, with independent inline chevrons to collapse or reopen them without clearing typed text. Both collapsed panels share one compact row. Tablet and desktop layouts are unchanged.
