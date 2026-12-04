@@ -729,3 +729,6 @@ Owners can save a definition as a private template from the draft preview or pub
 ### Quiet, compact To-Do
 - To-Do no longer surfaces the sync-review queue or offers bulk application of Google fields. Settings → Tasks → Task sync details preserves optional diagnosis, read-only checks against Google, and individual recovery. Opening it does not change tasks or resolve conflicts.
 - Phones keep list ribbons visible and place secondary list/task actions behind a small ellipsis in the ribbon row. Tablet and desktop retain the visible action bar.
+
+### Budget Planner, figures first
+- One Budget Planner heading and month picker sit immediately above Income, Fixed costs and Left after fixed costs. Payday dates are shown in the forecast; Save form, Delete form, This month and save status are under Manage budget. Debt, forecast and the shared tab pin remain available below the figures. Budget storage and calculations are unchanged.

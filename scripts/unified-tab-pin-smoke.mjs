@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
-const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
  for(const [width,height] of [[390,844],[820,1180],[1440,900]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<900,serviceWorkers:'block',reducedMotion:'reduce',ignoreHTTPSErrors:!!proxy});
@@ -36,13 +36,14 @@ try{
   const budgetCard=page.locator('.planner-record-card[data-planner-record=budget]');
   await budgetCard.locator('[data-planner-pin=budget]').click();
   await nav().locator('[data-nav-tab-id="form:budget"]').click();
-  const pin=page.locator('.book-head .tab-pin-action');
-  await pin.getByText('Unpin tab',{exact:true}).waitFor();
-  const glyph=await pin.locator('path').first().getAttribute('d');
-  await pin.click();
-  await pin.getByText('Pin to tabs',{exact:true}).waitFor();
+  const budgetPin=page.locator('.budget-quick-actions .tab-pin-action');
+  await budgetPin.getByText('Unpin tab',{exact:true}).waitFor();
+  const glyph=await budgetPin.locator('path').first().getAttribute('d');
+  await budgetPin.click();
+  await budgetPin.getByText('Pin to tabs',{exact:true}).waitFor();
   assert.equal(await nav().locator('[data-nav-tab-id="form:budget"]').count(),0);
   assert.equal((await stored()).entries['form:budget:title'],'My budget');
+  const pin=page.locator('.book-head .tab-pin-action');
   await nav().locator('[data-section=goals]').click();
   await page.locator('[data-planner-choice=custom]').click();
   const custom=page.locator('.planner-record-card[data-planner-record=qa]');

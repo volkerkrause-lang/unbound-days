@@ -256,3 +256,34 @@
  .budget-planner .budget-line:has(>.budget-payment-timing) .budget-row-actions{grid-column:2/-1}
  .budget-payment-timing select{min-height:44px}
 }
+
+/* Lead with the three monthly figures rather than administrative controls. */
+.book>.book-head.budget-duplicate-heading{display:none}
+.budget-compact-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.15rem .8rem;margin:0 0 .45rem}
+.budget-compact-heading h1{margin:0;font:700 clamp(1.4rem,3vw,2rem)/1.15 var(--serif);letter-spacing:-.025em}
+.budget-compact-heading .budget-month-navigation{margin:0;padding:0;border:0;background:none}
+.budget-compact-heading .budget-month-controls{gap:.15rem;flex-wrap:nowrap}
+.budget-compact-heading .budget-month-controls button{min-width:40px;min-height:44px;padding:0;background:transparent;border-color:transparent}
+.budget-compact-heading .budget-month-controls button:is(:hover,:focus-visible){background:#f4ecdd;border-color:#d8cbb5}
+.budget-compact-heading input[type=month]{min-width:0;max-width:100%;height:42px;border-color:#d9cdb8}
+.budget-summary-first .budget-summary{margin:.2rem 0 .4rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.budget-summary-first .budget-summary>div{grid-column:auto;min-width:0;min-height:72px;padding:clamp(.35rem,1.3vw,.8rem)}
+.budget-summary-first .budget-summary span{color:#534b40;line-height:1.2}
+.budget-summary-first .budget-summary strong{font-size:clamp(1rem,2.5vw,1.85rem);overflow-wrap:anywhere;line-height:1.2}
+.budget-quick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:0 .3rem}
+.budget-quick-actions>button:not(.tab-pin-action){min-height:40px;padding:.2rem .45rem;border:0;border-radius:7px;background:transparent;color:#395740;font-size:.8rem}
+.budget-quick-actions>button:is(:hover,:focus-visible),.budget-quick-actions>button[aria-pressed=true]{background:#eaf0e5}
+.budget-quick-actions .tab-pin-action{margin-inline-start:auto;font-size:.78rem}
+.budget-secondary-controls{display:flex;align-items:flex-start;flex-wrap:wrap;gap:.25rem .5rem;margin:0 0 .55rem}
+.budget-secondary-controls .budget-tools{margin:0;min-width:0}
+.budget-secondary-controls .budget-tools:not([open]) summary{padding:.32rem .55rem}
+.budget-secondary-controls .budget-tools[open]{flex-basis:100%}
+.budget-secondary-controls .budget-view-menu:not([open]) summary span{display:none}
+.budget-secondary-controls .budget-save-state{width:auto;text-align:left;white-space:normal}
+.budget-cycle-dates{margin:0 0 .35rem;color:#465846;font-size:.83rem}
+@media(max-width:430px){
+ .budget-summary-first .budget-summary{gap:.28rem}
+ .budget-summary-first .budget-summary span{font-size:.72rem}
+ .budget-quick-actions .tab-pin-action{margin-inline-start:0}
+}
+@media print{.budget-quick-actions,.budget-secondary-controls{display:none!important}}
