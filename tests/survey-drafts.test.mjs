@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+test('survey draft saves are private, revision-checked, and preserve existing public surveys',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated,anon;`);
+  const a='00000000-0000-4000-8000-000000000011',b='00000000-0000-4000-8000-000000000012',id='00000000-0000-4000-8000-000000000013';
+  await db.query('insert into auth.users values ($1),($2)',[a,b]);
+  const assume=async(role,id='')=>{await db.exec('reset role;set role '+role);await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);};
+  const migrate=async name=>{await db.exec('reset role');await db.exec(await readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8'));};
+  await migrate('202612040001_surveys.sql');
+  await assume('authenticated',a);
+  const {rows:[{sid}]}=await db.query(`select public.create_survey('Existing','', '[{"kind":"text","prompt":"Hi?"}]') as sid`);
+  await assume('anon');
+  await db.query("select public.submit_survey($1,$2,'[\"Existing reply\"]')",[sid,id]);
+  await migrate('202612040002_survey_drafts.sql');
+  const rows=(sql,args=[])=>db.query(sql,args).then(r=>r.rows);
+  const draft=(title='')=>({title,intro:'',questions:[{kind:'choice',prompt:'',options:'Yes\nNo'}]});
+  const save=(revision,body)=>rows('select public.save_survey_draft($1,$2,$3) as n',[id,revision,JSON.stringify(body)]).then(r=>r[0].n);
+  const remove=expected=>rows('select public.delete_survey_draft($1,$2) as ok',[id,expected]).then(r=>r[0].ok);
+  await assume('authenticated',a);
+  assert.deepEqual(await rows('select answers from public.survey_answers'),[{answers:['Existing reply']}]);
+  assert.equal(await save(0,draft()),1);
+  assert.equal(await save(0,draft()),1);
+  assert.equal(await save(1,draft('Edited')),2);
+  await assert.rejects(save(1,draft('Stale edit')),/draft_conflict/);
+  assert.equal(await remove(1),null);
+  await assume('authenticated',b);
+  assert.deepEqual(await rows('select id,body,revision from public.survey_drafts'),[]);
+  await assert.rejects(save(2,draft('Intruder')),/draft_conflict/);
+  assert.equal(await remove(2),null);
+  await assume('anon');
+  assert.equal((await rows('select public.read_shared_survey($1) as data',[sid]))[0].data.title,'Existing');
+  assert.equal((await rows('select public.read_shared_survey($1) as data',[id]))[0].data,null);
+  await assert.rejects(rows('select id from public.survey_drafts'),/permission denied/);
+  await assert.rejects(save(2,draft()),/permission denied/);
+  await assume('authenticated',a);
+  assert.equal((await rows('select body from public.survey_drafts'))[0].body.title,'Edited');
+  assert.equal(await remove(2),true);
+  await assert.rejects(save(2,draft('Cannot resurrect')),/draft_conflict/);
+ }finally{await db.close();}
+});
