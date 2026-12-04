@@ -87,11 +87,12 @@ function visibility(data,answers){
  }
  return shown;
 }
-function syncRouting(form,data){
+function syncRouting(form,data,onlyQuestion=null){
  const values=formAnswers(data.questions,new FormData(form)), shown=visibility(data,values);
  const fields=[...form.querySelectorAll('.question-card')];
  fields.forEach((field,i)=>{
-  field.hidden=field.disabled=!shown[i];
+  field.disabled=!shown[i];
+  field.hidden=field.disabled||(onlyQuestion!==null&&onlyQuestion!==i);
   if(!shown[i])for(const control of field.querySelectorAll('input,select,textarea')){
    if(['checkbox','radio'].includes(control.type))control.checked=false;
    else control.value='';
@@ -107,7 +108,7 @@ function questionnaire(data,preview){
  const total=data.questions.length;
  const cards=data.questions.map((q,i)=>`<fieldset class="question-card" ${preview?'disabled':''}><legend>${String(i+1).padStart(2,'0')}. ${escape(q.prompt)}</legend><p class="eyebrow">${types[q.kind]}${q.required===false?' · OPTIONAL':''}${preview&&data.routing?.[i]?' · CONDITIONAL':''}</p>${answerControl(q,i)}</fieldset>`).join('');
  if(preview)return `<div class="answer-body preview-body"><div class="answer-stack">${cards}</div></div>`;
- return `<div class="answer-body"><div class="progress-card"><strong id="progress-caption">Your progress</strong><output id="answered-count">0 / ${total}</output><progress aria-labelledby="progress-caption" value="0" max="${total}"></progress></div><form id="questionnaire" class="answer-stack">${cards}<div class="answer-footer"><small>Your answers are visible only to the survey owner.</small><button>Send response</button></div></form></div>`;
+ return `<div class="answer-body"><div class="respondent-views" role="group" aria-label="How to read this survey"><button type="button" class="quiet" data-response-view="all" aria-pressed="true">All questions</button><button type="button" class="quiet" data-response-view="guided" aria-pressed="false">One at a time</button></div><div class="progress-card"><strong id="progress-caption">Your progress</strong><output id="answered-count">0 / ${total}</output><progress aria-labelledby="progress-caption" value="0" max="${total}"></progress></div><form id="questionnaire" class="answer-stack" novalidate>${cards}<p id="guided-status" class="guided-status" role="status" hidden></p><div class="answer-footer"><small>Your answers are visible only to the survey owner.</small><div class="guided-controls"><button type="button" class="quiet" data-guided-action="back" hidden>← Back</button><button type="button" data-guided-action="next" hidden>Next →</button><button type="submit" data-answer-send>Send response</button></div></div></form></div>`;
 }
 function formAnswers(questions,values){
  return questions.map((q,i)=>{
@@ -151,17 +152,76 @@ if(shared!==null){
   else{
    setScreen(data.title,questionnaire(data,false),{kicker:'SHARED SURVEY · NO SIGN-IN NEEDED',intro:data.intro});
    const form=panel.querySelector('form');
-   form.oninput=()=>syncRouting(form,data);
-   syncRouting(form,data);
-   form.onsubmit=e=>{
+   const fields=[...form.querySelectorAll('.question-card')];
+   const modeButtons=[...panel.querySelectorAll('[data-response-view]')];
+   const back=form.querySelector('[data-guided-action=back]'),next=form.querySelector('[data-guided-action=next]');
+   const send=form.querySelector('[data-answer-send]'),indicator=form.querySelector('#guided-status');
+   let guided=false,current=0,busy=false;
+   function refresh(focus=false){
+    let result=syncRouting(form,data,guided?current:null);
+    const indices=fields.map((_,i)=>i).filter(i=>result.shown[i]);
+    if(guided&&!indices.includes(current)){
+     current=indices.find(i=>i>current)??indices.at(-1)??0;
+     result=syncRouting(form,data,current);
+    }
+    const position=indices.indexOf(current);
+    back.hidden=!guided;back.disabled=busy||position<=0;
+    next.hidden=!guided||position>=indices.length-1;next.disabled=busy;
+    send.hidden=guided&&position<indices.length-1;send.disabled=busy;
+    indicator.hidden=!guided;
+    indicator.textContent=guided?`Question ${position+1} of ${indices.length}`:'';
+    modeButtons.forEach(b=>{b.setAttribute('aria-pressed',String((b.dataset.responseView==='guided')===guided));b.disabled=busy;});
+    if(focus&&fields[current]){
+     fields[current].tabIndex=-1;
+     fields[current].focus({preventScroll:true});fields[current].scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+    return {...result,indices,position};
+   }
+   function invalid(i,result){
+    if(result.answers[i]===null&&data.questions[i].required!==false)return true;
+    return [...fields[i].querySelectorAll('input,select,textarea')].some(control=>!control.validity.valid);
+   }
+   function showProblem(i){
+    current=i;refresh(guided);
+    const target=fields[i].querySelector(':invalid')??fields[i].querySelector('input,select,textarea');
+    if(target){
+     target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'});
+     if(!target.validity.valid&&!target.validity.valueMissing){notice(target.validationMessage||'Enter a valid answer.');return;}
+    }
+    notice('Please answer question '+(i+1)+'.');
+   }
+   form.oninput=()=>{notice('');refresh();};
+   back.onclick=()=>{
+    if(!guided||busy)return;
+    const {indices,position}=refresh();if(position<=0)return;
+    current=indices[position-1];notice('');refresh(true);
+   };
+   next.onclick=()=>{
+    if(!guided||busy)return;
+    const result=refresh();
+    if(invalid(current,result)){showProblem(current);return;}
+    if(result.position<result.indices.length-1){current=result.indices[result.position+1];notice('');refresh(true);}
+   };
+   for(const button of modeButtons)button.onclick=()=>{
+    if(busy)return;
+    const changed=guided!==(button.dataset.responseView==='guided');if(!changed)return;
+    const active=fields.indexOf(document.activeElement?.closest('.question-card'));
+    if(active>=0)current=active;
+    guided=!guided;notice('');refresh(guided);
+   };
+   refresh();
+   form.onsubmit=async e=>{
     e.preventDefault();
-    const {answers,shown}=syncRouting(form,data);
-    const missing=answers.findIndex((answer,i)=>shown[i]&&answer===null&&data.questions[i].required!==false);
-    if(missing!==-1){notice('Please answer question '+(missing+1)+'.');panel.querySelector(`[name="q${missing}"]`)?.focus();return;}
-    operation(e.submitter,async()=>{
-     if(!await call('submit_survey'+publicVersion,{p_id:shared,p_receipt:receipt,p_answers:answers}))throw Error('not confirmed');
+    if(busy)return;
+    const result=refresh();
+    if(guided&&result.position<result.indices.length-1){next.click();return;}
+    const bad=result.indices.find(i=>invalid(i,result));
+    if(bad!==undefined){showProblem(bad);return;}
+    busy=true;refresh();notice('');
+    try{
+     if(!await call('submit_survey'+publicVersion,{p_id:shared,p_receipt:receipt,p_answers:result.answers}))throw Error('not confirmed');
      setScreen('Thank you!', `<article class="success-card"><div class="success-mark" aria-hidden="true">✓</div><h2>Response received</h2><p>${escape(data.thankYou||'Your response was sent to the survey owner. You can close this page.')}</p></article>`,{focus:true});
-    });
+    }catch(error){notice(failure(error));busy=false;refresh();}
    };
   }
  }catch(error){setScreen('Survey unavailable','');notice(failure(error));}
@@ -367,7 +427,12 @@ if(shared!==null){
  }
  function renderPreview(data){
   notice('');
-  setScreen('Review & publish',`${steps(2)}<section class="survey-panel review-panel"><p class="eyebrow">READY TO SHARE</p><h2>${escape(data.title)}</h2><p>${data.questions.length} ${plural(data.questions.length,'question')} · No answers needed from you.</p><p class="muted">Publishing creates a blank survey link. Next you can share it by WhatsApp or email. Only you can see the replies.</p><div class="survey-actions"><button type="button" data-mode="publish">Publish blank survey →</button><button type="button" class="subtle" data-mode="questions-step">← Back to questions</button></div></section><details class="survey-preview"><summary>Preview what recipients will see</summary><p class="muted">This is a read-only preview. Recipients can answer after opening your shared link.</p>${data.intro?`<p class="preview-intro">${escape(data.intro)}</p>`:''}${questionnaire(data,true)}</details>`,{studio:'create',intro:'Check your questions and get a link to send. You don’t fill anything in.',backToList:true,focus:true});
+  setScreen('Review & publish',`${steps(2)}<section class="survey-panel review-panel"><p class="eyebrow">READY TO SHARE</p><h2>${escape(data.title)}</h2><p>${data.questions.length} ${plural(data.questions.length,'question')} · No answers needed from you.</p><p class="muted">Publishing creates a blank survey link. Next you can share it by WhatsApp or email. Only you can see the replies.</p><div class="survey-actions"><button type="button" data-mode="publish">Publish blank survey →</button><button type="button" class="subtle" data-mode="questions-step">← Back to questions</button></div></section><details class="survey-preview"><summary>Preview what recipients will see</summary><div class="preview-sizes" role="group" aria-label="Preview screen size"><button class="quiet" type="button" aria-pressed="true" data-preview-size="desktop">Desktop</button><button class="quiet" type="button" aria-pressed="false" data-preview-size="phone">Phone</button></div><p class="muted">This is a read-only preview. Recipients can answer after opening your shared link.</p>${data.intro?`<p class="preview-intro">${escape(data.intro)}</p>`:''}<div class="preview-frame">${questionnaire(data,true)}</div></details>`,{studio:'create',intro:'Check your questions and get a link to send. You don’t fill anything in.',backToList:true,focus:true});
+  const frame=panel.querySelector('.preview-frame'),sizes=[...panel.querySelectorAll('[data-preview-size]')];
+  for(const size of sizes)size.onclick=()=>{
+   frame.classList.toggle('phone-preview',size.dataset.previewSize==='phone');
+   for(const button of sizes)button.setAttribute('aria-pressed',String(button===size));
+  };
  }
  function renderSample(){
   const data={title:'Saturday get-together',questions:[
