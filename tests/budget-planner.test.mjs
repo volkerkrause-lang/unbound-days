@@ -60,7 +60,7 @@ test('September starter budget preserves written subtotals and calculates from i
  assert.equal(month.sourceFigures.calculatedFromHandwrittenSubtotals,100300);
  assert.equal(month.sourceFigures.finalBalance,100200);
  assert.equal(writes,1);
- assert.match(planner.render(),/Manage Budget/);
+ assert.match(planner.render(),/Manage budget/);
  assert.match(planner.render(),/More views/);
  assert.doesNotMatch(planner.render(),/Monthly Review|Subscriptions<|Check the handwritten figures|Month &amp; tools/);
 });
@@ -396,7 +396,7 @@ test('account startup does not redraw an already visible budget but does release
  let resolveReady,redraws=0,open='saved';
  const ready=new Promise(resolve=>resolveReady=resolve),bag={'budget:saved:data':JSON.stringify({version:1,active:'2026-11',months:{'2026-11':{name:'Saved budget',categories:[]}},goals:[],debts:[]})};
  const planner=createBudgetPlanner({entries:()=>bag,form:()=>open,save:()=>true,render:()=>redraws++,toast:()=>{},cloudReady:()=>ready,canInitialise:()=>false});
- assert.match(planner.render(),/Saved budget/);
+ assert.match(planner.render(),/data-budget-active-month[^>]+value="2026-11"/);
  open='waiting';assert.match(planner.render(),/Loading your latest budget/);
  resolveReady();await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(redraws,1,'the visible loading sheet transitions out of its placeholder');
@@ -404,7 +404,7 @@ test('account startup does not redraw an already visible budget but does release
  assert.equal(bag['budget:waiting:data'],undefined,'an unverified empty account cannot seed a new budget');
  let finish;open='saved';redraws=0;const checking=new Promise(resolve=>finish=resolve);
  const saved=createBudgetPlanner({entries:()=>bag,form:()=>open,save:()=>true,render:()=>redraws++,toast:()=>{},cloudReady:()=>checking});
- assert.match(saved.render(),/Saved budget/);
+ assert.match(saved.render(),/data-budget-active-month[^>]+value="2026-11"/);
  finish();await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(redraws,0,'completing a cloud check without changed data keeps existing buttons and fields mounted');
 });
@@ -436,11 +436,11 @@ test('budget opens on the local current month when new, but saved months and the
  const planner=()=>createBudgetPlanner({entries:()=>bag,form:()=> 'month-navigation',now,save:()=>true,render:()=>{},toast:()=>{}});
  planner().initialise();
  assert.equal(JSON.parse(bag[key]).active,'2026-12');
- assert.match(planner().render(),/December 2026/);
+ assert.match(planner().render(),/data-budget-active-month[^>]+value="2026-12"/);
  const entry={id:'rent',name:'Rent',planned:90000,actual:87000,actualEntered:true,status:'paid',frequency:'Monthly',dueDay:1,fixed:true};
  const old={name:'September 2026 — My Budget',openingBalance:12300,view:'cashflow',categories:[{id:'fixed',name:'Fixed costs',kind:'expense',items:[entry,{id:'one',name:'One-off',frequency:'One-off',planned:2500}]}]};
  bag[key]=JSON.stringify({version:1,active:'2026-09',months:{'2026-09':old},paydayMode:'last-working-day',goals:[],debts:[]});
- assert.match(planner().render(),/September 2026/);
+ assert.match(planner().render(),/data-budget-active-month[^>]+value="2026-09"/);
  planner().handle({budgetAction:'this-month'});
  let data=JSON.parse(bag[key]);
  assert.equal(data.active,'2026-12');
