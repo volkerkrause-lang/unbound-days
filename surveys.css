@@ -77,3 +77,20 @@ fieldset[data-question].drop-before::before{top:-11px}fieldset[data-question].dr
 .survey-template .quiet{align-self:flex-start}.template-flag{font-size:.74rem;font-weight:750;color:#705940}
 @media(max-width:760px){.template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.template-grid,.question-picker{grid-template-columns:1fr}.question-option{min-height:50px}.studio-entry button[data-mode="templates"]{justify-self:center}}
+
+.invite-card{padding:0;overflow:hidden}
+.invite-card img{width:100%;height:auto;display:block}
+.invite-card>div{padding:.75rem}
+.invite-card h3{font-size:1.19rem}.invite-card p{white-space:pre-line;margin:.45rem 0 0;font-size:.86rem}
+.invite-detail{color:#795023;font-weight:690}
+.individual{margin-top:1rem}.individual dl{margin-bottom:0}
+.individual dt{font-weight:750;margin:.75rem 0 .2rem}.individual dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{
+ .no-print,.masthead,.stepbar,.hero-art,#survey-status{display:none!important}
+ :root{color:#171915;background:#fff}main{max-width:none;padding:0}
+ #survey-hero{display:block;color:inherit;background:#fff;min-height:0;padding:0;border:0;box-shadow:none}
+ #survey-hero::after,#survey-hero .eyebrow{display:none}#survey-hero #survey-intro{color:#39372c}
+ .result-top{display:block}.chart-card,.stat{break-inside:avoid;box-shadow:none}
+ .comments{max-height:none;overflow:visible}
+ .bars{print-color-adjust:exact}
+}

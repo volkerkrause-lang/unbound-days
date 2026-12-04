@@ -655,3 +655,9 @@ Audit of the existing development release: published questions are immutable; th
 - Colour-coded single-choice, rating and written answer cards create a question directly. Reorder via the dotted grip with a mouse or touch, via Up/Down keys while focused, or via the existing Move buttons. Reordered drafts follow the same save path.
 - Ten editable template definitions, including teaching feedback, departmental process audit, event feedback and a blank survey. No data is copied from a published survey or a response. Audit and improvement preset descriptions explicitly exclude confidential and patient details.
 - This is a client-only release using the existing three answer schemas; versioned additional question types, optional questions, and branching require a protected validation contract. Next increments: sharing invitation enhancements and results/export independent of that schema, then notebook pinning and broader acceptance.
+
+### Premium Survey Studio, release 3: invitations and private response export
+
+- WhatsApp and email carry the title, description, question count, a clearly labelled reading-and-answering estimate, and the unchanged blank reply link. Device sharing appears only where supported. The share-screen artwork is the public Open Graph cover, never a private user image or response. No messaging integration or third-party tracking was added.
+- Survey owners can review each reply, download an Excel-compatible CSV (formula-looking entries remain text), and print a chart summary. Existing replies have no timestamp or elapsed-time data; no completion metrics or chronological claims are inferred.
+- QR and later analytics can be added independently. Typed/conditional questions and scheduled surveys must use a versioned server-side validator preserving existing public links and response formats. Keep working on independent UI slices if Unbound database-admin access is unavailable.

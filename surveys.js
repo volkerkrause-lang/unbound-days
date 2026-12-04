@@ -1,5 +1,6 @@
 import {summarizeSurvey} from './survey-summary.js?v=1';
 import {surveyTemplates,templateDraft} from './survey-templates.js?v=1';
+import {surveyInvitation,responseCell,surveyCsv} from './survey-distribution.js?v=1';
 const panel=document.querySelector('#survey-content');
 const status=document.querySelector('#survey-status');
 const heading=document.querySelector('h1');
@@ -90,7 +91,7 @@ if(shared!==null){
 }else{
  account=await import('./accounts.js');
  const fresh=()=>({title:'',intro:'',questions:[{prompt:'',kind:'choice',options:'Yes\nNo'}]});
- let draft=fresh(),selected=null,draftId=null,revision=0,draftReady=false,draftConflict=false,dirty=false,editStep=0,saveTimer,saveQueue=Promise.resolve();
+ let draft=fresh(),selected=null,selectedResponses=[],activeInvite=null,draftId=null,revision=0,draftReady=false,draftConflict=false,dirty=false,editStep=0,saveTimer,saveQueue=Promise.resolve();
  let library=[],filter='all',sorting='recent',view='cards',query='';
  const getDrafts=()=>account.result(account.client.from('survey_drafts').select('id,body,revision,updated_at').order('updated_at',{ascending:false}));
  const initialDrafts=account.user?getDrafts().then(rows=>{draftReady=Array.isArray(rows);return rows;}).catch(()=>null):Promise.resolve(null);
@@ -299,12 +300,37 @@ if(shared!==null){
  async function show(id){
   const survey=await account.result(account.client.from('surveys').select('id,title,intro,questions,open,responses').eq('id',id).single());
   const rows=await account.result(account.client.from('survey_answers').select('answers').eq('survey_id',id).limit(250));
-  selected=survey;
+  selected=survey;selectedResponses=rows;
   const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id;
-  const link=shareUrl.href;
-  const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2><p class="muted share-guide">Recipients can answer without an Unbound account. Replies come back here and only you can see them.</p><div class="survey-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent('Could you take a moment to answer my survey?\n'+survey.title+'\n'+link)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent('Could you take a moment to answer my survey?\n\n'+link)}">Share by email</a></div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}<button type="button" data-mode="close" class="subtle">Close responses</button></div></section>`:'<p>This survey is no longer accepting responses.</p>';
-  setScreen(survey.title,`${steps(3)}<div class="result-top"><aside>${sharing}</aside><div><div class="survey-actions results-tools">${action('Refresh results','refresh')}</div>${results(survey,rows)}</div></div>`,{kicker:'SHARE & RESULTS',intro:survey.intro,backToList:true,focus:true});
+  const link=shareUrl.href, invite=surveyInvitation(survey,link);
+  activeInvite={link,...invite};
+  const sharing=survey.open&&survey.responses<250?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2><article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}<button type="button" data-mode="close" class="subtle">Close responses</button></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
+  setScreen(survey.title,`${steps(3)}<div class="result-top"><aside class="no-print">${sharing}</aside><div><div class="survey-actions results-tools no-print">${action('Refresh results','refresh')}${rows.length?action('Export CSV','export-csv'):''}${action('Print report','print')}</div>${results(survey,rows)}${rows.length?`<section class="survey-panel individual no-print"><h2>Individual responses</h2><p class="muted">Choose a reply to read its answers. Submission dates aren’t available yet.</p><label for="response-number">Select response</label><select id="response-number">${rows.map((_,i)=>`<option value="${i}">Response ${i+1}</option>`).join('')}</select><div id="individual-response"></div></section>`:''}</div></div>`,{kicker:'SHARE & RESULTS',intro:survey.intro,backToList:true,focus:true});
+  if(rows.length){
+   const picker=panel.querySelector('#response-number');
+   picker.onchange=()=>renderIndividual(Number(picker.value));
+   renderIndividual(0);
+  }
  }
+ function renderIndividual(i){
+  const row=selectedResponses[i];
+  if(!row)return;
+  const target=panel.querySelector('#individual-response');
+  target.innerHTML=`<dl>${selected.questions.map((q,n)=>{
+   const value=responseCell(q,row.answers?.[n]);
+   return `<dt>${escape(q.prompt)}</dt><dd>${value?escape(value):'No answer'}</dd>`;
+  }).join('')}</dl>`;
+ }
+ function downloadResponses(){
+  if(!selectedResponses.length)return;
+  const file=new Blob([surveyCsv(selected.questions,selectedResponses)],{type:'text/csv;charset=utf-8'});
+  const href=URL.createObjectURL(file), anchor=document.createElement('a');
+  anchor.href=href;
+  anchor.download=(selected.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'survey')+'-responses.csv';
+  anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(href),1500);
+ }
+
  function results(data,rows){
   const r=summarizeSurvey(data.questions,rows);
   const stat=(n,label)=>`<div class="stat"><strong class="stat-value">${n}</strong><span class="stat-label">${label}</span></div>`;
@@ -361,9 +387,28 @@ if(shared!==null){
    else{moveQuestion(i,i+(mode==='up'?-1:1),true);return;}
    renderEditor();queueSave();panel.querySelectorAll('.prompt')[focus]?.focus();return;
   }
-  if(mode==='copy'){
-   const link=panel.querySelector('#survey-link');navigator.clipboard?.writeText(link.value).then(()=>notice('Link copied.'),()=>{link.select();notice('Select and copy the link above.');});if(!navigator.clipboard){link.select();notice('Select and copy the link above.');}return;
+  if(mode==='copy'||mode==='copy-invite'){
+   const link=panel.querySelector('#survey-link');
+   const value=mode==='copy'?link?.value:activeInvite?.message;
+   if(!value)return;
+   const fallback=()=>{
+    if(mode==='copy'){link.select();notice('Select and copy the link above.');return;}
+    const box=panel.querySelector('#invitation-copy')||document.createElement('textarea');
+    box.id='invitation-copy';box.readOnly=true;box.setAttribute('aria-label','Invitation to copy');box.value=value;
+    if(!box.isConnected)panel.querySelector('.sharing').append(box);
+    box.focus();box.select();notice('Select and copy the invitation.');
+   };
+   if(navigator.clipboard)navigator.clipboard.writeText(value).then(()=>notice(mode==='copy'?'Link copied.':'Invitation copied.'),fallback);
+   else fallback();
+   return;
   }
+  if(mode==='share-native'){
+   const invite=activeInvite;if(!invite||typeof navigator.share!=='function')return;
+   navigator.share({title:selected.title,text:invite.text,url:invite.link}).catch(err=>{if(err.name!=='AbortError')notice('Device sharing is unavailable. Use WhatsApp, email or Copy link.');});
+   return;
+  }
+  if(mode==='export-csv'){downloadResponses();return;}
+  if(mode==='print'){window.print();return;}
   operation(button,async()=>{
    if(mode==='publish'){
     if(!account.user){notice('Sign in to Unbound before publishing. Your preview is not a shared survey.');return;}
