@@ -1,5 +1,6 @@
 // Isolated end-to-end browser fixture; real SQL permissions are covered in tests/surveys.test.mjs.
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173').origin;
 const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage'],...(process.env.UNBOUND_TEST_PROXY?{proxy:{server:process.env.UNBOUND_TEST_PROXY}}:{})});
@@ -21,7 +22,11 @@ let survey=null,answers=[],publicAccountRequests=0;
 const drafts=new Map();
 async function page(owner){
  const ctx=await browser.newContext({viewport:owner?{width:1440,height:900}:{width:390,height:844},hasTouch:!owner,serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
- if(owner)await ctx.addInitScript(session=>localStorage.setItem('sb-msgitgnzgfrsaxgklohy-auth-token',JSON.stringify(session)),session);
+ if(owner)await ctx.addInitScript(session=>{
+  localStorage.setItem('sb-msgitgnzgfrsaxgklohy-auth-token',JSON.stringify(session));
+  Object.defineProperty(navigator,'share',{value:async payload=>{globalThis.__surveyShare=payload;}});
+  window.print=()=>{globalThis.__surveyPrint=true;};
+ },session);
  await ctx.route('https://msgitgnzgfrsaxgklohy.supabase.co/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
   const send=(data,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(data)});
@@ -73,6 +78,7 @@ try{
  }
  await owner.getByRole('button',{name:'Design my own survey'}).click();
  await owner.getByLabel('Survey title').fill('Saturday plans');
+ await owner.getByLabel('Introduction (optional)').fill('Help plan Saturday.');
  await owner.getByRole('button',{name:'Next: Add questions'}).click();
  await owner.getByLabel('Question text').fill('Do you like the plan?');
  await owner.getByRole('button',{name:/^Rating Choose/}).click();
@@ -143,7 +149,12 @@ try{
  const link=await owner.getByLabel('Survey link').inputValue();
  assert.equal(link,origin+'/surveys.html#s='+id);
  assert.equal(answers.length,0,'publishing did not submit an owner answer');
- assert.equal(new URL(await owner.getByRole('link',{name:'Share via WhatsApp'}).getAttribute('href')).searchParams.get('text').split('\n').at(-1),link);
+ const whatsappText=new URL(await owner.getByRole('link',{name:'Share via WhatsApp'}).getAttribute('href')).searchParams.get('text');
+ assert.equal(whatsappText.split('\n').at(-1),link);
+ assert.match(whatsappText,/Saturday plans[^]*Help plan Saturday[^]*3 questions/);
+ await owner.getByRole('button',{name:'More sharing options'}).click();
+ assert.equal(await owner.evaluate(()=>globalThis.__surveyShare.url),link);
+ assert.match(await owner.evaluate(()=>globalThis.__surveyShare.text),/estimated/);
  assert.equal(new URL(await owner.getByRole('link',{name:'Share by email'}).getAttribute('href')).searchParams.get('body').split('\n').at(-1),link);
  assert.equal(await owner.getByRole('button',{name:'Back to surveys'}).isVisible(),true);
  await checkLayouts(owner,'.sharing');
@@ -164,7 +175,19 @@ try{
  assert.equal(await owner.locator('.bar-fill').count(),7);
  await owner.getByText('Most selected: Yes (100%)').waitFor();
  await checkLayouts(owner,'.chart-card');
- await owner.getByText('<b>More seats</b>',{exact:true}).waitFor();
+ await owner.locator('.comments').getByText('<b>More seats</b>',{exact:true}).waitFor();
+ await owner.locator('#individual-response').getByText('<b>More seats</b>',{exact:true}).waitFor();
+ const downloaded=owner.waitForEvent('download');
+ await owner.getByRole('button',{name:'Export CSV',exact:true}).click();
+ const file=await downloaded;
+ assert.equal(file.suggestedFilename(),'saturday-plans-responses.csv');
+ assert.match(await readFile(await file.path(),'utf8'),/"1","Yes","4","<b>More seats<\/b>"/);
+ await owner.getByRole('button',{name:'Print report',exact:true}).click();
+ assert.equal(await owner.evaluate(()=>globalThis.__surveyPrint),true);
+ await owner.emulateMedia({media:'print'});
+ assert.equal(await owner.locator('.sharing').isVisible(),false);
+ assert.equal(await owner.locator('.chart-card').first().isVisible(),true);
+ await owner.emulateMedia({media:'screen'});
  assert.equal(await owner.locator('.comments b').count(),0);
  owner.once('dialog',dialog=>dialog.accept());await owner.getByRole('button',{name:'Close responses'}).click();
  await owner.getByText('This survey is no longer accepting responses.').waitFor();
