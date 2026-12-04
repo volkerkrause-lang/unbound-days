@@ -635,3 +635,9 @@ Cross-form links do not travel with duplicated forms or template files.
 - The studio has a three-step designer, preview and results flow; choice, rating and written prompts can be duplicated and reordered. Respondents can follow a completion indicator and respond without signing in.
 - The private results page shows response totals, top or tied choices with counts and percentages, rating averages and distributions, and written answers. The responsive sample dashboard works before sharing is enabled. It is explicitly labelled as sample data and never submits a response.
 - Live publish/share/submit still requires deploying the existing survey migration to Unbound development Supabase; this design change does not modify SQL, existing answers or project permissions.
+
+### Survey Studio: design → publish blank → share (2026-12-04)
+
+- Design is the primary action. Review makes clear that the author does not answer the survey. Optional read-only preview cannot submit. Publishing still confirms who can respond before creating the link.
+- WhatsApp and email open prewritten invitations, with the blank survey link on its own line. The static cover adds public Open Graph artwork without releasing survey titles, questions, or responses to preview crawlers. Personal WhatsApp sharing does not embed interactive third-party forms; WhatsApp Flows is a separate Business Platform integration and was not introduced.
+- New warm paper, lilac and apricot styling and compact back navigation for desktop, tablet and phone. No database, permissions or cost changes.
