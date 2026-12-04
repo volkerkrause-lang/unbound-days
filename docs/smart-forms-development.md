@@ -714,3 +714,7 @@ Owners can save a definition as a private template from the draft preview or pub
 
 ### Mobile To-Do entry panels
 - Task-list tabs and list actions stay in view. Task and ritual forms open normally on phones, with independent inline chevrons to collapse or reopen them without clearing typed text. Both collapsed panels share one compact row. Tablet and desktop layouts are unchanged.
+
+### Hidden To-Do sync reviews
+- A deleted record already confirmed by Google no longer appears as a missing-task warning when Google leaves the tombstone out of a later response. A sparse Google deletion record never replaces saved notebook writing. Unverified records and genuine conflicts remain available.
+- Recheck with Google reads the matching linked lists only. It reconciles the stored evidence without sending, restoring or deleting any Google tasks. Local notes remain intact; unmatched or uncertain tasks are not silently resolved.

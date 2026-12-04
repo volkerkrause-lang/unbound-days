@@ -6,6 +6,27 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function mergeFields(base,local,remote){const merged={...local},conflicts=[];for(const key of Object.keys(remote)){if(same(local[key],remote[key])||same(base[key],remote[key]))continue;if(same(base[key],local[key]))merged[key]=remote[key];else conflicts.push(key);}return {merged,conflicts};}
 export const listKey=(account,id)=>`gt:${account}:${id}`;
 export const taskKey=(account,list,id)=>`${listKey(account,list)}:${id}`;
+// Absence alone is not proof of deletion. A saved Google tombstone is.
+const confirmedDeletion=t=>Boolean(t.googleTask?.account&&t.googleTask?.list&&t.googleTask?.id&&t.googleTask.base?.deleted===true&&t.deleted===true);
+const staleMissing=t=>confirmedDeletion(t)&&!t.taskSyncUncertain&&!t.taskSyncError&&t.taskConflict?.reason==='missing'&&!t.taskConflict.remote;
+export const needsHiddenTaskReview=t=>Boolean(t.deleted&&(t.taskConflict||t.taskSyncError||t.taskSyncUncertain)&&!staleMissing(t));
+const taskFeed=id=>`lists/${encodeURIComponent(id)}/tasks?showCompleted=true&showHidden=true&showDeleted=true&showAssigned=true`;
+function settleConfirmedHidden(task,remote){
+ if(!task.deleted||task.taskSyncUncertain)return false;
+ if(!remote){
+  if(!confirmedDeletion(task)||task.taskSyncError||task.taskConflict&&!staleMissing(task))return false;
+ }else{
+  if(remote.deleted!==true)return false;
+  // Never discard a conflict over edits, even when the remote is deleted.
+  if(task.taskConflict&&!['missing','confirmed-active'].includes(task.taskConflict.reason))return false;
+  const base=task.googleTask.base;
+  if(!base||!same({...fields(task),deleted:base.deleted},fields(base)))return false;
+  task.googleTask.base={...base,deleted:true};
+  task.googleTask.etag=remote.etag||task.googleTask.etag;
+ }
+ delete task.taskConflict;delete task.taskSyncError;
+ return true;
+}
 export function createTaskSync({api,identity,getState,persist,active=()=>true,status=()=>{},device=()=>''}){
  let busy=false;
  async function pages(path){let result=[],token='';do{const r=await api(path+(path.includes('?')?'&':'?')+'maxResults=100'+(token?'&pageToken='+encodeURIComponent(token):''));result.push(...(r.items||[]));token=r.nextPageToken||'';}while(token);return result;}
@@ -23,7 +44,7 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
    await checkpoint();
    for(const list of remoteLists){
     const key=listKey(account,list.id),path=`lists/${encodeURIComponent(list.id)}/tasks`;
-    const records=await pages(path+'?showCompleted=true&showHidden=true&showDeleted=true&showAssigned=true');if(!valid())return;
+    const records=await pages(taskFeed(list.id));if(!valid())return;
     const byId=new Map(records.map(t=>[t.id,t]));
     for(const remote of records){let task=state.tasks.find(t=>t.googleTask?.account===account&&t.googleTask.list===list.id&&t.googleTask.id===remote.id);if(!task){if(remote.deleted)continue;task={id:taskKey(account,list.id,remote.id),listId:key,...remoteFields(remote),googleTask:{account,list:list.id,id:remote.id,etag:remote.etag,base:remoteFields(remote)}};state.tasks.push(task);}}
     const tasks=state.tasks.filter(t=>t.listId===key||t.googleTask?.account===account&&t.googleTask.list===list.id);
@@ -38,6 +59,7 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
      if(task.taskSyncUncertain){task.taskSyncError='Previous save has an unknown outcome. Check Google before resolving; automatic retry paused.';continue;}
      const sent=fields(task),remote=task.googleTask?byId.get(task.googleTask.id):null;
      if(task.googleTask){
+      if(settleConfirmedHidden(task,remote))continue;
       if(!remote){task.taskConflict={reason:'missing',local:sent};continue;}
       const theirs=remoteFields(remote),base=task.googleTask.base||theirs;
       const {merged,conflicts}=mergeFields(base,sent,theirs);
@@ -45,8 +67,8 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
       if((sent.deleted!==base.deleted&&!same(theirs,base))||(theirs.deleted!==base.deleted&&!same(sent,base)))conflicts.push('deleted');
       if(conflicts.length){task.taskConflict={reason:'changed',fields:[...new Set(conflicts)],local:sent,remote:theirs,etag:remote.etag};continue;}
       if(task.taskConflict){task.taskConflict={...task.taskConflict,local:sent,remote:theirs,etag:remote.etag};continue;} // Explicit review is required.
+      if(theirs.deleted){task.deleted=true;task.googleTask.etag=remote.etag;task.googleTask.base={...base,deleted:true};delete task.taskSyncError;continue;}
       Object.assign(task,merged);task.googleTask.etag=remote.etag;task.googleTask.base=theirs;
-      if(theirs.deleted){task.deleted=true;continue;}
       if(same(merged,theirs))continue;
       if(merged.parentId!==theirs.parentId){task.taskSyncError='Changing an existing subtask parent requires review; original parent retained.';continue;}
       // Parents with subtasks are never deleted implicitly by the API.
@@ -69,8 +91,58 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
      await checkpoint();
     }
    }
-   await checkpoint();status(state.tasks.some(t=>t.taskConflict||t.taskSyncError||t.taskSyncUncertain)||state.settings.taskLists.some(l=>l.googleList?.account===account&&l.unavailable)?'Google Tasks · review needed':'Google Tasks synchronised');
+   await checkpoint();status(state.tasks.some(t=>t.deleted?needsHiddenTaskReview(t):t.taskConflict||t.taskSyncError||t.taskSyncUncertain)||state.settings.taskLists.some(l=>l.googleList?.account===account&&l.unavailable)?'Google Tasks · review needed':'Google Tasks synchronised');
   }catch(e){status(e.message);throw e;}finally{busy=false;}
  }
- return {sync,get busy(){return busy;}};
+ // Read Google only for scoped hidden reviews. Apply evidence, not task
+ // contents or pending deletions, and do not process other queued sync writes.
+ async function recheckHidden(ids){
+  if(busy)throw Error('Google Tasks is busy. Wait a moment and try again.');
+  const state=getState(),account=identity(),tasks=state.tasks;
+  const allowed=new Set(ids);
+  const valid=()=>active()&&getState()===state&&state.tasks===tasks&&identity()===account;
+  if(!account||!valid())throw Error('Reconnect the matching Google account in Settings.');
+  const targets=new Map();
+  for(const task of tasks){
+   const link=task.googleTask;
+   if(!allowed.has(task.id)||!needsHiddenTaskReview(task)||task.taskSyncUncertain||link?.account!==account||!link.list||!link.id||task.listId!==listKey(account,link.list))continue;
+   let items=targets.get(link.list);if(!items)targets.set(link.list,items=[]);
+   items.push({task,before:structuredClone(task)});
+  }
+  const report={confirmed:0,available:0,unverified:0};
+  if(!targets.size)return report;
+  busy=true;
+  try{
+   const staged=[];
+   for(const [list,items] of targets){
+    let rows;
+    try{rows=await pages(taskFeed(list));}
+    catch(e){if(e.status!==404&&e.status!==410)throw e;report.unverified+=items.length;continue;}
+    if(!valid())throw Error('Google account or notebook changed. Recheck again.');
+    const index=new Map(rows.map(row=>[row.id,row]));
+    for(const {task,before} of items){
+     const next=structuredClone(before),remote=index.get(before.googleTask.id);
+     if(settleConfirmedHidden(next,remote))report.confirmed++;
+     else if(remote&&remote.deleted!==true){
+      report.available++;
+      next.taskConflict={reason:'confirmed-active',local:fields(before),remote:remoteFields(remote),etag:remote.etag};
+     }else{
+      report.unverified++;
+      next.taskConflict={...(before.taskConflict?.reason==='changed'?before.taskConflict:{}),
+       reason:before.taskConflict?.reason==='changed'?'changed':remote?'reported-deleted':'missing',
+       local:fields(before),...(remote?{remote:remoteFields(remote),etag:remote.etag}:{remote:undefined,etag:undefined})};
+     }
+     if(!same(before,next))staged.push({task,before,next});
+    }
+   }
+   const present=new Set(tasks);
+   if(!valid()||[...targets.values()].some(items=>items.some(({task,before})=>!present.has(task)||!same(task,before))))throw Error('Some tasks changed while checking. Recheck again.');
+   const replace=(target,source)=>{for(const key of Object.keys(target))delete target[key];Object.assign(target,source);};
+   try{for(const {task,next} of staged)replace(task,next);if(staged.length)await persist();}
+   catch(err){if(valid())for(const {task,next,before} of staged)if(same(task,next))replace(task,before);throw err;}
+   if(!valid())throw Error('Google account or notebook changed. Recheck again.');
+   return report;
+  }finally{busy=false;}
+ }
+ return {sync,recheckHidden,get busy(){return busy;}};
 }

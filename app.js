@@ -3,9 +3,9 @@ import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stageFormNoteAttachment} from './note-media.js?v=0.4.18';
 import {createTemplateLibrary} from './form-templates.js?v=0.4.63';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
-import {createTaskSync} from './google-tasks.js';
+import {createTaskSync} from './google-tasks.js?v=2';
 import {lists as taskLists,restoreTask} from './tasks.js?v=0.4.1';
-import {createTaskView} from './task-view.js?v=0.1.5';
+import {createTaskView} from './task-view.js?v=0.1.6';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';
@@ -324,7 +324,7 @@ const googleTaskSync=createTaskSync({api:Google.tasksApi,identity:Google.taskIde
  status:message=>{taskSyncStatus=message;},device:()=>deviceId});
 async function syncTasks(){if(!Google.tasksConnected())throw Error('Reconnect Google in Settings and allow Tasks access.');await googleTaskSync.sync();taskWidget.refresh();if(section==='tasks'&&!document.activeElement?.matches('input,textarea')&&!document.querySelector('.task-ribbon-scroll:active'))render();}
 const taskWidget=createTaskWidget({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),openTasks:()=>{section='tasks';taskView.enter();render();}});
-const taskView=createTaskView({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),addDays,openModal,closeModal,taskForm,tools,toast,connection:()=>Google.tasksConnected()?taskSyncStatus:'Reconnect Google in Settings to synchronise Tasks',syncTasks,identity:Google.taskIdentity,device:()=>deviceId});
+const taskView=createTaskView({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),addDays,openModal,closeModal,taskForm,tools,toast,connection:()=>Google.tasksConnected()?taskSyncStatus:'Reconnect Google in Settings to synchronise Tasks',syncTasks,recheckHidden:ids=>googleTaskSync.recheckHidden(ids),identity:Google.taskIdentity,device:()=>deviceId});
 function renderSection(){if(section==='calendar'){if(view==='year')return `<section class="year-overview" aria-label="${year()} calendar"><div class="year-grid">${months.map((_,m)=>miniMonth(year(),m)).join('')}</div></section>`;if(view==='month')return renderMonth();if(view==='week')return renderWeek();return renderDay();}
 if(section==='tasks')return taskView.html();
 if(section==='goals')return renderPlanner();
