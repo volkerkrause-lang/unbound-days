@@ -20,7 +20,7 @@ const user={id:'00000000-0000-4000-8000-000000000042',email:'survey-owner@exampl
 const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 let survey=null,answers=[],publicAccountRequests=0;
 const drafts=new Map();
-let capability=1;
+let capability=1,managementEnabled=false;
 async function page(owner){
  const ctx=await browser.newContext({viewport:owner?{width:1440,height:900}:{width:390,height:844},hasTouch:!owner,serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
  if(owner)await ctx.addInitScript(session=>{
@@ -44,6 +44,10 @@ async function page(owner){
   if(path==='/rest/v1/rpc/delete_survey_draft'&&owner){
    const p=req.postDataJSON();if(drafts.get(p.p_id)?.revision!==p.p_expected)return send(null);
    drafts.delete(p.p_id);return send(true);
+  }
+  if(path==='/rest/v1/rpc/survey_management_capability'&&owner)return managementEnabled?send(1):send({code:'PGRST202'},404);
+  if(path==='/rest/v1/rpc/set_survey_archived'&&owner){
+   const reqBody=req.postDataJSON();survey.archived_at=reqBody.p_archived?'2026-12-12T10:00:00Z':null;survey.open=false;return send(true);
   }
   if(path==='/rest/v1/rpc/survey_definition_contract'&&owner)return capability>1?send(capability):send({code:'PGRST202'},404);
   if(['/rest/v1/rpc/create_survey','/rest/v1/rpc/create_survey_v2','/rest/v1/rpc/create_survey_v3'].includes(path)&&owner){
@@ -383,6 +387,43 @@ try{
  assert.equal([...drafts.values()].filter(row=>row.body.isTemplate).length,0);
  assert.equal(survey.title,'Weekend plans');
  assert.deepEqual(answers[0].answers,[1,null]);
+ managementEnabled=true;
+ answers.push({answers:[0,'Another day'],submitted_at:'2026-12-12T10:00:00Z'},{answers:[1,null],submitted_at:'2026-12-13T11:00:00Z'});
+ survey.responses=answers.length;
+ const reporter=await page(true);reporter.on('pageerror',e=>errors.push(e.message));
+ await reporter.goto(origin+'/surveys.html');
+ await reporter.getByRole('button',{name:'Share and see results'}).click();
+ await reporter.getByRole('heading',{name:'Replies over time'}).waitFor();
+ await reporter.getByText('1 reply without a date.',{exact:false}).waitFor();
+ await reporter.getByLabel('From date').fill('2026-12-13');
+ await reporter.getByLabel('To date').fill('2026-12-13');
+ await reporter.getByRole('button',{name:'Apply dates'}).click();
+ assert.equal(await reporter.locator('#response-number option').count(),1);
+ assert.match(await reporter.locator('#response-number option').textContent(),/2026-12-13/);
+ const datedDownload=reporter.waitForEvent('download');
+ await reporter.getByRole('button',{name:'Export CSV'}).click();
+ const csv=await readFile(await (await datedDownload).path(),'utf8');
+ assert.match(csv,/Submitted \(UTC\)/);
+ assert.match(csv,/2026-12-13T11:00:00.000Z/);
+ assert.doesNotMatch(csv,/Another day/);
+ await reporter.getByRole('button',{name:'Clear dates'}).click();
+ assert.equal(await reporter.locator('#response-number option').count(),3);
+ reporter.once('dialog',dialog=>dialog.accept());
+ await reporter.getByRole('button',{name:'Archive survey'}).click();
+ await reporter.getByText('Survey archived. Find it using the Archived filter.',{exact:true}).waitFor();
+ assert.equal(survey.open,false);
+ assert.equal(answers.length,3);
+ await reporter.getByRole('button',{name:'Back to surveys'}).click();
+ await reporter.getByText('No matching surveys',{exact:true}).waitFor();
+ await reporter.getByLabel('Status',{exact:true}).selectOption('archived');
+ await reporter.locator('#survey-list').getByRole('heading',{name:'Weekend plans',exact:true}).waitFor();
+ await reporter.getByRole('button',{name:'Share and see results'}).click();
+ reporter.once('dialog',dialog=>dialog.accept());
+ await reporter.getByRole('button',{name:'Restore survey'}).click();
+ await reporter.getByText('Survey restored. It is still closed to new replies.',{exact:true}).waitFor();
+ assert.equal(survey.archived_at,null);
+ assert.equal(survey.open,false);
+ assert.equal(answers.length,3);
  assert.deepEqual(errors,[]);assert.equal(publicAccountRequests,0);
  console.log('Survey design, public phone submission, owner charts/sharing, and closing passed with synthetic backend.');
 }finally{await browser.close();}
