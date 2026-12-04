@@ -39,7 +39,7 @@ try{
   await pageStyle.getByLabel('Page accent',{exact:true}).selectOption('plum');
   assert.equal(await canvas.getAttribute('data-page-accent'),'plum');
   assert.notEqual(await canvas.evaluate(el=>getComputedStyle(el).backgroundImage),defaultPaper);
-  await heading.locator('.custom-component-style summary').click();
+  await heading.locator('.custom-component-style > summary').click();
   await heading.getByLabel('Accent for A section').selectOption('ochre');
   assert.equal(await heading.getAttribute('data-component-accent'),'ochre');
   await page.getByRole('button',{name:'Use',exact:true}).click();
@@ -59,7 +59,7 @@ try{
   await pageStyle.locator('summary').click();
   await pageStyle.getByLabel('Paper',{exact:true}).selectOption('');
   await pageStyle.getByLabel('Page accent',{exact:true}).selectOption('');
-  await heading.locator('.custom-component-style summary').click();
+  await heading.locator('.custom-component-style > summary').click();
   await heading.getByLabel('Accent for A section').selectOption('');
   assert.equal((await def()).pageStyle,undefined);
   assert.equal((await def()).components[0].accent,undefined);

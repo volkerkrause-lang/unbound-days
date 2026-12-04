@@ -32,6 +32,8 @@ try{
   const canvas=page.locator('[data-custom-page]');
   await page.locator('[data-custom-add="formatted-note"]').click();
   const note=canvas.locator('[data-formatted-note]'),area=note.getByRole('textbox',{name:'Formatted note text'}),preview=note.locator('[data-formatted-note-preview]');
+  assert.equal(await note.getByRole('group',{name:'Note formatting'}).locator('button svg').count(),4);
+  assert.ok(await note.getByText('Preview',{exact:true}).isVisible());
   await area.fill('Heading');
   const button=name=>note.getByRole('button',{name,exact:true});
   await area.evaluate(input=>input.setSelectionRange(0,7));
@@ -52,6 +54,9 @@ try{
   assert.equal(await preview.isVisible(),true);
   await button('Edit note').click();assert.equal(await area.isVisible(),true);
   await button('Done editing').click();
+  assert.equal(await note.getByRole('group',{name:'Note formatting'}).isVisible(),false);
+  assert.equal(await note.getByText('Preview',{exact:true}).isVisible(),false);
+
   await page.reload();await library();await open('sample');
   assert.deepEqual(await preview.locator('ol li').allTextContents(),['One','Two']);
   assert.equal(await canvas.getByRole('textbox',{name:'Existing notes',exact:true}).inputValue(),'Unchanged existing note');

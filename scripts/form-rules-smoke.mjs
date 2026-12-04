@@ -5,7 +5,7 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(process.env.UNBOUND_TEST_PROXY?{proxy:{server:process.env.UNBOUND_TEST_PROXY}}:{})});
 try{
  for(const [name,width,height] of [['desktop',1366,1024],['iPad',820,1180],['phone',390,844]]){
-  const page=await browser.newPage({viewport:{width,height},hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
+  const page=await browser.newPage({viewport:{width,height},hasTouch:name!=='desktop',serviceWorkers:'block',reducedMotion:'reduce',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await page.addInitScript(()=>{
@@ -30,12 +30,18 @@ try{
   await field(checkId).getByRole('button',{name:'Add linked progress bar'}).click();
   const progress=page.locator('[data-custom-linked-progress] output');
   assert.equal(await progress.textContent(),'0%');
+  assert.equal(await text.getByText('Conditional behaviour').isVisible(),false);
   for(const [target,source,condition,action] of [[text,checkId,'checked','show'],[note,numId,'above','highlight']]){
-   await target.locator('.custom-rule-editor summary').click();
+   await target.locator('.custom-field-settings > summary').click();
+   await target.locator('.custom-rule-editor > summary').click();
+   assert.ok(await target.getByText('For example, tick',{exact:false}).isVisible());
+   assert.equal(await target.getByLabel('Rule condition',{exact:true}).isEnabled(),false);
    await target.getByLabel('Rule source',{exact:true}).selectOption(source);
    await target.getByLabel('Rule condition',{exact:true}).selectOption(condition);
-   if(condition==='above')await target.getByLabel('Rule comparison',{exact:true}).fill('5');
+   if(condition==='above'){const comparison=target.getByLabel('Rule comparison',{exact:true});await comparison.fill('5');await comparison.blur();}
    await target.getByLabel('Rule action',{exact:true}).selectOption(action);
+   assert.match(await target.locator('.custom-rule-description').textContent(),/If .* (show|highlight) this component\./);
+   assert.ok(await target.getByText('Rule set',{exact:true}).isVisible());
   }
   await page.getByRole('button',{name:'Use',exact:true}).click();
   assert.equal(await text.isVisible(),false);

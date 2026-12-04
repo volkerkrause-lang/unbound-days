@@ -2,7 +2,7 @@ import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.7';
 import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.8';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.9';
 import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.18';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
@@ -632,13 +632,27 @@ export function renderFormattedNoteText(raw,esc){
  }
  flush();return result;
 }
+const noteEditorIcons={
+ bold:'M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z',
+ italic:'M10 4h9M5 20h9m1-16L9 20',
+ bullets:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+ numbers:'m3 5 2-1v5m-2 0h4m-4 4c1-2 5-1 3 1l-3 3h4M10 7h11m-11 8h11',
+ edit:'m4 16-1 5 5-1 12-12-4-4L4 16zm10-10 4 4',
+ done:'m5 12 4 4L19 6'
+};
+const noteEditorIcon=icon=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${noteEditorIcons[icon]}"/></svg>`;
 function renderFormattedNote(form,c,entry,esc,polished){
- const key=entryKey(form,c),raw=entry(key);
- return `<div class="custom-formatted-note" data-formatted-note="${c.id}"><button type="button" class="secondary" data-custom-note-editor="${c.id}" aria-expanded="${!polished}">${polished?'Edit note':'Done editing'}</button>
-  <div data-formatted-note-editor ${polished?'hidden':''}>
-   <div class="custom-note-format-tools" role="group" aria-label="Note formatting">${Object.entries(formatActions).map(([action,label])=>`<button type="button" data-custom-note-format="${c.id}" data-format-action="${action}">${label}</button>`).join('')}</div>
+ const key=entryKey(form,c),raw=entry(key),id=`form-note-${esc(c.id)}`;
+ return `<div class="custom-formatted-note" data-formatted-note="${esc(c.id)}">
+  <div class="custom-note-toolbar">
+   <div class="custom-note-format-tools" role="group" aria-label="Note formatting" ${polished?'hidden':''}>${Object.entries(formatActions).map(([action,label])=>`<button type="button" aria-label="${label}" title="${label}" data-custom-note-format="${esc(c.id)}" data-format-action="${action}">${noteEditorIcon(action)}</button>`).join('')}</div>
+   <button type="button" class="custom-note-toggle" data-custom-note-editor="${esc(c.id)}" aria-controls="${id}" aria-label="${polished?'Edit note':'Done editing'}" aria-expanded="${!polished}"><span data-note-open>${noteEditorIcon('edit')} Edit note</span><span data-note-close>${noteEditorIcon('done')} Done</span></button>
+  </div>
+  <div id="${id}" data-formatted-note-editor ${polished?'hidden':''}>
    <textarea class="ruled" rows="5" maxlength="${formattedNoteLimit}" data-formatted-note-input data-entry="${key}" data-preserve-case data-no-quick-delete aria-label="${esc(c.title)} text" placeholder="Write here. Select text to format it.">${esc(raw)}</textarea>
-  </div><div class="custom-note-preview" data-formatted-note-preview>${renderFormattedNoteText(raw,esc)}</div></div>`;
+  </div>
+  <div class="custom-note-preview-group"><span aria-hidden="true" class="custom-note-preview-caption">Preview</span><div class="custom-note-preview" data-formatted-note-preview>${renderFormattedNoteText(raw,esc)}</div></div>
+ </div>`;
 }
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
 
@@ -794,8 +808,10 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  const conditional=polished?'':ruleEditor({component:c,fields,esc});
  const layout=formSectionLayout(c.sectionLayout);
  const sectionControl=polished||c.type!=='heading'?'':`<div class="custom-section-controls"><label>Section layout<select aria-label="Section layout for ${esc(c.title||'this section')}" data-custom-section-layout="${c.id}">${styleOptions(sectionLayouts,layout,'Heading only')}</select></label>${layout?`<small>Groups the components below, up to the next heading.${layout==='two'?' Set fields to Half to place them side by side.':''}</small><div class="custom-section-move"><button type="button" data-custom-section-move="${c.id}" data-direction="-1" aria-label="Move section ${esc(c.title)} up">↑ Section</button><button type="button" data-custom-section-move="${c.id}" data-direction="1" aria-label="Move section ${esc(c.title)} down">↓ Section</button></div>`:''}</div>`;
- const appearance=polished||c.type==='spacer'?'':`<details class="custom-component-style"><summary>Appearance</summary><label>Accent<select aria-label="Accent for ${esc(c.title||'this component')}" data-custom-component-style="${c.id}">${styleOptions(accents,accent,'Page default')}</select></label></details>`;
- return `<section class="custom-component ${c.type==='info-box'?'custom-information-box':''} ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${conditional}${sectionControl}${appearance}</section>`;
+ const appearance=polished||c.type==='spacer'?'':`<label class="custom-field-accent">Accent<select aria-label="Accent for ${esc(c.title||'this component')}" data-custom-component-style="${c.id}">${styleOptions(accents,accent,'Page default')}</select></label>`;
+ const settings=appearance||conditional?`<details class="custom-component-style custom-field-settings"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6"/></svg><span>Field settings</span>${c.rule?.action?'<small>Rule</small>':''}</summary><div class="custom-field-settings-inner">${appearance}${conditional}</div></details>`:'';
+ return `<section class="custom-component ${c.type==='info-box'?'custom-information-box':''} ${structural?'custom-structure-edit':''} size-${esc(structural?'wide':c.size||'wide')}" data-custom-component="${c.id}" data-custom-drop="${c.id}"${style}>${head}${c.type==='heading'?'':`<div class="custom-component-body">${body}</div>`}${sectionControl}${settings}</section>`;
+
 }
 
 export function renderBuilder({record,definition,entry,esc,undoAvailable=false,editingTemplate='',tableUndo='',resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink,calendarDateReview,taskDateReview}){
@@ -938,7 +954,8 @@ export function createPlanningBuilder(options){
    if(data.customNoteEditor){
     editor.hidden=!editor.hidden;
     const toggle=root.querySelector('[data-custom-note-editor]');
-    toggle.textContent=editor.hidden?'Edit note':'Done editing';
+    root.querySelector('.custom-note-format-tools').hidden=editor.hidden;
+    toggle.setAttribute('aria-label',editor.hidden?'Edit note':'Done editing');
     toggle.setAttribute('aria-expanded',String(!editor.hidden));
     if(!editor.hidden)area.focus();
     return true;
@@ -1698,7 +1715,8 @@ export function createPlanningBuilder(options){
    if(part==='compare'){const desc=target.closest('.custom-rule-editor')?.querySelector('.custom-rule-description');if(desc)desc.textContent=describeRule({...before,compare:value},source);return;}
    render();
    const next=globalThis.document?.querySelector(`[data-custom-rule="${id}"][data-rule-part="${part}"]`);
-   next?.closest('details')?.setAttribute('open','');next?.focus({preventScroll:true});return;
+   next?.closest('.custom-field-settings')?.setAttribute('open','');
+   next?.closest('.custom-rule-editor')?.setAttribute('open','');next?.focus({preventScroll:true});return;
   }
   if(target.dataset.customProgressSource){
    const form=current(),key=target.dataset.customProgressSource,value=target.value;

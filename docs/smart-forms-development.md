@@ -735,3 +735,6 @@ Owners can save a definition as a private template from the draft preview or pub
 
 ### Budget menus
 - More views and Manage budget use compact disclosures and distinct accessible line icons. Current views have a check mark; management actions are grouped, with deletion separated from everyday tools. The totals remain above both menus.
+
+### Calmer Smart Forms controls
+- Formatted notes use a compact, icon-led formatting strip and clearly labelled editing preview. In Design, optional logic lives under Field settings → Conditional behaviour with a worked example and a plain-language rule preview. Use mode and existing answers and saved rules are unchanged.

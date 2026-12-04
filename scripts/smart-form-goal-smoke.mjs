@@ -54,7 +54,8 @@ try{
   await page.locator('[data-custom-add="note"]').click();
   const note=canvas.locator('[data-custom-component]').filter({has:page.locator('.custom-note')});
   const setRule=async(field,condition,action)=>{
-   await field.locator('.custom-rule-editor summary').click();
+   await field.locator('.custom-field-settings > summary').click();
+   await field.locator('.custom-rule-editor > summary').click();
    await field.getByLabel('Rule source',{exact:true}).selectOption(goalId);
    await field.getByLabel('Rule condition',{exact:true}).selectOption(condition);
    await field.getByLabel('Rule action',{exact:true}).selectOption(action);

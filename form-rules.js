@@ -100,10 +100,15 @@ export function ruleEditor({component,fields,esc}){
  if(rule.condition==='choice'&&source)comparison=`<label>Option<select aria-label="Rule comparison" ${attrs('compare')}>${select(Object.fromEntries((source.items||[]).map(item=>[item.id,item.label])),rule.compare,'Choose an option')}</select></label>`;
  if(rule.condition==='withinDays')comparison=`<label>Days ahead<input type="number" min="0" max="3650" step="1" aria-label="Days ahead" ${attrs('compare')} value="${esc(rule.compare??'')}"></label>`;
  if(['above','below','equal'].includes(rule.condition))comparison=`<label>Value<input type="number" step="any" aria-label="Rule comparison" ${attrs('compare')} value="${esc(rule.compare||'')}"></label>`;
- return `<details class="custom-rule-editor"><summary>Conditional rule${rule.action?' · configured':''}</summary>
- <p><strong>When</strong> answers change</p><div class="custom-rule-controls">
- <label>If this answer<select aria-label="Rule source" ${attrs('source')}>${select(Object.fromEntries(sources.map(field=>[field.id,field.title||'Untitled field'])),rule.source,'Choose a field')}</select></label>
- <label>Condition<select aria-label="Rule condition" ${attrs('condition')}>${select(conditions,rule.condition,'Choose a condition')}</select></label>${comparison}
- <label>Then<select aria-label="Rule action" ${attrs('action')}>${select(RULE_ACTIONS,rule.action,'Always show normally')}</select></label></div>
- <p class="custom-rule-description">${esc(describeRule(rule,source))}</p></details>`;
+ const configured=Boolean(source&&Object.hasOwn(conditions,rule.condition)&&Object.hasOwn(RULE_ACTIONS,rule.action));
+ const detail=describeRule(rule,source);
+ return `<details class="custom-rule-editor"><summary><span class="custom-rule-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h8v5H5zM11 15h8v5h-8zM9 9v4h6v2"/></svg></span><span>Conditional behaviour</span><small>${configured?'Rule set':'Optional'}</small></summary>
+ <div class="custom-rule-panel">
+ <p class="custom-rule-help">Use another answer to show, hide or highlight this field. For example, tick “Needs follow-up” to show “Follow-up notes”.</p>
+ <div class="custom-rule-controls">
+ <label><span><b>If</b> another field</span><select aria-label="Rule source" ${attrs('source')}>${select(Object.fromEntries(sources.map(field=>[field.id,field.title||'Untitled field'])),rule.source,'Choose a field')}</select></label>
+ <label><span>Matches this condition</span><select aria-label="Rule condition" ${attrs('condition')} ${source?'':'disabled'}>${select(conditions,rule.condition,'Choose a condition')}</select></label>${comparison}
+ <label><span><b>Then</b> this field should</span><select aria-label="Rule action" ${attrs('action')} ${source&&rule.condition||rule.action?'':'disabled'}>${select(RULE_ACTIONS,rule.action,'Show normally (no rule)')}</select></label></div>
+ <div class="custom-rule-readback"><span>Rule preview</span><p class="custom-rule-description" role="status">${esc(!rule.action&&source&&rule.condition?'Choose what happens to this field.':detail)}</p></div>
+ </div></details>`;
 }

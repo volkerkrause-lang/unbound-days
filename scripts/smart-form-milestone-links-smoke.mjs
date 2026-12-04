@@ -37,7 +37,8 @@ try{
   await page.locator('[data-custom-add="note"]').click();
   const definition=Object.entries((await notebook()).entries).find(([k])=>k.endsWith(':custom-definition'))[1];
   const [mile,note]=JSON.parse(definition).components,notes=page.locator(`[data-custom-component="${note.id}"]`);
-  await notes.locator('.custom-rule-editor summary').click();
+  await notes.locator('.custom-field-settings > summary').click();
+  await notes.locator('.custom-rule-editor > summary').click();
   await notes.getByRole('combobox',{name:'Rule source'}).selectOption(mile.id);
   await notes.getByRole('combobox',{name:'Rule condition'}).selectOption('withinDays');
   await notes.getByRole('spinbutton',{name:'Days ahead'}).fill('3');
