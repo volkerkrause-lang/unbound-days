@@ -738,3 +738,7 @@ Owners can save a definition as a private template from the draft preview or pub
 
 ### Calmer Smart Forms controls
 - Formatted notes use a compact, icon-led formatting strip and clearly labelled editing preview. In Design, optional logic lives under Field settings → Conditional behaviour with a worked example and a plain-language rule preview. Use mode and existing answers and saved rules are unchanged.
+
+### Budget entry controls
+- Compact entry lines put the payee and amount first. The ellipsis opens timing and named actions; “Move” means a different category, while the up/down arrows reorder entries within their current category. The trash icon stays. The old reminder glyph was removed from entry rows; adding a reminder is still available in Payments.
+- Whole categories can be reordered under Manage budget without repeated arrow buttons below each category. No change to existing entry dates or amounts is triggered by opening an entry menu.

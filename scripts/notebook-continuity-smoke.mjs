@@ -141,6 +141,7 @@ try{
  await openBudget(ipad);await Promise.race([waitingRead,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Opening an existing budget did not start a cloud check')),12000);timer.unref();})]);
  assert.equal(await ipad.locator(amount).inputValue(),'45.67');
  await desktop.context().setOffline(true);
+ await ipad.locator('[data-budget-entry="delete-me"] .budget-entry-toggle').click();
  await ipad.locator(amount).fill('48.50');
  const remove=ipad.locator('[data-budget-action="remove"][data-budget-item="delete-me"]');
  await remove.scrollIntoViewIfNeeded();
@@ -206,6 +207,7 @@ try{
  // Empty the saved month completely. Reloads must preserve an intentional empty budget.
  const savedItems=JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories.flatMap(category=>category.items.map(item=>item.id));
  for(const id of savedItems){
+  await desktop.locator(`[data-budget-entry="${id}"] .budget-entry-toggle`).click();
   await desktop.locator(`[data-budget-action="remove"][data-budget-item="${id}"]`).click();
   await waitFor(async()=>!JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories.some(category=>category.items.some(item=>item.id===id)),`Deletion for ${id} did not reach SQL`);
  }
