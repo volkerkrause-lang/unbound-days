@@ -5,7 +5,7 @@ import {createTemplateLibrary} from './form-templates.js?v=0.4.63';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js';
 import {lists as taskLists,restoreTask} from './tasks.js?v=0.4.1';
-import {createTaskView} from './task-view.js?v=0.1.4';
+import {createTaskView} from './task-view.js?v=0.1.5';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';

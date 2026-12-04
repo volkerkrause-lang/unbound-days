@@ -5,7 +5,7 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
- for(const [name,width,height] of [['desktop',1366,1024],['iPad',820,1180],['phone',390,844]]){
+ for(const [name,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['phone',390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const origin=new URL(url).origin;
@@ -33,30 +33,38 @@ try{
   await page.getByRole('button',{name:'Edit Future example'}).waitFor();
   assert.equal(await page.locator('[data-task-row="pending"]').count(),0);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='pending').deleted),true);
-  const menu=page.locator('[data-task-panel="menu"]'),taskPanel=page.locator('[data-task-panel="task"]'),ritualPanel=page.locator('[data-task-panel="ritual"]');
+  const taskPanel=page.locator('[data-task-panel="task"]'),ritualPanel=page.locator('[data-task-panel="ritual"]');
   const taskInput=page.getByRole('textbox',{name:'New task title'}),ritualInput=page.getByRole('textbox',{name:'New ritual name'}),listStrip=page.locator('.task-list-strip');
+  assert.equal(await page.locator('[data-task-panel="menu"],.task-mobile-panels').count(),0);
+  assert.equal(await taskInput.isVisible(),true);assert.equal(await ritualInput.isVisible(),true);assert.equal(await listStrip.isVisible(),true);
   if(width<=650){
-   assert.equal(await taskInput.isVisible(),false);assert.equal(await ritualInput.isVisible(),false);assert.equal(await listStrip.isVisible(),false);
-   await menu.click();await listStrip.waitFor();assert.equal(await menu.getAttribute('aria-expanded'),'true');
-   await menu.click();assert.equal(await listStrip.isVisible(),false);
-   await taskPanel.click();await taskInput.fill('New phone task');await taskPanel.click();assert.equal(await taskInput.isVisible(),false);
-   await taskPanel.click();assert.equal(await taskInput.inputValue(),'New phone task');
-   await page.locator('#task-quick button[type=submit]').click();
-   await page.getByRole('button',{name:'Edit New phone task'}).waitFor();
-   await taskPanel.click();await ritualPanel.click();await ritualInput.fill('New phone ritual');
-   await ritualPanel.click();assert.equal(await ritualInput.isVisible(),false);
-   await ritualPanel.click();assert.equal(await ritualInput.inputValue(),'New phone ritual');
+   assert.equal(await taskPanel.getAttribute('aria-expanded'),'true');
+   const opened=(await page.locator('.task-entry-split').boundingBox()).height;
+   await taskInput.fill('New phone task');
+   await taskPanel.tap();assert.equal(await taskInput.isVisible(),false);
+   assert.equal(await ritualInput.isVisible(),true);assert.equal(await listStrip.isVisible(),true);
+   assert.equal(await taskPanel.getAttribute('aria-expanded'),'false');
+   await ritualInput.fill('New phone ritual');
+   await ritualPanel.tap();assert.equal(await ritualInput.isVisible(),false);assert.equal(await taskInput.isVisible(),false);
+   assert.ok((await page.locator('.task-entry-split').boundingBox()).height<opened);
+   await taskPanel.tap();assert.equal(await taskInput.inputValue(),'New phone task');
+   assert.equal(await ritualInput.isVisible(),false);
+   await ritualPanel.tap();assert.equal(await ritualInput.inputValue(),'New phone ritual');
    await page.locator('#ritual-quick button[type=submit]').click();
    assert.equal(await page.locator('#ritual-form input[name="title"]').inputValue(),'New phone ritual');
    await page.locator('#modal [data-action="close-modal"]').first().click();
+   await taskInput.fill('New phone task');
+   await page.locator('#task-quick button[type=submit]').click();
+   await page.getByRole('button',{name:'Edit New phone task'}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   }else{
-   assert.equal(await menu.isVisible(),false);assert.equal(await taskInput.isVisible(),true);assert.equal(await ritualInput.isVisible(),true);assert.equal(await listStrip.isVisible(),true);
+   assert.equal(await taskPanel.isVisible(),false);assert.equal(await ritualPanel.isVisible(),false);
   }
 
   // Confirm the same served controller's connected-account path with a mock identity,
   // not with a real Google session. No remote calls, records or credentials.
   await page.evaluate(async()=>{
-   const {createTaskView}=await import('/task-view.js?v=0.1.3');
+   const {createTaskView}=await import('/task-view.js?v=0.1.5');
    const sandbox=document.createElement('section');sandbox.id='review-test';document.body.replaceChildren(sandbox);
    const task={id:'pending',title:'Local version',deleted:true,priority:'urgent',googleTask:{account:'test',list:'x',id:'y'},taskConflict:{etag:'v1',remote:{title:'Google version',deleted:false}}};
    const missing={id:'missing',title:'Appraisal example',listId:'appraisal',deleted:true,googleTask:{account:'test',list:'z',id:'m'},taskConflict:{reason:'missing'}};
@@ -74,7 +82,6 @@ try{
   await search.fill('');
   assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),1);
   assert.equal(await sandbox.getAttribute('data-saved'),null);
-  if(width<=650)await sandbox.locator('[data-task-panel="menu"]').click();
   await sandbox.getByRole('button',{name:'Appraisal 0'}).click();
   await sandbox.getByText('Hidden tasks with sync questions (1) · in this list',{exact:true}).waitFor();
   assert.equal(await sandbox.locator('[data-task-review="pending"]').count(),0);
@@ -83,7 +90,6 @@ try{
   await missingReview.getByText('That does not confirm it was deleted.',{exact:false}).waitFor();
   assert.equal(await missingReview.getByRole('button',{name:'Restore Google task to Unbound'}).count(),0);
   assert.equal(await sandbox.getAttribute('data-saved'),'1');
-  if(width<=650)await sandbox.locator('[data-task-panel="menu"]').click();
   await sandbox.getByRole('button',{name:'My tasks 0'}).click();
   await sandbox.getByRole('button',{name:'Review sync'}).click();
   assert.equal(await sandbox.getAttribute('data-saved'),'2');

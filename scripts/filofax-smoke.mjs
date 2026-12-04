@@ -46,7 +46,7 @@ try{
   assert.equal(await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('unbound-days-v1')).ink).some(paths=>paths.some(s=>s.tool==='pen'))),true,'Switching to text mode retains original ink');
   await page.locator('[data-action="idea-restore-ink"]').click();await page.locator('#ink-canvas').waitFor();
   await page.locator('.section-tabs [data-section="tasks"]').click();
-  if(await page.locator('[data-task-panel="task"]').isVisible())await page.locator('[data-task-panel="task"]').click();
+  if(await page.locator('[data-task-panel="task"][aria-expanded="false"]').isVisible())await page.locator('[data-task-panel="task"][aria-expanded="false"]').click();
   await page.locator('#task-quick input[name="title"]').focus();
   await page.getByRole('button',{name:'Pen',exact:true}).click();
   assert.equal(await page.locator('#task-quick input[name="title"]').evaluate(e=>document.activeElement===e),true);
