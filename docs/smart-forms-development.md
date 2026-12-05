@@ -746,3 +746,6 @@ Owners can save a definition as a private template from the draft preview or pub
 ### Payday forecast reconciliation
 - A per-month opening-balance choice distinguishes money recorded before payday income from a balance that already includes it. Opening-day income still appears in planned totals, but is not added a second time when marked included.
 - Known linked recurring copies can use an available payment day in the neighbouring month without rewriting either budget. Saved dates and explicitly cleared days take priority. Forecast warnings name the budget month and allow day entry for that exact bill. The date check shows scheduled expenses already deducted.
+
+### Quick Notes capture
+The copper cover bookmark opens the existing capture screen. Plain notes use the existing Notes & Ideas collection (labelled Quick Notes; no migration). Save as previews explicit shopping items, tasks, or timed reminders using local rules. Shopping reuses a local To-Do list; reminders are local Calendar entries with an at-time alert while Unbound is open. Original captures remain linked to the resulting records. No external services or new dependencies.
