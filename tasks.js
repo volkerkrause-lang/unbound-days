@@ -47,3 +47,20 @@ export function capturedShoppingLists(state) {
   return [shopping.find(list=>list.id===task.listId)];
  });
 }
+
+// The dedicated planner is a view of notebook shopping tasks, not a second
+// copy. Include items already filed under either spelling without moving them.
+export function shoppingItems(state) {
+ const listIds=new Set(localShoppingLists(state).map(list=>list.id));
+ return state.tasks.filter(task=>listIds.has(task.listId)&&!task.googleTask&&!task.deleted&&!task.archived);
+}
+export function addShoppingItems(state,titles,makeId=()=>crypto.randomUUID(),ideaId='') {
+ if(!titles.length)return null;
+ let list=shoppingDestination(state);
+ if(!list){
+  list={id:makeId(),title:'Shopping List',colour:'#985239'};
+  (state.settings.taskLists ||= []).push(list);
+ }
+ for(const title of titles)state.tasks.push({id:makeId(),title,listId:list.id,notes:'',done:false,date:'',time:'',priority:'time',...(ideaId?{ideaId}:{})});
+ return list;
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shoppingDestination,capturedShoppingLists} from '../tasks.js';
+import {shoppingDestination,capturedShoppingLists,shoppingItems,addShoppingItems} from '../tasks.js';
 
 const current={id:'shopping',title:' Shopping '};
 const prior={id:'shopping-list',title:'Shopping List'};
@@ -18,4 +18,15 @@ test('find the local list that holds old captures without moving records',()=>{
  const original=structuredClone(state);
  assert.deepEqual(capturedShoppingLists(state),[prior]);
  assert.deepEqual(state,original);
+});
+
+test('the dedicated form includes both local lists without touching Google',()=>{
+ const state=notebook([current,prior,google]);
+ state.tasks=[{id:'1',listId:prior.id,title:'Milk'},{id:'2',listId:google.id,title:'Eggs'},{id:'3',listId:current.id,title:'Old',archived:true}];
+ const source='note-id';
+ addShoppingItems(state,['Bread'],()=> 'new-id',source);
+ assert.deepEqual(shoppingItems(state).map(task=>task.title),['Milk','Bread']);
+ assert.equal(state.tasks.at(-1).ideaId,source);
+ assert.equal(state.tasks.at(-1).listId,current.id);
+ assert.equal(state.settings.taskLists.length,3);
 });
