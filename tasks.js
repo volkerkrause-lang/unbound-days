@@ -24,3 +24,26 @@ export function notebookTaskRecovery(task){
   time:/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(task.time||'')?task.time:'',
   priority:['urgent','important','time'].includes(task.priority)?task.priority:'important',done:false};
 }
+
+// A Quick Capture destination must be notebook-only. Never write to Google
+// simply because a connected list happens to have a similar name.
+export function shoppingListName(title) {
+ return /^shopping(?:\s+list)?$/iu.test(String(title||'').trim());
+}
+export function localShoppingLists(state) {
+ return lists(state).filter(list=>list.id!=='local'&&!list.googleList&&!String(list.id).startsWith('gt:')&&shoppingListName(list.title));
+}
+export function shoppingDestination(state) {
+ const shopping=localShoppingLists(state);
+ return shopping.find(list=>/^shopping$/iu.test(list.title.trim()))||shopping[0]||null;
+}
+export function capturedShoppingLists(state) {
+ const shopping=localShoppingLists(state),valid=new Set(shopping.map(list=>list.id));
+ const captured=new Set(state.notes.filter(note=>note.quickCaptureDestination==='shopping').map(note=>note.id));
+ const seen=new Set();
+ return [...state.tasks].reverse().flatMap(task=>{
+  if(task.deleted||task.archived||!captured.has(task.ideaId)||!valid.has(task.listId)||seen.has(task.listId))return [];
+  seen.add(task.listId);
+  return [shopping.find(list=>list.id===task.listId)];
+ });
+}

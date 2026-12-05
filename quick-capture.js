@@ -143,7 +143,7 @@ export function captureItems(text,kind) {
     .map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/u,'').trim()).filter(Boolean);
 }
 
-export function mountQuickCapture({ root, shared = null, standalone = false, dictation, onSave, onClose, onViewNotes, toast, previewPromise = null }) {
+export function mountQuickCapture({ root, shared = null, standalone = false, dictation, onSave, onClose, onViewNotes, onViewShopping, shoppingListTitle = 'Shopping List', toast, previewPromise = null }) {
   const mode = shared?.fromShare ? 'type' : 'dictate';
   const draftKey = shared?.fromShare ? `share:${shared.url || shared.title || 'incoming'}` : 'capture';
   const sharedUrl = normaliseShareUrl(shared?.url) || '';
@@ -154,6 +154,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   let value = { mode, text: shared?.text || '', image: null, sharedTitle: shared?.title || '', sharedUrl, previewMetadata: sharedUrl ? { source: sourceHost, title: shared?.title || sourceHost, thumbnailUrl: fallbackThumbnail, contentType: isVideo ? 'video' : 'webpage' } : null, fromShare: !!shared?.fromShare, captureId: crypto.randomUUID() };
   let imageUrl = '';
   let busy = false;
+  let shoppingReceipt = null;
   let discarding = false;
   let saveTimer;
   let successCloseTimer;
@@ -231,9 +232,9 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     dueTime.value = draft.time;
     root.querySelector('[data-qc-schedule]').hidden = kind==='shopping';
     root.querySelector('[data-qc-item-label]').textContent = kind==='reminder'?'Reminder':kind==='shopping'?'Shopping items · one per line':'Tasks · one per line';
-    root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Unbound must be open to show the alert.':kind==='shopping'?'Adds checkable items to To-Do → Shopping List.':'Adds to To-Do → My tasks. Date and time apply to every line.';
+    root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Unbound must be open to show the alert.':kind==='shopping'?`Adds checkable items to To-Do → ${shoppingListTitle}.`:'Adds to To-Do → My tasks. Date and time apply to every line.';
     options.querySelectorAll('.qc-destinations button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.qcAction===kind)));
-    root.querySelector('[data-qc-action="confirm-save"]').textContent = kind==='reminder'?'Set reminder':`Add to ${labels[kind]}`;
+    root.querySelector('[data-qc-action="confirm-save"]').textContent = kind==='reminder'?'Set reminder':`Add to ${kind==='shopping'?shoppingListTitle:labels[kind]}`;
     actionPreview.hidden = false;
     options.scrollIntoView({block:'nearest'});
   };
@@ -337,6 +338,14 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     const button = event.target.closest('button');
     if (!button || !root.contains(button)) return;
     const action = button.dataset.qcAction;
+    if (shoppingReceipt) {
+      if (action==='open-shopping') {
+        if (standalone) location.href=`./?shopping=${encodeURIComponent(shoppingReceipt.listId)}`;
+        else onViewShopping?.(shoppingReceipt.listId);
+      }
+      if (action==='shopping-done'||action==='cancel') onClose();
+      return;
+    }
     if (action === 'undo-text') {
       const previous = editHistory.pop();
       if (previous) { undoing = true; field.value = previous.text; lastKnownText = field.value; field.setSelectionRange(Math.min(previous.start, field.value.length), Math.min(previous.end, field.value.length)); undoing = false; fitTextArea(); update(); persist(); }
@@ -421,8 +430,15 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       busy = true; update(); showState('Saving to this device…');
       dictation?.stop();
       try {
-        await onSave({ ...value, draftKey, target });
+        const result = await onSave({ ...value, draftKey, target });
         await draftStore('delete', draftKey).catch(()=>{});
+        if(result?.listId && target?.kind==='shopping'){
+          shoppingReceipt = result;
+          const itemCount = target.titles.length;
+          root.querySelector('.quick-capture').innerHTML = `<div class="qc-destination-preview" role="status"><p><strong>${itemCount} ${itemCount===1?'item':'items'} added to ${escapeHtml(result.listTitle)}</strong></p><button type="button" class="primary" data-qc-action="open-shopping">Open Shopping List</button><button type="button" class="secondary" data-qc-action="shopping-done">Done</button></div>`;
+          root.querySelector('[data-qc-action="open-shopping"]').focus();
+          return;
+        }
         const message = target ? (target.kind==='reminder'?'Reminder set in Calendar':`Added to ${labels[target.kind]}`) : 'Saved to Quick Notes';
         showState(message);
         saveButton.textContent = message;

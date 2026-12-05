@@ -36,10 +36,12 @@ try{
   assert.equal(await page.locator('[data-qc-items]').inputValue(),'milk\neggs\nbread');
   assert.equal((await saved()).tasks.length,0);
   await action('confirm-save').click();
+  await action('shopping-done').click();
   await reopen();
   await field.fill('Shopping: pears');
   await action('save-as').click();
   await action('confirm-save').click();
+  await action('shopping-done').click();
   await reopen();
   const shopping=await saved(),list=shopping.settings.taskLists.filter(l=>l.title==='Shopping List');
   assert.equal(list.length,1);
