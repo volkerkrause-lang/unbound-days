@@ -1,0 +1,35 @@
+import {addDays,formatDate,monday} from './calendar.js?v=0.4.18';
+
+// Natural Earth 1:50m populated places, v5.1.2 (public domain).
+// Approximate display names only. GPS coordinates never go to a geocoder.
+const cityIndexUrl=new URL('./data/weather-cities.json?v=1',import.meta.url);
+let cities;
+export function nearbyWeatherName(lat,lon,places){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return 'Local forecast';
+ let nearest=null;
+ const longitudeScale=Math.cos(lat*Math.PI/180);
+ for(const [name,y,x,population] of places){
+  const dx=((lon-x+540)%360-180)*longitudeScale;
+  const distance=Math.hypot(lat-y,dx)*111.2;
+  // Limit the label to nearby places even where the city index is sparse.
+  if(distance<=32&&(!nearest||distance<nearest.distance))nearest={name,distance,population};
+ }
+ if(!nearest)return 'Local forecast';
+ const cityRadius=nearest.population>=5000000?24:nearest.population>=800000?12:7;
+ return nearest.distance<=cityRadius?nearest.name:'Near '+nearest.name;
+}
+export async function weatherLocationName(lat,lon,label=''){
+ if(label&&!['Current location','Local forecast','Selected location'].includes(label))return label;
+ try{
+  cities??=fetch(cityIndexUrl).then(response=>{if(!response.ok)throw Error('Place names unavailable');return response.json();}).catch(()=>{cities=null;return [];});
+  return nearbyWeatherName(lat,lon,await cities);
+ }catch{return 'Local forecast';}
+}
+export const weatherWeekDays=date=>Array.from({length:7},(_,i)=>addDays(monday(date),i));
+export function weatherPeriodHeading(date,mode){
+ if(mode!=='week')return formatDate(date,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const [start,,,,,,end]=weatherWeekDays(date);
+ const sameYear=start.slice(0,4)===end.slice(0,4),sameMonth=start.slice(0,7)===end.slice(0,7);
+ const first=formatDate(start,{day:'numeric',...(sameMonth?{}:{month:'short'}),...(sameYear?{}:{year:'numeric'})});
+ return first+'–'+formatDate(end,{day:'numeric',month:'short',year:'numeric'});
+}
