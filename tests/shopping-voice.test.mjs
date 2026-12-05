@@ -29,3 +29,10 @@ test('negative and questioning speech cannot cause a partial completion',()=>{
   for(const s of ["don't tick off milk", 'milk and do not tick off eggs','did I get milk?', 'Milk?'])
     assert.deepEqual(matchShoppingVoice(s,list).ids,[]);
 });
+test('plain speech and a repeated command can match several groceries',()=>{
+  const groceries=[...list,{id:'blue',title:'Blueberries'},{id:'c',title:'Chocolate'}];
+  for(const spoken of ['tick off strawberries, blueberries and chocolate','strawberries blueberries chocolate','strawberries, blueberries, tick off strawberries, blueberries and chocolate'])
+    assert.deepEqual(matchShoppingVoice(spoken,groceries).ids,['s','blue','c']);
+  assert.deepEqual(matchShoppingVoice('milk red onions eggs',groceries).ids,['m','r','e']);
+  assert.deepEqual(matchShoppingVoice('milk red onions eggs',[...groceries,{id:'mr',title:'Milk red onions'}]).ids,[]);
+});

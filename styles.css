@@ -2634,3 +2634,18 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 
 .quick-capture-speech{grid-column:1/-1;color:#62503e;text-align:center;font-size:.8rem;line-height:1.3;padding-top:3px}
 .quick-capture-speech:empty{display:none}
+
+/* In-store control stays in the thumb zone while the checklist scrolls. */
+.shopping-voice-dock{grid-column:2;grid-row:1;position:relative;justify-self:end}
+.shopping-voice-dock .shopping-voice-status{position:absolute;z-index:4;top:calc(100% + 4px);right:0;width:max-content;max-width:220px;margin:0;padding:5px 9px;border:1px solid #ddccae;border-radius:9px;background:#fff8e9;box-shadow:0 3px 10px #35251422}
+@media(max-width:760px), (hover:none) and (max-height:480px){
+ .shopping-toolbar{grid-template-columns:1fr auto}
+ .shopping-options{grid-column:2}
+ .shopping-voice-dock{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:24;display:flex;align-items:center;gap:7px}
+ .shopping-sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+ .shopping-voice-dock .shopping-voice-status{position:static;max-width:min(55vw,230px);width:auto;font-size:.78rem}
+ .shopping-voice-dock .shopping-voice-button{min-width:52px;min-height:52px;border-radius:26px;padding:0 13px;background:#315343;color:#fffae9;box-shadow:0 4px 14px #34251155;border-color:#72947b;gap:6px}
+ .shopping-voice-dock .shopping-voice-button[aria-pressed=true]{background:#854936;color:#fff4e6;border-color:#af7b60}
+ .shopping-voice-dock .shopping-voice-button svg{width:20px;height:20px}
+ .shopping-voice-dock .shopping-voice-button:disabled{opacity:1;background:#e4e2d4;color:#565e53;border-color:#aaa997;box-shadow:none}
+}

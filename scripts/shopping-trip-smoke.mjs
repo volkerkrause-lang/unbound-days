@@ -8,13 +8,15 @@ try{
  page.setDefaultTimeout(14000);
  await page.route('**/*',r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
  await page.addInitScript(()=>{
-  window.SpeechRecognition=class{constructor(){window.shoppingRecognition=this;}start(){this.onstart?.();}stop(){this.onend?.();}abort(){}};
+  window.SpeechRecognition=class{constructor(){window.shoppingRecognition=this;this.starts=0;}start(){this.starts++;this.results=[];this.onstart?.();}stop(){this.onend?.();}abort(){this.aborted=true;}};
   const key='unbound-days-v1';
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[{id:'milk',title:'Milk',listId:'shop',done:false},{id:'bread',title:'Bread',listId:'shop',done:false},{id:'goog',title:'Bread',listId:'gt:shopping',done:false,googleTask:{id:'abc'}}],notes:[],habits:[],entries:{},ink:{},settings:{cover:45,owner:'Demo',favorites:[],selectedCalendars:[],taskLists:[{id:'shop',title:'Shopping List'},{id:'gt:shopping',title:'Shopping',googleList:'shopping'}]}}));
  });
  const emit=(transcript,finish=true,final=true)=>page.evaluate(({transcript,finish,final})=>{
   const recognizer=window.shoppingRecognition;
-  recognizer.onresult?.({resultIndex:0,results:[Object.assign([{transcript}],{isFinal:final})]});
+  const tail=recognizer.results.at(-1), i=tail&&!tail.isFinal?recognizer.results.length-1:recognizer.results.length;
+  recognizer.results[i]=Object.assign([{transcript}],{isFinal:final});
+  recognizer.onresult?.({resultIndex:i,results:recognizer.results});
   if(finish)recognizer.onend?.();
  },{transcript,finish,final});
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
@@ -33,16 +35,34 @@ try{
  await by('Dictate').click();
  await by('Add to list').click();
  await shop.getByRole('checkbox',{name:'strawberries',exact:true}).waitFor();
- await by('Voice tick-off').click();await emit('tick off milk and bread',false,false);
+ const mic=by('Voice tick-off');
+ const bounds=await mic.boundingBox();
+ assert.ok(bounds.x+bounds.width>=360&&bounds.y+bounds.height>=790,'mic is near the lower-right edge');
+ assert.ok(bounds.height>=48,'mic is a comfortable touch target');
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+ assert.ok(Math.abs((await mic.boundingBox()).y-bounds.y)<=1,'mic stays put during scroll');
+ await mic.click();await emit('tick off milk and bread',false,false);
  assert.equal((await state()).tasks.find(t=>t.id==='milk').done,false,'interim speech never ticks anything');
  await emit('tick off milk and bread');
  assert.deepEqual((await state()).tasks.filter(t=>t.done).map(t=>t.id),['milk','bread']);
  assert.equal((await state()).tasks.find(t=>t.id==='goog').done,false);
+ await page.waitForFunction(()=>window.shoppingRecognition.starts===2);
+ await by('Stop listening').waitFor();
+ await emit('strawberries',false);
+ assert.equal((await state()).tasks.find(t=>t.title==='strawberries').done,true,'a later command works without another tap');
  await by('Undo voice tick-off').click();
+ assert.deepEqual((await state()).tasks.filter(t=>t.done).map(t=>t.id),['milk','bread'],'undo is scoped to the last batch');
+ await emit('stop listening',false);
+ assert.equal(await page.evaluate(()=>window.shoppingRecognition.aborted),true);
+ await shop.locator('.shopping-bought summary').click();
+ await shop.getByRole('checkbox',{name:'Milk',exact:true}).uncheck();
+ await shop.getByRole('checkbox',{name:'Bread',exact:true}).uncheck();
  assert.equal((await state()).tasks.some(t=>t.done),false);
  await by('Voice tick-off').click();await emit('do not tick off milk');
+ await page.waitForFunction(()=>window.shoppingRecognition.starts===2);
  assert.equal((await state()).tasks.find(t=>t.id==='milk').done,false);
- await by('Voice tick-off').click();await emit('strawberries');
+ await emit('strawberries');
+ await by('Stop listening').click();
  assert.equal((await state()).tasks.find(t=>t.title==='strawberries').done,true);
  await options.click();
  await by('Add shop').click();
@@ -58,7 +78,9 @@ try{
  await by('Move list').click();
  assert.equal((await state()).settings.shoppingCalendarDate,target);
  assert.equal((await state()).events.length,0,'the notebook shortcut is not a duplicate appointment');
+ await by('Voice tick-off').click();
  await by('Back to Calendar').click();
+ assert.equal(await page.evaluate(()=>window.shoppingRecognition.aborted),true,'leaving the list shuts off the mic');
  assert.equal(await link.getAttribute('data-shopping-open'),target);
  await by('Go to today').click();
  assert.equal(await link.count(),0);
@@ -73,5 +95,5 @@ try{
  await by('Follow Today instead').click();
  assert.equal((await state()).settings.shoppingCalendarDate,undefined);
  await by('Go to today').click();await link.waitFor();
- console.log('Mobile Shopping List: keyboard and dictation from Calendar, final-only voice ticks and undo, shop aisle order, move/reopen and Follow Today');
+ console.log('Mobile Shopping List: keyboard and dictation from Calendar, thumb mic, continuous final-only ticks across commands and undo, shop aisle order, move/reopen and Follow Today');
 }finally{await browser.close();}

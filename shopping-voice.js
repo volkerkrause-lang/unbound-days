@@ -47,8 +47,31 @@ export function matchShoppingVoice(transcript, pendingItems) {
     record(raw);
     return result;
   }
+  // Browsers sometimes return a list as one unpunctuated run. Only split
+  // when its entire wording has one unambiguous partition into item names.
+  function wholeRun(phrase) {
+    const tokens = itemPhrase(phrase).split(' ');
+    if (tokens.length < 2 || tokens.length > 60) return null;
+    const ways = Array.from({length: tokens.length + 1}, () => []);
+    ways[tokens.length].push([]);
+    for (let start = tokens.length - 1; start >= 0; start--) {
+      for (let end = start + 1; end <= tokens.length && ways[start].length < 2; end++) {
+        const segment = tokens.slice(start,end).join(' ');
+        if (lookup(segment)?.length !== 1) continue;
+        const next = tokens[end] === 'and' ? end + 1 : end;
+        if (tokens[end] === 'and' && next === tokens.length) continue;
+        for (const rest of ways[next]) {
+          ways[start].push([segment,...rest]);
+          if (ways[start].length === 2) break;
+        }
+      }
+    }
+    return ways[0].length === 1 ? ways[0][0] : null;
+  }
   for (const clause of raw.split(/[,;!\n]+|\.(?=\s|$)|\s+(?:and\s+)?then\s+/iu).map(s=>s.trim()).filter(Boolean)) {
     if (lookup(clause)) { record(clause); continue; }
+    const run = wholeRun(clause);
+    if (run) { run.forEach(record); continue; }
     const chunks = clause.split(/\s+and\s+|\s*&\s*/iu);
     // Prefer the longest exact item at each point (milk, fish and chips,
     // eggs). Consume unknown clauses separately and report them for review.
