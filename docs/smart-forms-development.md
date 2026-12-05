@@ -761,3 +761,6 @@ Quick Capture keeps Quick Notes (copper), Shopping List (ochre), and To-Do (gree
 The single Shopping List link can follow Today or be placed on a chosen calendar date. It opens the same notebook-only items from the day, week, month or Forms view. The add panel has Type, Dictate and device handwriting controls. Voice tick-off starts on tap in a speech-capable browser, uses final recognition and only ticks unambiguous item names in the notebook list, with Undo. Optional saved branch layouts order suggested grocery sections by shopper-entered aisle numbers; there is no live retailer lookup.
 
 Quick Capture keeps all speech segments from one run, reconnects if the browser ends early, and offers an in-place Retry with the draft intact if the recognizer stops responding. Shopping review can split an unpunctuated run of familiar grocery names, preserve familiar multiword entries and quantities, or use spoken “next item” as an explicit separator.
+
+### Shopping List voice session
+- Moved Voice tick-off to a lower-right thumb control on phones. One tap listens across commands (including multiple groceries in one utterance); it ends on “stop listening”, another tap, an empty pending list, a minute of inactivity, or when leaving the list or hiding the page. Only final, unambiguous pending-item matches are ticked, with undo for the last successful batch.

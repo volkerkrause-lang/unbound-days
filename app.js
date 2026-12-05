@@ -6,7 +6,7 @@ import {createTemplateLibrary} from './form-templates.js?v=0.4.63';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js?v=2';
 import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores} from './tasks.js?v=0.4.4';
-import {matchShoppingVoice} from './shopping-voice.js?v=1';
+import {matchShoppingVoice} from './shopping-voice.js?v=2';
 import {createTaskView} from './task-view.js?v=0.1.10';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
@@ -231,7 +231,7 @@ async function runCloudBackup(force=false){
  catch(e){cloudFailure=true;cloudStatus=e.message;throw e;}finally{cloudBusy=false;updateSaveStatus();if(cloudDirty&&!cloudFailure)queueCloudBackup();}
 }
 async function cloudCopies(){const copies=await cloudProvider().listBackups();openModal('Saved notebook copies',`<p>Each copy contains your complete notebook. Restoring replaces this device’s notebook only after you confirm.</p><div class="backup-list">${copies.map(c=>`<button data-cloud-copy="${esc(c.id)}">${esc(new Date(c.createdTime).toLocaleString())}</button>`).join('')||'<p>No cloud copies yet.</p>'}</div>`);}
-function openModal(title,body){modal.classList.remove('ritual-modal','ritual-progress-modal');formDirty=false;document.querySelector('#modal-content').innerHTML=`<div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><div class="modal-body">${body}</div>`;attachWritingTools(document.querySelector('#modal-content'));if(!modal.open)modal.showModal();}
+function openModal(title,body){stopShoppingVoice();modal.classList.remove('ritual-modal','ritual-progress-modal');formDirty=false;document.querySelector('#modal-content').innerHTML=`<div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><div class="modal-body">${body}</div>`;attachWritingTools(document.querySelector('#modal-content'));if(!modal.open)modal.showModal();}
 function closeModal(){quickCaptureController?.destroy();quickCaptureController=null;document.body.classList.remove('quick-capture-launch');dictation.dismiss();syncConflict=false;formDirty=false;modal.classList.remove('ritual-modal','ritual-progress-modal');modal.close();updateSaveStatus();}
 function openQuickNotes(note=null){
  closed=false;section='launchpad';ideaCollectionFilter='inbox';ideaInboxOpen=true;
@@ -249,6 +249,7 @@ const shoppingGlyph=(path)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="n
 const shoppingIcon=()=>shoppingGlyph('M4 9h16l-1.7 10H5.7L4 9Zm3 0 3-5m7 5-3-5M9 13v3m6-3v3M3 9h18');
 const shoppingDots=()=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>';
 function openShoppingList(fromCalendar=false){
+ stopShoppingVoice();
  shoppingFromCalendar=fromCalendar;closed=false;section='goals';plannerMode='shopping';
  shoppingFolds={add:null,options:false,bought:false};
  plannerPage=null;plannerPinned=false;plannerManagingForms=false;render();
@@ -281,45 +282,80 @@ function shoppingStoreEditor(storeId=''){
  openModal(store?'Edit shop layout':'Add a shop layout',`<form id="shopping-store-form" data-id="${esc(store?.id||'')}"><label>Shop or branch name<input name="name" required maxlength="80" placeholder="e.g. Tesco Woolwich" value="${esc(store?.name||'')}"></label><p>Enter the aisle numbers you know for this branch. Leave unknown sections blank. Aisle numbers are your own notes, not live store data.</p><div class="shopping-store-aisles">${Object.entries(shoppingAisles).map(([key,label])=>`<label>${esc(label)}<input name="aisle-${key}" type="number" min="1" max="999" step="1" inputmode="numeric" value="${esc(store?.aisles[key]??'')}"></label>`).join('')}</div><div class="modal-footer"><button type="submit" class="primary">Save shop layout</button></div></form>`);
 }
 const shoppingMic=()=>shoppingGlyph('M9 9v-3a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0V9m-3 2a6 6 0 0 0 12 0m-6 6v4m-3 0h6');
-function stopShoppingVoice(abort=true){
- const session=shoppingVoiceSession;if(!session)return;
- shoppingVoiceSession=null;clearTimeout(session.timer);
- const {recognizer,button}=session;recognizer.onstart=recognizer.onresult=recognizer.onerror=recognizer.onend=null;
- if(abort)try{recognizer.abort();}catch{}
- if(button.isConnected){button.setAttribute('aria-pressed','false');button.querySelector('span').textContent='Voice tick-off';}
+function shoppingVoiceAvailable(){
+ return !closed&&section==='goals'&&plannerMode==='shopping'&&!accountLocked&&!storageCorrupt&&!externalChange&&!document.hidden&&!modal.open;
 }
-function showShoppingVoiceResult(session){
- if(shoppingVoiceSession!==session)return;
- stopShoppingVoice(false);
- if(!session.button.isConnected||session.key!==KEY||accountLocked||storageCorrupt||externalChange)return;
- const pending=shoppingItems(state).filter(item=>!item.done);
- const {ids,titles,unmatched,ambiguous}=matchShoppingVoice(session.final.filter(Boolean).join(' '),pending);
- const wanted=new Set(ids);
- const checked=pending.filter(item=>wanted.has(item.id));
- const message=checked.length?`Ticked off: ${titles.join(', ')}.`:session.final.some(Boolean)?'No items ticked off. Try saying an exact name from the list.':'Nothing heard. Tap Voice tick-off to try again.';
- const missed=[...unmatched,...ambiguous];
- shoppingVoiceResult={key:KEY,ids:checked.map(item=>item.id),message:message+(missed.length&&checked.length?` Not ticked: ${missed.join(', ')}.`:'')};
- if(checked.length){for(const item of checked)item.done=true;save({skipGoogleTaskSync:true});}
- render();document.querySelector('[data-shopping-voice]')?.focus({preventScroll:true});
+function paintShoppingVoice(){
+ const session=shoppingVoiceSession;
+ const button=document.querySelector('[data-shopping-voice]'),live=document.querySelector('[data-shopping-voice-status]');
+ if(button){const label=session?'Stop listening':'Voice tick-off';button.setAttribute('aria-pressed',String(!!session));button.setAttribute('aria-label',label);button.querySelector('span').textContent=label;button.disabled=!session&&!shoppingItems(state).some(item=>!item.done);}
+ if(live)live.textContent=session?.status||'';
+}
+function stopShoppingVoice(message=''){
+ const session=shoppingVoiceSession;if(!session)return;
+ shoppingVoiceSession=null;clearTimeout(session.timer);clearTimeout(session.restart);
+ const {recognizer}=session;recognizer.onstart=recognizer.onresult=recognizer.onerror=recognizer.onend=null;
+ try{recognizer.abort();}catch{}
+ paintShoppingVoice();
+ const live=document.querySelector('[data-shopping-voice-status]');if(live)live.textContent=message;
 }
 function shoppingVoice(button){
- if(shoppingVoiceSession){try{shoppingVoiceSession.recognizer.stop();}catch{stopShoppingVoice();}return;}
+ if(shoppingVoiceSession){stopShoppingVoice();return;}
+ if(!shoppingVoiceAvailable())return;
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Recognition){toast('Voice tick-off is unavailable in this browser. Tap the checkboxes instead.');return;}
- dictation.dismiss();document.activeElement?.blur();
+ dictation.dismiss();
  let recognizer;try{recognizer=new Recognition();}catch{toast('Voice tick-off could not start.');return;}
- const session={recognizer,button,key:KEY,final:[],timer:null};shoppingVoiceSession=session;
- const live=document.querySelector('[data-shopping-voice-status]');
- const fail=message=>{if(shoppingVoiceSession!==session)return;stopShoppingVoice();if(live)live.textContent=message;};
- recognizer.lang=navigator.language||'en-GB';recognizer.continuous=false;recognizer.interimResults=false;
- recognizer.onstart=()=>{if(shoppingVoiceSession===session&&live)live.textContent='Listening. Say “tick off milk and eggs”, or say the item names.';};
- recognizer.onresult=e=>{if(shoppingVoiceSession!==session)return;for(let i=e.resultIndex||0;i<e.results.length;i++)if(e.results[i].isFinal)session.final[i]=e.results[i][0]?.transcript||'';};
- recognizer.onend=()=>showShoppingVoiceResult(session);
- recognizer.onerror=e=>fail(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone permission was blocked. You can still tap the checkboxes.':'Could not hear the item. Try again or tap the checkboxes.');
- button.setAttribute('aria-pressed','true');button.querySelector('span').textContent='Stop listening';
- if(live)live.textContent='Starting microphone…';
- session.timer=setTimeout(()=>fail('Voice tick-off timed out. Tap to try again.'),20000);
- try{recognizer.start();}catch{fail('Voice tick-off could not start. Try again or tap the checkboxes.');}
+ const session={recognizer,key:KEY,seen:new Set(),started:false,idleSince:Date.now(),status:'Starting microphone…'};
+ shoppingVoiceSession=session;
+ const active=()=>shoppingVoiceSession===session;
+ const allowed=()=>active()&&session.key===KEY&&shoppingVoiceAvailable();
+ const watch=ms=>{clearTimeout(session.timer);session.timer=setTimeout(()=>{if(active())stopShoppingVoice('Mic paused. Tap to listen again.');},ms);};
+ const listen='Listening · say item names or “stop listening”.';
+ const start=()=>{
+  if(!allowed()){if(active())stopShoppingVoice();return;}
+  session.seen.clear();session.started=false;
+  try{recognizer.start();}catch{stopShoppingVoice('Mic could not restart. Tap to try again.');}
+ };
+ recognizer.lang=navigator.language||'en-GB';recognizer.continuous=true;recognizer.interimResults=false;
+ recognizer.onstart=()=>{if(allowed()){session.started=true;session.status=listen;paintShoppingVoice();watch(Math.max(1,60000-(Date.now()-session.idleSince)));}};
+ recognizer.onresult=e=>{
+  if(!allowed()){if(active())stopShoppingVoice();return;}
+  for(let i=e.resultIndex||0;i<e.results.length;i++){
+   if(!e.results[i].isFinal||session.seen.has(i))continue;
+   session.seen.add(i);
+   const phrase=String(e.results[i][0]?.transcript||'').trim();
+   if(!phrase)continue;
+   if(/^(?:please\s+)?stop listening[.!]?$/iu.test(phrase)){stopShoppingVoice();return;}
+   session.idleSince=Date.now();watch(60000);
+   const pending=shoppingItems(state).filter(item=>!item.done);
+   const {ids,titles,unmatched,ambiguous}=matchShoppingVoice(phrase,pending);
+   const wanted=new Set(ids),checked=pending.filter(item=>wanted.has(item.id));
+   if(!checked.length){session.status='No exact match. Still listening.';paintShoppingVoice();continue;}
+   const missed=[...unmatched,...ambiguous];
+   shoppingVoiceResult={key:KEY,ids:checked.map(item=>item.id),message:`Ticked off: ${titles.join(', ')}.`+(missed.length?` Not ticked: ${missed.join(', ')}.`:'')};
+   session.status=`${checked.length} ticked off · still listening`;
+   const restoreFocus=document.activeElement?.matches('[data-shopping-voice]');
+   for(const item of checked)item.done=true;
+   save({skipGoogleTaskSync:true});
+   if(checked.length===pending.length){
+    stopShoppingVoice();render();
+   }else render();
+   if(restoreFocus)document.querySelector(checked.length===pending.length?'.shopping-bought summary':'[data-shopping-voice]')?.focus({preventScroll:true});
+   if(!active())return;
+  }
+ };
+ recognizer.onend=()=>{
+  if(!allowed()){if(active())stopShoppingVoice();return;}
+  if(!session.started){stopShoppingVoice('Mic stopped. Tap to listen again.');return;}
+  session.status='Reconnecting microphone…';paintShoppingVoice();
+  session.restart=setTimeout(start,300);
+ };
+ recognizer.onerror=e=>{
+  if(!active()||e.error==='no-speech')return;
+  stopShoppingVoice(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone permission was blocked. You can still tap the checkboxes.':'Mic stopped. Tap to try again or use the checkboxes.');
+ };
+ session.idleSince=Date.now();paintShoppingVoice();watch(15000);start();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopShoppingVoice();});
 window.addEventListener('pagehide',()=>stopShoppingVoice());
@@ -339,11 +375,10 @@ function renderShoppingList(){
  <div class="shopping-toolbar">
   <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen?'open':''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
    <form id="shopping-add" class="shopping-add"><div class="shopping-write-methods" role="group" aria-label="How to add items"><button type="button" class="quiet-button" data-shopping-write="type">${shoppingGlyph('M3 6h18v12H3zm4 4h1m3 0h1m3 0h1m-8 4h8')} Type</button><button type="button" class="quiet-button" data-shopping-write="dictate" aria-pressed="false">${shoppingMic()} Dictate</button><button type="button" class="quiet-button" data-shopping-write="handwrite">${shoppingGlyph('m4 20 4-1 12-12-3-3L5 16zM14 7l3 3')} Handwrite</button><span role="status" data-shopping-add-status></span></div><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key===KEY?esc(shoppingDraft.text):''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
-  <button type="button" class="shopping-voice-button" data-shopping-voice aria-pressed="false" ${pending.length?'':'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button>
+  <div class="shopping-voice-dock"><p class="shopping-voice-status" role="status" data-shopping-voice-status></p><button type="button" class="shopping-voice-button" data-shopping-voice aria-label="Voice tick-off" aria-pressed="false" ${pending.length?'':'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button></div>
   <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options?'open':''}><summary>${shoppingDots()}<span>List options</span></summary>
    <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingGlyph('M4 6h16v14H4zM7 3v6m10-6v6M4 10h16')} Move to another day</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map(option=>`<option value="${esc(option.id)}" ${option.id===store?.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store?`<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>`:''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button></div></details>
  </div>
- <p class="shopping-voice-status" role="status" data-shopping-voice-status></p>
  ${voice?`<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length?'<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>':''}</p>`:''}
  ${shoppingArchiveUndo.length?`<p class="shopping-feedback" role="status">Bought items cleared. <button type="button" class="text-action" data-shopping-undo>Undo</button></p>`:''}
  <section class="shopping-to-buy" aria-label="To buy">${toBuy}</section>
@@ -527,7 +562,7 @@ function render(){
  ideaSizeAbort?.abort();clearIdeaSizeTimer();ideaSizeDragging=false;document.querySelectorAll('[data-idea-size-popover]').forEach(el=>el.remove());
  if(section==='habits'){section='calendar';view='day';}
  window.dispatchEvent(new CustomEvent('unbound:desk-state',{detail:state.settings.deskBackground||null}));
- stopShoppingVoice();
+ if(shoppingVoiceSession&&(!shoppingVoiceAvailable()||shoppingVoiceSession.key!==KEY||!shoppingItems(state).some(item=>!item.done)))stopShoppingVoice();
  // The notebook can repaint in the background without replacing the open
  // Quick Capture field. Keep its recording attached to that same modal.
  if(!modal.open||!modal.querySelector('[data-qc-text]'))dictation.dismiss();
@@ -543,6 +578,7 @@ const orderedTabsMarkup=navTabs.map(tab=>tab.kind==='survey'?`<button type="butt
 
 
 app.innerHTML=`<div class="book-shell"><nav class="section-tabs" aria-label="Notebook sections">${orderedTabsMarkup}</nav><button class="bookmark-today" data-action="today" title="Go to today" aria-label="Go to today">TODAY</button><div class="book section-${section} view-${view} ${section==='goals'&&plannerMode?`planner-mode-${plannerMode}`:''} ${turn?'turning':''}" ${section==='calendar'&&view==='day'?'data-day-swipe="true"':''}>${section==='calendar'?mobileViews:''}<div class="book-head ${budgetPage?'budget-duplicate-heading':''} ${section==='calendar'?`calendar-page-head calendar-page-head-${view} month-tone-${month()+1}`:''}"><div><div class="eyebrow">${section==='calendar'&&view==='week'?`Week ${isoWeek(date).week} · `:''}Unbound</div><h1>${titles[section]}</h1></div>${section==='goals'&&!budgetPage?plannerHeaderPin():''}${section==='calendar'?'<div class="calendar-header-art" aria-hidden="true"><i></i><i></i><i></i></div>':''}<div class="date-controls" ${!['calendar','habits','reflection'].includes(section)?'hidden':''}><button class="round-button" data-action="prev" aria-label="Previous ${view}">‹</button><select id="year-select" aria-label="Planner year">${Array.from({length:21},(_,i)=>year()-10+i).map(y=>`<option ${y===year()?'selected':''}>${y}</option>`).join('')}</select><button class="round-button" data-action="next" aria-label="Next ${view}">›</button>${section==='calendar'&&view==='day'?weatherMarkup():`<button class="today-button" data-action="today">Today</button>${section==='calendar'?(view==='week'?weekWeatherMarkup():'<button class="primary" data-action="add-event">+ Event</button>'):''}`}</div></div><div class="page-content">${section==='calendar'?calendarHighlightMarkup():''}${section==='calendar'?'<div class="calendar-highlight-surface">':''}${renderSection()}${section==='calendar'?'<canvas id="calendar-highlight-canvas" aria-label="Calendar highlighter overlay"></canvas></div>':''}</div><footer class="page-footer">${section==='calendar'?`<div class="view-switch" aria-label="Calendar view">${['year','month','week','day'].map(v=>`<button data-view="${v}" class="${v===view?'active':''}" aria-pressed="${v===view}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`:''}</footer></div><nav class="month-tabs" aria-label="Months">${months.map((m,i)=>`<button class="month-tab ${i===month()?'active':''}" data-month="${i}" aria-label="${m}">${m.slice(0,3).toUpperCase()}</button>`).join('')}</nav></div>`;previousView=navigationKey;
+if(shoppingVoiceSession)paintShoppingVoice();
 if(weatherOpen){
  const weatherButton=document.querySelector('.day-weather');
  const weatherPopover=document.querySelector('.weather-popover');
