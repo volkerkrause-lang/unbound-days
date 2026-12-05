@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {matchShoppingVoice} from '../shopping-voice.js';
+
+const list = [
+  {id:'m', title:'Milk'}, {id:'f',title:'Fish & chips'}, {id:'e',title:'Eggs'},
+  {id:'s',title:'Strawberries'}, {id:'r',title:'Red onions'},
+  {id:'p1',title:'Pears'}, {id:'p2',title:'pears'},
+  {id:'b',title:'Bread',done:true}, {id:'a',title:'Apples',archived:true},
+  {id:'x',title:'Coffee',deleted:true}
+];
+test('explicit voice commands match exact pending names, including punctuation and case',()=>{
+  assert.deepEqual(matchShoppingVoice('Please tick off MILK! Got the strawberries; mark the red onions as bought.',list),
+    {ids:['m','s','r'],titles:['Milk','Strawberries','Red onions'],unmatched:[],ambiguous:[]});
+});
+test('deliberate item-only voice mode preserves product names with conjunctions',()=>{
+  assert.deepEqual(matchShoppingVoice('milk and fish and chips and eggs',list).ids,['m','f','e']);
+  assert.deepEqual(matchShoppingVoice('fish and chips',list).ids,['f']);
+  assert.deepEqual(matchShoppingVoice('milk, milk',list).ids,['m']);
+});
+test('an exact whole name takes priority over splitting it',()=>{
+  assert.deepEqual(matchShoppingVoice('check off fish and chips',[...list,{id:'fish',title:'Fish'},{id:'chips',title:'Chips'}]).ids,['f']);
+});
+test('no fuzzy matches, no finished or hidden rows, no ambiguous duplicates',()=>{
+  assert.deepEqual(matchShoppingVoice('onions and pears and bread and apples and coffee',list),
+    {ids:[],titles:[],unmatched:['onions','bread','apples','coffee'],ambiguous:['pears']});
+});
+test('negative and questioning speech cannot cause a partial completion',()=>{
+  for(const s of ["don't tick off milk", 'milk and do not tick off eggs','did I get milk?', 'Milk?'])
+    assert.deepEqual(matchShoppingVoice(s,list).ids,[]);
+});
