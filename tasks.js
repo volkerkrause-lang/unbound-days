@@ -64,3 +64,21 @@ export function addShoppingItems(state,titles,makeId=()=>crypto.randomUUID(),ide
  for(const title of titles)state.tasks.push({id:makeId(),title,listId:list.id,notes:'',done:false,date:'',time:'',priority:'time',...(ideaId?{ideaId}:{})});
  return list;
 }
+
+export const shoppingAisles=Object.freeze({
+ produce:'Fruit & veg',bakery:'Bakery',protein:'Meat & fish',chilled:'Dairy & chilled',
+ pantry:'Cupboard',frozen:'Frozen',drinks:'Drinks',household:'Household',other:'Other'
+});
+export function groupShoppingItems(items) {
+ const groups=new Map();
+ for(const item of items){
+  const key=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:'';
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(item);
+ }
+ return [...Object.keys(shoppingAisles),''].filter(key=>groups.has(key))
+  .map(key=>({key,label:shoppingAisles[key]||'Unsorted',items:groups.get(key)}));
+}
+export function copyShoppingText(items) {
+ return items.filter(item=>!item.done).map(item=>item.shoppingQuantity?`${item.title} · ${item.shoppingQuantity}`:item.title).join('\n');
+}

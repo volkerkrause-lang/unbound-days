@@ -1,4 +1,4 @@
-import {lists,colours,filterTasks,moveList,duplicateTask,notebookTaskRecovery,shoppingListName,capturedShoppingLists} from './tasks.js?v=0.4.2';
+import {lists,colours,filterTasks,moveList,duplicateTask,notebookTaskRecovery,shoppingListName,capturedShoppingLists} from './tasks.js?v=0.4.3';
 import {needsHiddenTaskReview,listKey} from './google-tasks.js?v=2';
 import {sameNotebookValue} from './sync.js';
 export function createTaskView({getState,save,render,esc,today,addDays,openModal,closeModal,taskForm,tools,toast,connection=()=>'Reconnect Google in Settings',syncTasks,recheckHidden=undefined,identity=()=>'',device=()=>''}){
