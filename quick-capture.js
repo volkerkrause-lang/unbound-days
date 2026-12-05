@@ -232,7 +232,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     dueTime.value = draft.time;
     root.querySelector('[data-qc-schedule]').hidden = kind==='shopping';
     root.querySelector('[data-qc-item-label]').textContent = kind==='reminder'?'Reminder':kind==='shopping'?'Shopping items · one per line':'Tasks · one per line';
-    root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Unbound must be open to show the alert.':kind==='shopping'?`Adds checkable items to To-Do → ${shoppingListTitle}.`:'Adds to To-Do → My tasks. Date and time apply to every line.';
+    root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Unbound must be open to show the alert.':kind==='shopping'?`Adds checkable items to Forms → Home → ${shoppingListTitle}.`:'Adds to To-Do → My tasks. Date and time apply to every line.';
     options.querySelectorAll('.qc-destinations button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.qcAction===kind)));
     root.querySelector('[data-qc-action="confirm-save"]').textContent = kind==='reminder'?'Set reminder':`Add to ${kind==='shopping'?shoppingListTitle:labels[kind]}`;
     actionPreview.hidden = false;
@@ -340,7 +340,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     const action = button.dataset.qcAction;
     if (shoppingReceipt) {
       if (action==='open-shopping') {
-        if (standalone) location.href=`./?shopping=${encodeURIComponent(shoppingReceipt.listId)}`;
+        if (standalone) location.href='./?shopping=1';
         else onViewShopping?.(shoppingReceipt.listId);
       }
       if (action==='shopping-done'||action==='cancel') onClose();
