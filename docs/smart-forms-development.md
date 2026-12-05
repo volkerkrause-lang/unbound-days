@@ -748,10 +748,12 @@ Owners can save a definition as a private template from the draft preview or pub
 - Known linked recurring copies can use an available payment day in the neighbouring month without rewriting either budget. Saved dates and explicitly cleared days take priority. Forecast warnings name the budget month and allow day entry for that exact bill. The date check shows scheduled expenses already deducted.
 
 ### Quick Notes capture
-The copper cover bookmark opens the existing capture screen. Plain notes use the existing Notes & Ideas collection (labelled Quick Notes; no migration). Save as previews explicit shopping items, tasks, or timed reminders using local rules. Shopping reuses a local To-Do list; reminders are local Calendar entries with an at-time alert while Unbound is open. Original captures remain linked to the resulting records. No external services or new dependencies.
+The copper cover bookmark opens the existing capture screen. Plain notes use the existing Notes & Ideas collection (labelled Quick Notes; no migration). To-Do, Shopping List and Set a reminder preview explicit shopping items, tasks, or timed reminders using local rules. Shopping reuses a local To-Do list; reminders are local Calendar entries with an at-time alert while Unbound is open. Original captures remain linked to the resulting records. No external services or new dependencies.
 
 Shopping List is a permanent tool under Forms → Home and Today’s day view. Quick Capture opens the same checklist after saving. The view combines existing local Shopping and Shopping List items without moving/deleting saved entries or writing to Google Tasks; edits, quantities and checked/archived state use existing notebook persistence.
 
 Shopping List now prioritises a compact unchecked-items view on phones, with Add items, List options and Bought disclosures. Optional aisle grouping and copyable remaining items reuse the same persistent notebook records and work without a paid service.
 
-Shopping capture can split dictated commands, punctuation and familiar produce names into checkable items using local text rules. The Save as preview stays editable, and existing entries can be split explicitly without rewriting the notebook automatically.
+Shopping capture can split dictated commands, punctuation and familiar produce names into checkable items using local text rules. The Shopping List preview stays editable, and existing entries can be split explicitly without rewriting the notebook automatically.
+
+Quick Capture shows Quick Notes, To-Do and Shopping List together above the editor. Choosing a list replaces the editor with an editable review on the same screen; Edit capture takes you back without losing the original. Reminder and View Quick Notes remain available as secondary actions.
