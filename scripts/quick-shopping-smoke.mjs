@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const url=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/'),proxy=process.env.UNBOUND_TEST_PROXY;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
+ await page.route('**/*',r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+ await page.addInitScript(()=>{
+  const key='unbound-days-v1';
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[{id:'milk',title:'Milk',listId:'legacy-shopping',ideaId:'note-milk',done:false}],notes:[{id:'note-milk',title:'Milk',idea:true,quickCapture:true,quickCaptureDestination:'shopping'}],habits:[],entries:{},ink:{},settings:{cover:45,favorites:[],selectedCalendars:[],taskLists:[{id:'my-shopping',title:'Shopping'},{id:'legacy-shopping',title:'Shopping List'}]}}));
+ });
+ const tap=action=>page.locator(`[data-qc-action="${action}"]`).tap();
+ const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+ await page.goto(url.href);
+ await page.locator('.cover-tab[data-section="tasks"]').tap();
+ await page.locator('.task-ribbon[data-tlist="my-shopping"]').tap();
+ assert.equal(await page.getByText('Quick Capture also saved items in',{exact:false}).count(),1,'empty Shopping points to the earlier save');
+ await page.locator('button.text-action[data-tlist="legacy-shopping"]').tap();
+ await page.getByRole('button',{name:'Edit Milk',exact:true}).waitFor();
+ await page.goto(new URL('?shopping=1',url).href);
+ await page.getByRole('button',{name:'Edit Milk',exact:true}).waitFor();
+ assert.equal(await page.locator('.task-ribbon[data-tlist="legacy-shopping"]').getAttribute('aria-pressed'),'true');
+ await page.getByRole('button',{name:'Home — show notebook cover'}).tap();
+ await page.getByRole('button',{name:'Quick Notes',exact:true}).tap();
+ await page.locator('[data-qc-text]').fill('Shopping: Apples, Bananas');
+ await tap('save-as');
+ assert.equal(await page.locator('[data-qc-action="confirm-save"]').textContent(),'Add to Shopping');
+ await tap('confirm-save');
+ await page.getByText('2 items added to Shopping',{exact:true}).waitFor();
+ await tap('open-shopping');
+ await page.getByRole('button',{name:'Edit Apples',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Edit Bananas',exact:true}).waitFor();
+ assert.equal(await page.locator('.task-ribbon[data-tlist="my-shopping"]').getAttribute('aria-pressed'),'true');
+ let data=await state();
+ assert.equal(data.tasks.find(t=>t.id==='milk').listId,'legacy-shopping');
+ assert.equal(data.settings.taskLists.length,2);
+ assert.equal(data.tasks.length,3);
+ await page.goto(new URL('?quickCapture=1',url).href);
+ await page.locator('[data-qc-text]').fill('Shopping: Pears');
+ await tap('save-as');
+ await tap('confirm-save');
+ await tap('open-shopping');
+ await page.getByRole('button',{name:'Edit Pears',exact:true}).waitFor();
+ assert.equal((await state()).tasks.length,4);
+ assert.equal(await page.locator('.task-ribbon[data-tlist="my-shopping"]').getAttribute('aria-pressed'),'true');
+ console.log('Mobile: previous shopping items found; new items reuse Shopping; receipt opens exact list from both launch points');
+}finally{await browser.close();}

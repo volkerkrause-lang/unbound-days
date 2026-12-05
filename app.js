@@ -5,8 +5,8 @@ import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stage
 import {createTemplateLibrary} from './form-templates.js?v=0.4.63';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js?v=2';
-import {lists as taskLists,restoreTask} from './tasks.js?v=0.4.1';
-import {createTaskView} from './task-view.js?v=0.1.8';
+import {lists as taskLists,restoreTask,shoppingDestination,capturedShoppingLists,localShoppingLists} from './tasks.js?v=0.4.2';
+import {createTaskView} from './task-view.js?v=0.1.9';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';
@@ -25,7 +25,7 @@ import {loadNotebookCopies,readMirror,writeMirror,validNotebook} from './storage
 import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,pinTabButton,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.78';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
-import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.7';
+import {mountQuickCapture,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.8';
 import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.8';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
@@ -240,12 +240,20 @@ function openQuickNotes(note=null){
  list?.scrollIntoView({block:'nearest'});
  list?.querySelector('[data-idea-filter="inbox"]')?.focus({preventScroll:true});
 }
+function openShoppingList(listId=''){
+ const lists=localShoppingLists(state);
+ const list=(listId&&lists.find(list=>list.id===listId))||capturedShoppingLists(state)[0]||shoppingDestination(state);
+ closed=false;section='tasks';plannerPinned=false;
+ if(list){taskView.openList(list.id);return;}
+ taskView.enter();render();
+ toast('No notebook shopping list yet. Add items from Quick Capture first.');
+}
 function showQuickCapture(shared=null){
  if(accountLocked||externalChange||storageCorrupt){toast('Notebook needs recovery before a new capture can be saved.');return;}
  openModal(shared?.fromShare?'Quick Preview':'Quick Capture','<div id="quick-capture-root"></div>');
  const root=document.querySelector('#quick-capture-root');
  const previewPromise=shared?.url?fetchLinkPreview(shared.url):Promise.resolve(null);
- quickCaptureController=mountQuickCapture({root,shared,standalone:launchQuickCapture,dictation,toast,previewPromise,onViewNotes:()=>{closeModal();openQuickNotes();},onClose:()=>{if(shared?.fromShare){try{sessionStorage.removeItem(shareSessionKey);}catch{}history.replaceState(null,'',location.pathname+location.hash);}closeModal();if(launchQuickCapture){document.body.classList.add('quick-capture-launch');document.title='Quick Capture closed · Unbound';document.body.insertAdjacentHTML('beforeend','<main class="quick-capture-closed" role="status"><h1>Quick Capture closed</h1><p>You can close this window, or open Unbound when you are ready.</p><a class="secondary" href="./">Open Unbound</a></main>');window.close();}else render();},onSave:async capture=>{
+ quickCaptureController=mountQuickCapture({root,shared,standalone:launchQuickCapture,dictation,toast,previewPromise,shoppingListTitle:shoppingDestination(state)?.title,onViewShopping:(listId)=>{closeModal();openShoppingList(listId);},onViewNotes:()=>{closeModal();openQuickNotes();},onClose:()=>{if(shared?.fromShare){try{sessionStorage.removeItem(shareSessionKey);}catch{}history.replaceState(null,'',location.pathname+location.hash);}closeModal();if(launchQuickCapture){document.body.classList.add('quick-capture-launch');document.title='Quick Capture closed · Unbound';document.body.insertAdjacentHTML('beforeend','<main class="quick-capture-closed" role="status"><h1>Quick Capture closed</h1><p>You can close this window, or open Unbound when you are ready.</p><a class="secondary" href="./">Open Unbound</a></main>');window.close();}else render();},onSave:async capture=>{
   if(accountLocked||externalChange||storageCorrupt)throw Error('Notebook changed or needs recovery. Your draft is still here.');
   const noteKey=capture.captureId;
   const safeUrl=normaliseShareUrl(capture.sharedUrl);
@@ -271,7 +279,7 @@ function showQuickCapture(shared=null){
     let listId='local';
     if(target.kind==='shopping'){
      const lists=state.settings.taskLists ||= [];
-     let list=lists.find(item=>!item.googleList&&!String(item.id).startsWith('gt:')&&item.title.trim().toLowerCase()==='shopping list');
+     let list=shoppingDestination(state);
      if(!list){list={id:id(),title:'Shopping List',colour:'#9a573c'};lists.push(list);}
      listId=list.id;
     }
@@ -280,6 +288,11 @@ function showQuickCapture(shared=null){
    note.quickCaptureDestination=target.kind;
    save();await mirrorQueue;
    if(storageError)throw Error('Could not confirm a safe save. Keep this window open and try again.');
+  }
+  if(target?.kind==='shopping'){
+   const task=state.tasks.find(task=>task.ideaId===note.id&&!task.deleted);
+   const list=localShoppingLists(state).find(item=>item.id===task?.listId);
+   if(list)return {listId:list.id,listTitle:list.title};
   }
  }});
 }
@@ -1679,7 +1692,10 @@ accountManager=mountAccounts({getState:()=>state,empty:emptyState,setCloud:metad
 try{const draft=JSON.parse(localStorage.getItem(KEY+'-active-ink')||'null');if(draft&&Array.isArray(draft.paths)&&(state.notes.some(n=>n.id===draft.key)||draft.key.startsWith('planner:'))&&draft.updatedAt>(Date.parse(state.savedAt)||0)){state.ink[draft.key]=draft.paths;save();}if(!storageError)localStorage.removeItem(KEY+'-active-ink');}catch{}
 
 startupReady=true;
-if(captureQuery.has('quickNotes')&&!launchQuickCapture&&!accountLocked)openQuickNotes();else render();
+if(captureQuery.has('shopping')&&!launchQuickCapture&&!accountLocked){
+ history.replaceState(null,'',location.pathname+location.hash);
+ openShoppingList(captureQuery.get('shopping')==='1'?'':captureQuery.get('shopping'));
+}else if(captureQuery.has('quickNotes')&&!launchQuickCapture&&!accountLocked)openQuickNotes();else render();
 performance.mark('unbound:app-ready');
 performance.measure('unbound:startup-to-visible',{start:0,end:'unbound:app-ready'});
 document.querySelector('.app-bar').inert=false;
