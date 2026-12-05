@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const url=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/'),proxy=process.env.UNBOUND_TEST_PROXY;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+const dates=Array.from({length:16},(_,i)=>new Date(Date.UTC(2026,11,5+i)).toISOString().slice(0,10));
+const forecast={daily:{time:dates,weather_code:dates.map((_,i)=>i?3:0),temperature_2m_max:dates.map((_,i)=>11+i),temperature_2m_min:dates.map((_,i)=>2+i),precipitation_probability_max:dates.map((_,i)=>i*2)},hourly:{time:dates.flatMap(d=>[8,14,19].map(hour=>d+'T'+String(hour).padStart(2,'0')+':00')),temperature_2m:dates.flatMap((_,i)=>[3+i,10+i,7+i]),weather_code:dates.flatMap(()=>[3,0,3])}};
+try{
+ for(const [width,height] of [[390,844],[820,1180],[1440,900]]){
+  const page=await browser.newPage({viewport:{width,height},geolocation:{latitude:51.50,longitude:0.08},permissions:['geolocation'],hasTouch:width<1000,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy,timezoneId:'Europe/London',reducedMotion:'reduce'});
+  await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
+  const outgoing=[];
+  await page.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.origin===url.origin)return r.continue();
+   if(u.host==='api.open-meteo.com'){outgoing.push(u);return r.fulfill({json:forecast});}
+   if(u.host==='geocoding-api.open-meteo.com')return r.fulfill({json:{results:[{name:'Vienna',country:'Austria',latitude:48.21,longitude:16.37}]}});
+   return r.abort();
+  });
+  await page.addInitScript(forecast=>{
+   // A recent cache from the original UI must acquire a place name on opening.
+   const key='unbound-weather-cache-v1';
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({lat:51.5,lon:0.08,location:'Current location',dates:forecast.daily.time,codes:forecast.daily.weather_code,max:forecast.daily.temperature_2m_max,min:forecast.daily.temperature_2m_min,rain:forecast.daily.precipitation_probability_max,savedAt:Date.now()}));
+  },forecast);
+  await page.goto(url.href);
+  await page.locator('.cover-tab[data-section=calendar]').click();
+  const pop=page.getByRole('dialog',{name:'Weather forecast'}),badge=page.locator('.book .day-weather');
+  const heading=()=>pop.locator('.weather-period-heading').textContent();
+  const mode=name=>pop.getByRole('button',{name,exact:true});
+  const dismiss=()=>pop.getByRole('button',{name:'Close forecast'}).click();
+  await badge.click();
+  await pop.getByText('London',{exact:true}).waitFor();
+  assert.equal(await heading(),'Saturday, 5 December 2026');
+  assert.equal(await mode('Day').getAttribute('aria-pressed'),'true');
+  assert.match(await pop.locator('.weather-range').innerText(),/2°–11°C/);
+  assert.equal(outgoing.length,0);
+  await mode('Week').click();
+  assert.equal(await heading(),'30 Nov–6 Dec 2026');
+  assert.equal(await pop.locator('[data-weather-day]').count(),7);
+  await pop.locator('[data-weather-day="2026-12-06"]').click();
+  assert.equal(await heading(),'Sunday, 6 December 2026');
+  assert.match(await pop.locator('.weather-range').innerText(),/3°–12°C/);
+  await dismiss();
+  await page.getByRole('button',{name:'Next day',exact:true}).click();
+  await badge.click();
+  assert.equal(await heading(),'Sunday, 6 December 2026');
+  await dismiss();
+  await page.locator('[data-mobile-view=week]:visible,[data-view=week]:visible').first().click();
+  await badge.click();
+  assert.equal(await mode('Week').getAttribute('aria-pressed'),'true');
+  assert.equal(await heading(),'30 Nov–6 Dec 2026');
+  await mode('Day').click();
+  assert.equal(await heading(),'Sunday, 6 December 2026');
+  await pop.getByRole('button',{name:'Use my location'}).click();
+  await pop.locator('.weather-periods > span').filter({hasText:/Morning.*4°/}).waitFor();
+  assert.equal(outgoing.length,1);
+  assert.equal(outgoing[0].searchParams.get('forecast_days'),'16');
+  await pop.getByRole('button',{name:'Choose city'}).click();
+  await pop.locator('[data-weather-city-input]').fill('Vienna');
+  await pop.getByRole('button',{name:'Search',exact:true}).click();
+  await pop.getByText('Vienna, Austria',{exact:true}).waitFor();
+  await dismiss();
+  await page.getByRole('button',{name:'Next week',exact:true}).click();
+  await badge.click();
+  assert.equal(await heading(),'7–13 Dec 2026');
+  await dismiss();
+  for(let n=0;n<3;n++)await page.getByRole('button',{name:'Next week',exact:true}).click();
+  await badge.click();
+  assert.equal(await heading(),'28 Dec 2026–3 Jan 2027');
+  assert.match(await pop.getByRole('status').innerText(),/unavailable/);
+  assert.equal(await pop.locator('.weather-range').count(),0);
+  console.log(`${width}×${height}: selected dates, Day/Week defaults, dated rows, GPS and manual city, and forecast limits passed`);
+  await page.close();
+ }
+}finally{await browser.close();}
