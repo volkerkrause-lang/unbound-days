@@ -5,7 +5,7 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
- for(const [width,height,isMobile] of [[320,640,true],[390,844,true],[640,360,true],[820,390,true],[915,420,true],[820,1180,false],[1440,900,false]]){
+ for(const [width,height,isMobile] of [[320,640,true],[390,844,true],[568,320,true],[640,360,true],[820,390,true],[915,420,true],[820,1180,false],[1440,900,false]]){
   const page=await browser.newPage({viewport:{width,height},isMobile,hasTouch:isMobile||width===820,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await page.addInitScript(()=>{
@@ -26,6 +26,15 @@ try{
    });
    assert.ok(layout.every(part=>part.visible),JSON.stringify({width,height,layout}));
    assert.equal(layout.filter(part=>part.className==='cover-tab').length,3);
+   const binding=await front.evaluate(book=>{
+    const spine=book.querySelector('.spine'), tabTargets=[...book.querySelectorAll('.cover-tab')].every(tab=>{
+     const r=tab.getBoundingClientRect();return tab.contains(document.elementFromPoint(r.x+r.width*.62,r.y+r.height/2));
+    });
+    return {height:book.clientHeight,spineRatio:spine.offsetWidth/book.clientWidth,tabTargets,
+     duplicateHinge:getComputedStyle(book.querySelector('.binding-round')).display!=='none'};
+   });
+   assert.ok(binding.height>=Math.min(346,height-134)&&binding.spineRatio<=.12&&binding.tabTargets&&!binding.duplicateHinge,JSON.stringify({width,height,binding}));
+   if(width===820&&process.env.COVER_LANDSCAPE_SCREENSHOT)await page.screenshot({path:process.env.COVER_LANDSCAPE_SCREENSHOT});
   }
   const frontSize=await front.evaluate(el=>[el.offsetWidth,el.offsetHeight]);
   await page.getByRole('button',{name:'Personalise cover',exact:true}).click();

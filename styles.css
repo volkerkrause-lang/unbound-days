@@ -1540,7 +1540,7 @@ body>.weather-popover{position:fixed;inset:auto auto auto auto;z-index:10001;wid
 @media (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body{background-position:78% center;background-size:auto 100%;background-attachment:fixed}
  .cover-scene{height:calc(100dvh - 80px);min-height:0;padding:8px 50px 38px 0;overflow:visible}
- .cover-scene > .cover-book{width:auto;height:min(330px,calc(100dvh - 150px));min-height:0;max-width:none;aspect-ratio:1 / 1.28;flex:none;margin:0;transform:none}
+ .cover-scene > .cover-book{width:auto;height:min(348px,calc(100dvh - 132px));min-height:0;max-width:none;aspect-ratio:1 / 1.28;flex:none;margin:0;transform:none}
  .cover-scene .cover-tab{right:-59px;width:64px;height:28%;max-height:76px;font-size:clamp(10px,2.8dvh,15px);writing-mode:horizontal-tb;line-height:1.1;padding:0 4px 0 8px}
  .cover-scene .cover-tab[data-section=calendar]{top:4%}
  .cover-scene .cover-tab[data-section=goals]{top:36%}
@@ -1552,7 +1552,21 @@ body>.weather-popover{position:fixed;inset:auto auto auto auto;z-index:10001;wid
  .cover-scene .cover-bookmarks .fabric-ribbon{height:32px;min-height:32px;width:21px}
  .cover-scene .cover-bookmarks .ribbon-fabric{padding:4px 1px 3px}
  .cover-scene .cover-bookmarks .ribbon-label{font-size:8px}
+ /* Round the edge by shading the existing cover material, rather than
+    layering a separate brown strip and a second hinge over the artwork. */
+ .cover-scene > .cover-book > .spine{
+  width:clamp(11px,8%,23px);border-radius:inherit;transform:none;
+  background:linear-gradient(90deg,#0c090880 0%,#fff1 21%,transparent 50%,#0c090824 79%,#0c09085e 96%,transparent);
+  box-shadow:none;
+ }
+ .cover-scene > .cover-book > .spine::before{content:none}
+ .cover-scene > .cover-book > .spine::after{inset:2% 1px 2% auto;width:1px;border:0;border-radius:0;background:#fff2;opacity:1}
+ .cover-scene > .cover-book .binding-round{display:none}
 }
+@media (orientation:landscape) and (max-height:520px) and (max-width:760px){
+ .cover-scene .cover-controls{flex-direction:column;align-items:stretch;width:max-content;max-width:24vw}
+}
+
 
 
 
