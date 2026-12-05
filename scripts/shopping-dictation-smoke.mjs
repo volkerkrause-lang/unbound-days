@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const url=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/'),proxy=process.env.UNBOUND_TEST_PROXY;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
+ await page.route('**/*',r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+ await page.addInitScript(()=>{
+  const key='unbound-days-v1';
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[{id:'old',title:'get peaches get carrots onions',listId:'shop',done:false,shoppingQuantity:'1 bag'}],notes:[],habits:[],entries:{},ink:{},settings:{cover:45,favorites:[],selectedCalendars:[],taskLists:[{id:'shop',title:'Shopping'}]}}));
+  window.SpeechRecognition=class{constructor(){window.qcRecognition=this}start(){this.onstart?.()}stop(){this.onend?.()}abort(){this.onend?.()}};
+ });
+ const tap=action=>page.locator(`[data-qc-action="${action}"]`).tap();
+ const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+ await page.goto(url.href);
+ await page.getByRole('button',{name:'Quick Notes',exact:true}).tap();
+ await tap('dictate');
+ await page.evaluate(()=>window.qcRecognition.onresult?.({resultIndex:0,results:[Object.assign([{transcript:'Buy strawberries get naan bread and mac and cheese'}],{isFinal:true})]}));
+ await tap('dictate');
+ await tap('save-as');
+ await tap('shopping');
+ assert.equal(await page.locator('[data-qc-items]').inputValue(),'strawberries\nnaan bread\nmac and cheese');
+ await page.locator('[data-qc-items]').fill('strawberries\nnaan bread\nmac and cheese\ncoffee and walnut cake');
+ await tap('confirm-save');
+ await tap('open-shopping');
+ const shop=page.locator('.shopping-sheet');
+ await shop.getByRole('checkbox',{name:'strawberries',exact:true}).waitFor();
+ assert.ok((await state()).tasks.some(item=>item.title==='coffee and walnut cake'));
+ await shop.locator('.shopping-add-panel summary').tap();
+ await shop.getByLabel('What do you need?').fill('buy apples and get pasta');
+ await shop.getByRole('button',{name:'Add to list'}).tap();
+ await shop.getByRole('checkbox',{name:'apples',exact:true}).waitFor();
+ await shop.getByRole('checkbox',{name:'pasta',exact:true}).waitFor();
+ await shop.getByRole('button',{name:'Edit get peaches get carrots onions',exact:true}).tap();
+ await page.getByRole('button',{name:'Split into items',exact:true}).tap();
+ assert.equal(await page.getByLabel('Items · one per line').inputValue(),'peaches\ncarrots\nonions');
+ assert.equal((await state()).tasks.find(item=>item.id==='old').title,'get peaches get carrots onions');
+ await page.getByRole('button',{name:'Save item names',exact:true}).tap();
+ await shop.getByRole('checkbox',{name:'carrots',exact:true}).waitFor();
+ const saved=await state();
+ assert.deepEqual(saved.tasks.filter(item=>item.listId==='shop').map(item=>item.title),['peaches','strawberries','naan bread','mac and cheese','coffee and walnut cake','apples','pasta','carrots','onions']);
+ assert.equal(saved.tasks.find(item=>item.id==='old').shoppingQuantity,'1 bag');
+ console.log('Mobile dictation transcript, editable preview, direct Add items and opt-in cleanup all passed.');
+}finally{await browser.close();}

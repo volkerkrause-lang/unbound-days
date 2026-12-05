@@ -753,3 +753,5 @@ The copper cover bookmark opens the existing capture screen. Plain notes use the
 Shopping List is a permanent tool under Forms → Home and Today’s day view. Quick Capture opens the same checklist after saving. The view combines existing local Shopping and Shopping List items without moving/deleting saved entries or writing to Google Tasks; edits, quantities and checked/archived state use existing notebook persistence.
 
 Shopping List now prioritises a compact unchecked-items view on phones, with Add items, List options and Bought disclosures. Optional aisle grouping and copyable remaining items reuse the same persistent notebook records and work without a paid service.
+
+Shopping capture can split dictated commands, punctuation and familiar produce names into checkable items using local text rules. The Save as preview stays editable, and existing entries can be split explicitly without rewriting the notebook automatically.

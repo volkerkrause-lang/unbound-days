@@ -25,7 +25,7 @@ import {loadNotebookCopies,readMirror,writeMirror,validNotebook} from './storage
 import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,pinTabButton,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.78';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
-import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.8';
+import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.9';
 import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.8';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
@@ -270,7 +270,7 @@ function renderShoppingList(){
  <div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div></header>
  <div class="shopping-toolbar">
   <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen?'open':''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
-   <form id="shopping-add" class="shopping-add"><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key===KEY?esc(shoppingDraft.text):''}</textarea><small>Separate items with commas or new lines.</small></label><button type="submit" class="primary">Add to list</button></form></details>
+   <form id="shopping-add" class="shopping-add"><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key===KEY?esc(shoppingDraft.text):''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
   <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options?'open':''}><summary>${shoppingDots()}<span>List options</span></summary>
    <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button></div></details>
  </div>
@@ -282,8 +282,16 @@ function renderShoppingList(){
 function shoppingEdit(id){
  const item=shoppingItems(state).find(item=>item.id===id);
  if(!item)return;
+ const proposed=captureItems(item.title,'shopping');
+ const canClean=proposed.length>0&&(proposed.length>1||proposed[0]!==item.title);
  const aisles=Object.entries(shoppingAisles).map(([key,label])=>`<option value="${key}" ${key===item.shoppingAisle?'selected':''}>${esc(label)}</option>`).join('');
- openModal('Edit shopping item',`<form id="shopping-edit-form" data-id="${esc(item.id)}"><label>Item<input name="title" required maxlength="200" value="${esc(item.title)}"></label><label>Quantity · optional<input name="quantity" maxlength="60" placeholder="e.g. 2 packs" value="${esc(item.shoppingQuantity||'')}"></label><label>Aisle · optional<select name="aisle"><option value="">Unsorted</option>${aisles}</select></label><div class="modal-footer"><button type="button" class="quiet-button" data-shopping-remove="${esc(item.id)}">Remove item</button><button type="submit" class="primary">Save item</button></div></form>`);
+ openModal('Edit shopping item',`<form id="shopping-edit-form" data-id="${esc(item.id)}"><label>Item<input name="title" required maxlength="200" value="${esc(item.title)}"></label><label>Quantity · optional<input name="quantity" maxlength="60" placeholder="e.g. 2 packs" value="${esc(item.shoppingQuantity||'')}"></label><label>Aisle · optional<select name="aisle"><option value="">Unsorted</option>${aisles}</select></label><div class="modal-footer">${canClean?`<button type="button" class="quiet-button" data-shopping-clean="${esc(item.id)}">${proposed.length>1?'Split into items':'Clean up wording'}</button>`:''}<button type="button" class="quiet-button" data-shopping-remove="${esc(item.id)}">Remove item</button><button type="submit" class="primary">Save item</button></div></form>`);
+}
+function shoppingClean(id){
+ const item=shoppingItems(state).find(item=>item.id===id);
+ if(!item)return;
+ const preview=captureItems(item.title,'shopping').join('\n');
+ openModal('Review shopping items',`<form id="shopping-split-form" data-id="${esc(item.id)}" data-original="${esc(item.title)}"><label>Items · one per line<textarea name="items" rows="5" maxlength="8000" data-no-writing-tools required>${esc(preview)}</textarea></label><p>Only this entry changes. Review the item names before saving.</p><div class="modal-footer"><button type="button" class="quiet-button" data-shopping-edit="${esc(item.id)}">Back</button><button type="submit" class="primary">Save item names</button></div></form>`);
 }
 async function copyShoppingList(){
  const text=copyShoppingText(shoppingItems(state));
@@ -302,6 +310,7 @@ function shoppingClick(d){
   render();return true;
  }
  if(d.shoppingEdit){shoppingEdit(d.shoppingEdit);return true;}
+ if(d.shoppingClean){shoppingClean(d.shoppingClean);return true;}
  if('shoppingCopy' in d){void copyShoppingList();return true;}
  if(!('shoppingRemove' in d||'shoppingClear' in d||'shoppingUndo' in d))return false;
  if(accountLocked||storageCorrupt||externalChange)return true;
@@ -781,6 +790,16 @@ function notebookSnapshots(){
 }
 function showSnapshots(){const records=notebookSnapshots();openModal('Recent saved copies',`<p>Up to five copies are kept locally. Exported backups are safer if browser data is cleared.</p><div class="backup-list">${records.map((r,i)=>`<button data-snapshot="${i}">${new Date(r.time).toLocaleString('en-GB')} · ${r.data.events.length} events · ${r.data.tasks.length} tasks</button>`).join('')||'<p>No saved copies yet.</p>'}</div>`);}
 document.addEventListener('submit',async e=>{e.preventDefault();const form=e.target,data=Object.fromEntries(new FormData(form)),itemId=form.dataset.id;try{
+ if(form.id==='shopping-split-form'){
+  if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before editing Shopping List.');
+  const item=shoppingItems(state).find(item=>item.id===itemId);
+  if(!item||item.title!==form.dataset.original)throw Error('This item changed. Open it again to review the new wording.');
+  const titles=data.items.split(/\r?\n/u).map(line=>line.trim()).filter(Boolean);
+  if(!titles.length||titles.length>50||titles.some(title=>title.length>200))throw Error('Enter 1–50 items, up to 200 characters each.');
+  item.title=titles[0];
+  for(const title of titles.slice(1))state.tasks.push({id:id(),title,listId:item.listId,notes:'',done:item.done,date:'',time:'',priority:'time',...(item.ideaId?{ideaId:item.ideaId}:{})});
+  save();closeModal();render();return;
+ }
  if(form.id==='shopping-add'||form.id==='shopping-edit-form'){
   if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before editing Shopping List.');
   if(form.id==='shopping-add'){

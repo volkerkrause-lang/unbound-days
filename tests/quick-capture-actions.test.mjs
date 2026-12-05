@@ -19,3 +19,16 @@ test('extracts explicit dates and times without changing the original',()=>{
  assert.equal(capturePreview('Pay bill on 31/02/2027','task',now).date,'');
  assert.equal(capturePreview('Call me later','reminder',now).date,'');
 });
+
+test('shopping recognises repeated dictated commands and clear separators',()=>{
+ assert.deepEqual(captureItems('Buy strawberries and get chicken, and pick up red onions','shopping'),['strawberries','chicken','red onions']);
+ assert.deepEqual(captureItems('get naan bread get tofu get rice get carrots onions','shopping'),['naan bread','tofu','rice','carrots','onions']);
+ assert.deepEqual(captureItems('Shopping list buy blueberries. Then get yoghurt','shopping'),['blueberries','yoghurt']);
+ assert.deepEqual(captureItems('shopping: 2 bags of apples and pasta, milk','shopping'),['2 bags of apples','pasta','milk']);
+});
+test('shopping keeps common joined product names, quantities and unrecognised phrases intact',()=>{
+ const text='buy mac and cheese, 1.5 kg basmati rice, fish and chips and apples; sourdough bread';
+ assert.deepEqual(captureItems(text,'shopping'),['mac and cheese','1.5 kg basmati rice','fish and chips','apples','sourdough bread']);
+ assert.deepEqual(captureItems("Don't buy apples",'shopping'),["Don't buy apples"]);
+ assert.deepEqual(captureItems('Buy strawberries and get chicken','task'),['Buy strawberries and get chicken']);
+});

@@ -138,9 +138,45 @@ export function capturePreview(text, kind, now = new Date()) {
   }
   return {text: captureItems(raw,kind).join('\n'),date,time};
 }
+const shoppingVerb = '(?:buy|get|grab|pick\\s+up|add)';
+const shoppingCommand = new RegExp(`^(?:(?:please|then)\\s+)?${shoppingVerb}\\s+(?:me\\s+)?`, 'iu');
+const shoppingCommandBoundary = new RegExp(`(?:[.!?]\\s+|\\s+)(?:(?:and\\s+)?then\\s+|and\\s+)?(?=${shoppingVerb}\\s+)`, 'giu');
+const shoppingListPrefix = new RegExp(`^(?:(?:my\\s+)?shopping(?:\\s+list)?|groceries)(?:\\s*[:–—]\\s*|\\s+(?=${shoppingVerb}\\s+))`, 'iu');
+const joinedProducts = /\b(?:mac(?:aroni)?\s+and\s+cheese|fish\s+and\s+chips|salt\s+and\s+(?:vinegar|pepper)|sweet\s+and\s+sour|cheese\s+and\s+onion|bread\s+and\s+butter|half\s+and\s+half|ham\s+and\s+cheese|marks\s+and\s+spencer|henderson\s+and\s+sons)\b/giu;
+// Only infer a missing separator when every word is a distinct, familiar
+// whole produce item. Keep other phrases, brands and quantities together.
+const standaloneProduce = new Set('apples apricots avocados bananas blueberries blackberries carrots courgettes cucumbers grapes leeks lemons limes mangoes mushrooms onions oranges peaches pears peppers plums raspberries spinach strawberries tomatoes'.split(' '));
+const stripListMarker = line => line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/u,'').trim();
+export function shoppingCaptureItems(text) {
+ const raw=String(text).trim().replace(shoppingListPrefix,'');
+ return raw.split(/[\r\n,;]+/u).flatMap((line,index)=>{
+  line=stripListMarker(line);
+  if(index>0)line=line.replace(/^(?:and|then)\s+/iu,'');
+  if(!line)return [];
+  // Retain negative wording for review rather than converting it into a purchase.
+  if(/\b(?:do not|don['’]t|never)\s+(?:buy|get|grab|pick up|add)\b/iu.test(line))return [line];
+  return line.split(shoppingCommandBoundary).flatMap(fragment=>{
+   const clean=fragment.trim().replace(shoppingCommand,'').replace(/[.!?]+$/u,'').trim();
+   if(!clean)return [];
+   const protectedRanges=[...clean.matchAll(joinedProducts)].map(match=>[match.index,match.index+match[0].length]);
+   const segments=[];
+   let start=0;
+   for(const match of clean.matchAll(/\s+and\s+/giu)){
+    if(protectedRanges.some(([left,right])=>left<match.index&&match.index<right))continue;
+    segments.push(clean.slice(start,match.index).trim());
+    start=match.index+match[0].length;
+   }
+   segments.push(clean.slice(start).trim());
+   return segments.filter(Boolean).flatMap(item=>{
+    const words=item.split(/\s+/u);
+    return words.length>1&&words.every(word=>standaloneProduce.has(word.toLowerCase()))?words:[item];
+   });
+  });
+ });
+}
 export function captureItems(text,kind) {
-  return (kind==='reminder' ? [text.replace(/\s+/gu,' ')] : text.split(kind==='shopping'?/[\n,;]+/u:/\n+/u))
-    .map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/u,'').trim()).filter(Boolean);
+  if(kind==='shopping')return shoppingCaptureItems(text);
+  return (kind==='reminder' ? [text.replace(/\s+/gu,' ')] : text.split(/\n+/u)).map(stripListMarker).filter(Boolean);
 }
 
 export function mountQuickCapture({ root, shared = null, standalone = false, dictation, onSave, onClose, onViewNotes, onViewShopping, shoppingListTitle = 'Shopping List', toast, previewPromise = null }) {
@@ -420,7 +456,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       if (action==='confirm-save') {
         actionError('');
         if (!destination) return;
-        const titles = captureItems(items.value,destination);
+        const titles = destination==='shopping'?items.value.split(/\r?\n/u).map(line=>line.trim()).filter(Boolean):captureItems(items.value,destination);
         if (!titles.length || titles.length>50 || titles.some(title=>title.length>200)) { actionError('Enter 1–50 items with no more than 200 characters each.'); items.focus(); return; }
         const date = dueDate.value, time = dueTime.value;
         if (destination==='reminder' && (!date || !time || !(new Date(`${date}T${time}`) > new Date()))) { actionError('Choose a date and time in the future.'); dueDate.focus(); return; }
