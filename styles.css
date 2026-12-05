@@ -2631,3 +2631,6 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .shopping-toolbar summary,.shopping-voice-button{font-size:.73rem;padding-inline:5px;gap:4px}
  .shopping-toolbar summary svg,.shopping-voice-button svg{width:14px;height:14px}
 }
+
+.quick-capture-speech{grid-column:1/-1;color:#62503e;text-align:center;font-size:.8rem;line-height:1.3;padding-top:3px}
+.quick-capture-speech:empty{display:none}

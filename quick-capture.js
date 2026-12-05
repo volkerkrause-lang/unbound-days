@@ -143,9 +143,38 @@ const shoppingCommand = new RegExp(`^(?:(?:please|then)\\s+)?${shoppingVerb}\\s+
 const shoppingCommandBoundary = new RegExp(`(?:[.!?]\\s+|\\s+)(?:(?:and\\s+)?then\\s+|and\\s+)?(?=${shoppingVerb}\\s+)`, 'giu');
 const shoppingListPrefix = new RegExp(`^(?:(?:my\\s+)?shopping(?:\\s+list)?|groceries)(?:\\s*[:–—]\\s*|\\s+(?=${shoppingVerb}\\s+))`, 'iu');
 const joinedProducts = /\b(?:mac(?:aroni)?\s+and\s+cheese|fish\s+and\s+chips|salt\s+and\s+(?:vinegar|pepper)|sweet\s+and\s+sour|cheese\s+and\s+onion|bread\s+and\s+butter|half\s+and\s+half|ham\s+and\s+cheese|marks\s+and\s+spencer|henderson\s+and\s+sons)\b/giu;
-// Only infer a missing separator when every word is a distinct, familiar
-// whole produce item. Keep other phrases, brands and quantities together.
-const standaloneProduce = new Set('apples apricots avocados bananas blueberries blackberries carrots courgettes cucumbers grapes leeks lemons limes mangoes mushrooms onions oranges peaches pears peppers plums raspberries spinach strawberries tomatoes'.split(' '));
+// Infer missing punctuation only when the whole phrase can be read as known
+// groceries. Prefer complete product names and attach quantities to the item
+// immediately after them. Unknown phrases stay intact for editable review.
+const shoppingNames = new Set([
+ ...'apples apricots avocados bananas blueberries blackberries bread broccoli butter cabbage carrots cauliflower cheese chicken chocolate coffee corn courgettes cream cucumbers eggs flour garlic grapes ham hummus ketchup leeks lemons lettuce limes mangoes margarine mayonnaise milk mushrooms noodles oats oil onions oranges pasta peaches pears peas peppers plums potatoes raspberries rice salmon salt sausages spinach strawberries sugar tea tofu tomatoes tuna yoghurt yogurt'.split(' '),
+ ...'apple juice|baked beans|basmati rice|bell peppers|brown bread|brown rice|brown sugar|bread flour|cherry tomatoes|chicken breast|chicken breasts|chicken thighs|coconut milk|cream cheese|cottage cheese|extra virgin olive oil|fish and chips|frozen peas|garlic bread|garlic naan bread|green beans|green peppers|greek yoghurt|greek yogurt|ham and cheese|hot chocolate|jasmine rice|mac and cheese|macaroni and cheese|minced beef|naan bread|oat milk|olive oil|orange juice|peanut butter|plain flour|red onions|red peppers|self raising flour|skimmed milk|smoked salmon|sourdough bread|spring onions|sweet potatoes|tea bags|tinned tomatoes|tomato ketchup|white bread|white rice|whole milk|wholemeal bread'.split('|')
+]);
+const shoppingQuantity = /^(?:\d+(?:\.\d+|\/\d+)?(?:kg|g|ml|l|oz|lb)?|one|two|three|four|five|six|seven|eight|nine|ten|half|a|an)$/iu;
+const shoppingUnit = /^(?:x|kgs?|kilograms?|g|grams?|ml|millilitres?|l|litres?|bags?|bottles?|boxes?|cartons?|cans?|jars?|packs?|packets?|tins?|dozen|loaves|loaf|of)$/iu;
+function splitInferredGroceries(item) {
+ const original=item.split(/\s+/u);
+ if(original.length<2||original.length>120)return [item];
+ const words=original.map(word=>word.toLowerCase().replace(/[-‑]/gu,' '));
+ const memo=new Map();
+ function read(start){
+  if(start===words.length)return [];
+  if(memo.has(start))return memo.get(start);
+  let itemStart=start;
+  if(shoppingQuantity.test(words[itemStart])){
+   itemStart++;
+   while(itemStart<words.length&&itemStart<=start+3&&shoppingUnit.test(words[itemStart]))itemStart++;
+  }
+  for(let end=Math.min(words.length,itemStart+4);end>itemStart;end--){
+   if(!shoppingNames.has(words.slice(itemStart,end).join(' ')))continue;
+   const rest=read(end);
+   if(rest){const found=[original.slice(start,end).join(' '),...rest];memo.set(start,found);return found;}
+  }
+  memo.set(start,null);return null;
+ }
+ const parts=read(0);
+ return parts?.length>1?parts:[item];
+}
 const stripListMarker = line => line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/u,'').trim();
 export function shoppingCaptureItems(text) {
  const raw=String(text).trim().replace(shoppingListPrefix,'');
@@ -161,16 +190,13 @@ export function shoppingCaptureItems(text) {
    const protectedRanges=[...clean.matchAll(joinedProducts)].map(match=>[match.index,match.index+match[0].length]);
    const segments=[];
    let start=0;
-   for(const match of clean.matchAll(/\s+and\s+/giu)){
+   for(const match of clean.matchAll(/\s+(?:(?:and\s+)?next\s+item\s*[:–—]?|and)\s+/giu)){
     if(protectedRanges.some(([left,right])=>left<match.index&&match.index<right))continue;
     segments.push(clean.slice(start,match.index).trim());
     start=match.index+match[0].length;
    }
    segments.push(clean.slice(start).trim());
-   return segments.filter(Boolean).flatMap(item=>{
-    const words=item.split(/\s+/u);
-    return words.length>1&&words.every(word=>standaloneProduce.has(word.toLowerCase()))?words:[item];
-   });
+   return segments.filter(Boolean).flatMap(splitInferredGroceries);
   });
  });
 }
@@ -218,6 +244,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       <button type="button" class="quick-capture-method" data-qc-action="camera" aria-label="Add a photo"><svg class="quick-capture-vintage-icon quick-capture-camera" viewBox="0 0 120 100" aria-hidden="true"><defs><linearGradient id="cam-leather" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#b86f49"/><stop offset=".5" stop-color="#80452f"/><stop offset="1" stop-color="#4c3028"/></linearGradient><linearGradient id="cam-brass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1bf"/><stop offset=".34" stop-color="#c39343"/><stop offset=".7" stop-color="#f2d58c"/><stop offset="1" stop-color="#815728"/></linearGradient><radialGradient id="cam-glass" cx="35%" cy="28%"><stop stop-color="#8bc3c3"/><stop offset=".35" stop-color="#304e54"/><stop offset=".72" stop-color="#192a34"/><stop offset="1" stop-color="#080e16"/></radialGradient></defs><ellipse cx="61" cy="87" rx="48" ry="6" fill="#4c38254d"/><path d="M18 35h84q6 0 6 6v34q0 6-7 7H18q-7 0-7-7V42q0-7 7-7Z" fill="#382a25" opacity=".4" transform="translate(2 3)"/><path d="M18 32h84q6 0 6 6v34q0 6-7 7H18q-7 0-7-7V39q0-7 7-7Z" fill="url(#cam-leather)" stroke="#493322" stroke-width="2.5"/><path d="M18 34h84v8H18Z" fill="url(#cam-brass)" stroke="#755125" stroke-width="1.5"/><path d="M29 31 36 20h26l7 11M30 20h31" fill="url(#cam-brass)" stroke="#755125" stroke-width="2" stroke-linejoin="round"/><rect x="76" y="23" width="16" height="9" rx="2" fill="#24312b" stroke="url(#cam-brass)" stroke-width="2"/><circle cx="84" cy="27" r="2.4" fill="#f7df9a"/><path d="M16 49h8v24h-8Zm82 0h7v24h-7Z" fill="#e5c783" opacity=".55"/><circle cx="60" cy="56" r="25" fill="#202324" stroke="url(#cam-brass)" stroke-width="5"/><circle cx="60" cy="56" r="19" fill="#604731" stroke="#e6c781" stroke-width="2.5"/><circle cx="60" cy="56" r="14" fill="url(#cam-glass)" stroke="#2d3234" stroke-width="3"/><circle cx="55" cy="50" r="4" fill="#e5ffff" opacity=".58"/><path d="M33 77h54" stroke="#e0bd78" stroke-width="2" opacity=".8"/><circle cx="29" cy="46" r="2" fill="#f2d18c"/><circle cx="91" cy="46" r="2" fill="#f2d18c"/><path d="M40 82h41" stroke="#463126" stroke-width="2" stroke-linecap="round"/></svg><small>Camera</small></button>
       <button type="button" class="quick-capture-mic" data-qc-action="dictate" aria-label="Start dictation" aria-pressed="false"><svg class="vintage-mic" viewBox="0 0 64 88" aria-hidden="true"><defs><linearGradient id="mic-metal" x1="0" x2="1"><stop stop-color="#7c5730"/><stop offset=".22" stop-color="#f6e0a7"/><stop offset=".48" stop-color="#a16c34"/><stop offset=".7" stop-color="#fff0bc"/><stop offset="1" stop-color="#76502c"/></linearGradient></defs><rect x="20" y="5" width="24" height="50" rx="12" fill="url(#mic-metal)" stroke="#53391d" stroke-width="2"/><path d="M24 17h16M24 23h16M24 29h16M24 35h16M24 41h16" stroke="#493a29" stroke-width="2.4" stroke-linecap="round"/><path d="M14 35v7a18 18 0 0 0 36 0v-7M32 60v12m-10 0h20" fill="none" stroke="url(#mic-metal)" stroke-width="5" stroke-linecap="round"/><path d="M27 75h10" stroke="#674621" stroke-width="4" stroke-linecap="round"/></svg><small data-qc-dictate-label>Dictate</small></button>
       <span class="quick-capture-draft" role="status" data-qc-status></span>
+      <span class="quick-capture-speech" role="status" data-qc-speech></span>
     </div>
     </div>
     ${!value.fromShare ? `<div class="qc-save-options" id="qc-action-review" hidden>
@@ -299,14 +326,16 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   const showState = text => { if (status) status.textContent = text; };
   const micButton = root.querySelector('.quick-capture-mic');
   const micLabel = root.querySelector('[data-qc-dictate-label]');
+  const speechStatus = root.querySelector('[data-qc-speech]');
   let dictationState = 'idle';
   const setDictationState = state => {
     dictationState = state;
     micButton.dataset.state = state;
-    const active = state === 'starting' || state === 'listening';
+    const active = ['starting','listening','reconnecting'].includes(state);
     micButton.setAttribute('aria-pressed', String(active));
     micButton.setAttribute('aria-label', active ? 'Stop dictation' : state === 'error' ? 'Retry dictation' : 'Start dictation');
-    micLabel.textContent = state === 'listening' ? 'Stop' : state === 'starting' ? 'Starting…' : 'Dictate';
+    micLabel.textContent = state === 'listening' ? 'Stop' : state === 'starting' ? 'Starting…' : state === 'reconnecting' ? 'Reconnecting…' : state === 'error' ? 'Retry' : 'Dictate';
+    speechStatus.textContent = state === 'starting' ? 'Allow the microphone if asked.' : state === 'reconnecting' ? 'Reconnecting. Your words are kept.' : state === 'error' ? 'Tap Retry or use the keyboard microphone.' : '';
     micButton.classList.toggle('starting', state === 'starting');
     if (state === 'listening') micButton.classList.remove('starting', 'reconnecting', 'error');
     else micButton.classList.remove('recording');
@@ -454,17 +483,17 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       onClose();
       return;
     }
-    if (action === 'type') { value.mode = 'type'; update(); field.focus({ preventScroll: true }); return; }
+    if (action === 'type') { dictation?.dismiss(); value.mode = 'type'; update(); field.focus({ preventScroll: true }); return; }
     if (action === 'camera' || action === 'choose') { value.mode = 'camera'; fileInput.setAttribute('capture', action === 'camera' ? 'environment' : 'user'); update(); fileInput.click(); return; }
     if (action === 'remove-photo') { value.image = null; displayPhoto(); persist(); return; }
     if (action === 'dictate') {
       if (!dictation) { toast('Speech dictation is unavailable. Use the keyboard microphone.'); return; }
-      if (dictationState === 'starting' || dictationState === 'listening') { dictation.stop(); button.classList.remove('recording','reconnecting','starting'); return; }
+      if (['starting','listening','reconnecting'].includes(dictationState)) { dictation.stop(); button.classList.remove('recording','reconnecting','starting'); return; }
       // Do not focus the textarea here: on Android that opens the IME and
       // obscures the capture controls. Speech recognition can update its value
       // without moving input focus.
       field.blur();
-      dictation.start(field, button, { focusField: false, onStateChange: setDictationState });
+      dictation.start(field, button, { focusField: false, continuous: true, onStateChange: setDictationState });
       return;
     }
     if (action === 'save' || action === 'confirm-save') {
