@@ -2564,25 +2564,37 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .shopping-qty{font-size:.73rem}
 }
 
-/* Keep destination choices in view before the composer or a list review. */
+/* The main panel scrolls independently; the save choices stay in thumb reach. */
 .qc-one-page [hidden]{display:none!important}
 .qc-one-page .quick-capture-intro{display:none}
-.qc-save-bar{margin:0 0 10px;padding:0 0 4px;border-bottom:1px solid #e3d8c4}
-.qc-save-label{font-size:.77rem;font-weight:700;color:#61533f;margin-bottom:5px}
-.qc-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.qc-destinations button{min-width:0;min-height:44px;padding:5px 3px;border:1px solid #c9ad80;border-radius:9px;background:#f6ecd7;color:#453720;font-size:clamp(.79rem,3.45vw,.95rem);font-weight:650;line-height:1.1}
-.qc-destinations .primary{background:linear-gradient(#5e7b47,#3b5830);border-color:#3b5830;color:#fffdf6}
-.qc-destinations button[aria-expanded="true"]{background:#eee0c6;border-color:#815436;box-shadow:inset 0 0 0 1px #815436}
-.qc-save-bar button:disabled{opacity:.68;cursor:not-allowed}
-.qc-note-links{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.qc-note-links button{min-height:38px;padding:5px 2px;font-size:.76rem;line-height:1.2;color:#64513c}
+#modal[open]:has(.qc-save-bar){display:flex;flex-direction:column;overflow:hidden!important}
+#modal:has(.qc-save-bar) :is(#modal-content,.modal-body,#quick-capture-root){display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+#modal:has(.qc-save-bar) .modal-head{flex:none}
+#modal:has(.qc-save-bar) .modal-body{padding-block:0!important;overflow:hidden!important;min-height:0}
+#modal:has(.qc-save-bar) .qc-one-page{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;margin-inline:auto}
+.qc-capture-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:10px 3px 8px;scrollbar-width:thin}
+.qc-save-bar{flex:none;width:100%;margin-top:auto;padding:3px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid #e3d8c4}
+.qc-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.qc-destinations button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-width:0;min-height:48px;padding:5px 3px;border:1px solid var(--qc-edge);border-radius:10px;background:linear-gradient(var(--qc-fill),var(--qc-edge));color:#fffdf6;font-size:clamp(.75rem,3.35vw,.93rem);font-weight:700;line-height:1.1}
+.qc-destinations button[data-qc-action="save"]{--qc-fill:#a35c42;--qc-edge:#7d402c}
+.qc-destinations button[data-qc-action="shopping"]{--qc-fill:#866022;--qc-edge:#684813}
+.qc-destinations button[data-qc-action="task"]{--qc-fill:#526e4b;--qc-edge:#354f36}
+.qc-destinations svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.qc-destinations button[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fffaf2}
+.qc-destinations button:focus-visible{outline:2px solid #392e22;outline-offset:2px}
+.qc-save-bar button:disabled{opacity:.65;cursor:not-allowed}
+.qc-note-links{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-bottom:3px}
+.qc-note-links button{min-height:34px;padding:4px 5px;font-size:.76rem;line-height:1.2;color:#64513c}
+@media(max-width:650px){
+ body:not(.quick-capture-launch) #modal:has(.qc-save-bar){margin:auto auto 0;max-height:calc(100dvh - env(safe-area-inset-top) - 6px);border-radius:14px 14px 0 0}
+ .qc-destinations button{flex-direction:column}
+}
 .qc-note-links [data-qc-action="cancel"]{order:1}
 .qc-note-links .qc-view-notes{text-decoration:underline;text-underline-offset:3px}
 .qc-review-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .qc-review-head .quiet-button{border:0;background:transparent;color:#4d623d}
 .qc-one-page .quick-capture-writing textarea,body.quick-capture-launch .qc-one-page .quick-capture-writing textarea{min-height:clamp(92px,22dvh,195px)}
 @media(max-width:650px),(max-height:550px){
- body.quick-capture-launch #modal:has(.qc-one-page) .modal-body{padding-top:10px}
  .qc-one-page .quick-capture-controls,body.quick-capture-launch .qc-one-page .quick-capture-controls{min-height:0;margin:8px 0 0}
  .qc-one-page .quick-capture-method,.qc-one-page .quick-capture-mic,body.quick-capture-launch .qc-one-page .quick-capture-mic{width:min(100%,84px);min-height:0;gap:2px}
  .qc-one-page .quick-capture-method small,.qc-one-page .quick-capture-mic small{font-size:.75rem}
