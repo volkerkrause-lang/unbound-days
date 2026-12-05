@@ -10,7 +10,7 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await page.addInitScript(()=>{
    const key='unbound-days-v1';
-   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'test-writing':'Keep this writing'},settings:{cover:36,owner:'Alex Taylor',coverYear:2030,favorites:[],selectedCalendars:[],ink:'#313a41'},ink:{},trash:[],bookmarks:[]}));
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'test-writing':'Keep this writing'},settings:{cover:45,owner:'Alex Taylor',coverYear:2030,favorites:[],selectedCalendars:[],ink:'#313a41'},ink:{},trash:[],bookmarks:[]}));
   });
   page.setDefaultTimeout(9000);
   await page.goto(url);
@@ -36,12 +36,22 @@ try{
    const modal=book.closest('dialog').getBoundingClientRect(), tile=document.querySelector('.library-grid .swatch').getBoundingClientRect();
    const year=book.querySelector('.cover-year'), range=document.createRange();range.selectNodeContents(year);
    const inscription=book.querySelector('.cover-inscription').getBoundingClientRect(), letter=range.getBoundingClientRect();
-   return {withinStage:b.left>=stage.left&&b.right<=stage.right&&b.top>=stage.top&&b.bottom<=stage.bottom,
+   const paper=book.querySelector('.page-block').getBoundingClientRect();
+   const rear=book.querySelector('.binding-rear').getBoundingClientRect();
+   const spine=book.querySelector('.spine');
+   return {depthFits:[paper,rear].every(part=>part.right<stage.right&&part.bottom<stage.bottom),
+    spineVisible:getComputedStyle(spine).display!=='none',previewWidth:b.width,withinStage:b.left>=stage.left&&b.right<=stage.right&&b.top>=stage.top&&b.bottom<=stage.bottom,
     yearFits:letter.width>0&&letter.left>=inscription.left-1&&letter.right<=inscription.right+1&&range.getClientRects().length===1,
     previewHeight:b.height,tilesVisible:tile.top<modal.bottom-35};
   });
-  assert.ok(fit.withinStage&&fit.yearFits,JSON.stringify({width,height,...fit}));
-  if(width<=700&&height>width)assert.ok(fit.previewHeight<=155&&fit.tilesVisible,JSON.stringify({width,height,...fit}));
+  assert.ok(fit.withinStage&&fit.yearFits&&fit.depthFits&&!fit.spineVisible,JSON.stringify({width,height,...fit}));
+  if(width<=700&&height>width)assert.ok(fit.previewWidth>=width*.405&&fit.previewHeight<=250&&fit.tilesVisible,JSON.stringify({width,height,...fit}));
+  assert.equal(await page.locator('.library-preview-heading h3').textContent(),'Quilted midnight');
+  await preview.locator('.cover-art').evaluate(async art=>{
+   const image=new Image();image.src=getComputedStyle(art).backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];
+   await image.decode();if(image.naturalWidth<900)throw Error('Full-resolution cover artwork not loaded');
+  });
+  if(width===390&&process.env.COVER_PREVIEW_SCREENSHOT)await page.locator('#modal').screenshot({path:process.env.COVER_PREVIEW_SCREENSHOT});
   if(width<=700)await page.getByLabel('Cover category').selectOption('metal');
   await page.getByRole('searchbox',{name:'Search covers'}).fill('Damascus');
   const option=page.locator('[data-cover-preview="52"]');
