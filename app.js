@@ -5,8 +5,8 @@ import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stage
 import {createTemplateLibrary} from './form-templates.js?v=0.4.63';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js?v=2';
-import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems} from './tasks.js?v=0.4.2';
-import {createTaskView} from './task-view.js?v=0.1.9';
+import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText} from './tasks.js?v=0.4.3';
+import {createTaskView} from './task-view.js?v=0.1.10';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.28';
 import * as Accounts from './accounts.js';
@@ -241,9 +241,14 @@ function openQuickNotes(note=null){
  list?.querySelector('[data-idea-filter="inbox"]')?.focus({preventScroll:true});
 }
 let shoppingFromCalendar=false,shoppingArchiveUndo=[];
-const shoppingIcon=()=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1.7 10H5.7L4 9Zm3 0 3-5m7 5-3-5M9 13v3m6-3v3M3 9h18"/></svg>';
+let shoppingFolds={add:null,options:false,bought:false};
+let shoppingDraft={key:'',text:''};
+const shoppingGlyph=(path)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+const shoppingIcon=()=>shoppingGlyph('M4 9h16l-1.7 10H5.7L4 9Zm3 0 3-5m7 5-3-5M9 13v3m6-3v3M3 9h18');
+const shoppingDots=()=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>';
 function openShoppingList(fromCalendar=false){
  shoppingFromCalendar=fromCalendar;closed=false;section='goals';plannerMode='shopping';
+ shoppingFolds={add:null,options:false,bought:false};
  plannerPage=null;plannerPinned=false;plannerManagingForms=false;render();
  document.querySelector('#shopping-list-title')?.focus({preventScroll:true});
 }
@@ -254,18 +259,40 @@ function shoppingTodayLink(){
 }
 function renderShoppingList(){
  const entries=shoppingItems(state),pending=entries.filter(item=>!item.done),bought=entries.filter(item=>item.done);
- const row=item=>`<li class="shopping-item ${item.done?'shopping-item-done':''}"><label><input type="checkbox" ${item.done?'checked':''} data-shopping-check="${esc(item.id)}"><span>${esc(item.title)}${item.shoppingQuantity?`<small>${esc(item.shoppingQuantity)}</small>`:''}</span></label><button type="button" class="quiet-button" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}">Edit</button></li>`;
- return `<section class="shopping-sheet" aria-labelledby="shopping-list-title"><button type="button" class="quiet-button shopping-back" data-shopping-back>‹ ${shoppingFromCalendar?'Back to Today':'Back to Home forms'}</button>
- <header class="shopping-sheet-head">${shoppingIcon()}<div><h2 id="shopping-list-title" tabindex="-1">Shopping List</h2><p>One list for everything you need to buy.</p></div><span class="shopping-count" role="status">${pending.length} to buy · ${bought.length} bought</span></header>
- <form id="shopping-add" class="shopping-add"><label>What do you need?<textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples&#10;Pasta"></textarea><small>One item per line, or separate items with commas.</small></label><button type="submit" class="primary">Add items</button></form>
+ const grouped=state.settings.shoppingByAisle===true;
+ const progress=entries.length?Math.round(100*bought.length/entries.length):0;
+ const row=item=>`<li class="shopping-item ${item.done?'shopping-item-done':''}"><label><input type="checkbox" ${item.done?'checked':''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title+(item.shoppingQuantity?' · '+item.shoppingQuantity:''))}"><span>${esc(item.title)}</span>${item.shoppingQuantity?`<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>`:''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
+ const rows=items=>`<ul class="shopping-items">${items.map(row).join('')}</ul>`;
+ const toBuy=pending.length?(grouped?groupShoppingItems(pending).map(group=>`<div class="shopping-aisle" data-shopping-aisle="${group.key}"><h3>${esc(group.label)} <small>${group.items.length}</small></h3>${rows(group.items)}</div>`).join(''):rows(pending)):`<p class="shopping-empty">${bought.length?'Everything’s ticked off.':'Nothing to buy yet. Add items here or from Quick Capture.'}</p>`;
+ const addOpen=shoppingFolds.add??window.matchMedia('(min-width: 761px) and (min-height: 481px)').matches;
+ return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
+ <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back" data-shopping-back aria-label="${shoppingFromCalendar?'Back to Today':'Back to Home forms'}">${shoppingGlyph('m14 6-6 6 6 6')}<span>${shoppingFromCalendar?'Today':'Home forms'}</span></button></div>
+ <div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div></header>
+ <div class="shopping-toolbar">
+  <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen?'open':''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
+   <form id="shopping-add" class="shopping-add"><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key===KEY?esc(shoppingDraft.text):''}</textarea><small>Separate items with commas or new lines.</small></label><button type="submit" class="primary">Add to list</button></form></details>
+  <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options?'open':''}><summary>${shoppingDots()}<span>List options</span></summary>
+   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button></div></details>
+ </div>
  ${shoppingArchiveUndo.length?`<p class="shopping-feedback" role="status">Bought items cleared. <button type="button" class="text-action" data-shopping-undo>Undo</button></p>`:''}
- <section aria-label="To buy"><h3>To buy</h3>${pending.length?`<ul class="shopping-items">${pending.map(row).join('')}</ul>`:'<p class="empty-note">Nothing to buy yet. Add items here or from Quick Capture.</p>'}</section>
- ${bought.length?`<section aria-label="Bought"><div class="shopping-bought-head"><h3>Bought</h3><button type="button" class="quiet-button" data-shopping-clear>Clear bought</button></div><ul class="shopping-items">${bought.map(row).join('')}</ul></section>`:''}</section>`;
+ <section class="shopping-to-buy" aria-label="To buy">${toBuy}</section>
+ ${bought.length?`<details class="shopping-bought" data-shopping-fold="bought" ${shoppingFolds.bought?'open':''}><summary>${shoppingGlyph('m5 12 4 4L19 6')}<span>Bought <small>${bought.length}</small></span><span class="shopping-caret" aria-hidden="true">⌄</span></summary>
+ <div class="shopping-bought-head"><small>Untick an item to put it back on the list.</small><button type="button" class="quiet-button" data-shopping-clear>Clear bought</button></div>${rows(bought)}</details>`:''}</section>`;
 }
 function shoppingEdit(id){
  const item=shoppingItems(state).find(item=>item.id===id);
  if(!item)return;
- openModal('Edit shopping item',`<form id="shopping-edit-form" data-id="${esc(item.id)}"><label>Item<input name="title" required maxlength="200" value="${esc(item.title)}"></label><label>Quantity · optional<input name="quantity" maxlength="60" placeholder="e.g. 2 packs" value="${esc(item.shoppingQuantity||'')}"></label><div class="modal-footer"><button type="button" class="quiet-button" data-shopping-remove="${esc(item.id)}">Remove item</button><button type="submit" class="primary">Save item</button></div></form>`);
+ const aisles=Object.entries(shoppingAisles).map(([key,label])=>`<option value="${key}" ${key===item.shoppingAisle?'selected':''}>${esc(label)}</option>`).join('');
+ openModal('Edit shopping item',`<form id="shopping-edit-form" data-id="${esc(item.id)}"><label>Item<input name="title" required maxlength="200" value="${esc(item.title)}"></label><label>Quantity · optional<input name="quantity" maxlength="60" placeholder="e.g. 2 packs" value="${esc(item.shoppingQuantity||'')}"></label><label>Aisle · optional<select name="aisle"><option value="">Unsorted</option>${aisles}</select></label><div class="modal-footer"><button type="button" class="quiet-button" data-shopping-remove="${esc(item.id)}">Remove item</button><button type="submit" class="primary">Save item</button></div></form>`);
+}
+async function copyShoppingList(){
+ const text=copyShoppingText(shoppingItems(state));
+ if(!text)return;
+ try{await navigator.clipboard.writeText(text);toast('Items to buy copied.');}
+ catch{
+  openModal('Copy items to buy',`<label>Shopping List<textarea id="shopping-copy-text" data-no-writing-tools readonly rows="6">${esc(text)}</textarea></label><p class="shopping-copy-help">Select and copy the text to paste it elsewhere.</p>`);
+  document.querySelector('#shopping-copy-text')?.select();
+ }
 }
 function shoppingClick(d){
  if(d.shoppingOpen){openShoppingList(d.shoppingOpen==='today');return true;}
@@ -275,6 +302,7 @@ function shoppingClick(d){
   render();return true;
  }
  if(d.shoppingEdit){shoppingEdit(d.shoppingEdit);return true;}
+ if('shoppingCopy' in d){void copyShoppingList();return true;}
  if(!('shoppingRemove' in d||'shoppingClear' in d||'shoppingUndo' in d))return false;
  if(accountLocked||storageCorrupt||externalChange)return true;
  if(d.shoppingRemove){
@@ -284,22 +312,40 @@ function shoppingClick(d){
  }
  if('shoppingClear' in d){
   const bought=shoppingItems(state).filter(item=>item.done);
-  shoppingArchiveUndo=bought.map(item=>item.id);
+  shoppingArchiveUndo=[...new Set([...shoppingArchiveUndo,...bought.map(item=>item.id)])];
   for(const item of bought)item.archived=true;
+  shoppingFolds.bought=false;
  }else{
   const pending=new Set(shoppingArchiveUndo);
   for(const item of state.tasks){if(pending.has(item.id)&&item.archived&&!item.deleted)item.archived=false;}
-  shoppingArchiveUndo=[];
+  shoppingArchiveUndo=[];shoppingFolds.bought=true;
  }
  save();render();return true;
 }
+document.addEventListener('input',event=>{
+ if(event.target.matches('#shopping-add textarea'))shoppingDraft={key:KEY,text:event.target.value};
+});
+document.addEventListener('toggle',event=>{
+ const details=event.target,key=details.dataset?.shoppingFold;
+ if(key&&details.isConnected&&Object.hasOwn(shoppingFolds,key))shoppingFolds[key]=details.open;
+},true);
 document.addEventListener('change',event=>{
  const el=event.target;
- if(!el.matches('[data-shopping-check]')||accountLocked||storageCorrupt||externalChange)return;
+ if(!el.matches('[data-shopping-check],[data-shopping-group]')||accountLocked||storageCorrupt||externalChange)return;
+ if(el.matches('[data-shopping-group]')){
+  shoppingFolds.options=true;state.settings.shoppingByAisle=el.checked;save();render();
+  document.querySelector('[data-shopping-group]')?.focus({preventScroll:true});return;
+ }
  const item=shoppingItems(state).find(item=>item.id===el.dataset.shoppingCheck);
  if(!item)return;
+ const wasInList=!item.done;
+ const order=[...document.querySelectorAll('.shopping-to-buy [data-shopping-check]')].map(input=>input.dataset.shoppingCheck);
+ const pos=order.indexOf(item.id),next=order[pos+1]||order[pos-1];
  item.done=el.checked;save();render();
- [...document.querySelectorAll('[data-shopping-check]')].find(input=>input.dataset.shoppingCheck===item.id)?.focus({preventScroll:true});
+ const toFocus=wasInList&&item.done?next:item.id;
+ const wanted=[...document.querySelectorAll('[data-shopping-check]')].find(input=>input.dataset.shoppingCheck===toFocus);
+ if(wanted&&(!wanted.closest('details')||wanted.closest('details').open))wanted.focus({preventScroll:true});
+ else document.querySelector('.shopping-bought summary,.shopping-add-panel summary')?.focus({preventScroll:true});
 });
 function showQuickCapture(shared=null){
  if(accountLocked||externalChange||storageCorrupt){toast('Notebook needs recovery before a new capture can be saved.');return;}
@@ -740,12 +786,15 @@ document.addEventListener('submit',async e=>{e.preventDefault();const form=e.tar
   if(form.id==='shopping-add'){
    const titles=captureItems(data.items||'','shopping');
    if(!titles.length||titles.length>50||titles.some(title=>title.length>200))throw Error('Enter 1–50 items, up to 200 characters each.');
-   addShoppingItems(state,titles,id);save();render();
+   shoppingFolds.add=true;shoppingDraft={key:KEY,text:''};addShoppingItems(state,titles,id);save();render();
    document.querySelector('#shopping-add textarea')?.focus({preventScroll:true});
   }else{
    const item=shoppingItems(state).find(item=>item.id===itemId),title=data.title.trim();
    if(!item||!title)throw Error('Choose an item and enter a name.');
-   item.title=title;item.shoppingQuantity=data.quantity.trim();save();closeModal();render();
+   item.title=title;item.shoppingQuantity=data.quantity.trim();
+   item.shoppingAisle=Object.hasOwn(shoppingAisles,data.aisle)?data.aisle:'';
+   save();closeModal();render();
+   [...document.querySelectorAll('[data-shopping-edit]')].find(button=>button.dataset.shoppingEdit===itemId)?.focus({preventScroll:true});
   }
   return;
  }
