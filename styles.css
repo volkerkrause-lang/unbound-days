@@ -972,6 +972,18 @@ body:has(dialog[open]) .task-widget,body:has(.dictation-review) .task-widget,bod
  .library-preview-heading{margin:0}.library-options{margin-top:0;padding-top:8px}
  .library-option-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* A close-up of the actual cover: omit the full-size hinge and fake border.
+   A shallow paper block and back board give it depth without clipping. */
+.cover-library .library-stage{padding:10px 13px 16px;background:radial-gradient(ellipse at 42% 27%,#f2eade,#d9cdba)}
+.cover-library .library-book{box-shadow:0 8px 12px #30221443;border-color:#33271e66}
+.cover-library .library-book::before,.cover-library .library-book > .spine,.cover-library .library-book .binding-round{display:none}
+.cover-library .library-book > .cover-art{box-shadow:inset 1px 1px 2px #fff5,inset -2px -2px 3px #120b083b}
+.cover-library .library-book > .page-block{inset:5px -4px -6px 6px;border:0;border-radius:inherit;background:repeating-linear-gradient(0deg,#d0c3a8 0 1px,#f6eedb 1px 2px);box-shadow:none}
+.cover-library .library-book .binding-rear{inset:7px -5px -8px 6px;border-width:1px;border-radius:inherit;box-shadow:1px 4px 6px #30221440}
+@media(max-width:700px) and (orientation:portrait){
+ .cover-library .library-preview{grid-template-columns:min(57%,205px) minmax(0,1fr);column-gap:12px}
+ .cover-library .library-preview-heading h3{font-size:clamp(15px,4.2vw,18px);line-height:1.15}
+}
 /* Shared safe lettering area: scales with the cover, never with the screen. */
 .cover-book{container-type:inline-size}
 .cover-book .cover-open{position:absolute;inset:0;padding:0;display:block;border-radius:inherit}
