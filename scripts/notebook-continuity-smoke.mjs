@@ -57,7 +57,7 @@ async function openBudget(page){
   await page.locator('[data-section="goals"]:visible').first().click();
   await page.locator('[data-planner-choice="forms"]:visible').first().click();
  }
- await pinned.click();await page.locator('[data-budget-save-state]').waitFor();
+ await pinned.click();await page.getByLabel('Budget month',{exact:true}).waitFor();
 }
 async function resume(page){
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
@@ -75,9 +75,16 @@ try{
  const legacy={version:1,events:[],tasks:[],notes:[],habits:[],entries:{...extraTabs,'form:qa:type':'household-budget','form:qa:title':'QA budget','form:qa:pinned':'no',[key]:budget},ink:{},trash:[],bookmarks:[],settings:{favorites:[],cover:0,ink:'#313a41'}};
  await db.query('select public.save_notebook($1,0,$2,null)',[JSON.stringify(legacy),crypto.randomUUID()]);
  const desktop=await device(1440,900);await openBudget(desktop);
+ const manageBudget=desktop.getByText('Manage budget',{exact:true});
+ await manageBudget.click();
+ await desktop.locator('[data-budget-save-state]').filter({hasText:/^Saved to cloud$/}).waitFor();
+ await manageBudget.click();
  const budgetTab='.section-tabs [data-nav-tab-id="form:qa"]',tabManager='[data-action="manage-tabs"]:visible';
  assert.equal(await desktop.locator(budgetTab).count(),0);
- await desktop.getByRole('button',{name:'Pin as notebook tab',exact:true}).click();
+ const pin=desktop.locator('.tab-pin-action[data-planner-pin="qa"]');
+ assert.equal(await pin.getAttribute('aria-pressed'),'false');
+ await pin.click();
+ assert.equal(await pin.getAttribute('aria-pressed'),'true');
  await desktop.locator(budgetTab).waitFor();
  await waitFor(async()=>(await cloud()).data.settings.customTabs?.filter(t=>t.formKey==='qa').length===1,'Pin was not confirmed in SQL');
  const pinnedState=(await cloud()).data;
@@ -116,15 +123,14 @@ try{
   const saved=JSON.parse((await cloud()).data.entries[key]);
   return saved.months['2026-11'].categories[0].items.some(item=>item.id===createdId&&item.name==='Created sync check'&&item.planned===1234);
  },'Created budget entry was not confirmed in SQL');
- await desktop.locator(`[data-budget-action="up"][data-budget-item="${createdId}"]`).click();
+ await desktop.locator(`[data-budget-entry="${createdId}"] .budget-entry-toggle`).click();
+ await desktop.getByRole('button',{name:'Move entry up',exact:true}).and(desktop.locator(`[data-budget-item="${createdId}"]`)).click();
  await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).months['2026-11'].categories[0].items.map(x=>x.id).join(',')===`bill,${createdId},delete-me`,'Reordered entry did not reach SQL');
- await desktop.locator('details.budget-tools:not(.budget-view-menu)').evaluate(el=>el.open=true);
  await desktop.locator('[data-budget-active-month]').fill('2026-12');
  await desktop.locator('[data-budget-active-month]').dispatchEvent('change');
  await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).active==='2026-12','Month switch was not saved');
  const december=JSON.parse((await cloud()).data.entries[key]).months['2026-12'];
  assert.deepEqual(december.categories.flatMap(category=>category.items.map(item=>item.name)),['Example payment'],'a new month carries only applicable recurring entries');
- await desktop.locator('details.budget-tools:not(.budget-view-menu)').evaluate(el=>el.open=true);
  await desktop.locator('[data-budget-active-month]').fill('2026-11');
  await desktop.locator('[data-budget-active-month]').dispatchEvent('change');
  await waitFor(async()=>JSON.parse((await cloud()).data.entries[key]).active==='2026-11','Returning to the previous month was not saved');
