@@ -17,7 +17,6 @@ try{
  await tap('dictate');
  await page.evaluate(()=>window.qcRecognition.onresult?.({resultIndex:0,results:[Object.assign([{transcript:'Buy strawberries get naan bread and mac and cheese'}],{isFinal:true})]}));
  await tap('dictate');
- await tap('save-as');
  await tap('shopping');
  assert.equal(await page.locator('[data-qc-items]').inputValue(),'strawberries\nnaan bread\nmac and cheese');
  await page.locator('[data-qc-items]').fill('strawberries\nnaan bread\nmac and cheese\ncoffee and walnut cake');

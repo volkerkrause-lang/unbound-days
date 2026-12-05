@@ -202,7 +202,21 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     if(card){const image=preview.thumbnailUrl?`<a class="quick-preview-image" href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open shared ${preview.contentType==='video'?'video':'website'}"><img src="${escapeHtml(preview.thumbnailUrl)}" alt="" referrerpolicy="no-referrer"><span class="idea-preview-play" aria-hidden="true">▶</span></a>`:'';card.classList.toggle('is-video',preview.contentType==='video');card.innerHTML=`${image}<small>${preview.faviconUrl?`<img class="idea-favicon" src="${escapeHtml(preview.faviconUrl)}" alt="" referrerpolicy="no-referrer">`:''}${preview.contentType==='video'?'Video · ':''}${escapeHtml(preview.source||sourceHost)}</small><strong>${escapeHtml(preview.title||sourceHost)}</strong>${preview.description?`<p>${escapeHtml(preview.description)}</p>`:''}<a href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer">Open original ${preview.contentType==='video'?'video':'website'} ↗</a>`;}
   }).catch(()=>{});
 
-  root.innerHTML = `<section class="quick-capture" aria-label="Quick Capture">
+  root.innerHTML = `<section class="quick-capture${value.fromShare?'':' qc-one-page'}" aria-label="Quick Capture">
+    ${!value.fromShare ? `<header class="qc-save-bar">
+      <div class="qc-save-label" id="qc-save-label">Save to</div>
+      <div class="qc-destinations" role="group" aria-labelledby="qc-save-label">
+        <button type="button" class="primary" data-qc-action="save" aria-label="Save to Quick Notes" disabled>Quick Notes</button>
+        <button type="button" data-qc-action="task" aria-controls="qc-action-review" aria-expanded="false" disabled>To-Do</button>
+        <button type="button" data-qc-action="shopping" aria-controls="qc-action-review" aria-expanded="false" disabled>Shopping List</button>
+      </div>
+      <div class="qc-note-links">
+        <button type="button" class="quiet-button qc-view-notes" data-qc-action="view-notes">View Quick Notes</button>
+        <button type="button" class="quiet-button" data-qc-action="cancel">Discard</button>
+        <button type="button" class="quiet-button" data-qc-action="reminder" aria-controls="qc-action-review" aria-expanded="false" disabled>Set a reminder</button>
+      </div>
+    </header>` : ''}
+    <div data-qc-compose>
     <p class="quick-capture-intro">${value.fromShare ? (value.previewMetadata?.contentType === 'video' ? 'Save this video to Quick Notes.' : 'Save this page to Quick Notes.') : 'A thought, a list or something to remember.'}</p>
     ${value.sharedUrl ? `<article class="quick-capture-link quick-preview-card ${isVideo?'is-video':''}" data-qc-preview>${fallbackThumbnail?`<a class="quick-preview-image" href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open shared video"><img src="${fallbackThumbnail}" alt="" referrerpolicy="no-referrer"><span class="idea-preview-play" aria-hidden="true">▶</span></a>`:''}<small>${isVideo?'Video · ':''}${escapeHtml(sourceHost)}</small><strong>${escapeHtml(value.sharedTitle || sourceHost)}</strong><a href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer">Open original ${isVideo?'video':'website'} ↗</a></article>` : ''}
     <div class="quick-capture-photo" data-qc-photo-wrap hidden>
@@ -217,9 +231,10 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       <button type="button" class="quick-capture-mic" data-qc-action="dictate" aria-label="Start dictation" aria-pressed="false"><svg class="vintage-mic" viewBox="0 0 64 88" aria-hidden="true"><defs><linearGradient id="mic-metal" x1="0" x2="1"><stop stop-color="#7c5730"/><stop offset=".22" stop-color="#f6e0a7"/><stop offset=".48" stop-color="#a16c34"/><stop offset=".7" stop-color="#fff0bc"/><stop offset="1" stop-color="#76502c"/></linearGradient></defs><rect x="20" y="5" width="24" height="50" rx="12" fill="url(#mic-metal)" stroke="#53391d" stroke-width="2"/><path d="M24 17h16M24 23h16M24 29h16M24 35h16M24 41h16" stroke="#493a29" stroke-width="2.4" stroke-linecap="round"/><path d="M14 35v7a18 18 0 0 0 36 0v-7M32 60v12m-10 0h20" fill="none" stroke="url(#mic-metal)" stroke-width="5" stroke-linecap="round"/><path d="M27 75h10" stroke="#674621" stroke-width="4" stroke-linecap="round"/></svg><small data-qc-dictate-label>Dictate</small></button>
       <span class="quick-capture-draft" role="status" data-qc-status></span>
     </div>
-    ${!value.fromShare ? `<div class="qc-save-options" data-qc-options hidden id="qc-save-options">
-      <div class="qc-destinations" aria-label="Save as"><button type="button" data-qc-action="shopping">Shopping List</button><button type="button" data-qc-action="task">To-Do</button><button type="button" data-qc-action="reminder">Reminder</button></div>
-      <div class="qc-destination-preview" data-qc-preview-action hidden>
+    </div>
+    ${!value.fromShare ? `<div class="qc-save-options" id="qc-action-review" hidden>
+      <div class="qc-review-head"><strong data-qc-review-title tabindex="-1"></strong><button type="button" class="quiet-button" data-qc-action="back-to-note">‹ Edit capture</button></div>
+      <div class="qc-destination-preview">
         <label><span data-qc-item-label>Items</span><textarea rows="3" maxlength="8000" data-qc-items></textarea></label>
         <div data-qc-schedule hidden>
           <div class="qc-date-shortcuts"><button type="button" data-qc-action="date-0">Today</button><button type="button" data-qc-action="date-1">Tomorrow</button><button type="button" data-qc-action="date-7">In a week</button></div>
@@ -228,12 +243,11 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
         <small data-qc-destination-hint></small><p class="qc-action-error" data-qc-action-error role="alert" hidden></p>
         <button type="button" class="primary" data-qc-action="confirm-save">Confirm</button>
       </div>
-    </div>` : ''}
-    <footer class="quick-capture-footer ${value.fromShare?'':'qc-note-footer'}">
-      ${value.fromShare ? (standalone ? '<a class="secondary quick-capture-open-app" href="./">Open Unbound</a>' : '') : '<div class="qc-note-links"><button type="button" class="quiet-button qc-view-notes" data-qc-action="view-notes">View Quick Notes</button><button type="button" class="quiet-button" data-qc-action="cancel">Cancel</button></div>'}
-      ${value.fromShare ? '<button type="button" class="secondary" data-qc-action="cancel">Cancel</button>' : '<button type="button" class="secondary" data-qc-action="save-as" aria-controls="qc-save-options" aria-expanded="false" disabled>Save as <span aria-hidden="true">⌄</span></button>'}
-      <button type="button" class="primary" data-qc-action="save" disabled>${value.fromShare ? 'Save to Ideas' : 'Save to Quick Notes'}</button>
-    </footer>
+    </div>` : `<footer class="quick-capture-footer">
+      ${standalone ? '<a class="secondary quick-capture-open-app" href="./">Open Unbound</a>' : ''}
+      <button type="button" class="secondary" data-qc-action="cancel">Cancel</button>
+      <button type="button" class="primary" data-qc-action="save" disabled>Save to Ideas</button>
+    </footer>`}
   </section>`;
 
   const field = root.querySelector('[data-qc-text]');
@@ -241,9 +255,10 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   const saveButton = root.querySelector('[data-qc-action="save"]');
   const photoWrap = root.querySelector('[data-qc-photo-wrap]');
   const fileInput = root.querySelector('[data-qc-file]');
-  const options = root.querySelector('[data-qc-options]');
-  const saveAs = root.querySelector('[data-qc-action="save-as"]');
-  const actionPreview = root.querySelector('[data-qc-preview-action]');
+  const options = root.querySelector('#qc-action-review');
+  const compose = root.querySelector('[data-qc-compose]');
+  const choices = [...root.querySelectorAll('[aria-controls="qc-action-review"]')];
+  const confirmSave = root.querySelector('[data-qc-action="confirm-save"]');
   const items = root.querySelector('[data-qc-items]');
   const dueDate = root.querySelector('[data-qc-date]');
   const dueTime = root.querySelector('[data-qc-time]');
@@ -253,15 +268,17 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     const error = root.querySelector('[data-qc-action-error]');
     if (error) { error.hidden = !message; error.textContent = message; }
   };
-  const openOptions = open => {
-    if (!options) return;
-    options.hidden = !open;
-    saveAs.setAttribute('aria-expanded',String(open));
-    if (!open) { destination = ''; actionPreview.hidden = true; }
+  const showDestination = kind => {
+    destination = kind;
+    options.hidden = !kind;
+    compose.hidden = !!kind;
+    choices.forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.qcAction===kind)));
   };
   const chooseDestination = kind => {
+    if (destination===kind) return;
+    dictation?.stop();
+    field.blur();
     const draft = capturePreview(field.value,kind);
-    destination = kind;
     actionError('');
     items.value = draft.text;
     dueDate.value = draft.date;
@@ -269,10 +286,11 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     root.querySelector('[data-qc-schedule]').hidden = kind==='shopping';
     root.querySelector('[data-qc-item-label]').textContent = kind==='reminder'?'Reminder':kind==='shopping'?'Shopping items · one per line':'Tasks · one per line';
     root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Unbound must be open to show the alert.':kind==='shopping'?`Adds checkable items to Forms → Home → ${shoppingListTitle}.`:'Adds to To-Do → My tasks. Date and time apply to every line.';
-    options.querySelectorAll('.qc-destinations button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.qcAction===kind)));
-    root.querySelector('[data-qc-action="confirm-save"]').textContent = kind==='reminder'?'Set reminder':`Add to ${kind==='shopping'?shoppingListTitle:labels[kind]}`;
-    actionPreview.hidden = false;
-    options.scrollIntoView({block:'nearest'});
+    const title = root.querySelector('[data-qc-review-title]');
+    title.textContent = kind==='reminder'?'Set a reminder':`Add to ${kind==='shopping'?shoppingListTitle:labels[kind]}`;
+    confirmSave.textContent = kind==='reminder'?'Set reminder':title.textContent;
+    showDestination(kind);
+    title.focus({preventScroll:true});
   };
   const showState = text => { if (status) status.textContent = text; };
   const micButton = root.querySelector('.quick-capture-mic');
@@ -315,13 +333,13 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     value.text = field.value;
     const canSave = !!(value.text.trim() || value.image || value.sharedUrl || value.sharedTitle);
     saveButton.disabled = busy || !canSave;
-    saveButton.textContent = busy ? 'Saving…' : value.fromShare ? 'Save to Ideas' : 'Save to Quick Notes';
-    if (saveAs) {
-      saveAs.disabled = busy || !canSave;
-      const suggestion = quickCaptureIntent(value.text);
-      saveAs.title = suggestion ? `Suggested: ${suggestion==='reminder'?'Reminder':labels[suggestion]}` : '';
-      saveAs.dataset.suggestion = suggestion;
-    }
+    saveButton.textContent = busy && !destination ? 'Saving…' : value.fromShare ? 'Save to Ideas' : 'Quick Notes';
+    const suggestion = quickCaptureIntent(value.text);
+    choices.forEach(button => {
+      button.disabled = busy || !value.text.trim();
+      button.title = button.dataset.qcAction===suggestion ? 'Suggested for this capture' : '';
+    });
+    if(confirmSave)confirmSave.disabled=busy;
     root.querySelector('.quick-capture').dataset.mode = value.mode;
     photoWrap.hidden = value.mode !== 'camera' && !value.image;
     root.querySelector('[data-qc-label]').textContent = value.fromShare ? 'Why save this? · optional' : value.mode === 'camera' ? 'Caption · optional' : 'Your note';
@@ -399,13 +417,11 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       return;
     }
     if (busy || discarding) return;
-    if (action === 'save-as') {
-      dictation?.stop();
-      field.blur();
-      const open = options.hidden;
-      openOptions(open);
-      if (open && saveAs.dataset.suggestion) chooseDestination(saveAs.dataset.suggestion);
-      if (open) options.scrollIntoView({block:'nearest'});
+    if (action === 'back-to-note') {
+      const previous = choices.find(choice=>choice.dataset.qcAction===destination);
+      showDestination('');
+      fitTextArea();
+      previous?.focus({preventScroll:true});
       return;
     }
     if (Object.hasOwn(labels,action)) { chooseDestination(action); return; }
@@ -477,7 +493,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
         }
         const message = target ? (target.kind==='reminder'?'Reminder set in Calendar':`Added to ${labels[target.kind]}`) : 'Saved to Quick Notes';
         showState(message);
-        saveButton.textContent = message;
+        (target ? confirmSave : saveButton).textContent = target || value.fromShare ? message : 'Saved ✓';
         toast(message);
         successCloseTimer = setTimeout(() => onClose(), 850);
       } catch (error) {

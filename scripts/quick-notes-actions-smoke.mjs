@@ -22,24 +22,35 @@ try{
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
   const reopen=async()=>{await dialog.waitFor({state:'hidden'});await bookmark.click();await field.waitFor();};
   await bookmark.click();
+  async function visibleChoices(){
+   const buttons=page.locator('.qc-destinations button');
+   assert.deepEqual(await buttons.allTextContents(),['Quick Notes','To-Do','Shopping List']);
+   const onScreen=await buttons.evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return el.contains(hit)&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.height>=44;}));
+   assert.deepEqual(onScreen,[true,true,true],`${width}×${height} save choices should be fully on screen`);
+  }
+  await visibleChoices();
   if(width===320){
    await action('dictate').click();
    await page.evaluate(()=>window.qcRecognition.onresult?.({resultIndex:0,results:[Object.assign([{transcript:'A thought worth keeping'}],{isFinal:true})]}));
    await action('dictate').click();
   }else await field.fill('A thought worth keeping');
+  await visibleChoices();
   await action('save').click();
   await reopen();
   assert.equal((await saved()).notes.length,1);
   assert.equal((await saved()).tasks.length,0);
   await field.fill('Shopping: milk, eggs, bread');
-  await action('save-as').click();
+  await action('task').click();
+  await action('back-to-note').click();
+  assert.equal(await field.inputValue(),'Shopping: milk, eggs, bread');
+  await action('shopping').click();
   assert.equal(await page.locator('[data-qc-items]').inputValue(),'milk\neggs\nbread');
   assert.equal((await saved()).tasks.length,0);
   await action('confirm-save').click();
   await action('shopping-done').click();
   await reopen();
   await field.fill('Shopping: pears');
-  await action('save-as').click();
+  await action('shopping').click();
   await action('confirm-save').click();
   await action('shopping-done').click();
   await reopen();
@@ -48,7 +59,7 @@ try{
   assert.deepEqual(shopping.tasks.map(t=>t.title),['milk','eggs','bread','pears']);
   assert.ok(shopping.tasks.every(t=>t.listId===list[0].id&&shopping.notes.some(n=>n.id===t.ideaId)));
   await field.fill('Call the dentist tomorrow at 10am');
-  await action('save-as').click();
+  await action('task').click();
   const scheduled=await page.locator('[data-qc-date]').inputValue();
   assert.match(scheduled,/^\d{4}-\d{2}-\d{2}$/u);
   assert.equal(await page.locator('[data-qc-time]').inputValue(),'10:00');
@@ -56,7 +67,6 @@ try{
   await reopen();
   assert.ok((await saved()).tasks.some(t=>t.title==='Call the dentist'&&t.listId==='local'&&t.date===scheduled&&t.time==='10:00'));
   await field.fill('Put the bins out');
-  await action('save-as').click();
   await action('reminder').click();
   await action('confirm-save').click();
   assert.equal((await saved()).events.length,0);
@@ -76,6 +86,9 @@ try{
   await page.getByRole('button',{name:'Mark done: milk',exact:true}).click();
   assert.equal((await saved()).tasks.find(t=>t.title==='milk').done,true);
   console.log(`${width}×${height}: four bookmarks, notes, shopping, dated To-Do, reminder, reload and checking off items`);
+  await page.goto(new URL('?quickCapture=1',url).href);
+  await page.locator('.qc-destinations button').first().waitFor();
+  await visibleChoices();
   await page.close();
  }
 }finally{await browser.close();}

@@ -34,7 +34,7 @@ try{
  await page.getByRole('button',{name:'Home — show notebook cover'}).click();
  await page.getByRole('button',{name:'Quick Notes',exact:true}).click();
  await page.locator('[data-qc-text]').fill('Shopping: Apples, Bananas');
- await tap('save-as');
+ await tap('shopping');
  assert.equal(await page.locator('[data-qc-action="confirm-save"]').textContent(),'Add to Shopping List');
  await tap('confirm-save');
  await page.getByText('2 items added to Shopping List',{exact:true}).waitFor();
@@ -89,7 +89,7 @@ try{
  await shop.getByRole('checkbox',{name:'Bread',exact:true}).waitFor();
  await page.goto(new URL('?quickCapture=1',url).href);
  await page.locator('[data-qc-text]').fill('Shopping: Pears');
- await tap('save-as');
+ await tap('shopping');
  await tap('confirm-save');
  await tap('open-shopping');
  await shop.getByRole('checkbox',{name:'Pears',exact:true}).waitFor();
