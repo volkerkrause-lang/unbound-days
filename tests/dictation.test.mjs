@@ -43,7 +43,7 @@ test('Quick Capture dictation can transcribe and restart without focusing its te
  assert.equal(field.value,'Spoken words','transcribed text remains visible in the field');
  assert.equal(field.focusCount||0,0,'transcription must not focus the textarea');
  const ended=rec;ended.onend();
- assert.equal(states.at(-1),'starting','unexpected session endings expose the automatic restart state');
+ assert.equal(states.at(-1),'reconnecting','unexpected session endings expose the automatic restart state');
  await new Promise(resolve=>setTimeout(resolve,400));
  assert.notEqual(rec,ended,'speech recognition can restart');
  assert.equal(field.focusCount||0,0,'recognition restarts without opening the keyboard');
@@ -66,4 +66,22 @@ test('Quick Capture microphone denial reports the error and releases recognition
  assert.equal(field.focusCount||0,0,'permission errors do not open the keyboard');
  assert.equal(button.classes.has('recording'),false);
  api.destroy();
+});
+
+test('continuous capture preserves separate phrases and folds cumulative recognition slots',()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};globalThis.innerHeight=800;
+ const field=new Element(),button=new Element();let rec;
+ class Recognition{constructor(){rec=this;}start(){this.onstart?.();}stop(){}abort(){}}
+ const api=createDictation({toast(){},identity:()=>1,Recognition:()=>Recognition});
+ try{
+  const emit=slots=>rec.onresult?.({resultIndex:0,results:slots.map(([transcript,isFinal])=>Object.assign([{transcript}],{isFinal}))});
+  api.start(field,button,{continuous:true,focusField:false});
+  assert.equal(rec.continuous,true);
+  emit([['milk eggs',true],['bread',false]]);
+  assert.equal(field.value,'Milk eggs bread');
+  emit([['milk eggs',true],['bread tomatoes',true]]);
+  assert.equal(field.value,'Milk eggs bread tomatoes');
+  emit([['milk eggs',true],['milk eggs bread tomatoes',true],['chicken rice',true]]);
+  assert.equal(field.value,'Milk eggs bread tomatoes chicken rice');
+ }finally{api.destroy();}
 });

@@ -32,3 +32,19 @@ test('shopping keeps common joined product names, quantities and unrecognised ph
  assert.deepEqual(captureItems("Don't buy apples",'shopping'),["Don't buy apples"]);
  assert.deepEqual(captureItems('Buy strawberries and get chicken','task'),['Buy strawberries and get chicken']);
 });
+
+test('shopping separates a full run of familiar groceries even without punctuation',()=>{
+ assert.deepEqual(captureItems('Milk eggs bread tomatoes chicken rice','shopping'),['Milk','eggs','bread','tomatoes','chicken','rice']);
+ assert.deepEqual(capturePreview('buy two bottles of whole milk 1.5 kg basmati rice eggs red onions fish and chips','shopping',now),
+   {text:'two bottles of whole milk\n1.5 kg basmati rice\neggs\nred onions\nfish and chips',date:'',time:''});
+ assert.deepEqual(captureItems('oat milk bread flour butter chicken thighs orange juice','shopping'),
+   ['oat milk','bread flour','butter','chicken thighs','orange juice']);
+});
+
+test('shopping honours spoken next-item separators without guessing unfamiliar phrases',()=>{
+ assert.deepEqual(captureItems('favourite local sourdough next item artisan sambal and next item two jars of chutney','shopping'),
+   ['favourite local sourdough','artisan sambal','two jars of chutney']);
+ assert.deepEqual(captureItems('milk Highland chocolate eggs','shopping'),['milk Highland chocolate eggs']);
+ assert.deepEqual(captureItems('Marks and Spencer sandwiches','shopping'),['Marks and Spencer sandwiches']);
+ assert.deepEqual(captureItems('milk eggs bread','task'),['milk eggs bread']);
+});
