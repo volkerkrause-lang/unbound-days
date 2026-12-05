@@ -16,7 +16,7 @@ async function draftStore(method, key, value) {
     const tx = db.transaction(DRAFT_STORE, 'readwrite');
     const store = tx.objectStore(DRAFT_STORE);
     const request = method === 'get' ? store.get(key) : method === 'delete' ? store.delete(key) : store.put(value, key);
-    request.onsuccess = () => resolve(request.result);
+    tx.oncomplete = () => { resolve(request.result); db.close(); };
     request.onerror = () => reject(request.error);
     tx.onabort = tx.onerror = () => reject(tx.error || Error('Draft storage is unavailable.'));
   });
@@ -76,7 +76,74 @@ async function imageToJpeg(file) {
   throw Error('This photo is too large to store safely. Try a smaller image.');
 }
 
-export function mountQuickCapture({ root, shared = null, standalone = false, dictation, onSave, onClose, toast, previewPromise = null }) {
+// Interpret only unmistakable commands and dates. Always present a preview.
+const weekdays = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const datePart = 'today|tomorrow|in a week|in [1-9]\\d? days?|next week|' + weekdays.join('|') + '|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}/\\d{4}';
+const timePart = '(?:1[0-2]|0?[1-9])(?::[0-5]\\d)?\\s*(?:am|pm)|(?:[01]?\\d|2[0-3]):[0-5]\\d';
+const schedulePart = `(?:on )?(?<day>${datePart})(?: (?:at )?(?<clock>${timePart}))?`;
+const localDate = date => [date.getFullYear(), date.getMonth()+1, date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+export function captureDateIn(now, days) {
+  const date = new Date(now);
+  date.setDate(date.getDate()+days);
+  return localDate(date);
+}
+function captureDate(day, now) {
+  if (!day) return '';
+  day = day.toLowerCase();
+  if (day === 'today') return localDate(now);
+  if (day === 'tomorrow') return captureDateIn(now,1);
+  if (day === 'in a week' || day === 'next week') return captureDateIn(now,7);
+  if (day.startsWith('in ')) return captureDateIn(now,Number(day.split(' ')[1]));
+  const weekday = weekdays.indexOf(day);
+  if (weekday >= 0) return captureDateIn(now,(weekday-now.getDay()+7)%7 || 7);
+  if (day.includes('/')) {
+    const [d,m,y] = day.split('/');
+    day = `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+  }
+  const parsed = new Date(day+'T12:00:00');
+  return Number.isFinite(+parsed) && localDate(parsed) === day ? day : '';
+}
+function captureTime(value) {
+  if (!value) return '';
+  const [,hour,minute='00',meridiem] = value.trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/u)||[];
+  if (!hour) return '';
+  const h = meridiem ? Number(hour)%12 + (meridiem==='pm'?12:0) : Number(hour);
+  return String(h).padStart(2,'0')+':'+minute;
+}
+export function quickCaptureIntent(text) {
+  const raw = text.trim();
+  if (/^(?:shopping(?: list)?|groceries)\s*:/iu.test(raw)) return 'shopping';
+  if (/^remind me\b/iu.test(raw)) return 'reminder';
+  if (/^(?:to-?do(?: list)?|tasks?)\s*:/iu.test(raw)) return 'task';
+  return raw && !/[\r\n]/u.test(raw) && new RegExp(`(?:^| )${schedulePart}$`,'iu').test(raw) ? 'task' : '';
+}
+export function capturePreview(text, kind, now = new Date()) {
+  let raw = text.trim(), date = '', time = '';
+  if (kind==='shopping') {
+    raw = raw.replace(/^(?:shopping(?: list)?|groceries)\s*:\s*/iu,'');
+  } else {
+    const explicitReminder = /^remind me\b/iu.test(raw);
+    raw = raw.replace(/^(?:to-?do(?: list)?|tasks?|reminder)\s*:\s*/iu,'').replace(/^remind me\s+(?:to\s+)?/iu,'');
+    if (!/[\r\n]/u.test(raw)) {
+      const prefix = explicitReminder ? new RegExp(`^${schedulePart} to (?<title>.+)$`,'iu').exec(raw) : null;
+      const suffix = new RegExp(`^(?<title>.+?)\\s+${schedulePart}$`,'iu').exec(raw);
+      const clock = new RegExp(`^(?<title>.+?) at (?<clock>${timePart})$`,'iu').exec(raw);
+      const match = prefix || suffix || clock;
+      if (match) {
+        date = captureDate(match.groups.day,now);
+        time = captureTime(match.groups.clock);
+        if (date || !match.groups.day) raw = match.groups.title.replace(/[\s,;:]+$/u,'');
+      }
+    }
+  }
+  return {text: captureItems(raw,kind).join('\n'),date,time};
+}
+export function captureItems(text,kind) {
+  return (kind==='reminder' ? [text.replace(/\s+/gu,' ')] : text.split(kind==='shopping'?/[\n,;]+/u:/\n+/u))
+    .map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/u,'').trim()).filter(Boolean);
+}
+
+export function mountQuickCapture({ root, shared = null, standalone = false, dictation, onSave, onClose, onViewNotes, toast, previewPromise = null }) {
   const mode = shared?.fromShare ? 'type' : 'dictate';
   const draftKey = shared?.fromShare ? `share:${shared.url || shared.title || 'incoming'}` : 'capture';
   const sharedUrl = normaliseShareUrl(shared?.url) || '';
@@ -99,7 +166,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   }).catch(()=>{});
 
   root.innerHTML = `<section class="quick-capture" aria-label="Quick Capture">
-    <p class="quick-capture-intro">${value.fromShare ? (value.previewMetadata?.contentType === 'video' ? 'Save this video to Notes &amp; Ideas · Inbox.' : 'Save this page to Notes &amp; Ideas · Inbox.') : 'Capture now. Save to Inbox. Organise later.'}</p>
+    <p class="quick-capture-intro">${value.fromShare ? (value.previewMetadata?.contentType === 'video' ? 'Save this video to Quick Notes.' : 'Save this page to Quick Notes.') : 'A thought, a list or something to remember.'}</p>
     ${value.sharedUrl ? `<article class="quick-capture-link quick-preview-card ${isVideo?'is-video':''}" data-qc-preview>${fallbackThumbnail?`<a class="quick-preview-image" href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open shared video"><img src="${fallbackThumbnail}" alt="" referrerpolicy="no-referrer"><span class="idea-preview-play" aria-hidden="true">▶</span></a>`:''}<small>${isVideo?'Video · ':''}${escapeHtml(sourceHost)}</small><strong>${escapeHtml(value.sharedTitle || sourceHost)}</strong><a href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer">Open original ${isVideo?'video':'website'} ↗</a></article>` : ''}
     <div class="quick-capture-photo" data-qc-photo-wrap hidden>
       <div class="quick-capture-photo-preview" data-qc-photo-preview hidden></div>
@@ -113,7 +180,23 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       <button type="button" class="quick-capture-mic" data-qc-action="dictate" aria-label="Start dictation" aria-pressed="false"><svg class="vintage-mic" viewBox="0 0 64 88" aria-hidden="true"><defs><linearGradient id="mic-metal" x1="0" x2="1"><stop stop-color="#7c5730"/><stop offset=".22" stop-color="#f6e0a7"/><stop offset=".48" stop-color="#a16c34"/><stop offset=".7" stop-color="#fff0bc"/><stop offset="1" stop-color="#76502c"/></linearGradient></defs><rect x="20" y="5" width="24" height="50" rx="12" fill="url(#mic-metal)" stroke="#53391d" stroke-width="2"/><path d="M24 17h16M24 23h16M24 29h16M24 35h16M24 41h16" stroke="#493a29" stroke-width="2.4" stroke-linecap="round"/><path d="M14 35v7a18 18 0 0 0 36 0v-7M32 60v12m-10 0h20" fill="none" stroke="url(#mic-metal)" stroke-width="5" stroke-linecap="round"/><path d="M27 75h10" stroke="#674621" stroke-width="4" stroke-linecap="round"/></svg><small data-qc-dictate-label>Dictate</small></button>
       <span class="quick-capture-draft" role="status" data-qc-status></span>
     </div>
-    <footer class="quick-capture-footer">${standalone ? '<a class="secondary quick-capture-open-app" href="./">Open Unbound</a>' : ''}<button type="button" class="secondary" data-qc-action="cancel">Cancel</button><button type="button" class="primary" data-qc-action="save" disabled>${value.fromShare ? 'Save to Ideas' : 'Save to Inbox'}</button></footer>
+    ${!value.fromShare ? `<div class="qc-save-options" data-qc-options hidden id="qc-save-options">
+      <div class="qc-destinations" aria-label="Save as"><button type="button" data-qc-action="shopping">Shopping List</button><button type="button" data-qc-action="task">To-Do</button><button type="button" data-qc-action="reminder">Reminder</button></div>
+      <div class="qc-destination-preview" data-qc-preview-action hidden>
+        <label><span data-qc-item-label>Items</span><textarea rows="3" maxlength="8000" data-qc-items></textarea></label>
+        <div data-qc-schedule hidden>
+          <div class="qc-date-shortcuts"><button type="button" data-qc-action="date-0">Today</button><button type="button" data-qc-action="date-1">Tomorrow</button><button type="button" data-qc-action="date-7">In a week</button></div>
+          <div class="qc-date-fields"><label>Date<input type="date" data-qc-date></label><label>Time<input type="time" data-qc-time></label></div>
+        </div>
+        <small data-qc-destination-hint></small><p class="qc-action-error" data-qc-action-error role="alert" hidden></p>
+        <button type="button" class="primary" data-qc-action="confirm-save">Confirm</button>
+      </div>
+    </div>` : ''}
+    <footer class="quick-capture-footer ${value.fromShare?'':'qc-note-footer'}">
+      ${value.fromShare ? (standalone ? '<a class="secondary quick-capture-open-app" href="./">Open Unbound</a>' : '') : '<div class="qc-note-links"><button type="button" class="quiet-button qc-view-notes" data-qc-action="view-notes">View Quick Notes</button><button type="button" class="quiet-button" data-qc-action="cancel">Cancel</button></div>'}
+      ${value.fromShare ? '<button type="button" class="secondary" data-qc-action="cancel">Cancel</button>' : '<button type="button" class="secondary" data-qc-action="save-as" aria-controls="qc-save-options" aria-expanded="false" disabled>Save as <span aria-hidden="true">⌄</span></button>'}
+      <button type="button" class="primary" data-qc-action="save" disabled>${value.fromShare ? 'Save to Ideas' : 'Save to Quick Notes'}</button>
+    </footer>
   </section>`;
 
   const field = root.querySelector('[data-qc-text]');
@@ -121,6 +204,39 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   const saveButton = root.querySelector('[data-qc-action="save"]');
   const photoWrap = root.querySelector('[data-qc-photo-wrap]');
   const fileInput = root.querySelector('[data-qc-file]');
+  const options = root.querySelector('[data-qc-options]');
+  const saveAs = root.querySelector('[data-qc-action="save-as"]');
+  const actionPreview = root.querySelector('[data-qc-preview-action]');
+  const items = root.querySelector('[data-qc-items]');
+  const dueDate = root.querySelector('[data-qc-date]');
+  const dueTime = root.querySelector('[data-qc-time]');
+  const labels = {shopping:'Shopping List',task:'To-Do',reminder:'Calendar'};
+  let destination = '';
+  const actionError = message => {
+    const error = root.querySelector('[data-qc-action-error]');
+    if (error) { error.hidden = !message; error.textContent = message; }
+  };
+  const openOptions = open => {
+    if (!options) return;
+    options.hidden = !open;
+    saveAs.setAttribute('aria-expanded',String(open));
+    if (!open) { destination = ''; actionPreview.hidden = true; }
+  };
+  const chooseDestination = kind => {
+    const draft = capturePreview(field.value,kind);
+    destination = kind;
+    actionError('');
+    items.value = draft.text;
+    dueDate.value = draft.date;
+    dueTime.value = draft.time;
+    root.querySelector('[data-qc-schedule]').hidden = kind==='shopping';
+    root.querySelector('[data-qc-item-label]').textContent = kind==='reminder'?'Reminder':kind==='shopping'?'Shopping items · one per line':'Tasks · one per line';
+    root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Unbound must be open to show the alert.':kind==='shopping'?'Adds checkable items to To-Do → Shopping List.':'Adds to To-Do → My tasks. Date and time apply to every line.';
+    options.querySelectorAll('.qc-destinations button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.qcAction===kind)));
+    root.querySelector('[data-qc-action="confirm-save"]').textContent = kind==='reminder'?'Set reminder':`Add to ${labels[kind]}`;
+    actionPreview.hidden = false;
+    options.scrollIntoView({block:'nearest'});
+  };
   const showState = text => { if (status) status.textContent = text; };
   const micButton = root.querySelector('.quick-capture-mic');
   const micLabel = root.querySelector('[data-qc-dictate-label]');
@@ -162,7 +278,13 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     value.text = field.value;
     const canSave = !!(value.text.trim() || value.image || value.sharedUrl || value.sharedTitle);
     saveButton.disabled = busy || !canSave;
-    saveButton.textContent = busy ? 'Saving…' : value.fromShare ? 'Save to Ideas' : 'Save to Inbox';
+    saveButton.textContent = busy ? 'Saving…' : value.fromShare ? 'Save to Ideas' : 'Save to Quick Notes';
+    if (saveAs) {
+      saveAs.disabled = busy || !canSave;
+      const suggestion = quickCaptureIntent(value.text);
+      saveAs.title = suggestion ? `Suggested: ${suggestion==='reminder'?'Reminder':labels[suggestion]}` : '';
+      saveAs.dataset.suggestion = suggestion;
+    }
     root.querySelector('.quick-capture').dataset.mode = value.mode;
     photoWrap.hidden = value.mode !== 'camera' && !value.image;
     root.querySelector('[data-qc-label]').textContent = value.fromShare ? 'Why save this? · optional' : value.mode === 'camera' ? 'Caption · optional' : 'Your note';
@@ -174,6 +296,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     saveTimer = setTimeout(flushDraft, 100);
   };
   const flushDraft = () => {
+    if (busy || discarding) return;
     clearTimeout(saveTimer); value.text = field.value;
     draftStore('put', draftKey, value).then(() => showState('Draft saved on this device')).catch(() => showState('Draft recovery is unavailable'));
   };
@@ -230,6 +353,24 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       followingText = true;
       return;
     }
+    if (busy || discarding) return;
+    if (action === 'save-as') {
+      dictation?.stop();
+      field.blur();
+      const open = options.hidden;
+      openOptions(open);
+      if (open && saveAs.dataset.suggestion) chooseDestination(saveAs.dataset.suggestion);
+      if (open) options.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if (Object.hasOwn(labels,action)) { chooseDestination(action); return; }
+    if (/^date-[017]$/u.test(action)) { dueDate.value=captureDateIn(new Date(),Number(action.slice(-1))); return; }
+    if (action === 'view-notes') {
+      flushDraft();
+      if (standalone) { await draftStore('put',draftKey,value).catch(()=>{}); location.href='./?quickNotes=1'; }
+      else onViewNotes?.();
+      return;
+    }
     if (action === 'cancel') {
       value.text = field.value;
       const hasContent = !!(value.text.trim() || value.image || value.sharedUrl || value.sharedTitle);
@@ -261,21 +402,35 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       dictation.start(field, button, { focusField: false, onStateChange: setDictationState });
       return;
     }
-    if (action === 'save') {
+    if (action === 'save' || action === 'confirm-save') {
       if (busy) return;
       clearTimeout(saveTimer);
       value.text = field.value;
       if (!(value.text.trim() || value.image || value.sharedUrl || value.sharedTitle)) { toast('Add a note, photo or shared link before saving.'); return; }
+      let target = null;
+      if (action==='confirm-save') {
+        actionError('');
+        if (!destination) return;
+        const titles = captureItems(items.value,destination);
+        if (!titles.length || titles.length>50 || titles.some(title=>title.length>200)) { actionError('Enter 1–50 items with no more than 200 characters each.'); items.focus(); return; }
+        const date = dueDate.value, time = dueTime.value;
+        if (destination==='reminder' && (!date || !time || !(new Date(`${date}T${time}`) > new Date()))) { actionError('Choose a date and time in the future.'); dueDate.focus(); return; }
+        if (destination==='task' && time && !date) { actionError('Choose a date for that time.'); dueDate.focus(); return; }
+        target = {kind:destination,titles,date,time};
+      }
       busy = true; update(); showState('Saving to this device…');
       dictation?.stop();
       try {
-        await onSave({ ...value, draftKey });
-        await draftStore('delete', draftKey);
-        showState('✓ Saved to Ideas Inbox');
-        saveButton.textContent = '✓ Saved to Ideas Inbox';
+        await onSave({ ...value, draftKey, target });
+        await draftStore('delete', draftKey).catch(()=>{});
+        const message = target ? (target.kind==='reminder'?'Reminder set in Calendar':`Added to ${labels[target.kind]}`) : 'Saved to Quick Notes';
+        showState(message);
+        saveButton.textContent = message;
+        toast(message);
         successCloseTimer = setTimeout(() => onClose(), 850);
       } catch (error) {
         busy = false; update(); persist(); showState('Not saved · your draft is still here');
+        if (target) actionError(error?.message || 'Not saved. Your draft is still here.');
         toast(error?.message || 'Could not save this capture. Your draft is still here.');
       }
     }

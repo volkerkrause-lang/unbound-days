@@ -24,7 +24,7 @@ try{
      tabTappable:tab.contains(document.elementFromPoint(visibleCenterX,centerY))};
    });
   });
-  assert.equal(geometry.length,3);
+  assert.equal(geometry.length,4);
   assert.ok(geometry.every(t=>t.within&&t.exposure>=43&&t.overlap>=3&&t.labelOut&&t.inPages&&t.seamOpensBook&&t.tabTappable),JSON.stringify({width,height,geometry}));
   if(width===390&&process.env.COVER_TABS_SCREENSHOT)await page.screenshot({path:process.env.COVER_TABS_SCREENSHOT});
   for(const section of ['calendar','goals','tasks']){
@@ -33,7 +33,7 @@ try{
    await page.getByRole('button',{name:'Home — show notebook cover'}).tap();
    await book.waitFor();
   }
-  console.log(`${width}×${height}: hidden tab roots, readable labels, and all three shortcuts work`);
+  console.log(`${width}×${height}: hidden tab roots, readable labels, and all four bookmarks work`);
   await page.close();
  }
 }finally{await browser.close();}

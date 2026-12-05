@@ -2452,3 +2452,41 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-rule-readback{padding:.45rem .55rem;border-inline-start:3px solid #8a9b80;border-radius:3px 7px 7px 3px;background:#edf1e8}
 .custom-rule-readback>span{display:block;color:#405a48;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .custom-rule-readback p{margin:.16rem 0 0;font-size:.8rem;overflow-wrap:anywhere}
+
+/* Four fore-edge shortcuts, tucked behind the cover rather than over it. */
+.cover-book > .cover-tab.cover-tab-quick-notes {
+  background:linear-gradient(90deg,#35171060,transparent 30%,#fff3 68%,#421e1240),repeating-linear-gradient(0deg,#fff1 0 1px,transparent 1px 3px),#985239;
+  color:#fff9eb;text-shadow:0 1px 1px #482016;top:75%;
+}
+.cover-book > .cover-tab:is([data-section="calendar"],[data-section="goals"],[data-section="tasks"],.cover-tab-quick-notes) {height:19%;max-height:105px}
+.cover-book > .cover-tab[data-section="calendar"] {top:6%}
+.cover-book > .cover-tab[data-section="goals"] {top:29%}
+.cover-book > .cover-tab[data-section="tasks"] {top:52%}
+@media (max-width:760px) and (orientation:portrait) {
+ .cover-scene > .cover-book > .cover-tab[data-section="calendar"] {top:6% !important}
+ .cover-scene > .cover-book > .cover-tab[data-section="goals"] {top:29% !important}
+ .cover-scene > .cover-book > .cover-tab[data-section="tasks"] {top:52% !important}
+}
+@media (orientation:landscape) and (max-height:550px) {
+ .cover-scene > .cover-book > .cover-tab:is([data-section],.cover-tab-quick-notes) {height:20%;max-height:68px}
+}
+.qc-note-footer,.quick-capture-launch .qc-note-footer {
+ grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);
+ gap:8px;align-items:center;
+}
+.quick-capture-launch .quick-capture .qc-note-footer {grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr)}
+.qc-note-footer .qc-note-links {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qc-note-footer .qc-note-links button {min-height:34px;padding-block:4px;font-size:.86rem}
+.qc-note-footer .qc-view-notes {text-decoration:underline;text-underline-offset:3px}
+.qc-note-footer .primary,.qc-note-footer .secondary {white-space:normal;min-width:0;line-height:1.2}
+.qc-save-options {padding:12px;background:#fffcf2;border:1px solid #d9c198;border-radius:13px;margin-block:8px 12px;color:#4b3829}
+.qc-save-options [hidden],.qc-save-options[hidden] {display:none!important}
+.qc-destinations,.qc-date-shortcuts,.qc-date-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.qc-date-fields {grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0}
+.qc-save-options button {min-height:44px;padding:6px;border-radius:8px;border:1px solid #d0b489;background:#f6ecd6;font-size:.9rem;line-height:1.15}
+.qc-save-options button[aria-pressed=true] {background:#ede1c6;border-color:#865539;color:#5f3421;font-weight:700}
+.qc-destination-preview {display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #e8dac2}
+.qc-destination-preview label {display:grid;gap:4px;font-size:.88rem;font-weight:600}
+.qc-destination-preview :is(textarea,input) {width:100%;min-width:0;min-height:42px;background:#fffdf7;border:1px solid #cdb896;border-radius:8px;padding:7px;font-size:16px}
+.qc-destination-preview .primary {background:#426139;color:#fffdf6;border-color:#31522b}
+.qc-action-error {margin:0;color:#903518;font-size:.86rem}
