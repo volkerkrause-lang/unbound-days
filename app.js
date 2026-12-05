@@ -336,7 +336,7 @@ function shoppingVoice(button){
    shoppingVoiceResult={key:KEY,ids:checked.map(item=>item.id),message:`Ticked off: ${titles.join(', ')}.`+(missed.length?` Not ticked: ${missed.join(', ')}.`:'')};
    session.status=`${checked.length} ticked off · still listening`;
    const restoreFocus=document.activeElement?.matches('[data-shopping-voice]');
-   for(const item of checked)item.done=true;
+   for(const item of checked){item.done=true;item.shoppingVoiceChecked=true;}
    save({skipGoogleTaskSync:true});
    if(checked.length===pending.length){
     stopShoppingVoice();render();
@@ -361,13 +361,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopShoppin
 window.addEventListener('pagehide',()=>stopShoppingVoice());
 function renderShoppingList(){
  const entries=shoppingItems(state),pending=entries.filter(item=>!item.done),bought=entries.filter(item=>item.done);
+ // Keep voice checks in the original list order, even after reopening.
+ const checklist=entries.filter(item=>!item.done||item.shoppingVoiceChecked===true);
+ const foldedBought=bought.filter(item=>item.shoppingVoiceChecked!==true);
  const grouped=state.settings.shoppingByAisle===true;
  const stores=getShoppingStores(),store=stores.find(store=>store.id===state.settings.shoppingStoreId),planned=shoppingDate(),isToday=planned===dateKey(new Date());
  const voice=shoppingVoiceResult?.key===KEY?shoppingVoiceResult:null;
  const progress=entries.length?Math.round(100*bought.length/entries.length):0;
  const row=item=>`<li class="shopping-item ${item.done?'shopping-item-done':''}"><label><input type="checkbox" ${item.done?'checked':''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title+(item.shoppingQuantity?' · '+item.shoppingQuantity:''))}"><span>${esc(item.title)}</span>${item.shoppingQuantity?`<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>`:''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
  const rows=items=>`<ul class="shopping-items">${items.map(row).join('')}</ul>`;
- const toBuy=pending.length?(grouped?groupShoppingItems(pending,store||{}).map(group=>`<div class="shopping-aisle" data-shopping-aisle="${group.key}"><h3>${group.aisleNumber?`<span class="shopping-aisle-number">Aisle ${group.aisleNumber}</span> `:''}${esc(group.label)} <small>${group.items.length}</small></h3>${rows(group.items)}</div>`).join(''):rows(pending)):`<p class="shopping-empty">${bought.length?'Everything’s ticked off.':'Nothing to buy yet. Add items here or from Quick Capture.'}</p>`;
+ const checklistRows=grouped?groupShoppingItems(checklist,store||{}).map(group=>`<div class="shopping-aisle" data-shopping-aisle="${group.key}"><h3>${group.aisleNumber?`<span class="shopping-aisle-number">Aisle ${group.aisleNumber}</span> `:''}${esc(group.label)} <small>${group.items.filter(item=>!item.done).length}</small></h3>${rows(group.items)}</div>`).join(''):rows(checklist);
+ const empty=pending.length?'':`<p class="shopping-empty">${bought.length?'Everything’s ticked off.':'Nothing to buy yet. Add items here or from Quick Capture.'}</p>`;
  const addOpen=shoppingFolds.add??window.matchMedia('(min-width: 761px) and (min-height: 481px)').matches;
  return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
  <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back" data-shopping-back aria-label="${shoppingFromCalendar?(isToday?'Back to Today':'Back to Calendar'):'Back to Home forms'}">${shoppingGlyph('m14 6-6 6 6 6')}<span>${shoppingFromCalendar?(isToday?'Today':'Calendar'):'Home forms'}</span></button></div>
@@ -381,9 +385,9 @@ function renderShoppingList(){
  </div>
  ${voice?`<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length?'<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>':''}</p>`:''}
  ${shoppingArchiveUndo.length?`<p class="shopping-feedback" role="status">Bought items cleared. <button type="button" class="text-action" data-shopping-undo>Undo</button></p>`:''}
- <section class="shopping-to-buy" aria-label="To buy">${toBuy}</section>
+ <section class="shopping-to-buy" aria-label="Shopping checklist">${empty}${checklist.length?checklistRows:''}</section>
  ${bought.length?`<details class="shopping-bought" data-shopping-fold="bought" ${shoppingFolds.bought?'open':''}><summary>${shoppingGlyph('m5 12 4 4L19 6')}<span>Bought <small>${bought.length}</small></span><span class="shopping-caret" aria-hidden="true">⌄</span></summary>
- <div class="shopping-bought-head"><small>Untick an item to put it back on the list.</small><button type="button" class="quiet-button" data-shopping-clear>Clear bought</button></div>${rows(bought)}</details>`:''}</section>`;
+ <div class="shopping-bought-head"><small>${foldedBought.length===bought.length?'Untick an item to put it back on the list.':foldedBought.length?'Voice-ticked items are crossed out above.':'Your checked items are crossed out above.'}</small><button type="button" class="quiet-button" data-shopping-clear>Clear bought</button></div>${foldedBought.length?rows(foldedBought):''}</details>`:''}</section>`;
 }
 function shoppingEdit(id){
  const item=shoppingItems(state).find(item=>item.id===id);
@@ -432,7 +436,7 @@ function shoppingClick(d,button){
  if('shoppingVoiceUndo' in d){
   if(accountLocked||storageCorrupt||externalChange)return true;
   const undone=new Set(shoppingVoiceResult?.key===KEY?shoppingVoiceResult.ids:[]);
-  for(const item of shoppingItems(state))if(undone.has(item.id))item.done=false;
+  for(const item of shoppingItems(state))if(undone.has(item.id)){item.done=false;delete item.shoppingVoiceChecked;}
   shoppingVoiceResult=null;save({skipGoogleTaskSync:true});render();return true;
  }
  if('shoppingBack' in d){
@@ -488,7 +492,7 @@ document.addEventListener('change',event=>{
  const order=[...document.querySelectorAll('.shopping-to-buy [data-shopping-check]')].map(input=>input.dataset.shoppingCheck);
  const pos=order.indexOf(item.id),next=order[pos+1]||order[pos-1];
  if(shoppingVoiceResult?.key===KEY)shoppingVoiceResult.ids=shoppingVoiceResult.ids.filter(id=>id!==item.id);
- item.done=el.checked;save();render();
+ item.done=el.checked;delete item.shoppingVoiceChecked;save();render();
  const toFocus=wasInList&&item.done?next:item.id;
  const wanted=[...document.querySelectorAll('[data-shopping-check]')].find(input=>input.dataset.shoppingCheck===toFocus);
  if(wanted&&(!wanted.closest('details')||wanted.closest('details').open))wanted.focus({preventScroll:true});
@@ -951,7 +955,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const form=e.tar
   const titles=data.items.split(/\r?\n/u).map(line=>line.trim()).filter(Boolean);
   if(!titles.length||titles.length>50||titles.some(title=>title.length>200))throw Error('Enter 1–50 items, up to 200 characters each.');
   item.title=titles[0];
-  for(const title of titles.slice(1))state.tasks.push({id:id(),title,listId:item.listId,notes:'',done:item.done,date:'',time:'',priority:'time',...(item.ideaId?{ideaId:item.ideaId}:{})});
+  for(const title of titles.slice(1))state.tasks.push({id:id(),title,listId:item.listId,notes:'',done:item.done,...(item.done&&item.shoppingVoiceChecked===true?{shoppingVoiceChecked:true}:{}),date:'',time:'',priority:'time',...(item.ideaId?{ideaId:item.ideaId}:{})});
   save();closeModal();render();return;
  }
  if(form.id==='shopping-add'||form.id==='shopping-edit-form'){

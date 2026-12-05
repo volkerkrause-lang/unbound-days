@@ -46,6 +46,11 @@ try{
  await emit('tick off milk and bread');
  assert.deepEqual((await state()).tasks.filter(t=>t.done).map(t=>t.id),['milk','bread']);
  assert.equal((await state()).tasks.find(t=>t.id==='goog').done,false);
+ const checks=shop.locator('.shopping-to-buy [data-shopping-check]');
+ assert.deepEqual(await checks.evaluateAll(nodes=>nodes.slice(0,2).map(node=>node.dataset.shoppingCheck)),['milk','bread'],'voice checks stay in the original order');
+ assert.equal(await checks.first().isChecked(),true);
+ assert.equal(await checks.first().evaluate(node=>getComputedStyle(node.nextElementSibling).textDecorationLine),'line-through');
+ assert.equal(await shop.locator('.shopping-bought [data-shopping-check]').count(),0,'voice checks aren’t duplicated under Bought');
  await page.waitForFunction(()=>window.shoppingRecognition.starts===2);
  await by('Stop listening').waitFor();
  await emit('strawberries',false);
@@ -70,7 +75,7 @@ try{
  await page.getByLabel('Dairy & chilled',{exact:true}).fill('2');
  await page.getByLabel('Bakery',{exact:true}).fill('6');
  await by('Save shop layout').click();
- assert.deepEqual(await shop.locator('[data-shopping-aisle] h3').allTextContents(),['Aisle 2 Dairy & chilled 1','Aisle 6 Bakery 1','Meat & fish 1']);
+ assert.deepEqual(await shop.locator('[data-shopping-aisle] h3').allTextContents(),['Aisle 2 Dairy & chilled 1','Aisle 6 Bakery 1','Fruit & veg 0','Meat & fish 1']);
  await options.click();
  await by('Move to another day').click();
  const target=addDays(dateKey(new Date()),2);
@@ -90,6 +95,13 @@ try{
  await shop.getByRole('checkbox',{name:'chicken',exact:true}).waitFor();
  await page.goto(new URL('?shopping=1',url).href);
  await shop.getByText('My test branch',{exact:false}).first().waitFor();
+ const strawberries=shop.locator('.shopping-to-buy').getByRole('checkbox',{name:'strawberries',exact:true});
+ assert.equal(await strawberries.isChecked(),true,'a voice tick stays visible after reopening');
+ await shop.locator('.shopping-bought summary').click();
+ await by('Clear bought').click();
+ assert.equal(await strawberries.count(),0);
+ await by('Undo').click();
+ assert.equal(await strawberries.isChecked(),true,'undo clear puts the crossed-out item back');
  await options.click();
  await by('Move to another day').click();
  await by('Follow Today instead').click();

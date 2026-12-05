@@ -764,3 +764,5 @@ Quick Capture keeps all speech segments from one run, reconnects if the browser 
 
 ### Shopping List voice session
 - Moved Voice tick-off to a lower-right thumb control on phones. One tap listens across commands (including multiple groceries in one utterance); it ends on “stop listening”, another tap, an empty pending list, a minute of inactivity, or when leaving the list or hiding the page. Only final, unambiguous pending-item matches are ticked, with undo for the last successful batch.
+
+- Voice-ticked groceries stay checked and crossed out in their original checklist order and aisle, including after reopening. Clear bought still archives them with Undo; the remaining-item total and copy action exclude them.
