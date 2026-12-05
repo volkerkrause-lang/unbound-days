@@ -69,15 +69,64 @@ export const shoppingAisles=Object.freeze({
  produce:'Fruit & veg',bakery:'Bakery',protein:'Meat & fish',chilled:'Dairy & chilled',
  pantry:'Cupboard',frozen:'Frozen',drinks:'Drinks',household:'Household',other:'Other'
 });
-export function groupShoppingItems(items) {
- const groups=new Map();
+// Sections are suggestions, not store inventory. A branch layout only
+// contains numbers explicitly supplied by the shopper for that branch.
+const shoppingSectionRules=[
+ ['frozen',/\b(?:frozen|ice cream|ice cubes|ice loll(?:y|ies)|sorbet)\b/u],
+ ['household',/\b(?:toilet rolls?|kitchen rolls?|washing up liquid|dishwasher tablets?|laundry detergent|fabric softener|bin (?:bags?|liners?)|bleach|cleaning spray|sponges?|toothpaste|shampoo|tissues|nappies)\b/u],
+ ['pantry',/\b(?:tinned|canned|dried|dehydrated|powdered|long life|uht|shelf stable|meal kits?)\b/u],
+ ['drinks',/\b(?:juice|squash|lemonade|cola|sparkling water|mineral water|tonic water|beer|lager|cider|wine|prosecco|coffee beans|instant coffee|tea bags)\b/u],
+ ['bakery',/\b(?:bread(?: rolls?)?|sourdough|baguettes?|bagels?|croissants?|naan|pitta|brioche|crumpets?|muffins?|buns?)\b/u],
+ ['chilled',/\b(?:milk|cheese|cheddar|mozzarella|butter|yogh?urt|cream|kefir|hummus|houmous|tofu)\b/u],
+ ['pantry',/\b(?:rice|pasta|spaghetti|couscous|lentils|flour|sugar|salt|cereal|muesli|granola|porridge oats|oats|biscuits|crackers|noodles|olive oil|vegetable oil|vinegar|soy sauce|stock cubes|peanut butter|jam|honey|tahini|passata|ketchup|mayonnaise|crisps|eggs)\b/u],
+ ['protein',/\b(?:chicken|turkey|pork|beef|lamb|bacon|mince|steaks?|sausages?|salmon|cod|haddock|trout|prawns|mackerel)\b/u],
+ ['produce',/\b(?:apples?|oranges?|bananas?|pears?|plums?|peaches|nectarines|kiwis?|grapes|mango(?:es|s)?|strawberr(?:y|ies)|blueberr(?:y|ies)|raspberr(?:y|ies)|blackberr(?:y|ies)|lemons?|limes?|avocados?|melons?|carrots?|potato(?:es)?|tomato(?:es)?|lettuce|cucumbers?|courgettes?|aubergines?|onions?|shallots?|garlic|broccoli|cauliflower|cabbage|kale|spinach|peppers?|mushrooms?|leeks?|celery|salad|ginger)\b/u],
+];
+export function suggestedShoppingAisle(title) {
+ const text=String(title??'').normalize('NFKC').toLowerCase().replace(/[-‐‑–—]/gu,' ');
+ if(!text.trim())return '';
+ // Prepared or mixed products are often shelved beyond their ingredients.
+ if(!/\b(?:frozen|tinned|canned|dried|dehydrated|powdered|long life|shelf stable)\b/u.test(text)&&/\b(?:sandwich(?:es)?|ready meals?|ready to eat)\b/u.test(text))return 'chilled';
+ if(/\b(?:soup|sauce|stock cubes|peanut butter|(?:baking|onion|garlic|cocoa|chilli) powder)\b/u.test(text) && !/\b(?:frozen|fresh|chilled)\b/u.test(text))return 'pantry';
+ if(/\b(?:cake mix|bread mix|bread flour|breadcrumbs)\b/u.test(text))return 'pantry';
+ return shoppingSectionRules.find(([,pattern])=>pattern.test(text))?.[0]||'';
+}
+
+function shoppingAisleNumber(value) {
+ if(typeof value!=='string'&&typeof value!=='number')return null;
+ const text=String(value).trim();
+ return /^\d{1,3}$/u.test(text)&&Number(text)>0?Number(text):null;
+}
+function normaliseShoppingAisles(value) {
+ if(!value||typeof value!=='object'||Array.isArray(value))return {};
+ return Object.fromEntries(Object.keys(shoppingAisles).flatMap(key=>{
+  const number=Object.hasOwn(value,key)?shoppingAisleNumber(value[key]):null;
+  return number===null?[]:[[key,number]];
+ }));
+}
+export function normaliseShoppingStores(value) {
+ if(!Array.isArray(value))return [];
+ const seen=new Set(), result=[];
+ for(const profile of value){
+  if(!profile||typeof profile.id!=='string'||typeof profile.name!=='string')continue;
+  const id=profile.id.trim(),name=profile.name.replace(/\s+/gu,' ').trim().slice(0,80);
+  if(!/^[a-z0-9_-]{1,80}$/iu.test(id)||!name||seen.has(id))continue;
+  seen.add(id);
+  result.push({id,name,aisles:normaliseShoppingAisles(profile.aisles)});
+  if(result.length>=40)break;
+ }
+ return result;
+}
+export function groupShoppingItems(items,profile) {
+ const groups=new Map(), aisles=normaliseShoppingAisles(profile?.aisles);
  for(const item of items){
-  const key=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:'';
+  const key=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:profile?suggestedShoppingAisle(item.title):'';
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(item);
  }
  return [...Object.keys(shoppingAisles),''].filter(key=>groups.has(key))
-  .map(key=>({key,label:shoppingAisles[key]||'Unsorted',items:groups.get(key)}));
+  .sort((a,b)=>aisles[a]===aisles[b]?0:(aisles[a]??Infinity)-(aisles[b]??Infinity))
+  .map(key=>({key,label:shoppingAisles[key]||'Unsorted',items:groups.get(key),...(aisles[key]?{aisleNumber:aisles[key]}:{})}));
 }
 export function copyShoppingText(items) {
  return items.filter(item=>!item.done).map(item=>item.shoppingQuantity?`${item.title} · ${item.shoppingQuantity}`:item.title).join('\n');

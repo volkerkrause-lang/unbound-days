@@ -2604,3 +2604,30 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .qc-one-page .quick-capture-method,.qc-one-page .quick-capture-mic,body.quick-capture-launch .qc-one-page .quick-capture-mic{width:min(100%,54px);padding:3px}
  .qc-one-page .quick-capture-method .quick-capture-vintage-icon{height:58%}
 }
+
+/* Keep the in-store voice action reachable without opening List options. */
+.shopping-toolbar{grid-template-columns:1fr auto auto;column-gap:6px}
+.shopping-options{grid-column:3}
+.shopping-voice-button{grid-column:2;grid-row:1;display:inline-flex;gap:5px;align-items:center;justify-content:center;position:relative;z-index:1;min-height:44px;padding:4px 8px;border:1px solid #adc1ad;border-radius:8px;background:#e6f0e7;color:#294d41;font-size:.84rem;font-weight:700;line-height:1.15}
+.shopping-voice-button svg,.shopping-write-methods svg,.shopping-calendar-chip svg{width:16px;height:16px;flex:none}
+.shopping-voice-button[aria-pressed=true],.shopping-write-methods [aria-pressed=true]{background:#f1ded6;border-color:#9e6552;color:#5e3025}
+.shopping-voice-button:disabled{opacity:.55}
+.shopping-voice-status{font-size:.85rem;color:#524130;margin:0 0 6px}
+.shopping-voice-status:empty{display:none}
+.shopping-context{font-size:.8rem;color:#66533b;margin:6px 0 0}
+.shopping-add{flex-wrap:wrap}
+.shopping-write-methods{display:flex;align-items:center;flex:0 0 100%;flex-wrap:wrap;gap:5px}
+.shopping-write-methods button{display:inline-flex;align-items:center;gap:4px;min-height:40px;font-size:.8rem;padding:4px 7px}
+.shopping-write-methods [role=status]{font-size:.8rem;color:#504533}
+.shopping-options-body .shopping-store-picker{display:grid;gap:2px;margin:2px 0}
+.shopping-store-picker select{min-width:0;width:100%;min-height:38px}
+.shopping-store-actions{display:flex;gap:4px}
+.shopping-store-actions button{min-height:38px;font-size:.78rem}
+.shopping-store-aisles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.shopping-store-aisles input{width:100%;min-height:38px}
+.shopping-aisle-number{display:inline-flex;padding:2px 6px;border-radius:999px;background:#f1dfb9;color:#68430c;font-size:.74rem}
+.shopping-calendar-chip{display:flex;align-items:center;gap:3px;max-width:100%;background:#e9eee0;color:#35533d;line-height:1.1}
+@media(max-width:440px){
+ .shopping-toolbar summary,.shopping-voice-button{font-size:.73rem;padding-inline:5px;gap:4px}
+ .shopping-toolbar summary svg,.shopping-voice-button svg{width:14px;height:14px}
+}
