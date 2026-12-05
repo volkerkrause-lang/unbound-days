@@ -24,7 +24,11 @@ try{
   await bookmark.click();
   async function visibleChoices(){
    const buttons=page.locator('.qc-destinations button');
-   assert.deepEqual(await buttons.allTextContents(),['Quick Notes','To-Do','Shopping List']);
+   assert.deepEqual(await buttons.allTextContents(),['Quick Notes','Shopping List','To-Do']);
+   const backgrounds=await buttons.evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
+   assert.equal(new Set(backgrounds).size,3,'each destination has its own colour');
+   const bottomGap=await buttons.last().evaluate(el=>innerHeight-el.getBoundingClientRect().bottom);
+   if(width<650) assert.ok(bottomGap<=24,`save buttons should be within thumb reach, ${bottomGap}px from bottom`);
    const onScreen=await buttons.evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return el.contains(hit)&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.height>=44;}));
    assert.deepEqual(onScreen,[true,true,true],`${width}×${height} save choices should be fully on screen`);
   }
@@ -88,6 +92,10 @@ try{
   console.log(`${width}×${height}: four bookmarks, notes, shopping, dated To-Do, reminder, reload and checking off items`);
   await page.goto(new URL('?quickCapture=1',url).href);
   await page.locator('.qc-destinations button').first().waitFor();
+  await visibleChoices();
+  await field.fill('A long note. '.repeat(400));
+  await visibleChoices();
+  await action('task').click();
   await visibleChoices();
   await page.close();
  }

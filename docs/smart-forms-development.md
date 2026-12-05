@@ -756,4 +756,4 @@ Shopping List now prioritises a compact unchecked-items view on phones, with Add
 
 Shopping capture can split dictated commands, punctuation and familiar produce names into checkable items using local text rules. The Shopping List preview stays editable, and existing entries can be split explicitly without rewriting the notebook automatically.
 
-Quick Capture shows Quick Notes, To-Do and Shopping List together above the editor. Choosing a list replaces the editor with an editable review on the same screen; Edit capture takes you back without losing the original. Reminder and View Quick Notes remain available as secondary actions.
+Quick Capture keeps Quick Notes (copper), Shopping List (ochre), and To-Do (green) in a thumb-reachable bottom row while the editor or review scrolls separately. Choosing a list replaces the editor with an editable review on the same screen; Edit capture takes you back without losing the original. Reminder and View Quick Notes remain available as secondary actions.
