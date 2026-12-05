@@ -84,7 +84,7 @@ body.desk-enabled:not(.desk-custom) .cover-scene::before{content:"";position:abs
 `;
 style.textContent+=`
 body.desk-enabled:not(.desk-custom) .cover-scene>.cover-book,body.desk-enabled:not(.desk-custom) .cover-scene>.cover-controls{position:relative;z-index:1}
-body.desk-enabled:not(.desk-custom) .cover-scene>.cover-controls{position:absolute}
+body.desk-enabled:not(.desk-custom) .cover-scene>.cover-controls{position:absolute;z-index:5}
 `;
 style.textContent+=`
 body.desk-enabled .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-repeat:no-repeat!important}
@@ -114,7 +114,7 @@ style.textContent+=`
 }
 `;
 style.textContent+=`
-@media (orientation:landscape) and (min-width:768px){
+@media (orientation:landscape) and (min-width:768px) and (min-height:521px){
  body.desk-enabled .cover-scene>.cover-book{
   left:clamp(-220px,-14vw,-90px);
  }
@@ -127,7 +127,7 @@ style.textContent+=`
  body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:40% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}
  body.desk-enabled:not(.desk-custom) .cover-scene{background-size:auto 100%!important;background-position:40% center!important;background-repeat:no-repeat!important}
 }
-@media (orientation:landscape) and (max-height:1000px){
+@media (orientation:landscape) and (min-height:521px) and (max-height:1000px){
  body.desk-enabled:not(.desk-custom){background-size:auto 340dvh!important;background-position:28% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}
  body.desk-enabled:not(.desk-custom) .cover-scene{background:transparent!important}
  .cover-scene{overflow:visible!important}
@@ -136,18 +136,18 @@ style.textContent+=`
  .cover-controls{top:8px;right:10px;gap:6px}.cover-controls .quiet-button{padding:6px 10px;font-size:11px}
  .ribbon{bottom:-32px;height:52px}
 }
-@media (orientation:landscape) and (max-height:1000px) and (max-width:767px){
+@media (orientation:landscape) and (min-height:521px) and (max-height:1000px) and (max-width:767px){
  .cover-scene{height:calc(100dvh - 115px)!important;min-height:0!important}
- .cover-book{height:min(72dvh,calc(100dvh - 150px))!important}
+ .cover-scene>.cover-book{height:min(72dvh,calc(100dvh - 150px))!important}
 }
-@media (orientation:landscape) and (max-height:1000px) and (min-width:768px){
+@media (orientation:landscape) and (min-height:521px) and (max-height:1000px) and (min-width:768px){
  .cover-scene{height:100%!important;min-height:0!important}
- .cover-book{height:min(72dvh,100%)!important}
+ .cover-scene>.cover-book{height:min(72dvh,100%)!important}
 }
 `;
 
 /* Restore the full desk composition on tablet and desktop. */
-style.textContent+=`@media (min-width:768px) and (orientation:landscape){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:50% 50%!important;background-attachment:fixed!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:cover!important;background-position:50% 50%!important;background-repeat:no-repeat!important}.cover-scene{overflow:visible!important}.cover-book{height:min(72dvh,100%)!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:auto 100%!important;background-position:73% center!important;background-repeat:no-repeat!important}}`;
+style.textContent+=`@media (min-width:768px) and (orientation:landscape) and (min-height:521px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:50% 50%!important;background-attachment:fixed!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:cover!important;background-position:50% 50%!important;background-repeat:no-repeat!important}.cover-scene{overflow:visible!important}.cover-scene>.cover-book{height:min(72dvh,100%)!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:auto 100%!important;background-position:73% center!important;background-repeat:no-repeat!important}}`;
 
 /* Use one full-screen photograph on tablet and desktop, without a second crop inside the cover scene. */
 style.textContent+=`@media (min-width:768px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important}body.desk-enabled:not(.desk-custom) .cover-scene{background:transparent!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}}`;
