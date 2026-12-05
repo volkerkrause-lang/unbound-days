@@ -1845,11 +1845,20 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
     min-height: 0 !important; aspect-ratio: 1 / 1.28;
     margin: 0 !important; transform: none !important;
   }
-  .cover-tab { right: -22px !important; z-index: 4; }
+  /* Fore-edge tabs sit between the cover artwork (-1) and the pages (-3).
+     Keep the anchored end behind the cover and the full label outside it. */
+  .cover-scene > .cover-book > .cover-tab {
+    --cover-tab-exposure: clamp(44px, 11.5vw, 50px);
+    right: calc(0px - var(--cover-tab-exposure)); width: calc(var(--cover-tab-exposure) + 8px);
+    z-index: -2; padding-left: 12px; padding-right: 4px;
+  }
+  .cover-scene > .cover-book > .cover-tab::before {
+    left: 7px; width: 5px; background: linear-gradient(90deg, #21150d38, transparent);
+  }
   .cover-tab[data-section="calendar"] { top: 8% !important; }
   .cover-tab[data-section="goals"] { top: 34% !important; }
   .cover-tab[data-section="tasks"] { top: 60% !important; }
-  .cover-tab:hover, .cover-tab:focus-visible { right: -22px !important; }
+  .cover-scene > .cover-book > .cover-tab:is(:hover,:focus-visible) { right: calc(0px - var(--cover-tab-exposure)); transform: none; }
   .cover-controls { top: 5px !important; right: 8px !important; left: 8px; justify-content: flex-end; gap: 5px; flex-wrap: nowrap; }
   .cover-controls button { min-height: 32px; padding: 5px 8px; font-size: 10px; white-space: nowrap; }
   .cover-scene > .cover-book .cover-year { font-size: clamp(48px, 13vw, 74px) !important; letter-spacing: 4px !important; }
