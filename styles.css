@@ -1539,6 +1539,29 @@ body>.weather-popover{position:fixed;inset:auto auto auto auto;z-index:10001;wid
    the sticky header, fore-edge, tabs and bookmarks, not just the cover face. */
 @media (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body{background-position:78% center;background-size:auto 100%;background-attachment:fixed}
+ /* Use one uninterrupted desk photograph with small, readable controls over it. */
+ body.desk-enabled:has(#app > .cover-scene) .cover-scene{background:transparent!important}
+ body.desk-enabled:has(#app > .cover-scene) .app-bar{
+  background:none!important;border-bottom-color:transparent!important;
+  box-shadow:none;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
+ }
+ body.desk-enabled:has(#app > .cover-scene) .app-bar :is(.brand-stack,.icon-button,.text-action:not([hidden]),#save-status){
+  background:#fff8ea;color:#36291f!important;border:1px solid #5b412644;
+  border-radius:18px;box-shadow:0 1px 3px #38231433
+ }
+ body.desk-enabled:has(#app > .cover-scene) .app-bar .brand-stack{
+  flex-direction:row;align-items:center;gap:7px;padding:2px 8px;min-height:36px
+ }
+ body.desk-enabled:has(#app > .cover-scene) .app-bar :is(.brand,.brand-symbol,.home-button,.beta){color:#36291f!important}
+ body.desk-enabled:has(#app > .cover-scene) .app-bar .brand-symbol{border-color:currentColor}
+ body.desk-enabled:has(#app > .cover-scene) .app-bar .home-button{
+  position:static;margin:0!important;padding:4px 0;background:none;border:0;text-decoration:underline
+ }
+ body.desk-enabled:has(#app > .cover-scene) .app-bar :is(.text-action,#save-status){padding:5px 8px}
+ body.desk-enabled:has(#app > .cover-scene) .app-bar #save-status{
+  max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+ }
+ body.desk-enabled:has(#app > .cover-scene) .app-bar :is(button:focus-visible,a:focus-visible){outline:2px solid #332820;outline-offset:2px}
  .cover-scene{height:calc(100dvh - 80px);min-height:0;padding:8px 50px 38px 0;overflow:visible}
  .cover-scene > .cover-book{width:auto;height:min(348px,calc(100dvh - 132px));min-height:0;max-width:none;aspect-ratio:1 / 1.28;flex:none;margin:0;transform:none}
  .cover-scene .cover-tab{right:-59px;width:64px;height:28%;max-height:76px;font-size:clamp(10px,2.8dvh,15px);writing-mode:horizontal-tb;line-height:1.1;padding:0 4px 0 8px}
