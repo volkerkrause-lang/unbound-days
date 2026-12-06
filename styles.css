@@ -2684,3 +2684,36 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .shopping-retailers button{text-align:left}.shopping-retailers button span{float:right}
 .shopping-save-inclusion{display:flex;align-items:center;gap:7px;margin-top:9px}
 [data-shopping-retail-status]:empty{display:none}
+
+/* Build Your Own: a paper desk, with clear and distinct save actions. */
+.custom-studio-heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:15px;padding:clamp(14px,2.7vw,27px);border:1px solid #ddcfb5;border-radius:16px;background:linear-gradient(135deg,#fffaf0,#f5eddd 62%,#ebeee0);box-shadow:0 7px 20px #58432b0c}
+.custom-studio-heading-icon{display:grid;place-items:center;width:52px;height:56px;border:1px solid #c9b48d;border-radius:12px;color:#75562d;background:linear-gradient(145deg,#f9eacb,#edd8ac)}
+.custom-studio-heading h1{margin:0;color:#343d30;font:650 clamp(25px,4vw,39px)/1.05 var(--serif,Georgia,serif)}
+.custom-studio-heading p{margin:6px 0 0;color:#535849;font-size:.89rem;line-height:1.35}
+.custom-studio-heading .custom-studio-kicker{margin:0 0 6px;font-size:.67rem;font-weight:700;letter-spacing:.11em;color:#756043}
+.custom-studio button.custom-studio-new{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 15px;border:1px solid #713923;border-radius:10px;background:linear-gradient(135deg,#a45735,#793a26);color:#fffaf1;box-shadow:0 4px 11px #71392335;font:700 .88rem var(--ui,system-ui,sans-serif);cursor:pointer}
+.custom-studio button.custom-studio-new:hover{background:linear-gradient(135deg,#914728,#693020)}
+.custom-studio-new svg,.custom-save-glyph svg,.custom-template-save-intro svg{flex:none}
+.custom-studio-forms{margin:20px 0 10px}.custom-studio-list-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.custom-studio-list-heading h2{margin:0 0 .35rem;font:650 1.4rem var(--serif,Georgia,serif)}
+.custom-studio-list-heading>span{font-size:.77rem;color:#5f6254}
+.custom-studio-card-icon{display:inline-grid;place-items:center;width:38px;height:38px;margin-bottom:4px;border:1px solid #d7c7ac;border-radius:9px;background:#f7efdf;color:#79603d}
+.custom-studio .planner-record-explicit .custom-studio-card-icon{border-color:#b8cbb2;background:#e8f0e4;color:#3a6146}
+.custom-studio-empty{display:grid;justify-items:center;gap:5px;padding:25px 12px;border:1px dashed #d3c7ad;border-radius:12px;background:#fcf7ec;color:#65553a;text-align:center;font-size:.84rem}
+.custom-studio-empty strong{font:650 1.1rem var(--serif,Georgia,serif)}
+.custom-save-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.custom-builder button.custom-save-action{display:flex;align-items:center;gap:8px;min-width:0;min-height:52px;padding:7px 9px;border:1px solid #afc4ad;border-radius:11px;background:linear-gradient(135deg,#f4f8ef,#e3ede1);color:#284835;text-align:start;cursor:pointer;white-space:normal}
+.custom-builder button.custom-save-action.save-template{border-color:#d3ba91;background:linear-gradient(140deg,#fffbf1,#f3e7d1);color:#604628}
+.custom-builder button.custom-save-action:hover{box-shadow:0 3px 9px #51442c24}
+.custom-save-glyph{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:8px;background:#d3e4d2}
+.save-template .custom-save-glyph{background:#ebd9b9}
+.custom-save-action strong,.custom-save-action small{display:block;overflow-wrap:anywhere;line-height:1.25}
+.custom-save-action strong{font-size:.85rem}.custom-save-action small{margin-top:2px;font-size:.72rem}
+.custom-template-save-intro{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #d5be9a;border-radius:10px;background:#f6ebd6;color:#624729}
+.custom-template-save-intro p{margin:3px 0 0}
+@media(max-width:620px){
+ .custom-studio-heading{grid-template-columns:auto minmax(0,1fr);gap:9px}
+ .custom-studio-heading-icon{width:37px;height:43px}
+ .custom-studio .custom-studio-new{grid-column:1/-1;justify-self:start}
+ .custom-save-glyph{flex-basis:27px;height:27px}.custom-save-glyph svg{width:18px;height:18px}
+}
