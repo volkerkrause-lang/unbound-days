@@ -26,7 +26,7 @@ import {loadNotebookCopies,readMirror,writeMirror,validNotebook} from './storage
 import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,pinTabButton,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.78';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
-import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.14';
+import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.15';
 import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.8';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
