@@ -1,5 +1,5 @@
 import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
-import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport} from './learning-import.js?v=2';
+import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport} from './learning-import.js?v=3';
 import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=1';
 
 const prefix='learning:';
@@ -126,7 +126,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   let body='';
   if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound study studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions">${add('start',svg('play')+' Study now','learning-primary','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
    <div class="learning-folio" aria-label="Study overview"><div><span>Due now</span><strong>${due}</strong></div><div><span>New cards</span><strong>${newCount}</strong></div><div><span>Next review</span><strong>${next?esc(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(next))):'—'}</strong></div></div>
-   ${add('create-ai',`${svg('spark')}<span><strong>Create new flashcards with the help of AI</strong><small>Copy the ready-made prompt, use any AI chat, then paste the cards back into Unbound.</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry','aria-label="Create new flashcards with the help of AI"')}
+   ${add('create-ai',`${svg('spark')}<span><strong>Create new flashcards with the help of AI</strong><small>Use any AI chat to make a TSV file, then bring the cards back into Unbound.</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry','aria-label="Create new flashcards with the help of AI"')}
    <div class="learning-shortcuts">${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
    <div class="learning-home-bottom">${add('help',svg('help')+' Quick guide & help','learning-subtle')}${add('setup','Study settings','learning-subtle')}</div>`;
   else if(view==='decks'){
@@ -173,13 +173,13 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   }else if(view==='import'){
    body=panel('Import cards',`<p class="learning-muted"><strong>TSV preferred</strong> for new cards. You can also paste spreadsheet cells or upload a saved deck.</p><section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title" tabindex="-1">Create new flashcards with the help of AI</h4>
     ${add('copy-prompt','Copy AI prompt','learning-primary')}
-    <p class="learning-muted" data-learning-copy-status role="status">This copies instructions, not flashcards. It doesn’t send anything to AI.</p>
+    <p class="learning-muted" data-learning-copy-status role="status">This copies instructions asking your AI for a downloadable TSV file. Unbound doesn’t send anything to AI.</p>
     <ol class="learning-steps">
      <li><strong>Paste the prompt into your AI chat.</strong> Add a topic or your notes and ask it for the flashcards you want, then send.</li>
-     <li><strong>Copy the flashcards the AI replies with.</strong> Return to Unbound and put them in the <strong>Paste flashcards here</strong> box below.</li>
-     <li>Tap <strong>Preview import</strong> to check the cards, then <strong>Confirm import</strong> to save them.</li>
+     <li><strong>Download the TSV file.</strong> Return to Unbound and open <strong>Upload a saved file instead → Choose file</strong>. If the AI only gives a copyable block, copy it into <strong>Paste flashcards here</strong>.</li>
+     <li><strong>Check the preview</strong> before you save. If you pasted a block, tap <strong>Preview import</strong> first. Then tap <strong>Confirm import</strong>.</li>
     </ol>
-    <p class="learning-muted"><strong>No file needed.</strong> Use Choose file only if you already have a saved file.</p>
+
     <details data-learning-manual-prompt><summary>View prompt to copy manually</summary><label>AI prompt<textarea rows="5" readonly>${esc(learningImportPrompt)}</textarea></label></details>
    </section>
     <form class="learning-edit" data-learning-form="preview-import"><label>Paste flashcards here<textarea name="text" rows="7" placeholder="Paste the cards from your AI’s reply, or paste cells from a spreadsheet.">${esc(importText)}</textarea></label>
@@ -469,7 +469,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     const guide=b.closest('.learning-ai-guide'),status=guide?.querySelector('[data-learning-copy-status]');
     try{
      await navigator.clipboard.writeText(learningImportPrompt);
-     if(status)status.textContent='Copied. Open your AI chat, paste the prompt, then add the topic or notes for your flashcards.';
+     if(status)status.textContent='Copied. Paste it into your AI chat, add your topic or notes, then send. The prompt asks for a downloadable TSV.';
     }catch{
      const fallback=guide?.querySelector('[data-learning-manual-prompt]');
      if(fallback){fallback.open=true;const field=fallback.querySelector('textarea');field?.focus();field?.select();}

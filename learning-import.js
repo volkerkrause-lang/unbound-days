@@ -4,12 +4,15 @@ const MAX_TEXT=2_000_000, MAX_ROWS=5000, MAX_COLUMNS=64, MAX_FIELD=10000, MAX_SI
 const SAFE_TSV='# Unbound Learning TSV v1';
 
 export const learningImportPrompt=[
- 'Create concise flashcards from my material for Unbound Learning Trainer.',
- 'Return ONLY tab-separated data, with one card per row and this header (use real tab characters):',
+ 'Create flashcards for Unbound from the topic, notes or instructions I give below. If I have not specified a number, make 10 cards.',
+ 'Deliver an actual downloadable file named unbound-flashcards.tsv. Use your file-creation tool if you have one. Save the file as UTF-8 and attach it or give me a working download link. If you can make the file, return only that file or link; do not print the deck in chat.',
+ 'Use real tab characters between columns and one card per row. The first row must be this exact tab-separated header:',
  'Front\tBack\tTags\tHint\tExplanation\tSource',
- 'Put one clear recall question on the front and a short, accurate answer on the back. Arrange foundational ideas before applied ones. Use the languages and scripts in the source.',
- 'Separate tags with semicolons. Leave optional columns blank when unnecessary. Do not invent sources or include personal data.',
- 'Do not add markdown or commentary. If a field contains a line break, tab or double quote, enclose the field in double quotes and double any internal double quote.'
+ 'Write one short recall question and one short, accurate answer per card. Use my requested topic, language, number and difficulty. Separate tags with semicolons. Leave optional fields blank unless useful. Do not invent sources or include personal data.',
+ 'If a field contains a tab, line break or double quote, surround that field with double quotes and double any quotes inside it. Do not use a Markdown table.',
+ 'Only if you cannot make a downloadable file: put the entire TSV in one fenced tsv code block so I can copy it in one tap. Use actual tabs, not the characters backslash and t. Do not add anything before or after the block.',
+ '',
+ 'My topic, notes or instructions:'
 ].join('\n');
 
 export function decodeLearningImport(bytes){
