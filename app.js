@@ -28,7 +28,7 @@ import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,move
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.15';
 import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
-import * as TravelPlanner from './travel-planner.js?v=0.1.8';
+import * as TravelPlanner from './travel-planner.js?v=0.1.9';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
 import * as MealPlanner from './meal-planner.js?v=0.1.1';
 import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.17';
@@ -1952,7 +1952,7 @@ function refreshPlannerReminders(){
 document.addEventListener('visibilitychange',refreshPlannerReminders);
 function renderPlanner(){
  if(plannerMode==='shopping')return renderShoppingList();
- if(typeof plannerMode!=='undefined'&&plannerMode==='travel')return getTravelPlanner().render();
+ if(plannerMode==='travel')return `<button type="button" class="travel-back" data-planner-choice="forms" data-planner-category="travel"><span aria-hidden="true">‹</span> Back to Holiday and Travel</button>${getTravelPlanner().render()}`;
  if(plannerMode==='meals')return mealPlanner.render();
  const records=plannerRecords(),record=records.find(r=>r.key===plannerPage);
  if(record?.template.id==='household-budget')return getBudgetPlanner().render({pinControl:plannerHeaderPin(),formKey:record.key});
@@ -2018,7 +2018,7 @@ function plannerClick(data,button){
  if('plannerManage'in data){plannerManagingForms=true;plannerSavedSearch='';plannerCategory=null;plannerSearch='';render();return true;}
  if('plannerManageBack'in data){plannerManagingForms=false;render();document.querySelector('#planner-explore-heading')?.focus();return true;}
  if(data.plannerChoice==='shopping'){openShoppingList();return true;}
- if(data.plannerChoice){closed=false;section='goals';templateLibrary.reset();plannerMode=data.plannerChoice==='travel'?'travel':data.plannerChoice==='meals'?'meals':data.plannerChoice==='custom'?'custom':'forms';plannerManagingForms=false;plannerPinned=false;plannerPage=null;render();return true;}
+ if(data.plannerChoice){closed=false;section='goals';templateLibrary.reset();plannerMode=data.plannerChoice==='travel'?'travel':data.plannerChoice==='meals'?'meals':data.plannerChoice==='custom'?'custom':'forms';plannerManagingForms=false;plannerPinned=false;plannerPage=null;if(plannerMode==='forms'&&data.plannerCategory){plannerCategory=data.plannerCategory;plannerSearch='';}render();return true;}
  if(Object.keys(data).some(key=>key.startsWith('custom'))){customBuilder.handle(data).catch(err=>toast(err.message));return true;}
  if('plannerLibrary'in data){plannerMode='forms';plannerPinned=false;plannerPage=null;section='goals';render();return true;}
  if(data.plannerPin){

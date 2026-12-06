@@ -94,3 +94,24 @@ test('an opened trip remains selected while notebook sync temporarily restores i
  state.travel.trips.push({id:'trip-1',name:'Rome',destination:'Rome',sections:{}});
  assert.match(planner.render(),/Rome/);assert.equal(planner.getSelected(),'trip-1');
 });
+
+test('My Trips deletes only the named trip after confirmation and restores its links',async t=>{
+ const {planner,state}=setup();
+ state.travel.trips.push({id:'trip-2',name:'Paris',sections:{}});
+ const modal=t.mock.fn(()=>false);globalThis.confirm=modal;t.after(()=>delete globalThis.confirm);
+ assert.match(planner.render(),/aria-label="Delete trip: Rome"/);
+ await planner.handle({travelHomeTab:'trips'});
+ await planner.handle({travelDelete:'trip-1'});
+ assert.equal(state.travel.trips[0].archived,undefined);
+ assert.match(modal.mock.calls[0].arguments[0],/Delete “Rome” from My Trips/);
+ modal.mock.mockImplementation(()=>true);
+ await planner.handle({travelDelete:'trip-1'});
+ assert.equal(state.travel.trips[0].archived,true);
+ assert.equal(state.travel.trips[1].archived,undefined);
+ assert.equal(state.travel.checklists[0].tripId,'trip-1');
+ assert.doesNotMatch(planner.render(),/data-travel-open="trip-1"/);
+ assert.match(planner.render(),/data-travel-restore="trip-1"/);
+ await planner.handle({travelRestore:'trip-1'});
+ assert.match(planner.render(),/data-travel-open="trip-1"/);
+ assert.equal(state.travel.trips[0].archivedAt,undefined);
+});
