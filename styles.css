@@ -1364,7 +1364,7 @@ dialog:has(#task-move-form) .modal-body,dialog:has(#task-date-form) .modal-body{
 .task-list-editor-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .task-list-protected{width:36px;text-align:center;color:#6c6559;font:9px var(--ui)}
 @media(max-width:650px){.task-list-editor{padding:8px}.task-list-editor-actions{gap:2px}.task-list-editor-actions button{width:44px;height:44px}.task-list-protected{width:44px}.task-list-editor-history button{min-height:44px}}
-.unbound-control-help{position:fixed;inset:auto;margin:0;z-index:10000;pointer-events:none;max-width:min(17rem,calc(100vw - 16px));box-sizing:border-box;padding:6px 9px;border:1px solid #75624c;border-radius:6px;background:#322a21;color:#fffaf0;box-shadow:0 3px 9px #2c241f40;font:600 12px/1.3 var(--ui);white-space:normal;overflow-wrap:anywhere}
+.unbound-control-help{position:fixed;inset:auto;margin:0;z-index:10000;pointer-events:none;max-width:min(17rem,calc(100vw - 16px));box-sizing:border-box;padding:7px 11px;border:1px solid var(--gold);border-radius:7px;background:linear-gradient(155deg,#fffdf6,#f1e7d4);color:#3c3328;box-shadow:inset 0 1px #fff,0 3px 10px #4c382532;font:600 13px/1.3 var(--serif);white-space:normal;overflow-wrap:anywhere}
 
 
 /* Annual overview: abstract seasonal colour, with the dates kept primary. */

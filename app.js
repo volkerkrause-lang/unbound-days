@@ -2059,26 +2059,38 @@ if(Accounts.client&&Accounts.user){
 /* Hover help follows icon controls across views without adding visible labels. */
 {
  const selector='button,[role="button"],a[data-tooltip]';
- let active=null,help=null,timer=0;
+ let active=null,help=null,timer=0,restoreTitle=null;
  const owner=e=>e?.closest?.(selector);
  function hide(){
   clearTimeout(timer); active=null;
-  if(help){if(help.matches(':popover-open'))help.hidePopover();help.remove();help=null;}
+  restoreTitle?.();restoreTitle=null;
+  if(help){if(typeof help.hidePopover==='function'&&help.matches(':popover-open'))help.hidePopover();help.remove();help=null;}
  }
- function label(control,keyboard){
+ function label(control){
   const explicit=control.dataset.tooltip?.trim();
   if(explicit)return explicit;
   const native=control.getAttribute('title')?.trim();
-  if(native)return keyboard?native:'';
+  if(native)return native;
   const text=control.innerText.trim();
   return !/[\p{L}\p{N}]/u.test(text)?control.getAttribute('aria-label')?.trim()||'':'';
  }
  function show(control,keyboard){
   hide();
   if(!control||control.matches(':disabled,[aria-disabled="true"]'))return;
-  const words=label(control,keyboard);
+  const words=label(control);
   if(!words)return;
   active=control;
+  const originalTitle=control.getAttribute('title');
+  if(!keyboard&&originalTitle){
+   // Avoid a second, unstyled browser bubble, without dropping the accessible name.
+   const addedLabel=!control.hasAttribute('aria-label')&&!control.hasAttribute('aria-labelledby')&&!/[\p{L}\p{N}]/u.test(control.innerText.trim());
+   if(addedLabel)control.setAttribute('aria-label',originalTitle);
+   control.setAttribute('title','');
+   restoreTitle=()=>{
+    if(control.getAttribute('title')==='')control.setAttribute('title',originalTitle);
+    if(addedLabel&&control.getAttribute('aria-label')===originalTitle)control.removeAttribute('aria-label');
+   };
+  }
   const draw=()=>{
    if(active!==control||!control.isConnected)return hide();
    help=document.createElement('div');help.className='unbound-control-help';help.textContent=words;help.setAttribute('aria-hidden','true');
