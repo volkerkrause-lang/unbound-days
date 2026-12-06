@@ -228,7 +228,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     if(card){const image=preview.thumbnailUrl?`<a class="quick-preview-image" href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open shared ${preview.contentType==='video'?'video':'website'}"><img src="${escapeHtml(preview.thumbnailUrl)}" alt="" referrerpolicy="no-referrer"><span class="idea-preview-play" aria-hidden="true">▶</span></a>`:'';card.classList.toggle('is-video',preview.contentType==='video');card.innerHTML=`${image}<small>${preview.faviconUrl?`<img class="idea-favicon" src="${escapeHtml(preview.faviconUrl)}" alt="" referrerpolicy="no-referrer">`:''}${preview.contentType==='video'?'Video · ':''}${escapeHtml(preview.source||sourceHost)}</small><strong>${escapeHtml(preview.title||sourceHost)}</strong>${preview.description?`<p>${escapeHtml(preview.description)}</p>`:''}<a href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer">Open original ${preview.contentType==='video'?'video':'website'} ↗</a>`;}
   }).catch(()=>{});
 
-  root.innerHTML = `<section class="quick-capture${value.fromShare?'':' qc-one-page'}" aria-label="Quick Capture">
+  root.innerHTML = `<section class="quick-capture${value.fromShare?'':' qc-one-page'}" aria-label="Quick Notes">
     ${!value.fromShare ? '<div class="qc-capture-scroll">' : ''}
     <div data-qc-compose>
     <p class="quick-capture-intro">${value.fromShare ? (value.previewMetadata?.contentType === 'video' ? 'Save this video to Quick Notes.' : 'Save this page to Quick Notes.') : 'A thought, a list or something to remember.'}</p>
