@@ -117,3 +117,8 @@
 .learning-deluxe-import .learning-muted{margin:0}
 .learning-deluxe-import [data-learning-deluxe-status]:empty{display:none}
 .learning-preview [data-learning-preview-title]{scroll-margin-top:12px}
+
+.learning-clipboard-actions{margin:0}
+.learning-clipboard-actions>button{width:100%;text-align:center}
+[data-learning-paste-status]{margin:0}
+[data-learning-paste-status]:empty{display:none}
