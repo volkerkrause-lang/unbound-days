@@ -70,3 +70,15 @@ test('UTF-8 and Excel Unicode Text bytes decode without legacy guessing',()=>{
  assert.equal(decodeLearningImport(le.buffer),input);assert.equal(decodeLearningImport(be),input);
  assert.throws(()=>decodeLearningImport(Uint8Array.of(0x80)),/could not be decoded/);
 });
+
+test('AI prompt requests one downloadable TSV with a copyable block as fallback',()=>{
+ assert.match(learningImportPrompt,/downloadable file named unbound-flashcards\.tsv/i);
+ assert.match(learningImportPrompt,/do not print the deck in chat/i);
+ assert.match(learningImportPrompt,/Only if you cannot make a downloadable file:.*one fenced tsv code block/i);
+ const content='Front\tBack\nBore da\tGood morning';
+ for(const input of [content,'```tsv\n'+content+'\n```']){
+  const parsed=parseLearningImport(input);
+  assert.deepEqual(parsed.errors,[]);
+  assert.deepEqual(parsed.cards[0].sides,['Bore da','Good morning']);
+ }
+});

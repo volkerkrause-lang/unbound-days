@@ -66,7 +66,7 @@ try{
   await sheet.getByRole('heading',{name:'Create new flashcards with the help of AI'}).waitFor();
   assert.equal(await sheet.getByLabel('Choose file',{exact:true}).isVisible(),false);
   await sheet.getByText('View prompt to copy manually',{exact:true}).click();
-  assert.ok((await sheet.getByRole('textbox',{name:'AI prompt',exact:true}).inputValue()).length>40);
+  assert.match(await sheet.getByRole('textbox',{name:'AI prompt',exact:true}).inputValue(),/downloadable file named unbound-flashcards\.tsv/);
   await sheet.getByText('View prompt to copy manually',{exact:true}).click();
 
   await sheet.getByLabel('Paste flashcards here').fill('Text 1\tText 2\tCategory 1\nBore da\tGood morning\tCymraeg\nありがとう\tThank you\tJapanese');
