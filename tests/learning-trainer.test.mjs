@@ -32,3 +32,19 @@ test('competing changes to the same card produce the existing notebook conflict'
  const {conflicts}=mergeNotebook({entries:base},{entries:a},{entries:b});
  assert.equal(conflicts.length,1);assert.deepEqual(conflicts[0].path,['entries','learning:card:c','sides']);
 });
+
+test('Deluxe preview maps media to sides and leaves unusable cards out',async()=>{
+ const {parseLearningImport}=await import('../learning-import.js');
+ const {assembleDeluxeImport}=await import('../learning-trainer.js');
+ const parsed=parseLearningImport('Text 1\tText 2\tPicture 1\tSound 2\tCategory 1\n\tHello\thello.png\thello.wav\tFrench\n',{format:'deluxe',allowMediaOnly:true});
+ const image='data:image/png;base64,AA==',audio='data:audio/wav;base64,AA==';
+ assert.equal(parsed.errors.length,0);
+ const assembled=assembleDeluxeImport(parsed,new Map([['picture:hello.png',image],['sound:hello.wav',audio]]),1000);
+ assert.deepEqual(assembled.mediaSummary,{pictures:1,audio:1,notAttached:0});
+ assert.equal(assembled.cards[0].media[0].image,image);
+ assert.equal(assembled.cards[0].media[1].audio,audio);
+ assert.deepEqual(assembled.cards[0].tags,['French']);
+ const missing=assembleDeluxeImport(parsed,new Map(),0);
+ assert.equal(missing.cards.length,0);assert.equal(missing.mediaSummary.notAttached,2);
+ assert.match(missing.warnings.join(' '),/incomplete/);
+});
