@@ -38,8 +38,10 @@ artShapes.person='<circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0
 function packIllustration(key){const shape=artShapes[categoryVisuals[key]]||artShapes.note;return `<svg class="pack-pencil-art" viewBox="0 0 24 24" aria-hidden="true"><g fill="#e9c98055" stroke="#65735b" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">${shape}</g><path d="M3 22q5-1 9 0m1-1q4 1 8 0" fill="none" stroke="#c58f5f" stroke-width=".6" stroke-linecap="round"/></svg>`;}
 const activityLibrary={"essentials":["carry","papers","wash","tech","health","clothes","essentials"],"clothing":["clothes","cold"],"toiletries":["wash"],"electronics":["tech"],"documents":["papers","carry"],"health":["health"],"sightseeing":["carry","tech","photography"],"international":["papers","health","tech","carry"],"goingout":["goingout","wash","clothes"],"bathing":["beach","water"],"beach":["beach","water"],"diving":["water","beach"],"surfing":["water","beach"],"boating":["boating","water"],"outdoors":["outdoors","sports"],"hiking":["outdoors","sports"],"backpacking":["outdoors","camping","essentials"],"cycling":["cycling","sports"],"fitness":["sports"],"running":["sports"],"camping":["camping","outdoors"],"skiing":["winter","outdoors"],"fishing":["fishing","outdoors"],"horse":["horse","outdoors"],"golf":["golf","goingout"],"photography":["photography","tech"],"office":["business","tech"],"business":["business","goingout"],"cooking":["cooking","food"],"children":["children","health"],"pets":["pets","health"],"festival":["festival","tech"],"music":["music","tech"],"other":["activity"]};
 
-export function initialisePacking(entries,form){
- const prefix=`form:${form}:pack:`;
+export function initialisePacking(entries,form,{legacyDefaults=false}={}){
+ const prefix=`form:${form}:pack:`,manualKey=prefix+'manual-selection';
+ if(!legacyDefaults&&!entries[prefix+'initialised']&&!Object.keys(entries).some(key=>key.startsWith(prefix)&&key.endsWith(':kind')))entries[manualKey]='yes';
+ const manual=entries[manualKey]==='yes';
  const peopleKey=prefix+'people';
  let people=[];try{people=JSON.parse(entries[peopleKey]||'[]');}catch{}
  if(!Array.isArray(people)||!people.length){people=[{id:'person-1',type:'',name:'',age:''}];entries[peopleKey]=JSON.stringify(people);}
@@ -48,7 +50,7 @@ export function initialisePacking(entries,form){
   const p=prefix+`${kind}-${group}-${i}:`;
   if(entries[p+'name']!==undefined)return;
   entries[p+'name']=name;entries[p+'group']=group;entries[p+'kind']=kind;entries[p+'quantity']='1';entries[p+'packed']='0';
-  entries[p+'included']=optional.has(group)||optionalNames.has(name)?'no':'yes';entries[p+'last']=lastNames.has(name)?'yes':'no';
+  entries[p+'included']=manual||optional.has(group)||optionalNames.has(name)?'no':'yes';entries[p+'last']=lastNames.has(name)?'yes':'no';
   if(kind==='item')entries[p+'personId']=people[0].id;
  });
  /* Existing lists predate per-person profiles. Preserve any old traveller
@@ -59,7 +61,7 @@ export function initialisePacking(entries,form){
   else entries[row.stem+'personId']=people[0].id;
  }
  entries[peopleKey]=JSON.stringify(people);
- if(entries[prefix+'activities']===undefined)entries[prefix+'activities']='essentials,clothing,toiletries,electronics,documents';
+ if(entries[prefix+'activities']===undefined)entries[prefix+'activities']=manual?'':'essentials,clothing,toiletries,electronics,documents';
  entries[prefix+'initialised']='yes';
 }
 export function packingPeople(entries,form){
@@ -70,16 +72,16 @@ function personLabel(person,index=0){return String(person?.name||({man:'Man',wom
 function personRowId(id,personId){return `${id}-${personId}`;}
 const canonicalItemName=name=>{let key=String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();key=key.replace(/\btravel adaptors?\b/g,'travel adapter').replace(/\btravel adapters\b/g,'travel adapter').replace(/\b(sunscreen|sun cream)\b/g,'sun cream').replace(/\bpassport id\b/g,'passport').replace(/\bpassports\b/g,'passport');if(key==='phone')key='mobile phone';return key;};
 function syncSuggestedItems(entries,form,personId){
- const prefix=`form:${form}:pack:`,activities=(entries[prefix+'activities']||'').split(',').filter(Boolean),wanted=new Map();
+ const prefix=`form:${form}:pack:`,manual=entries[prefix+'manual-selection']==='yes',activities=(entries[prefix+'activities']||'').split(',').filter(Boolean),wanted=new Map();
  for(const activity of activities)for(const groupKey of activityLibrary[activity]||[]){const group=packingGroups.find(item=>item[0]===groupKey);for(const name of group?.[2]||[]){const key=canonicalItemName(name);if(!wanted.has(key))wanted.set(key,{name,group:groupKey,sources:new Set()});wanted.get(key).sources.add(activity);}}
  const weather=(entries[prefix+'weather']||'').split(',').filter(Boolean),weatherGroups=new Set();if(weather.some(x=>['hot','warm'].includes(x)))weatherGroups.add('beach');if(weather.some(x=>['cold','snow','rain'].includes(x)))weatherGroups.add('cold');if(weather.includes('snow'))weatherGroups.add('winter');
  for(const groupKey of weatherGroups){const group=packingGroups.find(item=>item[0]===groupKey);for(const name of group?.[2]||[]){const key=canonicalItemName(name);if(!wanted.has(key))wanted.set(key,{name,group:groupKey,sources:new Set()});wanted.get(key).sources.add(`weather-${groupKey}`);}}
  const profile=packingPeople(entries,form).find(person=>person.id===personId);if(['child','baby'].includes(profile?.type)){const group=packingGroups.find(item=>item[0]==='children');for(const name of group?.[2]||[]){if(profile.type==='baby'&&!/baby|napp|wipe|changing|bottle|formula/i.test(name))continue;const key=canonicalItemName(name);if(!wanted.has(key))wanted.set(key,{name,group:'children',sources:new Set()});wanted.get(key).sources.add(`profile-${profile.type}`);}}
  const rows=packingRows(entries,form,'item',personId);
- for(const [key,suggestion] of wanted){let row=rows.find(item=>canonicalItemName(item.name)===key);if(!row){const stem=prefix+`item-auto-${personId}-${key.replace(/ /g,'-')}:`;if(entries[stem+'kind']){row=packingRows(entries,form,'item',personId).find(item=>item.stem===stem);}else{Object.assign(entries,{[stem+'name']:suggestion.name,[stem+'group']:suggestion.group,[stem+'kind']:'item',[stem+'quantity']:'1',[stem+'packed']:'0',[stem+'included']:'yes',[stem+'last']:'no',[stem+'personId']:personId,[stem+'autoCreated']:'yes'});row=packingRows(entries,form,'item',personId).find(item=>item.stem===stem);}}
-  if(!row)continue;const sources=[...suggestion.sources];entries[row.stem+'suggestedBy']=sources.join(',');if(entries[row.stem+'choiceMode']!=='off')entries[row.stem+'included']='yes';
+ for(const [key,suggestion] of wanted){let row=rows.find(item=>canonicalItemName(item.name)===key);if(!row){const stem=prefix+`item-auto-${personId}-${key.replace(/ /g,'-')}:`;if(entries[stem+'kind']){row=packingRows(entries,form,'item',personId).find(item=>item.stem===stem);}else{Object.assign(entries,{[stem+'name']:suggestion.name,[stem+'group']:suggestion.group,[stem+'kind']:'item',[stem+'quantity']:'1',[stem+'packed']:'0',[stem+'included']:manual?'no':'yes',[stem+'last']:'no',[stem+'personId']:personId,[stem+'autoCreated']:'yes'});row=packingRows(entries,form,'item',personId).find(item=>item.stem===stem);}}
+  if(!row)continue;const sources=[...suggestion.sources];entries[row.stem+'suggestedBy']=sources.join(',');if(!manual&&entries[row.stem+'choiceMode']!=='off')entries[row.stem+'included']='yes';
  }
- for(const row of rows){if(entries[row.stem+'autoCreated']!=='yes'||wanted.has(canonicalItemName(row.name)))continue;entries[row.stem+'suggestedBy']='';if(entries[row.stem+'choiceMode']!=='on')entries[row.stem+'included']='no';}
+ for(const row of rows){if(entries[row.stem+'autoCreated']!=='yes'||wanted.has(canonicalItemName(row.name)))continue;entries[row.stem+'suggestedBy']='';if(!manual&&entries[row.stem+'choiceMode']!=='on')entries[row.stem+'included']='no';}
 }
 function ensurePersonRows(entries,form,person){
  const prefix=`form:${form}:pack:`,sourcePerson=activePerson(entries,form);
@@ -87,7 +89,7 @@ function ensurePersonRows(entries,form,person){
   if(sourcePerson&&row.personId!==sourcePerson.id)continue;
   const current=entries[row.stem+'personId'];if(current===person.id)continue;
   const target=prefix+personRowId(row.id,person.id)+':';if(entries[target+'kind'])continue;
-  for(const suffix of ['name','group','kind','quantity','packed','included','last','notes','bag','order','sourceId'])if(entries[row.stem+suffix]!==undefined)entries[target+suffix]=suffix==='packed'?'0':entries[row.stem+suffix];
+  for(const suffix of ['name','group','kind','quantity','packed','included','last','notes','bag','order','sourceId'])if(entries[row.stem+suffix]!==undefined)entries[target+suffix]=suffix==='packed'?'0':suffix==='included'&&entries[prefix+'manual-selection']==='yes'?'no':entries[row.stem+suffix];
   entries[target+'personId']=person.id;
  }
 }
@@ -115,8 +117,25 @@ export function saveSuitcase(entries,form,{name,colour='tan',icon='🧳',id=null
 }
 export function applySuitcase(entries,template,form){
  const prefix=`form:${form}:pack:`,personId=activePerson(entries,form)?.id;
- (template.items||[]).forEach((item,i)=>{if(packingRows(entries,form,'item',personId).some(row=>canonicalItemName(row.name)===canonicalItemName(item.name)))return;const ownerSuffix=personId&&personId!=='person-1'?`-${personId}`:'',stem=prefix+`item-suitcase-${template.id}-${i}${ownerSuffix}:`,battery=/(power bank|spare lithium|spare battery)/i.test(item.name||''),bag=battery&&item.bag==='checked'?'personal':String(item.bag||'');Object.assign(entries,{[stem+'name']:String(item.name),[stem+'group']:String(item.group||'activity'),[stem+'kind']:'item',[stem+'quantity']:String(Math.max(1,Number(item.quantity)||1)),[stem+'packed']:'0',[stem+'included']:'yes',[stem+'last']:item.last?'yes':'no',[stem+'personId']:String(personId||''),[stem+'bag']:bag,[stem+'notes']:String(item.notes||'')});});
- entries[`form:${form}:pack:suitcase-source`]=template.id;
+ const ownerSuffix=personId&&personId!=='person-1'?`-${personId}`:'';
+ (template.items||[]).forEach((item,i)=>{
+  const match=packingRows(entries,form,'item',personId).find(row=>canonicalItemName(row.name)===canonicalItemName(item.name));
+  if(match?.included)return;
+  const battery=/(power bank|spare lithium|spare battery)/i.test(item.name||''),bag=battery&&item.bag==='checked'?'personal':String(item.bag||'');
+  if(match){
+   const stem=match.stem;entries[stem+'included']='yes';
+   if(!entries[stem+'choiceMode']&&!match.packed){
+    if(match.quantity===1)entries[stem+'quantity']=String(Math.max(1,Number(item.quantity)||1));
+    if(!match.bag)entries[stem+'bag']=bag;
+    if(!entries[stem+'notes'])entries[stem+'notes']=String(item.notes||'');
+    if(item.last)entries[stem+'last']='yes';
+   }
+   entries[stem+'choiceMode']='on';return;
+  }
+  const stem=prefix+`item-suitcase-${template.id}-${i}${ownerSuffix}:`;
+  Object.assign(entries,{[stem+'name']:String(item.name),[stem+'group']:String(item.group||'activity'),[stem+'kind']:'item',[stem+'quantity']:String(Math.max(1,Number(item.quantity)||1)),[stem+'packed']:'0',[stem+'included']:'yes',[stem+'last']:item.last?'yes':'no',[stem+'personId']:String(personId||''),[stem+'bag']:bag,[stem+'notes']:String(item.notes||'')});
+ });
+ entries[prefix+'suitcase-source']=template.id;
 }
 export function packingRows(entries,form,kind,personId=null){
  const prefix=`form:${form}:pack:`;
@@ -181,9 +200,9 @@ export function createPackingController(api){
   out+='<section class="pack-design-section"><h3><span>4</span> How are you travelling?</h3><p class="planner-guide">Choose all that apply.</p><div class="pack-choice-grid">'+transport.map(x=>choiceButton('transport',x[0],x[1],x[2],selected('transport').includes(x[0]))).join('')+'</div></section>';
   const weather=[['hot','Hot','☀️'],['warm','Warm','🌤️'],['mild','Mild','🍃'],['cold','Cold','🧥'],['rain','Rain','🌧️'],['snow','Snow / winter','❄️']];
   out+='<section class="pack-design-section"><h3><span>5</span> What weather should we plan for?</h3><p class="planner-guide">Choose what you expect. This is not a live forecast.</p><div class="pack-choice-grid">'+weather.map(x=>choiceButton('weather',x[0],x[1],x[2],selected('weather').includes(x[0]))).join('')+'</div></section>';
-  out+='<section class="pack-design-section"><h3><span>6</span> What will you be doing?</h3><p class="planner-guide">Choose your usual packing areas and trip activities. We’ll suggest relevant items for this person’s list.</p>';
+  out+='<section class="pack-design-section"><h3><span>6</span> What will you be doing?</h3><p class="planner-guide">Choose a category to see ideas, then pick what to add to this person’s list.</p>';
   const activitySections=packingActivitySections.map(section=>section[0]==='Work & specialist'?[section[0],[...section[1],...customTopics.map(topic=>[topic.id,topic.label,'note'])]]:section);
-  const picked=selected('activities'),defaultEssentials=['essentials','clothing','toiletries','electronics','documents'],activeActivities=picked.length?picked:defaultEssentials;
+  const picked=selected('activities'),activeActivities=picked;
   const activityMeta=activitySections.flatMap(section=>section[1]);
   const renderActivityItems=key=>{
    const meta=activityMeta.find(x=>x[0]===key);if(!meta)return '';
@@ -224,11 +243,11 @@ export function createPackingController(api){
  function handle(data){
   if(!Object.keys(data).some(k=>k.startsWith('pack')))return false;
   const p=prefix();
-  if(data.packChoice){const key=data.packChoice,k=p+key,items=(value(k)|| (key==='activities'?'essentials,clothing,toiletries,electronics,documents':'')).split(',').filter(Boolean),choice=String(data.packChoiceValue||'');entries()[k]=items.includes(choice)?items.filter(x=>x!==choice).join(','):[...items,choice].join(',');if(['activities','weather'].includes(key))syncSuggestedItems(entries(),form(),activePerson(entries(),form())?.id);save();render();return true;}
+  if(data.packChoice){const key=data.packChoice,k=p+key,items=value(k).split(',').filter(Boolean),choice=String(data.packChoiceValue||'');entries()[k]=items.includes(choice)?items.filter(x=>x!==choice).join(','):[...items,choice].join(',');if(['activities','weather'].includes(key))syncSuggestedItems(entries(),form(),activePerson(entries(),form())?.id);save();render();return true;}
   if(data.packPersonActive){entries()[p+'active-person']=data.packPersonActive;save();render();return true;}
   if(data.packPersonType){const people=packingPeople(entries(),form()),current=people.find(person=>person.id===value(p+'active-person'))||people[0];if(current){current.type=data.packPersonType;entries()[p+'people']=JSON.stringify(people);syncSuggestedItems(entries(),form(),current.id);save();render();}return true;}
   if('packPersonAdd'in data){const people=packingPeople(entries(),form()),next={id:`person-${id()}`,type:'',name:'',age:''};if(people.length>=20){toast('A trip can have up to 20 individual packing lists.');return true;}ensurePersonRows(entries(),form(),next);people.push(next);entries()[p+'people']=JSON.stringify(people);entries()[p+'active-person']=next.id;view='setup';save();render();return true;}
-  if('packSuitcase'in data){const template=suitcaseTemplates(entries()).find(x=>x.id===data.packSuitcase),person=activePerson(entries(),form());if(template&&person){for(const [i,item] of (template.items||[]).entries()){const existing=packingRows(entries(),form(),'item',person.id).find(r=>r.name.trim().toLocaleLowerCase()===String(item.name||'').trim().toLocaleLowerCase());if(existing)continue;const rowId=`item-suitcase-${template.id}-${i}-${person.id}`,stem=p+rowId+':';Object.assign(entries(),{[stem+'name']:String(item.name),[stem+'group']:String(item.group||'activity'),[stem+'kind']:'item',[stem+'quantity']:String(Math.max(1,Number(item.quantity)||1)),[stem+'packed']:'0',[stem+'included']:'yes',[stem+'last']:item.last?'yes':'no',[stem+'personId']:person.id,[stem+'bag']:String(item.bag||'')});}save();view='packing';toast(`${template.name} items added to ${personLabel(person)}’s list. Existing items and packed progress were kept.`);render();}return true;}
+  if('packSuitcase'in data){const template=suitcaseTemplates(entries()).find(x=>x.id===data.packSuitcase),person=activePerson(entries(),form());if(template&&person&&value(p+'active-person')!=='all'){applySuitcase(entries(),template,form());save();view='packing';toast(`${template.name} items added to ${personLabel(person)}’s list. Existing items and packed progress were kept.`);render();}return true;}
   if('packSuitcaseEdit'in data){const t=suitcaseTemplates(entries()).find(x=>x.id===data.packSuitcaseEdit);if(t){openModal('Edit Suitcase',`<form id="pack-suitcase-form" data-template-id="${esc(t.id)}"><label>Suitcase name<input name="name" maxlength="60" required value="${esc(t.name)}"></label><label>Suitcase style<select name="colour">${[['tan','Tan leather'],['blue','Blue hard-shell'],['business','Dark business'],['green','Green adventure']].map(([v,l])=>`<option value="${v}" ${v===t.colour?'selected':''}>${l}</option>`).join('')}</select></label><label>Icon<select name="icon">${['🧳','🎒','💼'].map(x=>`<option ${x===t.icon?'selected':''}>${x}</option>`).join('')}</select></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Save changes</button></div></form>`);}return true;}if('packSuitcaseDuplicate'in data){const list=suitcaseTemplates(entries()),t=list.find(x=>x.id===data.packSuitcaseDuplicate);if(t){list.splice(list.indexOf(t)+1,0,{...structuredClone(t),id:`suitcase-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:t.name+' copy',updatedAt:new Date().toISOString()});entries()[suitcaseKey]=JSON.stringify(list);save();render();}return true;}if('packSuitcaseMove'in data){const list=suitcaseTemplates(entries()),i=list.findIndex(x=>x.id===data.packSuitcaseMove),j=i+Number(data.direction||0);if(i>=0&&j>=0&&j<list.length){[list[i],list[j]]=[list[j],list[i]];entries()[suitcaseKey]=JSON.stringify(list);save();render();}return true;}if('packSuitcaseDelete'in data){const template=suitcaseTemplates(entries()).find(x=>x.id===data.packSuitcaseDelete);if(template&&confirm(`Delete “${template.name}” from My Suitcases?`)){entries()[suitcaseKey]=JSON.stringify(suitcaseTemplates(entries()).filter(x=>x.id!==template.id));save();render();}return true;}
   if('packSuitcaseSave'in data){openModal('Save as Suitcase',`<form id="pack-suitcase-form"><label>Suitcase name<input name="name" maxlength="60" required placeholder="Weekend away"></label><label>Suitcase style<select name="colour"><option value="tan">Tan leather</option><option value="blue">Blue hard-shell</option><option value="business">Dark business</option><option value="green">Green adventure</option></select></label><label>Icon<select name="icon"><option>🧳</option><option>🎒</option><option>💼</option></select></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Save suitcase</button></div></form>`);return true;}
   if(data.packSelectItem){const name=String(data.packSelectItem),personId=activePerson(entries(),form())?.id,row=packingRows(entries(),form(),'item',personId).find(x=>canonicalItemName(x.name)===canonicalItemName(name));if(row){const on=!row.included;entries()[row.stem+'included']=on?'yes':'no';entries()[row.stem+'choiceMode']=on?'on':'off';}else addItem(name,data.packSelectGroup||'activity','item',data.packCustomSource||null,personId);save();render();return true;}
