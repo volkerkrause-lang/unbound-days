@@ -14,7 +14,7 @@ import * as Accounts from './accounts.js';
 import {mountAccounts} from './account-ui.js?v=0.4.4';
 import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.4';
 import * as Gym from './gym.js?v=0.4.17';
-import * as PackGo from './pack-go.js?v=0.4.25';
+import * as PackGo from './pack-go.js?v=0.4.26';
 import {createMatrix} from './matrix.js?v=0.4.17';
 import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,formatDate,pad,toICS} from './calendar.js?v=0.4.18';
 import * as Google from './google.js?v=0.4.18';
@@ -1510,7 +1510,7 @@ const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||acc
 const templateLibrary=createTemplateLibrary({entries:()=>state.entries,save,render,id,esc,openModal,closeModal,builder:customBuilder,current:()=>plannerPage,toast,download,notebookIdentity:()=>KEY,blocked:()=>accountLocked||externalChange||storageCorrupt});
 const customTemplate={id:'custom',title:'Custom planning page',summary:'A page assembled from your own reusable components.',sections:[],columns:[],group:'custom'};
 function plannerRecords(){return Object.keys(state.entries).filter(k=>/^form:[a-z0-9-]+:type$/.test(k)).map(k=>{const key=k.split(':')[1],type=entry(k),template=type==='custom'?customTemplate:plannerTemplates.find(t=>t.id===type);return template?{key,template,title:entry(`form:${key}:title`)||template.title,archived:entry(`form:${key}:archived`)==='yes',pinned:entry(`form:${key}:pinned`)==='yes'||!!customNavigationTab(key),tabHidden:customNavigationTab(key)?.hidden===true}:null;}).filter(r=>r&&entry(`form:${r.key}:deleted`)!=='yes');}
-let emptyPackingFields,emptyPackingKeys;
+let emptyPackingBaselines;
 function savedPlanningForms(records){
  const fields=new Map(records.map(r=>[r.key,{}])),inked=new Set(),tabbed=new Set(navigationTabRecords(true).filter(tab=>tab.kind==='form').map(tab=>tab.formKey));
  for(const [key,value] of Object.entries(state.entries)){
@@ -1525,14 +1525,15 @@ function savedPlanningForms(records){
   const match=/^(?:planner|form):([^:]+):/.exec(key);if(match)inked.add(match[1]);
  }
  if(records.some(record=>record.template.id==='pack-go')){
-  if(!emptyPackingFields){
-   const draft={};PackGo.initialisePacking(draft,'empty-preview');
-   emptyPackingFields=Object.entries(draft).map(([key,value])=>[key.slice('form:empty-preview:'.length),value]);
-   emptyPackingKeys=new Set(emptyPackingFields.map(([key])=>key));
-  }
+  emptyPackingBaselines??=[false,true].map(legacyDefaults=>{
+   const draft={};PackGo.initialisePacking(draft,'empty-preview',{legacyDefaults});
+   const pairs=Object.entries(draft).map(([key,value])=>[key.slice('form:empty-preview:'.length),value]);
+   return {pairs,keys:new Set(pairs.map(([key])=>key))};
+  });
   for(const record of records.filter(record=>record.template.id==='pack-go')){
    const items=fields.get(record.key);
-   if(emptyPackingFields.every(([key,value])=>items[key]===value))fields.set(record.key,Object.fromEntries(Object.entries(items).filter(([key])=>!emptyPackingKeys.has(key))));
+   const baseline=emptyPackingBaselines.find(({pairs})=>pairs.every(([key,value])=>items[key]===value));
+   if(baseline)fields.set(record.key,Object.fromEntries(Object.entries(items).filter(([key])=>!baseline.keys.has(key))));
   }
  }
  return records.map(record=>({...record,tabbed:tabbed.has(record.key),explicitlySaved:fields.get(record.key)?.['saved-sheet']==='yes'})).filter(record=>formHasSavedWork({
@@ -1999,7 +2000,7 @@ function plannerCatalogue(){
 }
 function plannerFilterSaved(){const query=(plannerManagingForms?plannerSavedSearch:plannerSearch).toLowerCase().trim(),buttons=app.querySelectorAll('[data-saved-match]');let count=0;buttons.forEach(b=>{b.hidden=!b.dataset.savedMatch.includes(query);if(!b.hidden)count++;else{const field=b.querySelector('[data-planner-bulk-select]');if(field)field.checked=false;}});app.querySelectorAll('[data-planner-batch]').forEach(plannerUpdateBatch);const message=document.querySelector('#planner-saved-no-match');if(message)message.hidden=!query||count>0||!buttons.length;}
 function plannerPrevious(record,count){const t=record.template,hasOld=t.sections.some((_,i)=>entry(plannerKey('section-'+i)))||Array.from({length:count},(_,r)=>t.columns.some((_,c)=>entry(plannerKey(`cell-${r}-${c}`)))).some(Boolean);if(!hasOld)return '';return `<details class="planner-extra"><summary>Your previous answers</summary><p class="planner-guide">Your earlier writing is kept here with its original headings. You can still edit it.</p>${t.sections.map((x,i)=>entry(plannerKey('section-'+i))?`<section><h2>${esc(x.title)}</h2>${ruled(plannerKey('section-'+i),x.title,'data-no-quick-delete')}</section>`:'').join('')}<div class="planner-table-scroll"><table class="planner-table"><thead><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>t.columns.some((_,c)=>entry(plannerKey(`cell-${r}-${c}`)))?`<tr>${t.columns.map((c,i)=>`<td>${ruled(plannerKey(`cell-${r}-${i}`),`${c}, previous row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`:'').join('')}</tbody></table></div></details>`;}
-function plannerNew(type){const t=plannerTemplates.find(t=>t.id===type);if(!t)return;if(type==='meal-week'){plannerManagingForms=false;plannerPinned=false;plannerPage=null;plannerMode='meals';section='goals';closed=false;render();return;}plannerManagingForms=false;plannerPage=id();const now=new Date().toISOString();state.entries[plannerKey('type')]=type;state.entries[plannerKey('title')]=t.title;state.entries[plannerKey('rows')]='4';state.entries[plannerKey('edited')]=now;state.entries[plannerKey('accessed')]=now;if(type==='pack-go')PackGo.initialisePacking(state.entries,plannerPage);save();plannerMode='forms';section='goals';closed=false;render();}
+function plannerNew(type){const t=plannerTemplates.find(t=>t.id===type);if(!t)return;if(type==='meal-week'){plannerManagingForms=false;plannerPinned=false;plannerPage=null;plannerMode='meals';section='goals';closed=false;render();return;}plannerManagingForms=false;plannerPage=id();const now=new Date().toISOString();state.entries[plannerKey('type')]=type;state.entries[plannerKey('title')]=t.title;state.entries[plannerKey('rows')]='4';state.entries[plannerKey('edited')]=now;state.entries[plannerKey('accessed')]=now;if(type==='pack-go'){PackGo.initialisePacking(state.entries,plannerPage);packing.setView('setup');}save();plannerMode='forms';section='goals';closed=false;render();}
 document.addEventListener('change',e=>{
  if(e.target.matches('[data-planner-bulk-select]'))plannerUpdateBatch(e.target.closest('[data-planner-batch]'));
 });
