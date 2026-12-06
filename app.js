@@ -2,7 +2,7 @@ import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calend
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stageFormNoteAttachment} from './note-media.js?v=0.4.19';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.63';
+import {createTemplateLibrary} from './form-templates.js?v=0.4.64';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
 import {createTaskSync} from './google-tasks.js?v=2';
 import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores,shoppingSnapshotItems,savedShoppingLists,restoreShoppingList} from './tasks.js?v=0.4.5';
@@ -23,7 +23,7 @@ import * as Box from './box.js?v=0.1.0';
 import {cloudConfig} from './cloud-config.js?v=0.4.18';
 import {notebookContent,mergeNotebook,resolveConflict,sameNotebookValue,unwrapBackup} from './sync.js?v=0.4.21';
 import {loadNotebookCopies,readMirror,writeMirror,validNotebook} from './storage.js?v=0.4.19';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,pinTabButton,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.79';
+import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,pinTabButton,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.80';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
 import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.15';
