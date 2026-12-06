@@ -126,6 +126,9 @@ try{
   if(name==='desktop'){
    const hint=page.locator('.unbound-control-help');
    await up.hover(); await hint.filter({hasText:'Move up'}).waitFor();
+   const hintStyle=await hint.evaluate(el=>{const css=getComputedStyle(el);return {font:css.fontFamily,fill:css.backgroundImage,edge:css.borderTopColor};});
+   assert.match(hintStyle.font,/Georgia/);assert.match(hintStyle.fill,/linear-gradient/);assert.equal(hintStyle.edge,'rgb(184, 150, 102)');
+
    await page.keyboard.press('Escape'); await hint.waitFor({state:'hidden'});
    await page.keyboard.press('Tab'); await up.focus(); await hint.waitFor();
    assert.equal(await hint.textContent(),'Move up');
@@ -148,8 +151,14 @@ try{
   assert.deepEqual(savedListState.settings.taskListOrder,['local','weekend']);
   assert.equal(savedListState.tasks.find(task=>task.id==='spare-task').listId,'local');
   if(name==='desktop'){
+   await page.getByRole('button',{name:'Finish editing lists'}).click();
+   const listAction=page.locator('.task-management [data-task-action="new-list"]');
+   await listAction.hover();
+   await page.locator('.unbound-control-help').filter({hasText:'Add list'}).waitFor();
+   assert.equal(await listAction.getAttribute('title'),'');
    await page.locator('#task-quick button[type=submit]').hover();
    await page.locator('.unbound-control-help').filter({hasText:'Add task'}).waitFor();
+   assert.equal(await listAction.getAttribute('title'),'Add list');
   }
 
   // Confirm the same served controller's connected-account path with a mock identity,
