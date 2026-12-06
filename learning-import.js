@@ -113,7 +113,7 @@ export function learningCardFingerprint(card){
  return JSON.stringify(sides);
 }
 
-export function parseLearningImport(input,{format}={}){
+export function parseLearningImport(input,{format,allowMediaOnly=false}={}){
  const cards=[],errors=[],warnings=[];
  if(typeof input!=='string'||!input.trim())return {cards,errors:['Paste some flashcards or choose a CSV, TSV or TXT file.'],warnings};
  if(input.length>MAX_TEXT)return {cards,errors:['Import is too large. Split it into smaller files.'],warnings};
@@ -181,11 +181,16 @@ export function parseLearningImport(input,{format}={}){
   }
   if(badMedia){error(line,'a picture or sound reference is too long.');continue;}
   card.sides=Array.from(card.sides,value=>value??'');
-  while(card.sides.length>2&&!card.sides.at(-1).trim())card.sides.pop();
-  if(!card.sides[0]?.trim()||!card.sides[1]?.trim()){error(line,'both Front and Back need text.');continue;}
+  const hasReference=side=>mediaRefs.some(r=>r.side===side);
+  const sideCount=Math.max(card.sides.length,2,...mediaRefs.map(r=>r.side));
+  while(card.sides.length<sideCount)card.sides.push('');
+  while(card.sides.length>2&&!card.sides.at(-1).trim()&&!hasReference(card.sides.length))card.sides.pop();
+  if(![0,1].every(i=>card.sides[i]?.trim()||(allowMediaOnly&&hasReference(i+1)))){
+   error(line,allowMediaOnly?'both Front and Back need text or a picture/sound reference.':'both Front and Back need text.');continue;
+  }
   if(card.tags.length>40||card.tags.some(tag=>tag.length>120)){error(line,'use at most 40 tags, each up to 120 characters.');continue;}
   if(mediaRefs.length){card.mediaRefs=mediaRefs;media=true;}
-  const signature=learningCardFingerprint(card);
+  const signature=learningCardFingerprint(card)+(allowMediaOnly&&(!card.sides[0].trim()||!card.sides[1].trim())?JSON.stringify(mediaRefs):'');
   if(seen.has(signature)){
    duplicates++;
    if(!duplicateExample)duplicateExample=` (for example, row ${line} matches row ${seen.get(signature)})`;

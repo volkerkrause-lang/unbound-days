@@ -1,7 +1,9 @@
 import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
-import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport} from './learning-import.js?v=1';
+import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport} from './learning-import.js?v=2';
+import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=1';
 
 const prefix='learning:';
+const attachmentBudget=1_900_000;
 const SAMPLE=[
  {id:'sample-1',sides:['What is active recall?','Trying to remember an answer before looking at it.'],hint:'Think of a blank sheet of paper.'},
  {id:'sample-2',sides:['Why do difficult cards return sooner?','A shorter gap gives you another chance to retrieve an answer that’s still hard to remember.']},
@@ -19,7 +21,10 @@ const cap=(s,n)=>String(s??'').trim().slice(0,n);
 const key=(kind,id)=>prefix+kind+':'+id;
 const sorted=list=>[...list].sort((a,b)=>(a.created||0)-(b.created||0)||a.id.localeCompare(b.id));
 const truth=v=>v===true||v==='on';
-const previewKey=card=>String(card?.sides?.[0]||'').normalize('NFKC').trim().toLowerCase();
+const previewKey=card=>{
+ const first=String(card?.sides?.[0]||'').normalize('NFKC').trim().toLowerCase();
+ return first||'@media:'+JSON.stringify(card?.mediaRefs?.filter(r=>r.side===1).map(r=>[r.kind,r.ref]).sort()||[]);
+};
 const sideLabel=(i,type)=>i===0?(type==='vocabulary'?'Word or phrase':'Question'):i===1?(type==='vocabulary'?'Translation':'Answer'):'Side '+(i+1);
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(s);
 const readSet=(entries,kind)=>Object.entries(entries).flatMap(([k,v])=>k===key(kind,v?.id)&&validId(v?.id)&&!v.deleted?[v]:[]);
@@ -33,6 +38,34 @@ const cleanCard=v=>({
  media:Array.from({length:Math.max(2,Math.min(8,v?.sides?.length||0))},(_,i)=>{const m=v?.media?.[i];return {image:validMedia(m?.image)&&m.image.startsWith('data:image/')?m.image:'',audio:validMedia(m?.audio)&&m.audio.startsWith('data:audio/')?m.audio:''};})
 });
 const hasSide=(card,i)=>Boolean(card.sides[i]||card.media?.[i]?.image||card.media?.[i]?.audio);
+const mediaBytes=entries=>Object.entries(entries).reduce((n,[k,c])=>n+(k.startsWith('learning:card:')&&!c?.deleted&&Array.isArray(c?.media)?c.media.reduce((m,side)=>m+(side?.image?.length||0)+(side?.audio?.length||0),0):0),0);
+
+export function assembleDeluxeImport(parsed,assets,budget){
+ const warnings=parsed.warnings.filter(w=>!w.startsWith('Picture and sound references are kept as text only.'));
+ let pictures=0,audio=0,notAttached=0,unavailable=0,overBudget=0,skippedCards=0;
+ const cards=[];
+ for(const raw of parsed.cards){
+  const card=cleanCard(raw);
+  let localBudget=budget;
+  let rowPictures=0,rowAudio=0;
+  for(const r of card.mediaRefs){
+   const kind=r.kind==='picture'?'image':'audio',value=assets.get(r.kind+':'+r.ref);
+   if(!validMedia(value)||!value.startsWith('data:'+kind+'/')){unavailable++;notAttached++;continue;}
+   if(card.media[r.side-1]?.[kind]){notAttached++;continue;}
+   if(value.length>localBudget){overBudget++;notAttached++;continue;}
+   card.media[r.side-1]??={};
+   card.media[r.side-1][kind]=value;
+   localBudget-=value.length;
+   if(kind==='image')rowPictures++;else rowAudio++;
+  }
+  if(!hasSide(card,0)||!hasSide(card,1)){skippedCards++;notAttached+=rowPictures+rowAudio;continue;}
+  budget=localBudget;pictures+=rowPictures;audio+=rowAudio;cards.push(card);
+ }
+ if(unavailable)warnings.push(unavailable+' attachment references could not be matched to supported files.');
+ if(overBudget)warnings.push(overBudget+' attachments would exceed the notebook’s media limit. Those attachments will be left out.');
+ if(skippedCards)warnings.push(skippedCards+' cards would be incomplete without their picture or audio, and will not be imported.');
+ return {...parsed,cards,warnings,mediaSummary:{pictures,audio,notAttached}};
+}
 const activeReviews=(entries)=>readSet(entries,'review').filter(e=>validId(e.card)&&Number.isFinite(e.created)&&learningRatings.some(r=>r.id===e.rating));
 export function learningRead(entries){
  const decks=sorted(readSet(entries,'deck')),deckIds=new Set(decks.map(d=>d.id));
@@ -44,13 +77,13 @@ export function learningRead(entries){
 
 export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,canEdit,onReminder}){
  let account,view,deckId,session,draft,importText,review,lastRemoved,query,deckSearch,sort,scopeMode,tagFilter,helpQuery;
- let sessionAction=false,recording=null;
+ let sessionAction=false,recording=null,importGeneration=0;
  const settings=()=>entries()[prefix+'settings']||{};
- function reset(){stopRecording(true);view='home';deckId='';session=null;draft=null;importText='';review=null;lastRemoved=null;query='';deckSearch='';sort='created';scopeMode='all';tagFilter='';helpQuery='';}
+ function reset(){importGeneration++;stopRecording(true);view='home';deckId='';session=null;draft=null;importText='';review=null;lastRemoved=null;query='';deckSearch='';sort='created';scopeMode='all';tagFilter='';helpQuery='';}
  function checkScope(){const k=scope();if(account!==k){account=k;reset();if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}}
  reset();
- function focus(selector){queueMicrotask(()=>document.querySelector(selector)?.focus({preventScroll:true}));}
- function show(next,selector='[data-learning-title]'){if(next!=='editor')stopRecording(true);view=next;refresh();focus(selector);}
+ function focus(selector){queueMicrotask(()=>document.querySelector(selector)?.focus({preventScroll:selector!=='[data-learning-preview-title]'}));}
+ function show(next,selector='[data-learning-title]'){if(next!=='editor')stopRecording(true);if(next!=='import')importGeneration++;view=next;refresh();focus(selector);}
  const setNotice=text=>{const notice=document.querySelector('[data-learning-notice]');if(notice)notice.textContent=text;};
  function stopRecording(discard=false){
   const work=recording;if(!work)return;
@@ -61,8 +94,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
  function transact(changes){
   if(!canEdit()){setNotice('This notebook needs to finish opening or resolve a sync issue first.');return false;}
   const data=entries();const previous=Object.keys(changes).map(k=>[k,Object.hasOwn(data,k),data[k]]);
-  const mediaTotal=Object.entries({...data,...changes}).reduce((n,[k,c])=>n+(k.startsWith('learning:card:')&&!c?.deleted&&Array.isArray(c?.media)?c.media.reduce((m,side)=>m+(side?.image?.length||0)+(side?.audio?.length||0),0):0),0);
-  if(mediaTotal>1_900_000){setNotice('Notebook flashcard attachments are full. Remove an attachment or import a text-only deck.');return false;}
+  if(mediaBytes({...data,...changes})>attachmentBudget){setNotice('Notebook flashcard attachments are full. Remove an attachment or import a text-only deck.');return false;}
   Object.assign(data,changes);
   if(save({skipGoogleTaskSync:true})!==false)return true;
   for(const [k,had,value] of previous)if(had)data[k]=value;else delete data[k];
@@ -139,7 +171,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     <div class="learning-actions learning-study-controls">${!session.scheduled&&session.pos?add('previous','Previous'):''}${!session.sample?add('edit-study-card','Edit card'):''}${!session.sample?add('flag',c.flagged?'Unflag':'Flag card'):''}${add('listen','Read aloud')}${add('fullscreen','Full screen')}${session.undo?add('undo-rating','Undo last rating'):''}${add('pause','Pause session')}</div></div>`;
    }
   }else if(view==='import'){
-   body=panel('Import cards',`<section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title" tabindex="-1">Create new flashcards with the help of AI</h4>
+   body=panel('Import cards',`<p class="learning-muted"><strong>TSV preferred</strong> for new cards. You can also paste spreadsheet cells or upload a saved deck.</p><section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title" tabindex="-1">Create new flashcards with the help of AI</h4>
     ${add('copy-prompt','Copy AI prompt','learning-primary')}
     <p class="learning-muted" data-learning-copy-status role="status">This copies instructions, not flashcards. It doesn’t send anything to AI.</p>
     <ol class="learning-steps">
@@ -151,9 +183,19 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     <details data-learning-manual-prompt><summary>View prompt to copy manually</summary><label>AI prompt<textarea rows="5" readonly>${esc(learningImportPrompt)}</textarea></label></details>
    </section>
     <form class="learning-edit" data-learning-form="preview-import"><label>Paste flashcards here<textarea name="text" rows="7" placeholder="Paste the cards from your AI’s reply, or paste cells from a spreadsheet.">${esc(importText)}</textarea></label>
-    <div class="learning-actions"><button class="learning-primary">Preview import</button></div>
-    <details class="learning-detail"><summary>Upload a saved file instead</summary><label>Choose file<input type="file" data-learning-import-file accept=".txt,.tsv,.csv,.json"></label><p class="learning-muted">CSV, TSV, Flashcards Deluxe text or an Unbound deck file.</p>${add('template','Download template')}</details></form>`+
-    (review?importPreview(active):''));
+    <div class="learning-actions"><button class="learning-primary">Preview import</button></div></form>
+    <details class="learning-detail" ${review?.deluxe?'open':''}><summary>Upload a saved file instead</summary>
+     <div class="learning-edit"><label>Choose file<input type="file" data-learning-import-file accept=".txt,.tsv,.csv,.json"></label><p class="learning-muted">TSV preferred. CSV, text-only TXT and Unbound deck files also work.</p>${add('template','Download template')}</div>
+     <form class="learning-edit learning-deluxe-import" data-learning-form="deluxe-preview">
+      <h4>Import from Flashcards Deluxe</h4>
+      <p class="learning-muted">Choose the deck’s text export and, if it has pictures or audio, the matching media ZIP. Categories become tags. Nothing is saved until you confirm the preview.</p>
+      <label>Flashcards Deluxe deck text (.txt)<input type="file" name="deluxeText" accept=".txt,text/plain" required></label>
+      <label>Pictures and audio (.zip, optional)<input type="file" name="deluxeZip" accept=".zip,application/zip"></label>
+      <p class="learning-muted">ZIP up to 20 MiB; individual files up to 400 KiB. The preview flags anything that doesn’t fit in your notebook. Review history isn’t imported.</p>
+      <div class="learning-actions"><button class="learning-primary">Preview Flashcards Deluxe import</button></div>
+      <p class="learning-muted" data-learning-deluxe-status role="status"></p>
+     </form>
+    </details>`+(review?importPreview(active):''));
   }else if(view==='progress'){
    const cardIds=new Set(model.cards.map(c=>c.id)),logs=model.history.filter(e=>cardIds.has(e.card)),accurate=logs.filter(e=>e.rating!=='again').length,seconds=logs.reduce((sum,e)=>sum+(Number(e.seconds)||0),0);
    const seven=Array.from({length:7},(_,i)=>{const day=new Date(now);day.setDate(day.getDate()-6+i);return {day,n:logs.filter(e=>new Date(e.created).toDateString()===day.toDateString()).length};});
@@ -172,10 +214,10 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
  }
  function sideMedia(c,i){const m=c.media?.[i];if(!m)return '';return `${validMedia(m.image)&&m.image.startsWith('data:image/')?`<details class="learning-image"><summary>View image on side ${i+1}</summary><img src="${esc(m.image)}" loading="lazy" alt="Image attached to card side ${i+1}"></details>`:''}${validMedia(m.audio)&&m.audio.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(m.audio)}" aria-label="Audio for side ${i+1}"></audio>`:''}`;}
  function importPreview(active){
-  const {cards,errors,warnings,native}=review;
+  const {cards,errors,warnings,native,mediaSummary}=review;
   const selected=learningRead(entries()).cards.filter(c=>c.deck===deckId),labels=new Set(selected.map(previewKey));
   const matching=cards.filter(c=>labels.has(previewKey(c))).length;
-  return `<div class="learning-preview"><h4>Import preview</h4>${subtitle(`${cards.length} valid card${cards.length===1?'':'s'} · ${errors.length} error${errors.length===1?'':'s'}`)}${[...errors,...warnings].slice(0,12).map(x=>subtitle(esc(x))).join('')}
+  return `<div class="learning-preview"><h4 data-learning-preview-title tabindex="-1">Import preview</h4>${subtitle(`${cards.length} valid card${cards.length===1?'':'s'} · ${errors.length} error${errors.length===1?'':'s'}`)}${mediaSummary?subtitle('Matched '+mediaSummary.pictures+' picture'+(mediaSummary.pictures===1?'':'s')+' and '+mediaSummary.audio+' audio clip'+(mediaSummary.audio===1?'':'s')+(mediaSummary.notAttached?' · '+mediaSummary.notAttached+' not attached':'')+'.'):''}${[...errors,...warnings].slice(0,15).map(x=>subtitle(esc(x))).join('')}
   <ol>${cards.slice(0,6).map(c=>`<li>${esc(cap(c.sides[0],110)||'Media card')} → ${esc(cap(c.sides[1],110)||'Media answer')}</li>`).join('')}</ol>
   <form class="learning-edit" data-learning-form="confirm-import"><label>Import into<select name="target"><option value="">A new deck</option>${active.map(d=>`<option value="${esc(d.id)}" ${deckId===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select></label>${input('New deck name','name',native?.title||'Imported flashcards','maxlength="100"')}
   ${native?.history?.length?`<label class="learning-checkbox"><input type="checkbox" name="withHistory" checked> Restore review history when creating a new deck</label>`:''}<label>When a matching card is found<select name="match"><option value="skip">Skip it</option><option value="update">Update it, keep review history</option><option value="append">Add it as a separate card</option></select></label><button class="learning-primary" ${!cards.length||errors.length?'disabled':''}>Confirm import</button></form></div>`;
@@ -249,8 +291,8 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   const file=e.target.files?.[0];
   if(e.target.hasAttribute('data-learning-import-file')&&file){
    if(file.size>4_500_000){setNotice('Choose a text or deck file under 4.5 MB.');return;}
-   const old=scope();
-   try{const value=decodeLearningImport(await file.arrayBuffer());if(old!==scope()||view!=='import')return;importText=value;review=parsePreview(value,/\.txt$/i.test(file.name)?'deluxe':undefined);show('import');}catch{setNotice('This file could not be read.');}
+   const old=scope(),generation=++importGeneration;
+   try{const value=decodeLearningImport(await file.arrayBuffer());if(generation!==importGeneration||old!==scope()||view!=='import')return;importText=value;review=parsePreview(value,/\.txt$/i.test(file.name)?'deluxe':undefined);show('import','[data-learning-preview-title]');}catch{if(generation===importGeneration&&old===scope()&&view==='import')setNotice('This file could not be read.');}
   }
   if(e.target.dataset.learningMedia&&file&&draft){
    if(file.size>409600){setNotice('That attachment is over 400 kB. Choose a smaller file.');return;}
@@ -261,7 +303,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    reader.onerror=()=>setNotice('This attachment could not be read.');reader.readAsDataURL(file);
   }
  });
- document.addEventListener('submit',e=>{
+ document.addEventListener('submit',async e=>{
   const form=e.target;
   if(!form.matches?.('[data-learning-form]')||!form.closest('[data-learning-sheet]'))return;
   e.preventDefault();checkScope();
@@ -290,9 +332,32 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     const current=model.cards.find(c=>c.id===draft?.id),dest=model.decks.find(d=>d.id===a.deck&&!d.archived);
     if(current&&dest&&transact({[key('card',current.id)]:{...current,deck:dest.id}})){deckId=dest.id;draft=null;show('deck');}break;
    }
+   case 'deluxe-preview':{
+    const textFile=a.deluxeText,zipFile=a.deluxeZip,feedback=form.querySelector('[data-learning-deluxe-status]'),button=e.submitter;
+    if(!textFile?.size||textFile.size>4_500_000){feedback.textContent='Choose a TXT file under 4.5 MB.';return;}
+    if(zipFile?.size>LEARNING_MEDIA_ZIP_LIMIT){feedback.textContent='Choose a media ZIP under 20 MiB.';return;}
+    const generation=++importGeneration,accountKey=scope();
+    if(button)button.disabled=true;
+    feedback.textContent='Checking the deck and matching attached files…';
+    try{
+     const raw=decodeLearningImport(await textFile.arrayBuffer());
+     const parsed=parseLearningImport(raw,{format:'deluxe',allowMediaOnly:true});
+     const refs=parsed.cards.flatMap(c=>c.mediaRefs||[]);
+     const result=zipFile?.size&&refs.length&&!parsed.errors.length?await readLearningMediaZip(await zipFile.arrayBuffer(),refs):{assets:new Map(),warnings:[]};
+     if(generation!==importGeneration||accountKey!==scope()||view!=='import')return;
+     const assembled=assembleDeluxeImport(parsed,result.assets,Math.max(0,attachmentBudget-mediaBytes(entries())));
+     if(zipFile?.size&&!refs.length&&!parsed.errors.length)assembled.warnings.push('No picture or audio filenames were found in the deck text. The ZIP was not used.');
+     review={...assembled,deluxe:true,warnings:[...assembled.warnings,...result.warnings],native:{title:textFile.name.replace(/\.txt$/i,'')}};
+     importText=raw;show('import','[data-learning-preview-title]');
+    }catch{
+     if(generation===importGeneration&&accountKey===scope()&&view==='import'){feedback.textContent='The selected files could not be read. Check the export and try again.';if(button)button.disabled=false;}
+    }
+    break;
+   }
    case 'preview-import':
+    importGeneration++;
     if(a.text.length>4_500_000){setNotice('Choose a smaller file.');return;}
-    importText=a.text;review=parsePreview(importText);show('import');break;
+    importText=a.text;review=parsePreview(importText);show('import','[data-learning-preview-title]');break;
    case 'confirm-import':{
     if(!review?.cards?.length||review.errors.length)return;
     let target=model.decks.find(d=>d.id===a.target&&!d.archived);
@@ -308,7 +373,16 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
      if(!hasSide(card,0)||!hasSide(card,1)){skipped++;continue;}
      if(a.match!=='append'&&!found&&byFirst.has(k)){ambiguous++;continue;}
      if(a.match==='skip'&&found){skipped++;continue;}
-     if(a.match==='update'&&found&&JSON.stringify(cleanCard(found))===JSON.stringify(card)){skipped++;continue;}
+     if(a.match==='update'&&found){
+      for(let i=0;i<(found.media?.length||0)&&i<8;i++){
+       const old=found.media[i];if(!old?.image&&!old?.audio)continue;
+       while(card.sides.length<=i)card.sides.push('');
+       card.media[i]??={};
+       for(const kind of ['image','audio'])if(!card.media[i][kind]&&validMedia(old[kind])&&old[kind].startsWith('data:'+kind+'/'))card.media[i][kind]=old[kind];
+      }
+      if(!card.mediaRefs.length)card.mediaRefs=cleanCard(found).mediaRefs;
+      if(JSON.stringify(cleanCard(found))===JSON.stringify(card)){skipped++;continue;}
+     }
      const value=a.match==='update'&&found?{...found,...card}:{...card,id:id(),deck:target.id,created:Date.now()+count,...(validId(stable)?{sourceId:stable}:{})};
      changes[key('card',value.id)]=value;if(validId(stable))restoreMap.set(stable,value.id);if(a.match!=='append')byFirst.set(k,value);count++;
     }
