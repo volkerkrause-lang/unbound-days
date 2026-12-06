@@ -36,6 +36,35 @@ try{
   await page.getByRole('button',{name:'Edit Future example'}).waitFor();
   assert.equal(await page.locator('[data-task-row="pending"]').count(),0);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='pending').deleted),true);
+  assert.deepEqual(await page.locator('.task-entry-split > form').evaluateAll(forms=>forms.map(form=>form.id)),['task-quick','reminder-quick','ritual-quick']);
+  const reminderPanel=page.locator('[data-task-panel="reminder"]'),reminderInput=page.getByRole('textbox',{name:'Reminder title',exact:true});
+  await reminderInput.fill('Check the front door');
+  if(width<=650){
+   await reminderPanel.tap();
+   assert.equal(await reminderInput.isVisible(),false);
+   assert.equal(await page.locator('#task-quick [name=title]').isVisible(),true);
+   assert.equal(await page.locator('#ritual-quick [name=title]').isVisible(),true);
+   assert.equal(await reminderPanel.getAttribute('aria-expanded'),'false');
+   await reminderPanel.tap();
+   assert.equal(await reminderInput.inputValue(),'Check the front door');
+  }else{
+   assert.equal(await reminderPanel.isVisible(),false);
+   const panels=await page.locator('.task-entry-split > form').evaluateAll(forms=>forms.map(form=>{const r=form.getBoundingClientRect();return [r.x,r.y]}));
+   assert.ok(panels[0][0]<panels[1][0]&&panels[1][0]<panels[2][0]&&panels.every(p=>p[1]===panels[0][1]));
+  }
+  await page.getByRole('button',{name:'Add reminder',exact:true}).click();
+  const reminderForm=modal.locator('#task-reminder-form');
+  await reminderForm.waitFor();
+  assert.equal(await reminderForm.locator('[name=title]').inputValue(),'Check the front door');
+  await reminderForm.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(await reminderInput.inputValue(),'Check the front door','cancelling does not erase the title');
+  await page.getByRole('button',{name:'Add reminder',exact:true}).click();
+  await reminderForm.locator('[name=date]').fill('2040-06-02');
+  await reminderForm.locator('[name=time]').fill('16:30');
+  await reminderForm.getByRole('button',{name:'Set reminder',exact:true}).click();
+  await reminderForm.waitFor({state:'hidden'});
+  const reminders=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).events);
+  assert.equal(reminders.filter(event=>event.title==='Check the front door'&&event.date==='2040-06-02'&&event.time==='16:30'&&event.reminder==='0').length,1);
   const taskPanel=page.locator('[data-task-panel="task"]'),ritualPanel=page.locator('[data-task-panel="ritual"]');
   const taskInput=page.getByRole('textbox',{name:'New task title'}),ritualInput=page.getByRole('textbox',{name:'New ritual name'}),listStrip=page.locator('.task-list-strip');
   assert.equal(await page.locator('[data-task-panel="menu"],.task-mobile-panels').count(),0);

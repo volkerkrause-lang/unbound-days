@@ -34,14 +34,18 @@ body:has(.task-selection-toolbar) .todo-view>.task-quick,body:has(.task-selectio
  .todo-view .task-entry-toggle:focus-visible{outline:2px solid #467890;outline-offset:-2px}
  .todo-view :is(.task-entry-toggle:hover,.task-entry-toggle[aria-expanded=false]){background:#e6ece2}
  .todo-view.task-mobile-task-collapsed #task-quick,
+ .todo-view.task-mobile-reminder-collapsed #reminder-quick,
  .todo-view.task-mobile-ritual-collapsed #ritual-quick{grid-template-columns:minmax(0,1fr) 36px;min-height:46px;padding:0 8px 0 11px;margin-bottom:4px}
  .todo-view.task-mobile-task-collapsed #task-quick>:not(.task-entry-toggle,.task-entry-collapsed-label),
+ .todo-view.task-mobile-reminder-collapsed #reminder-quick>:not(.task-entry-toggle,.task-entry-collapsed-label),
  .todo-view.task-mobile-ritual-collapsed #ritual-quick>:not(.task-entry-toggle,.task-entry-collapsed-label){display:none!important}
  .todo-view.task-mobile-task-collapsed #task-quick>.task-entry-toggle,
+ .todo-view.task-mobile-reminder-collapsed #reminder-quick>.task-entry-toggle,
  .todo-view.task-mobile-ritual-collapsed #ritual-quick>.task-entry-toggle{grid-area:1/2}
  .todo-view.task-mobile-task-collapsed #task-quick>.task-entry-collapsed-label,
+ .todo-view.task-mobile-reminder-collapsed #reminder-quick>.task-entry-collapsed-label,
  .todo-view.task-mobile-ritual-collapsed #ritual-quick>.task-entry-collapsed-label{grid-area:1/1;display:block;color:#42533f;font:600 12px/1.2 var(--ui)}
- .todo-view.task-mobile-task-collapsed.task-mobile-ritual-collapsed>.task-entry-split{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .todo-view.task-mobile-task-collapsed.task-mobile-reminder-collapsed.task-mobile-ritual-collapsed>.task-entry-split{grid-template-columns:repeat(3,minmax(0,1fr))}
  .todo-view:has(>.task-selection-toolbar)>.task-entry-split{display:none}
 }
 .task-review-search{display:block;margin:8px 0;max-width:30em}
