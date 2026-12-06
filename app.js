@@ -7,7 +7,7 @@ import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor
 import {createTaskSync} from './google-tasks.js?v=2';
 import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores} from './tasks.js?v=0.4.4';
 import {matchShoppingVoice} from './shopping-voice.js?v=2';
-import {createTaskView} from './task-view.js?v=0.1.12';
+import {createTaskView} from './task-view.js?v=0.1.13';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
 import * as Accounts from './accounts.js';
@@ -2054,3 +2054,49 @@ if(Accounts.client&&Accounts.user){
  setInterval(()=>{if(document.visibilityState==='visible')restoreAccountGoogle();},60000);
 }
 
+
+
+/* Hover help follows icon controls across views without adding visible labels. */
+{
+ const selector='button,[role="button"],a[data-tooltip]';
+ let active=null,help=null,timer=0;
+ const owner=e=>e?.closest?.(selector);
+ function hide(){
+  clearTimeout(timer); active=null;
+  if(help){if(help.matches(':popover-open'))help.hidePopover();help.remove();help=null;}
+ }
+ function label(control,keyboard){
+  const explicit=control.dataset.tooltip?.trim();
+  if(explicit)return explicit;
+  const native=control.getAttribute('title')?.trim();
+  if(native)return keyboard?native:'';
+  const text=control.innerText.trim();
+  return !/[\p{L}\p{N}]/u.test(text)?control.getAttribute('aria-label')?.trim()||'':'';
+ }
+ function show(control,keyboard){
+  hide();
+  if(!control||control.matches(':disabled,[aria-disabled="true"]'))return;
+  const words=label(control,keyboard);
+  if(!words)return;
+  active=control;
+  const draw=()=>{
+   if(active!==control||!control.isConnected)return hide();
+   help=document.createElement('div');help.className='unbound-control-help';help.textContent=words;help.setAttribute('aria-hidden','true');
+   if(typeof help.showPopover==='function'){help.setAttribute('popover','manual');document.body.append(help);help.showPopover();}
+   else (control.closest('dialog[open]')||document.body).append(help);
+   const box=help.getBoundingClientRect(),anchor=control.getBoundingClientRect(),gap=7;
+   help.style.left=Math.max(8,Math.min(innerWidth-box.width-8,anchor.left+(anchor.width-box.width)/2))+'px';
+   const top=anchor.top-box.height-gap;
+   help.style.top=Math.max(8,Math.min(innerHeight-box.height-8,top>=8?top:anchor.bottom+gap))+'px';
+  };
+  if(keyboard)draw();else timer=setTimeout(draw,380);
+ }
+ document.addEventListener('pointerover',e=>{const control=owner(e.target);if(e.pointerType!=='touch'&&control&&owner(e.relatedTarget)!==control)show(control,false);});
+ document.addEventListener('pointerout',e=>{if(active===owner(e.target)&&active!==owner(e.relatedTarget))hide();});
+ document.addEventListener('focusin',e=>{const control=owner(e.target);if(control?.matches(':focus-visible'))show(control,true);});
+ document.addEventListener('focusout',e=>{if(active===owner(e.target))hide();});
+ document.addEventListener('pointerdown',hide);
+ document.addEventListener('scroll',hide,true);
+ window.addEventListener('resize',hide);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&help){hide();e.preventDefault();e.stopImmediatePropagation();}},true);
+}
