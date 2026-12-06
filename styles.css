@@ -2579,9 +2579,10 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 #modal:has(.qc-save-bar) .qc-one-page{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;margin-inline:auto}
 .qc-capture-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:10px 3px 8px;scrollbar-width:thin}
 .qc-save-bar{flex:none;width:100%;margin-top:auto;padding:3px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid #e3d8c4}
-.qc-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.qc-destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .qc-destinations button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-width:0;min-height:48px;padding:5px 3px;border:1px solid var(--qc-edge);border-radius:10px;background:linear-gradient(var(--qc-fill),var(--qc-edge));color:#fffdf6;font-size:clamp(.75rem,3.35vw,.93rem);font-weight:700;line-height:1.1}
 .qc-destinations button[data-qc-action="save"]{--qc-fill:#a35c42;--qc-edge:#7d402c}
+.qc-destinations button[data-qc-action="reminder"]{--qc-fill:#34637a;--qc-edge:#23465d}
 .qc-destinations button[data-qc-action="shopping"]{--qc-fill:#866022;--qc-edge:#684813}
 .qc-destinations button[data-qc-action="task"]{--qc-fill:#526e4b;--qc-edge:#354f36}
 .qc-destinations svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -2592,7 +2593,7 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .qc-note-links button{min-height:34px;padding:4px 5px;font-size:.76rem;line-height:1.2;color:#64513c}
 @media(max-width:650px){
  body:not(.quick-capture-launch) #modal:has(.qc-save-bar){margin:auto auto 0;max-height:calc(100dvh - env(safe-area-inset-top) - 6px);border-radius:14px 14px 0 0}
- .qc-destinations button{flex-direction:column}
+ .qc-destinations button{flex-direction:column;font-size:clamp(.68rem,2.85vw,.8rem);text-align:center}
 }
 .qc-note-links [data-qc-action="cancel"]{order:1}
 .qc-note-links .qc-view-notes{text-decoration:underline;text-underline-offset:3px}

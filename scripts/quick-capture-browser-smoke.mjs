@@ -193,6 +193,30 @@ try{
  await page.locator('.quick-capture-closed').waitFor();
  const discardedDraft=await page.evaluate(()=>new Promise((resolve,reject)=>{const request=indexedDB.open('unbound-quick-capture',1);request.onerror=()=>reject(request.error);request.onsuccess=()=>{const tx=request.result.transaction('drafts');const get=tx.objectStore('drafts').get('capture');get.onsuccess=()=>resolve(get.result);get.onerror=()=>reject(get.error)}}));
  assert.equal(discardedDraft,undefined,'confirmed Cancel removes the unsaved recovery copy');
+ // Keep the four destinations in reach at the narrowest supported phone width.
+ await page.setViewportSize({width:320,height:640});
+ await page.goto(new URL('?quickCapture=1',base).href,{waitUntil:'domcontentloaded'});
+ const destinations=page.locator('.qc-destinations button');
+ await destinations.first().waitFor();
+ assert.deepEqual(await destinations.evaluateAll(buttons=>buttons.map(button=>button.dataset.qcAction)),['save','reminder','shopping','task']);
+ assert.equal(await page.locator('.qc-note-links [data-qc-action="reminder"]').count(),0,'no duplicate reminder button above the bar');
+ assert.ok(await destinations.evaluateAll(buttons=>buttons.every(button=>{
+   const rect=button.getBoundingClientRect();
+   return rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight&&rect.width>=44&&rect.height>=44&&rect.top===buttons[0].getBoundingClientRect().top;
+ })),'all four destinations sit on one row inside the viewport with touch targets');
+ await page.locator('[data-qc-text]').fill('Check the front door');
+ const reminder=page.getByRole('button',{name:'Reminder',exact:true});
+ await reminder.tap();
+ assert.equal(await reminder.getAttribute('aria-expanded'),'true');
+ assert.equal(await page.locator('[data-qc-items]').inputValue(),'Check the front door');
+ await page.locator('[data-qc-action="date-1"]').click();
+ const reminderDate=await page.locator('[data-qc-date]').inputValue();
+ await page.locator('[data-qc-time]').fill('16:30');
+ await page.getByRole('button',{name:'Set reminder',exact:true}).click();
+ await page.locator('#modal[open]').waitFor({state:'hidden'});
+ const reminderEvents=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).events);
+ assert.equal(reminderEvents.filter(event=>event.title==='Check the front door'&&event.date===reminderDate&&event.time==='16:30'&&event.reminder==='0').length,1,'new bottom action saves one scheduled calendar reminder');
+
  assert.deepEqual(errors,[]);
  console.log('Quick Notes mobile browser smoke passed: ten consecutive share saves, repeat URL, reload persistence, text, photo and task/calendar isolation');
 }finally{await browser.close();}

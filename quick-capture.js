@@ -264,10 +264,10 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       <div class="qc-note-links">
         <button type="button" class="quiet-button qc-view-notes" data-qc-action="view-notes">View Quick Notes</button>
         <button type="button" class="quiet-button" data-qc-action="cancel">Discard</button>
-        <button type="button" class="quiet-button" data-qc-action="reminder" aria-controls="qc-action-review" aria-expanded="false" disabled>Set a reminder</button>
       </div>
       <div class="qc-destinations" role="group" aria-label="Save to">
         <button type="button" data-qc-action="save" aria-label="Save to Quick Notes" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h7"/></svg><span data-qc-save-label>Quick Notes</span></button>
+        <button type="button" data-qc-action="reminder" aria-controls="qc-action-review" aria-expanded="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg><span>Reminder</span></button>
         <button type="button" data-qc-action="shopping" aria-controls="qc-action-review" aria-expanded="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-2 10H5zm4 0 3-6m7 6-3-6m-4 10v2m4-2v2"/></svg><span>Shopping List</span></button>
         <button type="button" data-qc-action="task" aria-controls="qc-action-review" aria-expanded="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 11l3 3 5-5"/></svg><span>To-Do</span></button>
       </div>
