@@ -7,7 +7,7 @@ import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor
 import {createTaskSync} from './google-tasks.js?v=2';
 import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores} from './tasks.js?v=0.4.4';
 import {matchShoppingVoice} from './shopping-voice.js?v=2';
-import {createTaskView} from './task-view.js?v=0.1.11';
+import {createTaskView} from './task-view.js?v=0.1.12';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
 import * as Accounts from './accounts.js';
@@ -517,6 +517,17 @@ document.addEventListener('change',event=>{
  if(wanted&&(!wanted.closest('details')||wanted.closest('details').open))wanted.focus({preventScroll:true});
  else document.querySelector('.shopping-bought summary,.shopping-add-panel summary')?.focus({preventScroll:true});
 });
+function notebookReminder(title,date,time,extra={}){
+ const start=new Date(`${date}T${time}`);
+ if(!title||title.length>200)throw Error('Enter a reminder of up to 200 characters.');
+ if(!(start>new Date())||dateKey(start)!==date||`${pad(start.getHours())}:${pad(start.getMinutes())}`!==time)throw Error('Choose a date and time in the future.');
+ const end=new Date(+start+5*60_000),endDate=dateKey(end),endTime=`${pad(end.getHours())}:${pad(end.getMinutes())}`;
+ return {id:id(),title,date,endDate,lastDate:endTime==='00:00'?date:endDate,time,endTime,notes:'',category:'personal',repeat:'none',reminder:'0',...extra};
+}
+function reminderQuickForm(title){
+ const today=dateKey(new Date());
+ openModal('Set a reminder',`<form id="task-reminder-form"><div class="form-grid"><label class="wide">Reminder<input name="title" required maxlength="200" value="${esc(title)}"></label><label>Date<input name="date" type="date" required min="${today}" value="${today}"></label><label>Time<input name="time" type="time" required autofocus></label></div><p class="scratch-note">Saved to Calendar. The alert appears while Unbound is open.</p><div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Set reminder</button></div></form>`);
+}
 function showQuickCapture(shared=null){
  if(accountLocked||externalChange||storageCorrupt){toast('Notebook needs recovery before a new capture can be saved.');return;}
  openModal(shared?.fromShare?'Quick Preview':'Quick Notes','<div id="quick-capture-root"></div>');
@@ -540,10 +551,7 @@ function showQuickCapture(shared=null){
   if(target&&!note.quickCaptureDestination){
    if(accountLocked||externalChange||storageCorrupt||!state.notes.includes(note))throw Error('Notebook changed. Your draft is still here.');
    if(target.kind==='reminder'){
-    const start=new Date(`${target.date}T${target.time}`);
-    if(!(start>new Date()))throw Error('Choose a reminder time in the future.');
-    const end=new Date(+start+5*60_000),endDate=dateKey(end),endTime=`${pad(end.getHours())}:${pad(end.getMinutes())}`;
-    state.events.push({id:id(),title:target.titles[0],date:target.date,endDate,lastDate:endTime==='00:00'?target.date:endDate,time:target.time,endTime,notes:'',category:'personal',repeat:'none',reminder:'0',ideaId:note.id});
+    state.events.push(notebookReminder(target.titles[0],target.date,target.time,{ideaId:note.id}));
    }else if(target.kind==='shopping'){
     addToShoppingList(target.titles,note.id);
    }else{
@@ -997,6 +1005,19 @@ document.addEventListener('submit',async e=>{e.preventDefault();const form=e.tar
  if(form.id.startsWith('travel-')&&await getTravelPlanner().submit(form,data))return;
 if(form.id==='template-library-form'&&templateLibrary.submit(form,data))return;
 if(taskView.submit(form,data))return;
+if(form.id==='reminder-quick'){const title=data.title.trim();if(!title)throw Error('Enter a reminder.');reminderQuickForm(title);return;}
+if(form.id==='task-reminder-form'){
+ if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before adding a reminder.');
+ const button=form.querySelector('[type=submit]');
+ if(button.disabled)return;
+ const event=notebookReminder(data.title.trim(),data.date,data.time);button.disabled=true;
+ try{
+  state.events.push(event);save({skipGoogleTaskSync:true});await mirrorQueue;
+  if(storageError){state.events=state.events.filter(item=>item.id!==event.id);throw Error('Could not confirm the save. Your reminder draft is still here.');}
+  closeModal();render();toast('Reminder set in Calendar.');
+ }finally{button.disabled=false;}
+ return;
+}
 if(form.id==='ritual-quick'){const input=form.querySelector('[name=title]');ritualForm(null,input.value.trim());input.value='';return;}
 if(form.id==='ritual-form'){const title=data.title.trim();if(!title)throw Error('Give this Ritual a name.');const frequency=form.querySelector('[name=frequency]:checked')?.value||'daily';const days=[0,1,2,3,4,5,6].filter(i=>form.querySelector(`[name=day-${i}]`)?.checked);if(frequency==='custom'&&!days.length)throw Error('Choose at least one day.');const existing=state.habits.find(h=>h.id===itemId);const ritual={...existing,id:itemId||id(),title,checks:existing?.checks||[],frequency,days:frequency==='custom'?days:[],startDate:data.startDate||TODAY,preferredTime:data.preferredTime||'anytime',weeklyGoal:data.weeklyGoal?Number(data.weeklyGoal):null};if(existing)Object.assign(existing,ritual);else state.habits.push(ritual);state.settings.ritualEmptyHidden=false;save();closeModal();render();toast(existing?'Ritual updated.':'Ritual added. Track it in Daily Rituals on Day View.');return;}
 if(form.id.startsWith('gym-')&&gym.submit(form,data))return;
@@ -1058,7 +1079,7 @@ function attachWritingTools(root){
  holder.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
  if(!focusField?.isConnected||!fields.includes(focusField))focusField=null;
  holder.hidden=true;
- const position=()=>{if(holder.hidden||!focusField?.isConnected)return;if(document.querySelector('dialog[open]')&&!root.closest('dialog[open]')){holder.hidden=true;return;}const r=focusField.getBoundingClientRect(),v=window.visualViewport,bottom=(v?.offsetTop||0)+(v?.height||innerHeight),dialogHeader=root.closest('dialog[open]')?.querySelector('.modal-head'),headerBottom=dialogHeader?.getBoundingClientRect().bottom||0;const top=(v?.offsetTop||0)+Math.max(8,headerBottom+6),width=176,height=56;const below=r.bottom+6,above=r.top-height-6;const quickEntry=innerWidth<=650&&focusField.closest("#task-quick,#ritual-quick");const y=quickEntry&&below+height<=bottom?below:(above>=top?above:Math.min(below,bottom-height-6));holder.style.setProperty('left',Math.max(8,Math.min(r.right-width,innerWidth-width))+'px','important');holder.style.setProperty('top',Math.max(top,y)+'px','important');};
+ const position=()=>{if(holder.hidden||!focusField?.isConnected)return;if(document.querySelector('dialog[open]')&&!root.closest('dialog[open]')){holder.hidden=true;return;}const r=focusField.getBoundingClientRect(),v=window.visualViewport,bottom=(v?.offsetTop||0)+(v?.height||innerHeight),dialogHeader=root.closest('dialog[open]')?.querySelector('.modal-head'),headerBottom=dialogHeader?.getBoundingClientRect().bottom||0;const top=(v?.offsetTop||0)+Math.max(8,headerBottom+6),width=176,height=56;const below=r.bottom+6,above=r.top-height-6;const quickEntry=innerWidth<=650&&focusField.closest("#task-quick,#reminder-quick,#ritual-quick");const y=quickEntry&&below+height<=bottom?below:(above>=top?above:Math.min(below,bottom-height-6));holder.style.setProperty('left',Math.max(8,Math.min(r.right-width,innerWidth-width))+'px','important');holder.style.setProperty('top',Math.max(top,y)+'px','important');};
  fields.forEach(field=>{field.addEventListener('focus',()=>{focusField=field;holder.hidden=false;position();},{signal});field.addEventListener('blur',()=>{holder.hidden=true;},{signal});});holder.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;holder.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(focusField?.matches('[data-task-notes]')){const surface=focusField.closest('[data-task-note-writing]'),canvas=surface?.querySelector('[data-task-note-canvas]');if(canvas?.dataset.taskNoteInkReady){const enabled=b.dataset.action==='pencil';surface.classList.toggle('ink-active',enabled);canvas.style.pointerEvents=enabled?'auto':'none';canvas.style.touchAction=enabled?'none':'auto';if(!enabled&&b.dataset.action==='keyboard')focusField.focus({preventScroll:true});}}},{signal});
  root.addEventListener('scroll',position,{passive:true,capture:true,signal});
  window.visualViewport?.addEventListener('resize',position,{passive:true,signal});
