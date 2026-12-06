@@ -1,4 +1,4 @@
-import {createLearningTrainer} from './learning-trainer.js?v=7';
+import {createLearningTrainer} from './learning-trainer.js?v=8';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
@@ -153,16 +153,67 @@ const setEntry=(k,v)=>{state.entries[k]=v;save();};
 function toast(message){if(/Google.*(quota|rate.?limit)|too many requests/i.test(String(message))){toast.syncMessage=String(message);updateSaveStatus();return;}const el=document.querySelector('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),4000);}
 function snapshot(){try{const records=JSON.parse(localStorage.getItem(HISTORY)||'[]');records.unshift({time:new Date().toISOString(),data:state});localStorage.setItem(HISTORY,JSON.stringify(records.slice(0,5)));lastSnapshot=Date.now();}catch{}}
 let taskSyncTimer,taskSyncSaving=false,taskSyncStatus="Reconnect Google in Settings to synchronise tasks";
+let pendingLearningSave=null;
+function queueSavedNotebook(options){
+ cloudDirty=true;queueCloudBackup();accountManager?.queue();
+ const taskFingerprint=JSON.stringify(state.tasks);
+ if(!options.skipGoogleTaskSync&&taskFingerprint!==save.taskFingerprint&&!taskSyncSaving&&Google.tasksConnected()){
+  clearTimeout(taskSyncTimer);taskSyncTimer=setTimeout(()=>syncTasks().catch(e=>toast(e.message)),1200);
+ }
+ save.taskFingerprint=taskFingerprint;
+}
 function save(options={}){
   if(accountLocked)return false;
   for(const t of state.tasks)if(!t.googleTask&&!t.taskOriginDevice&&String(t.listId||'').startsWith('gt:'))t.taskOriginDevice=deviceId;
   const anchors=new Set();for(const t of state.tasks){if(t.matrixWeek&&t.anchorActive&&!t.done&&!t.deleted&&t.effort==='high'&&t.importance==='high'){if(anchors.has(t.matrixWeek))t.anchorActive=false;else anchors.add(t.matrixWeek);}}
   if(storageCorrupt||externalChange){storageError=true;document.querySelector('#save-status').textContent='Changes need recovery';toast(externalChange?'Another tab changed this notebook. Export any unsaved writing, then reload.':'Saved data needs recovery. Restore a backup before saving.');return false;}
-  state.savedAt=new Date().toISOString();const data=structuredClone(state),generation=++saveGeneration;let localOK=false;
-  try{localStorage.setItem(KEY,JSON.stringify(data));storageError=false;localOK=true;if(Date.now()-lastSnapshot>300000)snapshot();}catch{storageError=true;}
+  state.savedAt=new Date(Math.max(Date.now(),(Date.parse(state.savedAt)||0)+1)).toISOString();
+  const data=structuredClone(state),generation=++saveGeneration,storageKey=KEY,learning=pendingLearningSave;let localOK=false;
+  try{localStorage.setItem(storageKey,JSON.stringify(data));storageError=false;localOK=true;if(Date.now()-lastSnapshot>300000)snapshot();}catch{storageError=true;}
   document.querySelector('#save-status').textContent=localOK?'Saved on this device':'Saving recovery copy…';
-  mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(data,KEY)).then(()=>{if(generation===saveGeneration){storageError=false;updateSaveStatus();}}).catch(()=>{if(!localOK&&generation===saveGeneration){storageError=true;document.querySelector('#save-status').textContent='Not saved — export a backup';toast('Storage unavailable. Export your notebook now.');}});
-  cloudDirty=true;queueCloudBackup();accountManager?.queue();const taskFingerprint=JSON.stringify(state.tasks);if(!options.skipGoogleTaskSync&&taskFingerprint!==save.taskFingerprint&&!taskSyncSaving&&Google.tasksConnected()){clearTimeout(taskSyncTimer);taskSyncTimer=setTimeout(()=>syncTasks().catch(e=>toast(e.message)),1200);}save.taskFingerprint=taskFingerprint;return localOK||options.acceptRecoveryMirror===true;
+  mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>{
+   // Preserve a verified flashcard write when another notebook snapshot
+   // was taken while that write was waiting on the recovery database.
+   if(learning?.committed&&learning.key===storageKey)Object.assign(data.entries,learning.changes);
+   return writeMirror(data,storageKey);
+  }).then(()=>{if(generation===saveGeneration&&KEY===storageKey){storageError=false;updateSaveStatus();}}).catch(()=>{if(!localOK&&generation===saveGeneration&&KEY===storageKey){storageError=true;document.querySelector('#save-status').textContent='Not saved — export a backup';toast('Storage unavailable. Export your notebook now.');}});
+  queueSavedNotebook(options);
+  return localOK||options.acceptRecoveryMirror===true;
+}
+async function saveLearningEntries(changes){
+ if(accountLocked||storageCorrupt||externalChange||pendingLearningSave)return false;
+ const notebook=state,storageKey=KEY,entries=state.entries;
+ const savedAt=new Date(Math.max(Date.now(),(Date.parse(notebook.savedAt)||0)+1)).toISOString();
+ const next=()=>structuredClone({...notebook,savedAt,entries:{...notebook.entries,...changes}});
+ const acceptable=()=>state===notebook&&state.entries===entries&&KEY===storageKey&&!externalChange&&!storageCorrupt;
+ const commit=()=>{
+  Object.assign(entries,changes);
+  if(!(Date.parse(notebook.savedAt)>=Date.parse(savedAt)))notebook.savedAt=savedAt;
+  storageError=false;queueSavedNotebook({skipGoogleTaskSync:true});
+ };
+ const data=next(),generation=++saveGeneration;
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(data));
+ }catch{
+  const pending={key:storageKey,changes,committed:false};
+  pendingLearningSave=pending;
+  document.querySelector('#save-status').textContent='Saving recovery copy…';
+  const write=mirrorQueue.catch(()=>{}).then(async()=>{
+   if(!acceptable()||accountLocked)return false;
+   await writeMirror(next(),storageKey);
+   pending.committed=true;
+   if(acceptable())commit();
+   return true;
+  });
+  mirrorQueue=write.catch(()=>{});
+  try{return await write;}catch{
+   if(acceptable()&&generation===saveGeneration){storageError=true;updateSaveStatus();}
+   return false;
+  }finally{if(pendingLearningSave===pending)pendingLearningSave=null;}
+ }
+ mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(data,storageKey)).catch(()=>{});
+ commit();
+ return true;
 }
 function cloudProvider(){return state.settings.backupProvider==='dropbox'?Dropbox:Google;}
 function cloudConnected(){return state.settings.backupProvider==='dropbox'?Dropbox.connected():Google.backupConnected();}
@@ -1952,7 +2003,7 @@ function refreshPlannerReminders(){
 }
 document.addEventListener('visibilitychange',refreshPlannerReminders);
 let trainerInstance;
-function getLearningTrainer(){return trainerInstance??=createLearningTrainer({entries:()=>state.entries,save,render,esc,id,toast,scope:()=>KEY,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,onReminder:()=>reminderQuickForm('Study flashcards')});}
+function getLearningTrainer(){return trainerInstance??=createLearningTrainer({entries:()=>state.entries,saveEntries:saveLearningEntries,render,esc,id,toast,scope:()=>KEY,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,onReminder:()=>reminderQuickForm('Study flashcards')});}
 function renderPlanner(){
  if(plannerMode==='learning')return '<button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="growth">Back to Self Improvement</button>'+getLearningTrainer().render();
  if(plannerMode==='shopping')return renderShoppingList();
@@ -2078,7 +2129,7 @@ accountManager=mountAccounts({getState:()=>state,empty:emptyState,setCloud:metad
  apply:(content,cloud)=>{applyCloudContent(content);state._cloud=cloud;if(!state.notes.some(n=>n.id===noteId))noteId=state.notes[0]?.id||null;},
  persist:async()=>{if(accountLocked||externalChange||storageCorrupt)throw Error('Local notebook needs reload/recovery');state.savedAt=new Date().toISOString();const copy=structuredClone(state);let localOK=false;try{localStorage.setItem(KEY,JSON.stringify(copy));localOK=true;}catch{}mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(copy,KEY));try{await mirrorQueue;storageError=false;}catch{storageError=!localOK;if(!localOK)throw Error('Local recovery storage unavailable. Export immediately.');}updateSaveStatus();},
  finishLocal:()=>mirrorQueue.catch(()=>{}),
- blocked:()=>externalChange||accountLocked||storageCorrupt,editing:()=>!!inkDrawing||drawingPointers.size>0||modal.open||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),onStatus:updateSaveStatus,render:()=>{if(startupReady)render();},openModal,closeModal,toast,snapshot,
+ blocked:()=>externalChange||accountLocked||storageCorrupt||Boolean(pendingLearningSave),editing:()=>!!inkDrawing||drawingPointers.size>0||modal.open||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),onStatus:updateSaveStatus,render:()=>{if(startupReady)render();},openModal,closeModal,toast,snapshot,
  exportNotebook:()=>{const {_cloud,...copy}=state;download('unbound-account-export.json',JSON.stringify(copy,null,2),'application/json');},
  lock:()=>{dictation.dismiss();customBuilder.cancelRecording();noteMedia.cancel();accountLocked=true;clearTimeout(taskSyncTimer);Google.disconnect();Dropbox.disconnect();document.querySelector('#app').inert=true;document.querySelector('#modal').inert=true;},
  // Cloud snapshots omit device-only preferences and Google caches by design.
