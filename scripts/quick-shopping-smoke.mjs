@@ -83,7 +83,7 @@ try{
  await today.waitFor();
  await page.getByRole('button',{name:'Home — show notebook cover'}).click();
  await page.locator('.cover-tab[data-section="goals"]').click();
- await page.getByRole('button',{name:/Choose from Forms/}).first().click();
+ await page.getByRole('button',{name:/Choose Your Planning Tool/}).first().click();
  await page.locator('[data-planner-category="home"]').click();
  await page.locator('[data-planner-choice="shopping"]').click();
  await shop.getByRole('checkbox',{name:'Bread',exact:true}).waitFor();
