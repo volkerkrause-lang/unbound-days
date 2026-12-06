@@ -56,7 +56,13 @@ try{
   await sheet.locator('[data-rating=easy]').click();
   await button('Back to studio',sheet).click();
   await button('Import Paste or upload cards',sheet).click();
-  await sheet.getByLabel('Import text').fill('Text 1\tText 2\tCategory 1\nBore da\tGood morning\tCymraeg\nありがとう\tThank you\tJapanese');
+  await sheet.getByRole('heading',{name:'Make flashcards with any AI'}).waitFor();
+  assert.equal(await sheet.getByLabel('Choose file',{exact:true}).isVisible(),false);
+  await sheet.getByText('View prompt to copy manually',{exact:true}).click();
+  assert.ok((await sheet.getByRole('textbox',{name:'AI prompt',exact:true}).inputValue()).length>40);
+  await sheet.getByText('View prompt to copy manually',{exact:true}).click();
+
+  await sheet.getByLabel('Paste flashcards here').fill('Text 1\tText 2\tCategory 1\nBore da\tGood morning\tCymraeg\nありがとう\tThank you\tJapanese');
   await button('Preview import',sheet).click();
   await sheet.getByText('2 valid cards · 0 errors',{exact:true}).waitFor();
   await sheet.getByLabel('Import into').selectOption({label:'German & Welsh'});await button('Confirm import',sheet).click();
@@ -83,7 +89,7 @@ try{
   await button('Undo deletion',sheet).click();await sheet.getByText('Bore da',{exact:true}).waitFor();
   if(viewport.width===1366){
    await button('Import into deck',sheet).click();
-   await sheet.getByLabel('Import text').fill(JSON.stringify(backup));
+   await sheet.getByLabel('Paste flashcards here').fill(JSON.stringify(backup));
    await button('Preview import',sheet).click();
    await sheet.getByLabel('Import into').selectOption('');
    await sheet.getByLabel('New deck name').fill('Restored copy');

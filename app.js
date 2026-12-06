@@ -1,4 +1,4 @@
-import {createLearningTrainer} from './learning-trainer.js?v=1';
+import {createLearningTrainer} from './learning-trainer.js?v=2';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
