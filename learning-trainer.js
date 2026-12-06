@@ -1,0 +1,427 @@
+import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
+import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport} from './learning-import.js?v=1';
+
+const prefix='learning:';
+const SAMPLE=[
+ {id:'sample-1',sides:['What is active recall?','Trying to remember an answer before looking at it.'],hint:'Think of a blank sheet of paper.'},
+ {id:'sample-2',sides:['Why do difficult cards return sooner?','A shorter gap gives you another chance to retrieve an answer that’s still hard to remember.']},
+ {id:'sample-3',sides:['Does one right answer mean you know it for good?','No. Recall across increasing gaps is a better sign that learning is sticking.']}
+];
+const typeLabels={basic:'Question & answer',vocabulary:'Vocabulary',typed:'Typed answer',image:'Image identification'};
+const paths={
+ cards:'M5 3h14v16H5zM8 7h8m-8 4h6m-6 4h4M3 6v16h13',
+ play:'M8 5l12 7-12 7z',plus:'M12 5v14M5 12h14',import:'M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5',
+ chart:'M4 20h16M7 16v-4m5 4V8m5 8V4',help:'M12 17h.01M9 8a3 3 0 1 1 4.3 2.7c-1 .5-1.3 1.1-1.3 2.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'
+};
+const svg=id=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
+const cap=(s,n)=>String(s??'').trim().slice(0,n);
+const key=(kind,id)=>prefix+kind+':'+id;
+const sorted=list=>[...list].sort((a,b)=>(a.created||0)-(b.created||0)||a.id.localeCompare(b.id));
+const truth=v=>v===true||v==='on';
+const previewKey=card=>String(card?.sides?.[0]||'').normalize('NFKC').trim().toLowerCase();
+const sideLabel=(i,type)=>i===0?(type==='vocabulary'?'Word or phrase':'Question'):i===1?(type==='vocabulary'?'Translation':'Answer'):'Side '+(i+1);
+const validId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(s);
+const readSet=(entries,kind)=>Object.entries(entries).flatMap(([k,v])=>k===key(kind,v?.id)&&validId(v?.id)&&!v.deleted?[v]:[]);
+const tags=v=>[...new Set((Array.isArray(v)?v:String(v??'').split(',')).map(x=>cap(x,48)).filter(Boolean))].slice(0,16);
+const safeLink=v=>{try{const u=new URL(v);return u.protocol==='https:'||u.protocol==='http:'?u.href:'';}catch{return '';}};
+const validMedia=value=>typeof value==='string'&&value.length<570000&&/^data:(image\/(png|jpeg|webp|gif)|audio\/(mpeg|mp4|wav|x-wav|ogg|webm|aac|m4a|x-m4a));base64,[A-Za-z0-9+/=]+$/.test(value);
+const cleanCard=v=>({
+ sides:Array.from({length:Math.max(2,Math.min(8,v?.sides?.length||0))},(_,i)=>cap(v?.sides?.[i],5000)),
+ type:Object.hasOwn(typeLabels,v?.type)?v.type:'basic',hint:cap(v?.hint,600),explanation:cap(v?.explanation,2500),source:safeLink(v?.source),tags:tags(v?.tags),
+ mediaRefs:Array.isArray(v?.mediaRefs)?v.mediaRefs.filter(r=>r&&['picture','sound'].includes(r.kind)&&Number.isInteger(r.side)&&r.side>=1&&r.side<=8).slice(0,16).map(r=>({kind:r.kind,side:r.side,ref:cap(r.ref,1024)})):[],
+ media:Array.from({length:Math.max(2,Math.min(8,v?.sides?.length||0))},(_,i)=>{const m=v?.media?.[i];return {image:validMedia(m?.image)&&m.image.startsWith('data:image/')?m.image:'',audio:validMedia(m?.audio)&&m.audio.startsWith('data:audio/')?m.audio:''};})
+});
+const hasSide=(card,i)=>Boolean(card.sides[i]||card.media?.[i]?.image||card.media?.[i]?.audio);
+const activeReviews=(entries)=>readSet(entries,'review').filter(e=>validId(e.card)&&Number.isFinite(e.created)&&learningRatings.some(r=>r.id===e.rating));
+export function learningRead(entries){
+ const decks=sorted(readSet(entries,'deck')),deckIds=new Set(decks.map(d=>d.id));
+ const cards=sorted(readSet(entries,'card').filter(c=>deckIds.has(c.deck)&&Array.isArray(c.sides)));
+ const history=sorted(activeReviews(entries)),schedules=new Map(),last=new Map(),eventsByCard=new Map();
+ for(const e of history){const ks=e.card+(e.reverse?':reverse':'');schedules.set(ks,scheduleLearningReview(schedules.get(ks),e.rating,e.created));last.set(ks,e);if(!eventsByCard.has(e.card))eventsByCard.set(e.card,[]);eventsByCard.get(e.card).push(e);}
+ return {decks,cards,history,schedules,last,eventsByCard};
+}
+
+export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,canEdit,onReminder}){
+ let account,view,deckId,session,draft,importText,review,lastRemoved,query,deckSearch,sort,scopeMode,tagFilter,helpQuery;
+ let sessionAction=false,recording=null;
+ const settings=()=>entries()[prefix+'settings']||{};
+ function reset(){stopRecording(true);view='home';deckId='';session=null;draft=null;importText='';review=null;lastRemoved=null;query='';deckSearch='';sort='created';scopeMode='all';tagFilter='';helpQuery='';}
+ function checkScope(){const k=scope();if(account!==k){account=k;reset();if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}}
+ reset();
+ function focus(selector){queueMicrotask(()=>document.querySelector(selector)?.focus({preventScroll:true}));}
+ function show(next,selector='[data-learning-title]'){if(next!=='editor')stopRecording(true);view=next;refresh();focus(selector);}
+ const setNotice=text=>{const notice=document.querySelector('[data-learning-notice]');if(notice)notice.textContent=text;};
+ function stopRecording(discard=false){
+  const work=recording;if(!work)return;
+  work.discard ||=discard;
+  if(work.recorder?.state==='recording'){try{work.recorder.stop();}catch{work.stream?.getTracks().forEach(t=>t.stop());recording=null;}}
+  else if(discard){recording=null;work.stream?.getTracks().forEach(t=>t.stop());}
+ }
+ function transact(changes){
+  if(!canEdit()){setNotice('This notebook needs to finish opening or resolve a sync issue first.');return false;}
+  const data=entries();const previous=Object.keys(changes).map(k=>[k,Object.hasOwn(data,k),data[k]]);
+  const mediaTotal=Object.entries({...data,...changes}).reduce((n,[k,c])=>n+(k.startsWith('learning:card:')&&!c?.deleted&&Array.isArray(c?.media)?c.media.reduce((m,side)=>m+(side?.image?.length||0)+(side?.audio?.length||0),0):0),0);
+  if(mediaTotal>1_900_000){setNotice('Notebook flashcard attachments are full. Remove an attachment or import a text-only deck.');return false;}
+  Object.assign(data,changes);
+  if(save({skipGoogleTaskSync:true})!==false)return true;
+  for(const [k,had,value] of previous)if(had)data[k]=value;else delete data[k];
+  setNotice('Not saved. Your notebook storage needs attention.');return false;
+ }
+ const add=(action,label,classes='',more='')=>`<button type="button" class="${classes}" data-learn="${action}" ${more}>${label}</button>`;
+ const hiddenTitle=title=>`<h3 data-learning-title tabindex="-1">${title}</h3>`;
+ const input=(label,name,value='',other='')=>`<label>${label}<input name="${name}" value="${esc(value)}" ${other}></label>`;
+ const panel=(title,body)=>`<div class="learning-panel">${hiddenTitle(title)}${body}</div>`;
+ const part=(value)=>`<p class="learning-card-text">${esc(value)}</p>`;
+ const subtitle=(text)=>`<p class="learning-muted">${text}</p>`;
+ const labelDate=n=>n?new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(n)):'Not scheduled';
+ const learningFacts=[
+  ['What is active recall?','Say, write or think of the answer before revealing it. The effort of remembering is the point.'],
+  ['Why space it out?','We forget over time. Spaced sessions bring back hard cards sooner and leave longer gaps between easier ones.'],
+  ['What do the ratings do?','Again means you missed it. Hard, Good and Easy all mean you recalled it, with different effort. New successful cards start at 1 day and then 6 days on SM‑2; ease affects later gaps.'],
+  ['Does practice change my schedule?','Only Due study and Learn new cards save ratings. Sequential, Shuffle, Difficult, Cram, Reverse and the sample are practice only.'],
+  ['Can I import from a spreadsheet?','Paste cells or upload UTF‑8 CSV or TSV. Review the preview first. Flashcards Deluxe Text columns are recognised; referenced media files aren’t automatically fetched.'],
+  ['Can I use it offline?','If your notebook is already available offline, study changes save there and queue with the notebook. Check its save status before switching devices.'],
+  ['Keyboard shortcuts','In study, press Space to reveal, 1–4 to rate, or Left/Right to navigate in practice. Buttons are available for every shortcut.'],
+  ['How private is this?','Cards stay in your notebook unless you export a copy. Do not include identifiable patient information or material you do not have permission to use.']
+ ];
+ function render(){
+  checkScope();
+  const model=learningRead(entries()),active=model.decks.filter(d=>!d.archived),available=model.cards.filter(c=>active.some(d=>d.id===c.deck)),open=model.decks.find(d=>d.id===deckId);
+  const now=Date.now(),newCount=available.filter(c=>!model.schedules.has(c.id)).length;
+  const due=available.filter(c=>model.schedules.has(c.id)&&model.schedules.get(c.id).due<=now).length;
+  const next=available.map(c=>model.schedules.get(c.id)?.due).filter(d=>d>now).sort((a,b)=>a-b)[0];
+  let body='';
+  if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound study studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions">${add('start',svg('play')+' Study now','learning-primary','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
+   <div class="learning-folio" aria-label="Study overview"><div><span>Due now</span><strong>${due}</strong></div><div><span>New cards</span><strong>${newCount}</strong></div><div><span>Next review</span><strong>${next?esc(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(next))):'—'}</strong></div></div>
+   <div class="learning-shortcuts">${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
+   <div class="learning-home-bottom">${add('help',svg('help')+' Quick guide & help','learning-subtle')}${add('setup','Study settings','learning-subtle')}</div>`;
+  else if(view==='decks'){
+   const q=query.trim().toLowerCase(),shown=model.decks.filter(d=>(scopeMode==='archive'?d.archived:!d.archived)&&(!q||[d.title,d.subject,d.folder].some(s=>String(s||'').toLowerCase().includes(q)))).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):b.created-a.created);
+   body=panel('My decks',`<form class="learning-filter" data-learning-form="deck-search">${input('Search decks','query',query,'type="search" maxlength="120"')}<label>Show<select name="scopeMode"><option value="all">Active decks</option><option value="archive" ${scopeMode==='archive'?'selected':''}>Archived decks</option></select></label><label>Sort<select name="sort"><option value="created">Newest</option><option value="title" ${sort==='title'?'selected':''}>A–Z</option></select></label><button type="submit">Apply</button></form><div class="learning-card-list">${shown.map(d=>`<article><div><strong>${esc(d.title)}</strong><small>${esc([d.subject,d.folder].filter(Boolean).join(' / ')||'No subject') } · ${model.cards.filter(c=>c.deck===d.id).length} cards</small></div>${add('open-deck','Open deck','',`data-id="${esc(d.id)}"`)}</article>`).join('')||subtitle('No decks in this view.')}</div><div class="learning-actions">${add('new-deck','Create deck','learning-primary')}${add('import','Import cards')}</div>`);
+  }else if(view==='deck-editor'){
+   const d=draft||{};
+   body=panel(d.id?'Edit deck':'Create a deck',`<form class="learning-edit" data-learning-form="save-deck">${input('Deck name','title',d.title,'required maxlength="100" autocomplete="off"')}${input('Subject (optional)','subject',d.subject,'maxlength="70"')}${input('Folder (optional)','folder',d.folder,'maxlength="70"')}<div class="learning-actions"><button class="learning-primary">Save deck</button>${add(d.id?'deck':'decks','Cancel')}</div></form>`);
+  }else if(view==='deck'&&open){
+   const all=model.cards.filter(c=>c.deck===open.id),q=deckSearch.toLowerCase();
+   const list=all.filter(c=>(!tagFilter||c.tags?.includes(tagFilter))&&(!q||[...c.sides,...(c.tags||[])].some(x=>String(x).toLowerCase().includes(q))));
+   body=panel(esc(open.title),`${subtitle(esc([open.subject,open.folder].filter(Boolean).join(' / ')||'Your cards')+' · '+all.length+' cards'+(open.archived?' · Archived':''))}
+   <div class="learning-actions">${add('new-card','Add card','learning-primary')}${add('start','Study this deck','','data-mode="due"')}${add('import-here','Import into deck')}${add('edit-deck','Edit deck')}</div>
+   <details class="learning-detail"><summary>Study modes</summary><div class="learning-actions">${[['new','Learn new cards'],['sequential','Sequential'],['shuffle','Shuffle'],['difficult','Difficult cards'],['cram','Cram'],['reverse','Reverse']].map(([k,l])=>add('start',l,'',`data-mode="${k}"`)).join('')}</div>${subtitle('Only due and new sessions update your schedule. Other modes are practice only.')}</details>
+   <form class="learning-filter" data-learning-form="card-search">${input('Search cards','query',deckSearch,'type="search" maxlength="120"')}<label>Tag<select name="tag"><option value="">All tags</option>${[...new Set(all.flatMap(c=>c.tags||[]))].sort().map(t=>`<option value="${esc(t)}" ${tagFilter===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label><button type="submit">Apply</button></form>
+   <div class="learning-card-list">${list.map(c=>`<article><div><strong>${esc(c.sides[0]||'Media card')}</strong><small>${esc(c.tags?.join(', ')||typeLabels[c.type]||'Flashcard')}</small></div>${add('edit-card','Edit','',`data-id="${esc(c.id)}" aria-label="Edit card: ${esc(cap(c.sides[0],85)||'Media card')}"`)}</article>`).join('')||subtitle(all.length?'No matching cards.':'Add your first card or import a deck.')}</div>
+   <details class="learning-detail"><summary>Deck options</summary><div class="learning-actions">${add('export-tsv','Export TSV')}${add('export-deck','Export deck copy')}${add('export-backup','Download private backup with history')}${add('duplicate-deck','Duplicate deck')}${add('archive',open.archived?'Restore deck':'Archive deck')}${add('remove-deck','Delete deck','learning-danger')}</div></details>`);
+  }else if(view==='editor'&&open&&draft){
+   const c=draft;
+   const sideFields=c.sides.map((s,i)=>`<div class="learning-side"><label>${sideLabel(i,c.type)}<textarea name="side${i}" maxlength="5000" rows="3">${esc(s)}</textarea></label><details class="learning-detail"><summary>Image or audio for side ${i+1}${c.media[i]?.image||c.media[i]?.audio?' • Attached':''}</summary><div class="learning-actions">${['image','audio'].map(k=>`<label>${k==='image'?'Image':'Audio'} (up to 400 kB)<input type="file" data-learning-media="${i}:${k}" accept="${k==='image'?'image/png,image/jpeg,image/webp,image/gif':'audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,audio/aac'}"></label>${c.media[i]?.[k]?add('clear-media','Remove '+k,'',`data-index="${i}" data-kind="${k}"`):''}`).join('')}${add('record-audio',recording?.index===i?'Stop recording':'Record audio','','data-index="'+i+'"')}</div><p class="learning-muted">Short clips only. Do not record identifiable patient information.</p></details></div>`).join('');
+   body=panel(c.id?'Edit card':'Add a card',`<form class="learning-edit" data-learning-form="save-card"><label>Card type<select name="type">${Object.entries(typeLabels).map(([k,l])=>`<option value="${k}" ${c.type===k?'selected':''}>${l}</option>`).join('')}</select></label>${sideFields}${c.sides.length<8?add('add-side','Add another side'):''}<details class="learning-detail"><summary>Hints, explanation, source and tags</summary>${input('Hint','hint',c.hint,'maxlength="600"')}<label>Explanation<textarea name="explanation" rows="3" maxlength="2500">${esc(c.explanation)}</textarea></label>${input('Source link','source',c.source,'type="url" maxlength="1000"')}${input('Tags, separated by commas','tags',c.tags.join(', '),'maxlength="400"')}</details>
+   <div class="learning-actions"><button class="learning-primary">Save card</button>${add('preview-card','Preview')}${add(c.fromStudy?'resume':'deck','Cancel')}${c.fromStudy||!c.id?'':add('remove-card','Delete card','learning-danger',`data-id="${esc(c.id)}"`)}</div></form>`);
+   if(c.id&&!c.fromStudy&&active.length>1)body+=`<form class="learning-panel learning-filter" data-learning-form="move-card"><label>Move to another deck<select name="deck">${active.filter(d=>d.id!==open.id).map(d=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('')}</select></label><button>Move card</button></form>`;
+  }else if(view==='preview'&&draft){
+   body=panel('Card preview',draft.sides.map((v,i)=>`<div class="learning-study-card"><small>${sideLabel(i,draft.type)}</small>${part(v)}${sideMedia(draft,i)}</div>`).join('')+add('editor','Back to editor'));
+  }else if(view==='study'&&session){
+   const c=studyCard(model);
+   if(!c)body=panel(session.sample?'Sample complete':'Session complete',`${subtitle(session.sample?'You practised without adding anything to your notebook.':session.rated?`You rated ${session.rated} cards. Their next reviews are scheduled.`:'No schedule changes were made in this session.')}${add('previous', 'Previous card', '', session.mode!=='due'&&session.mode!=='new'&&session.pos?'':'hidden')}${add('undo-rating','Undo last rating','',session.undo?'':'hidden')}${add('home','Back to studio','learning-primary')}`);
+   else{
+    const front=session.mode==='reverse'?1:0,reveal=session.reveal;
+    const old=model.schedules.get(c.id);
+    const ratings=learningRatings.map((r,i)=>add('rate',`<strong>${r.label}</strong><small>${esc(learningIntervalLabel(scheduleLearningReview(old,r.id,now),now))}</small>`,'learning-rating learning-'+r.id,`data-rating="${r.id}" title="${esc(r.description)}" aria-label="${r.label}: ${esc(r.description)}" aria-keyshortcuts="${i+1}"`)).join('');
+    body=`<div class="learning-panel learning-study"><div class="learning-study-top">${hiddenTitle(session.sample?'Try a sample':esc(open?.title||'Study session'))}<span>${session.pos+1} / ${session.ids.length} · ${session.scheduled?'Scheduled review':'Practice only'}</span></div><progress aria-label="Session progress" max="${session.ids.length}" value="${session.pos}"></progress>
+    <div class="learning-study-card"><span class="learning-eyebrow">${front===1?'Reverse prompt':'Question'}</span>${part(c.sides[front])}${sideMedia(c,front)}
+    ${c.hint&&!reveal?`<details class="learning-detail"><summary>Show hint</summary>${part(c.hint)}</details>`:''}
+    ${c.type==='typed'&&!reveal?input('Type your answer (optional)','typed',session.typed||'','autocomplete="off" maxlength="300"'):''}
+    ${reveal?c.sides.map((v,i)=>i===front?'':`<div class="learning-answer"><span class="learning-eyebrow">${i<=1?'Answer':'Side '+(i+1)}</span>${part(v)}${sideMedia(c,i)}</div>`).join(''):''}
+    ${reveal&&session.typed?`<p class="learning-muted">You typed: ${esc(session.typed)}</p>`:''}
+    ${reveal&&c.explanation?subtitle(esc(c.explanation)):''}
+    ${reveal&&safeLink(c.source)?`<a href="${esc(safeLink(c.source))}" target="_blank" rel="noopener noreferrer">Open source</a>`:''}</div>
+    ${!reveal?add('reveal','Reveal answer','learning-primary','aria-keyshortcuts="Space"'):(session.scheduled?`<div class="learning-ratings">${ratings}</div>`:add('next','Next card','learning-primary'))}
+    <div class="learning-actions learning-study-controls">${!session.scheduled&&session.pos?add('previous','Previous'):''}${!session.sample?add('edit-study-card','Edit card'):''}${!session.sample?add('flag',c.flagged?'Unflag':'Flag card'):''}${add('listen','Read aloud')}${add('fullscreen','Full screen')}${session.undo?add('undo-rating','Undo last rating'):''}${add('pause','Pause session')}</div></div>`;
+   }
+  }else if(view==='import'){
+   body=panel('Import cards',`${subtitle('Paste cells from a spreadsheet or import a UTF‑8 CSV, TSV or Flashcards Deluxe text file.')}`+
+    `<form class="learning-edit" data-learning-form="preview-import"><label>Import text<textarea name="text" rows="7" placeholder="Question    Answer">${esc(importText)}</textarea></label><label>Or choose a file<input type="file" data-learning-import-file accept=".txt,.tsv,.csv,.json"></label><div class="learning-actions"><button class="learning-primary">Preview import</button>${add('template','Download template')}${add('copy-prompt','Copy AI prompt')}</div></form>`+
+    (review?importPreview(active):''));
+  }else if(view==='progress'){
+   const cardIds=new Set(model.cards.map(c=>c.id)),logs=model.history.filter(e=>cardIds.has(e.card)),accurate=logs.filter(e=>e.rating!=='again').length,seconds=logs.reduce((sum,e)=>sum+(Number(e.seconds)||0),0);
+   const seven=Array.from({length:7},(_,i)=>{const day=new Date(now);day.setDate(day.getDate()-6+i);return {day,n:logs.filter(e=>new Date(e.created).toDateString()===day.toDateString()).length};});
+   body=panel('Your progress',`<div class="learning-folio"><div><span>Reviews</span><strong>${logs.length}</strong></div><div><span>Recalled</span><strong>${logs.length?Math.round(100*accurate/logs.length)+'%':'—'}</strong></div><div><span>Study time</span><strong>${logs.length?Math.round(seconds/60)+' min':'—'}</strong></div></div>
+   ${subtitle('Recall is the share of rated cards marked Hard, Good or Easy. It is not a measure of permanent mastery.')}
+   <div class="learning-actions">${add('reminder','Schedule a study session')}</div>
+   <div class="learning-week" aria-label="Reviews in the last seven days">${seven.map(({day,n})=>`<div><strong>${n}</strong><i style="--bar:${30+Math.round(60*n/Math.max(1,...seven.map(j=>j.n)))}%"></i><span>${esc(new Intl.DateTimeFormat(undefined,{weekday:'short'}).format(day))}</span></div>`).join('')}</div>
+   <div class="learning-card-list">${active.map(d=>{const cs=available.filter(c=>c.deck===d.id),seen=cs.filter(c=>model.schedules.has(c.id)).length;return `<article><strong>${esc(d.title)}</strong><small>${seen} reviewed / ${cs.length} cards</small></article>`;}).join('')}</div>`);
+  }else if(view==='settings'){
+   const prefs=settings();
+   body=panel('Study settings',`<form class="learning-edit" data-learning-form="settings">${input('New cards per day','newLimit',prefs.newLimit??10,'type="number" min="0" max="200" required')}${input('Reviews per day','reviewLimit',prefs.reviewLimit??80,'type="number" min="0" max="500" required')}<details class="learning-detail"><summary>Advanced · Read aloud</summary>${input('Language code (e.g. en-GB or de)','lang',prefs.lang||'','maxlength="32"')}${input('Reading speed (0.5–2)','rate',prefs.rate||1,'type="number" min="0.5" max="2" step="0.1"')}<label>Voice<select name="voice"><option value="">Device default</option>${(typeof speechSynthesis==='undefined'?[]:speechSynthesis.getVoices()).map(v=>`<option value="${esc(v.voiceURI)}" ${prefs.voice===v.voiceURI?'selected':''}>${esc(v.name+' ('+v.lang+')')}</option>`).join('')}</select></label></details><button class="learning-primary">Save settings</button></form>`);
+  }else if(view==='help'){
+   body=panel('Quick guide',`<form class="learning-filter" data-learning-form="help-search">${input('Search help','query',helpQuery,'type="search" maxlength="100"')}<button>Search</button></form><ol class="learning-steps"><li>Try to recall the answer.</li><li>Reveal and rate how it felt.</li><li>Return when the card is due.</li></ol>${add('example','Try a sample','learning-primary')}${learningFacts.filter(x=>x.join(' ').toLowerCase().includes(helpQuery.toLowerCase())).map(([q,a])=>`<details class="learning-detail" ${helpQuery?'open':''}><summary>${q}</summary>${subtitle(a)}</details>`).join('')}`);
+  }else {body=panel('Deck no longer available',add('decks','Back to My decks'));}
+  return `<section class="learning-sheet" data-learning-sheet>${view==='home'?'':`<div class="learning-return">${add(view==='deck'?'decks':view==='editor'?'deck':'home',view==='deck'?'‹ My decks':view==='editor'?'‹ Back to deck':'‹ Back to study studio','learning-subtle')}</div>`}${body}${view==='home'&&session?.ids[session.pos]?`<div class="learning-actions">${add('resume','Resume study session','learning-primary')}</div>`:''}<p class="learning-notice" data-learning-notice role="status"></p>${lastRemoved?`<div class="learning-undo">${add('restore','Undo deletion')}</div>`:''}<footer class="learning-footer"><span aria-hidden="true">✦</span><span>Private to your notebook. Check the notebook save indicator for sync.</span></footer></section>`;
+ }
+ function sideMedia(c,i){const m=c.media?.[i];if(!m)return '';return `${validMedia(m.image)&&m.image.startsWith('data:image/')?`<details class="learning-image"><summary>View image on side ${i+1}</summary><img src="${esc(m.image)}" loading="lazy" alt="Image attached to card side ${i+1}"></details>`:''}${validMedia(m.audio)&&m.audio.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(m.audio)}" aria-label="Audio for side ${i+1}"></audio>`:''}`;}
+ function importPreview(active){
+  const {cards,errors,warnings,native}=review;
+  const selected=learningRead(entries()).cards.filter(c=>c.deck===deckId),labels=new Set(selected.map(previewKey));
+  const matching=cards.filter(c=>labels.has(previewKey(c))).length;
+  return `<div class="learning-preview"><h4>Import preview</h4>${subtitle(`${cards.length} valid card${cards.length===1?'':'s'} · ${errors.length} error${errors.length===1?'':'s'}`)}${[...errors,...warnings].slice(0,12).map(x=>subtitle(esc(x))).join('')}
+  <ol>${cards.slice(0,6).map(c=>`<li>${esc(cap(c.sides[0],110)||'Media card')} → ${esc(cap(c.sides[1],110)||'Media answer')}</li>`).join('')}</ol>
+  <form class="learning-edit" data-learning-form="confirm-import"><label>Import into<select name="target"><option value="">A new deck</option>${active.map(d=>`<option value="${esc(d.id)}" ${deckId===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select></label>${input('New deck name','name',native?.title||'Imported flashcards','maxlength="100"')}
+  ${native?.history?.length?`<label class="learning-checkbox"><input type="checkbox" name="withHistory" checked> Restore review history when creating a new deck</label>`:''}<label>When a matching card is found<select name="match"><option value="skip">Skip it</option><option value="update">Update it, keep review history</option><option value="append">Add it as a separate card</option></select></label><button class="learning-primary" ${!cards.length||errors.length?'disabled':''}>Confirm import</button></form></div>`;
+ }
+ function studyCard(model){const k=session.ids[session.pos];return session.sample?SAMPLE.find(c=>c.id===k):model.cards.find(c=>c.id===k);}
+ function begin(mode,sample=false){
+  const model=learningRead(entries()),fromDeck=view==='deck',now=Date.now(),prefs=settings();
+  const active=new Set(model.decks.filter(d=>!d.archived).map(d=>d.id));
+  let pool=(sample?SAMPLE:model.cards.filter(c=>active.has(c.deck)&&(!fromDeck||c.deck===deckId)&&(!fromDeck||!tagFilter||c.tags?.includes(tagFilter))));
+  let scheduled=mode==='due'||mode==='new';
+  if(scheduled){
+   const start=new Date();start.setHours(0,0,0,0);
+   const today=model.history.filter(e=>e.created>=+start&&e.created<=now);
+   const allowance=Math.max(0,(prefs.reviewLimit??80)-today.length),newAllowance=Math.max(0,(prefs.newLimit??10)-today.filter(e=>e.first).length);
+   const known=pool.filter(c=>model.schedules.has(c.id)&&model.schedules.get(c.id).due<=now).sort((a,b)=>model.schedules.get(a.id).due-model.schedules.get(b.id).due);
+   const fresh=pool.filter(c=>!model.schedules.has(c.id)).slice(0,newAllowance);
+   pool=(mode==='new'?fresh:[...known,...fresh]).slice(0,allowance);
+  }else if(mode==='difficult')pool=pool.filter(c=>c.flagged||['again','hard'].includes(model.last.get(c.id)?.rating));
+  else if(mode==='shuffle'||mode==='cram'){pool=[...pool];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}}
+  if(!pool.length){setNotice(scheduled?'Nothing to study within today’s limits. Create a deck, try a sample, or check Study settings.':'No cards match this practice mode.');return;}
+  session={ids:pool.map(c=>c.id),pos:0,mode,scheduled,sample,reveal:false,rated:0,started:now,undo:null};
+  if(!fromDeck)deckId='';show('study');
+ }
+ function nextCard(amount=1){session.pos=Math.min(session.ids.length,Math.max(0,session.pos+amount));session.reveal=false;session.typed='';session.started=Date.now();refresh();focus('[data-learning-title]');}
+ function promptRemove(kind,value){
+  if(!value||!window.confirm(kind==='deck'?`Delete “${value.title}” from your decks? You can undo until you leave the notebook.`:'Delete this card? You can undo until you leave the notebook.'))return;
+  const k=key(kind,value.id);
+  if(transact({[k]:{...value,deleted:true}})){lastRemoved={k,value};show(kind==='deck'?'decks':'deck');}
+ }
+ function download(name,text,mime){
+  const url=URL.createObjectURL(new Blob([text],{type:mime}));
+  const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function downloadJSON(open,withHistory=false){
+  const model=learningRead(entries());
+  const cards=model.cards.filter(c=>c.deck===open.id).map(c=>({id:c.id,...cleanCard(c)}));
+  const payload={format:'unbound-learning-deck',version:1,title:open.title,subject:open.subject,folder:open.folder,cards};
+  if(withHistory){
+   const ids=new Set(cards.map(c=>c.id));
+   payload.history=model.history.filter(e=>ids.has(e.card)).map(({card,rating,created,seconds})=>({card,rating,created,seconds}));
+  }
+  download(open.title+(withHistory?' - private backup':'')+'.json',JSON.stringify(payload,null,2),'application/json');
+ }
+ function parsePreview(text,format){
+  if(text.trimStart().startsWith('{')){
+   try{
+    const value=JSON.parse(text);
+    if(value.format!=='unbound-learning-deck'||value.version!==1||!Array.isArray(value.cards)||value.cards.length>500)throw Error();
+    const errors=[],cards=value.cards.map((v,i)=>{const c=cleanCard(v);if(!hasSide(c,0)||!hasSide(c,1))errors.push('Card '+(i+1)+': question or answer missing.');return {...c,sourceId:validId(v?.id)?v.id:''};});
+    const history=Array.isArray(value.history)?value.history.slice(0,10000).filter(e=>e&&validId(e.card)&&Number.isFinite(e.created)&&e.created>=0&&e.created<=Date.now()&&learningRatings.some(r=>r.id===e.rating)):[];
+    const warnings=value.history?.length!==undefined&&history.length!==value.history.length?['Invalid or excess review records were skipped.']:[];
+    return {cards,errors,warnings,native:{title:cap(value.title,100),subject:cap(value.subject,70),folder:cap(value.folder,70),history}};
+   }catch{return {cards:[],errors:['This is not a supported Unbound deck backup.'],warnings:[]};}
+  }
+  return parseLearningImport(text,format?{format}:undefined);
+ }
+ function editorDraft(existing={},fromStudy=false){return {...cleanCard(existing),id:existing.id||'',deck:existing.deck||deckId,created:existing.created||Date.now(),flagged:existing.flagged||false,fromStudy};}
+ function getDraft(form){
+  const F=new FormData(form);const a=Object.fromEntries(F);
+  draft={...draft,type:a.type,hint:a.hint,explanation:a.explanation,source:a.source,tags:tags(a.tags),sides:draft.sides.map((s,i)=>String(a['side'+i]??s))};
+ }
+ document.addEventListener('input',e=>{
+  if(!e.target.closest?.('[data-learning-sheet]'))return;
+  if(view==='editor'&&e.target.form?.dataset.learningForm==='save-card')getDraft(e.target.form);
+  if(view==='deck-editor'&&e.target.form?.dataset.learningForm==='save-deck')Object.assign(draft,Object.fromEntries(new FormData(e.target.form)));
+  if(e.target.name==='typed'&&session)session.typed=e.target.value;
+  if(e.target.name==='text')importText=e.target.value;
+ });
+ document.addEventListener('change',async e=>{
+  if(!e.target.closest?.('[data-learning-sheet]'))return;
+  const file=e.target.files?.[0];
+  if(e.target.hasAttribute('data-learning-import-file')&&file){
+   if(file.size>4_500_000){setNotice('Choose a text or deck file under 4.5 MB.');return;}
+   const old=scope();
+   try{const value=decodeLearningImport(await file.arrayBuffer());if(old!==scope()||view!=='import')return;importText=value;review=parsePreview(value,/\.txt$/i.test(file.name)?'deluxe':undefined);show('import');}catch{setNotice('This file could not be read.');}
+  }
+  if(e.target.dataset.learningMedia&&file&&draft){
+   if(file.size>409600){setNotice('That attachment is over 400 kB. Choose a smaller file.');return;}
+   const [i,k]=e.target.dataset.learningMedia.split(':'),same=draft,old=scope();
+   const reader=new FileReader();
+   reader.onload=()=>{if(scope()!==old||draft!==same||view!=='editor')return;if(!validMedia(reader.result)||!reader.result.startsWith('data:'+k+'/')){setNotice('Choose a supported '+k+' file.');return;}
+    draft.media[i]??={};draft.media[i][k]=reader.result;refresh();setNotice('Attached to this draft. Save card to keep it.');};
+   reader.onerror=()=>setNotice('This attachment could not be read.');reader.readAsDataURL(file);
+  }
+ });
+ document.addEventListener('submit',e=>{
+  const form=e.target;
+  if(!form.matches?.('[data-learning-form]')||!form.closest('[data-learning-sheet]'))return;
+  e.preventDefault();checkScope();
+  const a=Object.fromEntries(new FormData(form)),model=learningRead(entries());
+  const open=model.decks.find(d=>d.id===deckId);
+  switch(form.dataset.learningForm){
+   case 'deck-search':query=a.query;sort=a.sort;scopeMode=a.scopeMode;show('decks');break;
+   case 'card-search':deckSearch=a.query;tagFilter=a.tag;show('deck');break;
+   case 'help-search':helpQuery=a.query;show('help');break;
+   case 'settings':
+    if(transact({[prefix+'settings']:{...settings(),newLimit:Math.min(200,Math.max(0,Number(a.newLimit)||0)),reviewLimit:Math.min(500,Math.max(0,Number(a.reviewLimit)||0)),lang:cap(a.lang,32),rate:Math.min(2,Math.max(.5,Number(a.rate)||1)),voice:cap(a.voice,220)}}))show('home');break;
+   case 'save-deck':{
+    const title=cap(a.title,100);if(!title){setNotice('Enter a deck name.');return;}
+    const value={...(open&&open.id===draft.id?open:{}),id:draft.id||id(),created:draft.created||Date.now(),title,subject:cap(a.subject,70),folder:cap(a.folder,70)};
+    if(transact({[key('deck',value.id)]:value})){deckId=value.id;draft=null;show('deck');}break;
+   }
+   case 'save-card':{
+    if(!open||!draft)return;
+    getDraft(form);
+    const previous=model.cards.find(c=>c.id===draft.id),value={...previous,...cleanCard(draft),id:draft.id||id(),deck:open.id,created:draft.created,flagged:truth(draft.flagged)};
+    if(!hasSide(value,0)||!hasSide(value,1)){setNotice('Add text, an image or audio to the question and answer.');return;}
+    if(draft.id&&!previous){setNotice('This card was removed elsewhere. Open the deck again.');return;}
+    if(transact({[key('card',value.id)]:value})){const returnTo=draft.fromStudy?'study':'deck';if(draft.fromStudy)deckId=session?.priorDeck||'';draft=null;show(returnTo);}break;
+   }
+   case 'move-card':{
+    const current=model.cards.find(c=>c.id===draft?.id),dest=model.decks.find(d=>d.id===a.deck&&!d.archived);
+    if(current&&dest&&transact({[key('card',current.id)]:{...current,deck:dest.id}})){deckId=dest.id;draft=null;show('deck');}break;
+   }
+   case 'preview-import':
+    if(a.text.length>4_500_000){setNotice('Choose a smaller file.');return;}
+    importText=a.text;review=parsePreview(importText);show('import');break;
+   case 'confirm-import':{
+    if(!review?.cards?.length||review.errors.length)return;
+    let target=model.decks.find(d=>d.id===a.target&&!d.archived);
+    if(a.target&&!target){setNotice('That deck is no longer available.');return;}
+    const freshDeck=!target,restoreMap=new Map(),changes={};if(!target){target={id:id(),created:Date.now(),title:cap(a.name,100)||'Imported flashcards',subject:review.native?.subject||'',folder:review.native?.folder||''};changes[key('deck',target.id)]=target;}
+    const existing=model.cards.filter(c=>c.deck===target.id);
+    const byFirst=new Map(),byStable=new Map(existing.flatMap(c=>[[c.id,c],...(c.sourceId?[[c.sourceId,c]]:[])]));
+    for(const c of existing){const k=previewKey(c);byFirst.set(k,byFirst.has(k)?null:c);}
+    let count=0,skipped=0,ambiguous=0;
+    for(const raw of review.cards){
+     const card=cleanCard(raw),k=previewKey(card),stable=raw.sourceId||raw.id;
+     const found=(validId(stable)?byStable.get(stable):null)||byFirst.get(k);
+     if(!hasSide(card,0)||!hasSide(card,1)){skipped++;continue;}
+     if(a.match!=='append'&&!found&&byFirst.has(k)){ambiguous++;continue;}
+     if(a.match==='skip'&&found){skipped++;continue;}
+     if(a.match==='update'&&found&&JSON.stringify(cleanCard(found))===JSON.stringify(card)){skipped++;continue;}
+     const value=a.match==='update'&&found?{...found,...card}:{...card,id:id(),deck:target.id,created:Date.now()+count,...(validId(stable)?{sourceId:stable}:{})};
+     changes[key('card',value.id)]=value;if(validId(stable))restoreMap.set(stable,value.id);if(a.match!=='append')byFirst.set(k,value);count++;
+    }
+    if(freshDeck&&truth(a.withHistory)&&review.native?.history?.length){
+     const first=new Set();
+     for(const old of [...review.native.history].sort((a,b)=>a.created-b.created)){
+      const card=restoreMap.get(old.card);if(!card)continue;
+      const e={id:id(),card,rating:old.rating,created:old.created,first:!first.has(card),version:learningSchedulerVersion,seconds:Math.max(0,Math.min(600,Number(old.seconds)||0))};first.add(card);changes[key('review',e.id)]=e;
+     }
+    }
+    if(!Object.keys(changes).length){setNotice('No cards changed.');return;}
+    if(transact(changes)){deckId=target.id;review=null;importText='';show('deck');setNotice(`${count} saved, ${skipped} skipped${ambiguous?`, ${ambiguous} ambiguous matches left untouched`:''}.`);}break;
+   }
+  }
+ });
+ async function click(e){
+  const b=e.target.closest?.('[data-learn]');if(!b||!b.closest('[data-learning-sheet]'))return;
+  e.preventDefault();if(sessionAction)return;checkScope();
+  const a=b.dataset,model=learningRead(entries()),open=model.decks.find(d=>d.id===deckId),current=model.cards.find(c=>c.id===a.id);
+  switch(a.learn){
+   case 'home':case 'decks':case 'help':case 'progress':case 'editor':show(a.learn);break;
+   case 'setup':show('settings');break;
+   case 'deck':if(draft?.fromStudy&&session){deckId=session.priorDeck||'';draft=null;show('study');}else show('deck');break;
+   case 'new-deck':draft={};show('deck-editor');break;
+   case 'edit-deck':if(open){draft={...open};show('deck-editor');}break;
+   case 'open-deck':if(model.decks.some(d=>d.id===a.id)){deckId=a.id;deckSearch='';tagFilter='';show('deck');}break;
+   case 'new-card':if(open){draft=editorDraft();show('editor');}break;
+   case 'edit-card':if(current){draft=editorDraft(current);show('editor');}break;
+   case 'edit-study-card':{
+    const c=session&&studyCard(model);if(!c||session.sample)return;
+    session.priorDeck=deckId;deckId=c.deck;draft=editorDraft(c,true);show('editor');break;
+   }
+   case 'add-side':draft.sides.push('');draft.media.push({});show('editor');break;
+   case 'clear-media':if(draft?.media[a.index]){delete draft.media[a.index][a.kind];show('editor');}break;
+   case 'preview-card':show('preview');break;
+   case 'remove-card':promptRemove('card',current);break;
+   case 'remove-deck':promptRemove('deck',open);break;
+   case 'restore':if(lastRemoved&&transact({[lastRemoved.k]:lastRemoved.value})){lastRemoved=null;refresh();setNotice('Restored.');}break;
+   case 'archive':
+    if(open&&transact({[key('deck',open.id)]:{...open,archived:!open.archived}}))show('deck');break;
+   case 'duplicate-deck':{
+    if(!open)return;const d={...open,title:cap(open.title+' (copy)',100),id:id(),created:Date.now(),archived:false},changes={[key('deck',d.id)]:d};
+    for(const c of model.cards.filter(c=>c.deck===open.id)){const v={...cleanCard(c),id:id(),deck:d.id,created:c.created};changes[key('card',v.id)]=v;}
+    if(transact(changes)){deckId=d.id;show('deck');}break;
+   }
+   case 'reminder':if(typeof onReminder==='function')onReminder();break;
+   case 'record-audio':{
+    if(!draft||typeof MediaRecorder==='undefined'||!navigator.mediaDevices?.getUserMedia){setNotice('Recording is unavailable. You can still upload an audio file.');return;}
+    if(recording){stopRecording();break;}
+    const index=Number(a.index),same=account,work={index,discard:false};recording=work;
+    try{
+     const stream=await navigator.mediaDevices.getUserMedia({audio:true});work.stream=stream;
+     if(recording!==work||same!==scope()||view!=='editor'||!document.querySelector('[data-learning-sheet]')){stream.getTracks().forEach(t=>t.stop());if(recording===work)recording=null;return;}
+     const type=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+     work.recorder=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:24000}:{});
+     const chunks=[];
+     work.recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+     work.recorder.onerror=()=>{work.discard=true;stopRecording(true);setNotice('Recording failed. Try an audio upload.');};
+     work.recorder.onstop=()=>{
+      clearTimeout(work.timer);stream.getTracks().forEach(t=>t.stop());
+      if(recording===work)recording=null;
+      if(work.discard||same!==scope()||view!=='editor'||!draft)return;
+      const mime=(work.recorder.mimeType||chunks[0]?.type||'').split(';')[0];
+      const blob=new Blob(chunks,{type:mime});
+      if(!blob.size||blob.size>409600){refresh();setNotice('This recording could not be saved. Try a shorter clip or upload an audio file.');return;}
+      const reader=new FileReader();
+      reader.onload=()=>{if(same!==scope()||view!=='editor'||!draft)return;if(!validMedia(reader.result)||!reader.result.startsWith('data:audio/')){refresh();setNotice('This recording format could not be read. Try an audio upload.');return;}
+       draft.media[index]??={};draft.media[index].audio=reader.result;refresh();setNotice('Recording attached. Save card to keep it.');};
+      reader.readAsDataURL(blob);
+     };
+     work.recorder.start();work.timer=setTimeout(()=>stopRecording(),25_000);
+     b.textContent='Stop recording';setNotice('Recording for up to 25 seconds. Tap Stop recording when finished.');
+    }catch{if(recording===work)recording=null;work.stream?.getTracks().forEach(t=>t.stop());setNotice('Microphone unavailable or permission denied. You can upload an audio file instead.');}
+    break;
+   }
+   case 'export-tsv':if(open)download(open.title+'.tsv',exportLearningTSV(model.cards.filter(c=>c.deck===open.id)),'text/tab-separated-values;charset=utf-8');break;
+   case 'export-deck':if(open)downloadJSON(open);break;
+   case 'export-backup':if(open)downloadJSON(open,true);break;
+   case 'import':deckId='';review=null;importText='';show('import');break;
+   case 'import-here':review=null;importText='';show('import');break;
+   case 'template':download('Unbound-flashcard-template.tsv','Text 1\tText 2\tCategory 1\r\nGuten Morgen\tGood morning\tGerman\r\n','text/tab-separated-values;charset=utf-8');break;
+   case 'copy-prompt':
+    try{await navigator.clipboard.writeText(learningImportPrompt);setNotice('Import prompt copied. Paste it into the AI tool you already use.');}catch{setNotice('Clipboard unavailable. Use the TSV template instead.');}break;
+   case 'example':begin('sequential',true);break;
+   case 'start':begin(a.mode);break;
+   case 'resume':
+    if(session){if(draft?.fromStudy){deckId=session.priorDeck||'';draft=null;}show('study');}break;
+   case 'pause':show('home');break;
+   case 'reveal':if(session&&!session.reveal){session.reveal=true;refresh();focus('.learning-ratings button, [data-learn="next"]');}break;
+   case 'next':if(session&&!session.scheduled)nextCard();break;
+   case 'previous':if(session&&!session.scheduled)nextCard(-1);break;
+   case 'rate':{
+    if(!session?.scheduled||!session?.reveal||!learningRatings.some(r=>r.id===a.rating))return;
+    const c=studyCard(model);if(!c)return;
+    sessionAction=true;
+    const now=Date.now(),previous=model.schedules.get(c.id),event={id:id(),card:c.id,rating:a.rating,created:now,first:!previous,seconds:Math.max(0,Math.min(600,Math.round((now-session.started)/1000))),version:learningSchedulerVersion,schedule:scheduleLearningReview(previous,a.rating,now)};
+    try{if(transact({[key('review',event.id)]:event})){session.undo={event,pos:session.pos};session.rated++;nextCard();}}finally{sessionAction=false;}
+    break;
+   }
+   case 'undo-rating':
+    if(session?.undo){const {event,pos}=session.undo;
+     if(transact({[key('review',event.id)]:{...event,deleted:true}})){session.undo=null;session.rated=Math.max(0,session.rated-1);session.pos=pos;session.reveal=true;refresh();focus('.learning-ratings button');}}
+    break;
+   case 'flag':{
+    const c=session&&studyCard(model);if(c&&!session.sample&&transact({[key('card',c.id)]:{...c,flagged:!c.flagged}}))refresh();
+    break;
+   }
+   case 'listen':{
+    const c=session&&studyCard(model);
+    if(!c||typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined'){setNotice('Read aloud is unavailable on this device.');return;}
+    const side=session.mode==='reverse'?(session.reveal?0:1):(session.reveal?1:0),text=c.sides[side];
+    if(!text){setNotice('There is no text to read on this side.');return;}
+    const voice=settings(),u=new SpeechSynthesisUtterance(text);
+    u.lang=voice.lang||document.documentElement.lang||'en-GB';u.rate=Number(voice.rate)||1;u.voice=speechSynthesis.getVoices().find(v=>v.voiceURI===voice.voice)||null;u.onerror=()=>setNotice('This device could not read the card aloud.');speechSynthesis.cancel();speechSynthesis.speak(u);break;
+   }
+   case 'fullscreen':
+    try{const study=document.querySelector('.learning-sheet');if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else throw Error();}catch{setNotice('Full screen is not supported in this browser.');}break;
+  }
+ }
+ document.addEventListener('click',click);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRecording(true);});
+ document.addEventListener('click',e=>{if(recording&&!e.target.closest?.('[data-learning-sheet]'))stopRecording(true);},true);
+ document.addEventListener('keydown',e=>{
+  const sheet=document.querySelector('[data-learning-sheet]');if(!sheet||view!=='study'||!session||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest?.('input,textarea,select,[contenteditable],audio,a,summary,dialog'))return;
+  if(e.code==='Space'&&e.target.closest?.('button'))return;
+  const selector=e.code==='Space'&&!session.reveal?'[data-learn="reveal"]':/^[1-4]$/.test(e.key)&&session.reveal&&session.scheduled?`[data-learn="rate"]:nth-child(${e.key})`:e.key==='ArrowRight'&&!session.scheduled?'[data-learn="next"]':e.key==='ArrowLeft'&&!session.scheduled?'[data-learn="previous"]':'';
+  const b=selector&&sheet.querySelector(selector);if(b){e.preventDefault();b.click();}
+ });
+ return {render};
+}

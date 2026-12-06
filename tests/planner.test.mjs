@@ -8,11 +8,11 @@ function harness(entries={}){const ctx={compactFormToolbar,pinTabButton,structur
 test('all 43 forms include a dedicated moving planner without changing saved answers and retain existing answers under original labels',()=>{const entries={'form:old:type':'normal-day','form:old:title':'My routine','form:old:section-0':'Existing personal writing','form:old:cell-0-0':'Existing row'};const original=JSON.stringify(entries);const c=harness(entries);assert.equal(vm.runInContext('plannerTemplates.length',c),43);assert.equal(vm.runInContext('plannerTemplates.filter(t=>t.id!=="moving-planner").every(t=>plannerFlows[t.id]?.columns.length===4)',c),true);assert.equal(vm.runInContext('plannerTemplates.find(t=>t.id==="moving-planner").title.includes("Moving Planner")',c),true);const html=vm.runInContext('renderPlanner()',c);assert.ok(html.includes('Your previous answers'));assert.ok(html.includes('Existing personal writing'));assert.ok(html.includes('Existing row'));assert.ok(html.includes('flow-cell-0-0'));assert.equal(JSON.stringify(entries),original);});
 test('pinning, completing and archiving a form preserve writing and round-trip as string entries',()=>{const entries={'form:old:type':'holiday','form:old:flow-context':'Keep me','form:old:flow-cell-0-1':'Berlin'};const c=harness(entries);vm.runInContext("plannerClick({plannerPin:'old'});plannerClick({plannerDone:'0'});plannerClick({plannerRow:''});plannerClick({plannerArchive:'old'});",c);assert.equal(entries['form:old:pinned'],'yes');assert.equal(entries['form:old:flow-done-0'],'yes');assert.equal(entries['form:old:rows'],'5');assert.equal(entries['form:old:archived'],'yes');assert.equal(entries['form:old:flow-context'],'Keep me');assert.equal(entries['form:old:flow-cell-0-1'],'Berlin');const restored=JSON.parse(JSON.stringify(entries));assert.deepEqual(restored,entries);vm.runInContext("plannerPinned=true;plannerPage=null",c);assert.ok(!vm.runInContext('renderPlanner()',c).includes('data-planner-open="old"'));});
 
-test('the catalogue adds Survey Studio and Shopping List without changing the 43 existing form definitions',()=>{
+test('the catalogue adds Survey Studio, Shopping List and Learning Trainer without changing the 43 existing form definitions',()=>{
  const c=harness();
  assert.deepEqual(Array.from(vm.runInContext('plannerCategories.map(c=>c.title)',c)),['Create a Survey','Self Improvement','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Health and Fitness','Career','Learning']);
- assert.equal(vm.runInContext('new Set(plannerCategories.flatMap(c=>c.templates)).size',c),8);
- assert.equal(vm.runInContext('plannerCategories.flatMap(c=>c.templates).length',c),8);
+ assert.equal(vm.runInContext('new Set(plannerCategories.flatMap(c=>c.templates)).size',c),9);
+ assert.equal(vm.runInContext('plannerCategories.flatMap(c=>c.templates).length',c),9);
  assert.equal(vm.runInContext('new Set(Object.values(plannerIcons)).size',c),10);
  assert.equal(vm.runInContext('new Set(plannerTemplates.map(t=>t.id)).size',c),43);
  vm.runInContext("plannerCategory='money';plannerSearch=''",c);
@@ -37,10 +37,10 @@ test('Health category opens the integrated Meal & Recipe Planner instead of the 
 
 test('catalogue search reaches integrated tools and empty categories send users to Build Your Own',()=>{
  const c=harness();
- for(const [search,mode] of [['travel','travel'],['recipe','meals']]){
+ for(const [search,mode] of [['travel','travel'],['recipe','meals'],['flashcard','learning']]){
   vm.runInContext(`plannerSearch=${JSON.stringify(search)}`,c);
   assert.ok(vm.runInContext('plannerCatalogue()',c).includes(`data-planner-choice="${mode}"`));
  }
- vm.runInContext("plannerSearch='';plannerCategory='growth'",c);
+ vm.runInContext("plannerSearch='';plannerCategory='relationship'",c);
  assert.match(vm.runInContext('plannerCatalogue()',c),/No pre-made tools[\s\S]*data-planner-choice="custom"/);
 });
