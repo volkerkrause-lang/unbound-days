@@ -259,21 +259,35 @@ function validShoppingDate(value){
  return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/u.test(value)&&dateKey(parseDate(value))===value;
 }
 function shoppingDate(){return validShoppingDate(state.settings.shoppingCalendarDate)?state.settings.shoppingCalendarDate:dateKey(new Date());}
+const shoppingDateGlyph=()=>shoppingGlyph('M4 6h16v14H4zM7 3v6m10-6v6M4 10h16');
 function shoppingTodayLink(d=date,compact=false){
- if(d!==shoppingDate())return '';
- const remaining=shoppingItems(state).filter(item=>!item.done).length;
- return `<button type="button" class="${compact?'entry-chip shopping-calendar-chip':'shopping-today-link'}" data-shopping-open="${d}">${shoppingIcon()}${compact?'Shopping List':`<span><strong>Shopping List</strong><small>${remaining?`${remaining} to buy`:'Open your checklist'}</small></span><span aria-hidden="true">›</span>`}</button>`;
+ if(state.settings.shoppingCalendarHidden===true||d!==shoppingDate())return '';
+ const items=shoppingItems(state),remaining=items.filter(item=>!item.done).length;
+ // Only an unfinished list follows today. An explicitly planned trip never rolls forward.
+ if(!items.length||(!remaining&&!validShoppingDate(state.settings.shoppingCalendarDate)))return '';
+ if(compact)return `<button type="button" class="entry-chip shopping-calendar-chip" data-shopping-open="${d}">${shoppingIcon()}Shopping List</button>`;
+ return `<div class="shopping-day-entry"><button type="button" class="shopping-today-link" data-shopping-open="${d}">${shoppingIcon()}<span><strong>Shopping List</strong><small>${remaining?`${remaining} to buy`:'All items ticked off'}</small></span><span aria-hidden="true">›</span></button><button type="button" class="shopping-day-action" data-shopping-move aria-label="Move Shopping List to another date" title="Move to another date">${shoppingDateGlyph()}</button><button type="button" class="shopping-day-action" data-shopping-calendar-remove aria-label="Remove Shopping List from Calendar" title="Remove from Calendar">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></div>`;
 }
 function shoppingMove(){
  const scheduled=shoppingDate();
- openModal('Move Shopping List',`<form id="shopping-date-form"><p>Move the calendar link without changing any items or ticks.</p><label>Shopping day<input name="date" type="date" required value="${scheduled}"></label><div class="modal-footer"><button type="button" class="secondary" data-shopping-follow-today>Follow Today instead</button><button class="primary" type="submit">Move list</button></div></form>`);
+ openModal('Move Shopping List',`<form id="shopping-date-form"><p>Choose the exact day it should appear on your calendar. Your items and ticks stay as they are.</p><label>Shopping day<input name="date" type="date" required value="${scheduled}"></label><div class="modal-footer"><button type="button" class="secondary" data-shopping-follow-today>Follow Today instead</button><button class="primary" type="submit">Move list</button></div></form>`);
 }
 function saveShoppingDate(next){
  if(next&&!validShoppingDate(next))throw Error('Choose a valid shopping day.');
  if(next)state.settings.shoppingCalendarDate=next;else delete state.settings.shoppingCalendarDate;
+ state.settings.shoppingCalendarHidden=false;
  if(shoppingFromCalendar)shoppingFromCalendar=shoppingDate();
  shoppingFolds.options=false;save();closeModal();render();
- toast(next?`Shopping List moved to ${formatDate(next,{weekday:'short',day:'numeric',month:'short'})}.`:'Shopping List now follows Today.');
+ toast(next?`Shopping List moved to ${formatDate(next,{weekday:'short',day:'numeric',month:'short'})}.`:'Unfinished shopping will show on Today.');
+}
+function addToShoppingList(titles,ideaId){
+ const current=state.settings.shoppingCalendarDate;
+ const finishedPastTrip=validShoppingDate(current)&&current<dateKey(new Date())&&!shoppingItems(state).some(item=>!item.done);
+ if(!addShoppingItems(state,titles,id,ideaId))return;
+ if(state.settings.shoppingCalendarHidden===true||finishedPastTrip){
+  state.settings.shoppingCalendarHidden=false;
+  delete state.settings.shoppingCalendarDate;
+ }
 }
 const getShoppingStores=()=>normaliseShoppingStores(state.settings.shoppingStores);
 function shoppingStoreEditor(storeId=''){
@@ -365,7 +379,7 @@ function renderShoppingList(){
  const checklist=entries.filter(item=>!item.done||item.shoppingVoiceChecked===true);
  const foldedBought=bought.filter(item=>item.shoppingVoiceChecked!==true);
  const grouped=state.settings.shoppingByAisle===true;
- const stores=getShoppingStores(),store=stores.find(store=>store.id===state.settings.shoppingStoreId),planned=shoppingDate(),isToday=planned===dateKey(new Date());
+ const stores=getShoppingStores(),store=stores.find(store=>store.id===state.settings.shoppingStoreId),planned=shoppingDate(),isToday=planned===dateKey(new Date()),showPlanned=state.settings.shoppingCalendarHidden!==true&&!isToday;
  const voice=shoppingVoiceResult?.key===KEY?shoppingVoiceResult:null;
  const progress=entries.length?Math.round(100*bought.length/entries.length):0;
  const row=item=>`<li class="shopping-item ${item.done?'shopping-item-done':''}"><label><input type="checkbox" ${item.done?'checked':''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title+(item.shoppingQuantity?' · '+item.shoppingQuantity:''))}"><span>${esc(item.title)}</span>${item.shoppingQuantity?`<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>`:''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
@@ -375,13 +389,13 @@ function renderShoppingList(){
  const addOpen=shoppingFolds.add??window.matchMedia('(min-width: 761px) and (min-height: 481px)').matches;
  return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
  <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back" data-shopping-back aria-label="${shoppingFromCalendar?(isToday?'Back to Today':'Back to Calendar'):'Back to Home forms'}">${shoppingGlyph('m14 6-6 6 6 6')}<span>${shoppingFromCalendar?(isToday?'Today':'Calendar'):'Home forms'}</span></button></div>
- <div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>${(!isToday||grouped&&store)?`<p class="shopping-context">${!isToday?esc(formatDate(planned,{weekday:'short',day:'numeric',month:'short'})):''}${!isToday&&grouped&&store?' · ':''}${grouped&&store?esc(store.name):''}</p>`:''}</header>
+ <div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>${(showPlanned||grouped&&store)?`<p class="shopping-context">${showPlanned?esc(formatDate(planned,{weekday:'short',day:'numeric',month:'short'})):''}${showPlanned&&grouped&&store?' · ':''}${grouped&&store?esc(store.name):''}</p>`:''}</header>
  <div class="shopping-toolbar">
   <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen?'open':''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
    <form id="shopping-add" class="shopping-add"><div class="shopping-write-methods" role="group" aria-label="How to add items"><button type="button" class="quiet-button" data-shopping-write="type">${shoppingGlyph('M3 6h18v12H3zm4 4h1m3 0h1m3 0h1m-8 4h8')} Type</button><button type="button" class="quiet-button" data-shopping-write="dictate" aria-pressed="false">${shoppingMic()} Dictate</button><button type="button" class="quiet-button" data-shopping-write="handwrite">${shoppingGlyph('m4 20 4-1 12-12-3-3L5 16zM14 7l3 3')} Handwrite</button><span role="status" data-shopping-add-status></span></div><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key===KEY?esc(shoppingDraft.text):''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
   <div class="shopping-voice-dock"><p class="shopping-voice-status" role="status" data-shopping-voice-status></p><button type="button" class="shopping-voice-button" data-shopping-voice aria-label="Voice tick-off" aria-pressed="false" ${pending.length?'':'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button></div>
   <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options?'open':''}><summary>${shoppingDots()}<span>List options</span></summary>
-   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingGlyph('M4 6h16v14H4zM7 3v6m10-6v6M4 10h16')} Move to another day</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map(option=>`<option value="${esc(option.id)}" ${option.id===store?.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store?`<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>`:''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button></div></details>
+   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} ${state.settings.shoppingCalendarHidden===true?'Add to Calendar':'Move to another day'}</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map(option=>`<option value="${esc(option.id)}" ${option.id===store?.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store?`<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>`:''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button></div></details>
  </div>
  ${voice?`<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length?'<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>':''}</p>`:''}
  ${shoppingArchiveUndo.length?`<p class="shopping-feedback" role="status">Bought items cleared. <button type="button" class="text-action" data-shopping-undo>Undo</button></p>`:''}
@@ -414,7 +428,12 @@ async function copyShoppingList(){
 }
 function shoppingClick(d,button){
  if(d.shoppingOpen){openShoppingList(d.shoppingOpen);return true;}
- if('shoppingMove' in d){shoppingMove();return true;}
+ if('shoppingMove' in d){if(!accountLocked&&!storageCorrupt&&!externalChange)shoppingMove();return true;}
+ if('shoppingCalendarRemove' in d){
+  if(accountLocked||storageCorrupt||externalChange)return true;
+  state.settings.shoppingCalendarHidden=true;
+  save();render();toast('Removed from Calendar. Your checklist is still in Home forms.');return true;
+ }
  if('shoppingFollowToday' in d){if(!accountLocked&&!storageCorrupt&&!externalChange)saveShoppingDate('');return true;}
  if('shoppingStoreEdit' in d){shoppingStoreEditor(d.shoppingStoreEdit);return true;}
  if(d.shoppingWrite){
@@ -526,7 +545,7 @@ function showQuickCapture(shared=null){
     const end=new Date(+start+5*60_000),endDate=dateKey(end),endTime=`${pad(end.getHours())}:${pad(end.getMinutes())}`;
     state.events.push({id:id(),title:target.titles[0],date:target.date,endDate,lastDate:endTime==='00:00'?target.date:endDate,time:target.time,endTime,notes:'',category:'personal',repeat:'none',reminder:'0',ideaId:note.id});
    }else if(target.kind==='shopping'){
-    addShoppingItems(state,target.titles,id,note.id);
+    addToShoppingList(target.titles,note.id);
    }else{
     for(const title of target.titles)state.tasks.push({id:id(),title,listId:'local',notes:'',done:false,date:target.date,time:target.time,priority:'time',ideaId:note.id});
    }
@@ -963,7 +982,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const form=e.tar
   if(form.id==='shopping-add'){
    const titles=captureItems(data.items||'','shopping');
    if(!titles.length||titles.length>50||titles.some(title=>title.length>200))throw Error('Enter 1–50 items, up to 200 characters each.');
-   shoppingFolds.add=true;shoppingDraft={key:KEY,text:''};addShoppingItems(state,titles,id);save();render();
+   shoppingFolds.add=true;shoppingDraft={key:KEY,text:''};addToShoppingList(titles);save();render();
    document.querySelector('#shopping-add textarea')?.focus({preventScroll:true});
   }else{
    const item=shoppingItems(state).find(item=>item.id===itemId),title=data.title.trim();

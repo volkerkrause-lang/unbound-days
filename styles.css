@@ -2482,7 +2482,12 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .qc-action-error {margin:0;color:#903518;font-size:.86rem}
 
 /* One shopping checklist, with a shortcut on the current calendar day. */
-.shopping-today-link{display:flex;align-items:center;gap:10px;margin:0 0 13px;padding:8px 12px;width:min(100%,290px);min-height:48px;text-align:left;border:1px solid #c9b49b;border-radius:11px;background:linear-gradient(110deg,#f5e6d4,#fff9ee);color:#62452c}
+.shopping-day-entry{display:flex;align-items:stretch;width:min(100%,290px);min-height:48px;margin:0 0 13px;border:1px solid #c9b49b;border-radius:11px;background:linear-gradient(110deg,#f5e6d4,#fff9ee);color:#62452c}
+.shopping-today-link{display:flex;align-items:center;gap:8px;min-width:0;flex:1;padding:5px 8px;text-align:left;border:0;border-radius:10px;background:none;color:inherit}
+.shopping-day-action{display:grid;place-items:center;flex:0 0 44px;padding:0;border:0;border-radius:8px;background:none;color:#725c45}
+.shopping-day-action svg{width:16px;height:16px;pointer-events:none}
+.shopping-day-action:hover,.shopping-today-link:hover{background:#e8d4bb70}
+.shopping-day-action:focus-visible,.shopping-today-link:focus-visible{outline:2px solid #76502d;outline-offset:-3px}
 .shopping-today-link svg,.shopping-sheet-head svg,.shopping-tool-icon svg{width:24px;height:24px;flex:none}
 .shopping-today-link strong,.shopping-today-link small{display:block}
 .shopping-today-link>span:last-child{margin-left:auto;font-size:1.45rem;line-height:1}
