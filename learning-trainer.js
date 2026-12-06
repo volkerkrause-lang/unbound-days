@@ -1,5 +1,5 @@
 import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
-import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport} from './learning-import.js?v=3';
+import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=4';
 import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=1';
 
 const prefix='learning:';
@@ -171,19 +171,19 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     <div class="learning-actions learning-study-controls">${!session.scheduled&&session.pos?add('previous','Previous'):''}${!session.sample?add('edit-study-card','Edit card'):''}${!session.sample?add('flag',c.flagged?'Unflag':'Flag card'):''}${add('listen','Read aloud')}${add('fullscreen','Full screen')}${session.undo?add('undo-rating','Undo last rating'):''}${add('pause','Pause session')}</div></div>`;
    }
   }else if(view==='import'){
-   body=panel('Import cards',`<p class="learning-muted"><strong>TSV preferred</strong> for new cards. You can also paste spreadsheet cells or upload a saved deck.</p><section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title" tabindex="-1">Create new flashcards with the help of AI</h4>
-    ${add('copy-prompt','Copy AI prompt','learning-primary')}
-    <p class="learning-muted" data-learning-copy-status role="status">This copies instructions asking your AI for a downloadable TSV file. Unbound doesn’t send anything to AI.</p>
+   body=panel('Import cards',`<section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title" tabindex="-1">Create new flashcards with the help of AI</h4>
     <ol class="learning-steps">
-     <li><strong>Paste the prompt into your AI chat.</strong> Add a topic or your notes and ask it for the flashcards you want, then send.</li>
-     <li><strong>Bring the cards back.</strong> Copy the AI’s TSV block and tap <strong>Paste from clipboard</strong>, or download its TSV file and choose it under <strong>Upload a saved file instead</strong>.</li>
-     <li><strong>Check the preview</strong>, then tap <strong>Confirm import</strong> to save.</li>
+     <li>Ask your AI for flashcards as a copyable TSV block. Use <strong>Copy AI prompt</strong> if you want ready-made instructions.</li>
+     <li>In the AI’s reply, tap <strong>Copy</strong> on the TSV block.</li>
+     <li>Come back here and tap <strong>Paste</strong>. A new deck opens straight away.</li>
     </ol>
-
+    ${add('copy-prompt','Copy AI prompt')}
+    <p class="learning-muted" data-learning-copy-status role="status"></p>
     <details data-learning-manual-prompt><summary>View prompt to copy manually</summary><label>AI prompt<textarea rows="5" readonly>${esc(learningImportPrompt)}</textarea></label></details>
    </section>
-    <form class="learning-edit" data-learning-form="preview-import"><div class="learning-actions learning-clipboard-actions">${add('paste-cards','Paste from clipboard','learning-primary')}</div><p class="learning-muted" data-learning-paste-status role="status"></p><label>Paste flashcards here<textarea name="text" rows="5" placeholder="Paste the cards from your AI’s reply, or paste cells from a spreadsheet.">${esc(importText)}</textarea></label>
-    <div class="learning-actions"><button>Preview import</button></div></form>
+    <form class="learning-edit" data-learning-form="preview-import"><div class="learning-actions learning-clipboard-actions">${add('paste-cards','Paste','learning-primary')}</div><p class="learning-muted" data-learning-paste-status role="status"></p>
+    <details class="learning-detail" data-learning-manual-paste><summary>Paste manually or preview first</summary><label>Paste flashcards here<textarea name="text" rows="5" placeholder="Paste the cards from your AI’s reply, or paste cells from a spreadsheet.">${esc(importText)}</textarea></label>
+    <div class="learning-actions"><button>Preview import</button></div></details></form>
     <details class="learning-detail" ${review?.deluxe?'open':''}><summary>Upload a saved file instead</summary>
      <div class="learning-edit"><label>Choose file<input type="file" data-learning-import-file accept=".txt,.tsv,.csv,.json"></label><p class="learning-muted">TSV preferred. CSV, text-only TXT and Unbound deck files also work.</p>${add('template','Download template')}</div>
      <form class="learning-edit learning-deluxe-import" data-learning-form="deluxe-preview">
@@ -358,45 +358,80 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     importGeneration++;
     if(a.text.length>4_500_000){setNotice('Choose a smaller file.');return;}
     importText=a.text;review=parsePreview(importText);show('import','[data-learning-preview-title]');break;
-   case 'confirm-import':{
-    if(!review?.cards?.length||review.errors.length)return;
-    let target=model.decks.find(d=>d.id===a.target&&!d.archived);
-    if(a.target&&!target){setNotice('That deck is no longer available.');return;}
-    const freshDeck=!target,restoreMap=new Map(),changes={};if(!target){target={id:id(),created:Date.now(),title:cap(a.name,100)||'Imported flashcards',subject:review.native?.subject||'',folder:review.native?.folder||''};changes[key('deck',target.id)]=target;}
-    const existing=model.cards.filter(c=>c.deck===target.id);
-    const byFirst=new Map(),byStable=new Map(existing.flatMap(c=>[[c.id,c],...(c.sourceId?[[c.sourceId,c]]:[])]));
-    for(const c of existing){const k=previewKey(c);byFirst.set(k,byFirst.has(k)?null:c);}
-    let count=0,skipped=0,ambiguous=0;
-    for(const raw of review.cards){
-     const card=cleanCard(raw),k=previewKey(card),stable=raw.sourceId||raw.id;
-     const found=(validId(stable)?byStable.get(stable):null)||byFirst.get(k);
-     if(!hasSide(card,0)||!hasSide(card,1)){skipped++;continue;}
-     if(a.match!=='append'&&!found&&byFirst.has(k)){ambiguous++;continue;}
-     if(a.match==='skip'&&found){skipped++;continue;}
-     if(a.match==='update'&&found){
-      for(let i=0;i<(found.media?.length||0)&&i<8;i++){
-       const old=found.media[i];if(!old?.image&&!old?.audio)continue;
-       while(card.sides.length<=i)card.sides.push('');
-       card.media[i]??={};
-       for(const kind of ['image','audio'])if(!card.media[i][kind]&&validMedia(old[kind])&&old[kind].startsWith('data:'+kind+'/'))card.media[i][kind]=old[kind];
-      }
-      if(!card.mediaRefs.length)card.mediaRefs=cleanCard(found).mediaRefs;
-      if(JSON.stringify(cleanCard(found))===JSON.stringify(card)){skipped++;continue;}
-     }
-     const value=a.match==='update'&&found?{...found,...card}:{...card,id:id(),deck:target.id,created:Date.now()+count,...(validId(stable)?{sourceId:stable}:{})};
-     changes[key('card',value.id)]=value;if(validId(stable))restoreMap.set(stable,value.id);if(a.match!=='append')byFirst.set(k,value);count++;
+   case 'confirm-import':saveImport(a,model);break;
+  }
+ });
+ function saveImport(a,model,quick=false){
+  if(!review?.cards?.length||review.errors.length)return;
+  let target=model.decks.find(d=>d.id===a.target&&!d.archived);
+  if(a.target&&!target){setNotice('That deck is no longer available.');return;}
+  const freshDeck=!target,restoreMap=new Map(),changes={};if(!target){target={id:id(),created:Date.now(),title:cap(a.name,100)||'Imported flashcards',subject:review.native?.subject||'',folder:review.native?.folder||''};changes[key('deck',target.id)]=target;}
+  const existing=model.cards.filter(c=>c.deck===target.id);
+  const byFirst=new Map(),byStable=new Map(existing.flatMap(c=>[[c.id,c],...(c.sourceId?[[c.sourceId,c]]:[])]));
+  for(const c of existing){const k=previewKey(c);byFirst.set(k,byFirst.has(k)?null:c);}
+  let count=0,skipped=0,ambiguous=0;
+  for(const raw of review.cards){
+   const card=cleanCard(raw),k=previewKey(card),stable=raw.sourceId||raw.id;
+   const found=(validId(stable)?byStable.get(stable):null)||byFirst.get(k);
+   if(!hasSide(card,0)||!hasSide(card,1)){skipped++;continue;}
+   if(a.match!=='append'&&!found&&byFirst.has(k)){ambiguous++;continue;}
+   if(a.match==='skip'&&found){skipped++;continue;}
+   if(a.match==='update'&&found){
+    for(let i=0;i<(found.media?.length||0)&&i<8;i++){
+     const old=found.media[i];if(!old?.image&&!old?.audio)continue;
+     while(card.sides.length<=i)card.sides.push('');
+     card.media[i]??={};
+     for(const kind of ['image','audio'])if(!card.media[i][kind]&&validMedia(old[kind])&&old[kind].startsWith('data:'+kind+'/'))card.media[i][kind]=old[kind];
     }
-    if(freshDeck&&truth(a.withHistory)&&review.native?.history?.length){
-     const first=new Set();
-     for(const old of [...review.native.history].sort((a,b)=>a.created-b.created)){
-      const card=restoreMap.get(old.card);if(!card)continue;
-      const e={id:id(),card,rating:old.rating,created:old.created,first:!first.has(card),version:learningSchedulerVersion,seconds:Math.max(0,Math.min(600,Number(old.seconds)||0))};first.add(card);changes[key('review',e.id)]=e;
-     }
-    }
-    if(!Object.keys(changes).length){setNotice('No cards changed.');return;}
-    if(transact(changes)){deckId=target.id;review=null;importText='';show('deck');setNotice(`${count} saved, ${skipped} skipped${ambiguous?`, ${ambiguous} ambiguous matches left untouched`:''}.`);}break;
+    if(!card.mediaRefs.length)card.mediaRefs=cleanCard(found).mediaRefs;
+    if(JSON.stringify(cleanCard(found))===JSON.stringify(card)){skipped++;continue;}
+   }
+   const value=a.match==='update'&&found?{...found,...card}:{...card,id:id(),deck:target.id,created:Date.now()+count,...(validId(stable)?{sourceId:stable}:{})};
+   changes[key('card',value.id)]=value;if(validId(stable))restoreMap.set(stable,value.id);if(a.match!=='append')byFirst.set(k,value);count++;
+  }
+  if(freshDeck&&truth(a.withHistory)&&review.native?.history?.length){
+   const first=new Set();
+   for(const old of [...review.native.history].sort((a,b)=>a.created-b.created)){
+    const card=restoreMap.get(old.card);if(!card)continue;
+    const e={id:id(),card,rating:old.rating,created:old.created,first:!first.has(card),version:learningSchedulerVersion,seconds:Math.max(0,Math.min(600,Number(old.seconds)||0))};first.add(card);changes[key('review',e.id)]=e;
    }
   }
+  if(!Object.keys(changes).length){setNotice('No cards changed.');return;}
+  if(transact(changes)){
+   deckId=target.id;review=null;importText='';show('deck');
+   setNotice(quick?`Deck created with ${count} flashcard${count===1?'':'s'}.`:`${count} saved, ${skipped} skipped${ambiguous?`, ${ambiguous} ambiguous matches left untouched`:''}.`);
+   return true;
+  }
+  return false;
+ }
+ function quickPaste(value,form){
+  const parsed=parseLearningClipboard(value);
+  const status=form.querySelector('[data-learning-paste-status]');
+  if(parsed.errors.length){
+   // Discard an old preview so it cannot be confirmed by mistake.
+   if(review){review=null;show('import');}
+   const target=document.querySelector('[data-learning-paste-status]')||status;
+   if(target)target.textContent=parsed.errors[0]+(parsed.errors.length>1?' Use Preview import to see the other issues.':'');
+   const realForm=target?.closest('form')||form,details=realForm.querySelector('[data-learning-manual-paste]');
+   if(value.includes('\t')&&parsed.cards.length){details.open=true;details.querySelector('textarea').value=value;importText=value;}
+   return;
+  }
+  review=parsed;
+  const model=learningRead(entries());
+  const names=new Set(model.decks.map(d=>d.title.toLowerCase()));
+  let name='Imported flashcards',n=2;
+  while(names.has(name.toLowerCase()))name='Imported flashcards '+n++;
+  if(!saveImport({name,match:'append'},model,true)){
+   review=null;
+   if(status)status.textContent=document.querySelector('[data-learning-notice]')?.textContent||'The new deck couldn’t be saved. Try Paste again.';
+  }
+ }
+ document.addEventListener('paste',e=>{
+  const form=e.target.closest?.('[data-learning-form="preview-import"]');
+  if(view!=='import'||!form?.dataset.directPaste||e.target.name!=='text'||!e.clipboardData)return;
+  e.preventDefault();checkScope();if(view!=='import')return;
+  importGeneration++;delete form.dataset.directPaste;
+  quickPaste(e.clipboardData.getData('text/plain'),form);
  });
  async function click(e){
   const b=e.target.closest?.('[data-learn]');if(!b||!b.closest('[data-learning-sheet]'))return;
@@ -468,29 +503,29 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    case 'paste-cards':{
     if(view!=='import')return;
     const generation=++importGeneration,before=scope(),form=b.closest('[data-learning-form]');
-    const status=form?.querySelector('[data-learning-paste-status]'),fail=message=>{if(status)status.textContent=message;form?.querySelector('textarea')?.focus();};
+    const status=form?.querySelector('[data-learning-paste-status]');
     const current=()=>generation===importGeneration&&before===scope()&&view==='import'&&form?.isConnected;
     b.disabled=true;
+    delete form.dataset.directPaste;
+    let value;
     try{
      if(!navigator.clipboard?.readText)throw Error('Clipboard unavailable');
-     const value=await navigator.clipboard.readText();
-     if(!current())return;
-     if(!value.trim()){fail('The clipboard is empty. Copy the flashcards from your AI chat first.');return;}
-     if(value.trimStart().startsWith(learningImportPrompt.split('\n')[0])){
-      fail('You copied the AI instructions. Copy the finished flashcards from the AI’s reply instead.');return;
-     }
-     if(value.length>4_500_000){fail('Those cards are too large to paste all at once. Split them into smaller batches.');return;}
-     importText=value;review=parsePreview(value);show('import','[data-learning-preview-title]');
+     value=await navigator.clipboard.readText();
     }catch{
-     if(current())fail('Your browser didn’t allow clipboard access. Press and hold in the box below and choose Paste, then tap Preview import.');
+     if(current()){
+      if(status)status.textContent='Your browser didn’t allow clipboard access. Press and hold in the box below and choose Paste.';
+      const detail=form.querySelector('[data-learning-manual-paste]');
+      form.dataset.directPaste='true';detail.open=true;detail.querySelector('textarea').focus();
+     }
     }finally{b.disabled=false;}
+    if(current()&&typeof value==='string')quickPaste(value,form);
     break;
    }
    case 'copy-prompt':{
     const guide=b.closest('.learning-ai-guide'),status=guide?.querySelector('[data-learning-copy-status]');
     try{
      await navigator.clipboard.writeText(learningImportPrompt);
-     if(status)status.textContent='Copied. Paste it into your AI chat, add your topic or notes, then send. The prompt asks for a downloadable TSV.';
+     if(status)status.textContent='Copied. Paste it into your AI chat, add your topic or notes, then send. In the reply, copy the TSV block.';
     }catch{
      const fallback=guide?.querySelector('[data-learning-manual-prompt]');
      if(fallback){fallback.open=true;const field=fallback.querySelector('textarea');field?.focus();field?.select();}

@@ -4,16 +4,31 @@ const MAX_TEXT=2_000_000, MAX_ROWS=5000, MAX_COLUMNS=64, MAX_FIELD=10000, MAX_SI
 const SAFE_TSV='# Unbound Learning TSV v1';
 
 export const learningImportPrompt=[
- 'Create flashcards for Unbound from the topic, notes or instructions I give below. If I have not specified a number, make 10 cards.',
- 'Deliver an actual downloadable file named unbound-flashcards.tsv. Use your file-creation tool if you have one. Save the file as UTF-8 and attach it or give me a working download link. If you can make the file, return only that file or link; do not print the deck in chat.',
- 'Use real tab characters between columns and one card per row. The first row must be this exact tab-separated header:',
- 'Front\tBack\tTags\tHint\tExplanation\tSource',
- 'Write one short recall question and one short, accurate answer per card. Use my requested topic, language, number and difficulty. Separate tags with semicolons. Leave optional fields blank unless useful. Do not invent sources or include personal data.',
- 'If a field contains a tab, line break or double quote, surround that field with double quotes and double any quotes inside it. Do not use a Markdown table.',
- 'Only if you cannot make a downloadable file: put the entire TSV in one fenced tsv code block so I can copy it in one tap. Use actual tabs, not the characters backslash and t. Do not add anything before or after the block.',
+ 'Create flashcards for Unbound about the topic or notes below. Make 10 cards unless I specify otherwise.',
+ 'Return the flashcards as TSV (tab-separated text) in one copyable tsv code block. Do not return only a link, attach a file, add commentary or use a Markdown table.',
+ 'Use the exact header below, real tab characters, and one card per line:',
+ 'Front\tBack',
+ 'Put one clear question in Front and a short, accurate answer in Back. Do not put tabs or line breaks inside a question or answer. If a field contains double quotes, wrap that field in double quotes and double the quotes inside.',
  '',
  'My topic, notes or instructions:'
 ].join('\n');
+
+export function parseLearningClipboard(text){
+ const fail=message=>({cards:[],errors:[message],warnings:[]});
+ if(typeof text!=='string'||!text.trim())return fail('The clipboard is empty. Copy the flashcards from your AI chat first.');
+ if(text.length>MAX_TEXT)return fail('Those cards are too large to paste all at once. Split them into smaller batches.');
+ const value=text.trimStart();
+ if(value.startsWith(learningImportPrompt.split('\n')[0])||value.startsWith('Create flashcards for Unbound from the topic')){
+  return fail('You copied the AI instructions. Copy the TSV block from the AI’s reply instead.');
+ }
+ // Copying a whole chat reply may include a sentence around its one TSV block.
+ // Never combine competing blocks or treat prose outside a block as cards.
+ const blocks=[...text.matchAll(/^[ \t]*```(?:tsv|txt|text)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*\r?$/gim)];
+ const data=blocks.length===1?blocks[0][1]:text;
+ if(blocks.length>1)return fail('There’s more than one text block. Copy just the TSV block with your cards.');
+ if(!data.includes('\t'))return fail('No TSV cards found. Copy the text inside the AI’s TSV block, not the download link. If you downloaded the file, use Upload a saved file instead.');
+ return parseLearningImport(data);
+}
 
 export function decodeLearningImport(bytes){
  const input=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);

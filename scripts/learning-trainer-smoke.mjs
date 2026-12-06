@@ -29,7 +29,7 @@ try{
   await button(createWithAI,sheet).click();
   await sheet.getByRole('heading',{name:createWithAI,exact:true}).waitFor();
   await button('Copy AI prompt',sheet).waitFor();
-  await sheet.getByLabel('Paste flashcards here').waitFor();
+  await button('Paste',sheet).waitFor();
   await button('‹ Back to study studio',sheet).click();
 
   await button('Try a sample',sheet).click();await button('Reveal answer',sheet).click();
@@ -66,9 +66,10 @@ try{
   await sheet.getByRole('heading',{name:'Create new flashcards with the help of AI'}).waitFor();
   assert.equal(await sheet.getByLabel('Choose file',{exact:true}).isVisible(),false);
   await sheet.getByText('View prompt to copy manually',{exact:true}).click();
-  assert.match(await sheet.getByRole('textbox',{name:'AI prompt',exact:true}).inputValue(),/downloadable file named unbound-flashcards\.tsv/);
+  assert.match(await sheet.getByRole('textbox',{name:'AI prompt',exact:true}).inputValue(),/one copyable tsv code block/);
   await sheet.getByText('View prompt to copy manually',{exact:true}).click();
 
+  await sheet.getByText('Paste manually or preview first',{exact:true}).click();
   await sheet.getByLabel('Paste flashcards here').fill('Text 1\tText 2\tCategory 1\nBore da\tGood morning\tCymraeg\nありがとう\tThank you\tJapanese');
   await button('Preview import',sheet).click();
   await sheet.getByText('2 valid cards · 0 errors',{exact:true}).waitFor();
@@ -96,7 +97,8 @@ try{
   await button('Undo deletion',sheet).click();await sheet.getByText('Bore da',{exact:true}).waitFor();
   if(viewport.width===1366){
    await button('Import into deck',sheet).click();
-   await sheet.getByLabel('Paste flashcards here').fill(JSON.stringify(backup));
+   await sheet.getByText('Paste manually or preview first',{exact:true}).click();
+  await sheet.getByLabel('Paste flashcards here').fill(JSON.stringify(backup));
    await button('Preview import',sheet).click();
    await sheet.getByLabel('Import into').selectOption('');
    await sheet.getByLabel('New deck name').fill('Restored copy');
