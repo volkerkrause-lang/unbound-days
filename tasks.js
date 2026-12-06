@@ -131,3 +131,43 @@ export function groupShoppingItems(items,profile) {
 export function copyShoppingText(items) {
  return items.filter(item=>!item.done).map(item=>item.shoppingQuantity?`${item.title} · ${item.shoppingQuantity}`:item.title).join('\n');
 }
+
+
+const savedShoppingPrefix='shopping:saved:';
+const shoppingSnapshotText=(value,max)=>typeof value==='string'?value.replace(/\s+/gu,' ').trim().slice(0,max):'';
+export function shoppingSnapshotItems(items){
+ if(!Array.isArray(items))return [];
+ return items.slice(0,250).flatMap(item=>{
+  const title=shoppingSnapshotText(item?.title,200);
+  if(!title)return [];
+  const shoppingQuantity=shoppingSnapshotText(item.shoppingQuantity,60);
+  const shoppingAisle=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:'';
+  return [{title,shoppingQuantity,shoppingAisle}];
+ });
+}
+export function savedShoppingLists(entries){
+ return Object.entries(entries||{}).flatMap(([key,value])=>{
+  if(!/^shopping:saved:[a-z0-9-]{1,80}$/iu.test(key)||typeof value!=='string')return [];
+  try{
+   const data=JSON.parse(value),name=shoppingSnapshotText(data?.name,80),items=shoppingSnapshotItems(data?.items);
+   return name&&items.length?[{id:key.slice(savedShoppingPrefix.length),name,items,key}]:[];
+  }catch{return [];}
+ }).sort((a,b)=>a.name.localeCompare(b.name,'en-GB')||a.id.localeCompare(b.id));
+}
+export function restoreShoppingList(state,snapshot,makeId=()=>crypto.randomUUID()){
+ const canonical=text=>String(text).normalize('NFKC').replace(/\s+/gu,' ').trim().toLocaleLowerCase('en-GB');
+ const pending=new Set(shoppingItems(state).filter(item=>!item.done).map(item=>canonical(item.title)));
+ const items=shoppingSnapshotItems(snapshot?.items).filter(item=>{
+  const key=canonical(item.title);
+  if(pending.has(key))return false;
+  pending.add(key);return true;
+ });
+ if(!items.length)return 0;
+ const first=state.tasks.length;
+ addShoppingItems(state,items.map(item=>item.title),makeId);
+ items.forEach((item,i)=>{
+  if(item.shoppingQuantity)state.tasks[first+i].shoppingQuantity=item.shoppingQuantity;
+  if(item.shoppingAisle)state.tasks[first+i].shoppingAisle=item.shoppingAisle;
+ });
+ return items.length;
+}

@@ -190,3 +190,15 @@ test('large review backlogs stay out of To-Do and open on demand without saving'
  assert.equal(writes,0);
  assert.equal(state.tasks.filter(t=>t.deleted).length,1374);
 });
+
+test('saved shopping snapshots keep preferences, discard other metadata, and restore unchecked without duplicating outstanding items',async()=>{
+ const {shoppingSnapshotItems,savedShoppingLists,restoreShoppingList}=await import('../tasks.js');
+ const items=shoppingSnapshotItems([{id:'private-id',title:'  Milk ',shoppingQuantity:'2 pints',shoppingAisle:'chilled',done:true,notes:'private'},{title:'Bread',shoppingAisle:'not-an-aisle'},{title:'    '}]);
+ assert.deepEqual(items,[{title:'Milk',shoppingQuantity:'2 pints',shoppingAisle:'chilled'},{title:'Bread',shoppingQuantity:'',shoppingAisle:''}]);
+ const [saved]=savedShoppingLists({'shopping:saved:bad':'malformed','shopping:saved:xyz':JSON.stringify({name:'Weekend shop',items}),'unrelated':JSON.stringify({name:'Hidden',items})});
+ const state={settings:{taskLists:[{id:'shop',title:'Shopping List'}]},tasks:[{id:'existing',title:' bread ',listId:'shop',done:false},{id:'done',title:'Milk',listId:'shop',done:true}]};
+ assert.equal(restoreShoppingList(state,saved,()=> 'new'),1);
+ assert.deepEqual(state.tasks.at(-1),{id:'new',title:'Milk',listId:'shop',notes:'',done:false,date:'',time:'',priority:'time',shoppingQuantity:'2 pints',shoppingAisle:'chilled'});
+ assert.equal(state.tasks[1].done,true);
+ assert.equal(restoreShoppingList(state,saved,()=> 'unused'),0);
+});
