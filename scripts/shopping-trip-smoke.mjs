@@ -107,5 +107,38 @@ try{
  await by('Follow Today instead').click();
  assert.equal((await state()).settings.shoppingCalendarDate,undefined);
  await by('Go to today').click();await link.waitFor();
- console.log('Mobile Shopping List: keyboard and dictation from Calendar, thumb mic, continuous final-only ticks across commands and undo, shop aisle order, move/reopen and Follow Today');
+ const move=by('Move Shopping List to another date'),remove=by('Remove Shopping List from Calendar');
+ for(const action of [move,remove]){
+  const size=await action.boundingBox();assert.ok(size.width>=44&&size.height>=44,'subtle icon has a full touch target');
+ }
+ await move.tap();
+ await page.getByLabel('Shopping day',{exact:true}).fill(target);
+ await by('Move list').tap();
+ assert.equal(await link.count(),0,'moving from the calendar removes the old shortcut');
+ assert.equal((await state()).settings.shoppingCalendarDate,target);
+ await page.reload();
+ await page.locator('.cover-tab[data-section="calendar"]').click();
+ await by('Go to today').click();
+ assert.equal(await link.count(),0,'the move stays saved after reload');
+ await page.locator('[data-mobile-view=week]').click();
+ if(monday(target)!==monday(dateKey(new Date())))await by('Next week').click();
+ await page.locator('[data-shopping-open="'+target+'"]').click();
+ await by('Back to Calendar').click();
+ assert.equal(await link.getAttribute('data-shopping-open'),target,'the link opens the chosen date');
+ const beforeRemove=(await state()).tasks;
+ await remove.tap();
+ assert.equal(await link.count(),0,'remove hides the calendar shortcut');
+ assert.deepEqual((await state()).tasks,beforeRemove,'remove does not delete or reset shopping items');
+ assert.equal((await state()).settings.shoppingCalendarHidden,true);
+ await page.goto(new URL('?shopping=1',url).href);
+ await shop.getByRole('checkbox',{name:'Milk',exact:true}).waitFor();
+ await options.click();
+ await by('Add to Calendar').click();
+ await by('Follow Today instead').click();
+ for(const item of await shop.locator('[data-shopping-check]:not(:checked)').evaluateAll(rows=>rows.map(row=>row.dataset.shoppingCheck))) await shop.locator('[data-shopping-check="'+item+'"]').click();
+ await page.goto(url.href);
+ await page.locator('.cover-tab[data-section="calendar"]').click();
+ await by('Go to today').click();
+ assert.equal(await link.count(),0,'a finished list no longer follows today');
+ console.log('Mobile Shopping List: keyboard and dictation from Calendar, thumb mic, continuous final-only ticks across commands and undo, shop aisle order, move/reopen, calendar-only remove and finished-list hiding');
 }finally{await browser.close();}
