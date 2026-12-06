@@ -77,10 +77,10 @@ try{
  await by('Save shop layout').click();
  assert.deepEqual(await shop.locator('[data-shopping-aisle] h3').allTextContents(),['Aisle 2 Dairy & chilled 1','Aisle 6 Bakery 1','Fruit & veg 0','Meat & fish 1']);
  await options.click();
- await by('Move to another day').click();
+ await by('Schedule a day').click();
  const target=addDays(dateKey(new Date()),2);
  await page.getByLabel('Shopping day',{exact:true}).fill(target);
- await by('Move list').click();
+ await by('Save shopping day').click();
  assert.equal((await state()).settings.shoppingCalendarDate,target);
  assert.equal((await state()).events.length,0,'the notebook shortcut is not a duplicate appointment');
  await by('Voice tick-off').click();
@@ -103,7 +103,7 @@ try{
  await by('Undo').click();
  assert.equal(await strawberries.isChecked(),true,'undo clear puts the crossed-out item back');
  await options.click();
- await by('Move to another day').click();
+ await by('Schedule a day').click();
  await by('Follow Today instead').click();
  assert.equal((await state()).settings.shoppingCalendarDate,undefined);
  await by('Go to today').click();await link.waitFor();
@@ -113,7 +113,7 @@ try{
  }
  await move.tap();
  await page.getByLabel('Shopping day',{exact:true}).fill(target);
- await by('Move list').tap();
+ await by('Save shopping day').tap();
  assert.equal(await link.count(),0,'moving from the calendar removes the old shortcut');
  assert.equal((await state()).settings.shoppingCalendarDate,target);
  await page.reload();
@@ -133,12 +133,55 @@ try{
  await page.goto(new URL('?shopping=1',url).href);
  await shop.getByRole('checkbox',{name:'Milk',exact:true}).waitFor();
  await options.click();
- await by('Add to Calendar').click();
+ await by('Schedule a day').click();
  await by('Follow Today instead').click();
  for(const item of await shop.locator('[data-shopping-check]:not(:checked)').evaluateAll(rows=>rows.map(row=>row.dataset.shoppingCheck))) await shop.locator('[data-shopping-check="'+item+'"]').click();
  await page.goto(url.href);
  await page.locator('.cover-tab[data-section="calendar"]').click();
  await by('Go to today').click();
  assert.equal(await link.count(),0,'a finished list no longer follows today');
+ // Saving the completed trip as a reusable list leaves the current trip alone.
+ await page.goto(new URL('?shopping=1',url).href);
+ const beforeSaved=await state();
+ await options.click();await by('Save for next time').click();
+ await page.getByLabel('List name',{exact:true}).fill('Weekend groceries');
+ assert.equal(await page.getByRole('checkbox',{name:'Include items already ticked off'}).isChecked(),true);
+ await by('Save list').click();
+ await by('Save list').waitFor({state:'hidden'});
+ assert.deepEqual((await state()).tasks,beforeSaved.tasks);
+ assert.equal((await state()).settings.shoppingCalendarDate,beforeSaved.settings.shoppingCalendarDate);
+ const savedKey=Object.keys((await state()).entries).find(key=>key.startsWith('shopping:saved:'));
+ assert.ok(savedKey);
+ await page.goto(new URL('?shopping=1',url).href);await shop.waitFor();
+ await options.click();await by('Saved lists').click();
+ await by('Use Weekend groceries').click();
+ assert.equal((await state()).tasks.filter(t=>t.title==='Milk'&&!t.done).length,1);
+ await options.click();await by('Saved lists').click();await by('Use Weekend groceries').click();
+ assert.equal((await state()).tasks.filter(t=>t.title==='Milk'&&!t.done).length,1,'reuse avoids a second unchecked entry');
+ await options.click();await by('Schedule a day').click();
+ await page.getByLabel('Shopping day',{exact:true}).fill(target);
+ await by('Save shopping day').click();
+ assert.equal((await state()).settings.shoppingCalendarDate,target);
+ await options.click();await by('Use at a supermarket').click();
+ const modal=page.locator('#modal');
+ for(const name of ['Waitrose','Tesco','Asda','Sainsbury’s','Lidl']){
+  await modal.getByRole('button',{name,exact:true}).click();
+  const retailList=modal.getByRole('textbox',{name:'Items to buy',exact:true});
+  assert.match(await retailList.inputValue(),/Milk/u);
+  assert.equal(await modal.getByRole('link',{name:new RegExp('Open '+name)}).getAttribute('rel'),'noopener noreferrer');
+  await by('Back to shops').click();
+ }
+ await modal.getByRole('button',{name:'Waitrose',exact:true}).click();
+ await modal.getByText(/Multi-search/u).waitFor();
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.fixtureCopiedList=text}}}));
+ await by('Copy items').click();
+ assert.match(await page.evaluate(()=>window.fixtureCopiedList),/Milk/u);
+ await modal.getByRole('button',{name:'Close',exact:true}).click();
+ await by('Saved lists').click();
+ const beforeRemoveSaved=(await state()).tasks;
+ await by('Delete saved list Weekend groceries').click();
+ await by('Delete saved list').click();
+ assert.equal((await state()).entries[savedKey],undefined);
+ assert.deepEqual((await state()).tasks,beforeRemoveSaved,'deleting the reusable copy leaves the current checklist intact');
  console.log('Mobile Shopping List: keyboard and dictation from Calendar, thumb mic, continuous final-only ticks across commands and undo, shop aisle order, move/reopen, calendar-only remove and finished-list hiding');
 }finally{await browser.close();}
