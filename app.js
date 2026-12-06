@@ -26,12 +26,12 @@ import {loadNotebookCopies,readMirror,writeMirror,validNotebook} from './storage
 import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,pinTabButton,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.78';
 import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
 import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
-import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.13';
+import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.14';
 import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.8';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
 import * as MealPlanner from './meal-planner.js?v=0.1.1';
-import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.16';
+import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.17';
 import {createMovingPlanner} from './moving-planner.js?v=0.1.4';
 
 const captureQuery=new URLSearchParams(location.search);
@@ -1936,7 +1936,7 @@ function plannerClick(data,button){
   if(!record)return true;
   if(record.tabHidden){setNavigationTabHidden(record.key,false);return true;}
   const pin=!record.pinned;
-  const fromHeader=button?.closest('.book-head,.budget-quick-actions');
+  const fromHeader=button?.closest('.book-head,.budget-heading-controls');
   const keys=[`form:${record.key}:pinned`,`form:${record.key}:saved-sheet`,`form:${record.key}:archived`];
   const before=keys.map(key=>state.entries[key]),tabs=structuredClone(state.settings.customTabs),order=state.settings.navigationOrder;
   if(pin){
@@ -1950,7 +1950,7 @@ function plannerClick(data,button){
    return true;
   }
   render();
-  (fromHeader?document.querySelector('.book-head [data-planner-pin],.budget-quick-actions [data-planner-pin]'):[...document.querySelectorAll('.planner-record-footer [data-planner-pin]')].find(item=>item.dataset.plannerPin===record.key))?.focus({preventScroll:true});
+  (fromHeader?document.querySelector('.book-head [data-planner-pin],.budget-heading-controls [data-planner-pin]'):[...document.querySelectorAll('.planner-record-footer [data-planner-pin]')].find(item=>item.dataset.plannerPin===record.key))?.focus({preventScroll:true});
   toast(pin?'Pinned to notebook tabs.':'Tab unpinned. Your form is still in My Forms.');
   return true;
  }
