@@ -10,10 +10,11 @@ try{
  const page=await context.newPage(),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto(new URL('?quickCapture=1',base).href,{waitUntil:'domcontentloaded'});
+ await page.getByRole('heading',{name:'Quick Notes',exact:true}).waitFor();
  await page.locator('#modal[open] .quick-capture').waitFor();
  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('quick-capture-launch')),true);
  assert.equal(await page.locator('#app').isVisible(),false);
- assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-qc-text]')||false),false,'Quick Capture opens without focusing the text field');
+ assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-qc-text]')||false),false,'Quick Notes opens without focusing the text field');
  assert.deepEqual(await page.locator('.quick-capture-controls button').evaluateAll(items=>items.map(item=>item.querySelector('small')?.textContent)),['Type','Camera','Dictate']);
  assert.ok(await page.locator('[data-qc-text]').evaluate(el=>el.compareDocumentPosition(document.querySelector('.quick-capture-controls'))&Node.DOCUMENT_POSITION_FOLLOWING));
  assert.equal(await page.locator('[data-qc-action="save"]').isDisabled(),true);
@@ -54,7 +55,7 @@ try{
  let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
  let note=saved.notes.find(item=>item.quickCapture);
  assert.ok(note);assert.equal(note.quickCaptureInbox,true);assert.equal(saved.entries[`note:${note.id}`],'A thought captured on mobile.');
- await page.getByRole('heading',{name:'Quick Capture closed',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Quick Notes closed',exact:true}).waitFor();
  await page.getByRole('link',{name:'Open Unbound',exact:true}).click();
  await page.locator('[data-action="open"]').click();
  await page.locator('.section-tabs [data-section="launchpad"]').click();
@@ -176,7 +177,7 @@ try{
  await page.waitForTimeout(200);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#modal[open] .quick-capture').waitFor();
- assert.equal(await page.locator('[data-qc-text]').inputValue(),'Discard this capture','draft text is restored after reopening Quick Capture');
+ assert.equal(await page.locator('[data-qc-text]').inputValue(),'Discard this capture','draft text is restored after reopening Quick Notes');
  page.once('dialog',dialog=>dialog.dismiss());
  await page.locator('[data-qc-action="cancel"]').click();
  await page.locator('#modal[open] .quick-capture').waitFor();
@@ -187,5 +188,5 @@ try{
  const discardedDraft=await page.evaluate(()=>new Promise((resolve,reject)=>{const request=indexedDB.open('unbound-quick-capture',1);request.onerror=()=>reject(request.error);request.onsuccess=()=>{const tx=request.result.transaction('drafts');const get=tx.objectStore('drafts').get('capture');get.onsuccess=()=>resolve(get.result);get.onerror=()=>reject(get.error)}}));
  assert.equal(discardedDraft,undefined,'confirmed Cancel removes the unsaved recovery copy');
  assert.deepEqual(errors,[]);
- console.log('Quick Capture mobile browser smoke passed: ten consecutive share saves, repeat URL, reload persistence, text, photo and task/calendar isolation');
+ console.log('Quick Notes mobile browser smoke passed: ten consecutive share saves, repeat URL, reload persistence, text, photo and task/calendar isolation');
 }finally{await browser.close();}

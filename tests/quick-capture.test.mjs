@@ -32,9 +32,9 @@ test('share source is derived only from a safe HTTP URL',()=>{
  assert.equal(shareSource('javascript:alert(1)'),'');
 });
 
-test('main PWA share target is separate from the Quick Capture shortcut',async()=>{
+test('main PWA share target is separate from the Quick Notes shortcut',async()=>{
  const manifest=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../manifest.webmanifest',import.meta.url),'utf8'));
- assert.equal(manifest.shortcuts.find(item=>item.name==='Quick Capture').url,'./?quickCapture=1');
+ assert.equal(manifest.shortcuts.find(item=>item.name==='Quick Notes').url,'./?quickCapture=1');
  assert.equal(manifest.share_target.action,'./?saveToIdeas=1');
  assert.deepEqual(manifest.share_target.params,{title:'title',text:'text',url:'url'});
 });
