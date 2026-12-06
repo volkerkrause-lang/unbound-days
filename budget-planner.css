@@ -273,14 +273,17 @@
 .budget-quick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:0 .3rem}
 .budget-quick-actions>button:not(.tab-pin-action){min-height:40px;padding:.2rem .45rem;border:0;border-radius:7px;background:transparent;color:#395740;font-size:.8rem}
 .budget-quick-actions>button:is(:hover,:focus-visible),.budget-quick-actions>button[aria-pressed=true]{background:#eaf0e5}
-.budget-quick-actions .tab-pin-action{margin-inline-start:auto;font-size:.78rem}
+.budget-heading-controls{display:flex;align-items:center;gap:.25rem;max-width:100%}
+.budget-heading-controls .tab-pin-action{width:44px;min-height:44px;padding:0}
+.budget-heading-controls .tab-pin-action>.form-action-label{display:none}
+.budget-heading-controls .budget-month-controls input{width:8.75rem}
+@media(max-width:360px){.budget-heading-controls .budget-month-controls input{width:7.7rem}.budget-heading-controls .budget-month-controls button{min-width:36px}}
 .budget-cycle-dates{margin:0 0 .35rem;color:#465846;font-size:.83rem}
 @media(max-width:430px){
  .budget-summary-first .budget-summary{gap:.28rem}
  .budget-summary-first .budget-summary span{font-size:.72rem}
- .budget-quick-actions .tab-pin-action{margin-inline-start:0}
 }
-@media print{.budget-quick-actions,.budget-secondary-controls{display:none!important}}
+@media print{.budget-heading-controls,.budget-quick-actions,.budget-secondary-controls{display:none!important}}
 
 /* Compact disclosures with the same icon language across views and actions. */
 .budget-secondary-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.48rem;margin:.25rem 0 .85rem}

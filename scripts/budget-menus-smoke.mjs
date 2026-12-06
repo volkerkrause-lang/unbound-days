@@ -4,7 +4,7 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
- for(const [width,height] of [[360,800],[430,932],[820,1180],[1440,900]]){
+ for(const [width,height] of [[320,680],[360,800],[430,932],[820,1180],[1440,900]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<900,serviceWorkers:'block',reducedMotion:'reduce',ignoreHTTPSErrors:!!proxy,acceptDownloads:true});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const origin=new URL(url).origin;
@@ -27,6 +27,16 @@ try{
   await page.locator('[data-planner-open=qa]').first().click();
   const views=page.locator('.budget-view-menu'),manage=page.locator('.budget-manage-menu'),figure=page.locator('.budget-summary');
   await figure.waitFor();
+  const pin=page.locator('.budget-heading-controls .tab-pin-action'),monthSelector=page.getByLabel('Budget month',{exact:true});
+  assert.equal(await page.locator('.budget-quick-actions .tab-pin-action').count(),0);
+  const p=await pin.boundingBox(),m=await monthSelector.boundingBox();
+  assert.ok(p.width>=44&&p.height>=44&&p.x>m.x&&Math.abs(p.y+p.height/2-m.y-m.height/2)<3,'icon is beside the month selector with a touch-sized target');
+  assert.equal(await pin.locator('.form-action-label').isVisible(),false);
+  await pin.click();assert.equal(await pin.getAttribute('aria-label'),'Unpin tab');
+  assert.equal(await pin.evaluate(node=>document.activeElement===node),true);
+  await pin.click();assert.equal(await pin.getAttribute('aria-label'),'Pin to tabs');
+  assert.equal(await page.locator('.budget-heading-controls').evaluate(node=>node.scrollWidth<=node.clientWidth+1),true);
+
   assert.deepEqual(await figure.locator('strong').allTextContents(),['£2,200.00','£950.00','£1,250.00']);
   assert.ok((await figure.boundingBox()).y<(await views.boundingBox()).y);
   await views.locator('summary').focus();await page.keyboard.press('Enter');

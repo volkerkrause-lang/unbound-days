@@ -215,7 +215,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   const isVideo = !!fallbackThumbnail || (sharedUrl && /^(?:www\.)?(?:vimeo\.com|player\.vimeo\.com)$/iu.test(new URL(sharedUrl).hostname));
   let value = { mode, text: shared?.text || '', image: null, sharedTitle: shared?.title || '', sharedUrl, previewMetadata: sharedUrl ? { source: sourceHost, title: shared?.title || sourceHost, thumbnailUrl: fallbackThumbnail, contentType: isVideo ? 'video' : 'webpage' } : null, fromShare: !!shared?.fromShare, captureId: crypto.randomUUID() };
   let imageUrl = '';
-  let busy = false;
+  let busy = false, preparingPhoto = false, destroyed = false;
   let shoppingReceipt = null;
   let discarding = false;
   let saveTimer;
@@ -365,17 +365,20 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   const update = () => {
     value.text = field.value;
     const canSave = !!(value.text.trim() || value.image || value.sharedUrl || value.sharedTitle);
-    saveButton.disabled = busy || !canSave;
-    saveLabel.textContent = busy && !destination ? 'Saving…' : value.fromShare ? 'Save to Ideas' : 'Quick Notes';
+    const photo = !value.fromShare && !!value.image;
+    saveButton.disabled = busy || preparingPhoto || !canSave;
+    saveButton.setAttribute('aria-label', photo ? 'Save photo to Quick Notes' : 'Save to Quick Notes');
+    saveLabel.textContent = preparingPhoto ? 'Preparing photo…' : busy && !destination ? 'Saving…' : value.fromShare ? 'Save to Ideas' : photo ? 'Save photo' : 'Quick Notes';
+    field.placeholder = value.fromShare ? 'Add a note for later…' : value.image || value.mode === 'camera' ? 'Add a caption if you like…' : 'Your note…';
     const suggestion = quickCaptureIntent(value.text);
     choices.forEach(button => {
-      button.disabled = busy || !value.text.trim();
+      button.disabled = busy || preparingPhoto || !value.text.trim();
       button.title = button.dataset.qcAction===suggestion ? 'Suggested for this capture' : '';
     });
     if(confirmSave)confirmSave.disabled=busy;
     root.querySelector('.quick-capture').dataset.mode = value.mode;
     photoWrap.hidden = value.mode !== 'camera' && !value.image;
-    root.querySelector('[data-qc-label]').textContent = value.fromShare ? 'Why save this? · optional' : value.mode === 'camera' ? 'Caption · optional' : 'Your note';
+    root.querySelector('[data-qc-label]').textContent = value.fromShare ? 'Why save this? · optional' : (value.image || value.mode === 'camera') ? 'Caption · optional' : 'Your note';
   };
   const persist = () => {
     value.text = field.value;
@@ -449,7 +452,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
       followingText = true;
       return;
     }
-    if (busy || discarding) return;
+    if (busy || discarding || preparingPhoto && !['cancel','view-notes'].includes(action)) return;
     if (action === 'back-to-note') {
       const previous = choices.find(choice=>choice.dataset.qcAction===destination);
       showDestination('');
@@ -524,7 +527,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
           root.querySelector('[data-qc-action="open-shopping"]').focus();
           return;
         }
-        const message = target ? (target.kind==='reminder'?'Reminder set in Calendar':`Added to ${labels[target.kind]}`) : 'Saved to Quick Notes';
+        const message = target ? (target.kind==='reminder'?'Reminder set in Calendar':`Added to ${labels[target.kind]}`) : value.image ? 'Photo saved to Quick Notes' : 'Saved to Quick Notes';
         showState(message);
         (target ? confirmSave : saveLabel).textContent = target || value.fromShare ? message : 'Saved ✓';
         toast(message);
@@ -538,13 +541,28 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0]; fileInput.value = '';
-    if (!file) return;
+    if (!file || preparingPhoto || busy || discarding) return;
+    editedBeforeRestore = true;
+    preparingPhoto = true;
+    field.blur();
+    update();
+    showState('Preparing photo…');
     try {
-      value.image = await imageToJpeg(file);
-      displayPhoto(); persist(); showState('Photo ready · draft saved on this device');
-    } catch (error) { toast(error.message); }
+      const image = await imageToJpeg(file);
+      if (destroyed || discarding) return;
+      value.image = image;
+      value.mode = 'camera';
+      displayPhoto();
+      persist();
+      showState('Photo ready to save. Caption optional.');
+    } catch (error) {
+      if (!destroyed && !discarding) { showState('Photo could not be opened'); toast(error.message); }
+    } finally {
+      preparingPhoto = false;
+      if (!destroyed && !discarding) update();
+    }
   });
   fitTextArea();
   update();
-  return { destroy() { clearTimeout(successCloseTimer); if (!busy && !discarding) flushDraft(); else clearTimeout(saveTimer); document.removeEventListener('visibilitychange', flushWhenHidden); window.removeEventListener('pagehide', flushDraft); window.visualViewport?.removeEventListener('resize', fitOnViewportChange); dictation?.dismiss(); if (imageUrl) URL.revokeObjectURL(imageUrl); } };
+  return { destroy() { destroyed = true; clearTimeout(successCloseTimer); if (!busy && !discarding) flushDraft(); else clearTimeout(saveTimer); document.removeEventListener('visibilitychange', flushWhenHidden); window.removeEventListener('pagehide', flushDraft); window.visualViewport?.removeEventListener('resize', fitOnViewportChange); dictation?.dismiss(); if (imageUrl) URL.revokeObjectURL(imageUrl); } };
 }
