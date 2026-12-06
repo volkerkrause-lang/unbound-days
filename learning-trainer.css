@@ -98,3 +98,9 @@
 .learning-image img{width:auto;max-height:min(60vh,640px);object-fit:contain}
 .learning-edit .learning-checkbox{display:flex;align-items:center;gap:8px}
 .learning-edit .learning-checkbox input{width:19px;min-height:19px;flex:none}
+
+.learning-ai-guide h4{font:600 1.12rem/1.2 var(--serif);margin:4px 0 9px;color:#294639}
+.learning-ai-guide .learning-steps{margin:9px 0;padding-inline-start:23px;font-size:.84rem;line-height:1.43}
+.learning-ai-guide li+li{margin-top:5px}
+.learning-ai-guide [data-learning-copy-status]{min-height:1.35em}
+.learning-ai-guide [data-learning-manual-prompt] label{display:grid;gap:5px}

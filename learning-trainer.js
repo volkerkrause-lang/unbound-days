@@ -137,8 +137,20 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     <div class="learning-actions learning-study-controls">${!session.scheduled&&session.pos?add('previous','Previous'):''}${!session.sample?add('edit-study-card','Edit card'):''}${!session.sample?add('flag',c.flagged?'Unflag':'Flag card'):''}${add('listen','Read aloud')}${add('fullscreen','Full screen')}${session.undo?add('undo-rating','Undo last rating'):''}${add('pause','Pause session')}</div></div>`;
    }
   }else if(view==='import'){
-   body=panel('Import cards',`${subtitle('Paste cells from a spreadsheet or import a UTF‑8 CSV, TSV or Flashcards Deluxe text file.')}`+
-    `<form class="learning-edit" data-learning-form="preview-import"><label>Import text<textarea name="text" rows="7" placeholder="Question    Answer">${esc(importText)}</textarea></label><label>Or choose a file<input type="file" data-learning-import-file accept=".txt,.tsv,.csv,.json"></label><div class="learning-actions"><button class="learning-primary">Preview import</button>${add('template','Download template')}${add('copy-prompt','Copy AI prompt')}</div></form>`+
+   body=panel('Import cards',`<section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title">Make flashcards with any AI</h4>
+    ${add('copy-prompt','Copy AI prompt','learning-primary')}
+    <p class="learning-muted" data-learning-copy-status role="status">This copies instructions, not flashcards. It doesn’t send anything to AI.</p>
+    <ol class="learning-steps">
+     <li><strong>Paste the prompt into your AI chat.</strong> Add a topic or your notes and ask it for the flashcards you want, then send.</li>
+     <li><strong>Copy the flashcards the AI replies with.</strong> Return to Unbound and put them in the <strong>Paste flashcards here</strong> box below.</li>
+     <li>Tap <strong>Preview import</strong> to check the cards, then <strong>Confirm import</strong> to save them.</li>
+    </ol>
+    <p class="learning-muted"><strong>No file needed.</strong> Use Choose file only if you already have a saved file.</p>
+    <details data-learning-manual-prompt><summary>View prompt to copy manually</summary><label>AI prompt<textarea rows="5" readonly>${esc(learningImportPrompt)}</textarea></label></details>
+   </section>
+    <form class="learning-edit" data-learning-form="preview-import"><label>Paste flashcards here<textarea name="text" rows="7" placeholder="Paste the cards from your AI’s reply, or paste cells from a spreadsheet.">${esc(importText)}</textarea></label>
+    <div class="learning-actions"><button class="learning-primary">Preview import</button></div>
+    <details class="learning-detail"><summary>Upload a saved file instead</summary><label>Choose file<input type="file" data-learning-import-file accept=".txt,.tsv,.csv,.json"></label><p class="learning-muted">CSV, TSV, Flashcards Deluxe text or an Unbound deck file.</p>${add('template','Download template')}</details></form>`+
     (review?importPreview(active):''));
   }else if(view==='progress'){
    const cardIds=new Set(model.cards.map(c=>c.id)),logs=model.history.filter(e=>cardIds.has(e.card)),accurate=logs.filter(e=>e.rating!=='again').length,seconds=logs.reduce((sum,e)=>sum+(Number(e.seconds)||0),0);
@@ -376,8 +388,17 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    case 'import':deckId='';review=null;importText='';show('import');break;
    case 'import-here':review=null;importText='';show('import');break;
    case 'template':download('Unbound-flashcard-template.tsv','Text 1\tText 2\tCategory 1\r\nGuten Morgen\tGood morning\tGerman\r\n','text/tab-separated-values;charset=utf-8');break;
-   case 'copy-prompt':
-    try{await navigator.clipboard.writeText(learningImportPrompt);setNotice('Import prompt copied. Paste it into the AI tool you already use.');}catch{setNotice('Clipboard unavailable. Use the TSV template instead.');}break;
+   case 'copy-prompt':{
+    const guide=b.closest('.learning-ai-guide'),status=guide?.querySelector('[data-learning-copy-status]');
+    try{
+     await navigator.clipboard.writeText(learningImportPrompt);
+     if(status)status.textContent='Copied. Open your AI chat, paste the prompt, then add the topic or notes for your flashcards.';
+    }catch{
+     const fallback=guide?.querySelector('[data-learning-manual-prompt]');
+     if(fallback){fallback.open=true;const field=fallback.querySelector('textarea');field?.focus();field?.select();}
+     if(status)status.textContent='Your browser did not let Unbound copy automatically. Copy the selected prompt below.';
+    }break;
+   }
    case 'example':begin('sequential',true);break;
    case 'start':begin(a.mode);break;
    case 'resume':
