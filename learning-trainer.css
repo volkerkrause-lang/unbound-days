@@ -104,3 +104,10 @@
 .learning-ai-guide li+li{margin-top:5px}
 .learning-ai-guide [data-learning-copy-status]{min-height:1.35em}
 .learning-ai-guide [data-learning-manual-prompt] label{display:grid;gap:5px}
+
+.learning-sheet .learning-ai-entry{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 12px;text-align:left;color:#254e52;border-color:#aebfba;background:linear-gradient(110deg,#e0edec,#fbf1dc 92%);min-height:59px}
+.learning-sheet .learning-ai-entry:hover{border-color:#688e84;background:#e6eee5}
+.learning-ai-entry svg{width:34px;height:34px;padding:6px;border-radius:9px;color:#31585a;background:#fffaec;border:1px solid #bdc7b6}
+.learning-ai-entry strong{display:block;font:600 1rem/1.25 var(--serif)}
+.learning-ai-entry small{display:block;margin-top:4px;font:400 .78rem/1.3 var(--ui);color:#405650}
+.learning-ai-arrow{color:#355957;font-size:1.25rem}

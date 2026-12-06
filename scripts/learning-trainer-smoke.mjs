@@ -25,6 +25,13 @@ try{
   };
   await page.goto(url);await open();
   assert.equal(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  const createWithAI='Create new flashcards with the help of AI';
+  await button(createWithAI,sheet).click();
+  await sheet.getByRole('heading',{name:createWithAI,exact:true}).waitFor();
+  await button('Copy AI prompt',sheet).waitFor();
+  await sheet.getByLabel('Paste flashcards here').waitFor();
+  await button('‹ Back to study studio',sheet).click();
+
   await button('Try a sample',sheet).click();await button('Reveal answer',sheet).click();
   await sheet.getByText('Trying to remember an answer before looking at it.').waitFor();
   await button('Pause session',sheet).click();
@@ -56,7 +63,7 @@ try{
   await sheet.locator('[data-rating=easy]').click();
   await button('Back to studio',sheet).click();
   await button('Import Paste or upload cards',sheet).click();
-  await sheet.getByRole('heading',{name:'Make flashcards with any AI'}).waitFor();
+  await sheet.getByRole('heading',{name:'Create new flashcards with the help of AI'}).waitFor();
   assert.equal(await sheet.getByLabel('Choose file',{exact:true}).isVisible(),false);
   await sheet.getByText('View prompt to copy manually',{exact:true}).click();
   assert.ok((await sheet.getByRole('textbox',{name:'AI prompt',exact:true}).inputValue()).length>40);

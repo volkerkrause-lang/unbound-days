@@ -11,6 +11,7 @@ const typeLabels={basic:'Question & answer',vocabulary:'Vocabulary',typed:'Typed
 const paths={
  cards:'M5 3h14v16H5zM8 7h8m-8 4h6m-6 4h4M3 6v16h13',
  play:'M8 5l12 7-12 7z',plus:'M12 5v14M5 12h14',import:'M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5',
+ spark:'M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9zM19 3v4m-2-2h4m-2 11v4m-2-2h4',
  chart:'M4 20h16M7 16v-4m5 4V8m5 8V4',help:'M12 17h.01M9 8a3 3 0 1 1 4.3 2.7c-1 .5-1.3 1.1-1.3 2.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'
 };
 const svg=id=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
@@ -93,6 +94,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   let body='';
   if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound study studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions">${add('start',svg('play')+' Study now','learning-primary','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
    <div class="learning-folio" aria-label="Study overview"><div><span>Due now</span><strong>${due}</strong></div><div><span>New cards</span><strong>${newCount}</strong></div><div><span>Next review</span><strong>${next?esc(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(next))):'—'}</strong></div></div>
+   ${add('create-ai',`${svg('spark')}<span><strong>Create new flashcards with the help of AI</strong><small>Copy the ready-made prompt, use any AI chat, then paste the cards back into Unbound.</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry','aria-label="Create new flashcards with the help of AI"')}
    <div class="learning-shortcuts">${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
    <div class="learning-home-bottom">${add('help',svg('help')+' Quick guide & help','learning-subtle')}${add('setup','Study settings','learning-subtle')}</div>`;
   else if(view==='decks'){
@@ -137,7 +139,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     <div class="learning-actions learning-study-controls">${!session.scheduled&&session.pos?add('previous','Previous'):''}${!session.sample?add('edit-study-card','Edit card'):''}${!session.sample?add('flag',c.flagged?'Unflag':'Flag card'):''}${add('listen','Read aloud')}${add('fullscreen','Full screen')}${session.undo?add('undo-rating','Undo last rating'):''}${add('pause','Pause session')}</div></div>`;
    }
   }else if(view==='import'){
-   body=panel('Import cards',`<section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title">Make flashcards with any AI</h4>
+   body=panel('Import cards',`<section class="learning-detail learning-ai-guide" aria-labelledby="learning-ai-guide-title"><h4 id="learning-ai-guide-title" tabindex="-1">Create new flashcards with the help of AI</h4>
     ${add('copy-prompt','Copy AI prompt','learning-primary')}
     <p class="learning-muted" data-learning-copy-status role="status">This copies instructions, not flashcards. It doesn’t send anything to AI.</p>
     <ol class="learning-steps">
@@ -386,6 +388,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    case 'export-deck':if(open)downloadJSON(open);break;
    case 'export-backup':if(open)downloadJSON(open,true);break;
    case 'import':deckId='';review=null;importText='';show('import');break;
+   case 'create-ai':deckId='';review=null;importText='';show('import','#learning-ai-guide-title');break;
    case 'import-here':review=null;importText='';show('import');break;
    case 'template':download('Unbound-flashcard-template.tsv','Text 1\tText 2\tCategory 1\r\nGuten Morgen\tGood morning\tGerman\r\n','text/tab-separated-values;charset=utf-8');break;
    case 'copy-prompt':{
