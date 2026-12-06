@@ -17,9 +17,10 @@ try{
    const tasks=[
     {id:'future',title:'Future example',date:'2040-06-01'},
     {id:'archived',title:'An archived task',archived:true},
+    {id:'spare-task',title:'Keep this task',listId:'spare'},
     {id:'pending',title:'Pending example',deleted:true,googleTask:{account:'synthetic',list:'test',id:'source'},taskConflict:{etag:'v1',remote:{title:'Remote example',deleted:false}}}
    ];
-   localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks,events:[],notes:[],habits:[],entries:{},ink:{},settings:{cover:0,favorites:[],taskView:{list:'all',filter:'today',opening:'today'}},trash:[],bookmarks:[]}));
+   localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks,events:[],notes:[],habits:[],entries:{},ink:{},settings:{cover:0,favorites:[],taskLists:[{id:'spare',title:'Spare list'},{id:'weekend',title:'Weekend list'}],taskView:{list:'all',filter:'today',opening:'today'}},trash:[],bookmarks:[]}));
   });
   await page.goto(url);
   const cover=page.locator('[data-action="open"]');if(await cover.isVisible())await cover.click();
@@ -116,10 +117,45 @@ try{
    assert.equal(await taskPanel.isVisible(),false);assert.equal(await ritualPanel.isVisible(),false);
   }
 
+  if(width<=650)await page.getByRole('button',{name:'Task and list actions'}).tap();
+  await page.getByRole('button',{name:'Edit lists',exact:true}).click();
+  const editor=page.getByRole('region',{name:'Edit task lists'});
+  const order=()=>editor.locator('li').evaluateAll(rows=>rows.map(row=>row.dataset.taskEditorList));
+  assert.deepEqual(await order(),['local','spare','weekend']);
+  const up=editor.getByRole('button',{name:'Move Weekend list up'});
+  if(name==='desktop'){
+   const hint=page.locator('.unbound-control-help');
+   await up.hover(); await hint.filter({hasText:'Move up'}).waitFor();
+   await page.keyboard.press('Escape'); await hint.waitFor({state:'hidden'});
+   await page.keyboard.press('Tab'); await up.focus(); await hint.waitFor();
+   assert.equal(await hint.textContent(),'Move up');
+  }
+  await up.click();
+  assert.deepEqual(await order(),['local','weekend','spare']);
+  assert.deepEqual(await page.locator('[data-list-wrap]').evaluateAll(rows=>rows.map(row=>row.dataset.listWrap)),['local','weekend','spare']);
+  await editor.getByRole('button',{name:'Undo order'}).click();
+  assert.deepEqual(await order(),['local','spare','weekend']);
+  await up.click();
+  assert.equal(await editor.getByRole('button',{name:'Delete My tasks'}).count(),0);
+  const bin=editor.getByRole('button',{name:'Delete Spare list'});
+  if(name==='desktop'){await bin.hover();await page.locator('.unbound-control-help').filter({hasText:'Delete list'}).waitFor();}
+  await bin.click();await modal.getByRole('heading',{name:'Delete list?'}).waitFor();
+  await modal.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.deepEqual(await order(),['local','weekend','spare']);
+  await bin.click();await modal.getByRole('button',{name:'Delete list',exact:true}).click();
+  assert.deepEqual(await order(),['local','weekend']);
+  let savedListState=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+  assert.deepEqual(savedListState.settings.taskListOrder,['local','weekend']);
+  assert.equal(savedListState.tasks.find(task=>task.id==='spare-task').listId,'local');
+  if(name==='desktop'){
+   await page.locator('#task-quick button[type=submit]').hover();
+   await page.locator('.unbound-control-help').filter({hasText:'Add task'}).waitFor();
+  }
+
   // Confirm the same served controller's connected-account path with a mock identity,
   // not with a real Google session. No remote calls, records or credentials.
   await page.evaluate(async()=>{
-   const {createTaskView}=await import('/task-view.js?v=0.1.7');
+   const {createTaskView}=await import('/task-view.js?v=0.1.13');
    const sandbox=document.createElement('section');sandbox.id='review-test';document.body.replaceChildren(sandbox);
    const task={id:'pending',title:'Local version',deleted:true,priority:'urgent',googleTask:{account:'test',list:'x',id:'y'},taskConflict:{etag:'v1',remote:{title:'Google version',deleted:false}}};
    const missing={id:'missing',title:'Appraisal example',listId:'appraisal',deleted:true,googleTask:{account:'test',list:'z',id:'m'},taskConflict:{reason:'missing'}};
