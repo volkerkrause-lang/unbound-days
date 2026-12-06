@@ -75,9 +75,9 @@ export function learningRead(entries){
  return {decks,cards,history,schedules,last,eventsByCard};
 }
 
-export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,canEdit,onReminder}){
+export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id,scope,canEdit,onReminder}){
  let account,view,deckId,session,draft,importText,review,lastRemoved,query,deckSearch,sort,scopeMode,tagFilter,helpQuery;
- let sessionAction=false,recording=null,importGeneration=0;
+ let mutationPending=false,sessionAction=false,recording=null,importGeneration=0;
  const settings=()=>entries()[prefix+'settings']||{};
  function reset(){importGeneration++;stopRecording(true);view='home';deckId='';session=null;draft=null;importText='';review=null;lastRemoved=null;query='';deckSearch='';sort='created';scopeMode='all';tagFilter='';helpQuery='';}
  function checkScope(){const k=scope();if(account!==k){account=k;reset();if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}}
@@ -91,14 +91,19 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   if(work.recorder?.state==='recording'){try{work.recorder.stop();}catch{work.stream?.getTracks().forEach(t=>t.stop());recording=null;}}
   else if(discard){recording=null;work.stream?.getTracks().forEach(t=>t.stop());}
  }
- function transact(changes){
+ async function transact(changes){
+  if(mutationPending)return false;
   if(!canEdit()){setNotice('This notebook needs to finish opening or resolve a sync issue first.');return false;}
-  const data=entries();const previous=Object.keys(changes).map(k=>[k,Object.hasOwn(data,k),data[k]]);
+  const data=entries(),before=scope();
   if(mediaBytes({...data,...changes})>attachmentBudget){setNotice('Notebook flashcard attachments are full. Remove an attachment or import a text-only deck.');return false;}
-  Object.assign(data,changes);
-  if(save({skipGoogleTaskSync:true})!==false)return true;
-  for(const [k,had,value] of previous)if(had)data[k]=value;else delete data[k];
-  setNotice('Not saved. Your notebook storage needs attention.');return false;
+  mutationPending=true;
+  try{
+   let saved=false;
+   try{saved=await saveEntries(changes);}catch{}
+   if(before!==scope()||data!==entries())return false;
+   if(saved)return true;
+   setNotice('Not saved. This browser couldn’t save to either notebook store.');return false;
+  }finally{mutationPending=false;}
  }
  const add=(action,label,classes='',more='')=>`<button type="button" class="${classes}" data-learn="${action}" ${more}>${label}</button>`;
  const hiddenTitle=title=>`<h3 data-learning-title tabindex="-1">${title}</h3>`;
@@ -126,7 +131,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   let body='';
   if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound study studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions">${add('start',svg('play')+' Study now','learning-primary','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
    <div class="learning-folio" aria-label="Study overview"><div><span>Due now</span><strong>${due}</strong></div><div><span>New cards</span><strong>${newCount}</strong></div><div><span>Next review</span><strong>${next?esc(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(next))):'—'}</strong></div></div>
-   ${add('create-ai',`${svg('spark')}<span><strong>Create new flashcards with the help of AI</strong><small>Use any AI chat to make a TSV file, then bring the cards back into Unbound.</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry','aria-label="Create new flashcards with the help of AI"')}
+   ${add('create-ai',`${svg('spark')}<span><strong>Create new flashcards with the help of AI</strong><small>Make flashcards in your AI chat, then copy and paste them here.</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry','aria-label="Create new flashcards with the help of AI"')}
    <div class="learning-shortcuts">${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
    <div class="learning-home-bottom">${add('help',svg('help')+' Quick guide & help','learning-subtle')}${add('setup','Study settings','learning-subtle')}</div>`;
   else if(view==='decks'){
@@ -242,10 +247,10 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   if(!fromDeck)deckId='';show('study');
  }
  function nextCard(amount=1){session.pos=Math.min(session.ids.length,Math.max(0,session.pos+amount));session.reveal=false;session.typed='';session.started=Date.now();refresh();focus('[data-learning-title]');}
- function promptRemove(kind,value){
+ async function promptRemove(kind,value){
   if(!value||!window.confirm(kind==='deck'?`Delete “${value.title}” from your decks? You can undo until you leave the notebook.`:'Delete this card? You can undo until you leave the notebook.'))return;
   const k=key(kind,value.id);
-  if(transact({[k]:{...value,deleted:true}})){lastRemoved={k,value};show(kind==='deck'?'decks':'deck');}
+  if(await transact({[k]:{...value,deleted:true}})){lastRemoved={k,value};show(kind==='deck'?'decks':'deck');}
  }
  function download(name,text,mime){
   const url=URL.createObjectURL(new Blob([text],{type:mime}));
@@ -288,6 +293,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
  });
  document.addEventListener('change',async e=>{
   if(!e.target.closest?.('[data-learning-sheet]'))return;
+  if(mutationPending)return;
   const file=e.target.files?.[0];
   if(e.target.hasAttribute('data-learning-import-file')&&file){
    if(file.size>4_500_000){setNotice('Choose a text or deck file under 4.5 MB.');return;}
@@ -306,7 +312,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
  document.addEventListener('submit',async e=>{
   const form=e.target;
   if(!form.matches?.('[data-learning-form]')||!form.closest('[data-learning-sheet]'))return;
-  e.preventDefault();checkScope();
+  e.preventDefault();if(mutationPending)return;checkScope();
   const a=Object.fromEntries(new FormData(form)),model=learningRead(entries());
   const open=model.decks.find(d=>d.id===deckId);
   switch(form.dataset.learningForm){
@@ -314,11 +320,11 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    case 'card-search':deckSearch=a.query;tagFilter=a.tag;show('deck');break;
    case 'help-search':helpQuery=a.query;show('help');break;
    case 'settings':
-    if(transact({[prefix+'settings']:{...settings(),newLimit:Math.min(200,Math.max(0,Number(a.newLimit)||0)),reviewLimit:Math.min(500,Math.max(0,Number(a.reviewLimit)||0)),lang:cap(a.lang,32),rate:Math.min(2,Math.max(.5,Number(a.rate)||1)),voice:cap(a.voice,220)}}))show('home');break;
+    if(await transact({[prefix+'settings']:{...settings(),newLimit:Math.min(200,Math.max(0,Number(a.newLimit)||0)),reviewLimit:Math.min(500,Math.max(0,Number(a.reviewLimit)||0)),lang:cap(a.lang,32),rate:Math.min(2,Math.max(.5,Number(a.rate)||1)),voice:cap(a.voice,220)}}))show('home');break;
    case 'save-deck':{
     const title=cap(a.title,100);if(!title){setNotice('Enter a deck name.');return;}
     const value={...(open&&open.id===draft.id?open:{}),id:draft.id||id(),created:draft.created||Date.now(),title,subject:cap(a.subject,70),folder:cap(a.folder,70)};
-    if(transact({[key('deck',value.id)]:value})){deckId=value.id;draft=null;show('deck');}break;
+    if(await transact({[key('deck',value.id)]:value})){deckId=value.id;draft=null;show('deck');}break;
    }
    case 'save-card':{
     if(!open||!draft)return;
@@ -326,11 +332,11 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     const previous=model.cards.find(c=>c.id===draft.id),value={...previous,...cleanCard(draft),id:draft.id||id(),deck:open.id,created:draft.created,flagged:truth(draft.flagged)};
     if(!hasSide(value,0)||!hasSide(value,1)){setNotice('Add text, an image or audio to the question and answer.');return;}
     if(draft.id&&!previous){setNotice('This card was removed elsewhere. Open the deck again.');return;}
-    if(transact({[key('card',value.id)]:value})){const returnTo=draft.fromStudy?'study':'deck';if(draft.fromStudy)deckId=session?.priorDeck||'';draft=null;show(returnTo);}break;
+    if(await transact({[key('card',value.id)]:value})){const returnTo=draft.fromStudy?'study':'deck';if(draft.fromStudy)deckId=session?.priorDeck||'';draft=null;show(returnTo);}break;
    }
    case 'move-card':{
     const current=model.cards.find(c=>c.id===draft?.id),dest=model.decks.find(d=>d.id===a.deck&&!d.archived);
-    if(current&&dest&&transact({[key('card',current.id)]:{...current,deck:dest.id}})){deckId=dest.id;draft=null;show('deck');}break;
+    if(current&&dest&&await transact({[key('card',current.id)]:{...current,deck:dest.id}})){deckId=dest.id;draft=null;show('deck');}break;
    }
    case 'deluxe-preview':{
     const textFile=a.deluxeText,zipFile=a.deluxeZip,feedback=form.querySelector('[data-learning-deluxe-status]'),button=e.submitter;
@@ -358,10 +364,10 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     importGeneration++;
     if(a.text.length>4_500_000){setNotice('Choose a smaller file.');return;}
     importText=a.text;review=parsePreview(importText);show('import','[data-learning-preview-title]');break;
-   case 'confirm-import':saveImport(a,model);break;
+   case 'confirm-import':await saveImport(a,model);break;
   }
  });
- function saveImport(a,model,quick=false){
+ async function saveImport(a,model,quick=false){
   if(!review?.cards?.length||review.errors.length)return;
   let target=model.decks.find(d=>d.id===a.target&&!d.archived);
   if(a.target&&!target){setNotice('That deck is no longer available.');return;}
@@ -397,14 +403,14 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    }
   }
   if(!Object.keys(changes).length){setNotice('No cards changed.');return;}
-  if(transact(changes)){
+  if(await transact(changes)){
    deckId=target.id;review=null;importText='';show('deck');
    setNotice(quick?`Deck created with ${count} flashcard${count===1?'':'s'}.`:`${count} saved, ${skipped} skipped${ambiguous?`, ${ambiguous} ambiguous matches left untouched`:''}.`);
    return true;
   }
   return false;
  }
- function quickPaste(value,form){
+ async function quickPaste(value,form){
   const parsed=parseLearningClipboard(value);
   const status=form.querySelector('[data-learning-paste-status]');
   if(parsed.errors.length){
@@ -421,21 +427,33 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
   const names=new Set(model.decks.map(d=>d.title.toLowerCase()));
   let name='Imported flashcards',n=2;
   while(names.has(name.toLowerCase()))name='Imported flashcards '+n++;
-  if(!saveImport({name,match:'append'},model,true)){
-   review=null;
-   if(status)status.textContent=document.querySelector('[data-learning-notice]')?.textContent||'The new deck couldn’t be saved. Try Paste again.';
-  }
+  const before=scope();
+  importText=value;
+  const button=form.querySelector('[data-learn="paste-cards"], [data-learn="retry-paste"]');
+  if(button)button.disabled=true;
+  if(status)status.textContent='Saving your deck…';
+  try{
+   if(!await saveImport({name,match:'append'},model,true)&&before===scope()&&view==='import'){
+    // Keep the pasted text available to copy or retry without another AI request.
+    const live=document.querySelector('[data-learning-form="preview-import"]'),feedback=live?.querySelector('[data-learning-paste-status]');
+    const details=live?.querySelector('[data-learning-manual-paste]');
+    if(details){details.open=true;details.querySelector('textarea').value=value;}
+    if(feedback)feedback.textContent=document.querySelector('[data-learning-notice]')?.textContent||'The deck was not saved. Your pasted cards are still below.';
+    const action=live?.querySelector('[data-learn="paste-cards"], [data-learn="retry-paste"]');
+    if(action){action.dataset.learn='retry-paste';action.textContent='Retry save';action.disabled=false;}
+   }
+  }finally{if(button)button.disabled=false;}
  }
  document.addEventListener('paste',e=>{
   const form=e.target.closest?.('[data-learning-form="preview-import"]');
   if(view!=='import'||!form?.dataset.directPaste||e.target.name!=='text'||!e.clipboardData)return;
-  e.preventDefault();checkScope();if(view!=='import')return;
+  e.preventDefault();if(mutationPending)return;checkScope();if(view!=='import')return;
   importGeneration++;delete form.dataset.directPaste;
   quickPaste(e.clipboardData.getData('text/plain'),form);
  });
  async function click(e){
   const b=e.target.closest?.('[data-learn]');if(!b||!b.closest('[data-learning-sheet]'))return;
-  e.preventDefault();if(sessionAction)return;checkScope();
+  e.preventDefault();if(sessionAction||mutationPending)return;checkScope();
   const a=b.dataset,model=learningRead(entries()),open=model.decks.find(d=>d.id===deckId),current=model.cards.find(c=>c.id===a.id);
   switch(a.learn){
    case 'home':case 'decks':case 'help':case 'progress':case 'editor':show(a.learn);break;
@@ -453,15 +471,15 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    case 'add-side':draft.sides.push('');draft.media.push({});show('editor');break;
    case 'clear-media':if(draft?.media[a.index]){delete draft.media[a.index][a.kind];show('editor');}break;
    case 'preview-card':show('preview');break;
-   case 'remove-card':promptRemove('card',current);break;
-   case 'remove-deck':promptRemove('deck',open);break;
-   case 'restore':if(lastRemoved&&transact({[lastRemoved.k]:lastRemoved.value})){lastRemoved=null;refresh();setNotice('Restored.');}break;
+   case 'remove-card':await promptRemove('card',current);break;
+   case 'remove-deck':await promptRemove('deck',open);break;
+   case 'restore':if(lastRemoved&&await transact({[lastRemoved.k]:lastRemoved.value})){lastRemoved=null;refresh();setNotice('Restored.');}break;
    case 'archive':
-    if(open&&transact({[key('deck',open.id)]:{...open,archived:!open.archived}}))show('deck');break;
+    if(open&&await transact({[key('deck',open.id)]:{...open,archived:!open.archived}}))show('deck');break;
    case 'duplicate-deck':{
     if(!open)return;const d={...open,title:cap(open.title+' (copy)',100),id:id(),created:Date.now(),archived:false},changes={[key('deck',d.id)]:d};
     for(const c of model.cards.filter(c=>c.deck===open.id)){const v={...cleanCard(c),id:id(),deck:d.id,created:c.created};changes[key('card',v.id)]=v;}
-    if(transact(changes)){deckId=d.id;show('deck');}break;
+    if(await transact(changes)){deckId=d.id;show('deck');}break;
    }
    case 'reminder':if(typeof onReminder==='function')onReminder();break;
    case 'record-audio':{
@@ -500,6 +518,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
    case 'create-ai':deckId='';review=null;importText='';show('import','#learning-ai-guide-title');break;
    case 'import-here':review=null;importText='';show('import');break;
    case 'template':download('Unbound-flashcard-template.tsv','Text 1\tText 2\tCategory 1\r\nGuten Morgen\tGood morning\tGerman\r\n','text/tab-separated-values;charset=utf-8');break;
+   case 'retry-paste':{const form=b.closest('[data-learning-form]');await quickPaste(form.querySelector('textarea').value,form);break;}
    case 'paste-cards':{
     if(view!=='import')return;
     const generation=++importGeneration,before=scope(),form=b.closest('[data-learning-form]');
@@ -518,7 +537,7 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
       form.dataset.directPaste='true';detail.open=true;detail.querySelector('textarea').focus();
      }
     }finally{b.disabled=false;}
-    if(current()&&typeof value==='string')quickPaste(value,form);
+    if(current()&&typeof value==='string')await quickPaste(value,form);
     break;
    }
    case 'copy-prompt':{
@@ -545,15 +564,15 @@ export function createLearningTrainer({entries,save,render:refresh,esc,id,scope,
     const c=studyCard(model);if(!c)return;
     sessionAction=true;
     const now=Date.now(),previous=model.schedules.get(c.id),event={id:id(),card:c.id,rating:a.rating,created:now,first:!previous,seconds:Math.max(0,Math.min(600,Math.round((now-session.started)/1000))),version:learningSchedulerVersion,schedule:scheduleLearningReview(previous,a.rating,now)};
-    try{if(transact({[key('review',event.id)]:event})){session.undo={event,pos:session.pos};session.rated++;nextCard();}}finally{sessionAction=false;}
+    try{if(await transact({[key('review',event.id)]:event})){session.undo={event,pos:session.pos};session.rated++;nextCard();}}finally{sessionAction=false;}
     break;
    }
    case 'undo-rating':
     if(session?.undo){const {event,pos}=session.undo;
-     if(transact({[key('review',event.id)]:{...event,deleted:true}})){session.undo=null;session.rated=Math.max(0,session.rated-1);session.pos=pos;session.reveal=true;refresh();focus('.learning-ratings button');}}
+     if(await transact({[key('review',event.id)]:{...event,deleted:true}})){session.undo=null;session.rated=Math.max(0,session.rated-1);session.pos=pos;session.reveal=true;refresh();focus('.learning-ratings button');}}
     break;
    case 'flag':{
-    const c=session&&studyCard(model);if(c&&!session.sample&&transact({[key('card',c.id)]:{...c,flagged:!c.flagged}}))refresh();
+    const c=session&&studyCard(model);if(c&&!session.sample&&await transact({[key('card',c.id)]:{...c,flagged:!c.flagged}}))refresh();
     break;
    }
    case 'listen':{
