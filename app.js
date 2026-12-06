@@ -14,7 +14,7 @@ import * as Accounts from './accounts.js';
 import {mountAccounts} from './account-ui.js?v=0.4.4';
 import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.4';
 import * as Gym from './gym.js?v=0.4.17';
-import * as PackGo from './pack-go.js?v=0.4.26';
+import * as PackGo from './pack-go.js?v=0.4.27';
 import {createMatrix} from './matrix.js?v=0.4.17';
 import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,formatDate,pad,toICS} from './calendar.js?v=0.4.18';
 import * as Google from './google.js?v=0.4.18';
