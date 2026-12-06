@@ -1,0 +1,98 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',proxy=process.env.UNBOUND_TEST_PROXY;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+try{
+ for(const viewport of [{width:320,height:690},{width:390,height:844},{width:820,height:1180},{width:1180,height:820},{width:1366,height:1024}]){
+  const page=await browser.newPage({viewport,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy,acceptDownloads:true});
+  page.setDefaultTimeout(11000);
+  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+  await page.addInitScript(()=>{
+   localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
+   if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[],entries:{},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+  });
+  const button=(name,root=page)=>root.getByRole('button',{name,exact:true});
+  const sheet=page.locator('[data-learning-sheet]');
+  const open=async()=>{
+   const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
+   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
+   await planning.click();
+   await page.locator('[data-planner-choice="forms"]').first().click();
+   await page.locator('[data-planner-category="growth"]').first().click();
+   await page.locator('[data-planner-choice="learning"]').first().click();
+   await sheet.waitFor();
+  };
+  await page.goto(url);await open();
+  assert.equal(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  await button('Try a sample',sheet).click();await button('Reveal answer',sheet).click();
+  await sheet.getByText('Trying to remember an answer before looking at it.').waitFor();
+  await button('Pause session',sheet).click();
+  await button('Create deck Start with a blank deck',sheet).click();
+  await sheet.getByLabel('Deck name').fill('German & Welsh');
+  await button('Save deck',sheet).click();
+  await button('Add card',sheet).click();
+  await sheet.getByLabel('Question',{exact:true}).fill('Guten Abend');
+  await sheet.getByLabel('Answer',{exact:true}).fill('Good evening');
+  await button('Add another side',sheet).click();await sheet.getByLabel('Side 3',{exact:true}).fill('こんばんは');
+  await sheet.getByText('Image or audio for side 1',{exact:true}).click();
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJJ0AAAAASUVORK5CYII=','base64');
+  await sheet.locator('[data-learning-media="0:image"]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:png});
+  await sheet.getByText('Attached to this draft. Save card to keep it.').waitFor();
+  await sheet.getByText('Image or audio for side 2',{exact:true}).click();
+  const wav=Buffer.from('524946462600000057415645666d74201000000001000100401f0000401f00000100080064617461020000008080','hex');
+  await sheet.locator('[data-learning-media="1:audio"]').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:wav});
+  await sheet.getByText('Attached to this draft. Save card to keep it.').waitFor();
+  await button('Save card',sheet).click();
+  await button('Study this deck',sheet).click();
+  await button('Reveal answer',sheet).click();
+  await sheet.getByText('こんばんは',{exact:true}).waitFor();
+  await sheet.getByText('View image on side 1',{exact:true}).click();
+  assert.match(await sheet.locator('img').getAttribute('src'),/^data:image\/png/);
+  assert.match(await sheet.locator('audio').getAttribute('src'),/^data:audio\/wav/);
+  await sheet.locator('[data-rating=good]').click();
+  await sheet.getByText('Session complete',{exact:true}).waitFor();
+  await button('Undo last rating',sheet).click();await sheet.getByText('Good evening',{exact:true}).waitFor();
+  await sheet.locator('[data-rating=easy]').click();
+  await button('Back to studio',sheet).click();
+  await button('Import Paste or upload cards',sheet).click();
+  await sheet.getByLabel('Import text').fill('Text 1\tText 2\tCategory 1\nBore da\tGood morning\tCymraeg\nありがとう\tThank you\tJapanese');
+  await button('Preview import',sheet).click();
+  await sheet.getByText('2 valid cards · 0 errors',{exact:true}).waitFor();
+  await sheet.getByLabel('Import into').selectOption({label:'German & Welsh'});await button('Confirm import',sheet).click();
+  await sheet.getByText('ありがとう',{exact:true}).waitFor();
+  await sheet.getByText('Deck options',{exact:true}).click();
+  const download=page.waitForEvent('download');await button('Export deck copy',sheet).click();
+  const portable=await download;assert.equal(portable.suggestedFilename(),'German & Welsh.json');
+  const deck=JSON.parse(await readFile(await portable.path(),'utf8'));
+  assert.equal(deck.cards.length,3);assert.equal(deck.history,undefined);
+  const backupPromise=page.waitForEvent('download');await button('Download private backup with history',sheet).click();
+  const backup=JSON.parse(await readFile(await (await backupPromise).path(),'utf8'));
+  assert.equal(backup.history.length,1);assert.equal(backup.history[0].rating,'easy');
+  await page.locator('[data-pin-tool=learning]').click();
+  await page.locator('.section-tabs [data-nav-tab-id="tool:learning"]').waitFor();
+  await page.reload();await open();
+  await button('My decks Find and organise your cards',sheet).click();await button('Open deck',sheet).click();
+  await sheet.getByText('ありがとう',{exact:true}).waitFor();
+  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries);
+  const reviews=Object.entries(data).filter(([k,v])=>k.startsWith('learning:review:')&&!v.deleted).map(([,v])=>v);
+  assert.equal(reviews.length,1);assert.ok(reviews[0].schedule.due>reviews[0].created);
+  await sheet.getByRole('button',{name:'Edit card: Bore da',exact:true}).click();
+  page.once('dialog',d=>d.accept());await button('Delete card',sheet).click();
+  await sheet.getByText('Bore da',{exact:true}).waitFor({state:'hidden'});
+  await button('Undo deletion',sheet).click();await sheet.getByText('Bore da',{exact:true}).waitFor();
+  if(viewport.width===1366){
+   await button('Import into deck',sheet).click();
+   await sheet.getByLabel('Import text').fill(JSON.stringify(backup));
+   await button('Preview import',sheet).click();
+   await sheet.getByLabel('Import into').selectOption('');
+   await sheet.getByLabel('New deck name').fill('Restored copy');
+   await button('Confirm import',sheet).click();
+   await sheet.getByRole('heading',{name:'Restored copy'}).waitFor();
+   const count=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).filter(([k,v])=>k.startsWith('learning:review:')&&!v.deleted).length);
+   assert.equal(count,2);
+  }
+  console.log(`Trainer study, import, export, pin and reload passed at ${viewport.width}×${viewport.height}`);
+  await page.close();
+ }
+}finally{await browser.close();}
