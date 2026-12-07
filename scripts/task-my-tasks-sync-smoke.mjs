@@ -12,12 +12,12 @@ const blank=()=>({version:1,events:[],tasks:[],notes:[],collections:[],habits:[]
 const main='google-main',googleKey=`gt:${account}:${main}`,other='google-other';
 const notebookTitle='Book the example experience',googleTitle='Call the example office',phoneTitle='Notebook task added on phone';
 let cloud=blank(),revision=2,calendarFailures=0,taskFeedReads=0,writes=[],errors=[];
-async function profile(width,startsWithNotebookTask){
+async function profile(width,startsWithNotebookTask,seed){
  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
  const page=await context.newPage();await page.clock.setFixedTime(fixedTime);
  let releaseGoogle;const googleFeedGate=new Promise(resolve=>{releaseGoogle=resolve;});
  page.on('pageerror',e=>errors.push(e.message));
- const snapshot=blank();snapshot._cloud={revision:2,base:blank()};
+ const snapshot=seed||blank();snapshot._cloud??={revision:2,base:blank()};
  if(startsWithNotebookTask)snapshot.tasks.push({id:'desktop-task',title:notebookTitle,listId:'local',date:today,notes:'Preserve this note',done:false});
  await context.addInitScript(({session,storageKey,snapshot})=>{
   localStorage.setItem('sb-msgitgnzgfrsaxgklohy-auth-token',JSON.stringify(session));
@@ -115,6 +115,27 @@ try{
  assert.equal(cloud.tasks.find(t=>t.title===notebookTitle).notes,'Preserve this note');
  assert.equal(cloud.tasks.find(t=>t.title===phoneTitle).listId,'local');
  assert.equal(cloud.tasks.find(t=>t.title===googleTitle).listId,googleKey);
+ // The real reported shape: one account, a stale phone base, two new
+ // notebook tasks, zero cloud tasks for this date, and a competing note.
+ await phone.page.context().close();await desktop.page.context().close();
+ const base={...blank(),entries:{sharedNote:'Prior note'}};
+ cloud={...blank(),entries:{sharedNote:'Cloud note'}};
+ revision=6877;const priorDesktop=structuredClone(cloud);
+ const stuck={...blank(),entries:{sharedNote:'Phone note'},tasks:[
+  {id:'independent-one',title:'Phone-only sample one',date:today,listId:'local',done:false},
+  {id:'independent-two',title:'Phone-only sample two',date:today,listId:'local',done:false}
+ ],_cloud:{revision:6801,base}};
+ const recoveredPhone=await profile(390,false,stuck);
+ await recoveredPhone.open('calendar');await recoveredPhone.day();
+ await recoveredPhone.calendarTask('Phone-only sample one').waitFor();
+ await recoveredPhone.page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))._cloud?.partialTaskBase?.length===2,storageKey);
+ assert.equal(cloud.entries.sharedNote,'Cloud note');
+ assert.equal(await recoveredPhone.page.evaluate(key=>JSON.parse(localStorage.getItem(key)).entries.sharedNote,storageKey),'Phone note');
+ const recoveredDesktop=await profile(1366,false,{...structuredClone(priorDesktop),_cloud:{revision:6877,base:priorDesktop}});
+ await recoveredDesktop.open('calendar');await recoveredDesktop.day();
+ await recoveredDesktop.calendarTask('Phone-only sample one').waitFor();
+ await recoveredDesktop.calendarTask('Phone-only sample two').waitFor();
+ assert.equal(cloud.tasks.filter(t=>t.id.startsWith('independent-')).length,2);
  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
  console.log('Desktop and phone: My Tasks and 7 December Calendar converge; in-progress writing is retained; no Google writes.');
 }finally{await browser.close();}

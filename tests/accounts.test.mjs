@@ -128,3 +128,35 @@ test('task tab and scroll preferences remain device-local across legacy cloud sn
  const local=empty(),remote=empty();local.settings.taskView={list:'local',scroll:900};remote.settings.taskView={list:'other',scroll:0};remote.settings.taskLists=[{id:'other',title:'Shared list'}];
  const result=reconcile(local,{data:remote,revision:1},empty());assert.deepEqual(result.conflicts,[]);assert.equal(result.data.settings.taskView,undefined);assert.equal(result.data.settings.taskLists[0].id,'other');assert.equal(local.settings.taskView.scroll,900);
 });
+
+test('unrelated cloud conflict permits only independent new dated notebook task inserts',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  const original={id:'old',title:'Existing now gone',date:'2026-12-07'},trash={collection:'tasks',item:{id:'old-from-trash'}},dated=(id,extra={})=>({id,title:id,date:'2026-12-07',...extra});
+  const base={...empty(),tasks:[original],entries:{note:'previous'}};
+  const local={...empty(),tasks:[original,dated('one'),dated('two',{listId:'local'}),dated('google',{listId:'gt:test'}),dated('dead',{deleted:true}),dated('archived',{archived:true}),dated('repeated'),dated('repeated'),dated('old-from-trash'),dated('linked',{ideaId:'pending'}),dated('unknown-list',{listId:'nope'})],entries:{note:'phone edit'}};
+  let state={...structuredClone(local),_cloud:{revision:6801,base}},revision=6877;
+  let cloud={...empty(),trash:[trash],tasks:[dated('from-cloud',{date:'2026-12-08'})],entries:{note:'desktop edit'}};
+  const previous=structuredClone(cloud);let attempts=0,confirmed=0,report,statusText;
+  const client={from:()=>({select:()=>({limit:async()=>({data:[{data:structuredClone(cloud),revision}]})})}),rpc:async(_,request)=>{
+   assert.equal(request.p_expected_revision,revision);attempts++;
+   if(attempts===1){revision++;cloud.settings={cover:19};return {error:{message:'revision_conflict'}};}
+   cloud=structuredClone(request.p_data);confirmed++;return {data:{revision:++revision}};
+  }};
+  const engine=createSync({client,getState:()=>state,empty,setCloud:meta=>{state._cloud=meta;},apply:()=>assert.fail('No local content was replaced'),persist:async()=>{},status:s=>statusText=s,conflict:r=>report=r});
+  await engine.sync();
+  assert.deepEqual(cloud.tasks.map(t=>t.id),['from-cloud','one','two']);
+  assert.deepEqual({...cloud,tasks:previous.tasks,settings:previous.settings},previous);
+  assert.equal(cloud.settings.cover,19);
+  assert.deepEqual(state.entries,{note:'phone edit'});
+  assert.equal(report.conflicts.some(c=>c.path.join('/')==='entries/note'),true);
+  assert.equal(statusText,'Cloud conflict · review in My Account');
+  assert.equal(state._cloud.revision,6801,'do not advance the whole-notebook revision');
+  assert.deepEqual(state._cloud.partialTaskBase.map(t=>t.id),['one','two']);
+  await engine.sync();
+  assert.equal(confirmed,1,'do not upload the same tasks twice');
+  cloud.tasks=cloud.tasks.filter(t=>t.id!=='one');revision++;
+  await engine.sync();
+  assert.equal(confirmed,1,'do not bring back a confirmed task since removed from cloud');
+ }finally{delete globalThis.navigator;}
+});

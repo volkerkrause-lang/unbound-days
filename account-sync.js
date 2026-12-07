@@ -29,8 +29,25 @@ export async function fingerprint(state){
 }
 // A local revision/base travels atomically with the durable draft. Failed writes
 // leave it unchanged, so a reload can safely retry or merge with newer cloud data.
+// A notebook-level conflict need not hold up independent new dated tasks.
+// Never edit, move or restore an existing task through this narrower path.
+export function independentDatedTasks(state,remote){
+ const prior=state._cloud;
+ if(!prior?.revision||!remote?.revision||!Array.isArray(prior.base?.tasks)||!Array.isArray(remote.data?.tasks))return [];
+ const seen=new Set([...prior.base.tasks,...(prior.partialTaskBase||[]),...remote.data.tasks].map(t=>t?.id));
+ for(const item of [...(prior.base.trash||[]),...(remote.data.trash||[]),...(state.trash||[])])if(item?.collection==='tasks')seen.add(item.item?.id);
+ const lists=new Set(['local',...(remote.data.settings?.taskLists||[]).filter(l=>!l.googleList&&!l.unavailable&&!String(l.id).startsWith('gt:')).map(l=>l.id)]);
+ const counts=new Map();
+ for(const task of state.tasks)counts.set(task.id,(counts.get(task.id)||0)+1);
+ return state.tasks.filter(t=>typeof t.id==='string'&&t.id&&counts.get(t.id)===1&&!seen.has(t.id)&&
+  typeof t.title==='string'&&t.title.trim()&&typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&
+  !t.deleted&&!t.archived&&!t.google&&!t.googleTask&&!t.taskSyncUncertain&&!t.taskConflict&&!t.taskSyncError&&!t.taskOriginDevice&&
+  !t.parentId&&!t.ideaId&&lists.has(t.listId||'local')).map(t=>structuredClone(t));
+}
 export function reconcile(state,remote,empty){
  const local=cloudContent(state),base=cloudContent(state._cloud?.base||empty);
+ // The rest of the old base must stay unchanged until the conflict is reviewed.
+ for(const task of state._cloud?.partialTaskBase||[])if(!base.tasks.some(t=>t.id===task.id))base.tasks.push(structuredClone(task));
  const theirs=cloudContent(remote?.data||empty);
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
@@ -68,7 +85,36 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(remote)validate(remote.data);
     if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){checked=true;status('New account · import or start writing');return;}
     const result=reconcile(getState(),remote,empty());
-    if(result.conflicts.length){conflict(result);status('Cloud conflict · review in My Account');return;}
+    if(result.conflicts.length){
+     conflict(result);
+     const prior=getState()._cloud, additions=independentDatedTasks(getState(),remote);
+     if(additions.length&&setCloud){
+      // Only append to the server revision just read. Do not upload the
+      // conflicting device copy, change other cloud fields or select a side.
+      const data={...remote.data,tasks:[...remote.data.tasks,...additions]};
+      try{
+       const {data:written,error}=await client.rpc('save_notebook',{
+        p_data:data,p_expected_revision:remote.revision,p_request_id:crypto.randomUUID(),p_import_hash:null
+       });
+       if(!active()||blocked())return;
+       if(error?.message?.includes('revision_conflict')){again=true;continue;}
+       if(error)throw error;
+       const verified=await readRemote(true);
+       if(!active()||blocked())return;
+       if(!Number.isSafeInteger(Number(written?.revision))||!verified||Number(verified.revision)<Number(written?.revision)||
+        !additions.every(task=>verified.data?.tasks?.some(t=>sameNotebookValue(t,task))))throw Error('task_append_not_confirmed');
+       if(getState()._cloud===prior){
+        setCloud({...prior,partialTaskBase:[...(prior.partialTaskBase||[]),...additions]});
+        await persist();
+       }
+       again=true;continue;
+      }catch(error){
+       if(active()&&!blocked())status('Cloud conflict · review in My Account');
+       return {error};
+      }
+     }
+     status('Cloud conflict · review in My Account');return;
+    }
     const changed=!sameNotebookValue(cloudContent(getState()),result.data);
     // Keep the field on screen until its draft is committed. Editing alone
     // must never block a write when no remote changes need applying.
