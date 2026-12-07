@@ -50,7 +50,7 @@ try{
  await button('Open deck').click();
  await sheet.getByText('Will this save despite full browser cache?',{exact:true}).waitFor();
  await button('‹ My decks').click();
- await button('Back to Study Studio').click();
+ await button('Back to Flashcard Studio').click();
  await button('Create new flashcards with the help of AI').click();
  await page.evaluate(()=>{window.blockNotebookRecovery=true;});
  const unsaved='Front\tBack\nDoes a double storage failure create a phantom deck?\tNo.';

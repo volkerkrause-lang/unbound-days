@@ -2717,3 +2717,8 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .custom-studio .custom-studio-new{grid-column:1/-1;justify-self:start}
  .custom-save-glyph{flex-basis:27px;height:27px}.custom-save-glyph svg{width:18px;height:18px}
 }
+
+/* Keep the pin a separate, compact action under each catalogue tile. */
+.planner-tool-tile{display:flex;min-width:0;flex-direction:column;gap:6px}
+.planner-tool-tile>.planner-card{width:100%;flex:1;box-sizing:border-box}
+.planner-tool-tile>.tab-pin-action{align-self:flex-start}

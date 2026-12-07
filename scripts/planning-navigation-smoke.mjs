@@ -40,7 +40,7 @@ try{
   const category=id=>page.locator(`#planner-catalogue .planner-category-card[data-planner-category="${id}"]`);
   for(const [id,tools] of [
    ['growth',[]],
-   ['learning',[['Learning & Memory Trainer','Back to Category']]],
+   ['learning',[['Flashcard Studio','Back to Category']]],
    ['travel',[['Travel Planner','Back to Holiday and Travel'],['Packing List','Back to Holiday and Travel']]],
    ['home',[['Shopping List','Back to Home'],['Moving Planner','Back to Home Folder']]],
    ['health',[['Meal & Recipe Planner','Back to Health and Fitness'],['Gym Workout Planner','Back to Health and Fitness']]],

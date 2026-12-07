@@ -30,8 +30,8 @@ try{
   await sheet.getByRole('heading',{name:'Import flashcards',exact:true}).waitFor();
   await button('Paste',sheet).waitFor();
   assert.equal(await button('Back to Self Improvement').count(),0);
-  assert.equal(await button('Back to Study Studio').count(),1);
-  await button('Back to Study Studio',sheet).click();
+  assert.equal(await button('Back to Flashcard Studio').count(),1);
+  await button('Back to Flashcard Studio',sheet).click();
   await button(createWithAI,sheet).waitFor();
 
   await button('Try a sample',sheet).click();await button('Reveal answer',sheet).click();
