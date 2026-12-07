@@ -1,4 +1,4 @@
-import {createLearningTrainer} from './learning-trainer.js?v=9';
+import {createLearningTrainer} from './learning-trainer.js?v=10';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
@@ -2005,7 +2005,7 @@ document.addEventListener('visibilitychange',refreshPlannerReminders);
 let trainerInstance;
 function getLearningTrainer(){return trainerInstance??=createLearningTrainer({entries:()=>state.entries,saveEntries:saveLearningEntries,render,esc,id,toast,scope:()=>KEY,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,onReminder:()=>reminderQuickForm('Study flashcards')});}
 function renderPlanner(){
- if(plannerMode==='learning')return '<button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="growth">Back to Self Improvement</button>'+getLearningTrainer().render();
+ if(plannerMode==='learning')return getLearningTrainer().render();
  if(plannerMode==='shopping')return renderShoppingList();
  if(plannerMode==='travel')return `<button type="button" class="travel-back notebook-back" data-planner-choice="forms" data-planner-category="travel">Back to Holiday and Travel</button>${getTravelPlanner().render()}`;
  if(plannerMode==='meals')return mealPlanner.render();
