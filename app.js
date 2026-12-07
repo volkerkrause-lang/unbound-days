@@ -12,8 +12,8 @@ import {createTaskView} from './task-view.js?v=0.1.14';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
 import * as Accounts from './accounts.js';
-import {mountAccounts} from './account-ui.js?v=0.4.5';
-import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.5';
+import {mountAccounts} from './account-ui.js?v=0.4.6';
+import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.6';
 import * as Gym from './gym.js?v=0.4.17';
 import * as PackGo from './pack-go.js?v=0.4.28';
 import {createMatrix} from './matrix.js?v=0.4.17';
@@ -830,7 +830,7 @@ async function showCalendarTaskSyncCheck(){
   `Calendar task sync · ${day}`,`Site: ${location.host} · app ${version}`,`Notebook account code: ${accountCode}`,
   `This device: ${count(notebook.tasks)} · revision ${notebook._cloud?.revision||'—'}`,
   `Cloud notebook: ${cloudCount} · revision ${cloudRevision}`,
-  `Notebook sync: ${status}`,`Google Tasks: ${Google.tasksConnected()?taskSyncStatus==='Google Tasks synchronised'?'Connected and checked':'Connected; check not confirmed':'Not connected on this device'}`
+  `Notebook sync: ${status}`,`Notebook sync stage: ${accountManager?.syncStage()||'not checked'}`,`Google Tasks: ${Google.tasksConnected()?taskSyncStatus==='Google Tasks synchronised'?'Connected and checked':'Connected; check not confirmed':'Not connected on this device'}`
  ].join('\n');
  if(cloudBlocked)notice.textContent='Cloud could not be checked; the device counts are still useful.';
  copy.disabled=false;

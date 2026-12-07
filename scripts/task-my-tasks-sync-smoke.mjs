@@ -121,21 +121,29 @@ try{
  const base={...blank(),entries:{sharedNote:'Prior note'}};
  cloud={...blank(),entries:{sharedNote:'Cloud note'}};
  revision=6877;const priorDesktop=structuredClone(cloud);
- const stuck={...blank(),entries:{sharedNote:'Phone note'},tasks:[
-  {id:'independent-one',title:'Phone-only sample one',date:today,listId:'local',done:false},
-  {id:'independent-two',title:'Phone-only sample two',date:today,listId:'local',done:false}
- ],_cloud:{revision:6801,base}};
+ const samples=['Phone-only sample one','Phone-only sample two'];
+ const stuck={...blank(),entries:{sharedNote:'Phone note'},_cloud:{revision:6801,base}};
  const recoveredPhone=await profile(390,false,stuck);
  await recoveredPhone.open('calendar');await recoveredPhone.day();
- await recoveredPhone.calendarTask('Phone-only sample one').waitFor();
+ for(const title of samples){
+  await recoveredPhone.page.getByRole('button',{name:'+ Task',exact:true}).click();
+  const form=recoveredPhone.page.locator('#task-form');
+  await form.locator('[name=title]').fill(title);
+  await form.locator('[name=date]').fill(today);
+  await form.getByRole('button',{name:'Save task',exact:true}).click();
+  await recoveredPhone.calendarTask(title).waitFor();
+ }
  await recoveredPhone.page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))._cloud?.partialTaskBase?.length===2,storageKey);
  assert.equal(cloud.entries.sharedNote,'Cloud note');
  assert.equal(await recoveredPhone.page.evaluate(key=>JSON.parse(localStorage.getItem(key)).entries.sharedNote,storageKey),'Phone note');
- const recoveredDesktop=await profile(1366,false,{...structuredClone(priorDesktop),_cloud:{revision:6877,base:priorDesktop}});
- await recoveredDesktop.open('calendar');await recoveredDesktop.day();
- await recoveredDesktop.calendarTask('Phone-only sample one').waitFor();
- await recoveredDesktop.calendarTask('Phone-only sample two').waitFor();
- assert.equal(cloud.tasks.filter(t=>t.id.startsWith('independent-')).length,2);
+ const recovered=cloud.tasks.filter(t=>samples.includes(t.title));
+ assert.equal(recovered.length,2);
+ assert.ok(recovered.every(t=>t.taskOriginDevice&&t.listId==='local'));
+ for(const width of [1366,820]){
+  const otherDevice=await profile(width,false,{...structuredClone(priorDesktop),_cloud:{revision:6877,base:priorDesktop}});
+  await otherDevice.open('calendar');await otherDevice.day();
+  for(const title of samples)await otherDevice.calendarTask(title).waitFor();
+ }
  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
- console.log('Desktop and phone: My Tasks and 7 December Calendar converge; in-progress writing is retained; no Google writes.');
+ console.log('Phone, tablet and desktop: Calendar + Task syncs through an unrelated conflict; in-progress writing is retained; no Google writes.');
 }finally{await browser.close();}
