@@ -19,7 +19,7 @@ try{
   await button('Create new flashcards with the help of AI').click();
   const entries=()=>page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries));
   const deckCount=async()=> (await entries()).filter(([k,v])=>k.startsWith('learning:deck:')&&!v.deleted).length;
-  const openImport=async()=>{await button('‹ My decks').click();await button('Back to Study Studio').click();await button('Create new flashcards with the help of AI').click();};
+  const openImport=async()=>{await button('‹ My decks').click();await button('Back to Flashcard Studio').click();await button('Create new flashcards with the help of AI').click();};
   const clip=async text=>page.evaluate(value=>navigator.clipboard.writeText(value),text);
   await sheet.getByRole('heading',{name:'Import flashcards'}).waitFor();
   assert.deepEqual(await sheet.locator('[data-learning-form="paste-import"] button:visible').allTextContents(),['Paste','Upload TSV']);

@@ -32,7 +32,7 @@ try{
   assert.equal(await page.locator('[data-entry="form:old:section-0"]').inputValue(),'Keep the original writing');
   await catalogue();
   const categories={
-   growth:[],relationship:[],family:[],travel:['Travel Planner','Packing List'],money:['Budget Planner'],home:['Shopping List','Moving Planner'],health:['Meal & Recipe Planner','Gym Workout Planner'],work:[],learning:['Learning & Memory Trainer']
+   growth:[],relationship:[],family:[],travel:['Travel Planner','Packing List'],money:['Budget Planner'],home:['Shopping List','Moving Planner'],health:['Meal & Recipe Planner','Gym Workout Planner'],work:[],learning:['Flashcard Studio']
   };
   const root=page.locator('#planner-catalogue');
   for(const [id,tools] of Object.entries(categories)){
