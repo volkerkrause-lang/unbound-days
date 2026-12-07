@@ -29,7 +29,10 @@ try{
   await button(createWithAI,sheet).click();
   await sheet.getByRole('heading',{name:'Import flashcards',exact:true}).waitFor();
   await button('Paste',sheet).waitFor();
-  await button('‹ Back to study studio',sheet).click();
+  assert.equal(await button('Back to Self Improvement').count(),0);
+  assert.equal(await button('Back to Study Studio').count(),1);
+  await button('Back to Study Studio',sheet).click();
+  await button(createWithAI,sheet).waitFor();
 
   await button('Try a sample',sheet).click();await button('Reveal answer',sheet).click();
   await sheet.getByText('Trying to remember an answer before looking at it.').waitFor();
