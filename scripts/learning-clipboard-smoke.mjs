@@ -14,7 +14,7 @@ try{
   await page.goto(url);
   const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();await planning.click();
-  await page.getByText('Choose Your Planning Tool',{exact:true}).click();await page.locator('[data-planner-category="growth"]').click();await page.locator('[data-planner-choice="learning"]').click();
+  await page.getByText('Choose Your Planning Tool',{exact:true}).click();await page.locator('[data-planner-category="learning"]').click();await page.locator('[data-planner-choice="learning"]').click();
   const sheet=page.locator('[data-learning-sheet]'),button=name=>sheet.getByRole('button',{name,exact:true});
   await button('Create new flashcards with the help of AI').click();
   const entries=()=>page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries));

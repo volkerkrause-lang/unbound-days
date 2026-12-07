@@ -17,7 +17,7 @@ try{
    const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
    await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
    await planning.click();await page.getByText('Choose Your Planning Tool',{exact:true}).click();
-   await page.locator('[data-planner-category="growth"]').first().click();
+   await page.locator('[data-planner-category="learning"]').first().click();
    await page.locator('[data-planner-choice="learning"]').first().click();await sheet.waitFor();
   };
   await page.goto(url);await open();
