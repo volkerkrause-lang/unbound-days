@@ -28,19 +28,41 @@ function settleConfirmedHidden(task,remote){
  return true;
 }
 export function createTaskSync({api,identity,getState,persist,active=()=>true,status=()=>{},device=()=>''}){
- let busy=false;
+ let busy=false;const verifiedDefaults=new Map();
  async function pages(path){let result=[],token='';do{const r=await api(path+(path.includes('?')?'&':'?')+'maxResults=100'+(token?'&pageToken='+encodeURIComponent(token):''));result.push(...(r.items||[]));token=r.nextPageToken||'';}while(token);return result;}
  async function sync(){
   if(busy)return;busy=true;const state=getState(),account=identity(),tasksReference=state.tasks,settingsReference=state.settings;
   const valid=()=>active()&&getState()===state&&state.tasks===tasksReference&&state.settings===settingsReference&&identity()===account;
-  const checkpoint=async()=>{if(!valid())throw Error('Google account or notebook changed. Reconnect before syncing.');await persist();if(!valid())throw Error('Notebook changed during save.');};
+  // Quiet refreshes should not write a new notebook save or queue a cloud backup.
+  const fingerprint=()=>JSON.stringify([state.settings.taskLists,state.tasks]);
+  let persisted=fingerprint();
+  const checkpoint=async()=>{
+   if(!valid())throw Error('Google account or notebook changed. Reconnect before syncing.');
+   const next=fingerprint();if(next===persisted)return;
+   await persist();if(!valid())throw Error('Notebook changed during save.');
+   persisted=next;
+  };
   try{
    if(!account)throw Error('Reconnect Google to synchronise tasks.');
    status('Checking Google Tasks…');
    const remoteLists=await pages('users/@me/lists');if(!valid())return;
+   // Use Google's default-list identity, not the translated or editable title.
+   // Keep a previous verified mapping when the optional lookup fails.
+   let defaultId=verifiedDefaults.get(account);
+   if(!defaultId||!remoteLists.some(list=>list.id===defaultId)){
+    try{
+     const primary=await api('users/@me/lists/@default');
+     if(remoteLists.some(list=>list.id&&list.id===primary?.id)){defaultId=primary.id;verifiedDefaults.set(account,defaultId);}
+    }catch{} // List/task sync remains usable without this display preference.
+    if(!valid())return;
+   }
    state.settings.taskLists??=[];
    for(const list of remoteLists){const key=listKey(account,list.id);let local=state.settings.taskLists.find(l=>l.id===key);if(!local){local={id:key,googleList:{id:list.id,account},title:list.title};state.settings.taskLists.push(local);}else local.title=list.title;local.unavailable=false;}
    for(const list of state.settings.taskLists.filter(l=>l.googleList?.account===account))list.unavailable=!remoteLists.some(r=>r.id===list.googleList.id);
+   if(defaultId&&remoteLists.some(list=>list.id===defaultId))for(const local of state.settings.taskLists.filter(l=>l.googleList?.account===account)){
+    if(local.googleList.id===defaultId)local.googleList.isDefault=true;
+    else delete local.googleList.isDefault;
+   }
    await checkpoint();
    for(const list of remoteLists){
     const key=listKey(account,list.id),path=`lists/${encodeURIComponent(list.id)}/tasks`;
