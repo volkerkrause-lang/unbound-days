@@ -160,3 +160,28 @@ test('unrelated cloud conflict permits only independent new dated notebook task 
   assert.equal(confirmed,1,'do not bring back a confirmed task since removed from cloud');
  }finally{delete globalThis.navigator;}
 });
+
+test('a receiving device with a conflicting note takes new dated tasks without reviving its own deletion',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  const dated=id=>({id,title:id,date:'2026-12-07',taskOriginDevice:'other-phone'});
+  const base={...empty(),entries:{note:'original'}};
+  const local={...empty(),entries:{note:'iPad draft'},trash:[{collection:'tasks',item:dated('deleted-on-tablet')}],_cloud:{revision:6433,base}};
+  const cloud={...empty(),entries:{note:'Cloud draft'},tasks:[dated('new'),dated('deleted-on-tablet')]};
+  let review,stage,editing=true,paints=0;
+  const sync=createSync({
+   client:{from:()=>({select:()=>({limit:async()=>({data:[{data:structuredClone(cloud),revision:6878}]})})}),rpc:()=>assert.fail('read-side repair must not write to the cloud')},
+   getState:()=>local,empty,editing:()=>editing,apply:()=>assert.fail('do not replace the notebook'),
+   receiveTasks:tasks=>local.tasks.push(...tasks),setCloud:metadata=>{local._cloud=metadata;},
+   conflict:r=>{review=r;},status:text=>{stage=text;},persist:async()=>{},render:()=>paints++
+  });
+  await sync.sync();
+  assert.deepEqual(local.tasks,[]);assert.equal(sync.stage,'incoming tasks waiting for editor');
+  editing=false;await sync.sync();await sync.sync();
+  assert.deepEqual(local.tasks,[dated('new')]);assert.equal(paints,1);
+  assert.equal(local.entries.note,'iPad draft');assert.equal(local._cloud.revision,6433);
+  assert.deepEqual(local._cloud.partialTaskBase,[dated('new')]);
+  assert.ok(review.conflicts.some(c=>c.path.join('/')==='entries/note'));
+  assert.equal(stage,'Cloud conflict · review in My Account');
+ }finally{delete globalThis.navigator;}
+});

@@ -12,8 +12,8 @@ import {createTaskView} from './task-view.js?v=0.1.14';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
 import * as Accounts from './accounts.js';
-import {mountAccounts} from './account-ui.js?v=0.4.6';
-import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.6';
+import {mountAccounts} from './account-ui.js?v=0.4.7';
+import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.7';
 import * as Gym from './gym.js?v=0.4.17';
 import * as PackGo from './pack-go.js?v=0.4.28';
 import {createMatrix} from './matrix.js?v=0.4.17';
@@ -2209,6 +2209,7 @@ document.addEventListener('input',e=>templateLibrary.input(e.target));
 
 // Account foundation: local keys and recovery mirrors are scoped before loading.
 accountManager=mountAccounts({getState:()=>state,empty:emptyState,setCloud:metadata=>{state._cloud=metadata;},
+ receiveTasks:tasks=>state.tasks.push(...tasks),
  apply:(content,cloud)=>{applyCloudContent(content);state._cloud=cloud;if(!state.notes.some(n=>n.id===noteId))noteId=state.notes[0]?.id||null;},
  persist:async()=>{if(accountLocked||externalChange||storageCorrupt)throw Error('Local notebook needs reload/recovery');state.savedAt=new Date().toISOString();const copy=structuredClone(state);let localOK=false;try{localStorage.setItem(KEY,JSON.stringify(copy));localOK=true;}catch{}mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(copy,KEY));try{await mirrorQueue;storageError=false;}catch{storageError=!localOK;if(!localOK)throw Error('Local recovery storage unavailable. Export immediately.');}updateSaveStatus();},
  finishLocal:()=>mirrorQueue.catch(()=>{}),
