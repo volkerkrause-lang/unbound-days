@@ -5,10 +5,10 @@ import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
 import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stageFormNoteAttachment} from './note-media.js?v=0.4.19';
 import {createTemplateLibrary} from './form-templates.js?v=0.4.64';
 import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
-import {createTaskSync} from './google-tasks.js?v=2';
-import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores,shoppingSnapshotItems,savedShoppingLists,restoreShoppingList} from './tasks.js?v=0.4.5';
+import {createTaskSync} from './google-tasks.js?v=3';
+import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores,shoppingSnapshotItems,savedShoppingLists,restoreShoppingList} from './tasks.js?v=0.4.7';
 import {matchShoppingVoice} from './shopping-voice.js?v=2';
-import {createTaskView} from './task-view.js?v=0.1.13';
+import {createTaskView} from './task-view.js?v=0.1.14';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
 import * as Accounts from './accounts.js';
@@ -799,8 +799,21 @@ const googleTaskSync=createTaskSync({api:Google.tasksApi,identity:Google.taskIde
  active:()=>!accountLocked&&!externalChange&&!storageCorrupt&&Google.tasksConnected(),
  persist:async()=>{taskSyncSaving=true;try{save();await mirrorQueue;if(storageError)throw Error('Save a recovery copy before syncing Google Tasks.');}finally{taskSyncSaving=false;}},
  status:message=>{taskSyncStatus=message;},device:()=>deviceId});
-async function syncTasks(){if(!Google.tasksConnected())throw Error('Reconnect Google in Settings and allow Tasks access.');await googleTaskSync.sync();taskWidget.refresh();if(section==='tasks'&&!document.activeElement?.matches('input,textarea')&&!document.querySelector('.task-ribbon-scroll:active'))render();}
-const taskWidget=createTaskWidget({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),openTasks:()=>{section='tasks';taskView.enter();render();}});
+async function syncTasks(){
+ if(googleTaskSync.busy)return;
+ if(!Google.tasksConnected())throw Error('Reconnect Google in Settings and allow Tasks access.');
+ try{await googleTaskSync.sync();}
+ finally{if(accountManager?.cloudStatus()==='Changes waiting for editor')accountManager.refresh();}
+ taskWidget.refresh();
+ if(section==='tasks'&&!modal.open&&!document.activeElement?.matches('input,textarea,select,[contenteditable=true]')&&!document.querySelector('.task-ribbon-scroll:active'))render();
+}
+function refreshTaskView(){
+ if(!navigator.onLine||accountLocked)return;
+ if(Accounts.user)accountManager?.refresh();
+ if(Google.tasksConnected())syncTasks().catch(e=>{taskSyncStatus=e.message;});
+ else if(Accounts.user)restoreAccountGoogle();
+}
+const taskWidget=createTaskWidget({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),openTasks:()=>{section='tasks';taskView.enter();render();refreshTaskView();}});
 const taskView=createTaskView({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),addDays,openModal,closeModal,taskForm,tools,toast,connection:()=>Google.tasksConnected()?taskSyncStatus:'Reconnect Google in Settings to synchronise Tasks',syncTasks,recheckHidden:ids=>googleTaskSync.recheckHidden(ids),identity:Google.taskIdentity,device:()=>deviceId});
 function renderSection(){if(section==='calendar'){if(view==='year')return `<section class="year-overview" aria-label="${year()} calendar"><div class="year-grid">${months.map((_,m)=>miniMonth(year(),m)).join('')}</div></section>`;if(view==='month')return renderMonth();if(view==='week')return renderWeek();return renderDay();}
 if(section==='tasks')return taskView.html();
@@ -1014,7 +1027,7 @@ if(data.clearEntry){const key=data.clearEntry;confirmAction('Clear this entry?',
 if(data.deleteStep){const task=state.tasks.find(t=>t.id===data.parentTask),step=task?.steps?.find(s=>s.id===data.deleteStep);if(!step)return;confirmAction('Delete anchor step?',step.title,()=>{snapshot();state.trash.unshift({id:id(),collection:'steps',item:{...structuredClone(step),parentTask:task.id,title:step.title},time:new Date().toISOString()});state.trash=state.trash.slice(0,50);task.steps=task.steps.filter(s=>s.id!==step.id);save();render();});return;}
 if(data.igniteIdea){igniteIdea(data.igniteIdea);return;}if(data.parkIdea){const n=state.notes.find(x=>x.id===data.parkIdea);n.ideaStatus='parked';save();render();return;}
 if(data.ribbon){closeModal();const r=state.bookmarks.find(x=>x.id===data.ribbon);if(r){({date,section,view,noteId}=r.page);if(section==='goals')plannerPage=noteId;closed=false;render();}return;}if(data.removeRibbon){state.bookmarks=state.bookmarks.filter(x=>x.id!==data.removeRibbon);save();renderRibbons();ribbonManager();return;}
-if(data.mobileView){closed=false;section='calendar';view=data.mobileView;render();return;}if(data.section==='myforms'){closed=false;section='goals';plannerPinned=true;plannerPage=null;render();return;}if(data.section){if(data.section==='tasks'&&section!=='tasks')taskView.enter();if(data.section==='goals'){plannerMode=null;plannerPage=null;}plannerPinned=false;closed=false;section=data.section==='notes'?'launchpad':data.section;render();return;}if(data.view){view=data.view;render();return;}if(data.month!==undefined){date=`${year()}-${pad(Number(data.month)+1)}-01`;section='calendar';view='month';closed=false;render();return;}if(data.date){date=data.date;section='calendar';view='day';render();return;}if(data.week){date=data.week;view='week';render();return;}if(data.dayCell){date=data.dayCell;view='day';render();return;}
+if(data.mobileView){closed=false;section='calendar';view=data.mobileView;render();return;}if(data.section==='myforms'){closed=false;section='goals';plannerPinned=true;plannerPage=null;render();return;}if(data.section){if(data.section==='tasks'&&section!=='tasks'){taskView.enter();queueMicrotask(refreshTaskView);}if(data.section==='goals'){plannerMode=null;plannerPage=null;}plannerPinned=false;closed=false;section=data.section==='notes'?'launchpad':data.section;render();return;}if(data.view){view=data.view;render();return;}if(data.month!==undefined){date=`${year()}-${pad(Number(data.month)+1)}-01`;section='calendar';view='month';closed=false;render();return;}if(data.date){date=data.date;section='calendar';view='day';render();return;}if(data.week){date=data.week;view='week';render();return;}if(data.dayCell){date=data.dayCell;view='day';render();return;}
 if(data.editEvent){eventForm(data.editEvent);return;}if(data.editTask){if(section==='tasks'&&taskView.selectionMode())return;taskForm(data.editTask);return;}if(data.moveTask){const t=state.tasks.find(t=>t.id===data.moveTask);openModal('Move task',`<p>${esc(t.title)}</p><form id="move-form" data-id="${t.id}"><label class="check-label">New date<input name="date" type="date" value="${addDays(t.date||TODAY,1)}" required></label><div class="modal-footer"><button class="primary" type="submit">Move task</button></div></form>`);return;}
 if(data.goalTask!==undefined){const i=Number(data.goalTask);taskForm(null,entry(`goals:${year()}:${i}`).split('\n')[0]);document.querySelector('[name=goal]').value=`${months[i]} ${year()}`;document.querySelector('#task-form [name=date]').value=`${year()}-${pad(i+1)}-01`;return;}
 if(data.note){noteId=data.note;if(state.notes.find(n=>n.id===noteId)?.idea)section='launchpad';render();return;}if(data.cover!==undefined){state.settings.cover=data.cover==='custom'?'custom':Number(data.cover);save();render();gallery();return;}if(data.fav!==undefined){const i=Number(data.fav);state.settings.favorites=state.settings.favorites.includes(i)?state.settings.favorites.filter(x=>x!==i):[...state.settings.favorites,i];save();gallery();return;}
@@ -2129,7 +2142,7 @@ accountManager=mountAccounts({getState:()=>state,empty:emptyState,setCloud:metad
  apply:(content,cloud)=>{applyCloudContent(content);state._cloud=cloud;if(!state.notes.some(n=>n.id===noteId))noteId=state.notes[0]?.id||null;},
  persist:async()=>{if(accountLocked||externalChange||storageCorrupt)throw Error('Local notebook needs reload/recovery');state.savedAt=new Date().toISOString();const copy=structuredClone(state);let localOK=false;try{localStorage.setItem(KEY,JSON.stringify(copy));localOK=true;}catch{}mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(copy,KEY));try{await mirrorQueue;storageError=false;}catch{storageError=!localOK;if(!localOK)throw Error('Local recovery storage unavailable. Export immediately.');}updateSaveStatus();},
  finishLocal:()=>mirrorQueue.catch(()=>{}),
- blocked:()=>externalChange||accountLocked||storageCorrupt||Boolean(pendingLearningSave),editing:()=>!!inkDrawing||drawingPointers.size>0||modal.open||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),onStatus:updateSaveStatus,render:()=>{if(startupReady)render();},openModal,closeModal,toast,snapshot,
+ blocked:()=>externalChange||accountLocked||storageCorrupt||Boolean(pendingLearningSave),editing:()=>googleTaskSync.busy||!!inkDrawing||drawingPointers.size>0||modal.open||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),onStatus:updateSaveStatus,render:()=>{if(startupReady)render();},openModal,closeModal,toast,snapshot,
  exportNotebook:()=>{const {_cloud,...copy}=state;download('unbound-account-export.json',JSON.stringify(copy,null,2),'application/json');},
  lock:()=>{dictation.dismiss();customBuilder.cancelRecording();noteMedia.cancel();accountLocked=true;clearTimeout(taskSyncTimer);Google.disconnect();Dropbox.disconnect();document.querySelector('#app').inert=true;document.querySelector('#modal').inert=true;},
  // Cloud snapshots omit device-only preferences and Google caches by design.
@@ -2162,10 +2175,14 @@ async function restoreAccountGoogle(){
   if(!await Google.restoreConnection()){googleRestoreError='Google access needs consent. Choose Connect Google Calendar, Tasks & Drive in Settings.';return;}
   googleRestoreError='';googleRestoreNotified=false;
   state.settings.backupProvider='google';
-  await refreshGoogle();
-  if(Google.tasksConnected())await syncTasks();
+  // A calendar or backup error must not prevent the Tasks refresh.
+  const results=await Promise.allSettled([
+   refreshGoogle(),
+   Google.tasksConnected()?syncTasks():Promise.resolve()
+  ]);
   if(Google.backupConnected())await runCloudBackup();
- }catch(e){googleRestoreError=e.message;taskSyncStatus=e.message;if(!googleRestoreNotified){toast(e.message);googleRestoreNotified=true;}}finally{restoringGoogle=false;updateSaveStatus();const error=document.querySelector('#google-error');if(error)error.textContent=googleRestoreError;}
+  const failure=results.find(result=>result.status==='rejected');if(failure)throw failure.reason;
+ }catch(e){googleRestoreError=e.message;if(!Google.tasksConnected())taskSyncStatus=e.message;if(!googleRestoreNotified){toast(e.message);googleRestoreNotified=true;}}finally{restoringGoogle=false;updateSaveStatus();const error=document.querySelector('#google-error');if(error)error.textContent=googleRestoreError;}
 }
 if(Accounts.client&&Accounts.user){
  Google.configureAccountConnection({

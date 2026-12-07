@@ -70,3 +70,28 @@ test('read-only recheck neither resolves edited tasks nor applies a stale check 
  await assert.rejects(stale.recheckHidden([t.id]),/changed while checking/);
  assert.equal(t.notes,'Changed during check');
 });
+
+test('sync verifies the Google default list by ID without moving notebook tasks',async()=>{
+ const {defaultGoogleListId,taskInNotebookList}=await import('../tasks.js');
+ const local={id:'from-notebook',title:'Notebook task',listId:'local'},state={tasks:[local],settings:{}},writes=[],calls=[];
+ const defaultId='actual-default',key=listKey(account,defaultId);
+ const api=async(path,options={})=>{
+  calls.push(path);
+  if(options.method)writes.push(options.method);
+  if(path==='users/@me/lists/@default')return {id:defaultId,title:'Renamed Google list'};
+  if(path.startsWith('users/'))return {items:[{id:'not-default',title:'My Tasks'},{id:defaultId,title:'Renamed Google list'}]};
+  return {items:[remote(path.includes(defaultId)?{id:'default-item',title:'Google task'}:{id:'other-item',title:'Other task'})]};
+ };
+ const makeSync=()=>createTaskSync({api,getState:()=>state,identity:()=>account,persist:async()=>{}});
+ const sync=makeSync();await sync.sync();await sync.sync();
+ assert.equal(defaultGoogleListId(state,account),key);
+ assert.equal(defaultGoogleListId(state,'another-account'),null);
+ assert.deepEqual(state.tasks.filter(t=>taskInNotebookList(t,'local',key)).map(t=>t.title),['Notebook task','Google task']);
+ assert.deepEqual(state.tasks.filter(t=>taskInNotebookList(t,key,key)).map(t=>t.title),['Google task']);
+ assert.equal(local.listId,'local');
+ assert.equal(calls.filter(path=>path==='users/@me/lists/@default').length,1);
+ assert.deepEqual(writes,[]);
+ const refreshed=createTaskSync({api:(path,...args)=>path==='users/@me/lists/@default'?Promise.reject(Error('Unavailable')):api(path,...args),getState:()=>state,identity:()=>account,persist:async()=>{}});
+ await refreshed.sync();assert.equal(defaultGoogleListId(state,account),key);
+ assert.deepEqual(writes,[]);
+});
