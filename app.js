@@ -12,8 +12,8 @@ import {createTaskView} from './task-view.js?v=0.1.14';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
 import * as Accounts from './accounts.js';
-import {mountAccounts} from './account-ui.js?v=0.4.7';
-import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.7';
+import {mountAccounts} from './account-ui.js?v=0.4.8';
+import {scopeKey,notebookEntries} from './account-sync.js?v=0.4.8';
 import * as Gym from './gym.js?v=0.4.17';
 import * as PackGo from './pack-go.js?v=0.4.28';
 import {createMatrix} from './matrix.js?v=0.4.17';
@@ -1834,6 +1834,16 @@ function toolTabPin(tool,withLabel=false){
  const attrs=survey?`data-survey-tab-pref="${visible?'removed':'visible'}"`:`data-tool-tab-pref="${visible?'removed':'visible'}" data-pin-tool="${tool}"`;
  return pinTabButton({attrs,pinned:visible,hidden:pref==='hidden',label:withLabel?(survey?'Surveys':PLANNER_TOOL_TABS[tool].label):''});
 }
+function revealNotebookTab(id){
+ const rail=document.querySelector('.section-tabs');
+ const tab=[...rail?.querySelectorAll('[data-nav-tab-id]')||[]].find(button=>button.dataset.navTabId===id);
+ if(!rail||!tab)return;
+ const frame=rail.getBoundingClientRect(),bounds=tab.getBoundingClientRect();
+ const manage=rail.querySelector('.section-tab-manage')?.getBoundingClientRect();
+ const right=manage&&manage.left>frame.left&&manage.left<frame.right&&manage.left>=frame.right-manage.width-2?manage.left:frame.right;
+ if(bounds.right>right)rail.scrollLeft+=Math.ceil(bounds.right-right+8);
+ else if(bounds.left<frame.left)rail.scrollLeft-=Math.ceil(frame.left-bounds.left+8);
+}
 function updatePlannerToolTab(tool,next){
  if(!Object.hasOwn(PLANNER_TOOL_TABS,tool)||!['visible','hidden','removed'].includes(next)||accountLocked||storageCorrupt||externalChange)return;
  const previous=state.settings.plannerToolTabs,priorOrder=state.settings.navigationOrder;
@@ -1847,7 +1857,10 @@ function updatePlannerToolTab(tool,next){
  }
  const wasOpen=modal.open;render();
  if(wasOpen){manageNavigationTabs();document.querySelector(`[data-pin-tool="${tool}"]`)?.focus({preventScroll:true});}
- else document.querySelector(`.planner-tool-tile [data-pin-tool="${tool}"],.book-head [data-pin-tool="${tool}"]`)?.focus({preventScroll:true});
+ else{
+  document.querySelector(`.planner-tool-tile [data-pin-tool="${tool}"],.book-head [data-pin-tool="${tool}"]`)?.focus({preventScroll:true});
+  if(next==='visible')revealNotebookTab('tool:'+tool);
+ }
  toast(next==='removed'?'Tab unpinned. Your planner is unchanged.':next==='hidden'?'Tab hidden. Your planner is unchanged.':'Pinned to notebook tabs.');
 }
 const BUILTIN_NAV_TABS=[{id:'calendar',label:'Calendar',kind:'builtin'},{id:'goals',label:'Planning Tools',kind:'builtin'},{id:'tasks',label:'To do',kind:'builtin'},{id:'launchpad',label:'Notes & Ideas',kind:'builtin'}];
@@ -1931,6 +1944,7 @@ function updateSurveyTab(next){
  const wasOpen=modal.open;
  render();
  if(wasOpen){manageNavigationTabs();document.querySelector('[data-survey-tab-pref]')?.focus();}
+ else if(next==='visible')revealNotebookTab(SURVEY_NAV_ID);
  toast(next==='visible'?'Surveys is available on your notebook tabs.':next==='hidden'?'Surveys tab hidden. Your surveys are unchanged.':'Tab removed. Your surveys are unchanged.');
 }
 function manageNavigationTabs(){
@@ -2221,6 +2235,7 @@ function plannerClick(data,button){
   }
   render();
   (fromHeader?document.querySelector('.book-head [data-planner-pin],.budget-heading-controls [data-planner-pin]'):[...document.querySelectorAll('.planner-record-footer [data-planner-pin]')].find(item=>item.dataset.plannerPin===record.key))?.focus({preventScroll:true});
+  if(pin)revealNotebookTab('form:'+record.key);
   toast(pin?'Pinned to notebook tabs.':'Tab unpinned. Your form is still in My Forms.');
   return true;
  }

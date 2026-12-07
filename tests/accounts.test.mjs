@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {scopeKey,reconcile,createSync,fingerprint,cloudContent,validationNotebook} from '../account-sync.js';
+import {scopeKey,reconcile,createSync,fingerprint,cloudContent,validationNotebook,notebookConflictSummary} from '../account-sync.js';
 const empty=()=>({version:1,events:[],tasks:[],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{}});
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002';
 test('unchanged cloud notebooks with reordered JSON keys confirm saved without another write',async()=>{
@@ -184,4 +184,17 @@ test('a receiving device with a conflicting note takes new dated tasks without r
   assert.ok(review.conflicts.some(c=>c.path.join('/')==='entries/note'));
   assert.equal(stage,'Cloud conflict · review in My Account');
  }finally{delete globalThis.navigator;}
+});
+
+test('notebook conflict summary groups fields without including values or paths',()=>{
+ const report=notebookConflictSummary([
+  {path:['settings','navigationOrder'],local:['form:private-id']},
+  {path:['settings','plannerToolTabs','private-id'],remote:'private value'},
+  {path:['entries','budget:private-reference:data','months'],local:'private balance'},
+  {path:['entries','form:private-id:name'],remote:'private subject'},
+  {path:['notes','private-id','title'],local:'private title'},
+  {path:['__proto__','private'],local:'private value'}
+ ]);
+ assert.deepEqual(report,[['Budgets',1],['Forms',1],['Notebook tabs',2],['Notes',1],['Other notebook changes',1]]);
+ assert.equal(JSON.stringify(report).includes('private'),false);
 });
