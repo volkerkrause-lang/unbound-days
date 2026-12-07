@@ -393,14 +393,19 @@ test('Smart Forms read only existing, unambiguous saved budget items from exact 
 });
 
 test('account startup does not redraw an already visible budget but does release a waiting sheet',async()=>{
- let resolveReady,redraws=0,open='saved';
+ let resolveReady,resolveRetry,redraws=0,open='saved',checks=0;
  const ready=new Promise(resolve=>resolveReady=resolve),bag={'budget:saved:data':JSON.stringify({version:1,active:'2026-11',months:{'2026-11':{name:'Saved budget',categories:[]}},goals:[],debts:[]})};
- const planner=createBudgetPlanner({entries:()=>bag,form:()=>open,save:()=>true,render:()=>redraws++,toast:()=>{},cloudReady:()=>ready,canInitialise:()=>false});
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=>open,save:()=>true,render:()=>redraws++,toast:()=>{},cloudReady:()=>ready,canInitialise:()=>false,refreshCloud:()=>{checks++;return new Promise(resolve=>resolveRetry=resolve);}});
  assert.match(planner.render(),/data-budget-active-month[^>]+value="2026-11"/);
  open='waiting';assert.match(planner.render(),/Loading your latest budget/);
  resolveReady();await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(redraws,1,'the visible loading sheet transitions out of its placeholder');
- assert.match(planner.render(),/Connect to load your account budget/);
+ assert.match(planner.render(),/Could not confirm your saved budget/);
+ planner.handle({budgetAction:'retry-load'});planner.handle({budgetAction:'retry-load'});
+ assert.match(planner.render(),/retry-load" disabled/);
+ await Promise.resolve();assert.equal(checks,1);
+ resolveRetry();await new Promise(resolve=>setTimeout(resolve,0));
+ assert.match(planner.render(),/retry-load"> Retry/);
  assert.equal(bag['budget:waiting:data'],undefined,'an unverified empty account cannot seed a new budget');
  let finish;open='saved';redraws=0;const checking=new Promise(resolve=>finish=resolve);
  const saved=createBudgetPlanner({entries:()=>bag,form:()=>open,save:()=>true,render:()=>redraws++,toast:()=>{},cloudReady:()=>checking});
