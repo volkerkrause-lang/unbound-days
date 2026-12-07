@@ -694,11 +694,16 @@ document.addEventListener('click',event=>{
 function coverStyle(c=state.settings.cover){const design=coverById(c);if(design)return `background-image:url('${design.file}');background-size:100% 100%;background-position:center;`;if(c!=='custom'&&Number(c)<=20)return `background-image:url('assets/cover-${String(c).padStart(2,'0')}-premium-v3.webp');background-size:cover;background-position:center;`;if(c==='custom')return `background-image:url('${state.settings.customCover}');background-size:cover;background-position:${state.settings.coverPosition??50}% center;`;if(Number(c)>=20)return `background-image:url('assets/${coverFiles[Number(c)-20]}.webp');background-size:100% 100%;background-position:center;`;const index=Number(c)%10;return `${Number(c)>=10?"--atlas:url('assets/cover-atlas-classic-realistic-v2.webp');background-image:url('assets/cover-atlas-classic-realistic-v2.webp');":''}--cover-position:${index%2?100:0}% ${Math.floor(index/2)*25}%;`;}
 function coverMaterial(c=state.settings.cover){if(coverById(c))return coverById(c).material;const n=Number(c);if([0,1,11,12,20,21,22,23,24,25,26,32,33,34,35,36,37,39].includes(n))return 'leather';if([5,8,10,13,14,19,28,31].includes(n))return 'cloth';if([16,18].includes(n))return 'foil';if([3,4,7,9,27,30,38].includes(n))return 'gloss';if([2,6,15,29].includes(n))return 'relief';return 'printed';}
 function applyTheme(){document.documentElement.style.setProperty('--ink',state.settings.ink);document.documentElement.style.setProperty('--hand',`'${state.settings.font}', 'Segoe Print', 'Bradley Hand', cursive`);}
+let calendarTasksPainted=null,calendarTaskRepaintPending=false;
 function render(){
  document.querySelectorAll('body > .weather-scrim,body > .weather-popover').forEach(el=>el.remove());
  document.body.classList.add('app-ready');
  ideaSizeAbort?.abort();clearIdeaSizeTimer();ideaSizeDragging=false;document.querySelectorAll('[data-idea-size-popover]').forEach(el=>el.remove());
  if(section==='habits'){section='calendar';view='day';}
+ const openingCalendar=!closed&&section==='calendar'&&calendarTasksPainted===null;
+ calendarTasksPainted=!closed&&section==='calendar'?calendarTaskSignature():null;
+ calendarTaskRepaintPending=false;
+ if(openingCalendar)queueMicrotask(refreshTaskViews);
  window.dispatchEvent(new CustomEvent('unbound:desk-state',{detail:state.settings.deskBackground||null}));
  if(shoppingVoiceSession&&(!shoppingVoiceAvailable()||shoppingVoiceSession.key!==KEY||!shoppingItems(state).some(item=>!item.done)))stopShoppingVoice();
  // The notebook can repaint in the background without replacing the open
@@ -799,21 +804,45 @@ const googleTaskSync=createTaskSync({api:Google.tasksApi,identity:Google.taskIde
  active:()=>!accountLocked&&!externalChange&&!storageCorrupt&&Google.tasksConnected(),
  persist:async()=>{taskSyncSaving=true;try{save();await mirrorQueue;if(storageError)throw Error('Save a recovery copy before syncing Google Tasks.');}finally{taskSyncSaving=false;}},
  status:message=>{taskSyncStatus=message;},device:()=>deviceId});
+// Calendar shares the notebook task records, not a separate copy of Google events.
+function calendarTaskSignature(){
+ const first=view==='day'?date:view==='week'?monday(date):view==='month'?monthCells(year(),month())[0]:date.slice(0,4)+'-01-01';
+ const last=view==='day'?date:view==='week'?addDays(first,6):view==='month'?monthCells(year(),month()).at(-1):date.slice(0,4)+'-12-31';
+ return JSON.stringify(state.tasks.filter(t=>!t.deleted&&t.date>=first&&t.date<=last).map(t=>[t.id,t.date,t.title,Boolean(t.done)]));
+}
+function repaintCalendarTasks(){
+ if(!startupReady||closed||section!=='calendar'||accountLocked||externalChange||storageCorrupt||modal.open||
+  inkDrawing||drawingPointers.size||document.activeElement?.matches('input:not([type=checkbox]),textarea,select,[contenteditable=true]'))return;
+ calendarTaskRepaintPending=false;
+ if(calendarTasksPainted!==calendarTaskSignature())render();
+}
+let calendarTaskPaintTimer;
+function queueCalendarTaskRepaint(){
+ if(!calendarTaskRepaintPending)return;
+ clearTimeout(calendarTaskPaintTimer);calendarTaskPaintTimer=setTimeout(repaintCalendarTasks,0);
+}
+document.addEventListener('focusout',queueCalendarTaskRepaint);
+document.addEventListener('pointerup',queueCalendarTaskRepaint);
+document.addEventListener('pointercancel',queueCalendarTaskRepaint);
+modal.addEventListener('close',queueCalendarTaskRepaint);
 async function syncTasks(){
  if(googleTaskSync.busy)return;
  if(!Google.tasksConnected())throw Error('Reconnect Google in Settings and allow Tasks access.');
  try{await googleTaskSync.sync();}
- finally{if(accountManager?.cloudStatus()==='Changes waiting for editor')accountManager.refresh();}
+ finally{
+  if(accountManager?.cloudStatus()==='Changes waiting for editor')accountManager.refresh();
+  if(!closed&&section==='calendar'){calendarTaskRepaintPending=true;queueCalendarTaskRepaint();}
+ }
  taskWidget.refresh();
  if(section==='tasks'&&!modal.open&&!document.activeElement?.matches('input,textarea,select,[contenteditable=true]')&&!document.querySelector('.task-ribbon-scroll:active'))render();
 }
-function refreshTaskView(){
+function refreshTaskViews(){
  if(!navigator.onLine||accountLocked)return;
  if(Accounts.user)accountManager?.refresh();
  if(Google.tasksConnected())syncTasks().catch(e=>{taskSyncStatus=e.message;});
  else if(Accounts.user)restoreAccountGoogle();
 }
-const taskWidget=createTaskWidget({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),openTasks:()=>{section='tasks';taskView.enter();render();refreshTaskView();}});
+const taskWidget=createTaskWidget({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),openTasks:()=>{section='tasks';taskView.enter();render();refreshTaskViews();}});
 const taskView=createTaskView({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),addDays,openModal,closeModal,taskForm,tools,toast,connection:()=>Google.tasksConnected()?taskSyncStatus:'Reconnect Google in Settings to synchronise Tasks',syncTasks,recheckHidden:ids=>googleTaskSync.recheckHidden(ids),identity:Google.taskIdentity,device:()=>deviceId});
 function renderSection(){if(section==='calendar'){if(view==='year')return `<section class="year-overview" aria-label="${year()} calendar"><div class="year-grid">${months.map((_,m)=>miniMonth(year(),m)).join('')}</div></section>`;if(view==='month')return renderMonth();if(view==='week')return renderWeek();return renderDay();}
 if(section==='tasks')return taskView.html();
@@ -1027,7 +1056,7 @@ if(data.clearEntry){const key=data.clearEntry;confirmAction('Clear this entry?',
 if(data.deleteStep){const task=state.tasks.find(t=>t.id===data.parentTask),step=task?.steps?.find(s=>s.id===data.deleteStep);if(!step)return;confirmAction('Delete anchor step?',step.title,()=>{snapshot();state.trash.unshift({id:id(),collection:'steps',item:{...structuredClone(step),parentTask:task.id,title:step.title},time:new Date().toISOString()});state.trash=state.trash.slice(0,50);task.steps=task.steps.filter(s=>s.id!==step.id);save();render();});return;}
 if(data.igniteIdea){igniteIdea(data.igniteIdea);return;}if(data.parkIdea){const n=state.notes.find(x=>x.id===data.parkIdea);n.ideaStatus='parked';save();render();return;}
 if(data.ribbon){closeModal();const r=state.bookmarks.find(x=>x.id===data.ribbon);if(r){({date,section,view,noteId}=r.page);if(section==='goals')plannerPage=noteId;closed=false;render();}return;}if(data.removeRibbon){state.bookmarks=state.bookmarks.filter(x=>x.id!==data.removeRibbon);save();renderRibbons();ribbonManager();return;}
-if(data.mobileView){closed=false;section='calendar';view=data.mobileView;render();return;}if(data.section==='myforms'){closed=false;section='goals';plannerPinned=true;plannerPage=null;render();return;}if(data.section){if(data.section==='tasks'&&section!=='tasks'){taskView.enter();queueMicrotask(refreshTaskView);}if(data.section==='goals'){plannerMode=null;plannerPage=null;}plannerPinned=false;closed=false;section=data.section==='notes'?'launchpad':data.section;render();return;}if(data.view){view=data.view;render();return;}if(data.month!==undefined){date=`${year()}-${pad(Number(data.month)+1)}-01`;section='calendar';view='month';closed=false;render();return;}if(data.date){date=data.date;section='calendar';view='day';render();return;}if(data.week){date=data.week;view='week';render();return;}if(data.dayCell){date=data.dayCell;view='day';render();return;}
+if(data.mobileView){closed=false;section='calendar';view=data.mobileView;render();return;}if(data.section==='myforms'){closed=false;section='goals';plannerPinned=true;plannerPage=null;render();return;}if(data.section){if(data.section==='tasks'&&section!=='tasks'){taskView.enter();queueMicrotask(refreshTaskViews);}if(data.section==='goals'){plannerMode=null;plannerPage=null;}plannerPinned=false;closed=false;section=data.section==='notes'?'launchpad':data.section;render();return;}if(data.view){view=data.view;render();return;}if(data.month!==undefined){date=`${year()}-${pad(Number(data.month)+1)}-01`;section='calendar';view='month';closed=false;render();return;}if(data.date){date=data.date;section='calendar';view='day';render();return;}if(data.week){date=data.week;view='week';render();return;}if(data.dayCell){date=data.dayCell;view='day';render();return;}
 if(data.editEvent){eventForm(data.editEvent);return;}if(data.editTask){if(section==='tasks'&&taskView.selectionMode())return;taskForm(data.editTask);return;}if(data.moveTask){const t=state.tasks.find(t=>t.id===data.moveTask);openModal('Move task',`<p>${esc(t.title)}</p><form id="move-form" data-id="${t.id}"><label class="check-label">New date<input name="date" type="date" value="${addDays(t.date||TODAY,1)}" required></label><div class="modal-footer"><button class="primary" type="submit">Move task</button></div></form>`);return;}
 if(data.goalTask!==undefined){const i=Number(data.goalTask);taskForm(null,entry(`goals:${year()}:${i}`).split('\n')[0]);document.querySelector('[name=goal]').value=`${months[i]} ${year()}`;document.querySelector('#task-form [name=date]').value=`${year()}-${pad(i+1)}-01`;return;}
 if(data.note){noteId=data.note;if(state.notes.find(n=>n.id===noteId)?.idea)section='launchpad';render();return;}if(data.cover!==undefined){state.settings.cover=data.cover==='custom'?'custom':Number(data.cover);save();render();gallery();return;}if(data.fav!==undefined){const i=Number(data.fav);state.settings.favorites=state.settings.favorites.includes(i)?state.settings.favorites.filter(x=>x!==i):[...state.settings.favorites,i];save();gallery();return;}
