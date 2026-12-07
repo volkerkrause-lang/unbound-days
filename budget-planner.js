@@ -238,7 +238,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  const key=()=> 'budget:'+form()+':data';
  let undoRecord=null,undoTimer=null,debtUndoRecord=null,debtUndoTimer=null,editing=false,saveBlockedNotified=false,saveFailed=false;
  const read=()=>parse(entries()[key()],dateOf(entries()[key()]));
- let cloudInitialising=false,waitingBudget='';
+ let cloudInitialising=false,waitingBudget='',retryingKey='';
  const ready=cloudReady?.();
  if(ready?.then){
   cloudInitialising=true;
@@ -316,7 +316,11 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
   }
   waitingBudget='';
   if(entries()[key()]==null){
-   if(!canInitialise())return '<div class="budget-planner"><h1>Budget Planner</h1><p role="status">Connect to load your account budget.</p><button type="button" data-budget-action="retry-load">Retry</button></div>';
+   if(!canInitialise()){
+    const busy=retryingKey===key(),status=cloudStatus?.()||'';
+    const message=busy?'Checking for your saved budget…':/conflict/i.test(status)?'The notebook has changes awaiting review. No blank budget has replaced your saved budget.':'Could not confirm your saved budget. Retry when you are connected.';
+    return '<div class="budget-planner"><h1>Budget Planner</h1><p role="status">'+e(message)+'</p><button type="button" data-budget-action="retry-load"'+(busy?' disabled':'')+'> '+(busy?'Checking…':'Retry')+'</button></div>';
+   }
    if(!persist(read()))return '<div class="budget-planner"><h1>Budget Planner</h1><p role="alert">Budget could not be saved on this device.</p></div>';
   }
   let d=read();if(d.corrupt)return '<div class="budget-planner"><h1>Budget Planner</h1><p role="alert">This budget could not be read. Its saved data has been left untouched. Reload the notebook or restore a saved copy before editing this budget.</p></div>';
@@ -652,7 +656,15 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
    if(panel){panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));}
    return true;
   }
-  if(action==='retry-load'){Promise.resolve(refreshCloud?.()).then(renderApp);return true;}
+  if(action==='retry-load'){
+   const target=key();if(retryingKey===target)return true;
+   retryingKey=target;renderApp();
+   Promise.resolve().then(()=>refreshCloud?.()).catch(()=>{}).finally(()=>{
+    if(retryingKey!==target)return;
+    retryingKey='';if(key()===target)renderApp();
+   });
+   return true;
+  }
   const d=read();if(d.corrupt)return true;
   if(['previous-month','next-month','this-month'].includes(action)){
    const next=action==='this-month'?monthKeyFor(now()):adjacentMonth(d.active,action==='next-month'?1:-1);

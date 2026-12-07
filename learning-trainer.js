@@ -598,5 +598,5 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   const selector=e.code==='Space'&&!session.reveal?'[data-learn="reveal"]':/^[1-4]$/.test(e.key)&&session.reveal&&session.scheduled?`[data-learn="rate"]:nth-child(${e.key})`:e.key==='ArrowRight'&&!session.scheduled?'[data-learn="next"]':e.key==='ArrowLeft'&&!session.scheduled?'[data-learn="previous"]':'';
   const b=selector&&sheet.querySelector(selector);if(b){e.preventDefault();b.click();}
  });
- return {render};
+ return {render,isHome:()=>view==='home'};
 }
