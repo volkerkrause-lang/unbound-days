@@ -140,9 +140,16 @@ try{
  assert.equal(recovered.length,2);
  assert.ok(recovered.every(t=>t.taskOriginDevice&&t.listId==='local'));
  for(const width of [1366,820]){
-  const otherDevice=await profile(width,false,{...structuredClone(priorDesktop),_cloud:{revision:6877,base:priorDesktop}});
+  const tabletHasConflict=width===820;
+  const otherDevice=await profile(width,false,tabletHasConflict?{...blank(),entries:{sharedNote:'Tablet note'},_cloud:{revision:6433,base}}:{...structuredClone(priorDesktop),_cloud:{revision:6877,base:priorDesktop}});
   await otherDevice.open('calendar');await otherDevice.day();
   for(const title of samples)await otherDevice.calendarTask(title).waitFor();
+  if(tabletHasConflict){
+   const local=await otherDevice.page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
+   assert.equal(local.entries.sharedNote,'Tablet note');
+   assert.equal(local._cloud.revision,6433);
+   assert.equal(cloud.entries.sharedNote,'Cloud note');
+  }
  }
  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
  console.log('Phone, tablet and desktop: Calendar + Task syncs through an unrelated conflict; in-progress writing is retained; no Google writes.');

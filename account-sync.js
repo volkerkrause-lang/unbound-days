@@ -54,7 +54,7 @@ export function reconcile(state,remote,empty){
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
-export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
+export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
  let busy=false,again=false,timer,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked';
  function flushRender(){
   if(!pendingRender||!active()||blocked()||editing())return;
@@ -119,7 +119,21 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
        return {error};
       }
      }
-     lastStage='conflict; no independent task changes pending';
+     // A receiving device may have its own, unrelated notebook conflict.
+     // Bring in only tasks that are new since its acknowledged base and
+     // absent from its current notebook and trash. Never replace its draft.
+     const incoming=receiveTasks&&setCloud&&prior&&remote?.revision>prior.revision?
+      independentDatedTasks({...remote.data,_cloud:prior},{data:getState(),revision:prior.revision}):[];
+     if(incoming.length&&!editing()){
+      lastStage='record incoming tasks on device';
+      receiveTasks(incoming);
+      setCloud({...prior,partialTaskBase:[...(prior.partialTaskBase||[]),...incoming]});
+      await persist();
+      if(!active()||blocked())return;
+      conflict(reconcile(getState(),remote,empty()));
+      pendingRender=true;flushRender();
+     }
+     lastStage=incoming.length?(editing()?'incoming tasks waiting for editor':'incoming tasks received'):'conflict; no independent task changes pending';
      status('Cloud conflict · review in My Account');return;
     }
     const changed=!sameNotebookValue(cloudContent(getState()),result.data);
