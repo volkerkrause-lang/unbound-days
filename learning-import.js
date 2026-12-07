@@ -3,22 +3,12 @@
 const MAX_TEXT=2_000_000, MAX_ROWS=5000, MAX_COLUMNS=64, MAX_FIELD=10000, MAX_SIDES=8;
 const SAFE_TSV='# Unbound Learning TSV v1';
 
-export const learningImportPrompt=[
- 'Create flashcards for Unbound about the topic or notes below. Make 10 cards unless I specify otherwise.',
- 'Return the flashcards as TSV (tab-separated text) in one copyable tsv code block. Do not return only a link, attach a file, add commentary or use a Markdown table.',
- 'Use the exact header below, real tab characters, and one card per line:',
- 'Front\tBack',
- 'Put one clear question in Front and a short, accurate answer in Back. Do not put tabs or line breaks inside a question or answer. If a field contains double quotes, wrap that field in double quotes and double the quotes inside.',
- '',
- 'My topic, notes or instructions:'
-].join('\n');
-
 export function parseLearningClipboard(text){
  const fail=message=>({cards:[],errors:[message],warnings:[]});
  if(typeof text!=='string'||!text.trim())return fail('The clipboard is empty. Copy the flashcards from your AI chat first.');
  if(text.length>MAX_TEXT)return fail('Those cards are too large to paste all at once. Split them into smaller batches.');
  const value=text.trimStart();
- if(value.startsWith(learningImportPrompt.split('\n')[0])||value.startsWith('Create flashcards for Unbound from the topic')){
+ if(/^Create flashcards for Unbound (?:about|from) the topic/i.test(value)){
   return fail('You copied the AI instructions. Copy the TSV block from the AI’s reply instead.');
  }
  // Copying a whole chat reply may include a sentence around its one TSV block.
@@ -26,7 +16,7 @@ export function parseLearningClipboard(text){
  const blocks=[...text.matchAll(/^[ \t]*```(?:tsv|txt|text)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*\r?$/gim)];
  const data=blocks.length===1?blocks[0][1]:text;
  if(blocks.length>1)return fail('There’s more than one text block. Copy just the TSV block with your cards.');
- if(!data.includes('\t'))return fail('No TSV cards found. Copy the text inside the AI’s TSV block, not the download link. If you downloaded the file, use Upload a saved file instead.');
+ if(!data.includes('\t'))return fail('No TSV cards found. Copy the text inside the AI’s TSV block, not the download link. For a downloaded file, use Upload TSV.');
  return parseLearningImport(data);
 }
 

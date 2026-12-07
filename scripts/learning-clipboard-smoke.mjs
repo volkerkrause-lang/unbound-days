@@ -21,8 +21,11 @@ try{
   const deckCount=async()=> (await entries()).filter(([k,v])=>k.startsWith('learning:deck:')&&!v.deleted).length;
   const openImport=async()=>{await button('‹ My decks').click();await button('‹ Back to study studio').click();await button('Create new flashcards with the help of AI').click();};
   const clip=async text=>page.evaluate(value=>navigator.clipboard.writeText(value),text);
-  await button('Copy AI prompt').click();
-  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/one copyable tsv code block/);
+  await sheet.getByRole('heading',{name:'Import flashcards'}).waitFor();
+  assert.deepEqual(await sheet.locator('[data-learning-form="paste-import"] button:visible').allTextContents(),['Paste','Upload TSV']);
+  assert.equal(await sheet.locator('input[type=file]').count(),1);
+  assert.equal(await button('Copy AI prompt').count(),0);
+  await clip('Create flashcards for Unbound about the topic below.\nFront\tBack');
   await button('Paste').click();
   await sheet.getByRole('status').filter({hasText:'You copied the AI instructions'}).waitFor();
   await clip('Download unbound-flashcards.tsv\nhttps://example.org/deck.tsv');
@@ -44,7 +47,7 @@ try{
   // still supplies clipboardData to the focused text box.
   await page.evaluate(()=>{Object.defineProperty(navigator.clipboard,'readText',{configurable:true,value:async()=>{throw new DOMException('Denied','NotAllowedError');}});});
   await button('Paste').click();
-  await sheet.getByRole('status').filter({hasText:'didn’t allow clipboard access'}).waitFor();
+  await sheet.getByRole('status').filter({hasText:'Clipboard access was blocked'}).waitFor();
   const box=sheet.getByLabel('Paste flashcards here');
   assert.equal(await box.evaluate(el=>document.activeElement===el),true);
   await clip('Front\tBack\nBonjour\tHello');
@@ -52,11 +55,19 @@ try{
   await sheet.getByRole('heading',{name:'Imported flashcards 2',exact:true}).waitFor();
   await sheet.getByText('Bonjour',{exact:true}).waitFor();
   assert.equal(await deckCount(),2);
+  await openImport();
+  const chooser=page.waitForEvent('filechooser');
+  await button('Upload TSV').click();
+  const picker=await chooser;
+  await picker.setFiles({name:'Cardiac Cycle.tsv',mimeType:'text/tab-separated-values',buffer:Buffer.from('\ufeffFront\tBack\r\nWhen does the aortic valve open?\tWhen ventricular pressure exceeds aortic pressure.')});
+  await sheet.getByRole('heading',{name:'Cardiac Cycle',exact:true}).waitFor();
+  await sheet.getByText('When does the aortic valve open?',{exact:true}).waitFor();
+  assert.equal(await deckCount(),3);
   const saved=await entries();
-  assert.equal(saved.filter(([k,v])=>k.startsWith('learning:card:')&&!v.deleted).length,3);
+  assert.equal(saved.filter(([k,v])=>k.startsWith('learning:card:')&&!v.deleted).length,4);
   await page.reload();
   assert.deepEqual((await entries()).filter(([k,v])=>k.startsWith('learning:')&&!v.deleted),saved.filter(([k,v])=>k.startsWith('learning:')&&!v.deleted));
-  console.log('One-paste deck creation, bad input, native paste fallback and reload passed at',viewport.width);
+  console.log('Simple import, one-paste and one-file deck creation, bad input, native fallback and reload passed at',viewport.width);
   await page.close();
  }
 }finally{await browser.close();}
