@@ -19,7 +19,7 @@ try{
    await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
    await planning.click();
    await page.locator('[data-planner-choice="forms"]').first().click();
-   await page.locator('[data-planner-category="growth"]').first().click();
+   await page.locator('[data-planner-category="learning"]').first().click();
    await page.locator('[data-planner-choice="learning"]').first().click();
    await sheet.waitFor();
   };

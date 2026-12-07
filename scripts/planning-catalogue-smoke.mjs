@@ -22,9 +22,9 @@ try{
   const catalogue=async()=>{await planning.click();await page.locator('[data-planner-choice="forms"]').click();};
   await catalogue();
   const names=await page.locator('#planner-catalogue .planner-category-heading strong').allTextContents();
-  assert.deepEqual(names,['Self Improvement','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Health and Fitness','Career','Learning']);
+  assert.deepEqual(names,['Create a Survey','Self Improvement','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Health and Fitness','Career','Learning']);
   const icons=await page.locator('#planner-catalogue .planner-category-icon').evaluateAll(svg=>svg.map(el=>el.innerHTML));
-  assert.equal(new Set(icons).size,9);
+  assert.equal(new Set(icons).size,10);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   const old=page.locator('[data-planner-open="old"]').first();
   await old.click();await page.locator('[data-entry="form:old:flow-context"]').waitFor();
@@ -32,14 +32,14 @@ try{
   assert.equal(await page.locator('[data-entry="form:old:section-0"]').inputValue(),'Keep the original writing');
   await catalogue();
   const categories={
-   growth:[],relationship:[],family:[],travel:['Travel Planner','Packing List'],money:['Budget Planner'],home:['Moving Planner'],health:['Meal & Recipe Planner','Gym Workout Planner'],work:[],learning:[]
+   growth:[],relationship:[],family:[],travel:['Travel Planner','Packing List'],money:['Budget Planner'],home:['Shopping List','Moving Planner'],health:['Meal & Recipe Planner','Gym Workout Planner'],work:[],learning:['Learning & Memory Trainer']
   };
   const root=page.locator('#planner-catalogue');
   for(const [id,tools] of Object.entries(categories)){
    await root.locator(`[data-planner-category="${id}"]`).click();
    assert.deepEqual(await root.locator('.planner-card strong').allTextContents(),tools);
    if(!tools.length)await root.getByRole('button',{name:'Build Your Own',exact:true}).waitFor();
-   await root.getByRole('button',{name:'All categories'}).click();
+   await page.getByRole('button',{name:'Back to Categories',exact:true}).click();
   }
   for(const [query,id,view] of [
    ['travel booking','[data-planner-choice="travel"]','.travel-planner'],
@@ -60,7 +60,7 @@ try{
   assert.equal(entries['form:old:section-0'],'Keep the original writing');
   assert.equal(entries['form:old:deleted'],undefined);
   assert.deepEqual(errors,[]);
-  console.log(name+': nine illustrated categories, six working launchers, new search and legacy form preservation passed');
+  console.log(name+': ten illustrated categories, six working launchers, new search and legacy form preservation passed');
   await page.close();
  }
 } finally {await browser.close();}

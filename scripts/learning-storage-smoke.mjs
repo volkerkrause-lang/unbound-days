@@ -25,7 +25,7 @@ try{
  const open=async()=>{
   const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();await planning.click();
-  await page.getByText('Choose Your Planning Tool',{exact:true}).click();await page.locator('[data-planner-category="growth"]').click();await page.locator('[data-planner-choice="learning"]').click();
+  await page.getByText('Choose Your Planning Tool',{exact:true}).click();await page.locator('[data-planner-category="learning"]').click();await page.locator('[data-planner-choice="learning"]').click();
  };
  const copy=async value=>page.evaluate(text=>navigator.clipboard.writeText(text),value);
  const readMirror=async()=>page.evaluate(async()=>{const {readMirror}=await import('/storage.js');return (await readMirror('unbound-days-v1'))?.entries||{};});

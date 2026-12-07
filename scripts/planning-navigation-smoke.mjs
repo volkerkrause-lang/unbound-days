@@ -39,7 +39,8 @@ try{
   await page.locator('[data-planner-choice="forms"]').click();
   const category=id=>page.locator(`#planner-catalogue .planner-category-card[data-planner-category="${id}"]`);
   for(const [id,tools] of [
-   ['growth',[['Learning & Memory Trainer','Back to Category']]],
+   ['growth',[]],
+   ['learning',[['Learning & Memory Trainer','Back to Category']]],
    ['travel',[['Travel Planner','Back to Holiday and Travel'],['Packing List','Back to Holiday and Travel']]],
    ['home',[['Shopping List','Back to Home'],['Moving Planner','Back to Home Folder']]],
    ['health',[['Meal & Recipe Planner','Back to Health and Fitness'],['Gym Workout Planner','Back to Health and Fitness']]],
@@ -48,6 +49,7 @@ try{
    await category(id).click();
    await button('Back to Categories').waitFor();
    assert.equal(await button('Back to Planning Tools').count(),0);
+   if(id==='growth')assert.equal(await page.locator('[data-planner-choice=learning]').count(),0);
    for(const [tool,back] of tools){
     await page.locator('#planner-catalogue .planner-card').filter({has:page.getByText(tool,{exact:true})}).click();
     if(id==='money'){
