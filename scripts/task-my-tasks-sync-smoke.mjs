@@ -31,6 +31,7 @@ async function profile(width,startsWithNotebookTask){
   if(u.hostname==='msgitgnzgfrsaxgklohy.supabase.co'){
    if(path==='/auth/v1/user')return json(user);
    if(path==='/rest/v1/profiles')return json({role:'user'});
+   if(path==='/rest/v1/notebooks'&&u.searchParams.get('select')==='revision,tasks:data->tasks')return json([{revision,tasks:cloud.tasks}]);
    if(path==='/rest/v1/notebooks')return json([{revision,...(u.searchParams.get('select')==='revision'?{}:{data:cloud})}]);
    if(path==='/rest/v1/rpc/save_notebook'){
     const body=route.request().postDataJSON();
@@ -84,6 +85,17 @@ try{
  await phone.calendarTask(notebookTitle).waitFor();await phone.calendarTask(googleTitle).waitFor();
  assert.equal(await phone.calendarTask(googleTitle).count(),1);
  assert.equal(await phone.calendarTask('Separate list task').count(),0);
+ await phone.page.getByRole('button',{name:'Sync check',exact:true}).click();
+ await phone.page.getByRole('button',{name:'Copy report',exact:true}).waitFor();
+ const report=phone.page.getByRole('textbox',{name:'Calendar task sync report'});
+ await phone.page.waitForFunction(()=>document.querySelector('#calendar-task-sync-report')?.value.includes('Cloud notebook: 2'));
+ const contents=await report.inputValue();
+ assert.match(contents,/Calendar task sync · 2026-12-07/);
+ assert.match(contents,/Notebook account code: [0-9a-f]{8}/);
+ assert.match(contents,/This device: 2 \(1 Google-linked, 1 notebook\)/);
+ for(const privateValue of [notebookTitle,googleTitle,user.email,'Preserve this note','synthetic-token'])assert.equal(contents.includes(privateValue),false);
+ await phone.page.locator('#modal button[data-action="close-modal"]').last().click();
+
  await phone.page.locator('.section-tabs [data-section=tasks]').click();await phone.myTasks();
  await phone.row(notebookTitle).waitFor();await phone.row(googleTitle).waitFor();
  for(const view of [desktop,phone]){
