@@ -1,6 +1,6 @@
 import * as Accounts from './accounts.js';
 import {accountConfig} from './account-config.js';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent} from './account-sync.js?v=0.4.7';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary} from './account-sync.js?v=0.4.8';
 import {resolveConflict} from './sync.js?v=0.4.21';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
@@ -49,7 +49,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   const state=typeof cloudText==='string'?cloudText:'';
   if(conflicts||state==='Cloud conflict · review in My Account'){
    el.innerHTML='<strong>Some changes need attention</strong><p>Changes on this device and in the cloud differ. Choose which version to keep for each item.</p>';
-   if(conflicts){el.insertAdjacentHTML('beforeend','<button class="secondary" id="account-conflicts">Review Changes</button>');el.querySelector('#account-conflicts').onclick=review;}
+   if(conflicts){el.insertAdjacentHTML('beforeend','<div class="account-controls"><button class="secondary" id="account-conflict-summary">Sync Summary</button><button class="secondary" id="account-conflicts">Review Changes</button></div>');el.querySelector('#account-conflict-summary').onclick=conflictSummary;el.querySelector('#account-conflicts').onclick=review;}
    return;
   }
   if(state==='Saving failed – retry required'){
@@ -93,6 +93,21 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   const hash=await fingerprint(data);if(hash!==await fingerprint(recovered))throw Error('Recovery export roundtrip failed.');const content=cloudContent(recovered);
   const response=await Accounts.result(Accounts.client.rpc('save_notebook',{p_data:storedContent(content),p_expected_revision:0,p_request_id:crypto.randomUUID(),p_import_hash:hash}));
   snapshot();apply(storedContent(content),{revision:response.revision,base:content});persist();render();message('Imported. Original legacy notebook retained.');
+ }
+ function conflictSummary(){
+  const pending=conflicts;if(!pending)return;
+  const count=value=>Number.isSafeInteger(value)&&value>=0?value:'unavailable';
+  const build=new URL(document.querySelector('script[src*="app.js"]')?.src||location.href).searchParams.get('v')||'unknown';
+  const groups=notebookConflictSummary(pending.conflicts);
+  const info=['Unbound notebook sync summary',`App: ${build}`,`Device revision: ${count(getState()._cloud?.revision)}`,`Cloud revision: ${count(pending.revision)}`,`Conflicting fields: ${pending.conflicts.length}`,...groups.map(([label,total])=>label+': '+total)].join('\n');
+  openModal('Notebook sync summary','<p>This check does not change your notebook. The report only includes counts and revision numbers. It omits titles, writing, budget amounts and account details.</p><label>Report<textarea id="account-share-summary" rows="9" readonly data-no-writing-tools></textarea></label><p id="account-summary-copy-status" role="status"></p><div class="account-controls"><button type="button" class="secondary" id="account-summary-back">Back to My Account</button><button type="button" class="primary" id="account-copy-summary">Copy summary</button></div>');
+  const report=document.querySelector('#account-share-summary');report.value=info;
+  document.querySelector('#account-summary-back').onclick=()=>show().catch(e=>toast(e.message));
+  document.querySelector('#account-copy-summary').onclick=async()=>{
+   const note=document.querySelector('#account-summary-copy-status');
+   try{await navigator.clipboard.writeText(report.value);if(note)note.textContent='Summary copied.';}
+   catch{report.focus();report.select();if(note)note.textContent='Copy the selected summary.';}
+  };
  }
  function review(){
   const pending=conflicts;if(!pending)return;const atReview=JSON.stringify(cloudContent(getState()));

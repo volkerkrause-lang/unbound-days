@@ -46,6 +46,20 @@ export function independentDatedTasks(state,remote){
   !t.deleted&&!t.archived&&!t.google&&!t.googleTask&&!t.taskSyncUncertain&&!t.taskConflict&&!t.taskSyncError&&
   !t.parentId&&!t.ideaId&&lists.has(t.listId||'local')).map(t=>structuredClone(t));
 }
+// Diagnostic output deliberately contains fixed labels and counts only.
+export function notebookConflictSummary(conflicts){
+ const counts=new Map();
+ for(const {path} of conflicts||[]){
+  const [area,field]=Array.isArray(path)?path:[];
+  const group=area==='settings'&&['navigationOrder','customTabs','plannerToolTabs','surveyTab'].includes(field)?'Notebook tabs':
+   area==='entries'&&typeof field==='string'&&field.startsWith('budget:')?'Budgets':
+   area==='entries'&&typeof field==='string'&&field.startsWith('form:')?'Forms':
+   ({tasks:'Tasks',notes:'Notes',events:'Calendar events',ink:'Handwriting',entries:'Notebook pages',settings:'Preferences',travel:'Travel plans',habits:'Habits',collections:'Collections',bookmarks:'Bookmarks',trash:'Recently deleted items'})[area]||'Other notebook changes';
+  const label=typeof group==='string'?group:'Other notebook changes';
+  counts.set(label,(counts.get(label)||0)+1);
+ }
+ return [...counts].sort(([a],[b])=>a.localeCompare(b));
+}
 export function reconcile(state,remote,empty){
  const local=cloudContent(state),base=cloudContent(state._cloud?.base||empty);
  // The rest of the old base must stay unchanged until the conflict is reviewed.
