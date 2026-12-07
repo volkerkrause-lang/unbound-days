@@ -6,17 +6,19 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',proxy=process.e
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 const account='synthetic-google',userId='00000000-0000-4000-8000-000000000042',storageKey='unbound-days-v1-account-'+userId;
 const user={id:userId,email:'synthetic-account@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated'};
-const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user};
+const today='2026-12-07',tomorrow='2026-12-08',fixedTime=new Date(today+'T12:00:00Z');
+const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',expires_at:Math.floor(+fixedTime/1000)+3600,user};
 const blank=()=>({version:1,events:[],tasks:[],notes:[],collections:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{favorites:[],selectedCalendars:[],ink:'#313a41',cover:0}});
 const main='google-main',googleKey=`gt:${account}:${main}`,other='google-other';
 const notebookTitle='Book the example experience',googleTitle='Call the example office',phoneTitle='Notebook task added on phone';
 let cloud=blank(),revision=2,calendarFailures=0,taskFeedReads=0,writes=[],errors=[];
 async function profile(width,startsWithNotebookTask){
  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
- const page=await context.newPage();
+ const page=await context.newPage();await page.clock.setFixedTime(fixedTime);
+ let releaseGoogle;const googleFeedGate=new Promise(resolve=>{releaseGoogle=resolve;});
  page.on('pageerror',e=>errors.push(e.message));
  const snapshot=blank();snapshot._cloud={revision:2,base:blank()};
- if(startsWithNotebookTask)snapshot.tasks.push({id:'desktop-task',title:notebookTitle,listId:'local',notes:'Preserve this note',done:false});
+ if(startsWithNotebookTask)snapshot.tasks.push({id:'desktop-task',title:notebookTitle,listId:'local',date:today,notes:'Preserve this note',done:false});
  await context.addInitScript(({session,storageKey,snapshot})=>{
   localStorage.setItem('sb-msgitgnzgfrsaxgklohy-auth-token',JSON.stringify(session));
   if(!localStorage.getItem(storageKey))localStorage.setItem(storageKey,JSON.stringify(snapshot));
@@ -42,27 +44,47 @@ async function profile(width,startsWithNotebookTask){
    if(path.startsWith('/tasks/')&&route.request().method()!=='GET'){writes.push(path);return json({},500);}
    if(path.endsWith('/users/@me/lists/@default'))return json({id:main,title:'My Tasks'});
    if(path.endsWith('/users/@me/lists'))return json({items:[{id:main,title:'My Tasks'},{id:other,title:'Another list'}]});
-   if(path.includes('/tasks/v1/lists/')){taskFeedReads++;return json({items:[{id:path.includes(main)?'example-google':'other-item',title:path.includes(main)?googleTitle:'Separate list task',status:'needsAction',etag:'test-etag'}]});}
+   if(path.includes('/tasks/v1/lists/')){taskFeedReads++;if(startsWithNotebookTask)await googleFeedGate;return json({items:[{id:path.includes(main)?'example-google':'other-item',title:path.includes(main)?googleTitle:'Separate list task',due:(path.includes(main)?today:tomorrow)+'T00:00:00Z',status:'needsAction',etag:'test-etag'}]});}
   }
   return route.abort();
  });
  const row=title=>page.locator('.todo-cards .task-name').filter({hasText:title});
- const open=async()=>{
+ const open=async(section='tasks')=>{
   await page.goto(url);
-  const cover=page.locator('[data-action=open]'),tab=page.locator('.section-tabs [data-section=tasks]');
+  const cover=page.locator('[data-action=open]'),tab=page.locator('.section-tabs [data-section='+section+']');
   await cover.or(tab).first().waitFor();
   if(await cover.isVisible())await cover.click();
   await tab.click();
  };
  const myTasks=()=>page.locator('[data-tlist=local]').click();
- return {page,open,myTasks,row};
+ const calendar=page.locator('.section-tabs [data-section=calendar]'),calendarTask=title=>page.locator('.calendar-period .task-name').filter({hasText:title});
+ const day=async()=>{const mobile=page.locator('[data-mobile-view=day]');if(await mobile.isVisible())await mobile.click();else await page.locator('[data-view=day]').first().click();};
+ return {page,open,myTasks,row,calendar,calendarTask,day,releaseGoogle};
 }
 try{
- const desktop=await profile(1366,true);await desktop.open();await desktop.myTasks();
+ const desktop=await profile(1366,true);await desktop.open('calendar');await desktop.day();
+ await desktop.calendarTask(notebookTitle).waitFor();
+ const priority=desktop.page.getByRole('textbox',{name:'Priority 1',exact:true});
+ await priority.fill('Editing while Google Tasks arrives');
+ assert.equal(await desktop.calendarTask(googleTitle).count(),0);
+ desktop.releaseGoogle();
+ await desktop.page.waitForFunction(({key,title})=>JSON.parse(localStorage.getItem(key)).tasks.some(t=>t.title===title),{key:storageKey,title:googleTitle});
+ assert.equal(await desktop.calendarTask(googleTitle).count(),0,'sync does not repaint while a calendar editor has focus');
+ assert.equal(await priority.inputValue(),'Editing while Google Tasks arrives');
+ await priority.blur();
+ await desktop.calendarTask(googleTitle).waitFor({timeout:6000});
+ assert.equal(await desktop.calendarTask(googleTitle).count(),1);
+ assert.equal(await desktop.calendarTask('Separate list task').count(),0,'a task dated tomorrow does not appear today');
+ assert.equal(await priority.inputValue(),'Editing while Google Tasks arrives');
+ await desktop.page.locator('.section-tabs [data-section=tasks]').click();await desktop.myTasks();
  await desktop.row(notebookTitle).waitFor();await desktop.row(googleTitle).waitFor();
  await desktop.page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))._cloud?.base?.tasks?.some(t=>t.id==='desktop-task'),storageKey);
  assert.ok(calendarFailures>0);assert.ok(taskFeedReads>0);
- const phone=await profile(390,false);await phone.open();await phone.myTasks();
+ const phone=await profile(390,false);await phone.open('calendar');await phone.day();
+ await phone.calendarTask(notebookTitle).waitFor();await phone.calendarTask(googleTitle).waitFor();
+ assert.equal(await phone.calendarTask(googleTitle).count(),1);
+ assert.equal(await phone.calendarTask('Separate list task').count(),0);
+ await phone.page.locator('.section-tabs [data-section=tasks]').click();await phone.myTasks();
  await phone.row(notebookTitle).waitFor();await phone.row(googleTitle).waitFor();
  for(const view of [desktop,phone]){
   assert.equal(await view.row('Separate list task').count(),0);
@@ -82,5 +104,5 @@ try{
  assert.equal(cloud.tasks.find(t=>t.title===phoneTitle).listId,'local');
  assert.equal(cloud.tasks.find(t=>t.title===googleTitle).listId,googleKey);
  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
- console.log('Desktop and phone: My Tasks converges across profiles, including with Calendar unavailable; no Google writes.');
+ console.log('Desktop and phone: My Tasks and 7 December Calendar converge; in-progress writing is retained; no Google writes.');
 }finally{await browser.close();}
