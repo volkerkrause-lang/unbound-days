@@ -22,9 +22,8 @@ try{
   };
   await page.goto(url);await open();
   const button=name=>sheet.getByRole('button',{name,exact:true});
-  await button('Import Paste or upload cards').click();
-  await sheet.getByText('Upload a saved file instead',{exact:true}).click();
-  await sheet.getByText('TSV preferred.',{exact:false}).waitFor();
+  await button('My decks Find and organise your cards').click();
+  await button('Transfer from Flashcard Deluxe').click();
   await sheet.locator('input[name="deluxeText"]').setInputFiles({name:'French demo.txt',mimeType:'text/plain',buffer:Buffer.from(deluxeText)});
   await sheet.locator('input[name="deluxeZip"]').setInputFiles({name:'French media.zip',mimeType:'application/zip',buffer:deluxeZip});
   await button('Preview Flashcards Deluxe import').click();

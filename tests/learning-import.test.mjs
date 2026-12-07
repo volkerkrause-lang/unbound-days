@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseLearningImport,exportLearningTSV,learningImportPrompt,decodeLearningImport,learningCardFingerprint,parseLearningClipboard} from '../learning-import.js';
+import {parseLearningImport,exportLearningTSV,decodeLearningImport,learningCardFingerprint,parseLearningClipboard} from '../learning-import.js';
 
 test('CSV supports BOM, quoted separators, CRLF, quotes and physical line numbers',()=>{
  const result=parseLearningImport('\ufeffFront,Back,Tags,Hint,Explanation,Source\r\n¿Qué es esto?,"日本語, العربية and ""hello""\r\nsecond line",lang;recall,"",Résumé,Textbook\r\nMissing,');
@@ -59,7 +59,6 @@ test('safe TSV neutralises formula-looking cells and round-trips exact text and 
  assert.deepEqual(parseLearningImport(text).cards,cards);
  // An external sheet's literal apostrophe is not a special escape.
  assert.equal(parseLearningImport("'=one\tText").cards[0].sides[0],"'=one");
- assert.match(learningImportPrompt,/Front\tBack/);
 });
 
 test('UTF-8 and Excel Unicode Text bytes decode without legacy guessing',()=>{
@@ -71,17 +70,6 @@ test('UTF-8 and Excel Unicode Text bytes decode without legacy guessing',()=>{
  assert.throws(()=>decodeLearningImport(Uint8Array.of(0x80)),/could not be decoded/);
 });
 
-test('AI prompt requests one copyable TSV block rather than a file-only reply',()=>{
- assert.match(learningImportPrompt,/one copyable tsv code block/i);
- assert.match(learningImportPrompt,/Do not return only a link, attach a file/i);
- const content='Front\tBack\nBore da\tGood morning';
- for(const input of [content,'```tsv\n'+content+'\n```']){
-  const parsed=parseLearningImport(input);
-  assert.deepEqual(parsed.errors,[]);
-  assert.deepEqual(parsed.cards[0].sides,['Bore da','Good morning']);
- }
-});
-
 test('clipboard accepts TSV or one fenced TSV block and rejects unrelated text',()=>{
  const data='Front\tBack\r\nOne?\tOne\r\nTwo?\tTwo';
  const fenced='```tsv\r\n'+data+'\r\n```';
@@ -91,7 +79,7 @@ test('clipboard accepts TSV or one fenced TSV block and rejects unrelated text',
   assert.deepEqual(parsed.cards.map(c=>c.sides),[['One?','One'],['Two?','Two']]);
  }
  assert.match(parseLearningClipboard('Download unbound-flashcards.tsv\nhttps://example.org/deck.tsv').errors[0],/not the download link/);
- assert.match(parseLearningClipboard(learningImportPrompt).errors[0],/AI instructions/);
+ assert.match(parseLearningClipboard('Create flashcards for Unbound about the topic below.\nFront\tBack').errors[0],/AI instructions/);
  assert.match(parseLearningClipboard('Front\\tBack\nOne?\\tOne').errors[0],/No TSV cards/);
  assert.match(parseLearningClipboard(fenced+'\r\n'+fenced).errors[0],/more than one text block/);
  assert.ok(parseLearningClipboard(data+'\r\nInvalid row').errors.length);

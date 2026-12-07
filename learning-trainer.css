@@ -99,11 +99,6 @@
 .learning-edit .learning-checkbox{display:flex;align-items:center;gap:8px}
 .learning-edit .learning-checkbox input{width:19px;min-height:19px;flex:none}
 
-.learning-ai-guide h4{font:600 1.12rem/1.2 var(--serif);margin:4px 0 9px;color:#294639}
-.learning-ai-guide .learning-steps{margin:9px 0;padding-inline-start:23px;font-size:.84rem;line-height:1.43}
-.learning-ai-guide li+li{margin-top:5px}
-.learning-ai-guide [data-learning-copy-status]{min-height:1.35em}
-.learning-ai-guide [data-learning-manual-prompt] label{display:grid;gap:5px}
 
 .learning-sheet .learning-ai-entry{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 12px;text-align:left;color:#254e52;border-color:#aebfba;background:linear-gradient(110deg,#e0edec,#fbf1dc 92%);min-height:59px}
 .learning-sheet .learning-ai-entry:hover{border-color:#688e84;background:#e6eee5}
@@ -118,7 +113,9 @@
 .learning-deluxe-import [data-learning-deluxe-status]:empty{display:none}
 .learning-preview [data-learning-preview-title]{scroll-margin-top:12px}
 
-.learning-clipboard-actions{margin:0}
+.learning-clipboard-actions,.learning-upload-actions{margin:0}
+.learning-upload-actions>button{min-height:44px}
+.learning-edit [data-learning-paste-status]:empty{display:none}
 .learning-clipboard-actions>button{width:100%;text-align:center}
 [data-learning-paste-status]{margin:0}
 [data-learning-paste-status]:empty{display:none}
