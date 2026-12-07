@@ -134,7 +134,7 @@ test('unrelated cloud conflict permits only independent new dated notebook task 
  try{
   const original={id:'old',title:'Existing now gone',date:'2026-12-07'},trash={collection:'tasks',item:{id:'old-from-trash'}},dated=(id,extra={})=>({id,title:id,date:'2026-12-07',...extra});
   const base={...empty(),tasks:[original],entries:{note:'previous'}};
-  const local={...empty(),tasks:[original,dated('one'),dated('two',{listId:'local'}),dated('google',{listId:'gt:test'}),dated('dead',{deleted:true}),dated('archived',{archived:true}),dated('repeated'),dated('repeated'),dated('old-from-trash'),dated('linked',{ideaId:'pending'}),dated('unknown-list',{listId:'nope'})],entries:{note:'phone edit'}};
+  const local={...empty(),tasks:[original,dated('one',{taskOriginDevice:'phone'}),dated('two',{listId:'local',taskOriginDevice:'phone'}),dated('google',{listId:'gt:test',taskOriginDevice:'phone'}),dated('dead',{deleted:true}),dated('archived',{archived:true}),dated('repeated'),dated('repeated'),dated('old-from-trash'),dated('linked',{ideaId:'pending'}),dated('unknown-list',{listId:'nope'})],entries:{note:'phone edit'}};
   let state={...structuredClone(local),_cloud:{revision:6801,base}},revision=6877;
   let cloud={...empty(),trash:[trash],tasks:[dated('from-cloud',{date:'2026-12-08'})],entries:{note:'desktop edit'}};
   const previous=structuredClone(cloud);let attempts=0,confirmed=0,report,statusText;

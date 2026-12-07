@@ -41,7 +41,9 @@ export function independentDatedTasks(state,remote){
  for(const task of state.tasks)counts.set(task.id,(counts.get(task.id)||0)+1);
  return state.tasks.filter(t=>typeof t.id==='string'&&t.id&&counts.get(t.id)===1&&!seen.has(t.id)&&
   typeof t.title==='string'&&t.title.trim()&&typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&
-  !t.deleted&&!t.archived&&!t.google&&!t.googleTask&&!t.taskSyncUncertain&&!t.taskConflict&&!t.taskSyncError&&!t.taskOriginDevice&&
+  // Calendar's task form stamps taskOriginDevice even on notebook-only tasks.
+  // Google destinations and linked/uncertain tasks are already excluded.
+  !t.deleted&&!t.archived&&!t.google&&!t.googleTask&&!t.taskSyncUncertain&&!t.taskConflict&&!t.taskSyncError&&
   !t.parentId&&!t.ideaId&&lists.has(t.listId||'local')).map(t=>structuredClone(t));
 }
 export function reconcile(state,remote,empty){
@@ -53,7 +55,7 @@ export function reconcile(state,remote,empty){
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
 export function createSync({client,getState,apply,persist,empty,conflict,status,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,checked=false,requireFullRead=true,pendingRender=false;
+ let busy=false,again=false,timer,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked';
  function flushRender(){
   if(!pendingRender||!active()||blocked()||editing())return;
   pendingRender=false;
@@ -79,10 +81,11 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   try{
    do{
     if(++rounds>3){status('Cloud busy · retry shortly');break;}
-      again=false;const remote=await readRemote(options.force===true);
+      again=false;lastStage='read notebook';const remote=await readRemote(options.force===true);
     if(!active())return;
     if(blocked()){status('Offline – changes pending');return;}
-    if(remote)validate(remote.data);
+    if(remote){lastStage='validate notebook';validate(remote.data);}
+    lastStage='compare notebooks';
     if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){checked=true;status('New account · import or start writing');return;}
     const result=reconcile(getState(),remote,empty());
     if(result.conflicts.length){
@@ -93,17 +96,20 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
       // conflicting device copy, change other cloud fields or select a side.
       const data={...remote.data,tasks:[...remote.data.tasks,...additions]};
       try{
+       lastStage='save independent tasks';
        const {data:written,error}=await client.rpc('save_notebook',{
         p_data:data,p_expected_revision:remote.revision,p_request_id:crypto.randomUUID(),p_import_hash:null
        });
        if(!active()||blocked())return;
        if(error?.message?.includes('revision_conflict')){again=true;continue;}
        if(error)throw error;
+       lastStage='verify independent tasks';
        const verified=await readRemote(true);
        if(!active()||blocked())return;
        if(!Number.isSafeInteger(Number(written?.revision))||!verified||Number(verified.revision)<Number(written?.revision)||
         !additions.every(task=>verified.data?.tasks?.some(t=>sameNotebookValue(t,task))))throw Error('task_append_not_confirmed');
        if(getState()._cloud===prior){
+        lastStage='record verified tasks on device';
         setCloud({...prior,partialTaskBase:[...(prior.partialTaskBase||[]),...additions]});
         await persist();
        }
@@ -113,6 +119,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
        return {error};
       }
      }
+     lastStage='conflict; no independent task changes pending';
      status('Cloud conflict · review in My Account');return;
     }
     const changed=!sameNotebookValue(cloudContent(getState()),result.data);
@@ -129,7 +136,8 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     }
     checked=true;
     const content=cloudContent(getState());
-    if(sameNotebookValue(content,result.base)&&remote){status('Saved to cloud');continue;}
+    if(sameNotebookValue(content,result.base)&&remote){lastStage='verified';status('Saved to cloud');continue;}
+    lastStage='save notebook';
     const requestId=crypto.randomUUID();
     const {data:written,error:writeError}=await client.rpc('save_notebook',{
      p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null
@@ -138,13 +146,16 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(!active())return;
     if(blocked())return;
     if(!Number.isInteger(Number(written?.revision)))throw Error('cloud_write_not_confirmed');
+    lastStage='verify cloud save';
     const {data:verifiedRows,error:verifyError}=await client.from('notebooks').select('data,revision').limit(1);
     if(verifyError||!verifiedRows?.[0]||Number(verifiedRows[0].revision)!==Number(written.revision)||!sameNotebookValue(verifiedRows[0].data,storedContent(content)))throw Error('cloud_write_not_confirmed');
     // Preserve any writing made while this request was in flight.
     const confirmed={revision:written.revision,base:content};
     if(setCloud)setCloud(confirmed);
     else apply(storedContent(cloudContent(getState())),confirmed);
+    lastStage='record cloud save on device';
     await persist();
+    lastStage='verified';
     again=!sameNotebookValue(cloudContent(getState()),content);
     status(again?'Cloud save pending':'Saved to cloud');
    }while(again&&active());
@@ -152,7 +163,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   finally{busy=false;}
  }
  function queue(){status(globalThis.navigator?.onLine===false?'Offline – changes pending':'Saving…');clearTimeout(timer);timer=setTimeout(sync,1500);}
- return {sync,queue,flushRender,stop(){clearTimeout(timer);pendingRender=false;},get busy(){return busy;},get checked(){return checked;}};
+ return {sync,queue,flushRender,stop(){clearTimeout(timer);pendingRender=false;},get busy(){return busy;},get checked(){return checked;},get stage(){return lastStage;}};
 }
 
 // Restore device-only defaults before validating a cloud snapshot.
