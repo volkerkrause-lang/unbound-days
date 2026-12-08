@@ -153,7 +153,12 @@ const setEntry=(k,v)=>{state.entries[k]=v;save();};
 function toast(message){if(/Google.*(quota|rate.?limit)|too many requests/i.test(String(message))){toast.syncMessage=String(message);updateSaveStatus();return;}const el=document.querySelector('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),4000);}
 function snapshot(){try{const records=JSON.parse(localStorage.getItem(HISTORY)||'[]');records.unshift({time:new Date().toISOString(),data:state});localStorage.setItem(HISTORY,JSON.stringify(records.slice(0,5)));lastSnapshot=Date.now();}catch{}}
 let taskSyncTimer,taskSyncSaving=false,taskSyncStatus="Reconnect Google in Settings to synchronise tasks";
-let pendingLearningSave=null;
+let pendingNotebookPatch=null;
+function applyNotebookPatch(target,changes){
+ for(const [key,value] of Object.entries(changes)){
+  if(value===undefined)delete target[key];else target[key]=value;
+ }
+}
 function queueSavedNotebook(options){
  cloudDirty=true;queueCloudBackup();accountManager?.queue();
  const taskFingerprint=JSON.stringify(state.tasks);
@@ -168,26 +173,36 @@ function save(options={}){
   const anchors=new Set();for(const t of state.tasks){if(t.matrixWeek&&t.anchorActive&&!t.done&&!t.deleted&&t.effort==='high'&&t.importance==='high'){if(anchors.has(t.matrixWeek))t.anchorActive=false;else anchors.add(t.matrixWeek);}}
   if(storageCorrupt||externalChange){storageError=true;document.querySelector('#save-status').textContent='Changes need recovery';toast(externalChange?'Another tab changed this notebook. Export any unsaved writing, then reload.':'Saved data needs recovery. Restore a backup before saving.');return false;}
   state.savedAt=new Date(Math.max(Date.now(),(Date.parse(state.savedAt)||0)+1)).toISOString();
-  const data=structuredClone(state),generation=++saveGeneration,storageKey=KEY,learning=pendingLearningSave;let localOK=false;
+  const data=structuredClone(state),generation=++saveGeneration,storageKey=KEY,patch=pendingNotebookPatch;let localOK=false;
   try{localStorage.setItem(storageKey,JSON.stringify(data));storageError=false;localOK=true;if(Date.now()-lastSnapshot>300000)snapshot();}catch{storageError=true;}
   document.querySelector('#save-status').textContent=localOK?'Saved on this device':'Saving recovery copy…';
   mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>{
-   // Preserve a verified flashcard write when another notebook snapshot
-   // was taken while that write was waiting on the recovery database.
-   if(learning?.committed&&learning.key===storageKey)Object.assign(data.entries,learning.changes);
+   // Preserve a verified entry or preference patch if this snapshot was
+   // taken while recovery storage was committing it.
+   if(patch?.committed&&patch.key===storageKey){
+    applyNotebookPatch(data.entries,patch.entries);
+    applyNotebookPatch(data.settings,patch.settings);
+   }
    return writeMirror(data,storageKey);
   }).then(()=>{if(generation===saveGeneration&&KEY===storageKey){storageError=false;updateSaveStatus();}}).catch(()=>{if(!localOK&&generation===saveGeneration&&KEY===storageKey){storageError=true;document.querySelector('#save-status').textContent='Not saved — export a backup';toast('Storage unavailable. Export your notebook now.');}});
   queueSavedNotebook(options);
   return localOK||options.acceptRecoveryMirror===true;
 }
-async function saveLearningEntries(changes){
- if(accountLocked||storageCorrupt||externalChange||pendingLearningSave)return false;
- const notebook=state,storageKey=KEY,entries=state.entries;
+const saveLearningEntries=changes=>saveNotebookPatch(changes);
+async function saveNotebookPatch(changes,settingChanges={}){
+ if(accountLocked||storageCorrupt||externalChange||pendingNotebookPatch)return false;
+ const notebook=state,storageKey=KEY,entries=state.entries,settings=state.settings;
  const savedAt=new Date(Math.max(Date.now(),(Date.parse(notebook.savedAt)||0)+1)).toISOString();
- const next=()=>structuredClone({...notebook,savedAt,entries:{...notebook.entries,...changes}});
- const acceptable=()=>state===notebook&&state.entries===entries&&KEY===storageKey&&!externalChange&&!storageCorrupt;
+ const next=()=>{
+  const data=structuredClone({...notebook,savedAt:new Date(Math.max(Date.parse(notebook.savedAt)||0,Date.parse(savedAt))).toISOString()});
+  applyNotebookPatch(data.entries,changes);
+  applyNotebookPatch(data.settings,settingChanges);
+  return data;
+ };
+ const acceptable=()=>state===notebook&&state.entries===entries&&state.settings===settings&&KEY===storageKey&&!externalChange&&!storageCorrupt;
  const commit=()=>{
-  Object.assign(entries,changes);
+  applyNotebookPatch(entries,changes);
+  applyNotebookPatch(settings,settingChanges);
   if(!(Date.parse(notebook.savedAt)>=Date.parse(savedAt)))notebook.savedAt=savedAt;
   storageError=false;queueSavedNotebook({skipGoogleTaskSync:true});
  };
@@ -195,21 +210,21 @@ async function saveLearningEntries(changes){
  try{
   localStorage.setItem(storageKey,JSON.stringify(data));
  }catch{
-  const pending={key:storageKey,changes,committed:false};
-  pendingLearningSave=pending;
+  const pending={key:storageKey,entries:changes,settings:settingChanges,committed:false};
+  pendingNotebookPatch=pending;
   document.querySelector('#save-status').textContent='Saving recovery copy…';
   const write=mirrorQueue.catch(()=>{}).then(async()=>{
    if(!acceptable()||accountLocked)return false;
    await writeMirror(next(),storageKey);
    pending.committed=true;
-   if(acceptable())commit();
-   return true;
+   if(!acceptable()||accountLocked)return false;
+   commit();return true;
   });
   mirrorQueue=write.catch(()=>{});
   try{return await write;}catch{
    if(acceptable()&&generation===saveGeneration){storageError=true;updateSaveStatus();}
    return false;
-  }finally{if(pendingLearningSave===pending)pendingLearningSave=null;}
+  }finally{if(pendingNotebookPatch===pending)pendingNotebookPatch=null;}
  }
  mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(data,storageKey)).catch(()=>{});
  commit();
@@ -1844,17 +1859,23 @@ function revealNotebookTab(id){
  if(bounds.right>right)rail.scrollLeft+=Math.ceil(bounds.right-right+8);
  else if(bounds.left<frame.left)rail.scrollLeft-=Math.ceil(frame.left-bounds.left+8);
 }
-function updatePlannerToolTab(tool,next){
- if(!Object.hasOwn(PLANNER_TOOL_TABS,tool)||!['visible','hidden','removed'].includes(next)||accountLocked||storageCorrupt||externalChange)return;
- const previous=state.settings.plannerToolTabs,priorOrder=state.settings.navigationOrder;
- const prefs={...previous};
+function changedTabOrder(tabId,show){
+ const order=navigationOrder();
+ if(!show)return order.filter(id=>id!==tabId);
+ return order.includes(tabId)?order:[...order,tabId];
+}
+async function saveTabChange(settings,entries={}){
+ if(accountLocked||storageCorrupt||externalChange){toast('Your notebook needs attention before this tab can change.');return false;}
+ if(pendingNotebookPatch){toast('A notebook change is still saving. Try the tab again in a moment.');return false;}
+ const ok=await saveNotebookPatch(entries,settings);
+ if(!ok)toast('Could not save the tab. Your notebook content is unchanged.');
+ return ok;
+}
+async function updatePlannerToolTab(tool,next){
+ if(!Object.hasOwn(PLANNER_TOOL_TABS,tool)||!['visible','hidden','removed'].includes(next))return;
+ const prefs={...state.settings.plannerToolTabs};
  if(next==='removed')delete prefs[tool];else prefs[tool]=next;
- state.settings.plannerToolTabs=prefs;state.settings.navigationOrder=navigationOrder();
- if(save()===false){
-  if(previous===undefined)delete state.settings.plannerToolTabs;else state.settings.plannerToolTabs=previous;
-  if(priorOrder===undefined)delete state.settings.navigationOrder;else state.settings.navigationOrder=priorOrder;
-  return;
- }
+ if(!await saveTabChange({plannerToolTabs:prefs,navigationOrder:changedTabOrder('tool:'+tool,next!=='removed')}))return;
  const wasOpen=modal.open;render();
  if(wasOpen){manageNavigationTabs();document.querySelector(`[data-pin-tool="${tool}"]`)?.focus({preventScroll:true});}
  else{
@@ -1924,23 +1945,9 @@ function setNavigationTabHidden(formKey,hidden){
  document.querySelector(`[data-nav-hide="${formKey}"]`)?.focus();
  toast(hidden?'Tab hidden. You can restore it in Notebook tabs.':'Tab restored.');
 }
-function updateSurveyTab(next){
- if(accountLocked||storageCorrupt||externalChange)return;
- state.settings??={};
- const prior=state.settings.surveyTab,priorOrder=state.settings.navigationOrder;
- if(next==='removed'){
-  const order=navigationOrder();
-  delete state.settings.surveyTab;
-  state.settings.navigationOrder=order.filter(id=>id!==SURVEY_NAV_ID);
- }else{
-  state.settings.surveyTab=next;
-  state.settings.navigationOrder=navigationOrder();
- }
- if(save()===false){
-  if(prior===undefined)delete state.settings.surveyTab;else state.settings.surveyTab=prior;
-  if(priorOrder===undefined)delete state.settings.navigationOrder;else state.settings.navigationOrder=priorOrder;
-  return;
- }
+async function updateSurveyTab(next){
+ if(!['visible','hidden','removed'].includes(next))return;
+ if(!await saveTabChange({surveyTab:next==='removed'?undefined:next,navigationOrder:changedTabOrder(SURVEY_NAV_ID,next!=='removed')}))return;
  const wasOpen=modal.open;
  render();
  if(wasOpen){manageNavigationTabs();document.querySelector('[data-survey-tab-pref]')?.focus();}
@@ -2215,28 +2222,31 @@ function plannerClick(data,button){
  if(Object.keys(data).some(key=>key.startsWith('custom'))){customBuilder.handle(data).catch(err=>toast(err.message));return true;}
  if('plannerLibrary'in data){plannerMode='forms';plannerPinned=false;plannerPage=null;section='goals';render();return true;}
  if(data.plannerPin){
-  if(accountLocked||storageCorrupt||externalChange)return true;
   const record=plannerRecords().find(item=>item.key===data.plannerPin&&!item.archived);
   if(!record)return true;
-  if(record.tabHidden){setNavigationTabHidden(record.key,false);return true;}
-  const pin=!record.pinned;
+  if(accountLocked||storageCorrupt||externalChange||pendingNotebookPatch){toast('Your notebook needs attention or is still saving. Try the tab again shortly.');return true;}
+  const pin=!record.pinned||record.tabHidden;
   const fromHeader=button?.closest('.book-head,.budget-heading-controls');
-  const keys=[`form:${record.key}:pinned`,`form:${record.key}:saved-sheet`,`form:${record.key}:archived`];
-  const before=keys.map(key=>state.entries[key]),tabs=structuredClone(state.settings.customTabs),order=state.settings.navigationOrder;
+  const tabs=structuredClone((state.settings.customTabs||[]).filter(tab=>tab.formKey!==record.key));
+  const tabId='form:'+record.key,stem='form:'+record.key+':';
+  const flags=pin?{[stem+'pinned']:'yes',[stem+'archived']:'no'}:{[stem+'pinned']:'no',[stem+'saved-sheet']:'yes'};
   if(pin){
-   if(record.template.id==='custom')customBuilder.finish(record.key);
-   addNavigationTab(record.key,record.title);
-  }else removeNavigationTab(record.key);
-  if(save()===false){
-   keys.forEach((key,i)=>{if(before[i]===undefined)delete state.entries[key];else state.entries[key]=before[i];});
-   if(tabs===undefined)delete state.settings.customTabs;else state.settings.customTabs=tabs;
-   if(order===undefined)delete state.settings.navigationOrder;else state.settings.navigationOrder=order;
-   return true;
+   if(!record.pinned&&record.template.id==='custom'){
+    const keys=[stem+'custom-definition',stem+'layout-edit'];
+    const prior=Object.fromEntries(keys.map(key=>[key,state.entries[key]]));
+    if(customBuilder.finish(record.key))for(const key of keys)flags[key]=state.entries[key];
+    applyNotebookPatch(state.entries,prior);
+   }
+   const restored=structuredClone(customNavigationTab(record.key)||{id:id(),formKey:record.key,label:record.title});
+   delete restored.hidden;tabs.push(restored);
   }
-  render();
-  (fromHeader?document.querySelector('.book-head [data-planner-pin],.budget-heading-controls [data-planner-pin]'):[...document.querySelectorAll('.planner-record-footer [data-planner-pin]')].find(item=>item.dataset.plannerPin===record.key))?.focus({preventScroll:true});
-  if(pin)revealNotebookTab('form:'+record.key);
-  toast(pin?'Pinned to notebook tabs.':'Tab unpinned. Your form is still in My Forms.');
+  void saveTabChange({customTabs:tabs,navigationOrder:changedTabOrder(tabId,pin)},flags).then(saved=>{
+   if(!saved)return;
+   render();
+   (fromHeader?document.querySelector('.book-head [data-planner-pin],.budget-heading-controls [data-planner-pin]'):[...document.querySelectorAll('.planner-record-footer [data-planner-pin],.planner-tool-tile [data-planner-pin]')].find(item=>item.dataset.plannerPin===record.key))?.focus({preventScroll:true});
+   if(pin)revealNotebookTab(tabId);
+   toast(pin?'Pinned to notebook tabs.':'Tab unpinned. Your form is still in My Forms.');
+  });
   return true;
  }
  if('plannerDone'in data){const k=plannerKey('flow-done-'+data.plannerDone);state.entries[k]=entry(k)==='yes'?'no':'yes';save();render();return true;}
@@ -2277,7 +2287,7 @@ accountManager=mountAccounts({getState:()=>state,empty:emptyState,setCloud:metad
  apply:(content,cloud)=>{applyCloudContent(content);state._cloud=cloud;if(!state.notes.some(n=>n.id===noteId))noteId=state.notes[0]?.id||null;},
  persist:async()=>{if(accountLocked||externalChange||storageCorrupt)throw Error('Local notebook needs reload/recovery');state.savedAt=new Date().toISOString();const copy=structuredClone(state);let localOK=false;try{localStorage.setItem(KEY,JSON.stringify(copy));localOK=true;}catch{}mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(copy,KEY));try{await mirrorQueue;storageError=false;}catch{storageError=!localOK;if(!localOK)throw Error('Local recovery storage unavailable. Export immediately.');}updateSaveStatus();},
  finishLocal:()=>mirrorQueue.catch(()=>{}),
- blocked:()=>externalChange||accountLocked||storageCorrupt||Boolean(pendingLearningSave),editing:()=>googleTaskSync.busy||!!inkDrawing||drawingPointers.size>0||modal.open||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),onStatus:updateSaveStatus,render:()=>{if(startupReady)render();},openModal,closeModal,toast,snapshot,
+ blocked:()=>externalChange||accountLocked||storageCorrupt||Boolean(pendingNotebookPatch),editing:()=>googleTaskSync.busy||!!inkDrawing||drawingPointers.size>0||modal.open||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),onStatus:updateSaveStatus,render:()=>{if(startupReady)render();},openModal,closeModal,toast,snapshot,
  exportNotebook:()=>{const {_cloud,...copy}=state;download('unbound-account-export.json',JSON.stringify(copy,null,2),'application/json');},
  lock:()=>{dictation.dismiss();customBuilder.cancelRecording();noteMedia.cancel();accountLocked=true;clearTimeout(taskSyncTimer);Google.disconnect();Dropbox.disconnect();document.querySelector('#app').inert=true;document.querySelector('#modal').inert=true;},
  // Cloud snapshots omit device-only preferences and Google caches by design.
