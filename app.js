@@ -8,7 +8,7 @@ import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor
 import {createTaskSync} from './google-tasks.js?v=3';
 import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores,shoppingSnapshotItems,savedShoppingLists,restoreShoppingList} from './tasks.js?v=0.4.7';
 import {matchShoppingVoice} from './shopping-voice.js?v=2';
-import {createTaskView} from './task-view.js?v=0.1.14';
+import {createTaskView} from './task-view.js?v=0.1.15';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.29';
 import * as Accounts from './accounts.js';
