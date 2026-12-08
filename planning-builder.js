@@ -1,7 +1,7 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.7';
-import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.3';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.4';
 import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.10';
 import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.18';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
@@ -494,7 +494,7 @@ function renderWebsiteLink(c,key,read,esc,polished){
 function renderInformationBox(c,key,read,esc,polished){
  const raw=String(read(key)||'');
  return polished?`<p class="custom-information-text" data-form-information="${c.id}">${esc(raw||'No information added yet.')}</p>`
-  :`<label class="custom-information-editor">Information text<textarea rows="4" maxlength="2000" data-preserve-case data-entry="${key}" aria-label="Information text for ${esc(c.title||'this box')}" placeholder="Add instructions or a short note for this page.">${esc(raw)}</textarea></label>`;
+  :`<label class="custom-information-editor">Information text<textarea rows="4" maxlength="2000" data-preserve-case data-sentence-typing autocapitalize="sentences" data-entry="${key}" aria-label="Information text for ${esc(c.title||'this box')}" placeholder="Add instructions or a short note for this page.">${esc(raw)}</textarea></label>`;
 }
 
 export {goalTrackerProgress};
@@ -611,6 +611,48 @@ function renderStatusAction(form,trigger,fields,entry,esc,polished){
  </details>`;
 }
 
+// Apply only to newly entered prose. Never rewrite an existing saved sentence.
+export function sentenceInsertion(before,inserted){
+ if(!inserted)return inserted;
+ const start=/(?:^|\n)[ \t\u00a0]*$/u.test(before);
+ const afterSentence=/[.!?][”’"')\]]*[ \t\u00a0]+$/u.test(before)&&!/(?:\b(?:Mr|Mrs|Ms|Dr|Prof|St|vs|etc)|\b[a-z])\.[ \t\u00a0]+$/iu.test(before);
+ const text=start?inserted.replace(/^[ \t\u00a0]+/u,''):inserted;
+ if(!start&&!afterSentence)return text;
+ if(/^(?:https?:\/\/|www\.|[^\s]+@[^\s]+\.|[\p{L}\d]+[-_/][\p{L}\d]+)(?:\S*)$/iu.test(text))return text;
+ return text.replace(/^([ \t\u00a0“‘"'([{]*)(\p{L})/u,(_,prefix,letter)=>prefix+letter.toLocaleUpperCase('en-GB'));
+}
+function beforeProseSelection(editor){
+ if(typeof editor.selectionStart==='number')return editor.value.slice(0,editor.selectionStart);
+ const selection=editor.ownerDocument.getSelection();
+ if(!selection?.rangeCount)return null;
+ const chosen=selection.getRangeAt(0);
+ if(!editor.contains(chosen.startContainer)||!editor.contains(chosen.endContainer))return null;
+ const parent=chosen.startContainer.nodeType===1?chosen.startContainer:chosen.startContainer.parentElement;
+ const block=parent.closest('p,div,li');
+ const line=block&&editor.contains(block)?block:editor;
+ const preceding=editor.ownerDocument.createRange();
+ preceding.selectNodeContents(line);preceding.setEnd(chosen.startContainer,chosen.startOffset);
+ const fragment=preceding.cloneContents();
+ const walker=editor.ownerDocument.createTreeWalker(fragment,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+ let text='',node;
+ while((node=walker.nextNode())){
+  if(node.nodeType===3)text+=node.nodeValue;
+  else if(node.localName==='br')text+='\n';
+ }
+ return text.split('\n').at(-1);
+}
+function mountSentenceTyping(editor){
+ editor.addEventListener('beforeinput',event=>{
+  if(event.inputType!=='insertText'||event.isComposing||!event.cancelable||typeof event.data!=='string')return;
+  const before=beforeProseSelection(editor);
+  if(before===null)return;
+  const text=sentenceInsertion(before,event.data);
+  if(text===event.data)return;
+  if(!text){event.preventDefault();return;}
+  // Browser-native insertion preserves the caret, rich text and undo history.
+  if(editor.ownerDocument.execCommand('insertText',false,text))event.preventDefault();
+ });
+}
 const formattedNoteLimit=12000;
 const richNotePrefix='unbound-rich-note:v1:';
 const richNoteTags=new Set(['p','div','br','strong','em','ul','ol','li']);
@@ -692,7 +734,7 @@ function renderFormattedNote(form,c,entry,esc,polished){
    <button type="button" class="custom-note-toggle" data-custom-note-editor="${esc(c.id)}" aria-controls="${id}" aria-label="${polished?'Edit note':'Done editing'}" aria-expanded="${!polished}"><span data-note-open>${noteEditorIcon('edit')} Edit note</span><span data-note-close>${noteEditorIcon('done')} Done</span></button>
   </div>
   <div id="${id}" data-formatted-note-editor ${polished?'hidden':''}>
-   <div class="custom-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-formatted-note-input data-note-key="${esc(key)}" aria-label="${esc(c.title)} text" aria-placeholder="Write here. Select text to format it.">${richNoteContents(raw,esc)}</div>
+   <div class="custom-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-formatted-note-input data-note-key="${esc(key)}" data-sentence-typing autocapitalize="sentences" aria-label="${esc(c.title)} text" aria-placeholder="Write here. Select text to format it.">${richNoteContents(raw,esc)}</div>
   </div>
   <div class="custom-note-preview-group"><div class="custom-note-preview" data-formatted-note-preview>${renderFormattedNoteText(raw,esc)}</div></div>
  </div>`;
@@ -782,7 +824,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
   body=`${polished?'':`<div class="custom-formula-design">${parts.length?operand(parts[0]):''}<label class="custom-formula-field">Operation<select aria-label="Operation" data-custom-formula="${c.id}" data-formula-part="op">${Object.entries(FORMULA_OPERATIONS).map(([id,label])=>`<option value="${id}" ${op===id?'selected':''}>${label}</option>`).join('')}</select></label>${parts.slice(1).map(operand).join('')}${selectedFields}</div>${op==='ifGreater'?'<p class="planner-guide">If the first field is greater than the comparison field, show the first result. Otherwise, show the second result.</p>':''}`}<output class="custom-formula-result" data-custom-result="${c.id}" data-result-state="${result?.ok?'ready':'notice'}" aria-label="${esc(c.title)} result">${esc(displayFormCalculation(result))}</output>${assumptions?`<p class="planner-guide">${esc(assumptions)}</p>`:''}`;
  }
  if(c.type==='formatted-note')body=renderFormattedNote(form,c,entry,esc,polished);
- if(c.type==='note')body=`<textarea class="ruled custom-note" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
+ if(c.type==='note')body=`<textarea class="ruled custom-note" data-sentence-typing data-preserve-case autocapitalize="sentences" data-entry="${key}" aria-label="${esc(c.title)}" placeholder="Write, dictate or use iPad Scribble…">${esc(entry(key))}</textarea>`;
  if(c.type==='checklist'){
   const items=c.items||[],period=checklistPeriod(form,c,entry),isChecked=item=>entry(checklistMarkKey(form,c,item.id,period))==='yes',done=items.filter(isChecked).length;
   const cadence=period?c.cadence:'';
@@ -2033,6 +2075,7 @@ export function createPlanningBuilder(options){
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
+  for(const editor of page?.querySelectorAll('[data-sentence-typing]')||[])mountSentenceTyping(editor);
   for(const editor of page?.querySelectorAll('[data-formatted-note-input]')||[]){
    renderedNoteValues.set(editor,entries()[editor.dataset.noteKey]);
    const capture=()=>{

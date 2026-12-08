@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,habitTrackerWeek,checkboxStatusChange,goalStatusChange,goalCompletionEstimate,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,renderFormattedNoteText,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
+import {blankDefinition,parseDefinition,serialiseDefinition,addComponent,moveComponent,moveComponentBeside,removeComponent,duplicateComponent,definitionFromTemplate,deadlineStatus,formDateTrackerStatus,formNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,habitTrackerWeek,checkboxStatusChange,goalStatusChange,goalCompletionEstimate,linkedBudgetAmount,currencyFormSuggestions,formSpacerSize,sentenceInsertion,renderFormattedNoteText,renderCustomLibrary,createPlanningBuilder,formHasSavedWork,formExistingRecords,recurringChecklistPeriod,checklistMarkKey,localTaskForFormAction,isFormRelationshipKey,resolveNumericFormReference,groupFormSections,moveFormSection} from '../planning-builder.js';
 
 import {mergeNotebook,resolveConflict} from "../sync.js";
 test('custom form definitions remain string-backed and preserve component order',()=>{
@@ -495,4 +495,15 @@ test('goal estimates use exact minor units, monthly date anchors and bounded dat
  assert.match(goalCompletionEstimate('0','20','10','2027-02-30').message,/valid first/);
  assert.match(goalCompletionEstimate('0.123','20','10','2027-02-28').message,/two decimal/);
  assert.match(goalCompletionEstimate('0','601','1','2027-01-31').message,/beyond 50 years/);
+});
+
+test('sentence typing capitalises new prose without rewriting other content',()=>{
+ assert.equal(sentenceInsertion('', '  hello'),'Hello');
+ assert.equal(sentenceInsertion('', '   '),'');
+ assert.equal(sentenceInsertion('Hi. ', 'next'),'Next');
+ assert.equal(sentenceInsertion('Dr. ', 'smith'),'smith');
+ assert.equal(sentenceInsertion('Line\n', '  next'),'Next');
+ assert.equal(sentenceInsertion('First', '  words'),'  words');
+ assert.equal(sentenceInsertion('', 'ref-aBc'),'ref-aBc');
+ assert.equal(sentenceInsertion('', 'https://example.example'),'https://example.example');
 });

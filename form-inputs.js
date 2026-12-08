@@ -23,7 +23,7 @@ export function renderSimpleInput({c,key,entry,esc,polished,deadlineStatus}){
  const answerKey=option=>`${key}:choice:${option.id}`;
  if(['short-text','date','time'].includes(c.type)){
   const type=c.type==='short-text'?'text':c.type;
-  const input=`<input type="${type}" aria-label="${name}" ${type==='text'?'maxlength="200" placeholder="Write a short answer…"':''} data-entry="${key}" data-preserve-case value="${esc(value)}">`;
+  const input=`<input type="${type}" aria-label="${name}" ${type==='text'?'maxlength="200" data-sentence-typing autocapitalize="sentences" placeholder="Write a short answer…"':''} data-entry="${key}" data-preserve-case value="${esc(value)}">`;
   if(type!=='date')return input;
   const status=c.showCountdown?(deadlineStatus(value)||'Choose a date'):'';
   return `<div class="custom-date-input">${input}${c.showCountdown?`<output class="deadline-badge ${status.includes('overdue')?'overdue':''}" data-custom-countdown="${esc(key)}">${esc(status||'Choose a date')}</output>`:''}</div>
