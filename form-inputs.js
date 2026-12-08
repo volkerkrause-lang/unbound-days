@@ -36,9 +36,12 @@ export function renderSimpleInput({c,key,entry,esc,polished,deadlineStatus}){
  }
  const options=c.items||[];
  const visibleOptions=options.map((option,i)=>({...option,label:option.label||`Option ${i+1}`}));
- const select=(c.type==='multiple-choice'
-  ?`<div class="custom-choice-stack">${visibleOptions.map(option=>`<label class="custom-input-check"><input type="checkbox" data-custom-answer="${answerKey(option)}" ${entry(answerKey(option))==='yes'?'checked':''}><span>${esc(option.label)}</span></label>`).join('')}</div>`
-  :`<select class="custom-form-select" aria-label="${name}" data-entry="${key}" data-preserve-case><option value="">Choose an option</option>${value&&!options.some(option=>option.id===value)?`<option value="${esc(value)}" disabled selected>Unavailable option</option>`:''}${visibleOptions.map(option=>`<option value="${option.id}" ${option.id===value?'selected':''}>${esc(option.label)}</option>`).join('')}</select>`);
- const editor=polished?'':`<details class="custom-option-editor"><summary>Edit options</summary>${options.map(option=>`<div class="custom-option-row"><input data-custom-item-label="${c.id}" data-item="${option.id}" aria-label="Option label" value="${esc(option.label)}" maxlength="100"><button type="button" data-custom-item-remove="${c.id}" data-item="${option.id}" aria-label="Remove option">×</button></div>`).join('')}<button type="button" class="text-action" data-custom-item-add="${c.id}">+ Add option</button></details>`;
- return select+editor;
+ const editRow=(option,i)=>`<div class="custom-option-row"><input type="text" data-custom-item-label="${esc(c.id)}" data-item="${esc(option.id)}" data-preserve-case aria-label="${c.type==='multiple-choice'?`Option ${i+1} label`:'Option label'}" placeholder="Option ${i+1}" value="${esc(option.label)}" maxlength="100"><button type="button" data-custom-item-remove="${esc(c.id)}" data-item="${esc(option.id)}" aria-label="Remove option ${i+1}">×</button></div>`;
+ const add=`<button type="button" class="text-action" data-custom-item-add="${esc(c.id)}">+ Add option</button>`;
+ if(c.type==='multiple-choice'){
+  if(!polished)return `<div class="custom-option-editor custom-inline-options"><p>Tap a choice to rename it.</p>${options.map(editRow).join('')}${add}</div>`;
+  return `<div class="custom-choice-stack">${visibleOptions.map(option=>`<label class="custom-input-check"><input type="checkbox" data-custom-answer="${esc(answerKey(option))}" ${entry(answerKey(option))==='yes'?'checked':''}><span>${esc(option.label)}</span></label>`).join('')}</div>`;
+ }
+ const select=`<select class="custom-form-select" aria-label="${name}" data-entry="${key}" data-preserve-case><option value="">Choose an option</option>${value&&!options.some(option=>option.id===value)?`<option value="${esc(value)}" disabled selected>Unavailable option</option>`:''}${visibleOptions.map(option=>`<option value="${esc(option.id)}" ${option.id===value?'selected':''}>${esc(option.label)}</option>`).join('')}</select>`;
+ return select+(polished?'':`<details class="custom-option-editor"><summary>Edit options</summary>${options.map(editRow).join('')}${add}</details>`);
 }

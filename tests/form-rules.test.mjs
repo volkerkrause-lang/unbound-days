@@ -66,3 +66,15 @@ test('goals can trigger rules at the exact target and invalid amounts leave the 
  assert.equal(run('goalBelow','highlight','-5','100'),'');
  assert.equal(describeRule({...base,condition:'goalReached',action:'show'},goal),'If Trip savings has reached its target, show this component.');
 });
+
+test('multiple selections use individual stable option IDs and preserve invalid rules',()=>{
+ const multi={id:'choices',type:'multiple-choice',title:'Activities',items:[{id:'hike',label:'Hiking'},{id:'jazz',label:'Jazz'}]};
+ const base={source:multi.id,compare:'hike',action:'show'};
+ const run=(condition,hike,compare='hike')=>evaluateRule({id:'gear',rule:{...base,condition,compare}},[multi],(_id,part)=>({'value:choice:hike':hike,'value:choice:jazz':'yes'})[part]);
+ assert.equal(run('selected','yes'),'');
+ assert.equal(run('selected','no'),'hidden');
+ assert.equal(run('notSelected','no'),'');
+ assert.equal(run('notSelected','yes'),'hidden');
+ assert.equal(run('selected','yes','removed'),'');
+ assert.match(describeRule({...base,condition:'selected'},multi),/Hiking.*is selected.*Activities/);
+});

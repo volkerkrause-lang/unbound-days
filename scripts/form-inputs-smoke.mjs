@@ -42,7 +42,6 @@ try{
   assert.equal(await dropdown.getByRole('textbox',{name:'Option label'}).count(),3);
   assert.equal(await input('dropdown').locator('option:checked').textContent(),'Project A');
   await input('status').selectOption({label:'In progress'});
-  await field('multiple-choice').getByRole('checkbox',{name:'Option 2'}).check();
   await input('slider').fill('65');
   await input('currency').fill('40');
   await input('percentage').fill('5');
@@ -51,6 +50,7 @@ try{
   await field('currency').locator('[data-custom-percent-hint]').click();
   assert.equal(await page.locator('[data-custom-result]').textContent(),'2');
   await page.getByRole('button',{name:'Use',exact:true}).click();
+  await field('multiple-choice').getByRole('checkbox',{name:'Option 2'}).check();
   await open();await page.locator('[data-planner-open]').first().click();
   assert.equal(await input('short-text').inputValue(),'ref-aBc');
   assert.equal(await field('checkbox').locator('input[type=checkbox]').isChecked(),true);

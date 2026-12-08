@@ -1,8 +1,8 @@
 import {drawInkStroke} from './idea-workspace.js?v=0.4.4';
 import {createVoiceRecorder} from './voice-recorder.js?v=0.4.4';
 import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.1.7';
-import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.2';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.9';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.1.3';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.1.10';
 import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.1.18';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
@@ -848,7 +848,7 @@ export function renderComponent({form,component:c,entry,esc,polished=false,field
  if(!polished&&canTrackProgress(c)&&!fields.some(field=>field.type==='progress'&&field.progressSource===c.id)){
   body+=`<details class="custom-input-suggestion"><summary>Suggestions</summary><button type="button" data-custom-progress-hint="${c.id}">Add linked progress bar</button></details>`;
  }
- const conditional=polished?'':ruleEditor({component:c,fields,esc});
+ const conditional=polished?'':ruleEditor({component:c,fields:fields.filter(field=>Object.hasOwn(COMPONENTS,field.type)),esc});
  const layout=formSectionLayout(c.sectionLayout);
  const sectionControl=polished||c.type!=='heading'?'':`<div class="custom-section-controls"><label>Section layout<select aria-label="Section layout for ${esc(c.title||'this section')}" data-custom-section-layout="${c.id}">${styleOptions(sectionLayouts,layout,'Heading only')}</select></label>${layout?`<small>Groups the components below, up to the next heading.${layout==='two'?' Set fields to Half to place them side by side.':''}</small><div class="custom-section-move"><button type="button" data-custom-section-move="${c.id}" data-direction="-1" aria-label="Move section ${esc(c.title)} up">↑ Section</button><button type="button" data-custom-section-move="${c.id}" data-direction="1" aria-label="Move section ${esc(c.title)} down">↓ Section</button></div>`:''}</div>`;
  const appearance=polished||c.type==='spacer'?'':`<label class="custom-field-accent">Accent<select aria-label="Accent for ${esc(c.title||'this component')}" data-custom-component-style="${c.id}">${styleOptions(accents,accent,'Page default')}</select></label>`;
@@ -1147,7 +1147,14 @@ export function createPlanningBuilder(options){
    item.title='Percentage amount';item.formula={op:'percentOf',left:rate.id,right:amount.id};
    set(form,next);render();toast('Percentage calculation added.');return true;
   }
-  if(data.customItemAdd){updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:id(),label:isChoiceInput(c.type)?'New option':'New item'});});render();if(get(form)?.components.some(c=>c.id===data.customItemAdd&&isChoiceInput(c.type)))globalThis.document?.querySelector(`[data-custom-component="${data.customItemAdd}"] .custom-option-editor`)?.setAttribute('open','');return true;}
+  if(data.customItemAdd){
+   const added=id();
+   updateComponent(form,data.customItemAdd,c=>{c.items??=[];c.items.push({id:added,label:c.type==='multiple-choice'?'':isChoiceInput(c.type)?'New option':'New item'});});
+   render();
+   const input=globalThis.document?.querySelector(`[data-custom-item-label="${CSS.escape(data.customItemAdd)}"][data-item="${CSS.escape(added)}"]`);
+   input?.closest('details.custom-option-editor')?.setAttribute('open','');
+   input?.focus({preventScroll:true});return true;
+  }
   if(data.customItemMove){updateComponent(form,data.customItemMove,c=>{const items=c.items||[],from=items.findIndex(item=>item.id===data.item),to=from+Number(data.direction);if(from>=0&&to>=0&&to<items.length)[items[from],items[to]]=[items[to],items[from]];});render();return true;}
   if(data.customItemRemove){updateComponent(form,data.customItemRemove,c=>c.items=(c.items||[]).filter(item=>item.id!==data.item));render();globalThis.document?.querySelector(`[data-custom-component="${data.customItemRemove}"] .custom-option-editor`)?.setAttribute('open','');return true;}
   if(data.customStatusToggle){
@@ -1603,7 +1610,22 @@ export function createPlanningBuilder(options){
   if(target.hasAttribute('data-custom-range'))target.nextElementSibling.value=target.value;
   if(target.dataset.entry?.startsWith(`form:${form}:custom:`))refreshFormEffects();
   if(target.dataset.customTitle){updateComponent(form,target.dataset.customTitle,c=>c.title=target.value);return true;}
-  if(target.dataset.customItemLabel){updateComponent(form,target.dataset.customItemLabel,c=>{const item=(c.items||[]).find(x=>x.id===target.dataset.item);if(item)item.label=target.value;});return true;}
+  if(target.dataset.customItemLabel){
+   const fieldId=target.dataset.customItemLabel,itemId=target.dataset.item;
+   updateComponent(form,fieldId,c=>{const item=(c.items||[]).find(x=>x.id===itemId);if(item)item.label=target.value;});
+   const def=get(form),source=def?.components.find(c=>c.id===fieldId);
+   if(isChoiceInput(source?.type)){
+    const label=target.value||`Option ${source.items.findIndex(item=>item.id===itemId)+1}`;
+    for(const option of target.closest('[data-custom-component]')?.querySelectorAll('select.custom-form-select option')||[])if(option.value===itemId)option.textContent=label;
+    for(const field of def.components.filter(c=>c.rule?.source===fieldId)){
+     const editor=globalThis.document?.querySelector(`[data-custom-component="${CSS.escape(field.id)}"] .custom-rule-editor`);
+     for(const option of editor?.querySelectorAll('[data-rule-part="compare"] option')||[])if(option.value===itemId)option.textContent=label;
+     const description=editor?.querySelector('.custom-rule-description');
+     if(description)description.textContent=describeRule(field.rule,source);
+    }
+   }
+   return true;
+  }
   if(target.getAttribute('aria-label')==='Address'){const componentId=target.dataset.entry?.split(':').at(-2),link=document.querySelector(`[data-custom-map="${componentId}"]`);if(link){link.href=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target.value)}`;link.hidden=!target.value.trim();}}
   if(target.matches('.custom-slider input'))target.nextElementSibling.textContent=target.value+'%';
   return false;
@@ -1776,13 +1798,23 @@ export function createPlanningBuilder(options){
   if(target.dataset.customRule){
    const form=current(),id=target.dataset.customRule,part=target.dataset.rulePart,value=target.value;
    const def=get(form),component=def?.components.find(c=>c.id===id);if(!component)return;
+   if(options.blocked?.()||(def.presentation==='form'&&entries()[`form:${form}:layout-edit`]==='no'))return;
    const source=def.components.find(c=>c.id===component.rule?.source),before=component.rule||{};
+   if(part==='target'){
+    const next=def.components.find(c=>c.id===value);
+    if(!source||!next||next===component||next===source||next.rule&&Object.values(next.rule).some(Boolean))return;
+    next.rule=before;delete component.rule;set(form,def);render();
+    const action=globalThis.document?.querySelector(`[data-custom-rule="${CSS.escape(value)}"][data-rule-part="action"]`);
+    action?.closest('.custom-field-settings')?.setAttribute('open','');
+    action?.closest('.custom-rule-editor')?.setAttribute('open','');action?.focus({preventScroll:true});return;
+   }
    if(part==='source'&&(value&&!def.components.some(c=>c.id===value&&c.id!==id&&ruleConditions(c))))return;
    if(part==='condition'&&value&&!Object.hasOwn(ruleConditions(source)||{},value))return;
    if(part==='action'&&value&&!Object.hasOwn(RULE_ACTIONS,value))return;
    if(!['source','condition','action','compare'].includes(part))return;
-   updateComponent(form,id,c=>{c.rule={...c.rule,[part]:value};if(part==='source')Object.assign(c.rule,{condition:'',compare:''});else if(part==='condition')c.rule.compare='';});
-   if(part==='compare'){const desc=target.closest('.custom-rule-editor')?.querySelector('.custom-rule-description');if(desc)desc.textContent=describeRule({...before,compare:value},source);return;}
+   if(part==='compare'&&source?.type==='multiple-choice'&&value&&!source.items?.some(item=>item.id===value))return;
+   updateComponent(form,id,c=>{c.rule={...c.rule,[part]:value};if(part==='source')Object.assign(c.rule,{condition:'',compare:''});else if(part==='condition'&&source?.type!=='multiple-choice')c.rule.compare='';});
+   if(part==='compare'&&target.tagName!=='SELECT'){const desc=target.closest('.custom-rule-editor')?.querySelector('.custom-rule-description');if(desc)desc.textContent=describeRule({...before,compare:value},source);return;}
    render();
    const next=globalThis.document?.querySelector(`[data-custom-rule="${id}"][data-rule-part="${part}"]`);
    next?.closest('.custom-field-settings')?.setAttribute('open','');
@@ -1837,7 +1869,7 @@ export function createPlanningBuilder(options){
    revealStatusAction(field,`[data-status-part="${part}"]`);return;
   }
   if(target.dataset.customAnswer){
-   const form=current(),key=target.dataset.customAnswer,fields=get(form)?.components||[],component=fields.find(field=>field.type==='checkbox'&&entryKey(form,field)===key||field.type==='milestone'&&entryKey(form,field,'done')===key);
+   const form=current(),key=target.dataset.customAnswer,fields=get(form)?.components||[],component=fields.find(field=>field.type==='checkbox'&&entryKey(form,field)===key||field.type==='milestone'&&entryKey(form,field,'done')===key||field.type==='multiple-choice'&&field.items?.some(item=>entryKey(form,field)+':choice:'+item.id===key));
    if(!component||options.blocked?.())return;
    const data=entries(),before=data[key],next=target.checked?'yes':'no';
    if((before==='yes')===target.checked)return;
