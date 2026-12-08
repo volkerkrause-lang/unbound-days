@@ -15,7 +15,8 @@ try{
    const entries={};
    const form=(id,title,components)=>Object.assign(entries,{[`form:${id}:type`]:'custom',[`form:${id}:title`]:title,
     [`form:${id}:custom-definition`]:JSON.stringify({version:1,title,components})});
-   form('sample','Notes plan',[{id:'existing',type:'note',title:'Existing notes'}]);
+   form('sample','Notes plan',[{id:'existing',type:'note',title:'Existing notes'},{id:'legacy',type:'formatted-note',title:'Older formatted note'}]);
+   entries['form:sample:custom:legacy:value']='**Original bold** and *original italic*';
    entries['form:sample:custom:existing:value']='Unchanged existing note';
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[],entries,ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
@@ -31,31 +32,47 @@ try{
   await page.goto(url);await library();await open('sample');
   const canvas=page.locator('[data-custom-page]');
   await page.locator('[data-custom-add="formatted-note"]').click();
-  const note=canvas.locator('[data-formatted-note]'),area=note.getByRole('textbox',{name:'Formatted note text'}),preview=note.locator('[data-formatted-note-preview]');
+  const note=canvas.locator('[data-formatted-note]:not([data-formatted-note=legacy])'),area=note.getByRole('textbox',{name:'Formatted note text'}),preview=note.locator('[data-formatted-note-preview]');
   assert.equal(await note.getByRole('group',{name:'Note formatting'}).locator('button svg').count(),4);
-  assert.ok(await note.getByText('Preview',{exact:true}).isVisible());
-  await area.fill('Heading');
+  const legacy=canvas.locator('[data-formatted-note="legacy"]');
+  assert.equal(await legacy.locator('[data-formatted-note-input] strong').textContent(),'Original bold');
+  assert.equal(await legacy.locator('[data-formatted-note-input] em').textContent(),'original italic');
+  assert.equal(await preview.isVisible(),false);
   const button=name=>note.getByRole('button',{name,exact:true});
-  await area.evaluate(input=>input.setSelectionRange(0,7));
-  await button('Bold').click();assert.equal(await preview.locator('strong').textContent(),'Heading');
-  await button('Bold').click();assert.equal(await area.inputValue(),'Heading');
-  await button('Italic').click();assert.equal(await preview.locator('em').textContent(),'Heading');
-  await area.fill('*Heading*\n\nOne\nTwo\n\n<mark>literal</mark>');
-  await area.evaluate(input=>input.setSelectionRange(input.value.indexOf('One'),input.value.indexOf('Two')+3));
-  await button('Bulleted list').click();
-  assert.deepEqual(await preview.locator('ul li').allTextContents(),['One','Two']);
-  assert.equal(await preview.locator('mark').count(),0);
-  assert.match(await preview.textContent(),/<mark>literal/);
-  await area.evaluate(input=>input.setSelectionRange(input.value.indexOf('- One'),input.value.indexOf('- Two')+5));
-  await button('Numbered list').click();
-  assert.deepEqual(await preview.locator('ol li').allTextContents(),['One','Two']);
+  const press=async label=>name==='phone'?button(label).tap():button(label).click();
+  const selectAll=()=>area.evaluate(editor=>{
+   editor.focus();const range=document.createRange();range.selectNodeContents(editor);
+   const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+  });
+  await area.fill('Heading');
+  await selectAll();
+  await press('Bold');assert.equal(await area.locator('b,strong').textContent(),'Heading');
+  await press('Italic');assert.equal(await area.locator('b i,b em,strong i,strong em,i b,i strong,em b,em strong').textContent(),'Heading');
+  assert.equal(await area.textContent(),'Heading');
+  await press('Bold');assert.equal(await area.locator('b,strong').count(),0);
+  assert.equal(await area.locator('i,em').textContent(),'Heading');
+
+  await area.fill('One');await selectAll();await press('Bulleted list');
+  assert.deepEqual(await area.locator('ul li').allTextContents(),['One']);
+  await press('Numbered list');assert.deepEqual(await area.locator('ol li').allTextContents(),['One']);
+  await area.press('End');await area.press('Enter');await area.press('End');
+  await page.keyboard.insertText('Two');
+  await area.press('Enter');await area.press('Enter');
+  await area.evaluate(editor=>{
+   const clipboardData=new DataTransfer();clipboardData.setData('text/html','<mark>unsafe markup</mark>');
+   clipboardData.setData('text/plain','<mark>literal</mark> *literal*');
+   editor.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}));
+  });
+  assert.equal(await area.locator('mark').count(),0);
+  assert.match(await area.textContent(),/<mark>literal<\/mark> \*literal\*/);
   await page.getByRole('button',{name:'Use',exact:true}).click();
   assert.equal(await area.isVisible(),false);
   assert.equal(await preview.isVisible(),true);
-  await button('Edit note').click();assert.equal(await area.isVisible(),true);
-  await button('Done editing').click();
+  assert.deepEqual(await preview.locator('ol li').allTextContents(),['One','Two']);
+  await press('Edit note');assert.equal(await area.isVisible(),true);
+  await press('Done editing');
   assert.equal(await note.getByRole('group',{name:'Note formatting'}).isVisible(),false);
-  assert.equal(await note.getByText('Preview',{exact:true}).isVisible(),false);
+  assert.equal((await entries())['form:sample:custom:legacy:value'],'**Original bold** and *original italic*');
 
   await page.reload();await library();await open('sample');
   assert.deepEqual(await preview.locator('ol li').allTextContents(),['One','Two']);

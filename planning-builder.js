@@ -612,10 +612,45 @@ function renderStatusAction(form,trigger,fields,entry,esc,polished){
 }
 
 const formattedNoteLimit=12000;
+const richNotePrefix='unbound-rich-note:v1:';
+const richNoteTags=new Set(['p','div','br','strong','em','ul','ol','li']);
+const emptyNote='<p class="planner-guide">No note written yet.</p>';
+function richNoteNodes(nodes,esc,depth=0){
+ if(!Array.isArray(nodes)||depth>64)return '';
+ return nodes.map(node=>{
+  if(typeof node==='string')return esc(node);
+  if(!Array.isArray(node)||!richNoteTags.has(node[0]))return '';
+  const [tag,children]=node;
+  return tag==='br'?'<br>':`<${tag}>${richNoteNodes(children,esc,depth+1)}</${tag}>`;
+ }).join('');
+}
+function richNoteFromEditor(editor){
+ const collect=(parent,depth=0)=>Array.from(parent.childNodes).flatMap(node=>{
+  if(depth>64)return [node.textContent||''];
+  if(node.nodeType===3)return [node.nodeValue||''];
+  if(node.nodeType!==1)return [];
+  const name=node.localName,tag=name==='b'?'strong':name==='i'?'em':name;
+  const children=collect(node,depth+1);
+  return richNoteTags.has(tag)?[[tag,children]]:children;
+ });
+ if(!editor.textContent.trim())return '';
+ if(editor.textContent.length>formattedNoteLimit)return null;
+ const text=richNotePrefix+JSON.stringify(collect(editor));
+ return text.length<=100000?text:null;
+}
+function richNoteContents(raw,esc){
+ const html=renderFormattedNoteText(raw,esc);
+ return html===emptyNote?'':html;
+}
+const noteCommands={bold:'bold',italic:'italic',bullets:'insertUnorderedList',numbers:'insertOrderedList'};
 const formatActions={bold:'Bold',italic:'Italic',bullets:'Bulleted list',numbers:'Numbered list'};
 export function renderFormattedNoteText(raw,esc){
- const text=String(raw||'').slice(0,formattedNoteLimit).replace(/\r\n?/g,'\n');
- if(!text.trim())return '<p class="planner-guide">No note written yet.</p>';
+ raw=String(raw||'');
+ if(raw.startsWith(richNotePrefix)&&raw.length<=100000){
+  try{return richNoteNodes(JSON.parse(raw.slice(richNotePrefix.length)),esc)||emptyNote;}catch{}
+ }
+ const text=raw.slice(0,formattedNoteLimit).replace(/\r\n?/g,'\n');
+ if(!text.trim())return emptyNote;
  const inline=line=>{
   let output='',position=0;
   for(const match of line.matchAll(/\*\*([^*\n]+)\*\*|(?<!\*)\*([^*\n]+)\*(?!\*)/g)){
@@ -657,9 +692,9 @@ function renderFormattedNote(form,c,entry,esc,polished){
    <button type="button" class="custom-note-toggle" data-custom-note-editor="${esc(c.id)}" aria-controls="${id}" aria-label="${polished?'Edit note':'Done editing'}" aria-expanded="${!polished}"><span data-note-open>${noteEditorIcon('edit')} Edit note</span><span data-note-close>${noteEditorIcon('done')} Done</span></button>
   </div>
   <div id="${id}" data-formatted-note-editor ${polished?'hidden':''}>
-   <textarea class="ruled" rows="5" maxlength="${formattedNoteLimit}" data-formatted-note-input data-entry="${key}" data-preserve-case data-no-quick-delete aria-label="${esc(c.title)} text" placeholder="Write here. Select text to format it.">${esc(raw)}</textarea>
+   <div class="custom-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-formatted-note-input data-note-key="${esc(key)}" aria-label="${esc(c.title)} text" aria-placeholder="Write here. Select text to format it.">${richNoteContents(raw,esc)}</div>
   </div>
-  <div class="custom-note-preview-group"><span aria-hidden="true" class="custom-note-preview-caption">Preview</span><div class="custom-note-preview" data-formatted-note-preview>${renderFormattedNoteText(raw,esc)}</div></div>
+  <div class="custom-note-preview-group"><div class="custom-note-preview" data-formatted-note-preview>${renderFormattedNoteText(raw,esc)}</div></div>
  </div>`;
 }
 function titleInput(c,esc){return `<input class="custom-component-title" data-custom-title="${c.id}" value="${esc(c.title)}" aria-label="Component heading" maxlength="100">`;}
@@ -967,7 +1002,7 @@ export function createPlanningBuilder(options){
   if(data.customNoteEditor||data.customNoteFormat){
    const field=get(form)?.components.find(c=>c.type==='formatted-note'&&c.id===(data.customNoteEditor||data.customNoteFormat));
    const root=field&&globalThis.document?.querySelector(`[data-formatted-note="${field.id}"]`);
-   const editor=root?.querySelector('[data-formatted-note-editor]'),area=editor?.querySelector('textarea');
+   const editor=root?.querySelector('[data-formatted-note-editor]'),area=editor?.querySelector('[data-formatted-note-input]');
    if(!area||options.blocked?.())return true;
    if(data.customNoteEditor){
     editor.hidden=!editor.hidden;
@@ -978,27 +1013,16 @@ export function createPlanningBuilder(options){
     if(!editor.hidden)area.focus();
     return true;
    }
-   const action=data.formatAction;
-   if(editor.hidden||!Object.hasOwn(formatActions,action))return true;
-   const raw=area.value,from=area.selectionStart,to=area.selectionEnd;
-   if(action==='bold'||action==='italic'){
-    const marker=action==='bold'?'**':'*';
-    const edge=marker.length,selected=raw.slice(from,to),wrapped=from>=edge&&raw.slice(from-edge,from)===marker&&raw.slice(to,to+edge)===marker
-     &&(action==='bold'||(raw[from-edge-1]!=='*'&&raw[to+edge]!=='*'));
-    if(wrapped){
-     area.setRangeText(selected,from-edge,to+edge,'end');area.focus();area.setSelectionRange(from-edge,to-edge);
-    }else{
-     if(raw.length+edge*2>formattedNoteLimit)return true;
-     area.setRangeText(marker+selected+marker,from,to,'end');area.focus();area.setSelectionRange(from+edge,to+edge);
-    }
-   }else{
-    const start=from===0?0:raw.lastIndexOf('\n',from-1)+1;
-    const next=raw.indexOf('\n',to>from&&raw[to-1]==='\n'?to-1:to),end=next<0?raw.length:next;
-    const marked=raw.slice(start,end).split('\n').map((line,i)=>(action==='bullets'?'- ':`${i+1}. `)+line.replace(/^\s*(?:[-*]|\d+\.)\s+/,'')).join('\n');
-    if(raw.length-(end-start)+marked.length>formattedNoteLimit)return true;
-    area.setRangeText(marked,start,end,'end');area.focus();
-   }
-   area.dispatchEvent(new Event('input',{bubbles:true}));return true;
+   const command=Object.hasOwn(noteCommands,data.formatAction)&&noteCommands[data.formatAction];
+   if(editor.hidden||!command)return true;
+   const selection=document.getSelection(),remembered=noteRanges.get(area);
+   const range=selection?.rangeCount&&area.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():remembered;
+   area.focus({preventScroll:true});
+   if(range&&area.contains(range.commonAncestorContainer)){selection.removeAllRanges();selection.addRange(range);}
+   document.execCommand('styleWithCSS',false,false);
+   document.execCommand(command,false,null);
+   updateRichNote(area);
+   return true;
   }
   if(data.customTableSearchClear){
    const search=globalThis.document?.querySelector(`[data-custom-table-search="${CSS.escape(data.customTableSearchClear)}"]`);
@@ -1482,11 +1506,32 @@ export function createPlanningBuilder(options){
   if(badge.value!==label)badge.value=label;
   badge.classList.toggle('overdue',status.includes('overdue'));
  };
+ const noteRanges=new WeakMap(),renderedNoteValues=new WeakMap();
  const refreshFormattedNote=(input,value)=>{
   const output=input.closest('[data-formatted-note]')?.querySelector('[data-formatted-note-preview]');
   if(!output)return;
   const preview=renderFormattedNoteText(value,esc);
   if(output.innerHTML!==preview)output.innerHTML=preview;
+ };
+ const updateRichNote=editor=>{
+  if(options.blocked?.())return;
+  const key=editor.dataset.noteKey,data=entries(),value=richNoteFromEditor(editor);
+  if(value===null){
+   editor.innerHTML=richNoteContents(data[key],esc);
+   toast('This note has reached its length limit.');
+   return;
+  }
+  const previous=data[key];
+  if((previous??'')!==value){
+   data[key]=value;
+   if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
+    if(previous===undefined)delete data[key];else data[key]=previous;
+    toast('This note could not be saved. Keep this page open and copy your text.');
+    return;
+   }
+  }
+  renderedNoteValues.set(editor,value);
+  refreshFormattedNote(editor,value);
  };
  const refreshSimpleFields=()=>{
   const page=globalThis.document?.querySelector('[data-custom-page]');if(!page)return;
@@ -1510,7 +1555,14 @@ export function createPlanningBuilder(options){
    caption.textContent=link?`${link.kind} · ${link.title}`:raw?'This notebook page is unavailable.':'Choose a page from Notes & Ideas.';
    const open=caption.nextElementSibling?.querySelector('[data-note-link-action="open"]');if(open)open.hidden=!link;
   }
-  for(const input of page.querySelectorAll('[data-formatted-note-input]'))refreshFormattedNote(input,input===document.activeElement?input.value:entries()[input.dataset.entry]);
+  for(const editor of page.querySelectorAll('[data-formatted-note-input]')){
+   const value=entries()[editor.dataset.noteKey];
+   if(editor!==document.activeElement&&renderedNoteValues.get(editor)!==value){
+    editor.innerHTML=richNoteContents(value,esc);
+    renderedNoteValues.set(editor,value);
+   }
+   refreshFormattedNote(editor,value);
+  }
   for(const box of page.querySelectorAll('[data-form-information]'))box.textContent=entries()[`form:${current()}:custom:${box.dataset.formInformation}:value`]||'No information added yet.';
   for(const input of page.querySelectorAll('[data-custom-answer]'))if(input!==document.activeElement)input.checked=entries()[input.dataset.customAnswer]==='yes';
   refreshHabitTrackers(page);
@@ -1526,7 +1578,7 @@ export function createPlanningBuilder(options){
  };
  const input=target=>{
   const form=current();if(!form)return false;
-  if(target.hasAttribute('data-formatted-note-input'))refreshFormattedNote(target,target.value);
+  if(target.hasAttribute('data-formatted-note-input')){if(!target.richNoteComposing)updateRichNote(target);return true;}
   if(target.dataset.customTableSearch){
    const key=activeSearchKey(form,target.dataset.customTableSearch),value=target.value;
    if(value){rowSearches.set(key,value);if(rowSearches.size>50)rowSearches.delete(rowSearches.keys().next().value);}
@@ -1949,6 +2001,26 @@ export function createPlanningBuilder(options){
   stopReorder?.();
   document.querySelectorAll('[data-custom-drag], [data-custom-drag-add]').forEach(handle=>mountReorder(handle,current()));
   const page=document.querySelector('[data-custom-page]');
+  for(const editor of page?.querySelectorAll('[data-formatted-note-input]')||[]){
+   renderedNoteValues.set(editor,entries()[editor.dataset.noteKey]);
+   const capture=()=>{
+    const selection=document.getSelection();
+    if(selection?.rangeCount&&editor.contains(selection.getRangeAt(0).commonAncestorContainer))noteRanges.set(editor,selection.getRangeAt(0).cloneRange());
+   };
+   editor.addEventListener('focusout',capture);
+   editor.closest('[data-formatted-note]').querySelector('.custom-note-format-tools').addEventListener('pointerdown',event=>{
+    if(event.target.closest('button')){capture();if(event.pointerType==='mouse')event.preventDefault();}
+   });
+   editor.addEventListener('paste',event=>{
+    event.preventDefault();
+    if(options.blocked?.())return;
+    const text=event.clipboardData?.getData('text/plain');
+    if(text)document.execCommand('insertText',false,text);
+   });
+   editor.addEventListener('drop',event=>event.preventDefault());
+   editor.addEventListener('compositionstart',()=>editor.richNoteComposing=true);
+   editor.addEventListener('compositionend',()=>{editor.richNoteComposing=false;updateRichNote(editor);});
+  }
   const form=current();
   if(form&&page?.closest('.polished-form'))queueMicrotask(()=>applyRepeatingRows(form,page));
   if(page?.closest('.polished-form')){

@@ -362,6 +362,8 @@ test('formatted note preview renders a small safe subset and preserves literal t
  const html=renderFormattedNoteText('**Bold** and *italic*\n<mark>literal</mark>\n\n- One\n- Two\n\n1. First\n2. Second',esc);
  assert.equal(html,'<p><strong>Bold</strong> and <em>italic</em><br>&lt;mark&gt;literal&lt;/mark&gt;</p><ul><li>One</li><li>Two</li></ul><ol><li>First</li><li>Second</li></ol>');
  assert.match(renderFormattedNoteText('  ',esc),/No note written/);
+ const rich='unbound-rich-note:v1:'+JSON.stringify([['p',[['strong',[['em',['Visible <text>']]]],' *literal*']],['script',['not rendered']]]);
+ assert.equal(renderFormattedNoteText(rich,esc),'<p><strong><em>Visible &lt;text&gt;</em></strong> *literal*</p>');
 });
 
 test('existing record picker excludes unavailable records and does not change the notebook',()=>{
