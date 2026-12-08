@@ -1954,21 +1954,48 @@ async function updateSurveyTab(next){
  else if(next==='visible')revealNotebookTab(SURVEY_NAV_ID);
  toast(next==='visible'?'Surveys is available on your notebook tabs.':next==='hidden'?'Surveys tab hidden. Your surveys are unchanged.':'Tab removed. Your surveys are unchanged.');
 }
+const managerIconPaths={calendar:'M4 6h16v14H4zM4 10h16M8 4v4m8-4v4m-7 6h2m2 0h2m-6 3h2',goals:'M12 3v18m-8-9h16m-5-5 3-3m-12 12 3-3m-3-9 3 3m6 6 3 3',tasks:'M4 5h16v14H4zM8 12l2 2 5-5',launchpad:'M5 4h12v16H5zM8 8h6m-6 4h6m-6 4h3',survey:'M5 19V9m5 10V5m5 14v-7m4 7H4',tab:'M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12l-7-4-7 4Z',grip:'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',up:'m6 14 6-6 6 6',down:'m6 10 6 6 6-6',options:'M5 12h.01M12 12h.01M19 12h.01'};
+const managerIcon=(key)=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="${key==='grip'||key==='options'?3.3:1.65}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${managerIconPaths[key]||managerIconPaths.tab}"/></svg>`;
 function manageNavigationTabs(){
- const tabs=navigationTabRecords(true);
+ const tabs=navigationTabRecords(true),shown=tabs.filter(tab=>!tab.hidden).length;
  const options=(values,current,blank)=>`<option value="">${blank}</option>${Object.entries(values).map(([key,label])=>`<option value="${key}" ${key===current?'selected':''}>${esc(label)}</option>`).join('')}`;
  const iconLabels=Object.fromEntries(Object.entries(NAV_TAB_ICONS).map(([id,icon])=>[id,`${icon.glyph} ${icon.label}`]));
+ const tones={calendar:'ink',goals:'sage',tasks:'copper',launchpad:'plum'};
  const tabFields=tab=>`<div class="navigation-tab-fields">
   <label>Name<input type="text" data-nav-label="${esc(tab.formKey)}" value="${esc(tab.label)}" maxlength="60"></label>
   <label>Icon<select aria-label="Icon" data-nav-icon="${esc(tab.formKey)}">${options(iconLabels,tab.icon,'None')}</select></label>
-  <label>Colour<select aria-label="Colour" data-nav-tone="${esc(tab.formKey)}">${options(NAV_TAB_COLOURS,tab.tone,'Automatic')}</select></label>
-  ${tab.hidden?'<small class="navigation-tab-hidden-tag">Hidden</small>':''}</div>`;
- openModal('Notebook tabs',`<p>Drag the grip on a notebook tab to move it, or use the arrows here. With a tab focused, press Alt + Shift + Left or Right. On a phone, swipe the tab strip to see more tabs. Hide a tab to keep its place without removing the form.</p>
- ${!tabs.some(tab=>tab.kind==='survey')?`<p><strong>Surveys</strong> ${toolTabPin('surveys',true)}</p>`:''}
- <div class="navigation-tab-manager">${tabs.map((tab,index)=>`<div class="navigation-tab-manager-row" data-nav-manager-id="${esc(tab.id)}"><span class="navigation-tab-drag" aria-hidden="true" data-nav-manager-drag="${esc(tab.id)}" title="Drag to reorder">⋮⋮</span>${tab.kind==='form'?tabFields(tab):`<strong>${esc(tab.label)}</strong>${tab.hidden?'<small class="navigation-tab-hidden-tag">Hidden</small>':''}`}
-  <div class="navigation-tab-manager-actions"><button type="button" class="secondary" data-nav-move="-1" data-nav-id="${esc(tab.id)}" ${index===0?'disabled':''} aria-label="Move ${esc(tab.label)} earlier">↑</button><button type="button" class="secondary" data-nav-move="1" data-nav-id="${esc(tab.id)}" ${index===tabs.length-1?'disabled':''} aria-label="Move ${esc(tab.label)} later">↓</button>${tab.kind==='form'?`<button type="button" class="secondary" data-nav-hide="${esc(tab.formKey)}" data-hidden="${tab.hidden===true}">${tab.hidden?'Restore tab':'Hide tab'}</button>${pinTabButton({attrs:`data-nav-remove="${esc(tab.formKey)}"`,pinned:true,label:esc(tab.label)})}`:tab.kind==='survey'?`<button type="button" class="secondary" data-survey-tab-pref="${tab.hidden?'visible':'hidden'}">${tab.hidden?'Restore tab':'Hide tab'}</button>${pinTabButton({attrs:'data-survey-tab-pref="removed"',pinned:true,label:'Surveys'})}`:tab.kind==='tool'?`<button type="button" class="secondary" data-pin-tool="${tab.tool}" data-tool-tab-pref="${tab.hidden?'visible':'hidden'}">${tab.hidden?'Restore tab':'Hide tab'}</button>${pinTabButton({attrs:`data-pin-tool="${tab.tool}" data-tool-tab-pref="removed"`,pinned:true,label:esc(tab.label)})}`:''}</div></div>`).join('')}</div>
-  <div class="modal-footer"><button type="button" class="primary" data-action="close-modal">Done</button></div>`);
+  <label>Colour<select aria-label="Colour" data-nav-tone="${esc(tab.formKey)}">${options(NAV_TAB_COLOURS,tab.tone,'Automatic')}</select></label></div>`;
+ const detailActions=tab=>{
+  const toggle=tab.hidden?'Restore tab':'Hide tab';
+  const hide=tab.kind==='form'?`data-nav-hide="${esc(tab.formKey)}" data-hidden="${tab.hidden===true}"`:tab.kind==='survey'?`data-survey-tab-pref="${tab.hidden?'visible':'hidden'}"`:`data-pin-tool="${esc(tab.tool)}" data-tool-tab-pref="${tab.hidden?'visible':'hidden'}"`;
+  const remove=tab.kind==='form'?`data-nav-remove="${esc(tab.formKey)}"`:tab.kind==='survey'?'data-survey-tab-pref="removed"':`data-pin-tool="${esc(tab.tool)}" data-tool-tab-pref="removed"`;
+  return `<div class="nt-detail-actions"><button type="button" class="secondary" ${hide}>${toggle}</button>${pinTabButton({attrs:remove,pinned:true,label:esc(tab.label)})}</div>`;
+ };
+ const rows=tabs.map((tab,index)=>{
+  const details=tab.kind!=='builtin',label=esc(tab.label),panel='nt-options-'+index,tone=tab.tone||tones[tab.id]||(tab.kind==='survey'?'copper':'slate');
+  const glyph=NAV_TAB_ICONS[tab.icon]?.glyph;
+  return `<div class="navigation-tab-manager-row" data-nav-manager-id="${esc(tab.id)}" data-manager-tone="${tone}" ${tab.hidden?'data-manager-hidden':''}>
+   <span class="navigation-tab-drag" aria-hidden="true" data-nav-manager-drag="${esc(tab.id)}" title="Drag to reorder">${managerIcon('grip')}</span>
+   <span class="nt-row-icon" aria-hidden="true">${glyph?esc(glyph):managerIcon(tab.kind==='survey'?'survey':tab.id)}</span>
+   <div class="nt-row-title"><strong data-nt-label>${label}</strong>${tab.hidden?'<small class="navigation-tab-hidden-tag">Hidden</small>':''}</div>
+   <div class="nt-row-actions">
+    <button type="button" data-nav-move="-1" data-nav-id="${esc(tab.id)}" ${index===0?'disabled':''} title="Move earlier" aria-label="Move ${label} earlier">${managerIcon('up')}</button>
+    <button type="button" data-nav-move="1" data-nav-id="${esc(tab.id)}" ${index===tabs.length-1?'disabled':''} title="Move later" aria-label="Move ${label} later">${managerIcon('down')}</button>
+    ${details?`<button type="button" data-nt-options aria-controls="${panel}" aria-expanded="false" title="Tab options" aria-label="Options for ${label}">${managerIcon('options')}</button>`:''}
+   </div>
+   ${details?`<div id="${panel}" class="nt-option-panel" hidden>${tab.kind==='form'?tabFields(tab):''}${detailActions(tab)}</div>`:''}
+  </div>`;
+ }).join('');
+ openModal('Notebook tabs',`<div class="nt-panel"><div class="nt-intro"><span class="nt-hero-icon">${managerIcon('tab')}</span><div><small>UNBOUND NOTEBOOK</small><strong>Your tab order</strong><p>Drag a grip or use the arrows to reorder.</p></div><span class="nt-count">${shown} shown</span></div>
+ ${!tabs.some(tab=>tab.kind==='survey')?`<div class="nt-survey"><span class="nt-row-icon" aria-hidden="true">${managerIcon('survey')}</span><span><strong>Survey Studio</strong><small>Add a shortcut to your surveys</small></span>${toolTabPin('surveys',true)}</div>`:''}
+ <div class="navigation-tab-manager">${rows}</div>
+ <div class="nt-footer"><span>Hiding a tab keeps your work.</span><button type="button" class="primary" data-action="close-modal">Done</button></div></div>`);
 }
+document.addEventListener('click',event=>{
+ const button=event.target.closest?.('[data-nt-options]');if(!button)return;
+ const panel=document.getElementById(button.getAttribute('aria-controls'));if(!panel)return;
+ panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));
+});
 const notebookTabSelector='.section-tabs [data-nav-tab-id]';
 let notebookTabDrag=null,touchNotebookTabDrag=null;
 function clearNotebookTabDrop(drag){
@@ -2089,9 +2116,12 @@ document.addEventListener('change',event=>{
  const record=plannerRecords().find(item=>item.key===formKey&&item.pinned&&!item.archived);if(!record)return;
  if(!customNavigationTab(formKey))addNavigationTab(formKey,record.title);
  const tab=customNavigationTab(formKey);if(!tab)return;
- if(field.dataset.navLabel){tab.label=field.value.trim().slice(0,60)||record.title;field.value=tab.label;const row=field.closest('[data-nav-manager-id]');for(const [i,button] of [...(row?.querySelectorAll('[data-nav-move]')||[])].entries())button.setAttribute('aria-label',`Move ${tab.label} ${i===0?'earlier':'later'}`);}
+ if(field.dataset.navLabel){tab.label=field.value.trim().slice(0,60)||record.title;field.value=tab.label;const row=field.closest('[data-nav-manager-id]');const label=row?.querySelector('[data-nt-label]');if(label)label.textContent=tab.label;row?.querySelector('[data-nt-options]')?.setAttribute('aria-label','Options for '+tab.label);for(const [i,button] of [...(row?.querySelectorAll('[data-nav-move]')||[])].entries())button.setAttribute('aria-label',`Move ${tab.label} ${i===0?'earlier':'later'}`);}
  else if(field.dataset.navTone){if(Object.hasOwn(NAV_TAB_COLOURS,field.value))tab.tone=field.value;else delete tab.tone;}
  else if(field.dataset.navIcon){if(Object.hasOwn(NAV_TAB_ICONS,field.value))tab.icon=field.value;else delete tab.icon;}
+ const manager=field.closest('[data-nav-manager-id]');
+ if(manager&&field.dataset.navTone)manager.dataset.managerTone=tab.tone||'slate';
+ if(manager&&field.dataset.navIcon){const badge=manager.querySelector('.nt-row-icon');if(badge){const glyph=NAV_TAB_ICONS[tab.icon]?.glyph;if(glyph)badge.textContent=glyph;else badge.innerHTML=managerIcon('tab');}}
  const button=document.querySelector(`.section-tabs [data-nav-tab-id="form:${formKey}"]`);
  if(button){button.innerHTML=pinnedTabCaption(tab)+navigationTabGrip();if(tab.tone)button.dataset.tabTone=tab.tone;else delete button.dataset.tabTone;}
  save();
