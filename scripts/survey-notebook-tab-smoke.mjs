@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
-const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
  for(const [width,height] of [[1366,1024],[1180,820],[820,1180],[390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:width<1200,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
@@ -40,18 +40,21 @@ try{
   assert.equal(pinned.indexOf('tool:surveys'),3);
   await open();
   await manage.click();
+  await row.getByRole('button',{name:'Options for Surveys',exact:true}).click();
   await row.getByRole('button',{name:'Hide tab',exact:true}).click();
   assert.equal(await survey.count(),0);
   assert.deepEqual((await local()).settings.navigationOrder,pinned);
+  await row.getByRole('button',{name:'Options for Surveys',exact:true}).click();
   await row.getByRole('button',{name:'Restore tab',exact:true}).click();
   await page.getByRole('button',{name:'Done',exact:true}).click();
   await survey.click();
   await page.getByRole('heading',{name:'Survey Studio',exact:true}).waitFor();
-  await page.getByRole('link',{name:'Back to notebook'}).click();
+  await page.getByRole('link',{name:'Back to Categories'}).click();
   const cover=page.locator('[data-action="open"]');
   await cover.or(manage).first().waitFor();
   if(await cover.isVisible())await cover.click();
   await manage.click();
+  await row.getByRole('button',{name:'Options for Surveys',exact:true}).click();
   await row.getByRole('button',{name:/^Unpin tab:/}).click();
   assert.equal(await survey.count(),0);
   const state=await local();
