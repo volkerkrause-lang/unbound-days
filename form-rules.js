@@ -4,6 +4,8 @@ export const RULE_ACTIONS={show:'Show this component',hide:'Hide this component'
 const checkbox={checked:'is checked',unchecked:'is not checked'};
 const numbers={above:'is greater than',below:'is less than',equal:'is equal to'};
 const choices={choice:'is'};
+const multiChoices={selected:'is selected',notSelected:'is not selected'};
+const isMultiChoiceCondition=condition=>Object.hasOwn(multiChoices,condition);
 const dates={overdue:'is before today',withinDays:'is due within (days)'};
 const milestones={overdue:'is overdue and incomplete',withinDays:'is incomplete and due within (days)',completed:'is complete',incomplete:'is not complete'};
 const goals={goalReached:'has reached its target',goalBelow:'is below its target'};
@@ -23,6 +25,7 @@ export const isDateRule=rule=>['overdue','withinDays'].includes(rule?.condition)
 export function ruleConditions(field){
  if(field?.type==='checkbox')return checkbox;
  if(['number','currency','percentage','slider'].includes(field?.type))return numbers;
+ if(field?.type==='multiple-choice')return multiChoices;
  if(['status','dropdown'].includes(field?.type))return choices;
  if(['date','deadline'].includes(field?.type))return dates;
  if(field?.type==='milestone')return milestones;
@@ -42,7 +45,10 @@ export function evaluateRule(target,components,answer,today=new Date()){
  if(!conditions||!Object.hasOwn(conditions,rule.condition))return '';
  const value=answer(source.id);let matches=false;
  if(rule.condition==='checked'||rule.condition==='unchecked')matches=(value==='yes')===(rule.condition==='checked');
- else if(rule.condition==='choice'){
+ else if(isMultiChoiceCondition(rule.condition)){
+  if(!source.items?.some(item=>item.id===rule.compare))return '';
+  matches=(answer(source.id,'value:choice:'+rule.compare)==='yes')===(rule.condition==='selected');
+ }else if(rule.condition==='choice'){
   if(!source.items?.some(item=>item.id===rule.compare))return '';
   matches=value===rule.compare;
  }else if(['completed','incomplete'].includes(rule.condition)){
@@ -79,6 +85,12 @@ export function progressFor(component,components,answer){
 export function describeRule(rule,source){
  const options=ruleConditions(source)||{},condition=Object.hasOwn(options,rule?.condition)?options[rule.condition]:'',action=Object.hasOwn(RULE_ACTIONS,rule?.action)?RULE_ACTIONS[rule.action]:'';
  if(!condition||!action)return 'Choose an answer, a condition and an action.';
+ if(isMultiChoiceCondition(rule.condition)){
+  const index=(source.items||[]).findIndex(item=>item.id===rule.compare);
+  if(index<0)return 'Choose an option.';
+  const label=source.items[index].label||`Option ${index+1}`;
+  return `If “${label}” ${condition} in ${source.title||'this field'}, ${action.toLowerCase()}.`;
+ }
  if(rule.condition==='withinDays'){
   const days=readRuleDayWindow(rule.compare);
   if(days===null)return 'Enter a whole number from 0 to 3650.';
@@ -93,22 +105,24 @@ export function ruleEditor({component,fields,esc}){
  const sources=fields.filter(field=>field.id!==component.id&&ruleConditions(field));
  if(!sources.length&&!component.rule)return '';
  const rule=component.rule||{},source=sources.find(field=>field.id===rule.source);
- const conditions=ruleConditions(source)||{};
+ const conditions=ruleConditions(source)||{},multiple=source?.type==='multiple-choice';
  const attrs=part=>`data-custom-rule="${component.id}" data-rule-part="${part}"`;
  const select=(obj,current,blank)=>`<option value="">${blank}</option>${Object.entries(obj).map(([value,label])=>`<option value="${esc(value)}" ${current===value?'selected':''}>${esc(label)}</option>`).join('')}`;
  let comparison='';
- if(rule.condition==='choice'&&source)comparison=`<label>Option<select aria-label="Rule comparison" ${attrs('compare')}>${select(Object.fromEntries((source.items||[]).map(item=>[item.id,item.label])),rule.compare,'Choose an option')}</select></label>`;
+ if(multiple||rule.condition==='choice'&&source)comparison=`<label>Option<select aria-label="Rule comparison" ${attrs('compare')}>${select(Object.fromEntries((source.items||[]).map((item,i)=>[item.id,item.label||`Option ${i+1}`])),rule.compare,'Choose an option')}</select></label>`;
  if(rule.condition==='withinDays')comparison=`<label>Days ahead<input type="number" min="0" max="3650" step="1" aria-label="Days ahead" ${attrs('compare')} value="${esc(rule.compare??'')}"></label>`;
  if(['above','below','equal'].includes(rule.condition))comparison=`<label>Value<input type="number" step="any" aria-label="Rule comparison" ${attrs('compare')} value="${esc(rule.compare||'')}"></label>`;
- const configured=Boolean(source&&Object.hasOwn(conditions,rule.condition)&&Object.hasOwn(RULE_ACTIONS,rule.action));
+ const targets=fields.filter(field=>field.id===component.id||field.id!==source?.id&&(!field.rule||!Object.values(field.rule).some(Boolean)));
+ const configured=Boolean(source&&Object.hasOwn(conditions,rule.condition)&&Object.hasOwn(RULE_ACTIONS,rule.action)&&(!multiple||source.items?.some(item=>item.id===rule.compare)));
  const detail=describeRule(rule,source);
  return `<details class="custom-rule-editor"><summary><span class="custom-rule-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h8v5H5zM11 15h8v5h-8zM9 9v4h6v2"/></svg></span><span>Conditional behaviour</span><small>${configured?'Rule set':'Optional'}</small></summary>
  <div class="custom-rule-panel">
  <p class="custom-rule-help">Use another answer to show, hide or highlight this field. For example, tick “Needs follow-up” to show “Follow-up notes”.</p>
  <div class="custom-rule-controls">
  <label><span><b>If</b> another field</span><select aria-label="Rule source" ${attrs('source')}>${select(Object.fromEntries(sources.map(field=>[field.id,field.title||'Untitled field'])),rule.source,'Choose a field')}</select></label>
- <label><span>Matches this condition</span><select aria-label="Rule condition" ${attrs('condition')} ${source?'':'disabled'}>${select(conditions,rule.condition,'Choose a condition')}</select></label>${comparison}
- <label><span><b>Then</b> this field should</span><select aria-label="Rule action" ${attrs('action')} ${source&&rule.condition||rule.action?'':'disabled'}>${select(RULE_ACTIONS,rule.action,'Show normally (no rule)')}</select></label></div>
+ ${multiple?comparison:''}<label><span>Matches this condition</span><select aria-label="Rule condition" ${attrs('condition')} ${source?'':'disabled'}>${select(conditions,rule.condition,'Choose a condition')}</select></label>${multiple?'':comparison}
+ <label><span><b>Then</b> affect this field</span><select aria-label="Rule target" ${attrs('target')} ${source?'':'disabled'}>${targets.map(field=>`<option value="${esc(field.id)}" ${component.id===field.id?'selected':''}>${esc(field.title||'Untitled field')}</option>`).join('')}</select></label>
+ <label><span>Action</span><select aria-label="Rule action" ${attrs('action')} ${source&&rule.condition||rule.action?'':'disabled'}>${select(RULE_ACTIONS,rule.action,'Show normally (no rule)')}</select></label></div>
  <div class="custom-rule-readback"><span>Rule preview</span><p class="custom-rule-description" role="status">${esc(!rule.action&&source&&rule.condition?'Choose what happens to this field.':detail)}</p></div>
  </div></details>`;
 }
