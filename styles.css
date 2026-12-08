@@ -2731,3 +2731,5 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-inline-options p{margin:0 0 1px}
 .custom-inline-options .custom-option-row input{flex:1;min-width:0}
 .custom-inline-options>.text-action{justify-self:start;min-height:42px}
+
+[data-custom-page] [data-sentence-typing]{text-align:start;text-indent:0}
