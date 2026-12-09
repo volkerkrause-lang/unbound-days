@@ -201,7 +201,7 @@ export const validationNotebook=(content,empty)=>({...empty,...storedContent(str
 export function notebookEntryFormatSummary(entries){
  const counts=new Map();
  for(const [key,value] of Object.entries(entries||{})){
-  if(typeof value==='string')continue;
+  if(validNotebookEntry(key,value))continue;
   const prefix=key.split(':',1)[0];
   const area=['budget','form','shopping','note','cover','day','week','month','year','learning','flashcards','study','task','quick','ideas'].includes(prefix)?prefix:'other';
   const format=value===null?'null':Array.isArray(value)?'array':typeof value;
@@ -211,4 +211,21 @@ export function notebookEntryFormatSummary(entries){
   counts.set(label,(counts.get(label)||0)+1);
  }
  return [...counts].sort(([a],[b])=>a.localeCompare(b)).map(([label,n])=>label+': '+n).join(', ');
+}
+
+// Flashcard Studio deliberately persists structured records in the notebook.
+// Keep the original objects (including media, review history and tombstones)
+// intact for three-way merging and backups. Only permit the known record keys.
+const learningId=/^[A-Za-z0-9_-]{1,100}$/;
+export function validNotebookEntry(key,value){
+ if(typeof value==='string')return true;
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ if(key==='learning:settings')return true;
+ const match=/^learning:(deck|card|review):([A-Za-z0-9_-]{1,100})$/.exec(key);
+ if(!match||value.id!==match[2])return false;
+ if(match[1]==='deck')return typeof value.title==='string';
+ if(match[1]==='card')return typeof value.deck==='string'&&learningId.test(value.deck)&&
+  Array.isArray(value.sides)&&value.sides.every(side=>typeof side==='string');
+ return typeof value.card==='string'&&learningId.test(value.card)&&Number.isFinite(value.created)&&
+  ['again','hard','good','easy'].includes(value.rating);
 }
