@@ -1,6 +1,6 @@
 import * as Accounts from './accounts.js';
 import {accountConfig} from './account-config.js';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary} from './account-sync.js?v=0.4.8';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.8';
 import {resolveConflict} from './sync.js?v=0.4.21';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
@@ -9,7 +9,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  // Blurring a field during a tap can run before the target receives click.
  // Avoid repaint until the pressed control has had time to handle the action.
  const presses=new Set();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,setCloud,receiveTasks,active:()=>!stopped&&!!bootId,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>validateBackup(validationNotebook(content,empty())),conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,setCloud,receiveTasks,active:()=>!stopped&&!!bootId,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);

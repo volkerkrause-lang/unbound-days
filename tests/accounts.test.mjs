@@ -198,3 +198,8 @@ test('notebook conflict summary groups fields without including values or paths'
  assert.deepEqual(report,[['Budgets',1],['Forms',1],['Notebook tabs',2],['Notes',1],['Other notebook changes',1]]);
  assert.equal(JSON.stringify(report).includes('private'),false);
 });
+
+test('writing format summary omits actual notebook keys and values',async()=>{
+ const {notebookEntryFormatSummary}=await import('../account-sync.js');
+ assert.equal(notebookEntryFormatSummary({'note:private id':{title:'secret',private:'hidden'},'private label':123,'form:my form':'text'}),'note object (title): 1, other number: 1');
+});

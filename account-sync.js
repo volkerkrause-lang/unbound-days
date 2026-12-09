@@ -196,3 +196,19 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
 
 // Restore device-only defaults before validating a cloud snapshot.
 export const validationNotebook=(content,empty)=>({...empty,...storedContent(structuredClone(content)),settings:{...empty.settings,...structuredClone(content.settings)}});
+
+// Share only built-in namespaces and JSON types; never expose entry keys or values.
+export function notebookEntryFormatSummary(entries){
+ const counts=new Map();
+ for(const [key,value] of Object.entries(entries||{})){
+  if(typeof value==='string')continue;
+  const prefix=key.split(':',1)[0];
+  const area=['budget','form','shopping','note','cover','day','week','month','year','learning','flashcards','study','task','quick','ideas'].includes(prefix)?prefix:'other';
+  const format=value===null?'null':Array.isArray(value)?'array':typeof value;
+  const shape=value&&typeof value==='object'&&!Array.isArray(value)?
+   ['version','months','items','cards','decks','rows','columns','title','type','id','date'].filter(field=>Object.hasOwn(value,field)).join('/'):'';
+  const label=area+' '+format+(shape?' ('+shape+')':'');
+  counts.set(label,(counts.get(label)||0)+1);
+ }
+ return [...counts].sort(([a],[b])=>a.localeCompare(b)).map(([label,n])=>label+': '+n).join(', ');
+}
