@@ -203,3 +203,20 @@ test('writing format summary omits actual notebook keys and values',async()=>{
  const {notebookEntryFormatSummary}=await import('../account-sync.js');
  assert.equal(notebookEntryFormatSummary({'note:private id':{title:'secret',private:'hidden'},'private label':123,'form:my form':'text'}),'note object (title): 1, other number: 1');
 });
+
+test('Flashcard Studio entries are valid notebook data without converting or dropping anything',async()=>{
+ const {validNotebookEntry}=await import('../account-sync.js');
+ const data={
+  'learning:settings':{newLimit:30,lang:'en-GB'},
+  'learning:deck:deck-1':{id:'deck-1',title:'Physiology',archived:true},
+  'learning:card:card-1':{id:'card-1',deck:'deck-1',sides:['Question','Answer'],media:[{image:'data:image/png;base64,c2FtcGxl'}],deleted:true},
+  'learning:review:review-1':{id:'review-1',card:'card-1',rating:'good',created:1680000000,version:1},
+  'note:written':'An existing note'
+ };
+ assert.ok(Object.entries(data).every(([key,value])=>validNotebookEntry(key,value)));
+ assert.deepEqual(validationNotebook({...empty(),entries:data},empty()).entries,data);
+ assert.equal(validNotebookEntry('note:written',{}),false);
+ assert.equal(validNotebookEntry('learning:card:incorrect-id',data['learning:card:card-1']),false);
+ assert.equal(validNotebookEntry('learning:unrecognised:card-1',data['learning:card:card-1']),false);
+ assert.equal(validNotebookEntry('learning:settings',[]),false);
+});
