@@ -39,7 +39,7 @@ try{
   await page.locator('[data-planner-choice="forms"]').click();
   const category=id=>page.locator(`#planner-catalogue .planner-category-card[data-planner-category="${id}"]`);
   for(const [id,tools] of [
-   ['growth',[]],
+   ['growth',[['DIY Workshop','Back to Self Improvement']]],
    ['learning',[['Flashcard Studio','Back to Category']]],
    ['travel',[['Travel Planner','Back to Holiday and Travel'],['Packing List','Back to Holiday and Travel']]],
    ['home',[['Shopping List','Back to Home'],['Moving Planner','Back to Home Folder']]],

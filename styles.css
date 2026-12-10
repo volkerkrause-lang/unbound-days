@@ -2733,3 +2733,50 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .custom-inline-options>.text-action{justify-self:start;min-height:42px}
 
 [data-custom-page] [data-sentence-typing]{text-align:start;text-indent:0}
+
+
+/* Calendar appointment editor and its link from the day agenda. */
+#modal:has(#event-form){width:min(622px,calc(100vw - 24px));background:#fffdf7}
+#modal:has(#event-form) .modal-head{border-bottom:1px solid #e5ddce;background:linear-gradient(110deg,#f2eee0,#faf6eb)}
+#modal:has(#event-form) .modal-head h2{color:#304b40;font-family:var(--serif);letter-spacing:-.015em}
+#modal:has(#event-form) .modal-body{padding:16px 22px 20px}
+#event-form .event-editor-grid{gap:12px;min-width:0}
+#event-form label{min-width:0}
+#event-form .event-editor-title input{font:600 clamp(17px,3.6vw,20px) var(--serif);border-color:#c7ccbe}
+.event-editor-card{margin:0;min-inline-size:0;border:1px solid #e4dece;background:linear-gradient(135deg,#fcfaf2,#fffdf7);border-radius:12px;padding:7px 13px 12px}
+.event-editor-card legend{padding:0 7px;display:flex;align-items:center;gap:7px;color:#39594c;font:700 15px var(--serif)}
+.event-editor-card legend svg,.event-editor-source svg{width:18px;height:18px;flex:none}
+.event-editor-card .form-grid{gap:8px 12px}
+.event-editor-card input,.event-editor-card select,.event-editor-card textarea{max-width:100%;min-width:0;background:#fffef9}
+.event-editor-when label small{font-size:10px;font-weight:500;color:#665e51}
+.event-editor-title,.event-editor-card label{color:#414e45}
+.event-editor-location{display:flex;gap:10px;align-items:end;min-width:0}
+.event-editor-location label{flex:1}
+.event-editor-link,.agenda-location{display:inline-flex;align-items:center;gap:6px;color:#285649;text-underline-offset:3px}
+.event-editor-link{font:650 12px var(--ui);background:#edf4ec;border:1px solid #d8e1d5;border-radius:9px;text-decoration:none;padding:6px 9px;min-height:37px;white-space:nowrap}
+.event-editor-link:hover,.event-editor-link:focus-visible{background:#dfece0}
+.event-editor-link svg,.agenda-location svg{width:15px;height:15px;flex:none}
+.event-editor-link[hidden],.event-editor-sharing small[hidden],.event-editor-sharing:has(a[hidden]){display:none!important}
+.event-editor-sharing{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.event-editor-hint,.event-editor-sharing small{color:#625d52;font:500 11px/1.45 var(--ui);margin:0}
+.event-editor-source{display:flex;align-items:center;gap:8px;color:#345249;background:#edf3ec;padding:9px 12px;margin:0 0 12px;border-radius:8px;font-size:12px}
+.event-editor-organise{border:1px solid #e5dfd3;padding:8px 11px;border-radius:9px}
+.event-editor-organise summary{cursor:pointer;color:#544d41;font-weight:650;font-size:12px}
+.event-editor-organise[open] summary{margin-bottom:8px}
+.event-label-icon{display:flex;align-items:center;gap:5px}
+.event-label-icon svg{width:18px;height:18px;border-radius:5px;padding:2px}
+.event-label-icon.terracotta svg{background:#f5e9e2;color:#8e4b36}
+.event-label-icon.petrol svg{background:#e1edf0;color:#245563}
+.event-label-icon.sage svg{background:#e6eee2;color:#3a614c}
+.event-label-icon.gold svg{background:#f5ecd7;color:#7a531d}
+.agenda-location{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:600px){
+ #modal:has(#event-form) .modal-body{padding:12px 11px 14px}
+ #event-form .event-editor-grid{gap:10px}
+ .event-editor-card{padding:6px 8px 9px}
+ .event-editor-card .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 8px}
+ .event-editor-link{min-height:42px}
+ .event-editor-card .form-grid .wide{grid-column:1/-1}
+ .event-editor-card input,.event-editor-card select,.event-editor-card textarea{width:100%;font-size:16px}
+ .event-editor-when label small{min-height:1.4em}
+}

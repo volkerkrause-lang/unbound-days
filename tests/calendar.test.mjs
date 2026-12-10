@@ -1,3 +1,4 @@
+import {eventMapsUrl,eventWhatsAppUrl,eventReminderConfig} from '../calendar.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,toICS} from '../calendar.js';
@@ -29,4 +30,30 @@ test('reminders ignore all-day records without times, deleted/skipped events, ol
  assert.equal(dueCalendarReminders([{...event,time:''},{...event,deleted:true},{...event,exdates:['2040-05-04']},{...event,reminder:''}],now).length,0);
  assert.equal(dueCalendarReminders([event],new Date('2040-05-04T09:01:00')).length,0);
  assert.equal(dueCalendarReminders([event],new Date('2040-05-05T09:00:20')).length,0);
+});
+
+test('appointment address and WhatsApp draft use public click-only URLs',()=>{
+ const address='Flat & Garden – London';
+ const map=new URL(eventMapsUrl(address));
+ assert.equal(map.origin,'https://www.google.com');assert.equal(map.searchParams.get('query'),address);assert.equal(map.searchParams.get('api'),'1');
+ assert.equal(eventMapsUrl('https://maps.app.goo.gl/example'),'https://maps.app.goo.gl/example');
+ assert.equal(new URL(eventMapsUrl('javascript:alert(1)')).origin,'https://www.google.com');
+ assert.equal(eventMapsUrl('  '),'');
+ const share=new URL(eventWhatsAppUrl({title:'A & B',date:'2026-12-10',time:'12:00',endDate:'2026-12-10',endTime:'13:00',notes:'private',location:'private'}));
+ assert.equal(share.origin,'https://wa.me');
+ assert.match(share.searchParams.get('text'),/Reminder: A & B\nThu, 10 Dec 2026 at 12:00 to 13:00/);
+ assert.doesNotMatch(share.searchParams.get('text'),/private/);
+ assert.equal(eventWhatsAppUrl({title:' ',date:'2026-12-10'}),'');
+});
+test('Google reminders support email, popup and both without altering unrelated linked settings',()=>{
+ const raw={id:'remote',summary:'Rehearsal',start:{date:'2026-12-10'},end:{date:'2026-12-11'},reminders:{useDefault:false,overrides:[{method:'email',minutes:1440},{method:'popup',minutes:10}]}};
+ const base=fromGoogle(raw,'primary');
+ assert.deepEqual(base.googleReminders,raw.reminders);
+ assert.equal(Object.hasOwn(toGoogle({...base,...eventReminderConfig('keep',undefined,{google:true,linked:true})}),'reminders'),false);
+ assert.deepEqual(toGoogle({...base,...eventReminderConfig('off',undefined,{google:true,linked:true})}).reminders,{useDefault:false,overrides:[]});
+ assert.deepEqual(toGoogle({...base,...eventReminderConfig('',undefined,{google:true,linked:true})}).reminders,{useDefault:true,overrides:[]});
+ assert.deepEqual(toGoogle({...base,...eventReminderConfig('30','email',{google:true})}).reminders.overrides,[{method:'email',minutes:30}]);
+ assert.deepEqual(toGoogle({...base,...eventReminderConfig('0','both',{google:true})}).reminders.overrides,[{method:'popup',minutes:0},{method:'email',minutes:0}]);
+ assert.deepEqual(eventReminderConfig('15','email',{time:'10:00'}),{reminder:'15',reminderChannel:'calendar'});
+ assert.throws(()=>eventReminderConfig('30','calendar',{}),/start time/);
 });

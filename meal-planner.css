@@ -2,3 +2,16 @@
 .mp-batch-list{display:grid;gap:8px;margin-top:12px}.mp-batch{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--mp-line);border-radius:10px;padding:12px 40px 12px 14px;background:#fff}.mp-batch>div{display:flex;flex-direction:column;gap:5px}.mp-batch small{color:#778074}.mp-batch .mp-remove{top:12px;right:10px}
 
 .mp-find-pantry{margin:0 0 14px}
+
+/* Only explicit meal appointments use these controls. */
+.calendar-agenda-actions{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.event-meal-launch{display:inline-flex;align-items:center;gap:5px;min-height:42px;color:#3d5848;font:inherit;font-size:.84rem;text-decoration:underline;text-underline-offset:3px}
+.event-meal-launch:hover{color:#794f3c}
+.event-meal-launch .event-meal-icon,.event-meal-details .event-meal-icon{width:18px;height:18px;flex:none}
+.event-meal-launch:focus-visible{outline:2px solid #486956;outline-offset:3px}
+.event-meal-details{min-width:0;margin:0;padding:0 12px 12px;border:1px solid #d8d9c7;border-radius:10px;background:#f8f8ed;color:#344a3e}
+.event-meal-details legend{display:flex;align-items:center;gap:6px;padding:0 6px;font:600 1rem Georgia,serif}
+.event-meal-details .event-meal-fields{padding-top:6px;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.event-meal-fields small{font-size:.75rem;line-height:1.35;color:#506051;overflow-wrap:anywhere}
+.event-meal-fields select,.event-meal-fields input{min-height:42px}
+@media(max-width:480px){.event-meal-fields select,.event-meal-fields input{font-size:16px}}
