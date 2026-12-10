@@ -43,3 +43,18 @@ test('only the same titled recipe at the same page is reported as a duplicate', 
   assert.equal(isDuplicateRecipe(first,{title:'Lemon chickpea stew',sourceUrl:'https://recipes.example/pasta'}),false);
   assert.equal(isDuplicateRecipe(first,{title:'Roast tomato pasta',sourceUrl:'https://recipes.example/similar'}),false);
 });
+
+test('the dedicated calendar meal editor preserves recipe, slot and portion choices', () => {
+  const originalDocument=globalThis.document;globalThis.document={addEventListener(){}};
+  try{
+    const state={entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'stew',title:'Lentil stew',yield:2}],meals:[]})}};
+    const planner=createMealPlanner({getState:()=>state,save(){},render(){},esc:String,makeId:()=>'',toast(){}});
+    const blank=planner.calendarFields({}, {recipeRequired:true});
+    assert.match(blank,/type="number" min="1" max="100" value="2"/u);
+    assert.match(blank,/<select name="mealRecipeId" required>/u);
+    const saved=planner.calendarFields({mealPlannerRecipeId:'stew',mealPlannerSlot:'Lunch',mealPlannerPortions:4});
+    assert.match(saved,/<option value="stew" selected>Lentil stew/u);
+    assert.match(saved,/<option selected>Lunch/u);
+    assert.match(saved,/name="mealPortions" type="number" min="1" max="100" value="4"/u);
+  }finally{globalThis.document=originalDocument;}
+});

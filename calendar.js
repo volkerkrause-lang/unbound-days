@@ -44,3 +44,36 @@ export function dueCalendarReminders(events,now=new Date(),previouslyShown=new M
 export const formatDate=(date,opts={})=>parseDate(date).toLocaleDateString('en-GB',opts);
 export function escapeICS(s=''){return String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');}
 export function toICS(events){const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Unbound//Planner//EN','CALSCALE:GREGORIAN'];for(const e of events.filter(e=>!e.deleted&&!e.google)){lines.push('BEGIN:VEVENT',`UID:${e.id}@unbound.local`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`);const day=e.date.replace(/-/g,'');if(!e.time){lines.push(`DTSTART;VALUE=DATE:${day}`,`DTEND;VALUE=DATE:${addDays(e.lastDate||e.date,1).replace(/-/g,'')}`);}else{lines.push(`DTSTART:${day}T${e.time.replace(':','')}00`,`DTEND:${(e.endDate||e.date).replace(/-/g,'')}T${(e.endTime||e.time).replace(':','')}00`);}lines.push(`SUMMARY:${escapeICS(e.title)}`);if(e.notes)lines.push(`DESCRIPTION:${escapeICS(e.notes)}`);if(e.location)lines.push(`LOCATION:${escapeICS(e.location)}`);if(e.repeat&&e.repeat!=='none')lines.push(`RRULE:FREQ=${e.repeat.toUpperCase()}`);if(e.reminder!==''&&e.reminder!=null){lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Reminder',`TRIGGER:-PT${Number(e.reminder)}M`,'END:VALARM');}lines.push('END:VEVENT');}lines.push('END:VCALENDAR');return lines.join('\r\n');}
+
+// Click-only links: no map request or WhatsApp message is made by viewing the notebook.
+export function eventMapsUrl(value){
+ const query=String(value??'').trim();
+ if(!query)return '';
+ try{
+  const u=new URL(query);
+  if(u.protocol==='https:'&&!u.username&&!u.password&&(
+   (['google.com','www.google.com'].includes(u.hostname)&&/^\/maps(?:\/|$)/.test(u.pathname))||
+   ['maps.google.com','maps.app.goo.gl'].includes(u.hostname)))return u.href;
+ }catch{}
+ const url=new URL('https://www.google.com/maps/search/');
+ url.searchParams.set('api','1');
+ url.searchParams.set('query',query);
+ return url.href;
+}
+export function eventWhatsAppUrl({title,date,time,endDate,endTime}){
+ title=String(title??'').trim();
+ if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(date??''))return '';
+ const day=d=>formatDate(d,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+ const start=day(date)+(time?' at '+time:' (all day)');
+ const end=endDate&&endDate!==date&&/^\d{4}-\d{2}-\d{2}$/.test(endDate)?' to '+day(endDate)+(time&&endTime?' at '+endTime:''):time&&endTime?' to '+endTime:'';
+ return 'https://wa.me/?text='+encodeURIComponent('Reminder: '+title+'\n'+start+end);
+}
+export function eventReminderConfig(value,channel,{google=false,linked=false,time=''}={}){
+ if(google&&linked&&value==='keep')return {reminder:'keep'};
+ if(value===''||value==null)return {reminder:''};
+ if(google&&value==='off')return {reminder:'off'};
+ if(!/^\d+$/.test(value)||Number(value)>10080)throw Error('Choose a reminder time.');
+ if(!google&&!time)throw Error('Add a start time to set a notebook reminder, or choose No reminder.');
+ if(google&&['email','both'].includes(channel))return {reminder:value,reminderChannel:channel};
+ return {reminder:value,reminderChannel:'calendar'};
+}

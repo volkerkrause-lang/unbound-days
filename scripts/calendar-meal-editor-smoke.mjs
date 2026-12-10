@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+
+const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+try{
+ for(const [name,width,height,touch] of [['desktop',1366,1024,false],['tablet landscape',1180,820,true],['tablet portrait',820,1180,true],['phone',390,844,true]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
+  await page.addInitScript(()=>{
+   const key='unbound-days-v1';
+   localStorage.setItem(key+'-backup-onboarding','deferred');
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[],instructions:[]}],meals:[]})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+  });
+  const openDay=async()=>{await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();};
+  await page.goto(url,{waitUntil:'domcontentloaded'});await openDay();
+  const ordinary=page.getByRole('button',{name:'Add an appointment',exact:true});
+  const meal=page.getByRole('button',{name:'Plan a meal',exact:true});
+  const modal=page.getByRole('dialog');
+  const form=modal.locator('#event-form');
+  const fields=form.locator('.event-meal-fields');
+  await ordinary.click();
+  assert.equal(await fields.count(),0,'standard appointment has no meal fields');
+  assert.equal(await form.locator('[name="mealRecipeId"]').count(),0);
+  await form.locator('[name="title"]').fill('Ordinary appointment');
+  await form.getByRole('button',{name:'Save appointment',exact:true}).click();
+  await form.waitFor({state:'hidden'});
+  await page.locator('[data-action="next"]').click();
+  await meal.click();
+  await modal.getByRole('heading',{name:'Meal Planner',exact:true}).waitFor();
+  const tomorrow=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
+  assert.equal(await form.locator('[name="date"]').inputValue(),tomorrow);
+  assert.equal(await fields.getByLabel('Meal recipe').getAttribute('required'),'');
+  assert.ok(await fields.getByLabel('Meal type').isVisible());
+  assert.equal(await fields.getByLabel('Meal portions').inputValue(),'2');
+  assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'modal has no horizontal overflow');
+  await form.locator('[name="title"]').fill('Stew for lunch');
+  await fields.getByLabel('Meal recipe').selectOption('lentils');
+  await fields.getByLabel('Meal type').selectOption('Lunch');
+  await fields.getByLabel('Meal portions').fill('4');
+  await form.getByRole('button',{name:'Save meal',exact:true}).click();
+  await form.waitFor({state:'hidden'});
+  const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+  const before=await data();
+  const plain=before.events.find(item=>item.title==='Ordinary appointment');
+  assert.ok(plain);
+  assert.equal(Object.hasOwn(plain,'mealPlannerRecipeId'),false);
+  const [linked]=before.events.filter(item=>item.title==='Stew for lunch');
+  assert.equal(linked.date,tomorrow);
+  assert.equal(linked.mealPlannerRecipeId,'lentils');
+  assert.equal(linked.mealPlannerSlot,'Lunch');
+  assert.equal(linked.mealPlannerPortions,4);
+  assert.ok(linked.mealPlannerId);
+  assert.equal(JSON.parse(before.entries['meal-planner:data']).meals.length,1);
+  await page.reload();await openDay();await page.locator('[data-action="next"]').click();
+  await page.getByRole('button',{name:'Stew for lunch',exact:true}).click();
+  assert.equal(await fields.getByLabel('Meal recipe').inputValue(),'lentils');
+  assert.equal(await fields.getByLabel('Meal type').inputValue(),'Lunch');
+  assert.equal(await fields.getByLabel('Meal portions').inputValue(),'4');
+  await fields.getByLabel('Meal portions').fill('3');
+  await form.getByRole('button',{name:'Save meal',exact:true}).click();
+  await form.waitFor({state:'hidden'});
+  const after=await data();
+  const [storedMeal]=JSON.parse(after.entries['meal-planner:data']).meals;
+  assert.equal(JSON.parse(after.entries['meal-planner:data']).meals.length,1);
+  assert.equal(storedMeal.portions,3);
+  assert.equal(storedMeal.eventId,linked.mealPlannerId);
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log(name+': ordinary event stays clean; separate calendar meal persists and edits without duplication.');
+ }
+}finally{await browser.close();}
