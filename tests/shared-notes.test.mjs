@@ -1,0 +1,37 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+
+test('shared notes isolate accounts, allow independent additions and keep pins personal', async()=>{
+ const db=new PGlite();
+ await db.exec(`create role anon; create role authenticated; create schema auth;
+ create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002'),('00000000-0000-0000-0000-000000000003');`);
+ await db.exec(readFileSync(new URL('../supabase/migrations/202612140001_shared_notes.sql',import.meta.url),'utf8'));
+ const who=async id=>db.exec(`set role ${id?'authenticated':'anon'}; set request.jwt.claim.sub='${id?'00000000-0000-0000-0000-00000000000'+id:''}';`);
+ const call=async(a,p={})=>(await db.query('select public.unbound_shared_note($1,$2) as v',[a,JSON.stringify(p)])).rows[0].v;
+ await who(0);await assert.rejects(call('list'),/permission denied/);
+ await who(1);const {id}=await call('create',{title:'Weekend wishlist'});
+ await call('add',{id,body:'A walk',kind:'check'});
+ await call('pin',{id,mode:'daily',day:null});
+ const first=(await call('read',{id})).entries[0];
+ const {code}=await call('invite',{id}); assert.match(code,/^[a-f0-9]{64}$/);
+ await who(3);assert.deepEqual(await call('list'),[]);await assert.rejects(call('read',{id}),/not available/);
+ await assert.rejects(db.query('select * from unbound_shared.notes'),/permission denied/);
+ await who(2);await call('join',{code,label:'Test collaborator'});
+ await assert.rejects(call('join',{code,label:'Second use'}),/Invalid or expired/);
+ assert.equal((await call('list'))[0].mode,null);
+ await assert.rejects(call('invite',{id}),/Only the owner/);
+ await call('add',{id,body:'Bring a picnic',kind:'text'});
+ await call('pin',{id,mode:'date',day:'2026-12-20'});
+ await call('tick',{id,entry:first.id,version:1,done:true});
+ await who(1);await assert.rejects(call('edit',{id,entry:first.id,version:1,body:'stale write'}),/changed elsewhere/);
+ assert.equal((await call('list'))[0].mode,'daily');
+ const n=await call('read',{id});
+ assert.deepEqual(n.entries.map(x=>[x.body,x.done]),[['A walk',true],['Bring a picnic',false]]);
+ await call('removeMember',{id,member:n.members[0].id});
+ await who(2);await assert.rejects(call('read',{id}),/not available/);assert.deepEqual(await call('list'),[]);
+ await db.close();
+});
