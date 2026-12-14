@@ -77,3 +77,43 @@ export function eventReminderConfig(value,channel,{google=false,linked=false,tim
  if(google&&['email','both'].includes(channel))return {reminder:value,reminderChannel:channel};
  return {reminder:value,reminderChannel:'calendar'};
 }
+
+// A birthday's calendar start date is an occurrence, not a date of birth.
+export function birthYearValue(value){
+ const s=String(value??'').trim();
+ return /^\d{4}$/.test(s)&&Number(s)>=1000?Number(s):null;
+}
+export function isBirthdayEvent(event){
+ return !!event&&(event.eventType==='birthday'||event.birthday===true||
+  /\b(?:birthdays?|geburtstag)\b/i.test(String(event.title??'')));
+}
+export function birthdayYearKey(event){
+ if(!event?.id)return '';
+ const g=event.google;
+ if(!g)return 'birthday:year:'+JSON.stringify(['local',event.id]);
+ // An instance ID may change every year; interactive edits apply to the series.
+ const series=g.series||(g.recurring&&g.id?.replace(/_\d{8}(?:T\d{6}Z)?$/,''))||g.id||event.id;
+ return 'birthday:year:'+JSON.stringify(['google',g.calendar,series]);
+}
+export function eventBirthYear(event,entries={}){
+ if(!event)return null;
+ const saved=birthYearValue(entries?.[birthdayYearKey(event)]);
+ if(saved!==null)return saved;
+ if(!isBirthdayEvent(event))return null;
+ const source=birthYearValue(event.birthYear);
+ if(source!==null)return source;
+ const notes=String(event.notes??'');
+ const explicit=notes.match(/^\s*(?:birth year|born)\s*:\s*(\d{4})\s*$/im);
+ const dated=notes.match(/^\s*(?:dob|date of birth|birth date|born)\s*:\s*(?:(\d{4})-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-](\d{4}))\s*$/im);
+ return birthYearValue(explicit?.[1]||dated?.[1]||dated?.[2]);
+}
+export function birthdayAge(event,occurrence,entries={}){
+ const y=eventBirthYear(event,entries);
+ if(y===null||!/^\d{4}-\d{2}-\d{2}$/.test(occurrence??''))return null;
+ const age=Number(occurrence.slice(0,4))-y;
+ return age>=0&&age<=150?age:null;
+}
+export function calendarEventLabel(event,occurrence,entries={}){
+ const age=birthdayAge(event,occurrence,entries);
+ return age===null?event.title:`${age} · ${event.title}`;
+}
