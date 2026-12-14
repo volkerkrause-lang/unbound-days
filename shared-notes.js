@@ -1,10 +1,9 @@
-import * as Accounts from './accounts.js';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const icon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5zM15 3v4h4M8 11h8m-8 4h8"/><path d="m10 19 2 1m-2-1 5-3"/></svg>';
 export const sharedNotesLauncher=()=>`<button type="button" class="shared-notes-launch" data-shared-open=""> <span class="shared-notes-icon">${icon}</span><span><strong>Shared Notes</strong><small>Wish lists and plans everyone can update.</small></span><span aria-hidden="true">›</span></button>`;
 export const sharedNotesDay=(day)=>`<div data-shared-day="${esc(day)}" hidden></div>`;
-export function createSharedNotes({openModal,modal}) {
+export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null;
  const root=()=>modal.querySelector('[data-shared-root]');
  const api=async (a,p={})=>{

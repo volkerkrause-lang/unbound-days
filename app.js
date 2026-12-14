@@ -1,4 +1,4 @@
-import {createSharedNotes,sharedNotesLauncher,sharedNotesDay} from './shared-notes.js?v=1';
+import {createSharedNotes,sharedNotesLauncher,sharedNotesDay} from './shared-notes.js?v=2';
 import {createDiyWorkshop} from './diy-workshop.js?v=1';
 import {createLearningTrainer} from './learning-trainer.js?v=10.2';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
@@ -57,7 +57,7 @@ let plannerPage=null,plannerCategory=null,plannerSearch='',plannerSavedSearch=''
 const KEY=scopeKey(Accounts.user?.id), HISTORY=KEY+'-history';
 let accountManager=null,accountLocked=false;
 let sharedNotesInstance;
-function getSharedNotes(){return sharedNotesInstance??=createSharedNotes({openModal,modal});}
+function getSharedNotes(){return sharedNotesInstance??=createSharedNotes({openModal,modal,accounts:Accounts});}
 const TODAY=dateKey(new Date()),months=Array.from({length:12},(_,i)=>new Date(2026,i,1).toLocaleDateString('en-GB',{month:'long'}));
 const coverNames=['Cognac leather','Forest leather','Kintsugi','Stained glass','Pressed botanicals','Retro futurism','Topographic relief','Mother of pearl','Embroidered tapestry','Liquid chrome','Navy linen','Ivory leather','Burgundy leather','Ocean suede','Terracotta linen','Walnut wood','Art Deco','Watercolour landscape','Celestial','Botanical linen','Saddle stitched leather','Oxblood tooled leather','Midnight leather','Ivory quilted leather','Heritage leather','Steampunk brass','Rococo gilded sage','Brushed titanium','Indigo sashiko','Wood marquetry','Moonstone silver','Plum velvet','Clockwork brass leather','Gilded filigree','Navy heirloom leather','Oxblood heirloom leather','Clockwork clasp','Golden phoenix','Turquoise silver filigree','Black leather gold clasp'];
 const coverFiles=['leather-saddle','leather-oxblood','leather-black','leather-ivory','leather-vintage','steampunk','rococo','titanium','japanese','marquetry','moonstone','velvet','steampunk-luxe','gold-filigree-luxe','navy-leather-luxe','oxblood-leather-luxe','clockwork-clasp-v2','gold-phoenix-v2','turquoise-filigree-v2','black-clasp-v2'];
