@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>Shared Note · Unbound</title>
-<link rel="stylesheet" href="./shared-notes.css?v=4">
-<script type="module" src="./shared-note-guest.js?v=1"></script>
+<link rel="stylesheet" href="./shared-notes.css?v=6">
+<script type="module" src="./shared-note-guest.js?v=2"></script>
 </head><body class="shared-guest">
 <main class="shared-workspace shared-guest-paper">
 <header class="shared-guest-brand">Unbound <span>Shared Notes</span></header>
@@ -18,7 +18,7 @@
 <form id="guest-compose" class="shared-form shared-composer" hidden>
 <label>Add to the note<select name="kind"><option value="text">Written note</option><option value="check">Checklist item</option><option value="heading">Heading</option><option value="photo">Photo</option></select></label>
 <label id="guest-body-label">What would you like to add?<textarea name="body" maxlength="2000" rows="2" required></textarea></label>
-<label id="guest-photo-label" hidden>Photo<input type="file" name="photo" accept="image/*"></label>
+<div id="guest-photo-label" class="shared-photo-options" hidden></div>
 <button type="submit">Add to note</button>
 </form>
 </div>
