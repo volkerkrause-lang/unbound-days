@@ -67,3 +67,12 @@
 .shared-guest .shared-form textarea,.shared-guest .shared-form input,.shared-guest .shared-form select {box-sizing:border-box;max-width:100%;font-size:16px;}
 .shared-guest .guest-editing {display:flex;flex-wrap:wrap;}
 .shared-guest .guest-editing form {flex:1 0 100%;}
+
+/* Keep the note and its owner-only action as separate touch targets. */
+.shared-cards .shared-card-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin-bottom:5px}
+.shared-cards .shared-card-row > button{margin-bottom:0;min-width:0}
+.shared-cards .shared-card-row > [data-shared-open]{grid-template-columns:auto minmax(0,1fr) auto}
+.shared-cards .shared-card-row strong{overflow-wrap:anywhere}
+.shared-cards .shared-card-row > .shared-note-delete{display:grid;place-items:center;width:44px;min-height:44px;background:transparent;color:#875348;padding:0}
+.shared-cards .shared-note-delete svg{width:19px;height:19px}
+.shared-cards .shared-note-delete:is(:hover,:focus-visible){background:#faece6;color:#7b3529}

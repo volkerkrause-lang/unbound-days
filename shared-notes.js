@@ -1,6 +1,7 @@
 import {compactSharedPhoto} from './shared-page-photos.js?v=1';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const trash='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
 const gift='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v11H4zM3 6h18v4H3zM12 6v15M12 6H8a2.5 2.5 0 1 1 0-5c2 0 4 5 4 5Zm0 0h4a2.5 2.5 0 1 0 0-5c-2 0-4 5-4 5Z"/></svg>';
 const inviteKey='unbound-wish-invite';
 const inviteCode=value=>String(value||'').trim().match(/^(?:https?:\/\/[^#]+#wish-invite=)?([a-f0-9]{64})$/i)?.[1]?.toLowerCase()||'';
@@ -15,14 +16,14 @@ export const sharedNotesLauncher=()=>`<button type="button" class="shared-notes-
 export const sharedNotesDay=(day)=>`<div data-shared-day="${esc(day)}" hidden></div>`;
 export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  let mode="text",panel="",seenInviteFor=null;
- let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null;
+ let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null,cacheEpoch=0;
  const guestLinks=new Map();
  const root=()=>modal.querySelector('[data-shared-root]');
  const pageActions=new Set(['details','photo','settings','heading','attach']);
  const api=async (a,p={})=>{
   const uid=Accounts.user?.id;
   if(!uid||!Accounts.client)throw Error('Sign in to your Unbound account to use Shared Notes.');
-  const res=await Accounts.client.rpc(a.startsWith('guest:')?'unbound_shared_guest_link':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')?a.slice(6):a,p});
+  const res=a==='deleteNote'?await Accounts.client.rpc('unbound_shared_delete_note',{note_id:p.id}):await Accounts.client.rpc(a.startsWith('guest:')?'unbound_shared_guest_link':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')?a.slice(6):a,p});
   if(Accounts.user?.id!==uid)throw Error('Account changed. Open Shared Notes again.');
   if(res.error){
    if(res.error.code==='PGRST202'||res.error.code==='42883')throw Error('Shared Notes is not enabled on this server yet.');
@@ -47,8 +48,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(!scope()){paintPins();return;}
   if(loading){paintPins();return loading;}
   if(!force&&Date.now()-last<30000){paintPins();return;}
-  const uid=owner;
-  const p=api('list').then(next=>{if(scope()===uid){cache=next;last=Date.now();paintPins();}}).catch(()=>{if(scope()===uid){cache=[];last=Date.now();paintPins();}}).finally(()=>{if(loading===p)loading=null;});
+  const uid=owner,epoch=cacheEpoch;
+  const p=api('list').then(next=>{if(scope()===uid&&epoch===cacheEpoch){cache=next;last=Date.now();paintPins();}}).catch(()=>{if(scope()===uid&&epoch===cacheEpoch){cache=[];last=Date.now();paintPins();}}).finally(()=>{if(loading===p)loading=null;});
   loading=p;return p;
  }
  async function readPage(id){
@@ -68,7 +69,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   openModal('Shared Notes',wrapper(`<div class="shared-hero"><span class="shared-hero-icon">${gift}</span><div><strong>Better together</strong><p>Plan a trip, collect ideas or make a list together.</p></div></div>
     <form data-shared-form="create" class="shared-form shared-new"><label>Start a shared note<input name="title" maxlength="120" placeholder="e.g. A weekend away" autocomplete="off" required></label><button type="submit">Create note</button></form>
     <div class="shared-list-head"><h3>Your shared notes</h3><button type="button" class="shared-quiet" data-s-note="joinScreen">Join a note</button></div>
-    <ul class="shared-cards">${cache.map(n=>`<li><button type="button" data-shared-open="${esc(n.id)}"><span class="shared-card-icon">${gift}</span><span><strong>${esc(n.title)}</strong><small>${n.owner?'Your list':'Shared with you'}${n.mode?' · Calendar pinned':''}</small></span><span aria-hidden="true">›</span></button></li>`).join('')||'<li class="shared-empty">Lists you create or join will appear here.</li>'}</ul>`));
+    <ul class="shared-cards">${cache.map(n=>`<li class="shared-card-row"><button type="button" data-shared-open="${esc(n.id)}"><span class="shared-card-icon">${gift}</span><span><strong>${esc(n.title)}</strong><small>${n.owner?'Your list':'Shared with you'}${n.mode?' · Calendar pinned':''}</small></span><span aria-hidden="true">›</span></button>${n.owner?`<button type="button" class="shared-note-delete" data-s-note="deleteNote" data-note-id="${esc(n.id)}" aria-label="Delete ${esc(n.title)}" title="Delete note">${trash}</button>`:''}</li>`).join('')||'<li class="shared-empty">Lists you create or join will appear here.</li>'}</ul>`));
  }
  function joinView(code=''){
   if(!scope()){
@@ -127,7 +128,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const signedIn=scope();const turn=++request;
   screen=id||'list';current=null;
   if(!signedIn){openModal('Shared Notes',wrapper('<p>Sign in to keep a note and share it with others.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
-  openModal('Shared Notes',wrapper('<p class="shared-intro">Opening wish lists…</p>'));
+  openModal('Shared Notes',wrapper('<p class="shared-intro">Opening shared notes…</p>'));
   try {
    const data=id?await readPage(id):await api('list');
    if(turn!==request||!root()||!modal.open)return;
@@ -159,6 +160,16 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   busy=true;if(button)button.disabled=true;
   try{
    const result=await api(a,p);
+   if(a==='deleteNote'&&result?.deleted){
+    if(owner!==uid||Accounts.user?.id!==uid)return;
+    cacheEpoch++;loading=null;guestLinks.delete(p.id);
+    cache=cache.filter(n=>n.id!==p.id);paintPins();
+    if(turn===request&&screen==='list'&&modal.open&&root()){
+     listView();notice('Shared note deleted.');
+     root()?.querySelector('.shared-cards [data-shared-open], [data-shared-form=create] input')?.focus({preventScroll:true});
+    }
+    return;
+   }
    if(turn!==request||!root()||!modal.open||uid!==owner)return;
    if(a.startsWith('guest:')){guestLinks.set(p.id,result);paintGuest(p.id);notice(a==='guest:revoke'?'Guest access turned off.':'Guest link ready to share.');root()?.querySelector('[data-guest-url]')?.focus();return;}
    if(a==='invite'){panel='share';detailView(current,result.code);root()?.querySelector('[data-shared-code]')?.focus();return;}
@@ -186,6 +197,11 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(a==="done"){modal.close();return;}
   if(a==="joinScreen"){joinView();return;}
   if(a==='signIn'){modal.close();document.querySelector('#account-open')?.click();return;}
+  if(a==='deleteNote'){
+   const n=cache.find(x=>x.id===b.dataset.noteId&&x.owner);
+   if(n&&!busy&&confirm('Delete “'+n.title+'”? This permanently removes the note, its photos, and everyone’s access.'))void mutate(a,{id:n.id},b);
+   return;
+  }
   if(!current)return;
   const id=current.id;
   if(a==='photo'){
