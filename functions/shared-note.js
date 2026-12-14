@@ -2,7 +2,7 @@ import { invitationMeta } from './lib/shared-note-card.js';
 
 export async function onRequest(context){
  const url=new URL(context.request.url);
- if(url.pathname!=='/shared-note.html'||!url.searchParams.has('title'))return context.next();
+ if(url.pathname!=='/shared-note'||!url.searchParams.has('title'))return context.next();
  if(context.request.method!=='GET'&&context.request.method!=='HEAD')return context.next();
  const response=await context.next();
  if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return response;

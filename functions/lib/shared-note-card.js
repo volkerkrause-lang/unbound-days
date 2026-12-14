@@ -8,7 +8,7 @@ export function invitationMeta(url){
  const title=cleanTitle(url.searchParams.get('title'));
  const image=new URL('/api/shared-note-card',url.origin);
  image.searchParams.set('title',title);
- const canonical=new URL('/shared-note.html',url.origin);
+ const canonical=new URL('/shared-note',url.origin);
  canonical.searchParams.set('title',title);
  const props={'og:type':'website','og:site_name':'Unbound','og:title':title,'og:description':description,'og:url':canonical.href,'og:image':image.href,'og:image:alt':title+' · Unbound Shared Notes','og:image:type':'image/png','og:image:width':width,'og:image:height':height};
  return Object.entries(props).map(([k,v])=>`<meta property="${k}" content="${escapeHtml(v)}">`).join('')+'<meta name="twitter:card" content="summary_large_image">';
