@@ -51,3 +51,19 @@
 .shared-entries.shared-wish-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:7px 0;background:none}
 .shared-wish-grid>li{border:1px solid var(--sn-edge);border-radius:10px;background:#fffaf2;overflow-wrap:anywhere}.shared-wish-grid>.shared-block-heading,.shared-wish-grid>.shared-empty{grid-column:1/-1}.shared-wish-grid .shared-entry{align-items:start}.shared-wish-grid .shared-entry p{min-width:0}
 @media(max-width:430px){.shared-wish-grid .shared-entry{flex-wrap:wrap}.shared-wish-grid .shared-entry p{flex-basis:55%}.shared-wish-grid .shared-edit{margin-left:auto}.shared-workspace .shared-add-tabs button{padding-inline:8px}}
+
+.shared-guest {margin:0;background:#f4f2ed;color:#29372e;font-family:system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top)) 12px max(22px,env(safe-area-inset-bottom));}
+.shared-guest-paper {box-sizing:border-box;margin:0 auto;max-width:720px;background:#faf9f6;border:1px solid #ded9cc;border-radius:16px;padding:clamp(12px,4vw,34px);}
+.shared-guest-brand {font:600 1.25rem Georgia,serif;letter-spacing:.035em;margin:0 0 12px;}
+.shared-guest-brand span {margin-inline-start:8px;font:400 .8rem system-ui;color:#566558;letter-spacing:0;}
+.shared-guest h1 {font:600 clamp(1.55rem,5vw,2.2rem) Georgia,serif;margin:0;overflow-wrap:anywhere;}
+.shared-guest-actions {align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;}
+.shared-guest .shared-entry p {white-space:pre-wrap;overflow-wrap:anywhere;}
+.shared-guest .shared-entry [aria-pressed],.shared-guest button {min-height:40px;}
+.shared-guest .shared-entry span[aria-label] {font-size:1.2rem;}
+.shared-guest img {display:block;max-width:100%;height:auto;border-radius:8px;}
+.shared-guest [hidden] {display:none!important;}
+.shared-guest #guest-status:empty {margin:0;}
+.shared-guest .shared-form textarea,.shared-guest .shared-form input,.shared-guest .shared-form select {box-sizing:border-box;max-width:100%;font-size:16px;}
+.shared-guest .guest-editing {display:flex;flex-wrap:wrap;}
+.shared-guest .guest-editing form {flex:1 0 100%;}

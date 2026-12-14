@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+
+const db=new PGlite();
+await db.exec(`create role anon; create role authenticated; create schema auth;
+create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+insert into auth.users values ('00000000-0000-0000-0000-000000000001');`);
+for(const migration of ['202612140001_shared_notes','202612140002_shared_page_blocks','202612140003_shared_note_guests'])
+ await db.exec(readFileSync(new URL('../supabase/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+const role=async id=>db.exec(`set role ${id?'authenticated':'anon'}; set request.jwt.claim.sub='${id?'00000000-0000-0000-0000-000000000001':''}';`);
+const rpc=async(name,a,p)=>(await db.query('select public.unbound_shared_'+name+'($1,$2) v',[a,JSON.stringify(p)])).rows[0].v;
+await role(1);
+const {id}=await rpc('note','create',{title:'Weekend plans'});
+await rpc('note','add',{id,body:'Bring a picnic blanket',kind:'check'});
+const {token}=await rpc('guest_link','create',{id,access:'edit'});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+try {
+const unsigned=await browser.newContext();
+const site='https://guest.local';
+const modules=new Map([
+ ['/shared-note.html','text/html'],['/shared-notes.css','text/css'],['/shared-note-guest.js','text/javascript'],
+ ['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
+]);
+await unsigned.route('**/*',async r=>{
+ const u=new URL(r.request().url());
+ if(u.origin===site&&modules.has(u.pathname)){
+  const body=u.pathname==='/account-config.js'?`export const accountConfig={supabaseUrl:'${site}',supabasePublishableKey:'test'};`:
+    readFileSync(new URL('..'+u.pathname,import.meta.url),'utf8');
+  return r.fulfill({contentType:modules.get(u.pathname),body});
+ }
+ if(u.origin===site&&u.pathname==='/rest/v1/rpc/unbound_shared_guest'){
+  const {a,p}=r.request().postDataJSON();await role(0);
+  const respond=(data,status=200)=>r.fulfill({json:data,status});
+  try{return await respond(await rpc('guest',a,p));}catch(error){return respond({code:error.code,message:error.message},403);}
+ }
+ return r.abort();
+});
+const page=await unsigned.newPage();
+await page.setViewportSize({width:375,height:740});
+await page.goto(site+'/shared-note.html#'+token);
+await page.getByRole('heading',{name:'Weekend plans'}).waitFor();
+assert.match(await page.locator('#guest-access').innerText(),/Can edit/);
+for(const width of [375,430,820,1366]){
+ await page.setViewportSize({width,height:760});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+}
+await page.getByRole('button',{name:'Tick Bring a picnic blanket'}).click();
+await page.locator('button[aria-pressed="true"]').waitFor();
+await page.locator('textarea[name=body]').fill('I can bring drinks');
+await page.getByRole('button',{name:'Add to note'}).click();
+await page.getByText('I can bring drinks',{exact:true}).waitFor();
+await page.reload();
+await page.getByText('I can bring drinks',{exact:true}).waitFor();
+await role(1);
+const ownerNote=await rpc('note','read',{id});
+assert.equal(ownerNote.entries.length,2);assert.equal(ownerNote.entries[0].done,true);
+const view=await rpc('guest_link','create',{id,access:'view'});
+await page.goto(site+'/shared-note.html#'+view.token);
+await page.reload();
+await page.getByText('Guest access · View only',{exact:true}).waitFor();
+assert.equal(await page.getByRole('button',{name:'Add to note'}).count(),0);
+assert.equal(await page.getByRole('button',{name:'Edit',exact:true}).count(),0);
+await page.goto(site+'/shared-note.html#'+token);
+await page.reload();
+await page.getByText(/This link is no longer available/).waitFor();
+console.log('Guest browser: no sign-in, tick and add, owner reads changes, reload, view-only, replaced link denied, no overflow at 375/430/820/1366px');
+}finally{await browser.close();await db.close();}
