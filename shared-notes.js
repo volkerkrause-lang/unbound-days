@@ -1,3 +1,4 @@
+import {compactSharedPhoto} from './shared-page-photos.js?v=1';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const gift='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v11H4zM3 6h18v4H3zM12 6v15M12 6H8a2.5 2.5 0 1 1 0-5c2 0 4 5 4 5Zm0 0h4a2.5 2.5 0 1 0 0-5c-2 0-4 5-4 5Z"/></svg>';
@@ -10,16 +11,17 @@ try{
  invite=inviteCode(sessionStorage.getItem(inviteKey));
 }catch{}
 export const hasSharedInvite=()=>Boolean(invite);
-export const sharedNotesLauncher=()=>`<button type="button" class="shared-notes-launch" data-shared-open=""> <span class="shared-notes-icon">${gift}</span><span><strong>Shared Wish Lists</strong><small>Gifts, ideas and checklists you can share.</small></span><span aria-hidden="true">›</span></button>`;
+export const sharedNotesLauncher=()=>`<button type="button" class="shared-notes-launch" data-shared-open=""> <span class="shared-notes-icon">${gift}</span><span><strong>Shared Notes</strong><small>Photos, notes and checklists on one shared page.</small></span><span aria-hidden="true">›</span></button>`;
 export const sharedNotesDay=(day)=>`<div data-shared-day="${esc(day)}" hidden></div>`;
 export function createSharedNotes({openModal,modal,accounts:Accounts}) {
- let mode="check",panel="",seenInviteFor=null;
+ let mode="text",panel="",seenInviteFor=null;
  let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null;
  const root=()=>modal.querySelector('[data-shared-root]');
+ const pageActions=new Set(['details','photo','settings','heading','attach']);
  const api=async (a,p={})=>{
   const uid=Accounts.user?.id;
   if(!uid||!Accounts.client)throw Error('Sign in to your Unbound account to use Shared Notes.');
-  const res=await Accounts.client.rpc('unbound_shared_note',{a,p});
+  const res=await Accounts.client.rpc(pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a,p});
   if(Accounts.user?.id!==uid)throw Error('Account changed. Open Shared Notes again.');
   if(res.error){
    if(res.error.code==='PGRST202'||res.error.code==='42883')throw Error('Shared Notes is not enabled on this server yet.');
@@ -37,7 +39,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   document.querySelectorAll('[data-shared-day]').forEach(el=>{
    const pins=pinsForDate(cache,el.dataset.sharedDay);
    el.hidden=!pins.length;
-   el.innerHTML=pins.length?`<section class="shared-calendar"><strong>${gift} Shared Wish Lists</strong>${pins.map(n=>`<button type="button" data-shared-open="${esc(n.id)}">${esc(n.title)} <span aria-hidden="true">›</span></button>`).join('')}</section>`:'';
+   el.innerHTML=pins.length?`<section class="shared-calendar"><strong>${gift} Shared Notes</strong>${pins.map(n=>`<button type="button" data-shared-open="${esc(n.id)}">${esc(n.title)} <span aria-hidden="true">›</span></button>`).join('')}</section>`:'';
   });
  }
  async function refreshPins(force=false){
@@ -48,49 +50,59 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const p=api('list').then(next=>{if(scope()===uid){cache=next;last=Date.now();paintPins();}}).catch(()=>{if(scope()===uid){cache=[];last=Date.now();paintPins();}}).finally(()=>{if(loading===p)loading=null;});
   loading=p;return p;
  }
+ async function readPage(id){
+  const [note,extra]=await Promise.all([api('read',{id}),api('details',{id})]);
+  return {...note,...extra,pinMode:note.mode};
+ }
  const row=e=>`<li class="shared-entry ${e.done?'is-done':''}">${e.kind==='check'?`<button type="button" class="shared-tick" data-s-note="tick" data-entry-id="${esc(e.id)}" data-version="${esc(e.version)}" data-done="${String(!e.done)}" aria-pressed="${String(e.done)}" aria-label="Tick ${esc(e.body)}">${e.done?'✓':''}</button>`:'<span class="shared-entry-dot" aria-hidden="true">✦</span>'}<p>${esc(e.body)}</p><button type="button" data-s-note="edit" data-entry-id="${esc(e.id)}" class="shared-edit" aria-label="Edit entry" title="Edit">✎</button></li>`;
- const rows=(n,kind)=>n.entries.filter(e=>e.kind===kind).map(row).join('')||(kind==='check'?'<li class="shared-empty">Add the first wish to get started.</li>':'<li class="shared-empty">Add a note for details everyone should see.</li>');
+ const rows=n=>n.entries.map(e=>n.blocks?.[e.id]==='heading'
+ ?`<li class="shared-block-heading"><h3>${esc(e.body)}</h3></li>`
+ :n.blocks?.[e.id]==='photo'
+ ?`<li class="shared-block-photo"><figure><button type="button" class="shared-photo-load" data-s-note="photo" data-entry-id="${esc(e.id)}">View photo</button><figcaption>${esc(e.body)}</figcaption></figure></li>`
+ :row(e)).join('')||'<li class="shared-empty">Add a note, checklist item or photo to begin.</li>';
  const count=n=>{const items=n.entries.filter(e=>e.kind==='check');return items.length?items.filter(x=>x.done).length+' of '+items.length+' ticked':'No wishes yet';};
  function notice(message=''){const n=root()?.querySelector('[data-shared-status]');if(n)n.textContent=message;}
  function wrapper(body){return `<div class="shared-workspace" data-shared-root><p data-shared-status role="status"></p>${body}</div>`;}
  function listView(){
-  openModal('Shared Wish Lists',wrapper(`<div class="shared-hero"><span class="shared-hero-icon">${gift}</span><div><strong>Better together</strong><p>Keep ideas, gifts and plans on one page.</p></div></div>
-    <form data-shared-form="create" class="shared-form shared-new"><label>Start a wish list<input name="title" maxlength="120" placeholder="e.g. Christmas wishes" autocomplete="off" required></label><button type="submit">Create list</button></form>
-    <div class="shared-list-head"><h3>Your wish lists</h3><button type="button" class="shared-quiet" data-s-note="joinScreen">Join a list</button></div>
+  openModal('Shared Notes',wrapper(`<div class="shared-hero"><span class="shared-hero-icon">${gift}</span><div><strong>Better together</strong><p>Plan a trip, collect ideas or make a list together.</p></div></div>
+    <form data-shared-form="create" class="shared-form shared-new"><label>Start a shared note<input name="title" maxlength="120" placeholder="e.g. A weekend away" autocomplete="off" required></label><button type="submit">Create note</button></form>
+    <div class="shared-list-head"><h3>Your shared notes</h3><button type="button" class="shared-quiet" data-s-note="joinScreen">Join a note</button></div>
     <ul class="shared-cards">${cache.map(n=>`<li><button type="button" data-shared-open="${esc(n.id)}"><span class="shared-card-icon">${gift}</span><span><strong>${esc(n.title)}</strong><small>${n.owner?'Your list':'Shared with you'}${n.mode?' · Calendar pinned':''}</small></span><span aria-hidden="true">›</span></button></li>`).join('')||'<li class="shared-empty">Lists you create or join will appear here.</li>'}</ul>`));
  }
  function joinView(code=''){
   if(!scope()){
-   openModal('Join a wish list',wrapper(`<p>Sign in to Unbound to join this wish list. Your invitation will stay here while you sign in.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>`));
+   openModal('Join a shared note',wrapper(`<p>Sign in to Unbound to join this wish list. Your invitation will stay here while you sign in.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>`));
    return;
   }
-  openModal('Join a wish list',wrapper(`<button type="button" class="shared-quiet" data-shared-open="">‹ Your wish lists</button><form data-shared-form="join" class="shared-form shared-join">${code?`<input type="hidden" name="code" value="${esc(code)}">`:`<label>Invite link or code<input name="code" autocomplete="off" required></label>`}<label>Your name for this list<input name="label" maxlength="60" autocomplete="nickname" required></label><button type="submit">Join list</button></form>`));
+  openModal('Join a shared note',wrapper(`<button type="button" class="shared-quiet" data-shared-open="">‹ Your shared notes</button><form data-shared-form="join" class="shared-form shared-join">${code?`<input type="hidden" name="code" value="${esc(code)}">`:`<label>Invite link or code<input name="code" autocomplete="off" required></label>`}<label>Your name for this list<input name="label" maxlength="60" autocomplete="nickname" required></label><button type="submit">Join note</button></form>`));
  }
  function composer(){
+  if(mode==='photo')return `<form data-shared-form="attach" class="shared-form shared-composer shared-photo-form"><label>Choose photo<input type="file" name="photo" accept="image/*" required></label><label>Caption (optional)<input name="title" maxlength="240" placeholder="Add context…"></label><button type="submit">Attach photo</button></form>`;
+  if(mode==='heading')return `<form data-shared-form="heading" class="shared-form shared-composer"><label>Add a heading<input name="title" maxlength="240" required autocomplete="off"></label><button type="submit">Add heading</button></form>`;
   const text=mode==='text';
-  return `<form data-shared-form="add" class="shared-form shared-composer"><input type="hidden" name="kind" value="${mode}"><label>${text?'Write a note':'Add a wish'}${text?`<textarea name="body" maxlength="2000" rows="3" placeholder="Anything the group should know…" required></textarea>`:`<input name="body" maxlength="2000" placeholder="Something you’d like…" autocomplete="off" enterkeyhint="done" required>`}</label><button type="submit">${text?'Save note':'+ Add wish'}</button></form>`;
+  return `<form data-shared-form="add" class="shared-form shared-composer"><input type="hidden" name="kind" value="${mode}"><label>${text?'Write a note':'Add a checklist item'}${text?`<textarea name="body" maxlength="2000" rows="3" placeholder="Anything the group should know…" required></textarea>`:`<input name="body" maxlength="2000" placeholder="Something to tick off…" autocomplete="off" enterkeyhint="done" required>`}</label><button type="submit">${text?'Add note':'+ Add item'}</button></form>`;
  }
  function detailView(n,code=''){
   const link=new URL('./',location.href);if(code)link.hash='wish-invite='+code;
-  openModal(esc(n.title),wrapper(`<div class="shared-top"><button type="button" class="shared-quiet" data-shared-open="">‹ Your wish lists</button><div><button type="button" class="shared-quiet" data-s-note="pinPanel">${n.mode?'Pinned':'Pin to calendar'}</button> ${n.owner?'<button type="button" data-s-note="sharePanel">Share list</button>':''}</div></div>
-   <section class="shared-hero shared-list-hero"><span class="shared-hero-icon">${gift}</span><div><span class="shared-eyebrow">${n.owner?(n.members.length?'Shared wish list':'Your wish list'):'Shared with you'}</span><strong data-shared-count>${count(n)}</strong></div></section>
-   <div class="shared-add-tabs" aria-label="Add to your list"><button type="button" data-s-note="kind" data-kind="check" aria-pressed="${mode==='check'}">☑ Checklist item</button><button type="button" data-s-note="kind" data-kind="text" aria-pressed="${mode==='text'}">✎ Note</button></div>
+  openModal(esc(n.title),wrapper(`<div class="shared-top"><button type="button" class="shared-quiet" data-shared-open="">‹ Your shared notes</button><div><button type="button" class="shared-quiet" data-s-note="pinPanel">${n.pinMode?'Pinned':'Pin to calendar'}</button> ${n.owner?'<button type="button" data-s-note="sharePanel">Share note</button>':''}</div></div>
+   <section class="shared-hero shared-list-hero"><span class="shared-hero-icon">${gift}</span><div><span class="shared-eyebrow">${n.mode==='wish'?'Wish-list view':'Shared notebook page'}</span><strong>${esc(n.subtitle||"A page to fill together")}</strong><span data-shared-count>${count(n)}</span></div></section>
+   <div class="shared-add-tabs" aria-label="Add to your page">${[['text','✎ Note'],['check','☑ Tick list'],['photo','▧ Photo'],['heading','Aa Heading']].map(([key,label])=>`<button type="button" data-s-note="kind" data-kind="${key}" aria-pressed="${mode===key}">${label}</button>`).join('')}</div>
    ${composer()}
-   <div class="shared-list-head"><h3>Wishes</h3><span>Updates while open</span></div><ul class="shared-entries" data-shared-rows="check">${rows(n,'check')}</ul>
-   <div class="shared-list-head"><h3>Notes</h3></div><ul class="shared-entries shared-notes-body" data-shared-rows="text">${rows(n,'text')}</ul>
-   <details class="shared-options" data-shared-panel="pin" ${panel==='pin'?'open':''}><summary>Calendar pin</summary><p>Your pin is private. It opens this same list.</p><form data-shared-form="pin" class="shared-form"><label>Show on<select name="mode"><option value="none" ${!n.mode?'selected':''}>No days</option><option value="daily" ${n.mode==='daily'?'selected':''}>Every day</option><option value="date" ${n.mode==='date'?'selected':''}>One date</option></select></label><label data-pin-date ${n.mode!=='date'?'hidden':''}>Choose date<input type="date" name="day" value="${esc(n.day||'')}"></label><button type="submit">Save pin</button></form></details>
+   <div class="shared-list-head"><h3>${n.mode==='wish'?'Wish board':'Shared page'}</h3><span>Updates while open</span></div><ul class="shared-entries ${n.mode==='wish'?'shared-wish-grid':''}" data-shared-rows>${rows(n)}</ul>
+   ${n.owner?`<details class="shared-options"><summary>Page style</summary><form data-shared-form="settings" class="shared-form"><label>View<select name="mode" aria-label="Page view"><option value="note" ${n.mode==='note'?'selected':''}>Shared note</option><option value="wish" ${n.mode==='wish'?'selected':''}>Wish list gallery</option></select></label><label>Subtitle (optional)<input name="subtitle" maxlength="240" value="${esc(n.subtitle||'')}"></label><button type="submit">Save style</button></form></details>`:''}
+   <details class="shared-options" data-shared-panel="pin" ${panel==='pin'?'open':''}><summary>Calendar pin</summary><p>Your pin is private. It opens this same list.</p><form data-shared-form="pin" class="shared-form"><label>Show on<select name="mode"><option value="none" ${!n.pinMode?'selected':''}>No days</option><option value="daily" ${n.pinMode==='daily'?'selected':''}>Every day</option><option value="date" ${n.pinMode==='date'?'selected':''}>One date</option></select></label><label data-pin-date ${n.pinMode!=='date'?'hidden':''}>Choose date<input type="date" name="day" value="${esc(n.day||'')}"></label><button type="submit">Save pin</button></form></details>
    ${n.owner?`<details class="shared-options" data-shared-panel="share" ${panel==='share'||code?'open':''}><summary>Sharing and access</summary><p>Each invite link is for one person with an Unbound account, and expires in seven days. Making a new link cancels the previous unused one.</p>
-   ${code?`<div class="shared-form"><label>Invite link<input readonly value="${esc(link.href)}" data-shared-code></label><button type="button" data-s-note="copy">Copy invite link</button></div>`:`<button type="button" data-s-note="invite">Create invite link</button>`} <button type="button" class="shared-quiet" data-s-note="cancelInvite">Cancel unused link</button>
+   ${code?`<div class="shared-form"><label>Invite link<input readonly value="${esc(link.href)}" data-shared-code></label><button type="button" data-s-note="copy">Copy invite link</button>${typeof navigator.share==='function'?'<button type="button" class="shared-quiet" data-s-note="shareNative">Share link…</button>':''}</div>`:`<button type="button" data-s-note="invite">Create invite link</button>`} <button type="button" class="shared-quiet" data-s-note="cancelInvite">Cancel unused link</button>
    <ul class="shared-people">${n.members.map(m=>`<li>${esc(m.label)} <button type="button" class="shared-quiet" data-s-note="removeMember" data-member="${esc(m.id)}">Remove access</button></li>`).join('')||'<li>No contributors yet.</li>'}</ul></details>`:''}
    <div class="shared-return"><button type="button" class="shared-quiet" data-s-note="done">Done</button></div>`));
  }
  async function open(id){
   const signedIn=scope();const turn=++request;
   screen=id||'list';current=null;
-  if(!signedIn){openModal('Shared Wish Lists',wrapper('<p>Sign in to keep a list and share it with others.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
-  openModal('Shared Wish Lists',wrapper('<p class="shared-intro">Opening wish lists…</p>'));
+  if(!signedIn){openModal('Shared Notes',wrapper('<p>Sign in to keep a note and share it with others.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
+  openModal('Shared Notes',wrapper('<p class="shared-intro">Opening wish lists…</p>'));
   try {
-   const data=await api(id?'read':'list',id?{id}:{});
+   const data=id?await readPage(id):await api('list');
    if(turn!==request||!root()||!modal.open)return;
    if(id){current=data;detailView(data);}else{cache=data;last=Date.now();listView();paintPins();}
   }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
@@ -100,16 +112,16 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(!scope())return;
   const id=current.id,turn=request;
   try{
-   const changed=await api('read',{id});
+   const changed=await readPage(id);
    if(turn!==request||busy||!root()||!modal.open)return;
    const lists=[...root().querySelectorAll('[data-shared-rows]')];
    if(lists.every(list=>!list.contains(document.activeElement)&&!list.querySelector('form'))&&JSON.stringify(current.entries)!==JSON.stringify(changed.entries)){
-    current.entries=changed.entries;for(const list of lists)list.innerHTML=rows(changed,list.dataset.sharedRows);
+    current.entries=changed.entries;current.blocks=changed.blocks;for(const list of lists)list.innerHTML=rows(changed);
     const progress=root().querySelector('[data-shared-count]');if(progress)progress.textContent=count(changed);
    }
   }catch(e){
    if(turn===request&&modal.open&&root()){
-    if(e.message==='Shared note not available'){current=null;request++;openModal('Shared Wish Lists',wrapper('<button type="button" class="shared-quiet" data-shared-open="">‹ Your wish lists</button>'));refreshPins(true);}
+    if(e.message==='Shared note not available'){current=null;request++;openModal('Shared Notes',wrapper('<button type="button" class="shared-quiet" data-shared-open="">‹ Your shared notes</button>'));refreshPins(true);}
     notice(e.message);
    }
   }
@@ -123,14 +135,14 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(turn!==request||!root()||!modal.open||uid!==owner)return;
    if(a==='invite'){panel='share';detailView(current,result.code);root()?.querySelector('[data-shared-code]')?.focus();return;}
    if(a==='join'){invite='';try{sessionStorage.removeItem(inviteKey);}catch{}}
-   if(a==='add'||a==='tick'||a==='edit'){
-    const changed=await api('read',{id:p.id});
+   if(['add','tick','edit','heading','attach'].includes(a)){
+    const changed=await readPage(p.id);
     if(turn!==request||!root()||!modal.open)return;
-    current=changed; root().querySelectorAll('[data-shared-rows]').forEach(list=>list.innerHTML=rows(changed,list.dataset.sharedRows));
+    current=changed; root().querySelectorAll('[data-shared-rows]').forEach(list=>list.innerHTML=rows(changed));
     root().querySelector('[data-shared-count]').textContent=count(changed);
-    if(a==='add'){const form=root().querySelector('[data-shared-form=add]');form.reset();form.elements.body.focus({preventScroll:true});}
+    if(['add','heading','attach'].includes(a)){const form=root().querySelector('[data-shared-form='+a+']');form?.reset();(form?.elements.body||form?.elements.title)?.focus({preventScroll:true});}
     if(a==='tick')root().querySelector(`[data-s-note=tick][data-entry-id="${CSS.escape(p.entry)}"]`)?.focus({preventScroll:true});
-    notice(a==='add'?'Added to your list.':'Saved.');return;
+    notice(a==='add'?'Added to the page.':'Saved.');return;
    }
    await open(result.id??p.id??'');if(a==='pin'||a==='create'||a==='join')refreshPins(true);
   }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
@@ -138,7 +150,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  }
  function click(e){
   const launch=e.target.closest('[data-shared-open]');
-  if(launch){e.preventDefault();e.stopImmediatePropagation();mode='check';panel='';void open(launch.dataset.sharedOpen);return;}
+  if(launch){e.preventDefault();e.stopImmediatePropagation();mode='text';panel='';void open(launch.dataset.sharedOpen);return;}
   const b=e.target.closest('[data-s-note]');
   if(!b||!root()?.contains(b))return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -148,12 +160,22 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(a==='signIn'){modal.close();document.querySelector('#account-open')?.click();return;}
   if(!current)return;
   const id=current.id;
+  if(a==='photo'){
+   const turn=request; b.disabled=true;
+   void api('photo',{id,entry:b.dataset.entryId}).then(({jpeg})=>{
+    if(turn!==request||!b.isConnected||!modal.open||!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(jpeg||''))return;
+    const img=document.createElement('img');img.src='data:image/jpeg;base64,'+jpeg;img.alt=b.parentElement.querySelector('figcaption').textContent;b.replaceWith(img);
+   }).catch(err=>{if(turn===request&&b.isConnected)notice(err.message);}).finally(()=>{if(b.isConnected)b.disabled=false;});
+   return;
+  }
   if(a==='kind'){
    if(mode===b.dataset.kind)return;
-   const draft=root().querySelector('[data-shared-form=add] [name=body]').value;
+   const old=root().querySelector('.shared-composer');
+   const draft=old.elements.body?.value;
    mode=b.dataset.kind;
-   root().querySelector('[data-shared-form=add]').outerHTML=composer();
-   const input=root().querySelector('[data-shared-form=add] [name=body]');input.value=draft;input.focus();
+   old.outerHTML=composer();
+   const input=root().querySelector('.shared-composer [name=body],.shared-composer [name=title]');
+   if(draft&&input?.name==='body')input.value=draft;input?.focus();
    root().querySelectorAll('[data-s-note=kind]').forEach(k=>k.setAttribute('aria-pressed',String(k.dataset.kind===mode)));return;
   }
   if(a==='pinPanel'||a==='sharePanel'){
@@ -168,6 +190,10 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    root().querySelector('form[data-shared-form=edit] textarea')?.focus();return;
   }
   if(a==='cancelEdit'){void open(id);return;}
+  if(a==='shareNative'){
+   const input=root().querySelector('[data-shared-code]');
+   if(input&&typeof navigator.share==='function')void navigator.share({title:current.title,url:input.value}).catch(err=>{if(err.name!=='AbortError')notice('Use Copy invite link to share it.');});return;
+  }
   if(a==='copy'){const input=root().querySelector('[data-shared-code]');if(navigator.clipboard)navigator.clipboard.writeText(input.value).then(()=>notice('Link copied. Paste it into your message.')).catch(()=>input.select());else input.select();return;}
   if(a==='removeMember'&&!confirm('Remove this contributor’s access to the note?'))return;
   const p={id};
@@ -175,7 +201,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(a==='removeMember')p.member=b.dataset.member;
   void mutate(a,p,b);
  }
- function submit(e){
+ async function submit(e){
   const form=e.target,a=form.dataset.sharedForm;if(!a||!root()?.contains(form))return;
   e.preventDefault();e.stopImmediatePropagation();
   const p=Object.fromEntries(new FormData(form));
@@ -183,6 +209,14 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(current)p.id=current.id;
   if(a==='edit'){p.entry=form.dataset.entryId;p.version=Number(form.dataset.version);}
   if(a==='pin'){if(p.mode==='date'&&!p.day){notice('Choose the date to pin this note.');return;}p.day=p.mode==='date'?p.day:null;}
+  if(a==='attach'){
+   if(busy)return;
+   const t=request,button=e.submitter;busy=true;if(button)button.disabled=true;
+   try{p.jpeg=await compactSharedPhoto(p.photo);delete p.photo;}
+   catch(err){if(t===request)notice(err.message);return;}
+   finally{busy=false;if(button?.isConnected)button.disabled=false;}
+   if(t!==request||!form.isConnected||!modal.open)return;
+  }
   void mutate(a,p,e.submitter);
  }
  document.addEventListener('change',e=>{if(e.target.matches('[data-shared-form=pin] [name=mode]'))e.target.form.querySelector('[data-pin-date]').hidden=e.target.value!=='date';});
