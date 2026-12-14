@@ -129,3 +129,8 @@
 .shared-invite-extras{border-top:1px solid #d4c5a9;padding-top:.48rem}
 .shared-invite-extras summary{cursor:pointer;color:#435748;font-size:.82rem;min-height:28px}
 .shared-invite-extras .shared-invite-actions{margin-top:.5rem}
+.shared-invitation{max-width:44rem;padding:.52rem}
+.shared-invitation img{border-radius:9px}
+.shared-invite-actions>[data-s-note=guestPictureShare]{background:#254d3b;color:#fffdf7;border-color:#254d3b}
+.shared-invite-actions>[hidden]{display:none}
+.shared-invite-extras>.shared-invite-actions{margin-top:.3rem}

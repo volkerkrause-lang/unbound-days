@@ -8,8 +8,10 @@ export function invitationMeta(url){
  const title=cleanTitle(url.searchParams.get('title'));
  const image=new URL('/api/shared-note-card',url.origin);
  image.searchParams.set('title',title);
+ image.searchParams.set('v','2');
  const canonical=new URL('/shared-note',url.origin);
  canonical.searchParams.set('title',title);
+ if(url.searchParams.get('card')==='2')canonical.searchParams.set('card','2');
  const props={'og:type':'website','og:site_name':'Unbound','og:title':title,'og:description':description,'og:url':canonical.href,'og:image':image.href,'og:image:alt':title+' · Unbound Shared Notes','og:image:type':'image/png','og:image:width':width,'og:image:height':height};
  return Object.entries(props).map(([k,v])=>`<meta property="${k}" content="${escapeHtml(v)}">`).join('')+'<meta name="twitter:card" content="summary_large_image">';
 }
@@ -28,7 +30,7 @@ function linesFor(title){
  // The source title is always preserved in the link metadata. Use a neutral graphic
  // if the embedded font atlas cannot display the alphabet instead of rendering boxes.
  const s=Array.from(title).every(c=>glyphs[c])?title:fallback;
- const limit=612, lines=[];
+ const limit=596, lines=[];
  let line='';
  for(const word of s.split(' ')){
   if(line&&measure(line+' '+word)<=limit){line+=' '+word;continue;}
@@ -56,7 +58,7 @@ function source(){
 export async function renderCard(title){
  const raw=await source(), pixels=raw.slice(0,width*height*3), lines=linesFor(cleanTitle(title));
  for(let row=0;row<lines.length;row++){
-  let x=88;const baseline=lines.length===1?228:196+row*62;
+  let x=Math.round((width-measure(lines[row]))/2);const baseline=lines.length===1?239:192+row*78;
   for(const c of lines[row]){
    const [off,dx,dy,w,h,advance]=glyphs[c];
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
