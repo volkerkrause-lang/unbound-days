@@ -20,12 +20,16 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null,cacheEpoch=0;
  const guestLinks=new Map();
  const invitationFiles=new WeakMap();
+ let coverArt=null;
+ const coverInput=()=>'<label class="shared-cover-picker">Choose cover photo<input type="file" name="coverPhoto" accept="image/*"></label>';
+ const coverSrc=jpeg=>typeof jpeg==='string'&&jpeg.startsWith('/9j/')?'data:image/jpeg;base64,'+jpeg:'';
+
  const root=()=>modal.querySelector('[data-shared-root]');
  const pageActions=new Set(['photo','settings','heading','attach']);
  const api=async (a,p={})=>{
   const uid=Accounts.user?.id;
   if(!uid||!Accounts.client)throw Error('Sign in to your Unbound account to use Shared Notes.');
-  const res=a==='deleteNote'?await Accounts.client.rpc('unbound_shared_delete_note',{note_id:p.id}):await Accounts.client.rpc(a.startsWith('guest:')?'unbound_shared_guest_link':['details','add_child'].includes(a)?'unbound_shared_page_items':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')?a.slice(6):a,p});
+  const res=a==='deleteNote'?await Accounts.client.rpc('unbound_shared_delete_note',{note_id:p.id}):await Accounts.client.rpc(a.startsWith('cover:')?'unbound_shared_cover':a.startsWith('guest:')?'unbound_shared_guest_link':['details','add_child'].includes(a)?'unbound_shared_page_items':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')||a.startsWith('cover:')?a.slice(6):a,p});
   if(Accounts.user?.id!==uid)throw Error('Account changed. Open Shared Notes again.');
   if(res.error){
    if(res.error.code==='PGRST202'||res.error.code==='42883')throw Error('Shared Notes is not enabled on this server yet.');
@@ -36,7 +40,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  };
  function scope(){
   const id=Accounts.user?.id??null;
-  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();cache=[];current=null;screen=null;last=0;loading=null;request++;}
+  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();coverArt=null;cache=[];current=null;screen=null;last=0;loading=null;request++;}
   return id;
  }
  function paintPins(){
@@ -78,7 +82,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  function wrapper(body){return `<div class="shared-workspace" data-shared-root><p data-shared-status role="status"></p>${body}</div>`;}
  function listView(){
   openModal('Shared Notes',wrapper(`<div class="shared-hero"><span class="shared-hero-icon">${gift}</span><div><strong>Better together</strong><p>Plan a trip, collect ideas or make a list together.</p></div></div>
-    <form data-shared-form="create" class="shared-form shared-new"><label>Start a shared note<input name="title" maxlength="120" placeholder="e.g. A weekend away" autocomplete="off" required></label><button type="submit">Create note</button></form>
+    <form data-shared-form="create" class="shared-form shared-new"><label>Start a shared note<input name="title" maxlength="120" placeholder="e.g. A weekend away" autocomplete="off" required></label><button type="submit">Create note</button><details class="shared-create-cover"><summary>Add a cover photo (optional)</summary>${coverInput()}</details></form>
     <div class="shared-list-head"><h3>Your shared notes</h3><button type="button" class="shared-quiet" data-s-note="joinScreen">Join a note</button></div>
     <ul class="shared-cards">${cache.map(n=>`<li class="shared-card-row"><button type="button" data-shared-open="${esc(n.id)}"><span class="shared-card-icon">${gift}</span><span><strong>${esc(n.title)}</strong><small>${n.owner?'Your list':'Shared with you'}${n.mode?' · Calendar pinned':''}</small></span><span aria-hidden="true">›</span></button>${n.owner?`<button type="button" class="shared-note-delete" data-s-note="deleteNote" data-note-id="${esc(n.id)}" aria-label="Delete ${esc(n.title)}" title="Delete note">${trash}</button>`:''}</li>`).join('')||'<li class="shared-empty">Lists you create or join will appear here.</li>'}</ul>`));
  }
@@ -98,10 +102,12 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  function detailView(n,code=''){
   const link=new URL('./',location.href);if(code)link.hash='wish-invite='+code;
   openModal(esc(n.title),wrapper(`<div class="shared-top"><button type="button" class="shared-quiet" data-shared-open="">‹ Your shared notes</button><div><button type="button" class="shared-quiet" data-s-note="pinPanel">${n.pinMode?'Pinned':'Pin to calendar'}</button> ${n.owner?'<button type="button" data-s-note="sharePanel">Share note</button>':''}</div></div>
+   <img class="shared-note-cover" data-owner-cover alt="Cover photo for this shared note" ${coverArt?.id===n.id&&coverArt.src?`src="${esc(coverArt.src)}"`:'hidden'}>
    <section class="shared-hero shared-list-hero"><span class="shared-hero-icon">${gift}</span><div><span class="shared-eyebrow">${n.mode==='wish'?'Wish-list view':'Shared notebook page'}</span><strong>${esc(n.subtitle||"A page to fill together")}</strong><span data-shared-count>${count(n)}</span></div></section>
    <div class="shared-add-tabs" aria-label="Add to your page">${[['text','✎ Note'],['check','☑ Tick list'],['photo','▧ Photo'],['heading','Aa Heading']].map(([key,label])=>`<button type="button" data-s-note="kind" data-kind="${key}" aria-pressed="${mode===key}">${label}</button>`).join('')}</div>
    ${composer()}
    <div class="shared-list-head"><h3>${n.mode==='wish'?'Wish board':'Shared page'}</h3><span>Updates while open</span></div><ul class="shared-entries ${n.mode==='wish'?'shared-wish-grid':''}" data-shared-rows>${rows(n)}</ul>
+   ${n.owner?`<details class="shared-options"><summary>Cover photo</summary><p>It appears at the top of the shared note and on picture invitations.</p><form data-shared-form="cover:set" class="shared-form">${coverInput()}<button type="submit">Save cover</button></form><button type="button" class="shared-quiet" data-s-note="cover:remove" ${coverArt?.id===n.id&&coverArt.src?'':'hidden'}>Remove cover</button></details>`:''}
    ${n.owner?`<details class="shared-options"><summary>Page style</summary><form data-shared-form="settings" class="shared-form"><label>View<select name="mode" aria-label="Page view"><option value="note" ${n.mode==='note'?'selected':''}>Shared note</option><option value="wish" ${n.mode==='wish'?'selected':''}>Wish list gallery</option></select></label><label>Subtitle (optional)<input name="subtitle" maxlength="240" value="${esc(n.subtitle||'')}"></label><button type="submit">Save style</button></form></details>`:''}
    <details class="shared-options" data-shared-panel="pin" ${panel==='pin'?'open':''}><summary>Calendar pin</summary><p>Your pin is private. It opens this same list.</p><form data-shared-form="pin" class="shared-form"><label>Show on<select name="mode"><option value="none" ${!n.pinMode?'selected':''}>No days</option><option value="daily" ${n.pinMode==='daily'?'selected':''}>Every day</option><option value="date" ${n.pinMode==='date'?'selected':''}>One date</option></select></label><label data-pin-date ${n.pinMode!=='date'?'hidden':''}>Choose date<input type="date" name="day" value="${esc(n.day||'')}"></label><button type="submit">Save pin</button></form></details>
    ${n.owner?`<details class="shared-options" data-shared-panel="share" ${panel==='share'||code?'open':''}><summary>Sharing and access</summary>
@@ -119,13 +125,14 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(g?.token){url.searchParams.set('title',title);url.searchParams.set('card','2');url.hash=g.token;image.searchParams.set('title',title);image.searchParams.set('v','2');}
   const whatsapp='https://wa.me/?text='+encodeURIComponent(url.href);
   const email='mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(url.href);
+  const picture=coverArt?.id===id&&coverArt.invite?coverArt.invite:image.href;
   const active=g?.access==='edit'||g?.access==='view';
   return `<h3>Guest link</h3><p>No account needed. Anyone with the link can use it. New links replace the old one and expire after 30 days.</p>
    ${active?`<p>Active: <strong>${g.access==='edit'?'Can edit':'Can view'}</strong> · Expires ${esc(new Date(g.expires).toLocaleDateString('en-GB'))}</p>`:''}
    ${g?.token?`<section class="shared-invitation" aria-label="Guest invitation">
-     <figure><img src="${esc(image.href)}" data-invitation-picture width="800" height="420" alt="${esc(title)} · Unbound Shared Notes" referrerpolicy="no-referrer"></figure>
+     <figure><img src="${esc(picture)}" data-invitation-picture width="800" height="420" alt="${esc(title)} · Unbound Shared Notes" referrerpolicy="no-referrer"></figure>
      <label class="shared-invite-url">Guest link<input data-guest-url readonly value="${esc(url.href)}"></label>
-     <div class="shared-invite-actions">${typeof navigator.share==='function'&&typeof navigator.canShare==='function'?'<button type="button" data-s-note="guestPictureShare" disabled hidden>Share picture + link</button>':''}<a href="${esc(image.href)}" download="unbound-invitation.png">Save picture</a><button type="button" data-s-note="guestCopy">Copy link</button></div>
+     <div class="shared-invite-actions">${typeof navigator.share==='function'&&typeof navigator.canShare==='function'?'<button type="button" data-s-note="guestPictureShare" disabled hidden>Share picture + link</button>':''}<a href="${esc(picture)}" download="unbound-invitation.png">Save picture</a><button type="button" data-s-note="guestCopy">Copy link</button></div>
      <details class="shared-invite-extras"><summary>More sharing options</summary><div class="shared-invite-actions"><a href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp link only</a><a href="${esc(email)}">Email link</a>${navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'?'<button type="button" data-s-note="guestEmailCard">Copy email card</button>':''}</div></details>
    </section>`:''}
    <form data-shared-form="guest:create" class="shared-form"><label>Anyone with the link<select name="access"><option value="edit">Can edit</option><option value="view">Can view</option></select></label><button type="submit">${active?'Replace link':'Create guest link'}</button></form>
@@ -163,6 +170,39 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    paintGuest(id);
   }catch(err){if(current?.id===id)notice(err.message);}
  }
+ async function coverInvitation(src,title){
+  const img=new Image();img.src=src;await img.decode();
+  const art=document.createElement('canvas');art.width=800;art.height=420;
+  const d=art.getContext('2d',{alpha:false});if(!d)return null;
+  d.fillStyle='#244436';d.fillRect(0,0,800,420);
+  const x=24,y=24,w=752,h=260;
+  const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+  const iw=w/scale,ih=h/scale;
+  d.drawImage(img,(img.naturalWidth-iw)/2,(img.naturalHeight-ih)/2,iw,ih,x,y,w,h);
+  d.fillStyle='#f7f0df';d.fillRect(24,284,752,112);
+  d.fillStyle='#755738';d.textAlign='center';d.font='600 12px system-ui';d.fillText('UNBOUND   /   SHARED NOTES',400,310);
+  d.fillStyle='#234536';d.font='bold 44px Georgia, serif';
+  let label=title,chars=Array.from(title);while(chars.length>1&&d.measureText(label).width>698){chars.pop();label=chars.join('').trimEnd()+'…';}
+  d.fillText(label,400,363);
+  return art.toDataURL('image/png');
+ }
+ async function loadCover(id,turn){
+  try{
+   const data=await api('cover:read',{id});
+   if(turn!==request||current?.id!==id||!modal.open)return;
+   const src=coverSrc(data?.jpeg);
+   const cover=root()?.querySelector('[data-owner-cover]');
+   if(cover){if(src){cover.src=src;cover.hidden=false;}else{cover.removeAttribute('src');cover.hidden=true;}}
+   const remove=root()?.querySelector('[data-s-note="cover:remove"]');if(remove)remove.hidden=!src;
+   coverArt={id,src,invite:null};
+   if(src){
+    const invite=await coverInvitation(src,current.title);
+    if(turn!==request||current?.id!==id||!modal.open)return;
+    coverArt={id,src,invite};
+    if(guestLinks.get(id)?.token)paintGuest(id);
+   }
+  }catch{}
+ }
  async function open(id){
   const signedIn=scope();const turn=++request;
   screen=id||'list';current=null;
@@ -171,7 +211,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   try {
    const data=id?await readPage(id):await api('list');
    if(turn!==request||!root()||!modal.open)return;
-   if(id){current=data;detailView(data);}else{cache=data;last=Date.now();listView();paintPins();}
+   if(id){current=data;detailView(data);void loadCover(id,turn);}else{cache=data;last=Date.now();listView();paintPins();}
   }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
  }
  async function poll(){
@@ -228,7 +268,12 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
     if(a==='tick')root().querySelector(`[data-s-note=tick][data-entry-id="${CSS.escape(p.entry)}"]`)?.focus({preventScroll:true});
     notice(a==='add'?'Added to the page.':'Saved.');return;
    }
-   await open(result.id??p.id??'');if(a==='pin'||a==='create'||a==='join')refreshPins(true);
+   if(a==='cover:set'||a==='cover:remove'){
+    await loadCover(p.id,turn);
+    if(turn===request){if(a==='cover:remove'&&guestLinks.get(p.id)?.token)paintGuest(p.id);button?.form?.reset();notice(a==='cover:set'?'Cover photo saved.':'Cover photo removed.');}
+    return;
+   }
+   await open(result.id??p.id??'');if(a==='pin'||a==='create'||a==='cover:create'||a==='join')refreshPins(true);
   }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
   finally{busy=false;if(button?.isConnected)button.disabled=false;}
  }
@@ -320,6 +365,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    else input.select();
    return;
   }
+  if(a==='cover:remove'&&!confirm('Remove the cover photo from this note?'))return;
   if(a==='guest:revoke'&&!confirm('Turn off this guest link? Anyone using it will lose access.'))return;
   if(a==='shareNative'){
    const input=root().querySelector('[data-shared-code]');
@@ -333,7 +379,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   void mutate(a,p,b);
  }
  async function submit(e){
-  const form=e.target,a=form.dataset.sharedForm;if(!a||!root()?.contains(form))return;
+  const form=e.target;let a=form.dataset.sharedForm;if(!a||!root()?.contains(form))return;
   e.preventDefault();e.stopImmediatePropagation();
   const p=Object.fromEntries(new FormData(form));
   if(a==='join'){p.code=inviteCode(p.code);if(!p.code){notice('Paste the full invite link or its code.');return;}}
@@ -342,10 +388,15 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(a==='edit'){p.entry=form.dataset.entryId;p.version=Number(form.dataset.version);}
   if(a==='add_child')p.parent=form.dataset.parent;
   if(a==='pin'){if(p.mode==='date'&&!p.day){notice('Choose the date to pin this note.');return;}p.day=p.mode==='date'?p.day:null;}
-  if(a==='attach'||a==='add_child'&&p.kind==='photo'){
+  const coverFile=form.elements.coverPhoto?.files?.[0];
+  delete p.coverPhoto;
+  if(a==='cover:set'&&!coverFile){notice('Choose a cover photo first.');return;}
+  if(a==='create'&&coverFile)a='cover:create';
+  if(a==='attach'||a==='add_child'&&p.kind==='photo'||coverFile){
+
    if(busy)return;
    const t=request,button=e.submitter;busy=true;if(button)button.disabled=true;
-   try{p.jpeg=await compactSharedPhoto(photoFile(form));delete p.camera;delete p.gallery;}
+   try{p.jpeg=await compactSharedPhoto(coverFile||photoFile(form));delete p.camera;delete p.gallery;}
    catch(err){if(t===request)notice(err.message);return;}
    finally{busy=false;if(button?.isConnected)button.disabled=false;}
    if(t!==request||!form.isConnected||!modal.open)return;

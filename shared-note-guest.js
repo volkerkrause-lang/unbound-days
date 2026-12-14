@@ -8,13 +8,15 @@ const page=by('guest-page'), status=by('guest-status'), list=by('guest-entries')
 by('guest-photo-label').innerHTML=sharedPhotoInputs();
 const el=(tag,value,css)=>{const e=document.createElement(tag);if(value!=null)e.textContent=value;if(css)e.className=css;return e;};
 const button=(value,action,cls)=>{const e=el('button',value,cls);e.type='button';e.addEventListener('click',action);return e;};
-let signature='', busy=false, loading=false, halted=false;
+let signature='', busy=false, loading=false, halted=false, coverRevision=null, lastCover=0;
+const cover=by('guest-cover');
 const msg=value=>{status.textContent=value;};
-const denied=()=>{halted=true;page.hidden=true;list.replaceChildren();form.reset();by('guest-title').textContent='';by('guest-subtitle').textContent='';msg('This link is no longer available. Ask the person who shared the note for a new link.');};
+const denied=()=>{halted=true;page.hidden=true;cover.hidden=true;cover.removeAttribute('src');list.replaceChildren();form.reset();by('guest-title').textContent='';by('guest-subtitle').textContent='';msg('This link is no longer available. Ask the person who shared the note for a new link.');};
 async function api(a,p={}){
- const r=await fetch(new URL('/rest/v1/rpc/unbound_shared_guest_items',accountConfig.supabaseUrl), {
+ const isCover=a==='cover';
+ const r=await fetch(new URL('/rest/v1/rpc/'+(isCover?'unbound_shared_cover':'unbound_shared_guest_items'),accountConfig.supabaseUrl), {
   method:'POST',headers:{'Content-Type':'application/json',apikey:accountConfig.supabasePublishableKey},
-  body:JSON.stringify({a,p:{...p,token}}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)
+  body:JSON.stringify({a:isCover?'guest':a,p:{...p,token}}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)
  });
  const data=await r.json();
  if(!r.ok){
@@ -108,10 +110,22 @@ function render(n){
  if(!n.entries.length)list.append(el('li','Nothing has been added yet.','shared-empty'));
  page.hidden=false;
 }
+async function refreshCover(){
+ if(Date.now()-lastCover<60000)return;
+ lastCover=Date.now();
+ try{
+  const info=await api('cover',{revision:coverRevision});
+  if(halted||info?.unchanged)return;
+  coverRevision=info?.revision??null;
+  const jpeg=info?.jpeg;
+  if(typeof jpeg==='string'&&jpeg.startsWith('/9j/')){cover.src='data:image/jpeg;base64,'+jpeg;cover.hidden=false;}
+  else {cover.hidden=true;cover.removeAttribute('src');}
+ }catch{}
+}
 async function refresh(quiet=false){
  if(halted||loading||(quiet&&busy))return;
  loading=true;
- try{render(await api('read'));if(!quiet)msg('');}
+ try{render(await api('read'));void refreshCover();if(!quiet)msg('');}
  catch(err){if(err.closed)denied();else if(!quiet||page.hidden){
   msg('Could not open the shared note.');status.append(' ',button('Try again',()=>refresh(),'shared-quiet'));
  }}
