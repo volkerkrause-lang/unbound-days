@@ -100,5 +100,28 @@ test('a guest link only exposes one page and returns edits to its owner',async()
  await assert.rejects(guest('read',{token}),/unavailable/);
  await assert.rejects(guest('read',{token:expired.token}),/unavailable/);
  await assert.rejects(guest('read',{token:'wrong'}),/unavailable/);
+ await db.exec('reset role');
+ await db.exec(readFileSync(new URL('../supabase/migrations/202612140004_shared_note_delete.sql',import.meta.url),'utf8'));
+ const deleteNote=async id=>(await db.query('select public.unbound_shared_delete_note($1) v',[id])).rows[0].v;
+ await who(1);
+ await note('pin',{id,mode:'daily',day:null});
+ const joined=await note('invite',{id});
+ const active=await link('create',{id,access:'edit'});
+ await who(2);
+ await note('join',{code:joined.code,label:'Member QA'});
+ await assert.rejects(deleteNote(id),/not its owner/);
+ await who(0);
+ await assert.rejects(deleteNote(id),/permission denied/);
+ assert.equal((await guest('read',{token:active.token})).title,'Day out');
+ await who(1);
+ assert.deepEqual(await deleteNote(id),{deleted:true});
+ assert.equal((await note('list')).length,1);
+ assert.equal((await note('list'))[0].id,other.id);
+ await who(2);assert.deepEqual(await note('list'),[]);
+ await who(0);await assert.rejects(guest('read',{token:active.token}),/unavailable/);
+ await db.exec('reset role');
+ for(const table of ['entries','members','pins','guest_links']){
+  assert.equal((await db.query('select count(*)::int n from unbound_shared.'+table+' where note_id=$1',[id])).rows[0].n,0);
+ }
  await db.close();
 });
