@@ -76,3 +76,41 @@
 .shared-cards .shared-card-row > .shared-note-delete{display:grid;place-items:center;width:44px;min-height:44px;background:transparent;color:#875348;padding:0}
 .shared-cards .shared-note-delete svg{width:19px;height:19px}
 .shared-cards .shared-note-delete:is(:hover,:focus-visible){background:#faece6;color:#7b3529}
+
+/* Coloured paper blocks, with dark text and touch-sized controls. */
+.shared-workspace .shared-entry{display:block;min-width:0;margin:0;border-radius:10px;padding:8px 10px;border:1px solid #d9cbb2}
+.shared-workspace .shared-entry-main{display:flex;align-items:center;gap:8px;min-width:0}
+.shared-workspace .shared-entry-main>form{width:100%;min-width:0;margin:0}
+.shared-workspace .shared-entry-main p{color:#262b26;opacity:1;font:400 1rem/1.55 system-ui,sans-serif;min-width:0;overflow-wrap:anywhere}
+.shared-workspace .shared-entry.is-done>.shared-entry-main p{color:#37443a;opacity:1;text-decoration:line-through}
+.shared-workspace .shared-text-card{background:#fff7e7;border-inline-start:4px solid #92602b}
+.shared-workspace .shared-check-card{background:#edf4e8;border-inline-start:4px solid #4d734d}
+.shared-workspace .shared-block-photo{background:#e9f1f4;border:1px solid #b9ccd3;border-inline-start:4px solid #3f6b7e;border-radius:10px;min-width:0}
+.shared-workspace .shared-block-photo figure{margin:8px;min-width:0}
+.shared-workspace .shared-block-photo figcaption{color:#27444d;line-height:1.4;overflow-wrap:anywhere}
+.shared-workspace .shared-entries{display:grid;gap:8px;min-width:0}
+.shared-workspace .shared-wish-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shared-workspace .shared-children{list-style:none;padding:0 0 0 8px;margin:8px 0 5px;display:grid;gap:5px;border-inline-start:1px solid #d6c19b}
+.shared-workspace .shared-children:empty{display:none}
+.shared-workspace .shared-nested-tools{margin-top:5px;border-top:1px solid #e6d7ba}
+.shared-workspace .shared-nested-tools summary{cursor:pointer;padding:10px 2px;color:#3f4838;font:600 .84rem/1.35 system-ui,sans-serif}
+.shared-workspace .shared-nested-actions,.shared-photo-sources{display:flex;gap:7px;flex-wrap:wrap;width:100%;min-width:0}
+.shared-workspace .shared-nested-actions button[aria-pressed=true]{background:#e3efdf;color:#243f2a;border-color:#94ad8b}
+.shared-workspace .shared-photo-source{position:relative;display:grid;flex:1 1 122px;place-items:center;min-height:44px;padding:4px 9px;box-sizing:border-box;border:1px solid #95b2bd;border-radius:8px;background:#e9f4f9;color:#174052;cursor:pointer}
+.shared-workspace .shared-photo-source:focus-within{outline:2px solid #315e70;outline-offset:2px}
+.shared-workspace .shared-photo-source input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+.shared-workspace .shared-photo-selection{overflow-wrap:anywhere;color:#394b4f;margin:0;width:100%;font:400 .82rem/1.35 system-ui,sans-serif}
+.shared-workspace .shared-photo-options{width:100%}
+.shared-workspace .shared-photo-options label:not(.shared-photo-source){margin:8px 0}
+.shared-workspace .shared-form label{color:#273329;min-width:0}
+.shared-workspace .shared-form input,.shared-workspace .shared-form textarea{color:#232923;font:400 1rem/1.45 system-ui,sans-serif;max-width:100%}
+.shared-workspace .shared-form textarea{min-height:64px;font-weight:400}
+.shared-workspace .shared-entry-main .shared-edit,.shared-workspace .shared-entry-main .shared-tick{min-width:44px;min-height:44px;flex-shrink:0}
+.shared-guest .guest-editing .shared-entry-main{flex-wrap:wrap}
+.shared-workspace [data-shared-status]:not(:empty){padding:6px 9px;background:#fff2d6;border:1px solid #e1c894;border-radius:7px;color:#663e21}
+@media(max-width:500px){
+ .shared-workspace .shared-wish-grid:has(.shared-text-card details[open]){grid-template-columns:minmax(0,1fr)}
+ .shared-workspace .shared-entry-main p{font-size:.94rem}
+ .shared-workspace .shared-form{align-items:stretch}
+ .shared-workspace .shared-form[data-shared-form=edit] textarea{height:96px;min-height:64px}
+}

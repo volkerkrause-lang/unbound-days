@@ -8,7 +8,7 @@ await db.exec(`create role anon; create role authenticated; create schema auth;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 insert into auth.users values ('00000000-0000-0000-0000-000000000001');`);
-for(const migration of ['202612140001_shared_notes','202612140002_shared_page_blocks','202612140003_shared_note_guests'])
+for(const migration of ['202612140001_shared_notes','202612140002_shared_page_blocks','202612140003_shared_note_guests','202612140005_shared_note_attachments'])
  await db.exec(readFileSync(new URL('../supabase/migrations/'+migration+'.sql',import.meta.url),'utf8'));
 const role=async id=>db.exec(`set role ${id?'authenticated':'anon'}; set request.jwt.claim.sub='${id?'00000000-0000-0000-0000-000000000001':''}';`);
 const rpc=async(name,a,p)=>(await db.query('select public.unbound_shared_'+name+'($1,$2) v',[a,JSON.stringify(p)])).rows[0].v;
@@ -22,7 +22,7 @@ const unsigned=await browser.newContext();
 const site='https://guest.local';
 const modules=new Map([
  ['/shared-note.html','text/html'],['/shared-notes.css','text/css'],['/shared-note-guest.js','text/javascript'],
- ['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
+ ['/shared-note-file-controls.js','text/javascript'],['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
 ]);
 await unsigned.route('**/*',async r=>{
  const u=new URL(r.request().url());
@@ -31,10 +31,10 @@ await unsigned.route('**/*',async r=>{
     readFileSync(new URL('..'+u.pathname,import.meta.url),'utf8');
   return r.fulfill({contentType:modules.get(u.pathname),body});
  }
- if(u.origin===site&&u.pathname==='/rest/v1/rpc/unbound_shared_guest'){
+ if(u.origin===site&&u.pathname==='/rest/v1/rpc/unbound_shared_guest_items'){
   const {a,p}=r.request().postDataJSON();await role(0);
   const respond=(data,status=200)=>r.fulfill({json:data,status});
-  try{return await respond(await rpc('guest',a,p));}catch(error){return respond({code:error.code,message:error.message},403);}
+  try{return await respond(await rpc('guest_items',a,p));}catch(error){return respond({code:error.code,message:error.message},403);}
  }
  return r.abort();
 });
@@ -52,11 +52,27 @@ await page.locator('button[aria-pressed="true"]').waitFor();
 await page.locator('textarea[name=body]').fill('I can bring drinks');
 await page.getByRole('button',{name:'Add to note'}).click();
 await page.getByText('I can bring drinks',{exact:true}).waitFor();
+await page.getByText('Add photo or tick list',{exact:true}).click();
+await page.getByLabel('Checklist item',{exact:true}).fill('Nested snacks');
+await page.locator('details.shared-nested-tools').getByRole('button',{name:'Add item',exact:true}).click();
+await page.getByText('Nested snacks',{exact:true}).waitFor();
+await page.locator('details.shared-nested-tools select').selectOption('photo');
+const photoField=page.locator('details.shared-nested-tools input[name=camera]');
+assert.equal(await photoField.getAttribute('capture'),'environment');
+assert.equal(await page.locator('details.shared-nested-tools input[name=gallery]').getAttribute('capture'),null);
+const raw=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=3;return canvas.toDataURL('image/png').split(',')[1];});
+await page.locator('details.shared-nested-tools input[name=gallery]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(raw,'base64')});
+await page.locator('details.shared-nested-tools input[name=title]').fill('Map photo');
+await page.locator('details.shared-nested-tools').getByRole('button',{name:'Attach photo',exact:true}).click();
+await page.getByText('Map photo',{exact:true}).waitFor();
+await page.getByRole('button',{name:'View photo',exact:true}).click();
+await page.locator('.shared-children img').waitFor();
 await page.reload();
-await page.getByText('I can bring drinks',{exact:true}).waitFor();
+await page.locator('.shared-children').getByText('Nested snacks',{exact:true}).waitFor();
+await page.locator('.shared-children').getByText('Map photo',{exact:true}).waitFor();
 await role(1);
 const ownerNote=await rpc('note','read',{id});
-assert.equal(ownerNote.entries.length,2);assert.equal(ownerNote.entries[0].done,true);
+assert.equal(ownerNote.entries.length,4);assert.equal(ownerNote.entries[0].done,true);
 const view=await rpc('guest_link','create',{id,access:'view'});
 await page.goto(site+'/shared-note.html#'+view.token);
 await page.reload();
