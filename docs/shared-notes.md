@@ -1,5 +1,5 @@
 # Shared Notes 
-Planning Tools → Shared Notes. Start a note with text and checklist rows, or use a single-use invitation code to join. The owner creates the code and shares it themselves. Only signed-in members can read or contribute, and the owner can revoke access. Changes refresh only while Unbound is visible. Concurrent changes to different entries do not overwrite each other; stale edits to the same entry are rejected.
+Planning Tools → Shared Wish Lists. Add wishes or notes without leaving the list. Owners create single-use invitation links and share them themselves. Existing invite codes still work. Only signed-in members can read or contribute, and the owner can revoke access. Changes refresh only while Unbound is visible. Concurrent changes to different entries do not overwrite each other; stale edits to the same entry are rejected.
  
 Each member can pin the shared note to their own Day view, on every day or on one selected date. Pins are shortcuts to one shared copy, not copied notes or appointments. Nothing is sent or posted automatically.
 

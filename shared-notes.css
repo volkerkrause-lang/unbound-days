@@ -2,3 +2,42 @@
 .shared-notes-launch{display:grid;width:100%;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;background:linear-gradient(120deg,#e5efe7,#fbf1dc);color:var(--sn-ink);border:1px solid var(--sn-edge);border-radius:16px;text-align:left;padding:14px;margin:14px 0;box-shadow:0 6px 16px #39210f12}
 .shared-notes-launch strong,.shared-notes-launch small,.shared-cards small{display:block}.shared-notes-launch strong{font-size:1.1rem}.shared-notes-launch small{margin-top:3px;font-size:.82rem}.shared-notes-icon{display:grid;place-items:center;background:var(--sn-ink);color:#fff7e8;width:43px;height:43px;border-radius:12px}.shared-notes-icon svg,.shared-eyebrow svg,.shared-calendar svg{width:21px;height:21px;vertical-align:middle}
 .shared-workspace{color:#29251e}.shared-eyebrow{color:var(--sn-ink);font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}.shared-intro{line-height:1.45}.shared-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.shared-bar span{font-size:.76rem;color:#5b5b4a}.shared-workspace button{min-height:36px;border:1px solid #345a50;border-radius:8px;background:var(--sn-ink);color:#fff8e8;padding:6px 11px}.shared-workspace .shared-quiet{background:#fffaf0;color:var(--sn-ink);border-color:var(--sn-edge)}.shared-workspace input,.shared-workspace textarea,.shared-workspace select{box-sizing:border-box;width:100%;background:#fffdf8;color:#242724;border:1px solid var(--sn-edge);border-radius:8px;padding:8px;font:inherit}.shared-workspace label{display:block;font-size:.84rem;font-weight:600}.shared-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:12px 0}.shared-form label{flex:1 1 150px}.shared-form label:has(textarea){flex-basis:100%}.shared-options{margin:12px 0;padding:10px;border:1px solid var(--sn-edge);border-radius:10px;background:var(--sn-paper)}.shared-options summary{cursor:pointer;color:var(--sn-ink);font-weight:650}.shared-entries,.shared-cards,.shared-people{list-style:none;padding:0;margin:12px 0}.shared-entry,.shared-cards button,.shared-people li{display:flex;align-items:center;gap:10px;padding:8px 9px;border-bottom:1px solid var(--sn-edge)}.shared-entry p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.shared-entry.is-done p{text-decoration:line-through;opacity:.72}.shared-entry .shared-tick{min-width:36px;background:#edf3e6;color:var(--sn-ink);padding:0}.shared-entry-dot{color:#9c661e}.shared-empty{padding:12px;color:#5b5b4a}.shared-cards button{display:block;width:100%;text-align:left;color:var(--sn-ink);background:var(--sn-paper);border-color:var(--sn-edge);margin-bottom:5px}.shared-calendar{border:1px solid var(--sn-edge);border-radius:12px;background:#f5eddb;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:12px;padding:9px 12px}.shared-calendar strong{color:var(--sn-ink);font-size:.82rem}.shared-calendar button{border:1px solid var(--sn-edge);border-radius:999px;padding:5px 10px;color:var(--sn-ink);background:#fffaf0;text-align:left;overflow-wrap:anywhere}.shared-workspace [data-shared-status]:empty{display:none}.shared-workspace [data-shared-status]{color:#813d25}
+
+/* Wish-list edition: an editorial cover, then a familiar, quick paper list. */
+.shared-wish-modal .modal-body{padding-top:6px}
+.shared-workspace{--sn-ink:#25463d;--sn-paper:#faf3e6;--sn-edge:#ded0b7;--sn-rose:#934f40;--sn-wash:#f2e8d8}
+.shared-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.shared-top>div{display:flex;gap:5px}
+.shared-workspace button{min-height:40px;padding:7px 11px}
+.shared-hero{display:flex;align-items:center;gap:14px;padding:14px 18px;margin:0 0 14px;border:1px solid #b4996e;border-radius:16px;background:radial-gradient(ellipse at 80% 15%,#718763 0%,transparent 65%),linear-gradient(130deg,#213e36,#345749);color:#fff4df;box-shadow:0 5px 14px #2e322a26}
+.shared-hero strong{display:block;font:600 clamp(1.2rem,4vw,1.55rem)/1.14 Georgia,serif;color:#fff5df}
+.shared-hero p{color:#f0e5d3;font-size:.82rem;margin:4px 0 0}
+.shared-hero .shared-eyebrow{color:#f1d5a9;font-size:.67rem;letter-spacing:.11em}
+.shared-hero-icon,.shared-card-icon{display:grid;place-items:center;color:#f1d4a3;border:1px solid #d9b9869c;background:#1e3831;width:45px;height:45px;flex:0 0 45px;border-radius:12px}
+.shared-hero-icon svg,.shared-card-icon svg{width:22px;height:22px}
+.shared-list-hero{margin-bottom:10px;padding-block:10px}
+.shared-composer,.shared-new{flex-wrap:nowrap;margin-top:7px}
+.shared-composer label,.shared-new label{min-width:0;flex:1}
+.shared-composer label:has(textarea){flex-basis:auto}
+.shared-composer button,.shared-new button{flex:0 0 auto;white-space:nowrap}
+.shared-add-tabs{display:flex;gap:5px}
+.shared-add-tabs button{background:#fffaf3;border-color:#d4c4aa;color:var(--sn-ink);border-radius:999px;font-size:.81rem}
+.shared-add-tabs button[aria-pressed=true]{background:#e7efe5;border-color:#8da894;color:#1e4637}
+.shared-list-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #d9c9ac;margin-top:13px}
+.shared-list-head h3{margin:5px 0;font:600 1.12rem Georgia,serif;color:#394f3b}
+.shared-list-head>span{font-size:.72rem;color:#5c5043}
+.shared-entries{margin:0;padding:0;background:linear-gradient(#fffcf4,#fcf7ec);border-radius:0 0 8px 8px}
+.shared-entry{min-height:47px;padding:5px 7px;gap:9px}
+.shared-entry p{font-size:.91rem}
+.shared-entry .shared-edit{background:transparent;color:#66533a;border:1px solid transparent;border-radius:8px;min-width:38px;padding:0;font-size:1.15rem}
+.shared-entry .shared-edit:hover,.shared-entry .shared-edit:focus-visible{border-color:#ccbca1;background:#f6ebd6}
+.shared-entry .shared-tick{border:1px solid #9aab91;border-radius:9px;min-height:36px}
+.shared-entry.is-done .shared-tick{background:#d0e0ca}
+.shared-notes-body{background:#fbf1db}
+.shared-workspace .shared-cards button{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;border-radius:11px;background:#fff9eb;padding:8px 10px}
+.shared-card-icon{width:33px;height:33px;flex-basis:33px;border-radius:8px;background:#e6eee1;color:#396551;border-color:#bcc9b2}.shared-card-icon svg{width:17px;height:17px}
+.shared-join{align-items:flex-end;margin-block:14px}
+.shared-return{display:flex;justify-content:flex-end;margin-top:12px}
+.shared-workspace [data-shared-status]{margin:2px 0 7px;color:#513d27;font-size:.8rem}
+.shared-options label[hidden]{display:none}
+@media(max-width:420px){.shared-hero{padding-inline:11px}.shared-top{gap:5px}.shared-top button{padding-inline:8px;font-size:.79rem}.shared-top>div{gap:4px}.shared-form button{font-size:.83rem}.shared-hero-icon{width:38px;height:38px;flex-basis:38px}.shared-entry p{font-size:.88rem}.shared-edit{min-height:38px}}
