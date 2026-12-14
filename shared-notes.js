@@ -112,7 +112,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  }
  function guestControls(id){
   const g=guestLinks.get(id);
-  const url=new URL('./shared-note.html',location.href);
+  const url=new URL('./shared-note',location.href);
   const title=current?.title||'Shared note';
   const image=new URL('/api/shared-note-card',url.origin);
   if(g?.token){url.searchParams.set('title',title);url.hash=g.token;image.searchParams.set('title',title);}
