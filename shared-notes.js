@@ -16,12 +16,13 @@ export const sharedNotesDay=(day)=>`<div data-shared-day="${esc(day)}" hidden></
 export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  let mode="text",panel="",seenInviteFor=null;
  let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null;
+ const guestLinks=new Map();
  const root=()=>modal.querySelector('[data-shared-root]');
  const pageActions=new Set(['details','photo','settings','heading','attach']);
  const api=async (a,p={})=>{
   const uid=Accounts.user?.id;
   if(!uid||!Accounts.client)throw Error('Sign in to your Unbound account to use Shared Notes.');
-  const res=await Accounts.client.rpc(pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a,p});
+  const res=await Accounts.client.rpc(a.startsWith('guest:')?'unbound_shared_guest_link':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')?a.slice(6):a,p});
   if(Accounts.user?.id!==uid)throw Error('Account changed. Open Shared Notes again.');
   if(res.error){
    if(res.error.code==='PGRST202'||res.error.code==='42883')throw Error('Shared Notes is not enabled on this server yet.');
@@ -32,7 +33,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  };
  function scope(){
   const id=Accounts.user?.id??null;
-  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;cache=[];current=null;screen=null;last=0;loading=null;request++;}
+  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();cache=[];current=null;screen=null;last=0;loading=null;request++;}
   return id;
  }
  function paintPins(){
@@ -91,10 +92,36 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    <div class="shared-list-head"><h3>${n.mode==='wish'?'Wish board':'Shared page'}</h3><span>Updates while open</span></div><ul class="shared-entries ${n.mode==='wish'?'shared-wish-grid':''}" data-shared-rows>${rows(n)}</ul>
    ${n.owner?`<details class="shared-options"><summary>Page style</summary><form data-shared-form="settings" class="shared-form"><label>View<select name="mode" aria-label="Page view"><option value="note" ${n.mode==='note'?'selected':''}>Shared note</option><option value="wish" ${n.mode==='wish'?'selected':''}>Wish list gallery</option></select></label><label>Subtitle (optional)<input name="subtitle" maxlength="240" value="${esc(n.subtitle||'')}"></label><button type="submit">Save style</button></form></details>`:''}
    <details class="shared-options" data-shared-panel="pin" ${panel==='pin'?'open':''}><summary>Calendar pin</summary><p>Your pin is private. It opens this same list.</p><form data-shared-form="pin" class="shared-form"><label>Show on<select name="mode"><option value="none" ${!n.pinMode?'selected':''}>No days</option><option value="daily" ${n.pinMode==='daily'?'selected':''}>Every day</option><option value="date" ${n.pinMode==='date'?'selected':''}>One date</option></select></label><label data-pin-date ${n.pinMode!=='date'?'hidden':''}>Choose date<input type="date" name="day" value="${esc(n.day||'')}"></label><button type="submit">Save pin</button></form></details>
-   ${n.owner?`<details class="shared-options" data-shared-panel="share" ${panel==='share'||code?'open':''}><summary>Sharing and access</summary><p>Each invite link is for one person with an Unbound account, and expires in seven days. Making a new link cancels the previous unused one.</p>
+   ${n.owner?`<details class="shared-options" data-shared-panel="share" ${panel==='share'||code?'open':''}><summary>Sharing and access</summary>
+   <section data-guest-controls>${guestControls(n.id)}</section>
+   <details class="shared-options" ${code?'open':''}><summary>Invite an Unbound account</summary><p>Each invite link is for one person with an Unbound account, and expires in seven days. Making a new link cancels the previous unused one.</p>
    ${code?`<div class="shared-form"><label>Invite link<input readonly value="${esc(link.href)}" data-shared-code></label><button type="button" data-s-note="copy">Copy invite link</button>${typeof navigator.share==='function'?'<button type="button" class="shared-quiet" data-s-note="shareNative">Share link…</button>':''}</div>`:`<button type="button" data-s-note="invite">Create invite link</button>`} <button type="button" class="shared-quiet" data-s-note="cancelInvite">Cancel unused link</button>
-   <ul class="shared-people">${n.members.map(m=>`<li>${esc(m.label)} <button type="button" class="shared-quiet" data-s-note="removeMember" data-member="${esc(m.id)}">Remove access</button></li>`).join('')||'<li>No contributors yet.</li>'}</ul></details>`:''}
+   <ul class="shared-people">${n.members.map(m=>`<li>${esc(m.label)} <button type="button" class="shared-quiet" data-s-note="removeMember" data-member="${esc(m.id)}">Remove access</button></li>`).join('')||'<li>No contributors yet.</li>'}</ul></details></details>`:''}
    <div class="shared-return"><button type="button" class="shared-quiet" data-s-note="done">Done</button></div>`));
+ }
+ function guestControls(id){
+  const g=guestLinks.get(id);
+  const url=new URL('./shared-note.html',location.href);
+  if(g?.token)url.hash=g.token;
+  const active=g?.access==='edit'||g?.access==='view';
+  return `<h3>Guest link</h3><p>No account needed. Anyone with the link can use it. New links replace the old one and expire after 30 days.</p>
+   ${active?`<p>Active: <strong>${g.access==='edit'?'Can edit':'Can view'}</strong> · Expires ${esc(new Date(g.expires).toLocaleDateString('en-GB'))}</p>`:''}
+   ${g?.token?`<div class="shared-form"><label>Guest link<input data-guest-url readonly value="${esc(url.href)}"></label><button type="button" data-s-note="guestCopy">Copy link</button>${typeof navigator.share==='function'?'<button type="button" data-s-note="guestShare">Share link…</button>':''}</div>`:''}
+   <form data-shared-form="guest:create" class="shared-form"><label>Anyone with the link<select name="access"><option value="edit">Can edit</option><option value="view">Can view</option></select></label><button type="submit">${active?'Replace link':'Create guest link'}</button></form>
+   ${active?'<button type="button" class="shared-quiet" data-s-note="guest:revoke">Turn off guest link</button>':''}`;
+ }
+ function paintGuest(id){
+  const section=root()?.querySelector('[data-guest-controls]');
+  if(section&&current?.id===id)section.innerHTML=guestControls(id);
+ }
+ async function loadGuest(id){
+  try{
+   const before=guestLinks.get(id), turn=request;
+   const saved=await api('guest:status',{id});
+   if(current?.id!==id||turn!==request||before!==guestLinks.get(id))return;
+   if(!saved.access||saved.expires!==guestLinks.get(id)?.expires)guestLinks.set(id,saved);
+   paintGuest(id);
+  }catch(err){if(current?.id===id)notice(err.message);}
  }
  async function open(id){
   const signedIn=scope();const turn=++request;
@@ -133,6 +160,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   try{
    const result=await api(a,p);
    if(turn!==request||!root()||!modal.open||uid!==owner)return;
+   if(a.startsWith('guest:')){guestLinks.set(p.id,result);paintGuest(p.id);notice(a==='guest:revoke'?'Guest access turned off.':'Guest link ready to share.');root()?.querySelector('[data-guest-url]')?.focus();return;}
    if(a==='invite'){panel='share';detailView(current,result.code);root()?.querySelector('[data-shared-code]')?.focus();return;}
    if(a==='join'){invite='';try{sessionStorage.removeItem(inviteKey);}catch{}}
    if(['add','tick','edit','heading','attach'].includes(a)){
@@ -190,6 +218,16 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    root().querySelector('form[data-shared-form=edit] textarea')?.focus();return;
   }
   if(a==='cancelEdit'){void open(id);return;}
+  if(a==='guestCopy'||a==='guestShare'){
+   const input=root().querySelector('[data-guest-url]');
+   if(!input)return;
+   if(a==='guestShare'&&typeof navigator.share==='function'){
+    void navigator.share({title:current.title,url:input.value}).catch(err=>{if(err.name!=='AbortError')notice('Use Copy link to share it.');});
+   }else if(navigator.clipboard)navigator.clipboard.writeText(input.value).then(()=>notice('Link copied. Paste it into WhatsApp, email or a text.')).catch(()=>input.select());
+   else input.select();
+   return;
+  }
+  if(a==='guest:revoke'&&!confirm('Turn off this guest link? Anyone using it will lose access.'))return;
   if(a==='shareNative'){
    const input=root().querySelector('[data-shared-code]');
    if(input&&typeof navigator.share==='function')void navigator.share({title:current.title,url:input.value}).catch(err=>{if(err.name!=='AbortError')notice('Use Copy invite link to share it.');});return;
@@ -207,6 +245,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const p=Object.fromEntries(new FormData(form));
   if(a==='join'){p.code=inviteCode(p.code);if(!p.code){notice('Paste the full invite link or its code.');return;}}
   if(current)p.id=current.id;
+  if(a==='guest:create'&&guestLinks.get(p.id)?.access&&!confirm('Replace the guest link? The old link will stop working.'))return;
   if(a==='edit'){p.entry=form.dataset.entryId;p.version=Number(form.dataset.version);}
   if(a==='pin'){if(p.mode==='date'&&!p.day){notice('Choose the date to pin this note.');return;}p.day=p.mode==='date'?p.day:null;}
   if(a==='attach'){
@@ -219,6 +258,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   }
   void mutate(a,p,e.submitter);
  }
+ document.addEventListener('toggle',e=>{if(current?.owner&&e.target.open&&e.target.matches('[data-shared-panel=share]')&&root()?.contains(e.target))void loadGuest(current.id);},true);
  document.addEventListener('change',e=>{if(e.target.matches('[data-shared-form=pin] [name=mode]'))e.target.form.querySelector('[data-pin-date]').hidden=e.target.value!=='date';});
  document.addEventListener('click',click,true);
  document.addEventListener('submit',submit,true);

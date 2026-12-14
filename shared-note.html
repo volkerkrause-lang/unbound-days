@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Shared Note · Unbound</title>
+<link rel="stylesheet" href="./shared-notes.css?v=4">
+<script type="module" src="./shared-note-guest.js?v=1"></script>
+</head><body class="shared-guest">
+<main class="shared-workspace shared-guest-paper">
+<header class="shared-guest-brand">Unbound <span>Shared Notes</span></header>
+<p id="guest-status" role="status" aria-live="polite">Opening the shared note…</p>
+<div id="guest-page" hidden>
+<section class="shared-hero"><div><h1 id="guest-title"></h1><p id="guest-subtitle"></p></div></section>
+<div class="shared-top shared-guest-actions"><span id="guest-access"></span><button id="guest-share" type="button">Share this link</button></div>
+<ol class="shared-entries" id="guest-entries"></ol>
+<form id="guest-compose" class="shared-form shared-composer" hidden>
+<label>Add to the note<select name="kind"><option value="text">Written note</option><option value="check">Checklist item</option><option value="heading">Heading</option><option value="photo">Photo</option></select></label>
+<label id="guest-body-label">What would you like to add?<textarea name="body" maxlength="2000" rows="2" required></textarea></label>
+<label id="guest-photo-label" hidden>Photo<input type="file" name="photo" accept="image/*"></label>
+<button type="submit">Add to note</button>
+</form>
+</div>
+<noscript>Enable JavaScript in your browser to open the shared note.</noscript>
+</main>
+</body></html>
