@@ -113,11 +113,21 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  function guestControls(id){
   const g=guestLinks.get(id);
   const url=new URL('./shared-note.html',location.href);
-  if(g?.token)url.hash=g.token;
+  const title=current?.title||'Shared note';
+  const image=new URL('/api/shared-note-card',url.origin);
+  if(g?.token){url.searchParams.set('title',title);url.hash=g.token;image.searchParams.set('title',title);}
+  const invitation=title+'\n\n'+url.href;
+  const whatsapp='https://wa.me/?text='+encodeURIComponent(invitation);
+  const email='mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent('I’m sharing a note with you in Unbound. No account needed.\r\n\r\n'+url.href);
   const active=g?.access==='edit'||g?.access==='view';
   return `<h3>Guest link</h3><p>No account needed. Anyone with the link can use it. New links replace the old one and expire after 30 days.</p>
    ${active?`<p>Active: <strong>${g.access==='edit'?'Can edit':'Can view'}</strong> · Expires ${esc(new Date(g.expires).toLocaleDateString('en-GB'))}</p>`:''}
-   ${g?.token?`<div class="shared-form"><label>Guest link<input data-guest-url readonly value="${esc(url.href)}"></label><button type="button" data-s-note="guestCopy">Copy link</button>${typeof navigator.share==='function'?'<button type="button" data-s-note="guestShare">Share link…</button>':''}</div>`:''}
+   ${g?.token?`<section class="shared-invitation" aria-label="Guest invitation">
+     <figure><img src="${esc(image.href)}" data-invitation-picture width="800" height="420" alt="${esc(title)} · Unbound Shared Notes" referrerpolicy="no-referrer"><figcaption>Only the title is shown in the preview.</figcaption></figure>
+     <label class="shared-invite-url">Guest link<input data-guest-url readonly value="${esc(url.href)}"></label>
+     <div class="shared-invite-actions"><a href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="${esc(email)}">Email</a><button type="button" data-s-note="guestCopy">Copy link</button></div>
+     <details class="shared-invite-extras"><summary>More sharing options</summary><p>For a picture in the email itself, copy the card and paste it into your draft. If your mail app strips it out, download and attach the picture.</p><div class="shared-invite-actions">${navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'?'<button type="button" data-s-note="guestEmailCard">Copy email card</button>':''}<a href="${esc(image.href)}" download="unbound-invitation.png">Download picture</a>${typeof navigator.share==='function'?'<button type="button" data-s-note="guestShare">Device sharing…</button>':''}</div></details>
+   </section>`:''}
    <form data-shared-form="guest:create" class="shared-form"><label>Anyone with the link<select name="access"><option value="edit">Can edit</option><option value="view">Can view</option></select></label><button type="submit">${active?'Replace link':'Create guest link'}</button></form>
    ${active?'<button type="button" class="shared-quiet" data-s-note="guest:revoke">Turn off guest link</button>':''}`;
  }
@@ -258,6 +268,22 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    editor.querySelector('textarea')?.focus();return;
   }
   if(a==='cancelEdit'){void open(id);return;}
+  if(a==='guestEmailCard'){
+   const url=root().querySelector('[data-guest-url]')?.value;
+   const picture=root().querySelector('[data-invitation-picture]')?.src;
+   if(!url||!picture)return;
+   const title=current.title;
+   const html=(async()=>{
+    const result=await fetch(picture,{referrerPolicy:'no-referrer'});
+    if(!result.ok||!result.headers.get('content-type')?.startsWith('image/png'))throw new Error('Card could not load');
+    const bytes=new Uint8Array(await result.arrayBuffer());
+    const png=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join(''));
+    return new Blob([`<p><img src="data:image/png;base64,${png}" width="520" alt="${esc(title)}" style="width:100%;max-width:520px;height:auto"></p><p><a href="${esc(url)}">Open ${esc(title)}</a></p>`],{type:'text/html'});
+   })();
+   try{navigator.clipboard.write([new ClipboardItem({'text/html':html,'text/plain':new Blob([title+'\n\n'+url],{type:'text/plain'})})]).then(()=>notice('Invitation copied. Paste it into your email draft.')).catch(()=>notice('Could not copy the card. Download the picture and attach it to your draft.'));}
+   catch{void html.catch(()=>{});notice('Download the picture and attach it to your draft.');}
+   return;
+  }
   if(a==='guestCopy'||a==='guestShare'){
    const input=root().querySelector('[data-guest-url]');
    if(!input)return;
