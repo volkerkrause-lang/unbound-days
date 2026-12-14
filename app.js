@@ -1,4 +1,4 @@
-import {createSharedNotes,sharedNotesLauncher,sharedNotesDay} from './shared-notes.js?v=1';
+import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=3';
 import {createDiyWorkshop} from './diy-workshop.js?v=1';
 import {createLearningTrainer} from './learning-trainer.js?v=10.2';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
@@ -57,7 +57,7 @@ let plannerPage=null,plannerCategory=null,plannerSearch='',plannerSavedSearch=''
 const KEY=scopeKey(Accounts.user?.id), HISTORY=KEY+'-history';
 let accountManager=null,accountLocked=false;
 let sharedNotesInstance;
-function getSharedNotes(){return sharedNotesInstance??=createSharedNotes({openModal,modal});}
+function getSharedNotes(){return sharedNotesInstance??=createSharedNotes({openModal,modal,accounts:Accounts});}
 const TODAY=dateKey(new Date()),months=Array.from({length:12},(_,i)=>new Date(2026,i,1).toLocaleDateString('en-GB',{month:'long'}));
 const coverNames=['Cognac leather','Forest leather','Kintsugi','Stained glass','Pressed botanicals','Retro futurism','Topographic relief','Mother of pearl','Embroidered tapestry','Liquid chrome','Navy linen','Ivory leather','Burgundy leather','Ocean suede','Terracotta linen','Walnut wood','Art Deco','Watercolour landscape','Celestial','Botanical linen','Saddle stitched leather','Oxblood tooled leather','Midnight leather','Ivory quilted leather','Heritage leather','Steampunk brass','Rococo gilded sage','Brushed titanium','Indigo sashiko','Wood marquetry','Moonstone silver','Plum velvet','Clockwork brass leather','Gilded filigree','Navy heirloom leather','Oxblood heirloom leather','Clockwork clasp','Golden phoenix','Turquoise silver filigree','Black leather gold clasp'];
 const coverFiles=['leather-saddle','leather-oxblood','leather-black','leather-ivory','leather-vintage','steampunk','rococo','titanium','japanese','marquetry','moonstone','velvet','steampunk-luxe','gold-filigree-luxe','navy-leather-luxe','oxblood-leather-luxe','clockwork-clasp-v2','gold-phoenix-v2','turquoise-filigree-v2','black-clasp-v2'];
@@ -732,7 +732,7 @@ function render(){
  if(inkDrawing){saveIdeaInk();inkDrawing=null;}
  const oldPage=document.querySelector('.page-content'),oldScroll=oldPage?.scrollTop||0,oldWindow=window.scrollY;
  const sectionScroll=document.querySelector('.section-tabs')?.scrollLeft||0;
- calendarHighlightCleanup();applyTheme();if(closed){previousView='';renderCover();renderRibbons();updateSaveStatus();return;}const plannerNavigation=section==='goals'?(plannerMode==='travel'?`travel:${getTravelPlanner().screenKey()}`:plannerMode||'root'):'';const navigationKey=section+':'+view+':'+date+':'+(['notes','launchpad'].includes(section)?noteId:'')+':'+plannerNavigation;const turn=previousView&&previousView!==navigationKey;const oldDate=previousView.split(':')[2];const backwards=oldDate&&date<oldDate;const departing=turn?capturePage(document.querySelector('.book')):null;const titles={calendar:view==='year'?`${year()} at a glance`:view==='month'?`${months[month()]} ${year()}`:view==='week'?`${formatDate(monday(date),{day:'numeric',month:'short'})} — ${formatDate(addDays(monday(date),6),{day:'numeric',month:'short',year:'numeric'})}`:formatDate(date,{weekday:'long',day:'numeric',month:'long'}),goals:plannerTitle(),tasks:'To do',notes:'Notes & ideas',habits:`${months[month()]} habits`,reflection:`${months[month()]} reflection`,launchpad:'Notes & Ideas'};
+ calendarHighlightCleanup();applyTheme();if(closed){previousView='';renderCover();renderRibbons();updateSaveStatus();if(hasSharedInvite())getSharedNotes().openInvite();return;}const plannerNavigation=section==='goals'?(plannerMode==='travel'?`travel:${getTravelPlanner().screenKey()}`:plannerMode||'root'):'';const navigationKey=section+':'+view+':'+date+':'+(['notes','launchpad'].includes(section)?noteId:'')+':'+plannerNavigation;const turn=previousView&&previousView!==navigationKey;const oldDate=previousView.split(':')[2];const backwards=oldDate&&date<oldDate;const departing=turn?capturePage(document.querySelector('.book')):null;const titles={calendar:view==='year'?`${year()} at a glance`:view==='month'?`${months[month()]} ${year()}`:view==='week'?`${formatDate(monday(date),{day:'numeric',month:'short'})} — ${formatDate(addDays(monday(date),6),{day:'numeric',month:'short',year:'numeric'})}`:formatDate(date,{weekday:'long',day:'numeric',month:'long'}),goals:plannerTitle(),tasks:'To do',notes:'Notes & ideas',habits:`${months[month()]} habits`,reflection:`${months[month()]} reflection`,launchpad:'Notes & Ideas'};
 const budgetPage=section==='goals'&&plannerPage&&entry(`form:${plannerPage}:type`)==='household-budget';
 const mobileViews=`<nav class="mobile-view-switch" aria-label="Mobile calendar view">${['day','week','month','year'].map(v=>`<button data-mobile-view="${v}" aria-pressed="${section==='calendar'&&view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</nav>`;
 const navTabs=navigationTabRecords(),selectedCustomTab=navTabs.some(tab=>tab.kind==='form'&&tab.formKey===plannerPage||tab.kind==='tool'&&isCurrentToolTab(tab.tool))&&section==='goals';
@@ -2448,6 +2448,7 @@ else if(captureQuery.get('planning')==='categories'&&!launchQuickCapture&&!accou
 performance.mark('unbound:app-ready');
 performance.measure('unbound:startup-to-visible',{start:0,end:'unbound:app-ready'});
 document.querySelector('.app-bar').inert=false;
+if(hasSharedInvite())getSharedNotes().openInvite();
 if(launchQuickCapture)queueMicrotask(()=>showQuickCapture(incomingShare));
 
 // Restore the account-bound grant on every device, reload and foreground return.
