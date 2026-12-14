@@ -114,3 +114,18 @@
  .shared-workspace .shared-form{align-items:stretch}
  .shared-workspace .shared-form[data-shared-form=edit] textarea{height:96px;min-height:64px}
 }
+
+/* Guest invitation: one clean preview with the link immediately beneath it. */
+.shared-invitation{max-width:36rem;margin:.8rem 0 1rem;padding:.8rem;display:grid;gap:.7rem;border:1px solid #c6ad84;border-radius:12px;background:#f7f1e6;color:#2c3f35;box-sizing:border-box;min-width:0}
+.shared-invitation figure{margin:0;min-width:0}
+.shared-invitation img{display:block;width:100%;height:auto;aspect-ratio:800/420;object-fit:cover;border-radius:7px;background:#e6dece;color:#274236}
+.shared-invitation figcaption,.shared-invite-extras p{font-size:.8rem;line-height:1.45;margin:.42rem 0 0;color:#4c594e}
+.shared-invite-url{display:grid;gap:.28rem;min-width:0;font-size:.83rem;font-weight:700}
+.shared-invite-url input{min-width:0;width:100%;box-sizing:border-box;background:#fffdf7;color:#243c31;border:1px solid #a5a698;border-radius:6px;padding:.52rem;font:inherit;font-size:.82rem}
+.shared-invite-actions{display:flex;flex-wrap:wrap;gap:.4rem}
+.shared-invite-actions>a,.shared-invite-actions>button{background:#fffdf7;border:1px solid #a5a698;border-radius:7px;color:#274236;padding:.32rem .63rem;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;font:inherit;font-size:.86rem;font-weight:700;line-height:1.25}
+.shared-invite-actions>a[href^="https://wa.me"]{background:#254d3b;color:#fffdf7;border-color:#254d3b}
+.shared-invite-actions>:is(a,button):focus-visible,.shared-invite-extras summary:focus-visible{outline:2px solid #826139;outline-offset:2px}
+.shared-invite-extras{border-top:1px solid #d4c5a9;padding-top:.48rem}
+.shared-invite-extras summary{cursor:pointer;color:#435748;font-size:.82rem;min-height:28px}
+.shared-invite-extras .shared-invite-actions{margin-top:.5rem}
