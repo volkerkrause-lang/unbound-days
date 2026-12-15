@@ -5,23 +5,23 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>Shared Note · Unbound</title>
-<link rel="stylesheet" href="./shared-notes.css?v=9">
-<script type="module" src="./shared-note-guest.js?v=3"></script>
+<link rel="stylesheet" href="./shared-notes.css?v=10">
+<script type="module" src="./shared-note-guest.js?v=4"></script>
 </head><body class="shared-guest">
 <main class="shared-workspace shared-guest-paper">
 <header class="shared-guest-brand">Unbound <span>Shared Notes</span></header>
-<p id="guest-status" role="status" aria-live="polite">Opening the shared note…</p>
+<div class="shared-feedback" id="guest-status" role="status" aria-live="polite">Opening the shared note…</div>
 <div id="guest-page" hidden>
 <img id="guest-cover" class="shared-note-cover" alt="Cover photo for this shared note" hidden>
-<section class="shared-hero"><div><h1 id="guest-title"></h1><p id="guest-subtitle"></p></div></section>
-<div class="shared-top shared-guest-actions"><span id="guest-access"></span><button id="guest-share" type="button">Share this link</button></div>
+<header class="shared-compact-guest"><div><h1 id="guest-title"></h1><p id="guest-subtitle"></p><small id="guest-access"></small></div></header>
 <ol class="shared-entries" id="guest-entries"></ol>
+<details id="guest-add" class="shared-add-drawer" hidden><summary>＋ Add to note</summary>
 <form id="guest-compose" class="shared-form shared-composer" hidden>
 <label>Add to the note<select name="kind"><option value="text">Written note</option><option value="check">Checklist item</option><option value="heading">Heading</option><option value="photo">Photo</option></select></label>
 <label id="guest-body-label">What would you like to add?<textarea name="body" maxlength="2000" rows="2" required></textarea></label>
 <div id="guest-photo-label" class="shared-photo-options" hidden></div>
-<button type="submit">Add to note</button>
-</form>
+<button type="submit">Save to note</button>
+</form></details>
 </div>
 <noscript>Enable JavaScript in your browser to open the shared note.</noscript>
 </main>

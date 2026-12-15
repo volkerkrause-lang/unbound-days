@@ -1,4 +1,6 @@
-import {sharedPhotoInputs,photoFile,selectSharedPhoto,photoStatus} from './shared-note-file-controls.js?v=1';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
+import {reverseSharedChange} from './shared-note-undo.js?v=1';
+import {sharedPhotoInputs,photoFile,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=2';
 import {accountConfig} from './account-config.js';
 import {compactSharedPhoto} from './shared-page-photos.js?v=1';
 
@@ -10,8 +12,18 @@ const el=(tag,value,css)=>{const e=document.createElement(tag);if(value!=null)e.
 const button=(value,action,cls)=>{const e=el('button',value,cls);e.type='button';e.addEventListener('click',action);return e;};
 let signature='', busy=false, loading=false, halted=false, coverRevision=null, lastCover=0;
 const cover=by('guest-cover');
-const msg=value=>{status.textContent=value;};
-const denied=()=>{halted=true;page.hidden=true;cover.hidden=true;cover.removeAttribute('src');list.replaceChildren();form.reset();by('guest-title').textContent='';by('guest-subtitle').textContent='';msg('This link is no longer available. Ask the person who shared the note for a new link.');};
+let current=null,undo=null;
+const msg=value=>{
+ status.textContent=value;
+ if(undo&&undo.expires>Date.now()&&!halted&&current?.access==='edit'){
+  const b=button('Undo',()=>{
+   if(!undo||undo.expires<=Date.now()){undo=null;msg('Undo is no longer available.');return;}
+   void write(...undo.inverse,b,null,true);
+  });
+  status.append(' ',b);
+ }
+};
+const denied=()=>{halted=true;clearSharedPhotoCache();page.hidden=true;cover.hidden=true;cover.removeAttribute('src');list.replaceChildren();form.reset();by('guest-title').textContent='';by('guest-subtitle').textContent='';msg('This link is no longer available. Ask the person who shared the note for a new link.');};
 async function api(a,p={}){
  const isCover=a==='cover';
  const r=await fetch(new URL('/rest/v1/rpc/'+(isCover?'unbound_shared_cover':'unbound_shared_guest_items'),accountConfig.supabaseUrl), {
@@ -20,7 +32,7 @@ async function api(a,p={}){
  });
  const data=await r.json();
  if(!r.ok){
-  const error=new Error(['40001','P0001'].includes(data.code)?data.message:'Could not sync this note. Check your connection and try again.');
+  const error=new Error(['40001','P0001','42501'].includes(data.code)?data.message:'Could not sync this note. Check your connection and try again.');
   error.closed=a==='read'&&data.code==='42501';throw error;
  }
  return data;
@@ -53,10 +65,13 @@ function render(n){
  const key=JSON.stringify(n);
  if(key===signature&&!page.hidden)return;
  signature=key;
+ current=n;
  by('guest-title').textContent=n.title;
  by('guest-subtitle').textContent=n.subtitle||'';
- by('guest-access').textContent=n.access==='edit'?'Guest access · Can edit':'Guest access · View only';
+ by('guest-access').textContent=n.access==='edit'?'Changes save to this note':'View only';
  form.hidden=n.access!=='edit';
+ by('guest-add').hidden=n.access!=='edit';
+ if(!n.entries.length)by('guest-add').open=true;
  list.classList.toggle('shared-wish-grid',n.mode==='wish');
  const previous=new Map([...list.children].filter(row=>row.dataset.key).map(row=>[row.dataset.key,row]));
  function renderItem(item,child=false){
@@ -66,18 +81,22 @@ function render(n){
   const row=el('li',null,'shared-entry '+(item.kind==='text'?'shared-text-card':'shared-check-card')+(item.done?' is-done':''));
   const main=el('div',null,'shared-entry-main');row.append(main);
   row.dataset.key=key;row.dataset.entry=item.id;
-  if(item.block==='heading'){row.className='shared-block-heading';row.append(el('h2',item.body));return row;}
+  function menu(edit){
+   const menu=el('details',null,'shared-item-menu'), more=el('summary','⋯'), actions=el('div');
+   more.setAttribute('aria-label','Entry options');more.title='Entry options';
+   if(edit)actions.append(button('Edit',()=>{menu.open=false;edit();}));
+   actions.append(button('Remove',e=>{
+    if(kids.length&&!confirm('Remove this entry and its photos and checklist items?'))return;
+    void write('delete_entry',{entry:item.id,version:item.version,withChildren:!!kids.length},e.currentTarget);
+   }));
+   menu.append(more,actions);return menu;
+  }
+  if(item.block==='heading'){row.className='shared-block-heading';row.append(el('h2',item.body));if(n.access==='edit')row.append(menu());return row;}
   if(item.block==='photo'){
    row.className='shared-block-photo';
-   const fig=el('figure'), b=button('View photo',async()=>{
-    b.disabled=true;
-    try{
-     const result=await api('photo',{entry:item.id});
-     if(halted||!b.isConnected||!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(result.jpeg||''))return;
-     const img=el('img');img.alt=item.body;img.src='data:image/jpeg;base64,'+result.jpeg;b.replaceWith(img);
-    }catch(err){msg(err.message);}finally{b.disabled=false;}
-   },'shared-photo-load');
-   fig.append(b,el('figcaption',item.body));row.append(fig);return row;
+   const fig=el('figure'),b=el('button','Load photo','shared-photo-load');
+   b.type='button';b.dataset.sharedPhoto=item.id;b.dataset.caption=item.body;b.setAttribute('aria-label','Open photo: '+item.body);
+   fig.append(b,el('figcaption',item.body));row.append(fig);if(n.access==='edit')row.append(menu());return row;
   }
   if(item.kind==='check'&&n.access==='edit'){
    const tick=button(item.done?'✓':'',()=>write('tick',{entry:item.id,version:item.version,done:!item.done},tick),'shared-tick');
@@ -90,16 +109,16 @@ function render(n){
    main.append(mark);
   }
   main.append(el('p',item.body));
-  if(n.access==='edit')main.append(button('Edit',()=>{
+  if(n.access==='edit')main.append(menu(()=>{
    if(main.querySelector('form'))return;
    const f=el('form',null,'shared-form'), label=el('label','Edit entry'), input=el('textarea');
    input.rows=2;input.required=true;input.maxLength=2000;input.value=item.body;label.append(input);
-   const save=el('button','Save edit');save.type='submit';
+   const save=el('button','Save changes');save.type='submit';
    function close(){f.remove();row.classList.remove('guest-editing');}
    f.dataset.guestEditing='';f.append(label,save,button('Cancel',close,'shared-quiet'));
    f.addEventListener('submit',e=>{e.preventDefault();if(input.value.trim())void write('edit',{entry:item.id,version:item.version,body:input.value},save,close);});
    row.classList.add('guest-editing');main.append(f);input.focus();
-  },'shared-quiet'));
+  }));
   if(!child&&item.kind==='text'){
    if(kids.length){const group=el('ul',null,'shared-children');group.setAttribute('aria-label','Photos and checklist for this note');group.append(...kids.map(x=>renderItem(x,true)));row.append(group);}
    if(n.access==='edit')row.append(makeNestedTools(item));
@@ -109,6 +128,7 @@ function render(n){
  list.replaceChildren(...n.entries.filter(e=>!n.parents?.[e.id]).map(x=>renderItem(x)));
  if(!n.entries.length)list.append(el('li','Nothing has been added yet.','shared-empty'));
  page.hidden=false;
+ bindSharedPhotoPreviews(list,entry=>api('photo',{entry}));
 }
 async function refreshCover(){
  if(Date.now()-lastCover<60000)return;
@@ -131,18 +151,22 @@ async function refresh(quiet=false){
  }}
  finally{loading=false;}
 }
-async function write(a,p,b,done){
+async function write(a,p,b,done,undoing=false){
  if(busy||loading||halted){if(!halted)msg('Please wait a moment and try again.');return;}
  busy=true;if(b)b.disabled=true;
  try {
   if(a==='attach'||a==='add_child'&&p.kind==='photo')p.jpeg=await compactSharedPhoto(p.file);
   delete p.file;
-  await api(a,p);done?.();await refresh();
+  const prev=current?.entries?.find(x=>x.id===p.entry),result=await api(a,p);
+  const inverse=undoing?null:reverseSharedChange(a,p,prev,result);
+  if(inverse)undo={inverse,expires:Date.now()+285000};
+  else if(undoing)undo=null;
+  done?.();await refresh();
   if(a==='add_child'&&!halted){
    const target=list.querySelector('[data-entry="'+CSS.escape(p.parent)+'"] .shared-nested-tools');
    if(target){target.open=true;const f=target.querySelector('form');f.elements.kind.value=p.kind;f.elements.kind.dispatchEvent(new Event('change'));if(p.kind==='check')f.elements.body.focus({preventScroll:true});}
   }
-  if(!halted&&status.textContent==='')msg('Saved to the shared note.');
+  if(!halted)msg(undoing?'Last change undone.':a==='delete_entry'?'Entry removed.':'Saved to the shared note.');
  }catch(err){await refresh();if(!halted)msg(err.message);}
  finally{busy=false;if(b)b.disabled=false;}
 }
@@ -161,14 +185,7 @@ form.addEventListener('submit',e=>{
   kind==='heading'?['heading',{title:body}]:['add',{body,kind}];
  void write(...spec,e.submitter,()=>{form.reset();form.elements.kind.value=kind;photoStatus(form);kindChanged();});
 });
-by('guest-share').addEventListener('click',async()=>{
- const url=location.href;
- if(typeof navigator.share==='function'){
-  try{await navigator.share({title:by('guest-title').textContent,url});return;}catch(err){if(err.name==='AbortError')return;}
- }
- try{await navigator.clipboard.writeText(url);msg('Link copied. Paste it into your message.');}
- catch{const field=el('input');field.value=url;field.readOnly=true;field.setAttribute('aria-label','Share link');msg('Copy this link to share the note:');status.append(field);field.select();}
-});
+document.addEventListener('click',sharedPhotoSearch);
 document.addEventListener('change',e=>selectSharedPhoto(e.target));
 if(/^[a-f0-9]{64}$/.test(token)){
  void refresh();
