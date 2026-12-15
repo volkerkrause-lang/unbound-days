@@ -198,3 +198,13 @@
 .shared-photo-viewer>div{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:.5rem;overflow-wrap:anywhere}
 .shared-photo-viewer button{color:inherit;background:#edf0e3;border:1px solid #b5c3b0;border-radius:8px;min-height:44px;padding:0 .7rem}
 .shared-photo-viewer img{display:block;max-width:100%;max-height:80dvh;object-fit:contain;margin:auto}
+.shared-workspace .shared-compact-top>div{display:flex;align-items:center;gap:.22rem}
+.shared-workspace .shared-share-action{display:inline-flex;align-items:center;justify-content:center;gap:.34rem;min-height:44px;padding:0 .65rem;font-weight:650}
+.shared-workspace .shared-share-action svg,.shared-workspace .shared-cover-action svg{width:18px;height:18px;vertical-align:middle}
+.shared-workspace .shared-cover-sources{display:grid;min-width:0;width:100%;gap:.3rem}
+.shared-workspace .shared-cover-sources [data-cover-selection]{overflow-wrap:anywhere}
+.shared-workspace .shared-cover-lookup{display:grid;grid-template-columns: minmax(0,1fr) auto;align-items:end;gap:.4rem}
+.shared-workspace .shared-cover-lookup button{min-height:44px}
+@media(max-width:480px){.shared-workspace .shared-cover-lookup{grid-template-columns:minmax(0,1fr)}}
+.shared-workspace .shared-new{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.shared-workspace .shared-new>button{justify-self:start}
