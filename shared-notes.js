@@ -1,5 +1,5 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,SHARED_UNDO_MS} from './shared-note-undo.js?v=2';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=3';
 import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=4';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
@@ -24,9 +24,9 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  let mode="text",panel="",seenInviteFor=null;
  let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null,cacheEpoch=0;
  const guestLinks=new Map();
- const undoByNote=new Map();
+ const historyByNote=new Map();
  const invitationFiles=new WeakMap();
- let coverArt=null,undoTimer;
+ let coverArt=null,historyTimer;
  const pendingCovers=new WeakMap();
  const coverInput=()=>`<div class="shared-cover-sources">
   ${sharedPhotoSources({cover:true})}
@@ -52,7 +52,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  };
  function scope(){
   const id=Accounts.user?.id??null;
-  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();undoByNote.clear();clearSharedPhotoCache();coverArt=null;cache=[];current=null;screen=null;last=0;loading=null;request++;}
+  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();historyByNote.clear();clearSharedPhotoCache();coverArt=null;cache=[];current=null;screen=null;last=0;loading=null;request++;}
   return id;
  }
  function paintPins(){
@@ -106,21 +106,19 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    controls.querySelector('.shared-check-reset').disabled=!checked.length;
   }
  }
- function notice(message=''){
-  clearTimeout(undoTimer);
-  const n=root()?.querySelector('[data-shared-status]');if(!n)return;
-  delete n.dataset.undoActive;n.textContent=message;
-  const id=current?.id,change=id&&undoByNote.get(id);
-  if(change&&change.expires>Date.now()){
-   n.dataset.undoActive='';
-   if(!message)n.textContent='Change saved.';
-   const b=document.createElement('button');b.type='button';b.dataset.sNote='undo';b.textContent='Undo';n.append(' ',b);
-   undoTimer=setTimeout(()=>{
-    if(undoByNote.get(id)!==change)return;
-    undoByNote.delete(id);
-    delete n.dataset.undoActive;n.textContent='';
-   },change.expires-Date.now());
-  }
+ function refreshHistory(){
+  clearTimeout(historyTimer);
+  const record=current&&historyByNote.get(current.id);
+  paintHistory(root(),record,busy);
+  if(record?.expires>Date.now()&&Number.isFinite(record.expires))historyTimer=setTimeout(()=>refreshHistory(),record.expires-Date.now()+1);
+ }
+ function recordHistory(id,inverse,replay){
+  const record=historyRecord(inverse,replay);
+  if(record)historyByNote.set(id,record);else historyByNote.delete(id);
+ }
+ function notice(message='',quiet=false){
+  const n=root()?.querySelector('[data-shared-status]');if(n){n.toggleAttribute('data-history-status',quiet);n.textContent=message;}
+  refreshHistory();
  }
  function wrapper(body){return `<div class="shared-workspace" data-shared-root><div class="shared-feedback" data-shared-status role="status"></div>${body}</div>`;}
  function listView(){
@@ -144,7 +142,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  }
  function detailView(n,code=''){
   const link=new URL('./',location.href);if(code)link.hash='wish-invite='+code;
-  openModal(esc(n.title),wrapper(`<div class="shared-top shared-compact-top">${backToNotes()}<div>${n.owner?`<button type="button" class="shared-quiet shared-cover-action" data-s-note="coverPanel" aria-expanded="false">${cameraIcon}<span>${coverArt?.id===n.id&&coverArt.src?'Change cover photo':'Add cover photo'}</span></button><button type="button" class="shared-quiet shared-share-action" data-s-note="sharePanel">${shareIcon}<span>Share</span></button>`:''}<button type="button" class="shared-quiet shared-icon-action" data-s-note="optionsPanel" aria-label="Note options" title="Note options">⋯</button></div></div>
+  openModal(esc(n.title),wrapper(`<div class="shared-top shared-compact-top">${backToNotes()}<div>${n.owner?`<button type="button" class="shared-quiet shared-cover-action" data-s-note="coverPanel" aria-expanded="false">${cameraIcon}<span>${coverArt?.id===n.id&&coverArt.src?'Change cover photo':'Add cover photo'}</span></button><button type="button" class="shared-quiet shared-share-action" data-s-note="sharePanel">${shareIcon}<span>Share</span></button>`:''}<button type="button" class="shared-quiet shared-icon-action" data-s-note="optionsPanel" aria-label="Note options" title="Note options">⋯</button>${historyButtons('data-s-note')}</div></div>
    ${n.owner?`<section class="shared-inline-cover" data-shared-cover-panel aria-label="Cover photo" hidden><form data-shared-form="cover:set" class="shared-form">${coverInput()}<button type="submit" data-cover-retry hidden>Save cover</button></form><button type="button" class="shared-quiet" data-s-note="cover:remove" ${coverArt?.id===n.id&&coverArt.src?'':'hidden'}>Remove cover</button></section>`:''}
    <img class="shared-note-cover" data-owner-cover alt="Cover photo for this shared note" ${coverArt?.id===n.id&&coverArt.src?`src="${esc(coverArt.src)}"`:'hidden'}>
    ${n.subtitle?`<p class="shared-note-subtitle">${esc(n.subtitle)}</p>`:''}
@@ -281,24 +279,23 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    }
   }
  }
- async function mutate(a,p,button,undoing=false){
+ async function mutate(a,p,button,replay=''){
   if(busy)return;
   const turn=request,uid=owner;
-  busy=true;if(button)button.disabled=true;
+  busy=true;if(button)button.disabled=true;refreshHistory();
   const before=current?.entries?.find(x=>x.id===p.entry);
   try{
    if(a==='tick_batch'){
     const result=await applyChecklistBatch(p.changes,change=>api('tick',{...change,id:p.id}),()=>turn===request&&uid===Accounts.user?.id&&modal.open);
     if(turn!==request||uid!==Accounts.user?.id||!modal.open||!root())return;
-    if(undoing)undoByNote.delete(p.id);
-    else if(result.restore.length)undoByNote.set(p.id,{inverse:['tick_batch',{changes:result.restore,parent:p.parent}],expires:Date.now()+SHARED_UNDO_MS});
+    if(result.restore.length)recordHistory(p.id,['tick_batch',{changes:result.restore,parent:p.parent}],replay);
     const changed=await readPage(p.id);
     if(turn!==request||!modal.open||!root())return;
     current=changed;
     const group=p.parent&&root().querySelector('[data-shared-children="'+CSS.escape(p.parent)+'"]');
     if(group)group.innerHTML=childRows(changed,p.parent);
     else root().querySelector('[data-shared-rows]').innerHTML=rows(changed);
-    paintChecklists(changed);bindPhotos();notice(checklistBatchMessage(result,undoing));
+    paintChecklists(changed);bindPhotos();notice(checklistBatchMessage(result,replay),Boolean(replay)&&!result.failed);
     return;
    }
    const result=await api(a,p);
@@ -317,10 +314,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(a==='invite'){panel='share';detailView(current,result.code);root()?.querySelector('[data-shared-code]')?.focus();return;}
    if(a==='join'){invite='';try{sessionStorage.removeItem(inviteKey);}catch{}}
    if(['add','tick','edit','heading','attach','add_child','delete_entry','restore_entry'].includes(a)){
-    const inverse=undoing?null:reverseSharedChange(a,p,before,result);
-    if(inverse)undoByNote.set(p.id,{inverse,expires:Date.now()+SHARED_UNDO_MS});
-    else if(undoing)undoByNote.delete(p.id);
-    notice(undoing?'Last change undone.':a==='delete_entry'?'Entry removed.':'Saved.');
+    recordHistory(p.id,reverseSharedChange(a,p,before,result),replay);
+    notice(replay==='undo'?'Change undone.':replay==='redo'?'Change redone.':a==='delete_entry'?'Entry removed.':'Saved.',Boolean(replay));
     const changed=await readPage(p.id);
     if(turn!==request||!root()||!modal.open)return;
     const childOf=p.parent||changed.parents?.[p.entry];
@@ -342,7 +337,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    }
    await open(result.id??p.id??'');if(a==='pin'||a==='create'||a==='cover:create'||a==='join')refreshPins(true);
   }catch(e){if(turn===request&&root()&&modal.open){notice(e.message);if(a==='cover:set'){const status=button?.form?.querySelector('[data-shared-file-status]');if(status)status.textContent=e.message;}}}
-  finally{busy=false;if(button?.isConnected){button.disabled=false;if(a==='tick_batch'&&current)paintChecklists(current);}}
+  finally{busy=false;if(button?.isConnected){button.disabled=false;if(a==='tick_batch'&&current)paintChecklists(current);}refreshHistory();}
  }
  function click(e){
   const launch=e.target.closest('[data-shared-open]');
@@ -403,16 +398,16 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(changes.length)void mutate('tick_batch',{id,parent,changes},b);
    return;
   }
-  if(a==='undo'){
-   const action=undoByNote.get(id);
-   if(!action||action.expires<=Date.now()){undoByNote.delete(id);notice('Undo is no longer available.');return;}
-   const [key,params]=action.inverse;void mutate(key,{...params,id},b,true);return;
+  if(a==='undo'||a==='redo'){
+   const record=historyByNote.get(id);
+   if(!record||record.direction!==a||record.expires<=Date.now()){refreshHistory();return;}
+   const [key,params]=record.action;void mutate(key,{...params,id},b,a);return;
   }
   if(a==='delete_entry'){
    const x=current.entries.find(x=>x.id===b.dataset.entryId);if(!x)return;
    const withChildren=Object.values(current.parents||{}).includes(x.id);
    if(withChildren&&!confirm('Remove this entry and its photos and checklist items?'))return;
-   void mutate(a,{id,entry:x.id,version:x.version,withChildren},b);return;
+   void mutate(a,{id,entry:x.id,version:x.version,parent:current.parents?.[x.id],withChildren},b);return;
   }
   if(a==='edit'){
    const x=current.entries.find(x=>x.id===b.dataset.entryId);

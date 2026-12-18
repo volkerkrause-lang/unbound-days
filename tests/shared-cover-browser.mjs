@@ -59,6 +59,8 @@ try{
  const showsIcon=async locator=>assert.match(await locator.evaluate(el=>getComputedStyle(el,'::before').maskImage),/svg/);
  await showsIcon(checklist);
  assert.ok(await owner.getByRole('button',{name:'Clear tick marks',exact:true}).isDisabled());
+ assert.ok(await owner.getByRole('button',{name:'Undo',exact:true}).isDisabled());
+ assert.ok(await owner.getByRole('button',{name:'Redo',exact:true}).isDisabled());
  await owner.locator('.shared-add-drawer > summary').tap();
  const tickList=owner.locator('.shared-add-tabs').getByRole('button',{name:'Tick list',exact:true});
  await showsIcon(tickList);
@@ -105,6 +107,10 @@ try{
  await guest.getByRole('button',{name:'Tick Apples'}).locator('xpath=self::*[@aria-pressed="true"]').waitFor();
  await guest.getByRole('button',{name:'Undo',exact:true}).click();
  await guest.locator('button[aria-label="Tick Pears"][aria-pressed=true]').waitFor();
+ await guest.getByRole('button',{name:'Redo',exact:true}).click();
+ await guest.locator('button[aria-label="Tick Pears"][aria-pressed=false]').waitFor();
+ await guest.getByRole('button',{name:'Undo',exact:true}).click();
+ await guest.locator('button[aria-label="Tick Pears"][aria-pressed=true]').waitFor();
  await owner.getByRole('button',{name:'Clear tick marks in Fresh produce'}).tap();
  await owner.locator('button[aria-label="Tick Apples"][aria-pressed=false]').waitFor();
  const resetData=await own('note','read',{id});
@@ -118,7 +124,12 @@ try{
  await owner.getByRole('button',{name:'Clear tick marks in Fresh produce'}).tap();
  await ownerUndo.waitFor();
  await owner.clock.fastForward(10050);
- await ownerUndo.waitFor({state:'hidden'});
+ assert.ok(await ownerUndo.isEnabled());
+ assert.equal(await owner.locator('[data-undo-active]').count(),0);
+ await ownerUndo.click();
+ await owner.locator('button[aria-label="Tick Apples"][aria-pressed=true]').waitFor();
+ await owner.getByRole('button',{name:'Redo',exact:true}).click();
+ await owner.locator('button[aria-label="Tick Apples"][aria-pressed=false]').waitFor();
  assert.equal((await own('note','read',{id})).entries.find(x=>x.body==='Apples').done,false);
  await owner.getByRole('button',{name:'Add item',exact:true}).click();
  const mainInput=owner.getByLabel('Add a checklist item');
