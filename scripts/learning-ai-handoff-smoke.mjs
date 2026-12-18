@@ -39,7 +39,9 @@ try{
   const createMain=button('Create flashcards with AI');
   await createMain.waitFor();
   assert.equal(await createMain.locator('svg').count(),1);
-  assert.ok(await createMain.evaluate(el=>el.classList.contains('learning-primary')));
+  assert.ok(await createMain.evaluate(el=>el.classList.contains('learning-primary')&&!!el.closest('.learning-shortcuts')&&!el.closest('.learning-hero')));
+  assert.match(await createMain.textContent(),/how many cards\. Then paste the cards into Unbound\./);
+  assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await sheet.getByText('Continue flashcard import',{exact:true}).click();
   assert.ok(await button('Paste cards').isVisible());
   for(const message of ['Paste the flashcard prompt in Gemini and press Send','Copy the cards from the reply','Come back here and tap Paste cards'])await sheet.getByText(message,{exact:true}).waitFor();
