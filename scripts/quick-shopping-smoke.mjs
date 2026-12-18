@@ -23,7 +23,7 @@ try{
  await shop.getByRole('heading',{name:'Shopping List'}).waitFor();
  await shop.getByRole('checkbox',{name:'Milk',exact:true}).waitFor();
  assert.equal(await page.getByRole('heading',{name:'Shopping List',exact:true}).count(),1,'only one visible heading');
- assert.equal(await page.locator('.shopping-add').isVisible(),!mobile,'add panel is collapsed on phones');
+ assert.equal(await page.locator('.shopping-add').isVisible(),false,'add panel stays collapsed until needed');
  if(mobile){
   const space=await shop.evaluate(el=>el.querySelector('.shopping-item').getBoundingClientRect().top-el.getBoundingClientRect().top);
   assert.ok(space<=150,`first item should be within 150 px of the heading, got ${space}`);

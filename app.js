@@ -11,6 +11,7 @@ import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor
 import {createTaskSync} from './google-tasks.js?v=3';
 import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores,shoppingSnapshotItems,savedShoppingLists,restoreShoppingList} from './tasks.js?v=0.4.7';
 import {matchShoppingVoice} from './shopping-voice.js?v=2';
+import {compactSharedPhoto} from './shared-page-photos.js?v=2';
 import {createTaskView} from './task-view.js?v=0.1.15';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
 import {createDictation} from './dictation.js?v=0.4.30';
@@ -313,13 +314,78 @@ function openQuickNotes(note=null){
  list?.scrollIntoView({block:'nearest'});
  list?.querySelector('[data-idea-filter="inbox"]')?.focus({preventScroll:true});
 }
-let shoppingFromCalendar='',shoppingArchiveUndo=[];
+let shoppingFromCalendar='',shoppingUndo=null,shoppingClearOffer=null;
 let shoppingVoiceSession=null,shoppingVoiceResult=null;
 let shoppingFolds={add:null,options:false,bought:false};
 let shoppingDraft={key:'',text:''};
 const shoppingGlyph=(path)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
 const shoppingIcon=()=>shoppingGlyph('M4 9h16l-1.7 10H5.7L4 9Zm3 0 3-5m7 5-3-5M9 13v3m6-3v3M3 9h18');
 const shoppingDots=()=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>';
+const shoppingCoverKey='shopping:cover-photo:v1';
+const shoppingPhotoGlyph=()=>shoppingGlyph('M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M9 9h.01');
+const shoppingResetGlyph=()=>shoppingGlyph('M4 11a8 8 0 1 1 1.7 5M4 5v6h6');
+const shoppingTrashGlyph=()=>shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7');
+function shoppingCoverPhoto(){
+ const value=state.entries[shoppingCoverKey];
+ return typeof value==='string'&&value.length<=245760&&/^\/9j\/[A-Za-z0-9+/=]+$/u.test(value)?'data:image/jpeg;base64,'+value:'';
+}
+function editShoppingCover(){
+ const photo=shoppingCoverPhoto();
+ openModal(photo?'Change cover photo':'Add cover photo',`<section data-shopping-cover-editor>
+  ${photo?`<img class="shopping-cover-preview" src="${esc(photo)}" alt="Current shopping list cover">`:''}
+  <div class="shopping-photo-choices">
+   <label>${shoppingPhotoGlyph()} Choose photo or file<input data-shopping-cover-file type="file" accept="image/*" aria-label="Choose photo or file"></label>
+   <label>${shoppingGlyph('M3 7h4l2-3h6l2 3h4v12H3zM15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0')} Take photo<input data-shopping-cover-file type="file" accept="image/*" capture="environment" aria-label="Take cover photo"></label>
+  </div>
+  <p class="shopping-cover-status" role="status"></p>
+  ${photo?'<button class="text-action" data-shopping-cover-remove type="button">Remove cover photo</button>':''}
+ </section>`);
+}
+async function saveShoppingCover(root,file){
+ if(!root?.isConnected||root.dataset.busy||accountLocked||storageCorrupt||externalChange)return;
+ const status=root.querySelector('.shopping-cover-status'),key=KEY;
+ root.dataset.busy='1';root.querySelectorAll('input,button').forEach(el=>{el.disabled=true;});
+ status.textContent=file?'Preparing photo…':'Removing photo…';
+ try{
+  const data=file?await compactSharedPhoto(file):'';
+  if(!root.isConnected||!modal.open||key!==KEY||accountLocked)return;
+  if(!await saveNotebookPatch({[shoppingCoverKey]:data}))throw Error('The cover photo wasn’t saved. Your list is unchanged.');
+  if(key!==KEY||!root.isConnected)return;
+  closeModal();render();document.querySelector('[data-shopping-cover]')?.focus({preventScroll:true});
+ }catch(e){if(root.isConnected)status.textContent=e.message||'Couldn’t save this photo. Try another one.';}
+ finally{delete root.dataset.busy;root.querySelectorAll('input,button').forEach(el=>{el.disabled=false;});}
+}
+function changeShoppingChecklist(action,approvedIds){
+ const records=shoppingItems(state).filter(item=>(!approvedIds||approvedIds.has(item.id))&&(action==='clear'||item.done));
+ if(!records.length)return;
+ stopShoppingVoice();shoppingVoiceResult=null;shoppingFolds.bought=false;shoppingFolds.options=false;
+ const items=records.map(item=>{
+  const was={archived:item.archived,done:item.done,voice:item.shoppingVoiceChecked};
+  if(action==='untick'){item.done=false;delete item.shoppingVoiceChecked;}else item.archived=true;
+  return {id:item.id,was,after:JSON.stringify(item)};
+ });
+ shoppingUndo={key:KEY,action,items};
+ save({skipGoogleTaskSync:true});render();
+ document.querySelector('[data-shopping-undo]')?.focus({preventScroll:true});
+}
+function undoShoppingChecklist(){
+ if(shoppingUndo?.key!==KEY)return;
+ const {items,action}=shoppingUndo,targets=new Map(items.map(item=>[item.id,item]));
+ let restored=0;
+ for(const item of state.tasks){
+  const receipt=targets.get(item.id);
+  if(!receipt||item.deleted||JSON.stringify(item)!==receipt.after)continue;
+  if(action==='untick'){
+   item.done=receipt.was.done;
+   if(receipt.was.voice===undefined)delete item.shoppingVoiceChecked;else item.shoppingVoiceChecked=receipt.was.voice;
+  }else if(receipt.was.archived===undefined)delete item.archived;else item.archived=receipt.was.archived;
+  restored++;
+ }
+ shoppingUndo=null;
+ if(restored){shoppingFolds.bought=action==='bought';save({skipGoogleTaskSync:true});}
+ render();
+ if(restored!==items.length)toast(restored?'Restored unchanged items. Later changes were kept.':'No unchanged items to undo.');
+}
 function openShoppingList(fromCalendar=false){
  stopShoppingVoice();
  shoppingFromCalendar=fromCalendar;closed=false;section='goals';plannerMode='shopping';
@@ -488,24 +554,28 @@ function renderShoppingList(){
  const grouped=state.settings.shoppingByAisle===true;
  const stores=getShoppingStores(),store=stores.find(store=>store.id===state.settings.shoppingStoreId),planned=shoppingDate(),isToday=planned===dateKey(new Date()),showPlanned=state.settings.shoppingCalendarHidden!==true&&!isToday;
  const voice=shoppingVoiceResult?.key===KEY?shoppingVoiceResult:null;
+ const photo=shoppingCoverPhoto(),undo=shoppingUndo?.key===KEY?shoppingUndo:null;
  const progress=entries.length?Math.round(100*bought.length/entries.length):0;
  const row=item=>`<li class="shopping-item ${item.done?'shopping-item-done':''}"><label><input type="checkbox" ${item.done?'checked':''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title+(item.shoppingQuantity?' · '+item.shoppingQuantity:''))}"><span>${esc(item.title)}</span>${item.shoppingQuantity?`<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>`:''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
  const rows=items=>`<ul class="shopping-items">${items.map(row).join('')}</ul>`;
  const checklistRows=grouped?groupShoppingItems(checklist,store||{}).map(group=>`<div class="shopping-aisle" data-shopping-aisle="${group.key}"><h3>${group.aisleNumber?`<span class="shopping-aisle-number">Aisle ${group.aisleNumber}</span> `:''}${esc(group.label)} <small>${group.items.filter(item=>!item.done).length}</small></h3>${rows(group.items)}</div>`).join(''):rows(checklist);
  const empty=pending.length?'':`<p class="shopping-empty">${bought.length?'Everything’s ticked off.':'Nothing to buy yet. Add items here or from Quick Notes.'}</p>`;
- const addOpen=shoppingFolds.add??window.matchMedia('(min-width: 761px) and (min-height: 481px)').matches;
+ const addOpen=shoppingFolds.add===true;
  return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
  <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar?(isToday?'Back to Today':'Back to Calendar'):'Back to Home'}"><span>${shoppingFromCalendar?(isToday?'Today':'Calendar'):'Back to Home'}</span></button></div>
- <div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>${(showPlanned||grouped&&store)?`<p class="shopping-context">${showPlanned?esc(formatDate(planned,{weekday:'short',day:'numeric',month:'short'})):''}${showPlanned&&grouped&&store?' · ':''}${grouped&&store?esc(store.name):''}</p>`:''}</header>
+ ${photo?`<img class="shopping-cover-image" src="${esc(photo)}" alt="Shopping list cover">`:''}
+ <div class="shopping-header-controls"><div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>
+ <div class="shopping-quick-options"><button type="button" data-shopping-cover>${shoppingPhotoGlyph()}${photo?'Change cover photo':'Add cover photo'}</button>
+  ${bought.length?`<button type="button" data-shopping-untick>${shoppingResetGlyph()} Untick all</button>`:''}</div></div>${(showPlanned||grouped&&store)?`<p class="shopping-context">${showPlanned?esc(formatDate(planned,{weekday:'short',day:'numeric',month:'short'})):''}${showPlanned&&grouped&&store?' · ':''}${grouped&&store?esc(store.name):''}</p>`:''}</header>
  <div class="shopping-toolbar">
   <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen?'open':''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
    <form id="shopping-add" class="shopping-add"><div class="shopping-write-methods" role="group" aria-label="How to add items"><button type="button" class="quiet-button" data-shopping-write="type">${shoppingGlyph('M3 6h18v12H3zm4 4h1m3 0h1m3 0h1m-8 4h8')} Type</button><button type="button" class="quiet-button" data-shopping-write="dictate" aria-pressed="false">${shoppingMic()} Dictate</button><button type="button" class="quiet-button" data-shopping-write="handwrite">${shoppingGlyph('m4 20 4-1 12-12-3-3L5 16zM14 7l3 3')} Handwrite</button><span role="status" data-shopping-add-status></span></div><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key===KEY?esc(shoppingDraft.text):''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
   <div class="shopping-voice-dock"><p class="shopping-voice-status" role="status" data-shopping-voice-status></p><button type="button" class="shopping-voice-button" data-shopping-voice aria-label="Voice tick-off" aria-pressed="false" ${pending.length?'':'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button></div>
   <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options?'open':''}><summary>${shoppingDots()}<span>List options</span></summary>
-   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length?'':'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Saved lists</button><button type="button" class="shopping-option-copy" data-shopping-retailer="" ${pending.length?'':'disabled'}>${shoppingShareGlyph()} Use at a supermarket</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map(option=>`<option value="${esc(option.id)}" ${option.id===store?.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store?`<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>`:''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button></div></details>
+   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length?'':'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Saved lists</button><button type="button" class="shopping-option-copy" data-shopping-retailer="" ${pending.length?'':'disabled'}>${shoppingShareGlyph()} Use at a supermarket</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map(option=>`<option value="${esc(option.id)}" ${option.id===store?.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store?`<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>`:''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button><hr><button type="button" class="shopping-option-copy shopping-clear-list" data-shopping-clear-list ${entries.length?'':'disabled'}>${shoppingTrashGlyph()} Clear list</button></div></details>
  </div>
  ${voice?`<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length?'<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>':''}</p>`:''}
- ${shoppingArchiveUndo.length?`<p class="shopping-feedback" role="status">Bought items cleared. <button type="button" class="text-action" data-shopping-undo>Undo</button></p>`:''}
+ ${undo?`<p class="shopping-feedback shopping-undo-row" role="status">${undo.action==='untick'?'All items unticked.':undo.action==='clear'?'Shopping list cleared.':'Bought items cleared.'} <button type="button" class="text-action" data-shopping-undo>Undo</button></p>`:''}
  <section class="shopping-to-buy" aria-label="Shopping checklist">${empty}${checklist.length?checklistRows:''}</section>
  ${bought.length?`<details class="shopping-bought" data-shopping-fold="bought" ${shoppingFolds.bought?'open':''}><summary>${shoppingGlyph('m5 12 4 4L19 6')}<span>Bought <small>${bought.length}</small></span><span class="shopping-caret" aria-hidden="true">⌄</span></summary>
  <div class="shopping-bought-head"><small>${foldedBought.length===bought.length?'Untick an item to put it back on the list.':foldedBought.length?'Voice-ticked items are crossed out above.':'Your checked items are crossed out above.'}</small><button type="button" class="quiet-button" data-shopping-clear>Clear bought</button></div>${foldedBought.length?rows(foldedBought):''}</details>`:''}</section>`;
@@ -593,24 +663,30 @@ function shoppingClick(d,button){
   return true;
  }
  if('shoppingCopy' in d){void copyShoppingList();return true;}
- if(!('shoppingRemove' in d||'shoppingClear' in d||'shoppingUndo' in d))return false;
+ if(!['shoppingRemove','shoppingClear','shoppingUndo','shoppingUntick','shoppingClearList','shoppingClearConfirm','shoppingCover','shoppingCoverRemove'].some(a=>Object.hasOwn(d,a)))return false;
  if(accountLocked||storageCorrupt||externalChange)return true;
+ if('shoppingCover' in d){editShoppingCover();return true;}
+ if('shoppingCoverRemove' in d){void saveShoppingCover(button.closest('[data-shopping-cover-editor]'));return true;}
+ if('shoppingUntick' in d){changeShoppingChecklist('untick');return true;}
+ if('shoppingClearList' in d){
+  const ids=new Set(shoppingItems(state).map(item=>item.id)),count=ids.size;
+  shoppingClearOffer=count?{key:KEY,ids}:null;
+  if(count)openModal('Clear shopping list?',`<p>Remove all ${count} ${count===1?'item':'items'} from this checklist, including anything still to buy. Your saved lists, cover photo and planned date stay as they are.</p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary danger" data-shopping-clear-confirm>Clear list</button></div>`);
+  return true;
+ }
+ if('shoppingClearConfirm' in d){
+  const offer=shoppingClearOffer;shoppingClearOffer=null;
+  if(button.closest('dialog')!==modal||!modal.open||offer?.key!==KEY)return true;
+  closeModal();changeShoppingChecklist('clear',offer.ids);return true;
+ }
  if(d.shoppingRemove){
   const item=shoppingItems(state).find(item=>item.id===d.shoppingRemove);
   if(item){closeModal();removeItem('tasks',item);}
   return true;
  }
- if('shoppingClear' in d){
-  const bought=shoppingItems(state).filter(item=>item.done);
-  shoppingArchiveUndo=[...new Set([...shoppingArchiveUndo,...bought.map(item=>item.id)])];
-  for(const item of bought)item.archived=true;
-  shoppingFolds.bought=false;
- }else{
-  const pending=new Set(shoppingArchiveUndo);
-  for(const item of state.tasks){if(pending.has(item.id)&&item.archived&&!item.deleted)item.archived=false;}
-  shoppingArchiveUndo=[];shoppingFolds.bought=true;
- }
- save();render();return true;
+ if('shoppingClear' in d)changeShoppingChecklist('bought');
+ else if('shoppingUndo' in d)undoShoppingChecklist();
+ return true;
 }
 document.addEventListener('input',event=>{
  if(event.target.matches('#shopping-add textarea'))shoppingDraft={key:KEY,text:event.target.value};
@@ -621,6 +697,11 @@ document.addEventListener('toggle',event=>{
 },true);
 document.addEventListener('change',event=>{
  const el=event.target;
+ if(el.matches('[data-shopping-cover-file]')){
+  const file=el.files?.[0];el.value='';
+  if(file)void saveShoppingCover(el.closest('[data-shopping-cover-editor]'),file);
+  return;
+ }
  if(!el.matches('[data-shopping-check],[data-shopping-group],[data-shopping-store]')||accountLocked||storageCorrupt||externalChange)return;
  if(el.matches('[data-shopping-store]')){
   const selected=getShoppingStores().find(store=>store.id===el.value);
