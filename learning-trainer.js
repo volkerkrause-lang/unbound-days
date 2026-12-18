@@ -16,6 +16,10 @@ const typeLabels={basic:'Question & answer',vocabulary:'Vocabulary',typed:'Typed
 const paths={
  cards:'M5 3h14v16H5zM8 7h8m-8 4h6m-6 4h4M3 6v16h13',
  play:'M8 5l12 7-12 7z',plus:'M12 5v14M5 12h14',import:'M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5',
+ picture:'M4 4h16v16H4zM4 16l4.5-4.5 4 4 2-2L20 19M9 9h.01',
+ audio:'M4 12v3m4-6v9m4-14v19m4-14v9m4-6v3',
+ mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8',
+ remove:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7',
  pictureSpark:'M14 5H4v14h16V9M4 16l4.5-4.5 4 4 2-2L20 18M9 9h.01M19 2v6m-3-3h6',
  spark:'M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9zM19 3v4m-2-2h4m-2 11v4m-2-2h4',
  chart:'M4 20h16M7 16v-4m5 4V8m5 8V4',help:'M12 17h.01M9 8a3 3 0 1 1 4.3 2.7c-1 .5-1.3 1.1-1.3 2.3M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'
@@ -89,7 +93,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
  function reset(){importGeneration++;stopRecording(true);view='home';deckId='';session=null;draft=null;importText='';review=null;importMode='new';manualPaste=false;failedImport=null;importMessage='';lastRemoved=null;query='';deckSearch='';sort='created';scopeMode='all';tagFilter='';helpQuery='';aiChoice=getLearningAIProvider(storage());aiPending=hasLearningAIPending(storage(),account);}
  function checkScope(){const k=scope();if(account!==k){account=k;reset();if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}}
  reset();
- function focus(selector){queueMicrotask(()=>document.querySelector(selector)?.focus({preventScroll:selector!=='[data-learning-preview-title]'}));}
+ function focus(selector){queueMicrotask(()=>document.querySelector(selector)?.focus({preventScroll:!['[data-learning-preview-title]','[data-learning-revealed]'].includes(selector)}));}
  function show(next,selector='[data-learning-title]'){if(next!=='editor')stopRecording(true);if(next!=='import')importGeneration++;view=next;refresh();focus(selector);}
  const setNotice=text=>{const notice=document.querySelector('[data-learning-notice]');if(notice)notice.textContent=text;};
  function stopRecording(discard=false){
@@ -164,12 +168,12 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    <div class="learning-mode-grid">${option('sequential','In order','Work through the deck in order.')}${option('shuffle','Shuffle','Practise the deck in a random order.')}${option('difficult','Difficult cards','Focus on flagged cards or ones you found hard.')}${option('reverse','Reverse','Start with the answer side.')}${option('cram','Cram','Run through the whole deck without a daily limit.')}</div>`);
   }else if(view==='editor'&&open&&draft){
    const c=draft;
-   const sideFields=c.sides.map((s,i)=>`<div class="learning-side"><label>${sideLabel(i,c.type)}<textarea name="side${i}" maxlength="5000" rows="3">${esc(s)}</textarea></label>${add('ai-card-image',svg('pictureSpark')+'<span>Create image with AI</span>','personal-ai-image-trigger','data-index="'+i+'" aria-label="Create image with AI for side '+(i+1)+'"')}<details class="learning-detail"><summary>Image or audio for side ${i+1}${c.media[i]?.image||c.media[i]?.audio?' • Attached':''}</summary><div class="learning-actions">${['image','audio'].map(k=>`<label>${k==='image'?'Image':'Audio'} (up to 400 kB)<input type="file" data-learning-media="${i}:${k}" accept="${k==='image'?'image/png,image/jpeg,image/webp,image/gif':'audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,audio/aac'}"></label>${c.media[i]?.[k]?add('clear-media','Remove '+k,'',`data-index="${i}" data-kind="${k}"`):''}`).join('')}${add('record-audio',recording?.index===i?'Stop recording':'Record audio','','data-index="'+i+'"')}</div><p class="learning-muted">Short clips only. Do not record identifiable patient information.</p></details></div>`).join('');
-   body=panel(c.id?'Edit card':'Add a card',`<form class="learning-edit" data-learning-form="save-card"><label>Card type<select name="type">${Object.entries(typeLabels).map(([k,l])=>`<option value="${k}" ${c.type===k?'selected':''}>${l}</option>`).join('')}</select></label>${sideFields}${c.sides.length<8?add('add-side','Add another side'):''}<details class="learning-detail"><summary>Hints, explanation, source and tags</summary>${input('Hint','hint',c.hint,'maxlength="600"')}<label>Explanation<textarea name="explanation" rows="3" maxlength="2500">${esc(c.explanation)}</textarea></label>${input('Source link','source',c.source,'type="url" maxlength="1000"')}${input('Tags, separated by commas','tags',c.tags.join(', '),'maxlength="400"')}</details>
+   const sideFields=c.sides.map((text,i)=>editorSide(c,text,i)).join('');
+   body=panel(c.id?'Edit card':'Add a card',`<form class="learning-edit learning-card-editor" data-learning-form="save-card"><label class="learning-card-type">Card type<select name="type">${Object.entries(typeLabels).map(([k,l])=>`<option value="${k}" ${c.type===k?'selected':''}>${l}</option>`).join('')}</select></label>${sideFields}${c.sides.length<8?add('add-side','Add another side'):''}<details class="learning-detail"><summary>Hints, explanation, source and tags</summary>${input('Hint','hint',c.hint,'maxlength="600"')}<label>Explanation<textarea name="explanation" rows="3" maxlength="2500">${esc(c.explanation)}</textarea></label>${input('Source link','source',c.source,'type="url" maxlength="1000"')}${input('Tags, separated by commas','tags',c.tags.join(', '),'maxlength="400"')}</details>
    <div class="learning-actions"><button class="learning-primary">Save card</button>${add('preview-card','Preview')}${add(c.fromStudy?'resume':'deck','Cancel')}${c.fromStudy||!c.id?'':add('remove-card','Delete card','learning-danger',`data-id="${esc(c.id)}"`)}</div></form>`);
    if(c.id&&!c.fromStudy&&active.length>1)body+=`<form class="learning-panel learning-filter" data-learning-form="move-card"><label>Move to another deck<select name="deck">${active.filter(d=>d.id!==open.id).map(d=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('')}</select></label><button>Move card</button></form>`;
   }else if(view==='preview'&&draft){
-   body=panel('Card preview',draft.sides.map((v,i)=>`<div class="learning-study-card"><small>${sideLabel(i,draft.type)}</small>${part(v)}${sideMedia(draft,i)}</div>`).join('')+add('editor','Back to editor'));
+   body=panel('Card preview',draft.sides.map((v,i)=>`<section class="learning-study-card learning-preview-side" data-side-tone="${tone(i)}"><span class="learning-eyebrow">${sideLabel(i,draft.type)}</span>${v?part(v):''}${sideMedia(draft,i)}</section>`).join(''));
   }else if(view==='study'&&session){
    const c=studyCard(model);
    if(!c)body=panel(session.sample?'Sample complete':'Session complete',`${subtitle(session.sample?'You practised without adding anything to your notebook.':session.rated?`You rated ${session.rated} cards. Their next reviews are scheduled.`:'No schedule changes were made in this session.')}${add('previous', 'Previous card', '', session.mode!=='due'&&session.mode!=='new'&&session.pos?'':'hidden')}${add('undo-rating','Undo last rating','',session.undo?'':'hidden')}${add('home','Back to studio','learning-primary')}`);
@@ -178,10 +182,10 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
     const old=model.schedules.get(c.id);
     const ratings=learningRatings.map((r,i)=>add('rate',`<strong>${r.label}</strong><small>${esc(learningIntervalLabel(scheduleLearningReview(old,r.id,now),now))}</small>`,'learning-rating learning-'+r.id,`data-rating="${r.id}" title="${esc(r.description)}" aria-label="${r.label}: ${esc(r.description)}" aria-keyshortcuts="${i+1}"`)).join('');
     body=`<div class="learning-panel learning-study"><div class="learning-study-top">${hiddenTitle(session.sample?'Try a sample':esc(open?.title||'Study session'))}<span>${session.pos+1} / ${session.ids.length} · ${session.scheduled?'Scheduled review':'Practice only'}</span></div><progress aria-label="Session progress" max="${session.ids.length}" value="${session.pos}"></progress>
-    <div class="learning-study-card"><span class="learning-eyebrow">${front===1?'Reverse prompt':'Question'}</span>${part(c.sides[front])}${sideMedia(c,front)}
+    <div class="learning-study-card" data-side-tone="${tone(front)}"><span class="learning-eyebrow">${front===1?'Reverse prompt':'Question'}</span>${c.sides[front]?part(c.sides[front]):''}${sideMedia(c,front)}
     ${c.hint&&!reveal?`<details class="learning-detail"><summary>Show hint</summary>${part(c.hint)}</details>`:''}
     ${c.type==='typed'&&!reveal?input('Type your answer (optional)','typed',session.typed||'','autocomplete="off" maxlength="300"'):''}
-    ${reveal?c.sides.map((v,i)=>i===front?'':`<div class="learning-answer"><span class="learning-eyebrow">${i<=1?'Answer':'Side '+(i+1)}</span>${part(v)}${sideMedia(c,i)}</div>`).join(''):''}
+    ${reveal?c.sides.map((v,i)=>i===front?'':`<div class="learning-answer" data-side-tone="${tone(i)}"><h4 class="learning-eyebrow" tabindex="-1" data-learning-revealed>${i<=1?'Answer':'Side '+(i+1)}</h4>${v?part(v):''}${sideMedia(c,i)}</div>`).join(''):''}
     ${reveal&&session.typed?`<p class="learning-muted">You typed: ${esc(session.typed)}</p>`:''}
     ${reveal&&c.explanation?subtitle(esc(c.explanation)):''}
     ${reveal&&safeLink(c.source)?`<a href="${esc(safeLink(c.source))}" target="_blank" rel="noopener noreferrer">Open source</a>`:''}</div>
@@ -231,10 +235,41 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   }else if(view==='help'){
    body=panel('Quick guide',`<form class="learning-filter" data-learning-form="help-search">${input('Search help','query',helpQuery,'type="search" maxlength="100"')}<button>Search</button></form><ol class="learning-steps"><li>Try to recall the answer.</li><li>Reveal and rate how it felt.</li><li>Return when the card is due.</li></ol>${add('example','Try a sample','learning-primary')}${learningFacts.filter(x=>x.join(' ').toLowerCase().includes(helpQuery.toLowerCase())).map(([q,a])=>`<details class="learning-detail" ${helpQuery?'open':''}><summary>${q}</summary>${subtitle(a)}</details>`).join('')}`);
   }else {body=panel('Deck no longer available',add('decks','Back to My decks'));}
-  const backTo=view==='deck'||view==='import'&&importMode==='deluxe'?'decks':view==='editor'||view==='study-choices'||view==='import'&&importMode==='existing'?'deck':'home';
-  return `<section class="learning-sheet" data-learning-sheet>${view==='home'?'':`<div class="learning-return">${add(backTo,backTo==='decks'?'‹ My decks':backTo==='deck'?'‹ Back to deck':'Back to Flashcard Studio',backTo==='home'?'notebook-back':'learning-subtle')}</div>`}${body}${view==='home'&&session?.ids[session.pos]?`<div class="learning-actions">${add('resume','Resume study session','learning-primary')}</div>`:''}<p class="learning-notice" data-learning-notice role="status"></p>${lastRemoved?`<div class="learning-undo">${add('restore','Undo deletion')}</div>`:''}<footer class="learning-footer"><span aria-hidden="true">✦</span><span>Private to your notebook. Check the notebook save indicator for sync.</span></footer></section>`;
+  const backTo=view==='preview'?'editor':view==='deck'||view==='import'&&importMode==='deluxe'?'decks':view==='editor'||view==='study-choices'||view==='import'&&importMode==='existing'?'deck':'home';
+  return `<section class="learning-sheet" data-learning-sheet>${view==='home'?'':`<div class="learning-return">${add(backTo,backTo==='decks'?'‹ My decks':backTo==='deck'?'‹ Back to deck':backTo==='editor'?'‹ Back to editor':'Back to Flashcard Studio',backTo==='home'?'notebook-back':'learning-subtle')}</div>`}${body}${view==='home'&&session?.ids[session.pos]?`<div class="learning-actions">${add('resume','Resume study session','learning-primary')}</div>`:''}<p class="learning-notice" data-learning-notice role="status"></p>${lastRemoved?`<div class="learning-undo">${add('restore','Undo deletion')}</div>`:''}<footer class="learning-footer"><span aria-hidden="true">✦</span><span>Private to your notebook. Check the notebook save indicator for sync.</span></footer></section>`;
  }
- function sideMedia(c,i){const m=c.media?.[i];if(!m)return '';return `${validMedia(m.image)&&m.image.startsWith('data:image/')?`<details class="learning-image"><summary>View image on side ${i+1}</summary><img src="${esc(m.image)}" loading="lazy" alt="Image attached to card side ${i+1}"></details>`:''}${validMedia(m.audio)&&m.audio.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(m.audio)}" aria-label="Audio for side ${i+1}"></audio>`:''}`;}
+ const tone=i=>i===0?'question':i===1?'answer':'extra';
+ function sideImage(c,i,thumbnail=false){
+  const image=c.media?.[i]?.image;
+  if(!validMedia(image)||!image.startsWith('data:image/'))return '';
+  return `<img class="${thumbnail?'learning-image-thumbnail':'learning-image-inline'}" src="${esc(image)}" alt="${thumbnail?'Attached image thumbnail for':'Image attached to'} side ${i+1}" decoding="async">`;
+ }
+ function sideAudio(c,i){
+  const audio=c.media?.[i]?.audio;
+  return validMedia(audio)&&audio.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(audio)}" aria-label="Audio for side ${i+1}"></audio>`:'';
+ }
+ function sideMedia(c,i){
+  const image=sideImage(c,i),audio=sideAudio(c,i);
+  return image||audio?`<div class="learning-side-media" data-learning-side-media="${i}">${image}${audio}</div>`:'';
+ }
+ function editorSide(card,text,i){
+  const thumbnail=sideImage(card,i,true),audio=sideAudio(card,i),index='data-index="'+i+'"';
+  const upload=(kind,icon,label,accept)=>`<label class="learning-attach-button"><input type="file" data-learning-media="${i}:${kind}" aria-label="${label} for side ${i+1}" title="${label} (up to 400 kB)" accept="${accept}">${svg(icon)}<span>${label}</span></label>`;
+  const remove=(kind)=>add('clear-media',svg('remove'),'learning-attachment-remove',index+` data-kind="${kind}" title="Remove ${kind}" aria-label="Remove ${kind} from side ${i+1}"`);
+  return `<section class="learning-side" data-learning-editor-side="${i}" data-side-tone="${tone(i)}">
+   <label><span class="learning-eyebrow">${sideLabel(i,card.type)}</span><textarea name="side${i}" maxlength="5000" rows="3">${esc(text)}</textarea></label>
+   ${thumbnail||audio?`<div class="learning-editor-media">
+    ${thumbnail?`<div class="learning-editor-attachment">${thumbnail}${remove('image')}</div>`:''}
+    ${audio?`<div class="learning-editor-attachment learning-editor-audio">${audio}${remove('audio')}</div>`:''}
+   </div>`:''}
+   <div class="learning-attachment-tools" role="group" aria-label="Media for side ${i+1}">
+    ${upload('image','picture',thumbnail?'Replace image':'Upload image','image/png,image/jpeg,image/webp,image/gif')}
+    ${add('ai-card-image',svg('pictureSpark')+'<span>Create image with AI</span>','learning-image-ai',index+` aria-label="Create image with AI for side ${i+1}"`)}
+    ${upload('audio','audio',audio?'Replace audio':'Upload audio','audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,audio/aac')}
+    ${add('record-audio',svg('mic')+`<span>${recording?.index===i?'Stop recording':'Record audio'}</span>`,'learning-record-audio',index+' title="Record up to 25 seconds. Do not record identifiable patient information."')}
+   </div>
+  </section>`;
+ }
  function aiHandoff(){
   const selected=learningAIProviders[aiChoice],name=selected?.name||'your AI';
   return `<div class="learning-ai-handoff">
@@ -598,7 +633,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
       reader.readAsDataURL(blob);
      };
      work.recorder.start();work.timer=setTimeout(()=>stopRecording(),25_000);
-     b.textContent='Stop recording';setNotice('Recording for up to 25 seconds. Tap Stop recording when finished.');
+     b.querySelector('span').textContent='Stop recording';setNotice('Recording for up to 25 seconds. Tap Stop recording when finished.');
     }catch{if(recording===work)recording=null;work.stream?.getTracks().forEach(t=>t.stop());setNotice('Microphone unavailable or permission denied. You can upload an audio file instead.');}
     break;
    }
@@ -641,7 +676,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    case 'resume':
     if(session){if(draft?.fromStudy){deckId=session.priorDeck||'';draft=null;}show('study');}break;
    case 'pause':show('home');break;
-   case 'reveal':if(session&&!session.reveal){session.reveal=true;refresh();focus('.learning-ratings button, [data-learn="next"]');}break;
+   case 'reveal':if(session&&!session.reveal){session.reveal=true;refresh();focus('[data-learning-revealed]');}break;
    case 'next':if(session&&!session.scheduled)nextCard();break;
    case 'previous':if(session&&!session.scheduled)nextCard(-1);break;
    case 'rate':{

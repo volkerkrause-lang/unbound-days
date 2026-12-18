@@ -92,6 +92,7 @@ try{
   await create.getByRole('button',{name:'Paste image'}).click();
   await create.waitFor({state:'hidden'});
   await sheet.getByText('Image attached to this draft. Save card to keep it.',{exact:true}).waitFor();
+  await sheet.getByRole('img',{name:'Attached image thumbnail for side 1'}).waitFor();
   await button('Create image with AI for side 2').click();
   const second=page.getByRole('dialog',{name:'Create an image for side 2'});
   await second.getByRole('button',{name:'Dictate',exact:true}).click();
@@ -120,11 +121,31 @@ try{
   await button('My decks Find and organise your cards').click();
   await button('Open deck').click();
   await sheet.getByRole('button',{name:'Edit card: Private demo question'}).click();
-  await sheet.getByText('Image or audio for side 1 • Attached',{exact:true}).waitFor();
-  await sheet.getByText('Image or audio for side 2 • Attached',{exact:true}).waitFor();
+  for(const i of [1,2])await sheet.getByRole('img',{name:'Attached image thumbnail for side '+i}).waitFor();
+  assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.notEqual(await sheet.locator('[data-learning-editor-side="0"]').evaluate(el=>getComputedStyle(el).backgroundColor),
+   await sheet.locator('[data-learning-editor-side="1"]').evaluate(el=>getComputedStyle(el).backgroundColor));
+  const front=sheet.getByRole('img',{name:'Image attached to side 1',exact:true});
+  const back=sheet.getByRole('img',{name:'Image attached to side 2',exact:true});
+  await button('Preview').click();
+  await front.waitFor();await back.waitFor();
+  assert.equal(await sheet.locator('details img').count(),0);
+  assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await button('‹ Back to editor').click();
+  await button('Cancel').click();
+  const study=async mode=>{await button('Study this deck').click();await button(mode).click();};
+  await study('In order');
+  await front.waitFor();assert.equal(await back.count(),0,'answer image must not show before reveal');
+  await button('Reveal answer').click();await back.waitFor();
+  await button('Next card').click();await button('Back to studio').click();
+  await button('My decks Find and organise your cards').click();await button('Open deck').click();
+  await study('Reverse');
+  await back.waitFor();assert.equal(await front.count(),0,'question image must not show before reverse reveal');
+  await button('Reveal answer').click();await front.waitFor();
+  assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.existing),'Keep me');
   assert.deepEqual(errors,[]);
-  console.log(width+'×'+height+': dictation, stop/undo, keyboard fallback, AI handoff and saved card images verified.');
+  console.log(width+'×'+height+': dictation, stop/undo, keyboard fallback, AI handoff, thumbnails, preview, and forward/reverse study images verified.');
   await page.close();
  }
 }finally{await browser.close();}

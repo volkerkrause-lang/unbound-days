@@ -39,7 +39,6 @@ try{
   await button('My decks Find and organise your cards').click();await button('Open deck').click();
   await button('Study this deck').click();
   await button('Review for today').click();
-  await sheet.getByText('View image on side 1',{exact:true}).click();
   await sheet.locator('img').waitFor();await button('Reveal answer').click();
   await sheet.locator('audio').waitFor();assert.match(await sheet.locator('audio').getAttribute('src'),/^data:audio\//);
   console.log('TXT + ZIP imported pictures, audio and tags and retained them after reload at',viewport.width);
