@@ -257,3 +257,40 @@
 .shared-workspace .shared-cover-draft{margin:0;max-width:260px;max-height:115px}
 .shared-workspace .shared-inline-cover .shared-cover-draft{display:none}
 .shared-workspace [data-cover-draft][hidden],.shared-workspace [data-s-note="discardCover"][hidden],.shared-workspace [data-cover-retry][hidden],.shared-workspace [data-s-note="cover:remove"][hidden]{display:none}
+
+/* One clearly recognisable checklist mark in the editor and the shared page. */
+.shared-workspace .shared-check-progress,
+.shared-workspace :is(.shared-add-tabs,.shared-nested-actions) button[data-kind=check]{
+ display:inline-flex;align-items:center;justify-content:center;gap:.34rem;
+}
+.shared-workspace :is(.shared-check-progress,.shared-add-tabs button[data-kind=check],.shared-nested-actions button[data-kind=check])::before{
+ content:"";flex:0 0 1.15rem;width:1.15rem;height:1.15rem;background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 2 2 4-4m-6 9 2 2 4-4m-6 9 2 2 4-4M13 6h8m-8 7h8m-8 7h8'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.shared-workspace .shared-check-progress{
+ margin:.2rem 0 .35rem;padding:.24rem .5rem;border:1px solid #b6c8ad;border-radius:7px;
+ background:#e9f1e4;color:#294638;font:650 .8rem/1.25 system-ui,sans-serif;
+}
+.shared-workspace .shared-check-progress:empty{display:none}
+.shared-workspace .shared-checklist-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.shared-workspace .shared-checklist-tools:has(.shared-check-progress:empty){display:none}
+.shared-workspace .shared-checklist-tools .shared-check-reset{
+ display:inline-grid;place-items:center;width:44px;height:44px;padding:0;
+ background:transparent;color:#325440;border:1px solid transparent;
+}
+.shared-workspace .shared-checklist-tools .shared-check-reset:disabled{opacity:.45;cursor:default}
+.shared-workspace .shared-checklist-tools .shared-check-reset:enabled:is(:hover,:focus-visible){background:#e4eddf;border-color:#afc1a8}
+.shared-workspace .shared-check-reset::before{
+ content:"";width:20px;height:20px;background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5v5h5m-4.8-.3a8 8 0 1 1 .8 7.3M9 13l2 2 4-4'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.shared-workspace .shared-text-card>.shared-checklist-tools{margin-top:3px}
+.shared-workspace .shared-feedback[data-undo-active]{
+ position:fixed;z-index:20;inset-inline-start:50%;transform:translateX(-50%);
+ inset-block-end:max(16px,env(safe-area-inset-bottom));box-sizing:border-box;
+ display:flex;align-items:center;justify-content:space-between;gap:.6rem;
+ width:max-content;max-width:calc(100vw - 24px);margin:0;padding:2px 7px 2px 13px;
+ border:1px solid #66836c;border-radius:12px;background:#253e30;color:#fffef5;
+ font:550 .85rem/1.3 system-ui,sans-serif;box-shadow:0 5px 16px #182d2750;
+}
+.shared-workspace .shared-feedback[data-undo-active] button{flex:none;font-weight:700;color:#fffef5}
