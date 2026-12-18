@@ -95,6 +95,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const {checked,label}=checklistState(n,parent);
   return `<div class="shared-checklist-tools" data-checklist-parent="${esc(parent)}">
    <span class="shared-check-progress" ${parent?'':'data-shared-count'} role="status">${label}</span>
+   <button class="shared-quiet shared-check-add" type="button" data-s-note="listAdd" data-parent="${esc(parent)}" aria-label="${title?'Add item to '+esc(title):'Add item'}">Add item</button>
    <button class="shared-quiet shared-check-reset" type="button" data-s-note="resetTicks" data-parent="${esc(parent)}" aria-label="${title?'Clear tick marks in '+esc(title):'Clear tick marks'}" title="Untick all items in this list" ${checked.length?'':'disabled'}></button>
   </div>`;
  }
@@ -387,6 +388,15 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    panel=a==='optionsPanel'?'options':'share';
    const section=root().querySelector(`[data-shared-panel="${panel}"]`);
    section.open=true;section.scrollIntoView({block:'nearest'});section.querySelector('summary').focus({preventScroll:true});return;
+  }
+  if(a==='listAdd'){
+   const parent=b.dataset.parent;
+   const drawer=parent?b.closest('.shared-text-card')?.querySelector('.shared-nested-tools'):root().querySelector('.shared-add-drawer');
+   if(!drawer)return;
+   drawer.open=true;
+   drawer.querySelector('[data-kind=check]')?.click();
+   drawer.querySelector('[name=body]')?.focus();
+   return;
   }
   if(a==='resetTicks'){
    const parent=b.dataset.parent||'',changes=checklistReset(current,parent);

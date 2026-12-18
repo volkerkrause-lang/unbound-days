@@ -120,6 +120,34 @@ try{
  await owner.clock.fastForward(10050);
  await ownerUndo.waitFor({state:'hidden'});
  assert.equal((await own('note','read',{id})).entries.find(x=>x.body==='Apples').done,false);
+ await owner.getByRole('button',{name:'Add item',exact:true}).click();
+ const mainInput=owner.getByLabel('Add a checklist item');
+ for(const title of ['Bananas','Oranges']){
+  await mainInput.fill(title);
+  await mainInput.press('Enter');
+  await owner.getByRole('button',{name:'Tick '+title,exact:true}).waitFor();
+  assert.ok(await mainInput.evaluate(e=>document.activeElement===e));
+ }
+ await owner.getByRole('button',{name:'Add item to Fresh produce',exact:true}).click();
+ const nested=owner.locator('.shared-nested-tools[open]').getByLabel('Checklist item');
+ for(const title of ['Lemons','Peaches']){
+  await nested.fill(title);
+  await nested.press('Enter');
+  await owner.getByRole('button',{name:'Tick '+title,exact:true}).waitFor();
+ }
+ await guest.reload();
+ await guest.getByRole('button',{name:'Add item to Fresh produce',exact:true}).click();
+ const guestDrawer=guest.locator('.shared-nested-tools[open]');
+ for(const title of ['Plums','Grapes']){
+  await guestDrawer.getByLabel('Checklist item').fill(title);
+  await guestDrawer.getByRole('button',{name:'Add item',exact:true}).click();
+  await guest.getByRole('button',{name:'Tick '+title,exact:true}).waitFor();
+ }
+ const saved=(await own('note','read',{id})).entries;
+ const parents=(await own('page_items','details',{id})).parents;
+ for(const name of ['Lemons','Peaches','Plums','Grapes'])assert.equal(parents[saved.find(x=>x.body===name).id],parent.id);
+ for(const name of ['Bananas','Oranges'])assert.ok(!parents[saved.find(x=>x.body===name).id]);
+
  const backToNotes=()=>owner.getByRole('button',{name:'Back to Notes',exact:true}).click();
  await backToNotes();
  await owner.getByRole('heading',{name:'Your shared notes'}).waitFor();
@@ -148,5 +176,5 @@ try{
  assert.equal((await own('cover','read',{id:created.id})).jpeg,null);
  await backToNotes();
  await owner.getByText('Garden plans',{exact:true}).waitFor();
- console.log('Shared Notes scoped checklist reset and undo, back navigation, shared cover controls, web selection, reload, guest visibility, compact checklist rows, and create/replace/remove cover passed.');
+ console.log('Shared Notes repeated additions to the same checklist, scoped reset and undo, back navigation, shared cover controls, web selection, reload, guest visibility, compact checklist rows, and create/replace/remove cover passed.');
 }finally{await browser.close();await db.close();}
