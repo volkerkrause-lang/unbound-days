@@ -15,7 +15,7 @@ try{
   await page.goto(url);await open();
   const book=page.locator('.diy-workshop');
   await book.getByText('0% complete',{exact:true}).waitFor();
-  assert.equal(await book.locator('.diy-index-chapter').count(),4);
+  assert.equal(await book.locator('.diy-index-chapter').count(),11);
   assert.equal(await book.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   await book.getByRole('button',{name:/start the first chapter/i}).click();
   await book.getByRole('heading',{name:'Measure twice'}).waitFor();
@@ -33,7 +33,7 @@ try{
   await book.getByText('True Measure medal earned').waitFor();
   assert.equal(await book.locator('progress').getAttribute('value'),'4');
   await page.reload();await open();
-  await book.getByText('25% complete',{exact:true}).waitFor();
+  await book.locator('progress[value="4"]').waitFor();
   await book.getByRole('button',{name:/measure twice/i}).click();
   await book.getByText('True Measure medal earned').waitFor();
   await book.getByRole('button',{name:/next chapter/i}).click();

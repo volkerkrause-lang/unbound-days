@@ -1,5 +1,5 @@
 import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=14';
-import {createDiyWorkshop} from './diy-workshop.js?v=1';
+import {createDiyWorkshop} from './diy-workshop.js?v=2';
 import {createLearningTrainer} from './learning-trainer.js?v=10.2';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
