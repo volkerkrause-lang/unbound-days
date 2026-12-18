@@ -59,9 +59,3 @@
 .diy-sources a{overflow-wrap:anywhere}
 @media(max-width:680px){.diy-fundamentals,.diy-tool-grid{grid-template-columns:minmax(0,1fr)}.diy-panel-toggle{padding:.55rem .6rem}.diy-panel-body{font-size:.94rem}.diy-mechanism svg{max-height:175px}}
 @media(prefers-reduced-motion:reduce){.diy-chevron{transition:none}}
-
-/* Skills lives beside the two existing entry points on the Planning Tools page. */
-.planner-choice>.planner-skills-choice{--category-ink:#82543c;--category-tint:#f4e5d8;background:linear-gradient(145deg,#fffdf8,#f5eadf)}
-.planner-choice>.planner-skills-choice .planner-category-medallion{margin:0;color:var(--category-ink);background:var(--category-tint)}
-@media(min-width:701px) and (max-width:1023px){.planner-choice>.planner-skills-choice{grid-column:1/-1;min-height:0}}
-@media(min-width:1024px){.planner-choice:has(>.planner-skills-choice){grid-template-columns:repeat(3,minmax(0,1fr))}}
