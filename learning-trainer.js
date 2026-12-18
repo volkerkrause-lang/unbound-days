@@ -1,6 +1,6 @@
 import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
 import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=6';
-import {learningAIProviders,learningAIPrompt,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending} from './learning-ai.js?v=1';
+import {learningAIProviders,learningAIPrompt,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending} from './learning-ai.js?v=2';
 import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=1';
 
 const prefix='learning:';
@@ -79,11 +79,11 @@ export function learningRead(entries){
 export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id,scope,canEdit,onReminder}){
  let account,view,deckId,session,draft,importText,review,lastRemoved,query,deckSearch,sort,scopeMode,tagFilter,helpQuery;
  let importMode,manualPaste,failedImport,importMessage;
- let aiChoice='',aiPending=false,aiDeckName='';
+ let aiChoice='',aiPending=false;
  const storage=()=>{try{return globalThis.localStorage;}catch{return undefined;}};
  let mutationPending=false,sessionAction=false,recording=null,importGeneration=0;
  const settings=()=>entries()[prefix+'settings']||{};
- function reset(){importGeneration++;stopRecording(true);view='home';deckId='';session=null;draft=null;importText='';review=null;importMode='new';manualPaste=false;failedImport=null;importMessage='';lastRemoved=null;query='';deckSearch='';sort='created';scopeMode='all';tagFilter='';helpQuery='';aiChoice=getLearningAIProvider(storage());aiPending=hasLearningAIPending(storage(),account);aiDeckName='';}
+ function reset(){importGeneration++;stopRecording(true);view='home';deckId='';session=null;draft=null;importText='';review=null;importMode='new';manualPaste=false;failedImport=null;importMessage='';lastRemoved=null;query='';deckSearch='';sort='created';scopeMode='all';tagFilter='';helpQuery='';aiChoice=getLearningAIProvider(storage());aiPending=hasLearningAIPending(storage(),account);}
  function checkScope(){const k=scope();if(account!==k){account=k;reset();if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}}
  reset();
  function focus(selector){queueMicrotask(()=>document.querySelector(selector)?.focus({preventScroll:selector!=='[data-learning-preview-title]'}));}
@@ -148,11 +148,17 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    const all=model.cards.filter(c=>c.deck===open.id),q=deckSearch.toLowerCase();
    const list=all.filter(c=>(!tagFilter||c.tags?.includes(tagFilter))&&(!q||[...c.sides,...(c.tags||[])].some(x=>String(x).toLowerCase().includes(q))));
    body=panel(esc(open.title),`${subtitle(esc([open.subject,open.folder].filter(Boolean).join(' / ')||'Your cards')+' · '+all.length+' cards'+(open.archived?' · Archived':''))}
-   <div class="learning-actions">${add('new-card','Add card','learning-primary')}${add('start','Study this deck','','data-mode="due"')}${add('import-here','Import into deck')}${add('edit-deck','Edit deck')}</div>
-   <details class="learning-detail"><summary>Study modes</summary><div class="learning-actions">${[['new','Learn new cards'],['sequential','Sequential'],['shuffle','Shuffle'],['difficult','Difficult cards'],['cram','Cram'],['reverse','Reverse']].map(([k,l])=>add('start',l,'',`data-mode="${k}"`)).join('')}</div>${subtitle('Only due and new sessions update your schedule. Other modes are practice only.')}</details>
+   <div class="learning-actions">${add('choose-study','Study this deck','learning-primary',all.length&&!open.archived?'':'disabled')}${add('new-card','Add card')}${add('import-here','Import into deck')}${add('edit-deck','Edit deck')}</div>
    <form class="learning-filter" data-learning-form="card-search">${input('Search cards','query',deckSearch,'type="search" maxlength="120"')}<label>Tag<select name="tag"><option value="">All tags</option>${[...new Set(all.flatMap(c=>c.tags||[]))].sort().map(t=>`<option value="${esc(t)}" ${tagFilter===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label><button type="submit">Apply</button></form>
    <div class="learning-card-list">${list.map(c=>`<article><div><strong>${esc(c.sides[0]||'Media card')}</strong><small>${esc(c.tags?.join(', ')||typeLabels[c.type]||'Flashcard')}</small></div>${add('edit-card','Edit','',`data-id="${esc(c.id)}" aria-label="Edit card: ${esc(cap(c.sides[0],85)||'Media card')}"`)}</article>`).join('')||subtitle(all.length?'No matching cards.':'Add your first card or import a deck.')}</div>
    <details class="learning-detail"><summary>Deck options</summary><div class="learning-actions">${add('export-tsv','Export TSV')}${add('export-deck','Export deck copy')}${add('export-backup','Download private backup with history')}${add('duplicate-deck','Duplicate deck')}${add('archive',open.archived?'Restore deck':'Archive deck')}${add('remove-deck','Delete deck','learning-danger')}</div></details>`);
+  }else if(view==='study-choices'&&open){
+   const option=(mode,title,description,primary=false)=>add('start',`<strong>${title}</strong><small>${description}</small>`,`learning-mode ${primary?'learning-primary':''}`,`data-mode="${mode}" aria-label="${title}"`);
+   const tag=tagFilter?' · '+esc(tagFilter):'';
+   body=panel('How do you want to study?',`${subtitle(esc(open.title)+tag+' · Pick a mode to start.')}
+   <div class="learning-mode-grid">${option('due','Review for today','Due cards, then new cards within your daily limit.',true)}${option('new','Learn new cards','Start with cards you haven’t studied yet.')}</div>
+   <h4 class="learning-mode-heading">Practise without changing your schedule</h4>
+   <div class="learning-mode-grid">${option('sequential','In order','Work through the deck in order.')}${option('shuffle','Shuffle','Practise the deck in a random order.')}${option('difficult','Difficult cards','Focus on flagged cards or ones you found hard.')}${option('reverse','Reverse','Start with the answer side.')}${option('cram','Cram','Run through the whole deck without a daily limit.')}</div>`);
   }else if(view==='editor'&&open&&draft){
    const c=draft;
    const sideFields=c.sides.map((s,i)=>`<div class="learning-side"><label>${sideLabel(i,c.type)}<textarea name="side${i}" maxlength="5000" rows="3">${esc(s)}</textarea></label><details class="learning-detail"><summary>Image or audio for side ${i+1}${c.media[i]?.image||c.media[i]?.audio?' • Attached':''}</summary><div class="learning-actions">${['image','audio'].map(k=>`<label>${k==='image'?'Image':'Audio'} (up to 400 kB)<input type="file" data-learning-media="${i}:${k}" accept="${k==='image'?'image/png,image/jpeg,image/webp,image/gif':'audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,audio/aac'}"></label>${c.media[i]?.[k]?add('clear-media','Remove '+k,'',`data-index="${i}" data-kind="${k}"`):''}`).join('')}${add('record-audio',recording?.index===i?'Stop recording':'Record audio','','data-index="'+i+'"')}</div><p class="learning-muted">Short clips only. Do not record identifiable patient information.</p></details></div>`).join('');
@@ -199,14 +205,11 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
       <p class="learning-muted" data-learning-paste-status role="status" tabindex="-1">${esc(importMessage)}</p>
       <div data-learning-manual-paste ${manualPaste?'':'hidden'}>
        <label>Paste flashcards here<textarea name="text" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(importText)}</textarea></label>
-       <div class="learning-actions"><button>${failedImport?'Retry save':ai||append?'Preview import':'Import pasted cards'}</button></div>
+       <div class="learning-actions"><button>${failedImport?'Retry save':append?'Preview import':ai?'Create deck from text':'Import pasted cards'}</button></div>
       </div>
      </form>`;
     if(ai){
-     const ready=review?.cards.length&&!review.errors.length;
-     body=panel('Create with AI',ready?
-      `${aiPreview()}<details class="learning-detail learning-ai-replace"><summary>Paste different cards</summary>${pasteForm}</details>`:
-      `${aiHandoff()}${aiPending?pasteForm:''}${review?aiPreview():''}`);
+     body=panel('Create with AI',`${aiHandoff()}${aiPending?pasteForm:''}`);
     }else{
      body=panel(append?'Import into deck':'Import flashcards',`<p class="learning-muted">${append?'Paste tab-separated cards or choose a saved file.':'Paste copied cards or upload a TSV file.'}</p>${pasteForm}`+(review?importPreview(active):''));
     }
@@ -225,7 +228,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   }else if(view==='help'){
    body=panel('Quick guide',`<form class="learning-filter" data-learning-form="help-search">${input('Search help','query',helpQuery,'type="search" maxlength="100"')}<button>Search</button></form><ol class="learning-steps"><li>Try to recall the answer.</li><li>Reveal and rate how it felt.</li><li>Return when the card is due.</li></ol>${add('example','Try a sample','learning-primary')}${learningFacts.filter(x=>x.join(' ').toLowerCase().includes(helpQuery.toLowerCase())).map(([q,a])=>`<details class="learning-detail" ${helpQuery?'open':''}><summary>${q}</summary>${subtitle(a)}</details>`).join('')}`);
   }else {body=panel('Deck no longer available',add('decks','Back to My decks'));}
-  const backTo=view==='deck'||view==='import'&&importMode==='deluxe'?'decks':view==='editor'||view==='import'&&importMode==='existing'?'deck':'home';
+  const backTo=view==='deck'||view==='import'&&importMode==='deluxe'?'decks':view==='editor'||view==='study-choices'||view==='import'&&importMode==='existing'?'deck':'home';
   return `<section class="learning-sheet" data-learning-sheet>${view==='home'?'':`<div class="learning-return">${add(backTo,backTo==='decks'?'‹ My decks':backTo==='deck'?'‹ Back to deck':'Back to Flashcard Studio',backTo==='home'?'notebook-back':'learning-subtle')}</div>`}${body}${view==='home'&&session?.ids[session.pos]?`<div class="learning-actions">${add('resume','Resume study session','learning-primary')}</div>`:''}<p class="learning-notice" data-learning-notice role="status"></p>${lastRemoved?`<div class="learning-undo">${add('restore','Undo deletion')}</div>`:''}<footer class="learning-footer"><span aria-hidden="true">✦</span><span>Private to your notebook. Check the notebook save indicator for sync.</span></footer></section>`;
  }
  function sideMedia(c,i){const m=c.media?.[i];if(!m)return '';return `${validMedia(m.image)&&m.image.startsWith('data:image/')?`<details class="learning-image"><summary>View image on side ${i+1}</summary><img src="${esc(m.image)}" loading="lazy" alt="Image attached to card side ${i+1}"></details>`:''}${validMedia(m.audio)&&m.audio.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(m.audio)}" aria-label="Audio for side ${i+1}"></audio>`:''}`;}
@@ -241,19 +244,11 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    <ol class="learning-ai-steps">
     <li><strong>Paste the prompt in ${selected?.url?name:'your AI'} and press Send</strong><p>Tell it what you want to learn and how many cards you want.</p></li>
     <li><strong>Copy the cards from the reply</strong><p>Use Copy on the card block, not on the instructions.</p></li>
-    <li><strong>Come back here and tap Paste cards</strong><p>Check the preview, then tap Create deck.</p></li>
+    <li><strong>Come back here and tap Paste cards</strong><p>Unbound opens your new deck. You can edit or study it straight away.</p></li>
    </ol>
    <details class="learning-detail learning-ai-prompt"><summary>Show prompt</summary>
     <label>Prompt<textarea data-learning-ai-prompt readonly rows="4">${esc(learningAIPrompt)}</textarea></label>
    </details></div>`;
- }
- function aiPreview(){
-  const {cards,errors,warnings}=review;
-  return `<div class="learning-preview"><h4 data-learning-preview-title tabindex="-1">Deck preview</h4>
-    ${subtitle(cards.length+' valid card'+(cards.length===1?'':'s')+(errors.length?' · '+errors.length+' to fix':''))}
-    ${[...errors,...warnings].slice(0,8).map(x=>subtitle(esc(x))).join('')}
-    <ol>${cards.slice(0,3).map(c=>`<li>${esc(cap(c.sides[0],110))} → ${esc(cap(c.sides[1],110))}</li>`).join('')}</ol>
-    <form class="learning-edit" data-learning-form="confirm-import">${input('Deck name','name',aiDeckName,'maxlength="100" required')}<button class="learning-primary" ${!cards.length||errors.length?'disabled':''}>Create deck</button></form></div>`;
  }
  function aiStatus(message){
   const status=document.querySelector('[data-learning-ai-status]');
@@ -289,7 +284,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
  }
  function studyCard(model){const k=session.ids[session.pos];return session.sample?SAMPLE.find(c=>c.id===k):model.cards.find(c=>c.id===k);}
  function begin(mode,sample=false){
-  const model=learningRead(entries()),fromDeck=view==='deck',now=Date.now(),prefs=settings();
+  const model=learningRead(entries()),fromDeck=view==='deck'||view==='study-choices',now=Date.now(),prefs=settings();
   const active=new Set(model.decks.filter(d=>!d.archived).map(d=>d.id));
   let pool=(sample?SAMPLE:model.cards.filter(c=>active.has(c.deck)&&(!fromDeck||c.deck===deckId)&&(!fromDeck||!tagFilter||c.tags?.includes(tagFilter))));
   let scheduled=mode==='due'||mode==='new';
@@ -350,7 +345,6 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   if(view==='deck-editor'&&e.target.form?.dataset.learningForm==='save-deck')Object.assign(draft,Object.fromEntries(new FormData(e.target.form)));
   if(e.target.name==='typed'&&session)session.typed=e.target.value;
   if(e.target.name==='text')importText=e.target.value;
-  if(importMode==='ai'&&e.target.form?.dataset.learningForm==='confirm-import'&&e.target.name==='name')aiDeckName=e.target.value;
  });
  document.addEventListener('change',async e=>{
   if(!e.target.closest?.('[data-learning-sheet]'))return;
@@ -441,7 +435,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
     importGeneration++;
     await importTextCards(a.text,failedImport||undefined);break;
    case 'ai-provider':launchAI(a.provider);break;
-   case 'confirm-import':if(importMode==='ai')await saveImport({name:a.name,match:'append'},model,true);else await saveImport(a,model);break;
+   case 'confirm-import':await saveImport(a,model);break;
   }
  });
  async function saveImport(a,model,quick=false,incoming=review){
@@ -494,18 +488,13 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   if(status)status.textContent=message;
  }
  function startImport(mode='new'){
-  importGeneration++;importMode=mode;importText='';review=null;failedImport=null;manualPaste=false;importMessage='';aiDeckName='';
+  importGeneration++;importMode=mode;importText='';review=null;failedImport=null;manualPaste=false;importMessage='';
   if(mode!=='existing')deckId='';
   show('import');
  }
  async function importTextCards(value,{title='',source='clipboard'}={}){
   if(mutationPending||view!=='import'||importMode==='deluxe')return;
   const parsed=importMode==='existing'?parsePreview(value):parseLearningClipboard(value);
-  if(importMode==='ai'){
-   importText=value;review=parsed;
-   importMessage='';aiDeckName=parsed.title||title||'New flashcards';
-   manualPaste=Boolean(parsed.errors.length);show('import','[data-learning-preview-title]');return;
-  }
   if(importMode==='existing'){
    importText=value;review=parsed;importMessage='';show('import','[data-learning-preview-title]');return;
   }
@@ -518,7 +507,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   }
   if(review){review=null;show('import');}
   const model=learningRead(entries()),names=new Set(model.decks.map(d=>d.title.toLowerCase()));
-  const base=title||'Imported flashcards';let name=base,n=2;
+  const base=(importMode==='ai'?parsed.title:'')||title||'Imported flashcards';let name=base,n=2;
   while(names.has(name.toLowerCase()))name=base+' '+n++;
   const before=scope();
   importText=value;importStatus('Saving your deck…');
@@ -531,7 +520,8 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
  }
  document.addEventListener('paste',e=>{
   const field=e.target.closest?.('[data-learning-manual-paste] textarea');
-  if(view!=='import'||!field||!e.clipboardData)return;
+  const aiPaste=importMode==='ai'&&e.target.closest?.('[data-learn="paste-cards"]');
+  if(view!=='import'||(!field&&!aiPaste)||!e.clipboardData)return;
   e.preventDefault();if(mutationPending)return;checkScope();if(view!=='import')return;
   importGeneration++;failedImport=null;importTextCards(e.clipboardData.getData('text/plain'));
  });
@@ -612,6 +602,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
     const generation=++importGeneration,before=scope();
     const current=()=>generation===importGeneration&&before===scope()&&view==='import'&&!!document.querySelector('[data-learning-form="paste-import"]');
     b.disabled=true;
+    if(importMode==='ai')importStatus('If your device asks, choose Paste to allow access.');
     let value;
     try{
      if(!navigator.clipboard?.readText)throw Error('Clipboard unavailable');
@@ -628,6 +619,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
     break;
    }
    case 'example':begin('sequential',true);break;
+   case 'choose-study':if(open)show('study-choices');break;
    case 'start':begin(a.mode);break;
    case 'resume':
     if(session){if(draft?.fromStudy){deckId=session.priorDeck||'';draft=null;}show('study');}break;

@@ -54,6 +54,7 @@ try{
   await sheet.getByText('Attached to this draft. Save card to keep it.').waitFor();
   await button('Save card',sheet).click();
   await button('Study this deck',sheet).click();
+  await button('Review for today',sheet).click();
   await button('Reveal answer',sheet).click();
   await sheet.getByText('こんばんは',{exact:true}).waitFor();
   await sheet.getByText('View image on side 1',{exact:true}).click();
