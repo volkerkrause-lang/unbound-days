@@ -17,7 +17,7 @@ try{
   await cover.or(planning).first().waitFor();
   if(await cover.isVisible())await cover.click();
   await planning.click();await p.locator('[data-planner-choice=forms]').click();
-  await p.locator('[data-planner-category=growth]').click();await p.locator('[data-planner-choice=diy]').click();
+  await p.locator('.planner-category-card[data-planner-category=skills]').click();await p.locator('[data-planner-choice=diy]').click();
  };
  await p.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');if(localStorage.getItem('unbound-days-v1'))return;const entries=Object.fromEntries(['read','practice-0','practice-1','quiz'].map(k=>['diy-workshop:measure:'+k,'yes']));localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{...entries,'diy-unrelated-test':'keep me'},settings:{cover:0,favorites:[],selectedCalendars:[],ink:'#313a41'},ink:{},trash:[],bookmarks:[]}));});
  await p.goto(site,{waitUntil:'domcontentloaded'});await nav();
