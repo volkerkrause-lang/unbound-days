@@ -1,6 +1,6 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
 import {reverseSharedChange} from './shared-note-undo.js?v=1';
-import {sharedPhotoInputs,photoFile,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=2';
+import {sharedPhotoInputs,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=3';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -437,8 +437,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(a==='attach'||a==='add_child'&&p.kind==='photo'||coverFile||coverUrl){
    if(busy)return;
    const t=request,button=e.submitter;busy=true;if(button)button.disabled=true;
-   try{p.jpeg=coverUrl&&!coverFile?await compactSharedWebPhoto(coverUrl):await compactSharedPhoto(coverFile||photoFile(form));delete p.camera;delete p.gallery;}
-   catch(err){if(t===request)notice(err.message);return;}
+   try{p.jpeg=(coverUrl&&!coverFile||photoWebUrl(form))?await compactSharedWebPhoto(coverUrl||photoWebUrl(form)):await compactSharedPhoto(coverFile||photoFile(form));delete p.camera;delete p.gallery;}
+   catch(err){if(t===request){notice(err.message);const status=form.querySelector('[data-shared-file-status]');if(status)status.textContent=err.message;}return;}
    finally{busy=false;if(button?.isConnected)button.disabled=false;}
    if(t!==request||!form.isConnected||!modal.open)return;
   }
@@ -456,11 +456,6 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const f=e.target.form;
   f.elements[e.target.name==='coverPhoto'?'coverCamera':'coverPhoto'].value='';f.elements.coverUrl.value='';
   f.querySelector('[data-cover-selection]').textContent=e.target.files[0].name;
- });
- document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&e.target.matches('[data-photo-search]')&&root()?.contains(e.target)){
-   e.preventDefault();e.target.closest('.shared-web-photo').querySelector('[data-open-photo-search]').click();
-  }
  });
  document.addEventListener('change',e=>{if(root()?.contains(e.target))selectSharedPhoto(e.target);if(e.target.matches('[data-shared-form=pin] [name=mode]'))e.target.form.querySelector('[data-pin-date]').hidden=e.target.value!=='date';});
  document.addEventListener('click',click,true);
