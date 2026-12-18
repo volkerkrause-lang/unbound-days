@@ -7,20 +7,20 @@
 <title>Find a photo · Unbound</title>
 <link rel="icon" href="./assets/icon.svg">
 <link rel="stylesheet" href="./shared-photo-picker.css?v=1">
-<script type="module" src="./shared-photo-picker.js?v=1"></script>
+<script type="module" src="./shared-photo-picker.js?v=2"></script>
 </head>
 <body>
 <main>
  <p class="eyebrow">UNBOUND / SHARED NOTES</p>
- <h1>Find a photo online</h1>
- <p>Find a reusable photo on Wikimedia Commons. Choose <strong>Add to note</strong> to copy it into Unbound.</p>
+ <h1 id="picker-heading">Find a photo online</h1>
+ <p>Find a reusable photo on Wikimedia Commons. Choose <strong id="picker-action-label">Add to note</strong> to copy it into Unbound.</p>
  <form id="image-search" role="search"><label for="image-query">Search photos</label><div class="search-row"><input type="search" id="image-query" required maxlength="120" placeholder="e.g. Snowy woodland"><button type="submit">Search</button></div></form>
  <p id="status" aria-live="polite"></p>
  <ul id="results" aria-label="Photo results"></ul>
  <button type="button" id="more" hidden>More photos</button>
  <details><summary>Already found a photo elsewhere?</summary>
-  <p>Copy the image address, rather than the page address. Some websites block copying; in that case, save the image and use <strong>Choose photo</strong> in Unbound.</p>
-  <form id="image-link"><label for="image-url">Direct image address</label><div class="search-row"><input type="url" id="image-url" required maxlength="4096" placeholder="https://…"><button type="submit">Add to note</button></div></form>
+  <p>Copy the image address, rather than the page address. Some websites block copying; in that case, save the image and use <strong id="picker-file-label">Choose photo</strong> in Unbound.</p>
+  <form id="image-link"><label for="image-url">Direct image address</label><div class="search-row"><input type="url" id="image-url" required maxlength="4096" placeholder="https://…"><button type="submit" id="picker-import">Add to note</button></div></form>
  </details>
 </main>
 </body>

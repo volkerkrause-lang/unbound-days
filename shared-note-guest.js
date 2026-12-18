@@ -1,6 +1,6 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
 import {reverseSharedChange} from './shared-note-undo.js?v=1';
-import {sharedPhotoInputs,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=3';
+import {sharedPhotoInputs,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=4';
 import {accountConfig} from './account-config.js';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 

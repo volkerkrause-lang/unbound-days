@@ -1,6 +1,6 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
 import {reverseSharedChange} from './shared-note-undo.js?v=1';
-import {sharedPhotoInputs,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=3';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=4';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -26,17 +26,12 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  const undoByNote=new Map();
  const invitationFiles=new WeakMap();
  let coverArt=null;
+ const pendingCovers=new WeakMap();
  const coverInput=()=>`<div class="shared-cover-sources">
-  <div class="shared-photo-sources">
-   <label class="shared-photo-source"><span>📷 Camera</span><input type="file" name="coverCamera" accept="image/*" capture="environment" aria-label="Take cover photo"></label>
-   <label class="shared-photo-source"><span>▧ Photos or files</span><input type="file" name="coverPhoto" accept="image/*" aria-label="Choose cover photo"></label>
-  </div>
-  <details class="shared-web-photo"><summary>↗ From the web</summary>
-   <div class="shared-cover-lookup"><label>Find an image<input type="search" data-photo-search maxlength="120" placeholder="e.g. Winter pines"></label><button type="button" class="shared-quiet" data-open-photo-search>Search images ↗</button></div>
-   <label>Or paste a direct image link<input type="url" name="coverUrl" placeholder="https://…" autocomplete="off" spellcheck="false" maxlength="2048"></label>
-   <small>If the site blocks direct import, save the image in your browser and attach it with <strong>Photos or files</strong>.</small>
-  </details>
-  <small data-cover-selection aria-live="polite">No cover selected</small>
+  ${sharedPhotoSources({cover:true})}
+  <small class="shared-photo-selection" data-shared-file-status aria-live="polite"></small>
+  <img class="shared-note-cover shared-cover-draft" data-cover-draft alt="Selected cover" hidden>
+  <button class="shared-quiet shared-cover-discard" type="button" data-s-note="discardCover" hidden>Clear selection</button>
  </div>`;
  const coverSrc=jpeg=>typeof jpeg==='string'&&jpeg.startsWith('/9j/')?'data:image/jpeg;base64,'+jpeg:'';
 
@@ -107,7 +102,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  function wrapper(body){return `<div class="shared-workspace" data-shared-root><div class="shared-feedback" data-shared-status role="status"></div>${body}</div>`;}
  function listView(){
   openModal('Shared Notes',wrapper(`<div class="shared-hero"><span class="shared-hero-icon">${gift}</span><div><strong>Better together</strong><p>Plan a trip, collect ideas or make a list together.</p></div></div>
-    <form data-shared-form="create" class="shared-form shared-new"><label>Start a shared note<input name="title" maxlength="120" placeholder="e.g. A weekend away" autocomplete="off" required></label><details class="shared-create-cover"><summary>Add a cover photo (optional)</summary>${coverInput()}</details><button type="submit">Create note</button></form>
+    <form data-shared-form="create" class="shared-form shared-new"><label>Start a shared note<input name="title" maxlength="120" placeholder="e.g. A weekend away" autocomplete="off" required></label><details class="shared-create-cover"><summary>${cameraIcon}<span>Add cover photo <small>(optional)</small></span></summary>${coverInput()}</details><button type="submit">Create note</button></form>
     <div class="shared-list-head"><h3>Your shared notes</h3><button type="button" class="shared-quiet" data-s-note="joinScreen">Join a note</button></div>
     <ul class="shared-cards">${cache.map(n=>`<li class="shared-card-row"><button type="button" data-shared-open="${esc(n.id)}"><span class="shared-card-icon">${gift}</span><span><strong>${esc(n.title)}</strong><small>${n.owner?'Your list':'Shared with you'}${n.mode?' · Calendar pinned':''}</small></span><span aria-hidden="true">›</span></button>${n.owner?`<button type="button" class="shared-note-delete" data-s-note="deleteNote" data-note-id="${esc(n.id)}" aria-label="Delete ${esc(n.title)}" title="Delete note">${trash}</button>`:''}</li>`).join('')||'<li class="shared-empty">Lists you create or join will appear here.</li>'}</ul>`));
  }
@@ -126,7 +121,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  }
  function detailView(n,code=''){
   const link=new URL('./',location.href);if(code)link.hash='wish-invite='+code;
-  openModal(esc(n.title),wrapper(`<div class="shared-top shared-compact-top"><button type="button" class="shared-quiet" data-shared-open="" title="Your shared notes">‹ Notes</button><div>${n.owner?`<button type="button" class="shared-quiet shared-icon-action shared-cover-action" data-s-note="coverPanel" aria-label="Cover photo" title="Cover photo">${cameraIcon}</button><button type="button" class="shared-quiet shared-share-action" data-s-note="sharePanel">${shareIcon}<span>Share</span></button>`:''}<button type="button" class="shared-quiet shared-icon-action" data-s-note="optionsPanel" aria-label="Note options" title="Note options">⋯</button></div></div>
+  openModal(esc(n.title),wrapper(`<div class="shared-top shared-compact-top"><button type="button" class="shared-quiet" data-shared-open="" title="Your shared notes">‹ Notes</button><div>${n.owner?`<button type="button" class="shared-quiet shared-cover-action" data-s-note="coverPanel" aria-expanded="false">${cameraIcon}<span>${coverArt?.id===n.id&&coverArt.src?'Change cover photo':'Add cover photo'}</span></button><button type="button" class="shared-quiet shared-share-action" data-s-note="sharePanel">${shareIcon}<span>Share</span></button>`:''}<button type="button" class="shared-quiet shared-icon-action" data-s-note="optionsPanel" aria-label="Note options" title="Note options">⋯</button></div></div>
+   ${n.owner?`<section class="shared-inline-cover" data-shared-cover-panel aria-label="Cover photo" hidden><form data-shared-form="cover:set" class="shared-form">${coverInput()}<button type="submit" data-cover-retry hidden>Save cover</button></form><button type="button" class="shared-quiet" data-s-note="cover:remove" ${coverArt?.id===n.id&&coverArt.src?'':'hidden'}>Remove cover</button></section>`:''}
    <img class="shared-note-cover" data-owner-cover alt="Cover photo for this shared note" ${coverArt?.id===n.id&&coverArt.src?`src="${esc(coverArt.src)}"`:'hidden'}>
    ${n.subtitle?`<p class="shared-note-subtitle">${esc(n.subtitle)}</p>`:''}
    <div class="shared-list-head shared-compact-head"><span data-shared-count>${count(n)}</span></div><ul class="shared-entries ${n.mode==='wish'?'shared-wish-grid':''}" data-shared-rows>${rows(n)}</ul>
@@ -134,7 +130,6 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    <div class="shared-add-tabs" aria-label="Add to your page">${[['text','Note'],['check','Tick list'],['photo','Photo'],['heading','Heading']].map(([key,label])=>`<button type="button" data-s-note="kind" data-kind="${key}" aria-pressed="${mode===key}">${label}</button>`).join('')}</div>
    ${composer()}</details>
    <details class="shared-options shared-more" data-shared-panel="options"><summary>Note options</summary>
-   ${n.owner?`<details class="shared-options" data-shared-cover-panel><summary>Cover photo</summary><p>It appears at the top of the shared note and on picture invitations.</p><form data-shared-form="cover:set" class="shared-form">${coverInput()}<button type="submit">Save cover</button></form><button type="button" class="shared-quiet" data-s-note="cover:remove" ${coverArt?.id===n.id&&coverArt.src?'':'hidden'}>Remove cover</button></details>`:''}
    ${n.owner?`<details class="shared-options"><summary>Page style</summary><form data-shared-form="settings" class="shared-form"><label>View<select name="mode" aria-label="Page view"><option value="note" ${n.mode==='note'?'selected':''}>Shared note</option><option value="wish" ${n.mode==='wish'?'selected':''}>Wish list gallery</option></select></label><label>Subtitle (optional)<input name="subtitle" maxlength="240" value="${esc(n.subtitle||'')}"></label><button type="submit">Save style</button></form></details>`:''}
    <details class="shared-options" data-shared-panel="pin" ${panel==='pin'?'open':''}><summary>Calendar pin</summary><p>Your pin is private. It opens this same list.</p><form data-shared-form="pin" class="shared-form"><label>Show on<select name="mode"><option value="none" ${!n.pinMode?'selected':''}>No days</option><option value="daily" ${n.pinMode==='daily'?'selected':''}>Every day</option><option value="date" ${n.pinMode==='date'?'selected':''}>One date</option></select></label><label data-pin-date ${n.pinMode!=='date'?'hidden':''}>Choose date<input type="date" name="day" value="${esc(n.day||'')}"></label><button type="submit">Save pin</button></form></details>
    </details>
@@ -223,6 +218,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    const cover=root()?.querySelector('[data-owner-cover]');
    if(cover){if(src){cover.src=src;cover.hidden=false;}else{cover.removeAttribute('src');cover.hidden=true;}}
    const remove=root()?.querySelector('[data-s-note="cover:remove"]');if(remove)remove.hidden=!src;
+   const label=root()?.querySelector('.shared-cover-action span');if(label)label.textContent=src?'Change cover photo':'Add cover photo';
    coverArt={id,src,invite:null};
    if(src){
     const invite=await coverInvitation(src,current.title);
@@ -304,11 +300,11 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    }
    if(a==='cover:set'||a==='cover:remove'){
     await loadCover(p.id,turn);
-    if(turn===request){if(a==='cover:remove'&&guestLinks.get(p.id)?.token)paintGuest(p.id);button?.form?.reset();const label=button?.form?.querySelector('[data-cover-selection]');if(label)label.textContent='No cover selected';notice(a==='cover:set'?'Cover photo saved.':'Cover photo removed.');}
+    if(turn===request){if(a==='cover:remove'&&guestLinks.get(p.id)?.token)paintGuest(p.id);const f=root()?.querySelector('[data-shared-form="cover:set"]');if(f)clearCoverSelection(f);notice(a==='cover:set'?'Cover photo saved.':'Cover photo removed.');}
     return;
    }
    await open(result.id??p.id??'');if(a==='pin'||a==='create'||a==='cover:create'||a==='join')refreshPins(true);
-  }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
+  }catch(e){if(turn===request&&root()&&modal.open){notice(e.message);if(a==='cover:set'){const status=button?.form?.querySelector('[data-shared-file-status]');if(status)status.textContent=e.message;}}}
   finally{busy=false;if(button?.isConnected)button.disabled=false;}
  }
  function click(e){
@@ -326,6 +322,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(n&&!busy&&confirm('Delete “'+n.title+'”? This permanently removes the note, its photos, and everyone’s access.'))void mutate(a,{id:n.id},b);
    return;
   }
+  if(a==='discardCover'){if(!busy)clearCoverSelection(b.form);return;}
   if(!current)return;
   const id=current.id;
   if(a==='nestedMode'){
@@ -346,8 +343,9 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    root().querySelectorAll('[data-s-note=kind]').forEach(k=>k.setAttribute('aria-pressed',String(k.dataset.kind===mode)));return;
   }
   if(a==='coverPanel'){
-   const options=root().querySelector('[data-shared-panel=options]'), cover=options.querySelector('[data-shared-cover-panel]');
-   options.open=true;cover.open=true;cover.scrollIntoView({block:'nearest'});cover.querySelector('summary').focus({preventScroll:true});return;
+   const cover=root().querySelector('[data-shared-cover-panel]');
+   if(cover){cover.hidden=!cover.hidden;b.setAttribute('aria-expanded',String(!cover.hidden));}
+   return;
   }
   if(a==='optionsPanel'||a==='sharePanel'){
    panel=a==='optionsPanel'?'options':'share';
@@ -430,14 +428,17 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(a==='edit'){p.entry=form.dataset.entryId;p.version=Number(form.dataset.version);}
   if(a==='add_child')p.parent=form.dataset.parent;
   if(a==='pin'){if(p.mode==='date'&&!p.day){notice('Choose the date to pin this note.');return;}p.day=p.mode==='date'?p.day:null;}
-  const coverFile=form.elements.coverCamera?.files?.[0]||form.elements.coverPhoto?.files?.[0],coverUrl=form.elements.coverUrl?.value.trim();
-  delete p.coverPhoto;delete p.coverCamera;delete p.coverUrl;
-  if(a==='cover:set'&&!coverFile&&!coverUrl){notice('Take, choose or link a cover photo first.');return;}
-  if(a==='create'&&(coverFile||coverUrl))a='cover:create';
-  if(a==='attach'||a==='add_child'&&p.kind==='photo'||coverFile||coverUrl){
+  const coverForm=a==='create'||a==='cover:set';
+  if(coverForm){
+   const cover=pendingCovers.get(form);
+   if(cover?.loading||busy)return;
+   delete p.camera;delete p.gallery;
+   if(a==='cover:set'&&!cover?.jpeg){notice('Choose a cover photo first.');return;}
+   if(cover?.jpeg){p.jpeg=cover.jpeg;if(a==='create')a='cover:create';}
+  }else if(a==='attach'||a==='add_child'&&p.kind==='photo'){
    if(busy)return;
    const t=request,button=e.submitter;busy=true;if(button)button.disabled=true;
-   try{p.jpeg=(coverUrl&&!coverFile||photoWebUrl(form))?await compactSharedWebPhoto(coverUrl||photoWebUrl(form)):await compactSharedPhoto(coverFile||photoFile(form));delete p.camera;delete p.gallery;}
+   try{p.jpeg=photoWebUrl(form)?await compactSharedWebPhoto(photoWebUrl(form)):await compactSharedPhoto(photoFile(form));delete p.camera;delete p.gallery;}
    catch(err){if(t===request){notice(err.message);const status=form.querySelector('[data-shared-file-status]');if(status)status.textContent=err.message;}return;}
    finally{busy=false;if(button?.isConnected)button.disabled=false;}
    if(t!==request||!form.isConnected||!modal.open)return;
@@ -445,21 +446,51 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   void mutate(a,p,e.submitter);
  }
  document.addEventListener('toggle',e=>{if(current?.owner&&e.target.open&&e.target.matches('[data-shared-panel=share]')&&root()?.contains(e.target))void loadGuest(current.id);},true);
- document.addEventListener('input',e=>{
-  if(e.target.name!=='coverUrl'||!root()?.contains(e.target))return;
-  const f=e.target.form, useWeb=Boolean(e.target.value.trim());
-  if(useWeb){f.elements.coverPhoto.value='';f.elements.coverCamera.value='';}
-  f.querySelector('[data-cover-selection]').textContent=useWeb?'Using the web image link':(f.elements.coverPhoto.files[0]||f.elements.coverCamera.files[0])?.name||'No cover selected';
- });
+ function clearCoverSelection(form){
+  pendingCovers.delete(form);
+  form.elements.camera.value=form.elements.gallery.value='';
+  form.querySelector('[data-shared-file-status]').textContent='';
+  const img=form.querySelector('[data-cover-draft]');img.hidden=true;img.removeAttribute('src');
+  form.querySelector('[data-s-note=discardCover]').hidden=true;
+  const submit=form.querySelector('button[type=submit]');
+  if(submit){submit.disabled=false;if(submit.matches('[data-cover-retry]'))submit.hidden=true;}
+ }
+ async function pickCover(form,source,isWeb=false){
+  if(!form?.querySelector('[data-cover-draft]')||busy)return;
+  clearCoverSelection(form);
+  const pending={loading:true},turn=request;
+  pendingCovers.set(form,pending);
+  const status=form.querySelector('[data-shared-file-status]'),submit=form.querySelector('button[type=submit]');
+  status.textContent='Preparing cover photo…';if(submit)submit.disabled=true;
+  const stillHere=()=>turn===request&&form.isConnected&&modal.open&&pendingCovers.get(form)===pending;
+  try{
+   const jpeg=isWeb?await compactSharedWebPhoto(source):await compactSharedPhoto(source);
+   if(!stillHere())return;
+   pending.jpeg=jpeg;pending.loading=false;
+   if(submit)submit.disabled=false;
+   if(form.dataset.sharedForm==='cover:set'){
+    status.textContent='Saving cover photo…';submit.hidden=false;
+    form.requestSubmit(submit);
+   }else{
+    const img=form.querySelector('[data-cover-draft]');img.src=coverSrc(jpeg);img.hidden=false;
+    status.textContent='Cover ready. It will be added when you create the note.';
+   }
+   if(pendingCovers.get(form)===pending)form.querySelector('[data-s-note=discardCover]').hidden=false;
+  }catch(err){
+   if(!stillHere())return;
+   clearCoverSelection(form);status.textContent=err.message;
+  }
+ }
  document.addEventListener('change',e=>{
-  if(!['coverPhoto','coverCamera'].includes(e.target.name)||!root()?.contains(e.target)||!e.target.files?.[0])return;
-  const f=e.target.form;
-  f.elements[e.target.name==='coverPhoto'?'coverCamera':'coverPhoto'].value='';f.elements.coverUrl.value='';
-  f.querySelector('[data-cover-selection]').textContent=e.target.files[0].name;
+  if(root()?.contains(e.target)){
+   selectSharedPhoto(e.target);
+   const f=e.target.form;
+   if(f?.querySelector('[data-cover-draft]')&&['camera','gallery'].includes(e.target.name)&&e.target.files?.[0])void pickCover(f,e.target.files[0]);
+   if(e.target.matches('[data-shared-form=pin] [name=mode]'))f.querySelector('[data-pin-date]').hidden=e.target.value!=='date';
+  }
  });
- document.addEventListener('change',e=>{if(root()?.contains(e.target))selectSharedPhoto(e.target);if(e.target.matches('[data-shared-form=pin] [name=mode]'))e.target.form.querySelector('[data-pin-date]').hidden=e.target.value!=='date';});
  document.addEventListener('click',click,true);
- document.addEventListener('click',e=>{if(root()?.contains(e.target))sharedPhotoSearch(e);});
+ document.addEventListener('click',e=>{if(root()?.contains(e.target))sharedPhotoSearch(e,(form,url)=>void pickCover(form,url,true));});
  document.addEventListener('submit',submit,true);
  // Refresh only in the open app; there is no background job or message.
  setInterval(()=>{if(document.hidden)return;if(document.querySelector('[data-shared-day]'))void refreshPins();void poll();},12000);

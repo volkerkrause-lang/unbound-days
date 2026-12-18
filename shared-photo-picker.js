@@ -1,6 +1,13 @@
 const el=(tag,content)=>{const node=document.createElement(tag);if(content)node.textContent=content;return node;};
 const by=id=>document.getElementById(id),status=by('status'),results=by('results'),more=by('more');
-const key=location.hash.slice(1);
+const key=location.hash.slice(1), cover=new URLSearchParams(location.search).get('use')==='cover';
+const action=cover?'Use as cover photo':'Add to note';
+if(cover){
+ by('picker-heading').textContent='Find a cover photo';
+ by('picker-action-label').textContent=action;
+ by('picker-import').textContent=action;
+ by('picker-file-label').textContent='Photos or files';
+}
 let controller,query,continuation,pending,timer;
 function httpsUrl(raw,host){
  try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(!host||u.hostname===host)?u.href:'';}catch{return '';}
@@ -28,10 +35,10 @@ function card(p){
  const url=httpsUrl(info.thumburl,'upload.wikimedia.org')||httpsUrl(info.thumburl,'thumb.wikimedia.org')||httpsUrl(info.url,'upload.wikimedia.org'),source=httpsUrl(info.descriptionurl,'commons.wikimedia.org');
  if(!url||!source)return;
  const title=p.title.replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,'').replaceAll('_',' ');
- const card=el('li'),image=el('img'),name=el('strong',title),link=el('a','Source and licence'),add=el('button','Add to note');
+ const card=el('li'),image=el('img'),name=el('strong',title),link=el('a','Source and licence'),add=el('button',action);
  image.src=url;image.alt=title;image.loading='lazy';image.referrerPolicy='no-referrer';
  link.href=source;link.target='_blank';link.rel='noopener noreferrer';
- add.type='button';add.setAttribute('aria-label','Add to note: '+title);add.addEventListener('click',()=>send(url));
+ add.type='button';add.setAttribute('aria-label',action+': '+title);add.addEventListener('click',()=>send(url));
  card.append(image,name,link,add);results.append(card);
 }
 async function search(reset){
