@@ -1,5 +1,6 @@
 import {openPersonalAIImage} from './personal-ai-image.js?v=3';
 import {compactSharedPhoto} from './shared-page-photos.js?v=2';
+import {aiPhotoGlyph} from './personal-ai-photo-source.js?v=1';
 
 const webPhotos=new WeakMap(), aiPhotos=new WeakMap(), pickers=new WeakMap();
 const camera='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -12,8 +13,8 @@ export function sharedPhotoSources({cover=false}={}){
     <button class="shared-photo-source shared-photo-online" type="button" data-open-photo-search${cover?'="cover"':''}><span class="shared-www" aria-hidden="true">WWW</span><span>${cover?'From the web':'Find photo online'}</span></button>
    </div>
    <button class="shared-create-ai-photo" type="button" data-create-ai-photo="${cover?'cover':'attachment'}">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c0 5 2 7 7 7-5 0-7 2-7 7 0-5-2-7-7-7 5 0 7-2 7-7zm7 11v6m-3-3h6"/></svg>
-    Create with AI
+    ${aiPhotoGlyph}
+    Create image with AI
    </button>`;
 }
 export function sharedPhotoInputs(){
@@ -42,6 +43,7 @@ export function sharedPhotoAI(event,{canUse,onCoverSelected}){
  const cover=b.dataset.createAiPhoto==='cover';
  openPersonalAIImage({
   title:cover?'Create a cover photo':'Create a photo',
+  prefillChatGPT:true,
   isActive:active,
   async onImage(file){
    if(!active())throw new Error('Return to the note and reopen its photo tools.');

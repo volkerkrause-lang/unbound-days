@@ -15,7 +15,8 @@ try{
  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('quick-capture-launch')),true);
  assert.equal(await page.locator('#app').isVisible(),false);
  assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-qc-text]')||false),false,'Quick Notes opens without focusing the text field');
- assert.deepEqual(await page.locator('.quick-capture-controls button').evaluateAll(items=>items.map(item=>item.querySelector('small')?.textContent)),['Type','Camera','Dictate']);
+ assert.deepEqual(await page.locator('.quick-capture-controls button:not([data-qc-action=ai-photo])').evaluateAll(items=>items.map(item=>item.querySelector('small')?.textContent)),['Type','Camera','Dictate']);
+ await page.getByRole('button',{name:'Create image with AI',exact:true}).waitFor();
  assert.ok(await page.locator('[data-qc-text]').evaluate(el=>el.compareDocumentPosition(document.querySelector('.quick-capture-controls'))&Node.DOCUMENT_POSITION_FOLLOWING));
  assert.equal(await page.locator('[data-qc-action="save"]').isDisabled(),true);
  const mic=page.locator('[data-qc-action="dictate"]');
@@ -80,7 +81,8 @@ try{
  assert.equal(footerLayout.buttons.length,3,'share preview exposes Open Unbound, Cancel and Save actions');
  assert.ok(footerLayout.buttons.every(item=>item.left>=0&&item.right<=footerLayout.viewportWidth&&item.top>=0&&item.bottom<=footerLayout.viewportHeight),'all share actions fit inside the mobile viewport');
  assert.ok(footerLayout.buttons.every((item,index)=>index===0||footerLayout.buttons[index-1].right<=item.left),'share actions do not overlap');
- assert.deepEqual(await page.locator('.quick-capture-controls button').evaluateAll(items=>items.map(item=>item.querySelector('small')?.textContent)),['Type','Camera','Dictate']);
+ assert.deepEqual(await page.locator('.quick-capture-controls button:not([data-qc-action=ai-photo])').evaluateAll(items=>items.map(item=>item.querySelector('small')?.textContent)),['Type','Camera','Dictate']);
+ await page.getByRole('button',{name:'Create image with AI',exact:true}).waitFor();
  assert.equal(await page.locator('.quick-capture-link a').getAttribute('href'),'https://example.org/story');
  await page.locator('[data-qc-action="save"]').click();
  await page.locator('#modal[open]').waitFor({state:'hidden'});

@@ -1,0 +1,18 @@
+button.unbound-ai-photo-action{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;max-width:100%;
+ padding:5px 9px;border:1px solid #a8bdaf;border-radius:8px;background:#edf2e9;color:#284d41;
+ font:650 .78rem/1.25 var(--ui,system-ui,sans-serif);text-align:start;cursor:pointer;vertical-align:middle;
+}
+button.unbound-ai-photo-action:hover{background:#e1ebdd}
+button.unbound-ai-photo-action:focus-visible{outline:2px solid #4e7c67;outline-offset:2px}
+.unbound-ai-photo-action svg{width:18px;height:18px;flex:none}
+.unbound-ai-photo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+.quick-capture-controls>.quick-ai-photo{grid-column:1/-1;justify-self:center}
+.idea-editor-head .unbound-ai-photo-actions{margin:5px 0}
+.cover-library .library-toolbar{flex-wrap:wrap}
+.cover-library .library-toolbar .library-search{min-width:0;flex:1 1 12rem}
+.cover-library .library-toolbar button.unbound-ai-photo-action{width:auto}
+@media(max-width:700px){.cover-library .library-toolbar .library-search{flex-basis:100%}}
+.unbound-ai-photo-staged{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:4px;font-size:.8rem}
+.unbound-ai-photo-staged[hidden]{display:none}
+.unbound-ai-photo-staged img{width:76px;height:55px;object-fit:contain;border-radius:6px;background:#fffdf6;border:1px solid #d7c9b1}
