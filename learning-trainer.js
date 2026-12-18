@@ -193,17 +193,23 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
     <div class="learning-actions">${add('template','Download TSV template')}</div>`+(review?importPreview(active):''));
    }else{
     const ai=importMode==='ai',append=importMode==='existing';
-    body=panel(ai?'Create with AI':append?'Import into deck':'Import flashcards',`${ai?aiHandoff():`<p class="learning-muted">${append?'Paste tab-separated cards or choose a saved file.':'Paste copied cards or upload a TSV file.'}</p>`}
-     ${ai&&!aiPending?'':`
-     <form class="learning-edit" data-learning-form="paste-import">
+    const pasteForm=`<form class="learning-edit" data-learning-form="paste-import">
       <div class="learning-actions learning-clipboard-actions">${add('paste-cards',ai?'Paste cards':'Paste','learning-primary')}</div>
-      <div class="learning-actions learning-upload-actions">${add('pick-import-file','Upload TSV')}<input type="file" data-learning-import-file accept=".tsv,.txt,.csv,.json,text/tab-separated-values" hidden></div>
+      <div class="learning-actions learning-upload-actions">${add('pick-import-file','Upload TSV',ai?'learning-subtle':'')}<input type="file" data-learning-import-file accept=".tsv,.txt,.csv,.json,text/tab-separated-values" hidden></div>
       <p class="learning-muted" data-learning-paste-status role="status" tabindex="-1">${esc(importMessage)}</p>
       <div data-learning-manual-paste ${manualPaste?'':'hidden'}>
        <label>Paste flashcards here<textarea name="text" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(importText)}</textarea></label>
        <div class="learning-actions"><button>${failedImport?'Retry save':ai||append?'Preview import':'Import pasted cards'}</button></div>
       </div>
-     </form>`}`+(review?(ai?aiPreview():importPreview(active)):''));
+     </form>`;
+    if(ai){
+     const ready=review?.cards.length&&!review.errors.length;
+     body=panel('Create with AI',ready?
+      `${aiPreview()}<details class="learning-detail learning-ai-replace"><summary>Paste or upload different cards</summary>${pasteForm}</details>`:
+      `${aiHandoff()}${aiPending?pasteForm:''}${review?aiPreview():''}`);
+    }else{
+     body=panel(append?'Import into deck':'Import flashcards',`<p class="learning-muted">${append?'Paste tab-separated cards or choose a saved file.':'Paste copied cards or upload a TSV file.'}</p>${pasteForm}`+(review?importPreview(active):''));
+    }
    }
   }else if(view==='progress'){
    const cardIds=new Set(model.cards.map(c=>c.id)),logs=model.history.filter(e=>cardIds.has(e.card)),accurate=logs.filter(e=>e.rating!=='again').length,seconds=logs.reduce((sum,e)=>sum+(Number(e.seconds)||0),0);
@@ -224,13 +230,21 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
  }
  function sideMedia(c,i){const m=c.media?.[i];if(!m)return '';return `${validMedia(m.image)&&m.image.startsWith('data:image/')?`<details class="learning-image"><summary>View image on side ${i+1}</summary><img src="${esc(m.image)}" loading="lazy" alt="Image attached to card side ${i+1}"></details>`:''}${validMedia(m.audio)&&m.audio.startsWith('data:audio/')?`<audio controls preload="none" src="${esc(m.audio)}" aria-label="Audio for side ${i+1}"></audio>`:''}`;}
  function aiHandoff(){
-  const selected=learningAIProviders[aiChoice];
+  const selected=learningAIProviders[aiChoice],name=selected?.name||'your AI';
+  const chat=selected?.url
+   ?`<a class="learning-ai-link" href="${selected.url}" target="_blank" rel="noopener noreferrer">Open ${name} again ↗</a>`:'';
   const chooser=`<form class="learning-edit learning-ai-choose" data-learning-form="ai-provider"><label>Your AI<select name="provider" required><option value="">Choose your AI</option>${Object.entries(learningAIProviders).map(([id,p])=>`<option value="${id}" ${id===aiChoice?'selected':''}>${p.name}</option>`).join('')}</select></label><button class="learning-primary" data-ai-open>${aiChoice==='other'?'Copy prompt':'Copy prompt &amp; open'}</button></form>`;
   return `<div class="learning-ai-handoff">${aiPending?
-   `<p><strong>Copy the cards from ${selected?.name||'your AI'}</strong></p><p class="learning-muted">Copy the TSV block in your AI’s reply. Return here, tap Paste cards and check the preview.</p>
-    <details class="learning-detail" ${aiCopyFallback?'open':''}><summary>Change AI or copy the prompt again</summary>${chooser}${selected?.url?`<a class="learning-ai-link" href="${selected.url}" target="_blank" rel="noopener noreferrer">Open ${selected.name} ↗</a>`:''}
-     <label>Prompt<textarea data-learning-ai-prompt readonly rows="4">${esc(learningAIPrompt)}</textarea></label>${add('copy-ai-prompt','Copy prompt','learning-subtle')}</details>`:
-   `<p class="learning-muted">Choose the AI you already use. Unbound remembers your choice on this device.</p>${chooser}`}
+   `<ol class="learning-ai-steps">
+      <li><strong>Paste the prompt in ${selected?.url?name:'your AI'} and press Send</strong><p>Tell it what you want to learn and how many cards you want.</p></li>
+      <li><strong>Copy the cards from the reply</strong><p>Use Copy on the tab-separated card block (TSV), not on the instructions.</p></li>
+      <li><strong>Come back here and tap Paste cards</strong><p>Check the preview, then tap Create deck.</p></li>
+     </ol>
+    <div class="learning-ai-options">${chat}
+     <details class="learning-detail" ${aiCopyFallback?'open':''}><summary>Change AI or copy the prompt again</summary>${chooser}
+      <label>Prompt<textarea data-learning-ai-prompt readonly rows="4">${esc(learningAIPrompt)}</textarea></label>${add('copy-ai-prompt','Copy prompt','learning-subtle')}</details>
+    </div>`:
+   `<p><strong>Choose the AI you already use</strong></p><p class="learning-muted">Unbound copies the prompt and remembers your choice. When your chat opens, paste the prompt and press Send.</p>${chooser}`}
    <p data-learning-ai-status role="status" class="learning-muted"></p></div>`;
  }
  function aiPreview(){
@@ -258,7 +272,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   const generation=++importGeneration;
   const current=()=>before===scope()&&generation===importGeneration&&view==='import'&&importMode==='ai';
   void copied.then(()=>{
-   if(current())aiStatus('Prompt copied. Paste it into '+(url?name:'your AI')+' to get started.');
+   if(current())aiStatus('Prompt copied. Paste it into '+(url?name:'your AI')+' and press Send.');
   }).catch(()=>{
    if(!current())return;
    aiCopyFallback=true;
@@ -609,7 +623,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
     }catch{
      if(current()){
       manualPaste=true;
-      importStatus('Clipboard access was blocked. Press and hold below, then choose Paste.');
+      importStatus(importMode==='ai'?'Paste the cards manually: press and hold in the box, then choose Paste.':'Clipboard access was blocked. Press and hold below, then choose Paste.');
       const area=document.querySelector('[data-learning-manual-paste]');
       if(area){area.hidden=false;area.querySelector('textarea').focus();}
      }

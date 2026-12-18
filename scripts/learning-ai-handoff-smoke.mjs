@@ -32,15 +32,20 @@ try{
    assert.equal(await popup.evaluate(()=>window.opener),null);
    await popup.close();await page.bringToFront();
   }
-  await sheet.getByText('Prompt copied. Paste it into Gemini to get started.',{exact:true}).waitFor();
+  await sheet.getByText('Prompt copied. Paste it into Gemini and press Send.',{exact:true}).waitFor();
   if(!opened)assert.equal(await page.evaluate(()=>sessionStorage.getItem('testOpenedAI')),'https://gemini.google.com/app');
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/how many cards/);
   await page.reload();await open();
   await sheet.getByText('Continue AI import',{exact:true}).click();
   assert.ok(await button('Paste cards').isVisible());
+  for(const message of ['Paste the prompt in Gemini and press Send','Copy the cards from the reply','Come back here and tap Paste cards'])await sheet.getByText(message,{exact:true}).waitFor();
+  assert.ok(await sheet.getByRole('link',{name:'Open Gemini again ↗'}).isVisible());
   await clip('Intro\n```tsv\n# Deck: Cardiac cycle\nFront\tBack\nWhat closes at S1?\tThe AV valves.\nWhat opens in ejection?\tThe semilunar valves.\n```\nCopy the block.');
   await button('Paste cards').click();
   await sheet.getByRole('heading',{name:'Deck preview',exact:true}).waitFor();
+  assert.equal(await sheet.locator('.learning-ai-handoff').count(),0);
+  assert.ok(await sheet.getByText('Paste or upload different cards',{exact:true}).isVisible());
+  assert.ok(!(await button('Paste cards').isVisible()));
   assert.equal(await sheet.getByLabel('Deck name').inputValue(),'Cardiac cycle');
   await sheet.getByText('2 valid cards',{exact:true}).waitFor();
   assert.equal((await decks()).length,0);
