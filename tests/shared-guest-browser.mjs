@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {PGlite} from '@electric-sql/pglite';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 
 const db=new PGlite();
 await db.exec(`create role anon; create role authenticated; create schema auth;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 insert into auth.users values ('00000000-0000-0000-0000-000000000001');`);
-for(const migration of ['202612140001_shared_notes','202612140002_shared_page_blocks','202612140003_shared_note_guests','202612140005_shared_note_attachments'])
- await db.exec(readFileSync(new URL('../supabase/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+for(const migration of readdirSync(new URL('../supabase/migrations/',import.meta.url)).filter(f=>f.includes('_shared_')).sort())
+ await db.exec(readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
 const role=async id=>db.exec(`set role ${id?'authenticated':'anon'}; set request.jwt.claim.sub='${id?'00000000-0000-0000-0000-000000000001':''}';`);
 const rpc=async(name,a,p)=>(await db.query('select public.unbound_shared_'+name+'($1,$2) v',[a,JSON.stringify(p)])).rows[0].v;
 await role(1);
@@ -22,10 +22,18 @@ const unsigned=await browser.newContext();
 const site='https://guest.local';
 const modules=new Map([
  ['/shared-note.html','text/html'],['/shared-notes.css','text/css'],['/shared-note-guest.js','text/javascript'],
+ ['/shared-note-gallery.js','text/javascript'],['/shared-note-undo.js','text/javascript'],['/shared-photo-picker.html','text/html'],['/shared-photo-picker.css','text/css'],['/shared-photo-picker.js','text/javascript'],
  ['/shared-note-file-controls.js','text/javascript'],['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
 ]);
+const photoUrl='https://upload.wikimedia.org/test/photo.png';
 await unsigned.route('**/*',async r=>{
  const u=new URL(r.request().url());
+ if(u.origin==='https://commons.wikimedia.org')return r.fulfill({headers:{'access-control-allow-origin':'*'},json:{query:{pages:[
+  {title:'File:Woodland.png',imageinfo:[{mime:'image/png',thumburl:photoUrl,descriptionurl:'https://commons.wikimedia.org/wiki/File:Woodland.png',extmetadata:{LicenseShortName:{value:'CC0'}}}]},
+  {title:'File:No proven licence.png',imageinfo:[{mime:'image/png',thumburl:photoUrl,descriptionurl:'https://commons.wikimedia.org/wiki/File:Unverified.png'}]}
+ ]}}});
+ if(u.href===photoUrl)return r.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'image/png',
+  body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG9sAAAAASUVORK5CYII=','base64')});
  if(u.origin===site&&modules.has(u.pathname)){
   const body=u.pathname==='/account-config.js'?`export const accountConfig={supabaseUrl:'${site}',supabasePublishableKey:'test'};`:
     readFileSync(new URL('..'+u.pathname,import.meta.url),'utf8');
@@ -39,18 +47,20 @@ await unsigned.route('**/*',async r=>{
  return r.abort();
 });
 const page=await unsigned.newPage();
+page.setDefaultTimeout(6500);
 await page.setViewportSize({width:375,height:740});
 await page.goto(site+'/shared-note.html#'+token);
 await page.getByRole('heading',{name:'Weekend plans'}).waitFor();
-assert.match(await page.locator('#guest-access').innerText(),/Can edit/);
+assert.match(await page.locator('#guest-access').innerText(),/Changes save to this note/);
 for(const width of [375,430,820,1366]){
  await page.setViewportSize({width,height:760});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
 }
 await page.getByRole('button',{name:'Tick Bring a picnic blanket'}).click();
 await page.locator('button[aria-pressed="true"]').waitFor();
+await page.locator('#guest-add summary').click();
 await page.locator('textarea[name=body]').fill('I can bring drinks');
-await page.getByRole('button',{name:'Add to note'}).click();
+await page.getByRole('button',{name:'Save to note'}).click();
 await page.getByText('I can bring drinks',{exact:true}).waitFor();
 await page.getByText('Add photo or tick list',{exact:true}).click();
 await page.getByLabel('Checklist item',{exact:true}).fill('Nested snacks');
@@ -65,19 +75,37 @@ await page.locator('details.shared-nested-tools input[name=gallery]').setInputFi
 await page.locator('details.shared-nested-tools input[name=title]').fill('Map photo');
 await page.locator('details.shared-nested-tools').getByRole('button',{name:'Attach photo',exact:true}).click();
 await page.getByText('Map photo',{exact:true}).waitFor();
-await page.getByRole('button',{name:'View photo',exact:true}).click();
+await page.getByRole('button',{name:'Open photo: Map photo',exact:true}).click();
 await page.locator('.shared-children img').waitFor();
 await page.reload();
 await page.locator('.shared-children').getByText('Nested snacks',{exact:true}).waitFor();
 await page.locator('.shared-children').getByText('Map photo',{exact:true}).waitFor();
+await page.getByText('Add photo or tick list',{exact:true}).click();
+const nested=page.locator('details.shared-nested-tools form');
+await nested.locator('select').selectOption('photo');
+for(const width of [320,375,430,820,1366]){
+ await page.setViewportSize({width,height:780});
+ assert.equal(await nested.locator('.shared-attachment-sources').evaluate(row=>new Set([...row.children].map(b=>Math.round(b.getBoundingClientRect().top))).size),1);
+}
+await nested.locator('input[name=title]').fill('Woodland photo from web');
+const [picker]=await Promise.all([page.waitForEvent('popup'),nested.getByRole('button',{name:'Find photo online'}).click()]);
+await picker.getByRole('searchbox',{name:'Search photos'}).fill('woodland');
+await picker.getByRole('button',{name:'Search',exact:true}).click();
+await picker.getByRole('button',{name:'Add to note: Woodland'}).waitFor();
+assert.equal(await picker.getByText('No proven licence').count(),0);
+await picker.getByRole('button',{name:'Add to note: Woodland'}).click();
+await page.getByText('Woodland photo from web',{exact:true}).waitFor();
+await page.reload();
+await page.locator('.shared-children').getByText('Woodland photo from web',{exact:true}).waitFor();
+
 await role(1);
 const ownerNote=await rpc('note','read',{id});
-assert.equal(ownerNote.entries.length,4);assert.equal(ownerNote.entries[0].done,true);
+assert.equal(ownerNote.entries.length,5);assert.equal(ownerNote.entries[0].done,true);
 const view=await rpc('guest_link','create',{id,access:'view'});
 await page.goto(site+'/shared-note.html#'+view.token);
 await page.reload();
-await page.getByText('Guest access · View only',{exact:true}).waitFor();
-assert.equal(await page.getByRole('button',{name:'Add to note'}).count(),0);
+await page.getByText('View only',{exact:true}).waitFor();
+assert.equal(await page.getByRole('button',{name:'Save to note'}).count(),0);
 assert.equal(await page.getByRole('button',{name:'Edit',exact:true}).count(),0);
 await page.goto(site+'/shared-note.html#'+token);
 await page.reload();
