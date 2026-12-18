@@ -286,11 +286,11 @@
 }
 .shared-workspace .shared-text-card>.shared-checklist-tools{margin-top:3px}
 .shared-workspace .shared-feedback[data-undo-active]{
- position:fixed;z-index:20;inset-inline-start:50%;transform:translateX(-50%);
+ position:fixed;z-index:20;pointer-events:none;inset-inline-start:50%;transform:translateX(-50%);
  inset-block-end:max(16px,env(safe-area-inset-bottom));box-sizing:border-box;
  display:flex;align-items:center;justify-content:space-between;gap:.6rem;
  width:max-content;max-width:calc(100vw - 24px);margin:0;padding:2px 7px 2px 13px;
  border:1px solid #66836c;border-radius:12px;background:#253e30;color:#fffef5;
  font:550 .85rem/1.3 system-ui,sans-serif;box-shadow:0 5px 16px #182d2750;
 }
-.shared-workspace .shared-feedback[data-undo-active] button{flex:none;font-weight:700;color:#fffef5}
+.shared-workspace .shared-feedback[data-undo-active] button{flex:none;pointer-events:auto;font-weight:700;color:#fffef5}
