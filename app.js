@@ -1,4 +1,4 @@
-import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=15';
+import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=16';
 import {createDiyWorkshop} from './diy-workshop.js?v=2';
 import {createLearningTrainer} from './learning-trainer.js?v=10.2';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';

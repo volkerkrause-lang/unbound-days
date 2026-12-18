@@ -4,6 +4,7 @@ import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,selectSharedP
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
 const trash='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
 const shareIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
 const cameraIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -111,7 +112,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    openModal('Join a shared note',wrapper(`<p>Sign in to Unbound to join this wish list. Your invitation will stay here while you sign in.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>`));
    return;
   }
-  openModal('Join a shared note',wrapper(`<button type="button" class="shared-quiet" data-shared-open="">‹ Your shared notes</button><form data-shared-form="join" class="shared-form shared-join">${code?`<input type="hidden" name="code" value="${esc(code)}">`:`<label>Invite link or code<input name="code" autocomplete="off" required></label>`}<label>Your name for this list<input name="label" maxlength="60" autocomplete="nickname" required></label><button type="submit">Join note</button></form>`));
+  openModal('Join a shared note',wrapper(`${backToNotes()}<form data-shared-form="join" class="shared-form shared-join">${code?`<input type="hidden" name="code" value="${esc(code)}">`:`<label>Invite link or code<input name="code" autocomplete="off" required></label>`}<label>Your name for this list<input name="label" maxlength="60" autocomplete="nickname" required></label><button type="submit">Join note</button></form>`));
  }
  function composer(){
   if(mode==='photo')return `<form data-shared-form="attach" class="shared-form shared-composer shared-photo-form">${sharedPhotoInputs()}<button type="submit">Attach photo</button></form>`;
@@ -121,7 +122,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  }
  function detailView(n,code=''){
   const link=new URL('./',location.href);if(code)link.hash='wish-invite='+code;
-  openModal(esc(n.title),wrapper(`<div class="shared-top shared-compact-top"><button type="button" class="shared-quiet" data-shared-open="" title="Your shared notes">‹ Notes</button><div>${n.owner?`<button type="button" class="shared-quiet shared-cover-action" data-s-note="coverPanel" aria-expanded="false">${cameraIcon}<span>${coverArt?.id===n.id&&coverArt.src?'Change cover photo':'Add cover photo'}</span></button><button type="button" class="shared-quiet shared-share-action" data-s-note="sharePanel">${shareIcon}<span>Share</span></button>`:''}<button type="button" class="shared-quiet shared-icon-action" data-s-note="optionsPanel" aria-label="Note options" title="Note options">⋯</button></div></div>
+  openModal(esc(n.title),wrapper(`<div class="shared-top shared-compact-top">${backToNotes()}<div>${n.owner?`<button type="button" class="shared-quiet shared-cover-action" data-s-note="coverPanel" aria-expanded="false">${cameraIcon}<span>${coverArt?.id===n.id&&coverArt.src?'Change cover photo':'Add cover photo'}</span></button><button type="button" class="shared-quiet shared-share-action" data-s-note="sharePanel">${shareIcon}<span>Share</span></button>`:''}<button type="button" class="shared-quiet shared-icon-action" data-s-note="optionsPanel" aria-label="Note options" title="Note options">⋯</button></div></div>
    ${n.owner?`<section class="shared-inline-cover" data-shared-cover-panel aria-label="Cover photo" hidden><form data-shared-form="cover:set" class="shared-form">${coverInput()}<button type="submit" data-cover-retry hidden>Save cover</button></form><button type="button" class="shared-quiet" data-s-note="cover:remove" ${coverArt?.id===n.id&&coverArt.src?'':'hidden'}>Remove cover</button></section>`:''}
    <img class="shared-note-cover" data-owner-cover alt="Cover photo for this shared note" ${coverArt?.id===n.id&&coverArt.src?`src="${esc(coverArt.src)}"`:'hidden'}>
    ${n.subtitle?`<p class="shared-note-subtitle">${esc(n.subtitle)}</p>`:''}
@@ -253,7 +254,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    }
   }catch(e){
    if(turn===request&&modal.open&&root()){
-    if(e.message==='Shared note not available'){current=null;request++;openModal('Shared Notes',wrapper('<button type="button" class="shared-quiet" data-shared-open="">‹ Your shared notes</button>'));refreshPins(true);}
+    if(e.message==='Shared note not available'){current=null;request++;openModal('Shared Notes',wrapper(backToNotes()));refreshPins(true);}
     notice(e.message);
    }
   }
