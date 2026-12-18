@@ -23,6 +23,7 @@ const site='https://guest.local';
 const modules=new Map([
  ['/shared-note.html','text/html'],['/shared-notes.css','text/css'],['/shared-note-guest.js','text/javascript'],
  ['/shared-note-gallery.js','text/javascript'],['/shared-note-undo.js','text/javascript'],['/shared-photo-picker.html','text/html'],['/shared-photo-picker.css','text/css'],['/shared-photo-picker.js','text/javascript'],
+ ['/personal-ai.css','text/css'],['/personal-ai.js','text/javascript'],['/personal-ai-image.js','text/javascript'],
  ['/shared-note-file-controls.js','text/javascript'],['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
 ]);
 const photoUrl='https://upload.wikimedia.org/test/photo.png';
@@ -98,17 +99,37 @@ await page.getByText('Woodland photo from web',{exact:true}).waitFor();
 await page.reload();
 await page.locator('.shared-children').getByText('Woodland photo from web',{exact:true}).waitFor();
 
+await page.getByText('Add photo or tick list',{exact:true}).click();
+await nested.locator('select').selectOption('photo');
+const openAi=()=>nested.getByRole('button',{name:'Create with AI'}).click();
+const handoff=page.locator('.personal-ai-dialog');
+const saveImage=()=>handoff.getByLabel('Choose saved image').setInputFiles({name:'result.png',mimeType:'image/png',buffer:Buffer.from(raw,'base64')});
+await openAi();
+await nested.locator('select').evaluate(el=>{el.value='check';el.dispatchEvent(new Event('change'));});
+await saveImage();
+await handoff.getByRole('button',{name:'Close',exact:true}).click();
+assert.equal(await nested.getByText('AI photo ready.',{exact:false}).count(),0);
+await nested.locator('select').selectOption('photo');
+await openAi();
+await saveImage();
+await handoff.waitFor({state:'hidden'});
+await nested.getByLabel('Caption (optional)').fill('AI photo from guest');
+await nested.getByRole('button',{name:'Attach photo',exact:true}).click();
+await page.locator('.shared-children').getByText('AI photo from guest',{exact:true}).waitFor();
+await page.reload();
+await page.locator('.shared-children').getByText('AI photo from guest',{exact:true}).waitFor();
 await role(1);
 const ownerNote=await rpc('note','read',{id});
-assert.equal(ownerNote.entries.length,5);assert.equal(ownerNote.entries[0].done,true);
+assert.equal(ownerNote.entries.length,6);assert.equal(ownerNote.entries[0].done,true);
 const view=await rpc('guest_link','create',{id,access:'view'});
 await page.goto(site+'/shared-note.html#'+view.token);
 await page.reload();
 await page.getByText('View only',{exact:true}).waitFor();
 assert.equal(await page.getByRole('button',{name:'Save to note'}).count(),0);
 assert.equal(await page.getByRole('button',{name:'Edit',exact:true}).count(),0);
+assert.equal(await page.getByRole('button',{name:'Create with AI',exact:true}).count(),0);
 await page.goto(site+'/shared-note.html#'+token);
 await page.reload();
 await page.getByText(/This link is no longer available/).waitFor();
-console.log('Guest browser: no sign-in, tick and add, owner reads changes, reload, view-only, replaced link denied, no overflow at 375/430/820/1366px');
+console.log('Guest browser: no sign-in, tick and add, owner reads changes, reload, AI attachment, stale target, view-only, replaced link denied, no overflow at 375/430/820/1366px');
 }finally{await browser.close();await db.close();}

@@ -1,6 +1,8 @@
+import {openPersonalAIImage} from './personal-ai-image.js?v=1';
+import {compactSharedPhoto} from './shared-page-photos.js?v=2';
 import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
 import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=6';
-import {learningAIProviders,learningAIPrompt,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending} from './learning-ai.js?v=2';
+import {learningAIProviders,learningAIPrompt,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=3';
 import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=1';
 
 const prefix='learning:';
@@ -127,7 +129,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   ['How private is this?','Cards stay in your notebook unless you export a copy. Do not include identifiable patient information or material you do not have permission to use.']
  ];
  function render(){
-  checkScope();
+  checkScope();if(!aiPending)aiChoice=getLearningAIProvider(storage());
   const model=learningRead(entries()),active=model.decks.filter(d=>!d.archived),available=model.cards.filter(c=>active.some(d=>d.id===c.deck)),open=model.decks.find(d=>d.id===deckId);
   const now=Date.now(),newCount=available.filter(c=>!model.schedules.has(c.id)).length;
   const due=available.filter(c=>model.schedules.has(c.id)&&model.schedules.get(c.id).due<=now).length;
@@ -161,7 +163,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    <div class="learning-mode-grid">${option('sequential','In order','Work through the deck in order.')}${option('shuffle','Shuffle','Practise the deck in a random order.')}${option('difficult','Difficult cards','Focus on flagged cards or ones you found hard.')}${option('reverse','Reverse','Start with the answer side.')}${option('cram','Cram','Run through the whole deck without a daily limit.')}</div>`);
   }else if(view==='editor'&&open&&draft){
    const c=draft;
-   const sideFields=c.sides.map((s,i)=>`<div class="learning-side"><label>${sideLabel(i,c.type)}<textarea name="side${i}" maxlength="5000" rows="3">${esc(s)}</textarea></label><details class="learning-detail"><summary>Image or audio for side ${i+1}${c.media[i]?.image||c.media[i]?.audio?' • Attached':''}</summary><div class="learning-actions">${['image','audio'].map(k=>`<label>${k==='image'?'Image':'Audio'} (up to 400 kB)<input type="file" data-learning-media="${i}:${k}" accept="${k==='image'?'image/png,image/jpeg,image/webp,image/gif':'audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,audio/aac'}"></label>${c.media[i]?.[k]?add('clear-media','Remove '+k,'',`data-index="${i}" data-kind="${k}"`):''}`).join('')}${add('record-audio',recording?.index===i?'Stop recording':'Record audio','','data-index="'+i+'"')}</div><p class="learning-muted">Short clips only. Do not record identifiable patient information.</p></details></div>`).join('');
+   const sideFields=c.sides.map((s,i)=>`<div class="learning-side"><label>${sideLabel(i,c.type)}<textarea name="side${i}" maxlength="5000" rows="3">${esc(s)}</textarea></label><details class="learning-detail"><summary>Image or audio for side ${i+1}${c.media[i]?.image||c.media[i]?.audio?' • Attached':''}</summary><div class="learning-actions">${['image','audio'].map(k=>`<label>${k==='image'?'Image':'Audio'} (up to 400 kB)<input type="file" data-learning-media="${i}:${k}" accept="${k==='image'?'image/png,image/jpeg,image/webp,image/gif':'audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,audio/aac'}"></label>${c.media[i]?.[k]?add('clear-media','Remove '+k,'',`data-index="${i}" data-kind="${k}"`):''}`).join('')}${add('ai-card-image','Create with AI','learning-subtle','data-index="'+i+'"')}${add('record-audio',recording?.index===i?'Stop recording':'Record audio','','data-index="'+i+'"')}</div><p class="learning-muted">Short clips only. Do not record identifiable patient information.</p></details></div>`).join('');
    body=panel(c.id?'Edit card':'Add a card',`<form class="learning-edit" data-learning-form="save-card"><label>Card type<select name="type">${Object.entries(typeLabels).map(([k,l])=>`<option value="${k}" ${c.type===k?'selected':''}>${l}</option>`).join('')}</select></label>${sideFields}${c.sides.length<8?add('add-side','Add another side'):''}<details class="learning-detail"><summary>Hints, explanation, source and tags</summary>${input('Hint','hint',c.hint,'maxlength="600"')}<label>Explanation<textarea name="explanation" rows="3" maxlength="2500">${esc(c.explanation)}</textarea></label>${input('Source link','source',c.source,'type="url" maxlength="1000"')}${input('Tags, separated by commas','tags',c.tags.join(', '),'maxlength="400"')}</details>
    <div class="learning-actions"><button class="learning-primary">Save card</button>${add('preview-card','Preview')}${add(c.fromStudy?'resume':'deck','Cancel')}${c.fromStudy||!c.id?'':add('remove-card','Delete card','learning-danger',`data-id="${esc(c.id)}"`)}</div></form>`);
    if(c.id&&!c.fromStudy&&active.length>1)body+=`<form class="learning-panel learning-filter" data-learning-form="move-card"><label>Move to another deck<select name="deck">${active.filter(d=>d.id!==open.id).map(d=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('')}</select></label><button>Move card</button></form>`;
@@ -543,6 +545,20 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
     session.priorDeck=deckId;deckId=c.deck;draft=editorDraft(c,true);show('editor');break;
    }
    case 'add-side':draft.sides.push('');draft.media.push({});show('editor');break;
+   case 'ai-card-image':{
+    const index=Number(a.index),cardDraft=draft,accountScope=scope();
+    if(view!=='editor'||!draft||!Number.isInteger(index)||index<0||index>=draft.sides.length)return;
+    const active=()=>view==='editor'&&draft===cardDraft&&accountScope===scope()&&!!document.querySelector('[data-learning-form=save-card]');
+    openPersonalAIImage({title:`Create an image for side ${index+1}`,isActive:active,onImage:async(file)=>{
+     const jpeg=await compactSharedPhoto(file);
+     if(!active())throw Error('The card is no longer open. Open it again before adding an image.');
+     draft.media[index]??={};
+     draft.media[index].image='data:image/jpeg;base64,'+jpeg;
+     refresh();setNotice('Image attached to this draft. Save card to keep it.');
+     return true;
+    }});
+    break;
+   }
    case 'clear-media':if(draft?.media[a.index]){delete draft.media[a.index][a.kind];show('editor');}break;
    case 'preview-card':show('preview');break;
    case 'remove-card':await promptRemove('card',current);break;

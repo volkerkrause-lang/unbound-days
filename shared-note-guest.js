@@ -1,6 +1,6 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
 import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=3';
-import {sharedPhotoInputs,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=4';
+import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=5';
 import {accountConfig} from './account-config.js';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 
@@ -55,11 +55,11 @@ function makeNestedTools(item){
  editor.elements.kind.addEventListener('change',update);
  editor.addEventListener('submit',e=>{
   e.preventDefault();
-  const kind=editor.elements.kind.value,body=editor.elements.body.value.trim(),file=photoFile(editor),webPhoto=photoWebUrl(editor);
+  const kind=editor.elements.kind.value,body=editor.elements.body.value.trim(),file=photoFile(editor),webPhoto=photoWebUrl(editor),jpeg=photoJpeg(editor);
   if(kind==='check'&&!body)return;
-  if(kind==='photo'&&!file&&!webPhoto){msg('Take or choose a photo first.');return;}
+  if(kind==='photo'&&!file&&!webPhoto&&!jpeg){msg('Take or choose a photo first.');return;}
   const p={parent:item.id,kind,body,title:editor.elements.title.value};
-  if(kind==='photo')Object.assign(p,{file,webPhoto});
+  if(kind==='photo')Object.assign(p,{file,webPhoto,jpeg});
   void write('add_child',p,e.submitter,()=>{editor.reset();editor.elements.kind.value=kind;photoStatus(editor);update();});
  });
  details.append(editor);return details;
@@ -192,7 +192,7 @@ async function write(a,p,b,done,replay=''){
    if(!halted)msg(checklistBatchMessage(result,replay),Boolean(replay)&&!result.failed);
    return;
   }
-  if(a==='attach'||a==='add_child'&&p.kind==='photo')p.jpeg=p.webPhoto?await compactSharedWebPhoto(p.webPhoto):await compactSharedPhoto(p.file);
+  if(a==='attach'||a==='add_child'&&p.kind==='photo')p.jpeg=p.jpeg||(p.webPhoto?await compactSharedWebPhoto(p.webPhoto):await compactSharedPhoto(p.file));
   delete p.file;delete p.webPhoto;
   const prev=current?.entries?.find(x=>x.id===p.entry),result=await api(a,p);
   history=historyRecord(reverseSharedChange(a,p,prev,result),replay);
@@ -215,12 +215,15 @@ form.elements.kind.addEventListener('change',kindChanged);
 form.addEventListener('submit',e=>{
  e.preventDefault();const kind=form.elements.kind.value,body=form.elements.body.value.trim();
  if(kind!=='photo'&&!body)return;
- const file=photoFile(form),webPhoto=photoWebUrl(form);if(kind==='photo'&&!file&&!webPhoto){msg('Take or choose a photo first.');return;}
- const spec=kind==='photo'?['attach',{title:form.elements.title.value,file,webPhoto}]:
+ const file=photoFile(form),webPhoto=photoWebUrl(form),jpeg=photoJpeg(form);if(kind==='photo'&&!file&&!webPhoto&&!jpeg){msg('Take or choose a photo first.');return;}
+ const spec=kind==='photo'?['attach',{title:form.elements.title.value,file,webPhoto,jpeg}]:
   kind==='heading'?['heading',{title:body}]:['add',{body,kind}];
  void write(...spec,e.submitter,()=>{form.reset();form.elements.kind.value=kind;photoStatus(form);kindChanged();if(kind==='check')form.elements.body.focus({preventScroll:true});});
 });
-document.addEventListener('click',sharedPhotoSearch);
+document.addEventListener('click',e=>{
+ sharedPhotoSearch(e);
+ sharedPhotoAI(e,{canUse:target=>!halted&&current?.access==='edit'&&!page.hidden&&page.contains(target)});
+});
 document.addEventListener('change',e=>selectSharedPhoto(e.target));
 if(/^[a-f0-9]{64}$/.test(token)){
  void refresh();
