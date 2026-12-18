@@ -1,5 +1,5 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
-import {reverseSharedChange} from './shared-note-undo.js?v=1';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,SHARED_UNDO_MS} from './shared-note-undo.js?v=2';
 import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=4';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
@@ -26,7 +26,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  const guestLinks=new Map();
  const undoByNote=new Map();
  const invitationFiles=new WeakMap();
- let coverArt=null;
+ let coverArt=null,undoTimer;
  const pendingCovers=new WeakMap();
  const coverInput=()=>`<div class="shared-cover-sources">
   ${sharedPhotoSources({cover:true})}
@@ -79,9 +79,9 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  const bindPhotos=()=>{const r=root();if(r&&current){const id=current.id;bindSharedPhotoPreviews(r,entry=>api('photo',{id,entry}));}};
  const photo=e=>`<li class="shared-block-photo"><figure><button type="button" class="shared-photo-load" data-shared-photo="${esc(e.id)}" data-caption="${esc(e.body)}" aria-label="Open photo: ${esc(e.body)}">Load photo</button><figcaption>${esc(e.body)}</figcaption></figure>${controls(e,false)}</li>`;
  const childRows=(n,id)=>n.entries.filter(e=>n.parents?.[e.id]===id).map(e=>n.blocks?.[e.id]==='photo'?photo(e):`<li class="shared-entry shared-check-card ${e.done?'is-done':''}">${row(e)}</li>`).join('');
- const nested=(n,e)=>`<ul class="shared-children" data-shared-children="${esc(e.id)}" aria-label="Photos and checklist for this note">${childRows(n,e.id)}</ul>
+ const nested=(n,e)=>`${checklistTools(n,e.id,e.body)}<ul class="shared-children" data-shared-children="${esc(e.id)}" aria-label="Photos and checklist for this note">${childRows(n,e.id)}</ul>
    <details class="shared-nested-tools"><summary>Add photo or tick list</summary>
-   <div class="shared-nested-actions"><button class="shared-quiet" type="button" data-s-note="nestedMode" data-parent="${esc(e.id)}" data-kind="check" aria-pressed="true">☑ Tick list</button><button class="shared-quiet" type="button" data-s-note="nestedMode" data-parent="${esc(e.id)}" data-kind="photo" aria-pressed="false">▧ Photo</button></div>
+   <div class="shared-nested-actions"><button class="shared-quiet" type="button" data-s-note="nestedMode" data-parent="${esc(e.id)}" data-kind="check" aria-pressed="true">Tick list</button><button class="shared-quiet" type="button" data-s-note="nestedMode" data-parent="${esc(e.id)}" data-kind="photo" aria-pressed="false">▧ Photo</button></div>
    <div data-nested-composer>${childComposer(e.id,'check')}</div></details>`;
  const rows=n=>n.entries.filter(e=>!n.parents?.[e.id]).map(e=>n.blocks?.[e.id]==='heading'
   ?`<li class="shared-block-heading"><h3>${esc(e.body)}</h3>${controls(e,false)}</li>`
@@ -91,13 +91,34 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   return `<form data-shared-form="add_child" data-parent="${esc(id)}" class="shared-form shared-nested-form"><input type="hidden" name="kind" value="${kind}">
    ${kind==='photo'?sharedPhotoInputs()+'<button type="submit">Attach photo</button>':'<label>Checklist item<input name="body" maxlength="2000" placeholder="Something to tick off…" required></label><button type="submit">Add item</button>'}</form>`;
  }
- const count=n=>{const items=n.entries.filter(e=>e.kind==='check');return items.length?items.filter(x=>x.done).length+' of '+items.length+' ticked':'No checklist items yet';};
+ function checklistTools(n,parent='',title=''){
+  const {checked,label}=checklistState(n,parent);
+  return `<div class="shared-checklist-tools" data-checklist-parent="${esc(parent)}">
+   <span class="shared-check-progress" ${parent?'':'data-shared-count'} role="status">${label}</span>
+   <button class="shared-quiet shared-check-reset" type="button" data-s-note="resetTicks" data-parent="${esc(parent)}" aria-label="${title?'Clear tick marks in '+esc(title):'Clear tick marks'}" title="Untick all items in this list" ${checked.length?'':'disabled'}></button>
+  </div>`;
+ }
+ function paintChecklists(n){
+  for(const controls of root()?.querySelectorAll('[data-checklist-parent]')||[]){
+   const {checked,label}=checklistState(n,controls.dataset.checklistParent);
+   controls.querySelector('.shared-check-progress').textContent=label;
+   controls.querySelector('.shared-check-reset').disabled=!checked.length;
+  }
+ }
  function notice(message=''){
+  clearTimeout(undoTimer);
   const n=root()?.querySelector('[data-shared-status]');if(!n)return;
-  n.textContent=message;
-  const change=current&&undoByNote.get(current.id);
+  delete n.dataset.undoActive;n.textContent=message;
+  const id=current?.id,change=id&&undoByNote.get(id);
   if(change&&change.expires>Date.now()){
+   n.dataset.undoActive='';
+   if(!message)n.textContent='Change saved.';
    const b=document.createElement('button');b.type='button';b.dataset.sNote='undo';b.textContent='Undo';n.append(' ',b);
+   undoTimer=setTimeout(()=>{
+    if(undoByNote.get(id)!==change)return;
+    undoByNote.delete(id);
+    delete n.dataset.undoActive;n.textContent='';
+   },change.expires-Date.now());
   }
  }
  function wrapper(body){return `<div class="shared-workspace" data-shared-root><div class="shared-feedback" data-shared-status role="status"></div>${body}</div>`;}
@@ -126,7 +147,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    ${n.owner?`<section class="shared-inline-cover" data-shared-cover-panel aria-label="Cover photo" hidden><form data-shared-form="cover:set" class="shared-form">${coverInput()}<button type="submit" data-cover-retry hidden>Save cover</button></form><button type="button" class="shared-quiet" data-s-note="cover:remove" ${coverArt?.id===n.id&&coverArt.src?'':'hidden'}>Remove cover</button></section>`:''}
    <img class="shared-note-cover" data-owner-cover alt="Cover photo for this shared note" ${coverArt?.id===n.id&&coverArt.src?`src="${esc(coverArt.src)}"`:'hidden'}>
    ${n.subtitle?`<p class="shared-note-subtitle">${esc(n.subtitle)}</p>`:''}
-   <div class="shared-list-head shared-compact-head"><span data-shared-count>${count(n)}</span></div><ul class="shared-entries ${n.mode==='wish'?'shared-wish-grid':''}" data-shared-rows>${rows(n)}</ul>
+   ${checklistTools(n)}<ul class="shared-entries ${n.mode==='wish'?'shared-wish-grid':''}" data-shared-rows>${rows(n)}</ul>
    <details class="shared-add-drawer" ${n.entries.length?'':'open'}><summary>＋ Add to note</summary>
    <div class="shared-add-tabs" aria-label="Add to your page">${[['text','Note'],['check','Tick list'],['photo','Photo'],['heading','Heading']].map(([key,label])=>`<button type="button" data-s-note="kind" data-kind="${key}" aria-pressed="${mode===key}">${label}</button>`).join('')}</div>
    ${composer()}</details>
@@ -250,7 +271,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    const lists=[...root().querySelectorAll('[data-shared-rows]')];
    if(lists.every(list=>!list.contains(document.activeElement)&&!list.querySelector('form[data-shared-form=edit],details.shared-nested-tools[open]'))&&JSON.stringify(current.entries)!==JSON.stringify(changed.entries)){
     current.entries=changed.entries;current.blocks=changed.blocks;current.parents=changed.parents;for(const list of lists)list.innerHTML=rows(changed);bindPhotos();
-    const progress=root().querySelector('[data-shared-count]');if(progress)progress.textContent=count(changed);
+    paintChecklists(changed);
    }
   }catch(e){
    if(turn===request&&modal.open&&root()){
@@ -265,6 +286,20 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   busy=true;if(button)button.disabled=true;
   const before=current?.entries?.find(x=>x.id===p.entry);
   try{
+   if(a==='tick_batch'){
+    const result=await applyChecklistBatch(p.changes,change=>api('tick',{...change,id:p.id}),()=>turn===request&&uid===Accounts.user?.id&&modal.open);
+    if(turn!==request||uid!==Accounts.user?.id||!modal.open||!root())return;
+    if(undoing)undoByNote.delete(p.id);
+    else if(result.restore.length)undoByNote.set(p.id,{inverse:['tick_batch',{changes:result.restore,parent:p.parent}],expires:Date.now()+SHARED_UNDO_MS});
+    const changed=await readPage(p.id);
+    if(turn!==request||!modal.open||!root())return;
+    current=changed;
+    const group=p.parent&&root().querySelector('[data-shared-children="'+CSS.escape(p.parent)+'"]');
+    if(group)group.innerHTML=childRows(changed,p.parent);
+    else root().querySelector('[data-shared-rows]').innerHTML=rows(changed);
+    paintChecklists(changed);bindPhotos();notice(checklistBatchMessage(result,undoing));
+    return;
+   }
    const result=await api(a,p);
    if(a==='deleteNote'&&result?.deleted){
     if(owner!==uid||Accounts.user?.id!==uid)return;
@@ -282,7 +317,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(a==='join'){invite='';try{sessionStorage.removeItem(inviteKey);}catch{}}
    if(['add','tick','edit','heading','attach','add_child','delete_entry','restore_entry'].includes(a)){
     const inverse=undoing?null:reverseSharedChange(a,p,before,result);
-    if(inverse)undoByNote.set(p.id,{inverse,expires:Date.now()+285000});
+    if(inverse)undoByNote.set(p.id,{inverse,expires:Date.now()+SHARED_UNDO_MS});
     else if(undoing)undoByNote.delete(p.id);
     notice(undoing?'Last change undone.':a==='delete_entry'?'Entry removed.':'Saved.');
     const changed=await readPage(p.id);
@@ -294,7 +329,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
      group.innerHTML=childRows(changed,childOf);
      if(a==='add_child'&&button?.form){button.form.reset();photoStatus(button.form);button.form.elements.body?.focus({preventScroll:true});}
     }else root().querySelectorAll('[data-shared-rows]').forEach(list=>list.innerHTML=rows(changed));
-    root().querySelector('[data-shared-count]').textContent=count(changed);bindPhotos();
+    paintChecklists(changed);bindPhotos();
     if(['add','heading','attach'].includes(a)){const form=root().querySelector('[data-shared-form='+a+']');form?.reset();if(a==='attach'&&form)photoStatus(form);(form?.elements.body||form?.elements.title)?.focus({preventScroll:true});}
     if(a==='tick')root().querySelector(`[data-s-note=tick][data-entry-id="${CSS.escape(p.entry)}"]`)?.focus({preventScroll:true});
     return;
@@ -306,7 +341,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    }
    await open(result.id??p.id??'');if(a==='pin'||a==='create'||a==='cover:create'||a==='join')refreshPins(true);
   }catch(e){if(turn===request&&root()&&modal.open){notice(e.message);if(a==='cover:set'){const status=button?.form?.querySelector('[data-shared-file-status]');if(status)status.textContent=e.message;}}}
-  finally{busy=false;if(button?.isConnected)button.disabled=false;}
+  finally{busy=false;if(button?.isConnected){button.disabled=false;if(a==='tick_batch'&&current)paintChecklists(current);}}
  }
  function click(e){
   const launch=e.target.closest('[data-shared-open]');
@@ -352,6 +387,11 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    panel=a==='optionsPanel'?'options':'share';
    const section=root().querySelector(`[data-shared-panel="${panel}"]`);
    section.open=true;section.scrollIntoView({block:'nearest'});section.querySelector('summary').focus({preventScroll:true});return;
+  }
+  if(a==='resetTicks'){
+   const parent=b.dataset.parent||'',changes=checklistReset(current,parent);
+   if(changes.length)void mutate('tick_batch',{id,parent,changes},b);
+   return;
   }
   if(a==='undo'){
    const action=undoByNote.get(id);
@@ -441,7 +481,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    const t=request,button=e.submitter;busy=true;if(button)button.disabled=true;
    try{p.jpeg=photoWebUrl(form)?await compactSharedWebPhoto(photoWebUrl(form)):await compactSharedPhoto(photoFile(form));delete p.camera;delete p.gallery;}
    catch(err){if(t===request){notice(err.message);const status=form.querySelector('[data-shared-file-status]');if(status)status.textContent=err.message;}return;}
-   finally{busy=false;if(button?.isConnected)button.disabled=false;}
+   finally{busy=false;if(button?.isConnected){button.disabled=false;if(a==='tick_batch'&&current)paintChecklists(current);}}
    if(t!==request||!form.isConnected||!modal.open)return;
   }
   void mutate(a,p,e.submitter);
