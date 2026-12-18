@@ -36,6 +36,10 @@ try{
   if(!opened)assert.equal(await page.evaluate(()=>sessionStorage.getItem('testOpenedAI')),'https://gemini.google.com/app');
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/how many cards/);
   await page.reload();await open();
+  const createMain=button('Create flashcards with AI');
+  await createMain.waitFor();
+  assert.equal(await createMain.locator('svg').count(),1);
+  assert.ok(await createMain.evaluate(el=>el.classList.contains('learning-primary')));
   await sheet.getByText('Continue flashcard import',{exact:true}).click();
   assert.ok(await button('Paste cards').isVisible());
   for(const message of ['Paste the flashcard prompt in Gemini and press Send','Copy the cards from the reply','Come back here and tap Paste cards'])await sheet.getByText(message,{exact:true}).waitFor();
@@ -70,7 +74,7 @@ try{
   await button('Pause session').click();
   await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async()=>{throw new DOMException('Blocked','NotAllowedError');}}));
   const reopened=width>=1300?page.context().waitForEvent('page'):null;
-  await sheet.getByText('Create flashcards with Gemini',{exact:true}).click();
+  await sheet.getByText('Create flashcards with AI',{exact:true}).click();
   if(reopened){const popup=await reopened;await popup.close();await page.bringToFront();}
   await button('Paste cards').waitFor();
   await sheet.getByText('Couldn’t copy automatically. Tap Show flashcard prompt to copy the text yourself.',{exact:true}).waitFor();

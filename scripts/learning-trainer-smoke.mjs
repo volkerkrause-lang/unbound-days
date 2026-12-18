@@ -93,6 +93,43 @@ try{
   page.once('dialog',d=>d.accept());await button('Delete card',sheet).click();
   await sheet.getByText('Bore da',{exact:true}).waitFor({state:'hidden'});
   await button('Undo deletion',sheet).click();await sheet.getByText('Bore da',{exact:true}).waitFor();
+  const readNotebook=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries);
+  const before=await readNotebook();
+  const boreKey=Object.keys(before).find(k=>k.startsWith('learning:card:')&&before[k].sides[0]==='Bore da');
+  const deckKey=Object.keys(before).find(k=>k.startsWith('learning:deck:')&&before[k].title==='German & Welsh');
+  const checkConfirm=async(search,click,accepted)=>{
+   const dialogPromise=page.waitForEvent('dialog');
+   const fired=click();
+   const dialog=await dialogPromise;
+   assert.match(dialog.message(),search);
+   if(accepted)await dialog.accept();else await dialog.dismiss();
+   await fired;
+  };
+  const deleteQuestion=()=>button('Delete card: Bore da',sheet).click();
+  await checkConfirm(/Delete the card “Bore da”/,deleteQuestion,false);
+  await sheet.getByText('Bore da',{exact:true}).waitFor();
+  assert.equal((await readNotebook())[boreKey].deleted,undefined);
+  await checkConfirm(/Delete the card “Bore da”/,deleteQuestion,true);
+  await sheet.getByText('Card deleted.',{exact:true}).waitFor();
+  await sheet.getByText('Bore da',{exact:true}).waitFor({state:'hidden'});
+  await sheet.getByText('ありがとう',{exact:true}).waitFor();
+  assert.equal((await readNotebook())[boreKey].deleted,true);
+  await button('Undo deletion',sheet).click();await sheet.getByText('Bore da',{exact:true}).waitFor();
+  await button('‹ My decks',sheet).click();
+  const deleteDeck=()=>button('Delete deck: German & Welsh',sheet).click();
+  await checkConfirm(/Delete the deck “German & Welsh” and its 3 cards/,deleteDeck,false);
+  await sheet.getByText('German & Welsh',{exact:true}).waitFor();
+  await checkConfirm(/Delete the deck “German & Welsh” and its 3 cards/,deleteDeck,true);
+  await sheet.getByText('Deck deleted.',{exact:true}).waitFor();
+  await sheet.getByText('German & Welsh',{exact:true}).waitFor({state:'hidden'});
+  assert.equal((await readNotebook())[deckKey].deleted,true);
+  assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await button('Undo deletion',sheet).click();
+  await button('Open deck',sheet).click();
+  await sheet.getByText('Bore da',{exact:true}).waitFor();
+  assert.equal((await readNotebook())[deckKey].deleted,undefined);
+  assert.deepEqual(Object.entries(await readNotebook()).filter(([k])=>k.startsWith('learning:review:')),Object.entries(before).filter(([k])=>k.startsWith('learning:review:')));
+
   if(viewport.width===1366){
    await button('Import into deck',sheet).click();
    await sheet.locator('[data-learning-import-file]').setInputFiles({name:'Backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
@@ -103,7 +140,7 @@ try{
    const count=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).filter(([k,v])=>k.startsWith('learning:review:')&&!v.deleted).length);
    assert.equal(count,2);
   }
-  console.log(`Trainer study, import, export, pin and reload passed at ${viewport.width}×${viewport.height}`);
+  console.log(`Trainer study, import, export, pin, reload, and deck/card deletion and undo passed at ${viewport.width}×${viewport.height}`);
   await page.close();
  }
 }finally{await browser.close();}

@@ -117,6 +117,9 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   }finally{mutationPending=false;}
  }
  const add=(action,label,classes='',more='')=>`<button type="button" class="${classes}" data-learn="${action}" ${more}>${label}</button>`;
+ const aiCreate=(style='learning-primary')=>add('create-ai',svg('spark')+' <span>Create flashcards with AI</span>',style);
+ const deleteIcon=(kind,id,label)=>add('remove-'+kind,svg('remove'),'learning-delete-icon',
+  `data-id="${esc(id)}" aria-label="${esc('Delete '+kind+': '+cap(label,85))}" title="Delete ${kind}"`);
  const hiddenTitle=title=>`<h3 data-learning-title tabindex="-1">${title}</h3>`;
  const input=(label,name,value='',other='')=>`<label>${label}<input name="${name}" value="${esc(value)}" ${other}></label>`;
  const panel=(title,body)=>`<div class="learning-panel">${hiddenTitle(title)}${body}</div>`;
@@ -140,14 +143,14 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   const due=available.filter(c=>model.schedules.has(c.id)&&model.schedules.get(c.id).due<=now).length;
   const next=available.map(c=>model.schedules.get(c.id)?.due).filter(d=>d>now).sort((a,b)=>a-b)[0];
   let body='';
-  if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound Flashcard Studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions">${add('start',svg('play')+' Study now','learning-primary','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
+  if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound Flashcard Studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions learning-hero-create">${aiCreate('learning-primary learning-ai-main')}</div><div class="learning-actions learning-hero-practice">${add('start',svg('play')+' Study now','learning-light','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
    <div class="learning-folio" aria-label="Study overview"><div><span>Due now</span><strong>${due}</strong></div><div><span>New cards</span><strong>${newCount}</strong></div><div><span>Next review</span><strong>${next?esc(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(next))):'—'}</strong></div></div>
-   ${add('create-ai',`${svg('spark')}<span><strong>${aiPending?'Continue flashcard import':aiChoice&&aiChoice!=='other'?'Create flashcards with '+learningAIProviders[aiChoice].name:'Create flashcards with AI'}</strong><small>${aiPending?'Paste the cards from your AI chat.':'Make new flashcards with your own AI.'}</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry')}
+   ${aiPending?`<div class="learning-pending">${add('resume-ai',svg('import')+' Continue flashcard import','learning-subtle')}</div>`:''}
    <div class="learning-shortcuts">${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
    <div class="learning-home-bottom">${add('help',svg('help')+' Quick guide & help','learning-subtle')}${add('setup','Study settings','learning-subtle')}${aiChoice?add('change-ai','Change AI','learning-subtle'):''}</div>`;
   else if(view==='decks'){
    const q=query.trim().toLowerCase(),shown=model.decks.filter(d=>(scopeMode==='archive'?d.archived:!d.archived)&&(!q||[d.title,d.subject,d.folder].some(s=>String(s||'').toLowerCase().includes(q)))).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):b.created-a.created);
-   body=panel('My decks',`<form class="learning-filter" data-learning-form="deck-search">${input('Search decks','query',query,'type="search" maxlength="120"')}<label>Show<select name="scopeMode"><option value="all">Active decks</option><option value="archive" ${scopeMode==='archive'?'selected':''}>Archived decks</option></select></label><label>Sort<select name="sort"><option value="created">Newest</option><option value="title" ${sort==='title'?'selected':''}>A–Z</option></select></label><button type="submit">Apply</button></form><div class="learning-card-list">${shown.map(d=>`<article><div><strong>${esc(d.title)}</strong><small>${esc([d.subject,d.folder].filter(Boolean).join(' / ')||'No subject') } · ${model.cards.filter(c=>c.deck===d.id).length} cards</small></div>${add('open-deck','Open deck','',`data-id="${esc(d.id)}"`)}</article>`).join('')||subtitle('No decks in this view.')}</div><div class="learning-actions">${add('new-deck','Create deck','learning-primary')}${add('import','Import cards')}${add('import-deluxe','Transfer from Flashcard Deluxe','learning-subtle')}</div>`);
+   body=panel('My decks',`<form class="learning-filter" data-learning-form="deck-search">${input('Search decks','query',query,'type="search" maxlength="120"')}<label>Show<select name="scopeMode"><option value="all">Active decks</option><option value="archive" ${scopeMode==='archive'?'selected':''}>Archived decks</option></select></label><label>Sort<select name="sort"><option value="created">Newest</option><option value="title" ${sort==='title'?'selected':''}>A–Z</option></select></label><button type="submit">Apply</button></form><div class="learning-card-list">${shown.map(d=>`<article><div><strong>${esc(d.title)}</strong><small>${esc([d.subject,d.folder].filter(Boolean).join(' / ')||'No subject') } · ${model.cards.filter(c=>c.deck===d.id).length} cards</small></div><div class="learning-row-actions">${add('open-deck','Open deck','',`data-id="${esc(d.id)}"`)}${deleteIcon('deck',d.id,d.title)}</div></article>`).join('')||subtitle('No decks in this view.')}</div><div class="learning-actions">${aiCreate()}${add('new-deck','Create deck')}${add('import','Import cards')}${add('import-deluxe','Transfer from Flashcard Deluxe','learning-subtle')}</div>`);
   }else if(view==='deck-editor'){
    const d=draft||{};
    body=panel(d.id?'Edit deck':'Create a deck',`<form class="learning-edit" data-learning-form="save-deck">${input('Deck name','title',d.title,'required maxlength="100" autocomplete="off"')}${input('Subject (optional)','subject',d.subject,'maxlength="70"')}${input('Folder (optional)','folder',d.folder,'maxlength="70"')}<div class="learning-actions"><button class="learning-primary">Save deck</button>${add(d.id?'deck':'decks','Cancel')}</div></form>`);
@@ -155,10 +158,10 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    const all=model.cards.filter(c=>c.deck===open.id),q=deckSearch.toLowerCase();
    const list=all.filter(c=>(!tagFilter||c.tags?.includes(tagFilter))&&(!q||[...c.sides,...(c.tags||[])].some(x=>String(x).toLowerCase().includes(q))));
    body=panel(esc(open.title),`${subtitle(esc([open.subject,open.folder].filter(Boolean).join(' / ')||'Your cards')+' · '+all.length+' cards'+(open.archived?' · Archived':''))}
-   <div class="learning-actions">${add('choose-study','Study this deck','learning-primary',all.length&&!open.archived?'':'disabled')}${add('new-card','Add card')}${add('import-here','Import into deck')}${add('edit-deck','Edit deck')}</div>
+   <div class="learning-actions">${add('choose-study','Study this deck','learning-primary',all.length&&!open.archived?'':'disabled')}${add('new-card','Add card')}${add('import-here','Import into deck')}${add('edit-deck','Edit deck')}${deleteIcon('deck',open.id,open.title)}</div>
    <form class="learning-filter" data-learning-form="card-search">${input('Search cards','query',deckSearch,'type="search" maxlength="120"')}<label>Tag<select name="tag"><option value="">All tags</option>${[...new Set(all.flatMap(c=>c.tags||[]))].sort().map(t=>`<option value="${esc(t)}" ${tagFilter===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label><button type="submit">Apply</button></form>
-   <div class="learning-card-list">${list.map(c=>`<article><div><strong>${esc(c.sides[0]||'Media card')}</strong><small>${esc(c.tags?.join(', ')||typeLabels[c.type]||'Flashcard')}</small></div>${add('edit-card','Edit','',`data-id="${esc(c.id)}" aria-label="Edit card: ${esc(cap(c.sides[0],85)||'Media card')}"`)}</article>`).join('')||subtitle(all.length?'No matching cards.':'Add your first card or import a deck.')}</div>
-   <details class="learning-detail"><summary>Deck options</summary><div class="learning-actions">${add('export-tsv','Export TSV')}${add('export-deck','Export deck copy')}${add('export-backup','Download private backup with history')}${add('duplicate-deck','Duplicate deck')}${add('archive',open.archived?'Restore deck':'Archive deck')}${add('remove-deck','Delete deck','learning-danger')}</div></details>`);
+   <div class="learning-card-list">${list.map(c=>`<article><div><strong>${esc(c.sides[0]||'Media card')}</strong><small>${esc(c.tags?.join(', ')||typeLabels[c.type]||'Flashcard')}</small></div><div class="learning-row-actions">${add('edit-card','Edit','',`data-id="${esc(c.id)}" aria-label="Edit card: ${esc(cap(c.sides[0],85)||'Media card')}"`)}${deleteIcon('card',c.id,c.sides[0]||'Media card')}</div></article>`).join('')||subtitle(all.length?'No matching cards.':'Add your first card or import a deck.')}</div>
+   <details class="learning-detail"><summary>Deck options</summary><div class="learning-actions">${add('export-tsv','Export TSV')}${add('export-deck','Export deck copy')}${add('export-backup','Download private backup with history')}${add('duplicate-deck','Duplicate deck')}${add('archive',open.archived?'Restore deck':'Archive deck')}</div></details>`);
   }else if(view==='study-choices'&&open){
    const option=(mode,title,description,primary=false)=>add('start',`<strong>${title}</strong><small>${description}</small>`,`learning-mode ${primary?'learning-primary':''}`,`data-mode="${mode}" aria-label="${title}"`);
    const tag=tagFilter?' · '+esc(tagFilter):'';
@@ -236,7 +239,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    body=panel('Quick guide',`<form class="learning-filter" data-learning-form="help-search">${input('Search help','query',helpQuery,'type="search" maxlength="100"')}<button>Search</button></form><ol class="learning-steps"><li>Try to recall the answer.</li><li>Reveal and rate how it felt.</li><li>Return when the card is due.</li></ol>${add('example','Try a sample','learning-primary')}${learningFacts.filter(x=>x.join(' ').toLowerCase().includes(helpQuery.toLowerCase())).map(([q,a])=>`<details class="learning-detail" ${helpQuery?'open':''}><summary>${q}</summary>${subtitle(a)}</details>`).join('')}`);
   }else {body=panel('Deck no longer available',add('decks','Back to My decks'));}
   const backTo=view==='preview'?'editor':view==='deck'||view==='import'&&importMode==='deluxe'?'decks':view==='editor'||view==='study-choices'||view==='import'&&importMode==='existing'?'deck':'home';
-  return `<section class="learning-sheet" data-learning-sheet>${view==='home'?'':`<div class="learning-return">${add(backTo,backTo==='decks'?'‹ My decks':backTo==='deck'?'‹ Back to deck':backTo==='editor'?'‹ Back to editor':'Back to Flashcard Studio',backTo==='home'?'notebook-back':'learning-subtle')}</div>`}${body}${view==='home'&&session?.ids[session.pos]?`<div class="learning-actions">${add('resume','Resume study session','learning-primary')}</div>`:''}<p class="learning-notice" data-learning-notice role="status"></p>${lastRemoved?`<div class="learning-undo">${add('restore','Undo deletion')}</div>`:''}<footer class="learning-footer"><span aria-hidden="true">✦</span><span>Private to your notebook. Check the notebook save indicator for sync.</span></footer></section>`;
+  return `<section class="learning-sheet" data-learning-sheet>${view==='home'?'':`<div class="learning-return">${add(backTo,backTo==='decks'?'‹ My decks':backTo==='deck'?'‹ Back to deck':backTo==='editor'?'‹ Back to editor':'Back to Flashcard Studio',backTo==='home'?'notebook-back':'learning-subtle')}</div>`}${lastRemoved?`<div class="learning-undo"><span role="status">${lastRemoved.k.startsWith(prefix+'deck:')?'Deck':'Card'} deleted.</span>${add('restore','Undo deletion')}</div>`:''}${body}${view==='home'&&session?.ids[session.pos]?`<div class="learning-actions">${add('resume','Resume study session','learning-primary')}</div>`:''}<p class="learning-notice" data-learning-notice role="status"></p><footer class="learning-footer"><span aria-hidden="true">✦</span><span>Private to your notebook. Check the notebook save indicator for sync.</span></footer></section>`;
  }
  const tone=i=>i===0?'question':i===1?'answer':'extra';
  function sideImage(c,i,thumbnail=false){
@@ -345,9 +348,25 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
  }
  function nextCard(amount=1){session.pos=Math.min(session.ids.length,Math.max(0,session.pos+amount));session.reveal=false;session.typed='';session.started=Date.now();refresh();focus('[data-learning-title]');}
  async function promptRemove(kind,value){
-  if(!value||!window.confirm(kind==='deck'?`Delete “${value.title}” from your decks? You can undo until you leave the notebook.`:'Delete this card? You can undo until you leave the notebook.'))return;
-  const k=key(kind,value.id);
-  if(await transact({[k]:{...value,deleted:true}})){lastRemoved={k,value};show(kind==='deck'?'decks':'deck');}
+  if(!value)return;
+  const deck=kind==='deck',name=deck?value.title:cap(value.sides[0],85)||'Media card';
+  const cards=deck?learningRead(entries()).cards.filter(c=>c.deck===value.id):[value];
+  const what=deck?`the deck “${name}” and its ${cards.length} ${cards.length===1?'card':'cards'}`:`the card “${name}”`;
+  if(!window.confirm(`Delete ${what}? You can undo the most recent deletion in this session.`))return;
+  const k=key(kind,value.id),deleted={...value,deleted:true};
+  if(!await transact({[k]:deleted}))return;
+  lastRemoved={k,value};
+  if(session&&!session.sample){
+   const excluded=new Set(cards.map(c=>c.id)),ids=session.ids;
+   if(ids.some(id=>excluded.has(id))){
+    const current=ids[session.pos];
+    session.pos=ids.slice(0,session.pos).filter(id=>!excluded.has(id)).length;
+    session.ids=ids.filter(id=>!excluded.has(id));
+    if(excluded.has(current)){session.reveal=false;session.typed='';session.started=Date.now();}
+    if(session.undo){const undoPos=session.ids.indexOf(session.undo.event.card);if(undoPos<0)session.undo=null;else session.undo.pos=undoPos;}
+   }
+  }
+  show(deck?'decks':'deck');
  }
  function download(name,text,mime){
   const url=URL.createObjectURL(new Blob([text],{type:mime}));
@@ -601,8 +620,8 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    }
    case 'clear-media':if(draft?.media[a.index]){delete draft.media[a.index][a.kind];show('editor');}break;
    case 'preview-card':show('preview');break;
-   case 'remove-card':await promptRemove('card',current);break;
-   case 'remove-deck':await promptRemove('deck',open);break;
+   case 'remove-card':if(current&&current.deck===open?.id)await promptRemove('card',current);break;
+   case 'remove-deck':await promptRemove('deck',a.id?model.decks.find(d=>d.id===a.id):open);break;
    case 'restore':if(lastRemoved&&await transact({[lastRemoved.k]:lastRemoved.value})){lastRemoved=null;refresh();setNotice('Restored.');}break;
    case 'archive':
     if(open&&await transact({[key('deck',open.id)]:{...open,archived:!open.archived}}))show('deck');break;
@@ -646,8 +665,10 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    case 'export-backup':if(open)downloadJSON(open,true);break;
    case 'import':startImport();break;
    case 'create-ai':
-    if(aiPending||!aiChoice)startImport('ai');else launchAI(aiChoice);
+    aiChoice=getLearningAIProvider(storage());
+    if(!aiChoice)startImport('ai');else launchAI(aiChoice);
     break;
+   case 'resume-ai':startImport('ai');break;
    case 'change-ai':startImport('ai');focus('[data-learning-form=ai-provider] select');break;
    case 'import-here':startImport('existing');break;
    case 'import-deluxe':startImport('deluxe');break;

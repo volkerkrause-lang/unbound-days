@@ -39,7 +39,7 @@ try{
   await page.locator('#modal').getByRole('button',{name:'Close',exact:true}).click();
   await studio();
   const sheet=page.locator('[data-learning-sheet]'),button=name=>sheet.getByRole('button',{name,exact:true});
-  await sheet.getByText('Create flashcards with ChatGPT',{exact:true}).waitFor();
+  await sheet.getByText('Create flashcards with AI',{exact:true}).waitFor();
   await button('Create deck Start with a blank deck').click();
   await sheet.getByLabel('Deck name').fill('AI image deck');await button('Save deck').click();
   await button('Add card').click();
@@ -117,7 +117,7 @@ try{
   await second.waitFor({state:'hidden'});
   await button('Save card').click();
   await sheet.getByRole('heading',{name:'AI image deck',exact:true}).waitFor();
-  await page.reload();await studio();await sheet.getByText('Create flashcards with ChatGPT',{exact:true}).waitFor();
+  await page.reload();await studio();await sheet.getByText('Create flashcards with AI',{exact:true}).waitFor();
   await button('My decks Find and organise your cards').click();
   await button('Open deck').click();
   await sheet.getByRole('button',{name:'Edit card: Private demo question'}).click();
@@ -147,7 +147,7 @@ try{
   // Reproduce starting the deck handoff with the last image prompt still on the clipboard.
   await button('Next card').click();await button('Back to studio').click();
   await page.evaluate(text=>navigator.clipboard.writeText(text),copied);
-  await sheet.getByText('Create flashcards with ChatGPT',{exact:true}).click();
+  await sheet.getByText('Create flashcards with AI',{exact:true}).click();
   await sheet.getByText(/The flashcard prompt is ready in ChatGPT/).waitFor();
   const flashcards=await page.evaluate(()=>navigator.clipboard.readText());
   assert.match(flashcards,/^Create flashcards for Unbound/);assert.match(flashcards,/copyable code block labelled tsv/);
