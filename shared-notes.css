@@ -202,10 +202,6 @@
 .shared-workspace .shared-share-action{display:inline-flex;align-items:center;justify-content:center;gap:.34rem;min-height:44px;padding:0 .65rem;font-weight:650}
 .shared-workspace .shared-share-action svg,.shared-workspace .shared-cover-action svg{width:18px;height:18px;vertical-align:middle}
 .shared-workspace .shared-cover-sources{display:grid;min-width:0;width:100%;gap:.3rem}
-.shared-workspace .shared-cover-sources [data-cover-selection]{overflow-wrap:anywhere}
-.shared-workspace .shared-cover-lookup{display:grid;grid-template-columns: minmax(0,1fr) auto;align-items:end;gap:.4rem}
-.shared-workspace .shared-cover-lookup button{min-height:44px}
-@media(max-width:480px){.shared-workspace .shared-cover-lookup{grid-template-columns:minmax(0,1fr)}}
 .shared-workspace .shared-new{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
 .shared-workspace .shared-new>button{justify-self:start}
 
@@ -220,3 +216,44 @@
 .shared-workspace .shared-photo-selection:empty{display:none}
 .shared-workspace .shared-attachment-fields>label{display:grid;gap:3px}
 .shared-workspace .shared-attachment-fields>label input{width:100%;box-sizing:border-box}
+
+/* Compact ruled checklists, with full-size invisible hit areas around the controls. */
+.shared-workspace :is(.shared-entries,.shared-children){row-gap:4px}
+.shared-workspace .shared-check-card{
+ min-height:44px;padding:0 4px;border-radius:7px;border-inline-start-width:2px;
+}
+.shared-workspace .shared-check-card>.shared-entry-main{min-height:44px;gap:3px}
+.shared-workspace .shared-check-card>.shared-entry-main p{padding-block:3px;font:400 .92rem/1.25 system-ui,sans-serif}
+.shared-workspace .shared-check-card .shared-item-menu{align-self:center}
+.shared-workspace .shared-check-card .shared-tick{
+ position:relative;display:grid;place-items:center;border:0;background:transparent;
+ isolation:isolate;font-size:.94rem;font-weight:700;color:#23432e;
+}
+.shared-workspace .shared-check-card .shared-tick::before{
+ content:"";position:absolute;z-index:-1;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+ width:21px;height:21px;border-radius:5px;border:1px solid #819d82;background:#fbfdf8;
+}
+.shared-workspace .shared-check-card .shared-tick[aria-pressed=true]::before{background:#c9dfc5}
+.shared-workspace .shared-check-card .shared-entry-dot{width:32px;text-align:center;flex:none}
+.shared-workspace .shared-check-card:has(form[data-shared-form=edit]){padding:6px}
+
+.shared-workspace .shared-cover-action,.shared-workspace .shared-create-cover>summary{
+ display:inline-flex;align-items:center;gap:.32rem;font:650 .81rem/1.2 system-ui,sans-serif;
+}
+.shared-workspace .shared-cover-action{min-height:44px;padding:4px .5rem}
+.shared-workspace .shared-create-cover>summary{min-height:44px;cursor:pointer;color:var(--sn-ink)}
+.shared-workspace .shared-create-cover>summary small{font-weight:400}
+.shared-workspace .shared-create-cover>summary svg{width:17px;height:17px}
+.shared-workspace .shared-cover-sources{margin-block:2px 0;gap:6px}
+.shared-workspace .shared-inline-cover:not([hidden]){
+ margin:.35rem 0 .65rem;padding:.45rem .5rem .5rem;border:1px solid #d9e0d4;border-radius:.65rem;background:#fffaf2;
+}
+.shared-workspace .shared-inline-cover .shared-form{margin:0}
+.shared-workspace .shared-inline-cover [data-s-note="cover:remove"]{margin-top:5px;min-height:36px}
+.shared-workspace .shared-cover-row .shared-photo-source{background:#e9efe3;color:#2e523d;border-color:#9caf95}
+.shared-workspace .shared-cover-row .shared-photo-source:hover{background:#dfead8}
+.shared-workspace .shared-cover-row .shared-photo-source:focus-visible{outline:2px solid #315e70;outline-offset:2px}
+.shared-workspace .shared-cover-discard:not([hidden]){justify-self:start;min-height:36px}
+.shared-workspace .shared-cover-draft{margin:0;max-width:260px;max-height:115px}
+.shared-workspace .shared-inline-cover .shared-cover-draft{display:none}
+.shared-workspace [data-cover-draft][hidden],.shared-workspace [data-s-note="discardCover"][hidden],.shared-workspace [data-cover-retry][hidden],.shared-workspace [data-s-note="cover:remove"][hidden]{display:none}
