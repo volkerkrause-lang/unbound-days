@@ -16,10 +16,10 @@ try{
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();await planning.click();
   await page.getByText('Choose Your Planning Tool',{exact:true}).click();await page.locator('[data-planner-category="learning"]').click();await page.locator('[data-planner-choice="learning"]').click();
   const sheet=page.locator('[data-learning-sheet]'),button=name=>sheet.getByRole('button',{name,exact:true});
-  await button('Create new flashcards with the help of AI').click();
+  await sheet.locator('[data-learn=import]').click();
   const entries=()=>page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries));
   const deckCount=async()=> (await entries()).filter(([k,v])=>k.startsWith('learning:deck:')&&!v.deleted).length;
-  const openImport=async()=>{await button('‹ My decks').click();await button('Back to Flashcard Studio').click();await button('Create new flashcards with the help of AI').click();};
+  const openImport=async()=>{await button('‹ My decks').click();await button('Back to Flashcard Studio').click();await sheet.locator('[data-learn=import]').click();};
   const clip=async text=>page.evaluate(value=>navigator.clipboard.writeText(value),text);
   await sheet.getByRole('heading',{name:'Import flashcards'}).waitFor();
   assert.deepEqual(await sheet.locator('[data-learning-form="paste-import"] button:visible').allTextContents(),['Paste','Upload TSV']);

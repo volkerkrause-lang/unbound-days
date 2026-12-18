@@ -32,7 +32,7 @@ try{
  const count=(data,prefix)=>Object.keys(data).filter(k=>k.startsWith('learning:'+prefix+':')).length;
  await open();
  await page.evaluate(()=>sessionStorage.setItem('blockNotebookCache','1'));
- await button('Create new flashcards with the help of AI').click();
+ await sheet.locator('[data-learn=import]').click();
  await copy('Front\tBack\nWill this save despite full browser cache?\tYes, in recovery storage.');
  await button('Paste').click();
  if(process.env.EXPECT_ORIGINAL_FLASHCARD_FAILURE==='1'){
@@ -51,7 +51,7 @@ try{
  await sheet.getByText('Will this save despite full browser cache?',{exact:true}).waitFor();
  await button('‹ My decks').click();
  await button('Back to Flashcard Studio').click();
- await button('Create new flashcards with the help of AI').click();
+ await sheet.locator('[data-learn=import]').click();
  await page.evaluate(()=>{window.blockNotebookRecovery=true;});
  const unsaved='Front\tBack\nDoes a double storage failure create a phantom deck?\tNo.';
  await copy(unsaved);
