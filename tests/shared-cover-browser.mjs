@@ -29,7 +29,7 @@ try{
    catch(e){return route.fulfill({status:400,json:{code:e.code,message:e.message}});}
   }
   if(path==='/account-config.js')return route.fulfill({contentType:'text/javascript',body:"export const accountConfig={supabaseUrl:'https://unbound.example',supabasePublishableKey:'fixture'};"});
-  if(path==='/')return route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width, initial-scale=1"><style>dialog{width:min(580px,90vw);box-sizing:border-box}</style><link rel="stylesheet" href="/shared-notes.css"><button data-shared-open="${id}">Open note</button><dialog id="d"></dialog><script type="module">import {createSharedNotes} from '/shared-notes.js';const d=document.querySelector('#d');createSharedNotes({modal:d,accounts:{user:{id:"${user}"},client:{async rpc(name,p){const r=await fetch('/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,owner:true})});const j=await r.json();return r.ok?{data:j}:{error:j}}}},openModal(title,body){d.innerHTML='<h1>'+title+'</h1>'+body;if(!d.open)d.showModal();}});</script>`});
+  if(path==='/')return route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width, initial-scale=1"><style>dialog{width:min(580px,90vw);box-sizing:border-box}</style><link rel="stylesheet" href="/notebook-back.css"><link rel="stylesheet" href="/shared-notes.css"><button data-shared-open="${id}">Open note</button><dialog id="d"></dialog><script type="module">import {createSharedNotes} from '/shared-notes.js';const d=document.querySelector('#d');createSharedNotes({modal:d,accounts:{user:{id:"${user}"},client:{async rpc(name,p){const r=await fetch('/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,owner:true})});const j=await r.json();return r.ok?{data:j}:{error:j}}}},openModal(title,body){d.innerHTML='<h1>'+title+'</h1>'+body;if(!d.open)d.showModal();}});</script>`});
   return route.fulfill({body:readFileSync(assetRoot+(path==='/shared-note'?path+'.html':path)),contentType:path.endsWith('.css')?'text/css':path.endsWith('.js')?'text/javascript':'text/html'});
  });
  const owner=await context.newPage();owner.setDefaultTimeout(7500);owner.on('pageerror',console.error);owner.on('console',m=>{if(m.type()==='error')console.log(m.text());});
@@ -60,6 +60,10 @@ try{
  for(const viewport of [{width:320,height:690},{width:375,height:780},{width:820,height:1180},{width:1180,height:820},{width:1366,height:900}]){
   await owner.setViewportSize(viewport);
   await checkLayout(form);
+  const back=owner.getByRole('button',{name:'Back to Notes',exact:true});
+  const design=await back.evaluate(b=>({height:b.offsetHeight,mask:getComputedStyle(b,'::before').maskImage,bg:getComputedStyle(b).backgroundColor}));
+  assert.ok(design.height>=44&&design.mask.includes('svg'));
+  assert.equal(design.bg,'rgb(237, 242, 232)');
   assert.ok(await owner.locator('.shared-workspace').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  }
  await owner.setViewportSize({width:375,height:780});
@@ -80,7 +84,13 @@ try{
  await guest.locator('button[aria-label="Tick Apples"][aria-pressed=true]').waitFor();
  await guest.getByRole('button',{name:'Tick Pears'}).tap();
  await guest.locator('button[aria-label="Tick Pears"][aria-pressed=true]').waitFor();
- await owner.getByRole('button',{name:'Notes',exact:false}).first().click();
+ const backToNotes=()=>owner.getByRole('button',{name:'Back to Notes',exact:true}).click();
+ await backToNotes();
+ await owner.getByRole('heading',{name:'Your shared notes'}).waitFor();
+ await owner.getByRole('button',{name:'Join a note'}).click();
+ await owner.getByLabel('Invite link or code').waitFor();
+ await backToNotes();
+ await owner.getByRole('heading',{name:'Your shared notes'}).waitFor();
  const create=owner.locator('[data-shared-form=create]');
  await create.getByLabel('Start a shared note').fill('Garden plans');
  await create.getByText('Add cover photo').click();
@@ -99,5 +109,7 @@ try{
  await owner.getByRole('button',{name:'Remove cover',exact:true}).click();
  await owner.getByText('Cover photo removed.',{exact:true}).waitFor();
  assert.equal((await own('cover','read',{id:created.id})).jpeg,null);
- console.log('Shared cover controls, web selection, reload, guest visibility, compact checklist rows, and create/replace/remove cover passed.');
+ await backToNotes();
+ await owner.getByText('Garden plans',{exact:true}).waitFor();
+ console.log('Shared Notes back navigation, shared cover controls, web selection, reload, guest visibility, compact checklist rows, and create/replace/remove cover passed.');
 }finally{await browser.close();await db.close();}
