@@ -124,7 +124,6 @@
 .learning-ai-handoff p{margin:0}
 .learning-ai-handoff .learning-ai-choose{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
 .learning-ai-handoff [data-learning-ai-status]:empty{display:none}
-.learning-ai-handoff .learning-ai-link{display:inline-flex;align-items:center;min-height:44px;margin:.15rem 0}
 .learning-ai-handoff [data-learning-ai-prompt]{width:100%;font:400 .9rem/1.45 var(--ui)}
 @media(max-width:520px){.learning-ai-handoff .learning-ai-choose{grid-template-columns:minmax(0,1fr)}}
 
@@ -133,8 +132,7 @@
 .learning-ai-steps li::before{content:counter(flash-step);grid-row:span 2;display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;background:#dfe9d9;color:#294638;font:650 .75rem/1 var(--ui)}
 .learning-ai-steps strong{align-self:center;font:650 .87rem/1.25 var(--ui)}
 .learning-ai-steps p{grid-column:2;color:#475c51;font:400 .8rem/1.4 var(--ui)}
-.learning-ai-options{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
-.learning-ai-options>details[open]{flex-basis:100%;min-width:0}
-.learning-ai-options>a,.learning-ai-options summary,.learning-ai-replace summary{min-height:44px;display:flex;align-items:center}
-.learning-ai-options summary,.learning-ai-replace summary{cursor:pointer;text-decoration:underline;text-underline-offset:.18em}
+.learning-ai-prompt{justify-self:start;width:100%;margin:0;padding:0;border:0;background:transparent}
+.learning-ai-prompt summary,.learning-ai-replace summary{cursor:pointer;min-height:36px;padding-block:5px;color:#355957;font:650 .79rem/1.4 var(--ui)}
+.learning-ai-prompt[open]>label{display:grid;gap:4px;margin-top:2px}
 .learning-ai-replace{margin-top:6px}

@@ -39,12 +39,20 @@ try{
   await sheet.getByText('Continue AI import',{exact:true}).click();
   assert.ok(await button('Paste cards').isVisible());
   for(const message of ['Paste the prompt in Gemini and press Send','Copy the cards from the reply','Come back here and tap Paste cards'])await sheet.getByText(message,{exact:true}).waitFor();
-  assert.ok(await sheet.getByRole('link',{name:'Open Gemini again ↗'}).isVisible());
+  assert.equal(await button('Copy prompt & open').count(),1);
+  assert.equal(await button('Copy prompt').count(),0);
+  assert.equal(await button('Upload TSV').count(),0);
+  const prompt=sheet.locator('[data-learning-ai-prompt]');
+  assert.ok(!(await prompt.isVisible()));
+  await sheet.getByText('Show prompt',{exact:true}).click();
+  await prompt.waitFor();
+  await sheet.getByText('Show prompt',{exact:true}).click();
+  assert.ok(!(await prompt.isVisible()));
   await clip('Intro\n```tsv\n# Deck: Cardiac cycle\nFront\tBack\nWhat closes at S1?\tThe AV valves.\nWhat opens in ejection?\tThe semilunar valves.\n```\nCopy the block.');
   await button('Paste cards').click();
   await sheet.getByRole('heading',{name:'Deck preview',exact:true}).waitFor();
   assert.equal(await sheet.locator('.learning-ai-handoff').count(),0);
-  assert.ok(await sheet.getByText('Paste or upload different cards',{exact:true}).isVisible());
+  assert.ok(await sheet.getByText('Paste different cards',{exact:true}).isVisible());
   assert.ok(!(await button('Paste cards').isVisible()));
   assert.equal(await sheet.getByLabel('Deck name').inputValue(),'Cardiac cycle');
   await sheet.getByText('2 valid cards',{exact:true}).waitFor();
@@ -54,10 +62,13 @@ try{
   await sheet.getByRole('heading',{name:'Cardiac cycle',exact:true}).waitFor();
   assert.equal((await decks()).length,1);
   await button('‹ My decks').click();await button('Back to Flashcard Studio').click();
+  await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async()=>{throw new DOMException('Blocked','NotAllowedError');}}));
   const reopened=width>=1300?page.context().waitForEvent('page'):null;
   await sheet.getByText('Create with Gemini',{exact:true}).click();
   if(reopened){const popup=await reopened;await popup.close();await page.bringToFront();}
   await button('Paste cards').waitFor();
+  await sheet.getByText('Couldn’t copy automatically. Tap Show prompt to copy the text yourself.',{exact:true}).waitFor();
+  assert.ok(!(await prompt.isVisible()));
   await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'readText',{configurable:true,value:async()=>{throw new DOMException('Blocked','NotAllowedError');}}));
   await button('Paste cards').click();
   const fallback=sheet.getByLabel('Paste flashcards here');
