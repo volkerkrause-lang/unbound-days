@@ -1,5 +1,5 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,SHARED_UNDO_MS} from './shared-note-undo.js?v=2';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=3';
 import {sharedPhotoInputs,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=4';
 import {accountConfig} from './account-config.js';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
@@ -12,23 +12,20 @@ const el=(tag,value,css)=>{const e=document.createElement(tag);if(value!=null)e.
 const button=(value,action,cls)=>{const e=el('button',value,cls);e.type='button';e.addEventListener('click',action);return e;};
 let signature='', busy=false, loading=false, halted=false, coverRevision=null, lastCover=0;
 const cover=by('guest-cover');
-let current=null,undo=null,undoTimer;
-const msg=value=>{
- clearTimeout(undoTimer);delete status.dataset.undoActive;status.textContent=value;
- if(undo&&undo.expires>Date.now()&&!halted&&current?.access==='edit'){
-  const b=button('Undo',()=>{
-   if(!undo||undo.expires<=Date.now()){undo=null;msg('Undo is no longer available.');return;}
-   void write(...undo.inverse,b,null,true);
-  });
-  const change=undo;status.dataset.undoActive='';
-  if(!value)status.textContent='Change saved.';
-  status.append(' ',b);
-  undoTimer=setTimeout(()=>{
-   if(undo!==change)return;
-   undo=null;delete status.dataset.undoActive;status.textContent='';
-  },change.expires-Date.now());
- }
-};
+let current=null,history=null,historyTimer;
+const historyHost=by('guest-history');historyHost.innerHTML=historyButtons('data-guest-history');
+function refreshHistory(){
+ clearTimeout(historyTimer);
+ historyHost.hidden=halted||current?.access!=='edit';
+ paintHistory(historyHost,history,busy);
+ if(history?.expires>Date.now()&&Number.isFinite(history.expires))historyTimer=setTimeout(refreshHistory,history.expires-Date.now()+1);
+}
+historyHost.addEventListener('click',e=>{
+ const b=e.target.closest('[data-guest-history]'),direction=b?.dataset.guestHistory;
+ if(!b||history?.direction!==direction||history.expires<=Date.now()){refreshHistory();return;}
+ void write(...history.action,b,null,direction);
+});
+const msg=(value,quiet=false)=>{status.toggleAttribute('data-history-status',quiet);status.textContent=value;refreshHistory();};
 const denied=()=>{halted=true;clearSharedPhotoCache();page.hidden=true;cover.hidden=true;cover.removeAttribute('src');list.replaceChildren();form.reset();by('guest-title').textContent='';by('guest-subtitle').textContent='';msg('This link is no longer available. Ask the person who shared the note for a new link.');};
 async function api(a,p={}){
  const isCover=a==='cover';
@@ -100,6 +97,7 @@ function render(n){
  by('guest-title').textContent=n.title;
  by('guest-subtitle').textContent=n.subtitle||'';
  by('guest-access').textContent=n.access==='edit'?'Changes save to this note':'View only';
+ refreshHistory();
  const progress=by('guest-checklist');progress.replaceChildren(makeChecklistTools(n));
  form.hidden=n.access!=='edit';
  by('guest-add').hidden=n.access!=='edit';
@@ -119,7 +117,7 @@ function render(n){
    if(edit)actions.append(button('Edit',()=>{menu.open=false;edit();}));
    actions.append(button('Remove',e=>{
     if(kids.length&&!confirm('Remove this entry and its photos and checklist items?'))return;
-    void write('delete_entry',{entry:item.id,version:item.version,withChildren:!!kids.length},e.currentTarget);
+    void write('delete_entry',{entry:item.id,version:item.version,parent:n.parents?.[item.id],withChildren:!!kids.length},e.currentTarget);
    }));
    menu.append(more,actions);return menu;
   }
@@ -183,32 +181,29 @@ async function refresh(quiet=false){
  }}
  finally{loading=false;}
 }
-async function write(a,p,b,done,undoing=false){
+async function write(a,p,b,done,replay=''){
  if(busy||loading||halted){if(!halted)msg('Please wait a moment and try again.');return;}
- busy=true;if(b)b.disabled=true;
+ busy=true;if(b)b.disabled=true;refreshHistory();
  try {
   if(a==='tick_batch'){
    const result=await applyChecklistBatch(p.changes,change=>api('tick',change),()=>!halted);
-   if(undoing)undo=null;
-   else if(result.restore.length)undo={inverse:['tick_batch',{changes:result.restore}],expires:Date.now()+SHARED_UNDO_MS};
+   if(result.restore.length)history=historyRecord(['tick_batch',{changes:result.restore}],replay);
    await refresh();
-   if(!halted)msg(checklistBatchMessage(result,undoing));
+   if(!halted)msg(checklistBatchMessage(result,replay),Boolean(replay)&&!result.failed);
    return;
   }
   if(a==='attach'||a==='add_child'&&p.kind==='photo')p.jpeg=p.webPhoto?await compactSharedWebPhoto(p.webPhoto):await compactSharedPhoto(p.file);
   delete p.file;delete p.webPhoto;
   const prev=current?.entries?.find(x=>x.id===p.entry),result=await api(a,p);
-  const inverse=undoing?null:reverseSharedChange(a,p,prev,result);
-  if(inverse)undo={inverse,expires:Date.now()+SHARED_UNDO_MS};
-  else if(undoing)undo=null;
+  history=historyRecord(reverseSharedChange(a,p,prev,result),replay);
   done?.();await refresh();
   if(a==='add_child'&&!halted){
    const target=list.querySelector('[data-entry="'+CSS.escape(p.parent)+'"] .shared-nested-tools');
    if(target){target.open=true;const f=target.querySelector('form');f.elements.kind.value=p.kind;f.elements.kind.dispatchEvent(new Event('change'));if(p.kind==='check')f.elements.body.focus({preventScroll:true});}
   }
-  if(!halted)msg(undoing?'Last change undone.':a==='delete_entry'?'Entry removed.':'Saved to the shared note.');
+  if(!halted)msg(replay==='undo'?'Change undone.':replay==='redo'?'Change redone.':a==='delete_entry'?'Entry removed.':'Saved to the shared note.',Boolean(replay));
  }catch(err){const photoMessage=b?.form?.querySelector('[data-shared-file-status]');if(photoMessage)photoMessage.textContent=err.message;await refresh();if(!halted)msg(err.message);}
- finally{busy=false;if(b)b.disabled=false;}
+ finally{busy=false;if(b)b.disabled=false;refreshHistory();}
 }
 function kindChanged(){
  const kind=form.elements.kind.value, photo=kind==='photo', input=form.elements.body;
