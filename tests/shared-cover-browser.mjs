@@ -29,7 +29,7 @@ try{
    catch(e){return route.fulfill({status:400,json:{code:e.code,message:e.message}});}
   }
   if(path==='/account-config.js')return route.fulfill({contentType:'text/javascript',body:"export const accountConfig={supabaseUrl:'https://unbound.example',supabasePublishableKey:'fixture'};"});
-  if(path==='/')return route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width, initial-scale=1"><style>dialog{width:min(580px,90vw);box-sizing:border-box}</style><link rel="stylesheet" href="/notebook-back.css"><link rel="stylesheet" href="/shared-notes.css"><button data-shared-open="${id}">Open note</button><dialog id="d"></dialog><script type="module">import {createSharedNotes} from '/shared-notes.js';const d=document.querySelector('#d');createSharedNotes({modal:d,accounts:{user:{id:"${user}"},client:{async rpc(name,p){const r=await fetch('/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,owner:true})});const j=await r.json();return r.ok?{data:j}:{error:j}}}},openModal(title,body){d.innerHTML='<h1>'+title+'</h1>'+body;if(!d.open)d.showModal();}});</script>`});
+  if(path==='/')return route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width, initial-scale=1"><style>dialog{width:min(580px,90vw);box-sizing:border-box}</style><link rel="stylesheet" href="/notebook-back.css"><link rel="stylesheet" href="/shared-notes.css"><link rel="stylesheet" href="/personal-ai.css"><button data-shared-open="${id}">Open note</button><dialog id="d"></dialog><script type="module">import {createSharedNotes} from '/shared-notes.js';const d=document.querySelector('#d');createSharedNotes({modal:d,accounts:{user:{id:"${user}"},client:{async rpc(name,p){const r=await fetch('/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,owner:true})});const j=await r.json();return r.ok?{data:j}:{error:j}}}},openModal(title,body){d.innerHTML='<h1>'+title+'</h1>'+body;if(!d.open)d.showModal();}});</script>`});
   return route.fulfill({body:readFileSync(assetRoot+(path==='/shared-note'?path+'.html':path)),contentType:path.endsWith('.css')?'text/css':path.endsWith('.js')?'text/javascript':'text/html'});
  });
  const owner=await context.newPage();owner.setDefaultTimeout(7500);owner.on('pageerror',console.error);owner.on('console',m=>{if(m.type()==='error')console.log(m.text());});
@@ -47,6 +47,7 @@ try{
   await popup.getByRole('button',{name:'Use as cover photo: Woodland'}).click();
  }
  async function checkLayout(scope){
+  await owner.mouse.move(0,0);
   const result=await scope.evaluate(el=>[...el.querySelectorAll('.shared-photo-source')].map(b=>({y:b.getBoundingClientRect().top,w:b.offsetWidth,t:b.getBoundingClientRect().height,c:getComputedStyle(b).backgroundColor})));
   assert.equal(result.length,3);
   assert.equal(new Set(result.map(a=>a.y)).size,1);
@@ -122,7 +123,7 @@ try{
  await owner.locator('button[aria-label="Tick Apples"][aria-pressed=true]').waitFor();
  await owner.clock.install();
  await owner.getByRole('button',{name:'Clear tick marks in Fresh produce'}).tap();
- await ownerUndo.waitFor();
+ await ownerUndo.locator('xpath=self::*[not(@disabled)]').waitFor();
  await owner.clock.fastForward(10050);
  assert.ok(await ownerUndo.isEnabled());
  assert.equal(await owner.locator('[data-undo-active]').count(),0);
@@ -170,7 +171,13 @@ try{
  await create.getByLabel('Start a shared note').fill('Garden plans');
  await create.getByText('Add cover photo').click();
  await checkLayout(create);
- await fromWeb(create);
+ const importAi=async scope=>{
+  await scope.getByRole('button',{name:'Create with AI',exact:true}).click();
+  const handoff=owner.locator('.personal-ai-dialog');
+  await handoff.getByLabel('Choose saved image').setInputFiles({name:'generated.jpg',mimeType:'image/jpeg',buffer:jpg});
+  await handoff.waitFor({state:'hidden'});
+ };
+ await importAi(create);
  await create.locator('[data-cover-draft]:visible').waitFor();
  assert.equal((await own('note','list',{})).some(n=>n.title==='Garden plans'),false);
  await create.getByRole('button',{name:'Create note'}).click();
@@ -179,13 +186,21 @@ try{
  const created=(await own('note','list',{})).find(n=>n.title==='Garden plans');
  assert.match((await own('cover','read',{id:created.id})).jpeg,/^\/9j\//);
  await owner.getByRole('button',{name:'Change cover photo'}).tap();
- await owner.getByLabel('Photos or files').setInputFiles({name:'cover.jpg',mimeType:'image/jpeg',buffer:jpg});
+ await importAi(owner.locator('[data-shared-form="cover:set"]'));
  await owner.getByText('Cover photo saved.',{exact:true}).waitFor();
  owner.once('dialog',d=>d.accept());
  await owner.getByRole('button',{name:'Remove cover',exact:true}).click();
  await owner.getByText('Cover photo removed.',{exact:true}).waitFor();
  assert.equal((await own('cover','read',{id:created.id})).jpeg,null);
+ if(!(await owner.locator('.shared-add-drawer').evaluate(el=>el.open)))await owner.locator('.shared-add-drawer > summary').click();
+ await owner.locator('.shared-add-tabs').getByRole('button',{name:'Photo',exact:true}).click();
+ const attach=owner.locator('[data-shared-form=attach]');
+ await importAi(attach);
+ await attach.getByText('AI photo ready.',{exact:false}).waitFor();
+ await attach.getByLabel('Caption (optional)').fill('Generated attachment');
+ await attach.getByRole('button',{name:'Attach photo',exact:true}).click();
+ await owner.getByRole('button',{name:'Open photo: Generated attachment',exact:true}).waitFor();
  await backToNotes();
  await owner.getByText('Garden plans',{exact:true}).waitFor();
- console.log('Shared Notes repeated additions to the same checklist, scoped reset and undo, back navigation, shared cover controls, web selection, reload, guest visibility, compact checklist rows, and create/replace/remove cover passed.');
+ console.log('Shared Notes repeated additions to the same checklist, scoped reset and undo, back navigation, shared cover controls, web selection, reload, guest visibility, compact checklist rows, and AI create/replace cover and attach photo passed.');
 }finally{await browser.close();await db.close();}

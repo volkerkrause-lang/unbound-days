@@ -1,4 +1,7 @@
-const webPhotos=new WeakMap(), pickers=new WeakMap();
+import {openPersonalAIImage} from './personal-ai-image.js?v=1';
+import {compactSharedPhoto} from './shared-page-photos.js?v=2';
+
+const webPhotos=new WeakMap(), aiPhotos=new WeakMap(), pickers=new WeakMap();
 const camera='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const gallery='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 17 5-5 4 4 3-3 4 4"/><circle cx="16" cy="9" r="1"/></svg>';
 export function sharedPhotoSources({cover=false}={}){
@@ -7,7 +10,11 @@ export function sharedPhotoSources({cover=false}={}){
     <label class="shared-photo-source">${camera}<span>${cameraLabel}</span><input type="file" name="camera" accept="image/*" capture="environment" aria-label="${cameraLabel}"></label>
     <label class="shared-photo-source">${gallery}<span>${galleryLabel}</span><input type="file" name="gallery" accept="image/*" aria-label="${galleryLabel}"></label>
     <button class="shared-photo-source shared-photo-online" type="button" data-open-photo-search${cover?'="cover"':''}><span class="shared-www" aria-hidden="true">WWW</span><span>${cover?'From the web':'Find photo online'}</span></button>
-   </div>`;
+   </div>
+   <button class="shared-create-ai-photo" type="button" data-create-ai-photo="${cover?'cover':'attachment'}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c0 5 2 7 7 7-5 0-7 2-7 7 0-5-2-7-7-7 5 0 7-2 7-7zm7 11v6m-3-3h6"/></svg>
+    Create with AI
+   </button>`;
 }
 export function sharedPhotoInputs(){
  return `<div class="shared-attachment-fields">
@@ -18,13 +25,37 @@ export function sharedPhotoInputs(){
 }
 export function photoFile(form){return form.elements.camera?.files?.[0]||form.elements.gallery?.files?.[0];}
 export function photoWebUrl(form){return webPhotos.get(form)?.url;}
+export function photoJpeg(form){return aiPhotos.get(form);}
 function setStatus(form,message){const status=form.querySelector('[data-shared-file-status]');if(status)status.textContent=message;}
 export function selectSharedPhoto(input){
  if(!input?.form||!['camera','gallery'].includes(input.name))return;
  const form=input.form,other=form.elements[input.name==='camera'?'gallery':'camera'];
  if(input.files[0]&&other){other.value='';pickers.get(form)?.();photoStatus(form);}
 }
-export function photoStatus(form){webPhotos.delete(form);setStatus(form,photoFile(form)?.name||'');}
+export function photoStatus(form){webPhotos.delete(form);aiPhotos.delete(form);setStatus(form,photoFile(form)?.name||'');}
+
+export function sharedPhotoAI(event,{canUse,onCoverSelected}){
+ const b=event.target.closest('[data-create-ai-photo]'),form=b?.form;
+ if(!form)return;
+ const active=()=>form.isConnected&&b.getClientRects().length>0&&!b.closest('[hidden],dialog:not([open]),details:not([open])')&&canUse(form);
+ if(!active())return;
+ const cover=b.dataset.createAiPhoto==='cover';
+ openPersonalAIImage({
+  title:cover?'Create a cover photo':'Create a photo',
+  isActive:active,
+  async onImage(file){
+   if(!active())throw new Error('Return to the note and reopen its photo tools.');
+   if(cover)return onCoverSelected(form,file,active);
+   const jpeg=await compactSharedPhoto(file);
+   if(!active())throw new Error('Return to the note and reopen its photo tools.');
+   pickers.get(form)?.();
+   form.elements.camera.value=form.elements.gallery.value='';
+   webPhotos.delete(form);aiPhotos.set(form,jpeg);
+   setStatus(form,'AI photo ready. Add a caption if you like, then attach it.');
+   return true;
+  }
+ });
+}
 
 // Only the exact Unbound browser window we opened may return an image.
 // The picker gets no note ID, invitation token, account data or draft text.
@@ -56,7 +87,7 @@ export function sharedPhotoSearch(event,onCoverSelected){
    return;
   }
   form.elements.camera.value=form.elements.gallery.value='';
-  webPhotos.set(form,{url:d.url});
+  aiPhotos.delete(form);webPhotos.set(form,{url:d.url});
   setStatus(form,'Online photo selected. Adding it to the note…');
   picker.postMessage({type:'unbound-photo-received',key},location.origin);
   form.requestSubmit(form.querySelector('[type=submit]'));

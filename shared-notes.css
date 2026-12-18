@@ -310,3 +310,7 @@
 .shared-workspace .shared-feedback[data-history-status]{
  position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
+.shared-workspace .shared-create-ai-photo{display:inline-flex;justify-content:center;align-items:center;gap:5px;justify-self:start;align-self:flex-start;width:auto;min-height:44px;margin:2px 0;padding:5px 9px;border:1px solid #b7aa89;border-radius:7px;background:#f5efe0;color:#51432a;font:650 .78rem/1.2 system-ui,sans-serif;cursor:pointer}
+.shared-workspace .shared-create-ai-photo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.shared-workspace .shared-create-ai-photo:hover{background:#eae0c7}
+.shared-workspace .shared-create-ai-photo:focus-visible{outline:2px solid #315e70;outline-offset:2px}

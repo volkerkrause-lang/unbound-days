@@ -1,6 +1,6 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
 import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=3';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=4';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=5';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -484,7 +484,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   }else if(a==='attach'||a==='add_child'&&p.kind==='photo'){
    if(busy)return;
    const t=request,button=e.submitter;busy=true;if(button)button.disabled=true;
-   try{p.jpeg=photoWebUrl(form)?await compactSharedWebPhoto(photoWebUrl(form)):await compactSharedPhoto(photoFile(form));delete p.camera;delete p.gallery;}
+   try{p.jpeg=photoJpeg(form)||(photoWebUrl(form)?await compactSharedWebPhoto(photoWebUrl(form)):await compactSharedPhoto(photoFile(form)));delete p.camera;delete p.gallery;}
    catch(err){if(t===request){notice(err.message);const status=form.querySelector('[data-shared-file-status]');if(status)status.textContent=err.message;}return;}
    finally{busy=false;if(button?.isConnected){button.disabled=false;if(a==='tick_batch'&&current)paintChecklists(current);}}
    if(t!==request||!form.isConnected||!modal.open)return;
@@ -501,8 +501,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const submit=form.querySelector('button[type=submit]');
   if(submit){submit.disabled=false;if(submit.matches('[data-cover-retry]'))submit.hidden=true;}
  }
- async function pickCover(form,source,isWeb=false){
-  if(!form?.querySelector('[data-cover-draft]')||busy)return;
+ async function pickCover(form,source,isWeb=false,prepared=false){
+  if(!form?.querySelector('[data-cover-draft]')||busy){if(prepared)throw new Error('Please wait until the note finishes saving.');return;}
   clearCoverSelection(form);
   const pending={loading:true},turn=request;
   pendingCovers.set(form,pending);
@@ -510,7 +510,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   status.textContent='Preparing cover photo…';if(submit)submit.disabled=true;
   const stillHere=()=>turn===request&&form.isConnected&&modal.open&&pendingCovers.get(form)===pending;
   try{
-   const jpeg=isWeb?await compactSharedWebPhoto(source):await compactSharedPhoto(source);
+   const jpeg=prepared?source:isWeb?await compactSharedWebPhoto(source):await compactSharedPhoto(source);
    if(!stillHere())return;
    pending.jpeg=jpeg;pending.loading=false;
    if(submit)submit.disabled=false;
@@ -522,6 +522,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
     status.textContent='Cover ready. It will be added when you create the note.';
    }
    if(pendingCovers.get(form)===pending)form.querySelector('[data-s-note=discardCover]').hidden=false;
+   return true;
   }catch(err){
    if(!stillHere())return;
    clearCoverSelection(form);status.textContent=err.message;
@@ -536,7 +537,17 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   }
  });
  document.addEventListener('click',click,true);
- document.addEventListener('click',e=>{if(root()?.contains(e.target))sharedPhotoSearch(e,(form,url)=>void pickCover(form,url,true));});
+ document.addEventListener('click',e=>{
+  if(!root()?.contains(e.target))return;
+  sharedPhotoSearch(e,(form,url)=>void pickCover(form,url,true));
+  const turn=request,uid=owner;
+  sharedPhotoAI(e,{canUse:form=>scope()===uid&&turn===request&&root()?.contains(form)&&modal.open,
+   async onCoverSelected(form,file,active){
+    const jpeg=await compactSharedPhoto(file);
+    if(!active())throw new Error('Return to the note and reopen its cover photo tools.');
+    return pickCover(form,jpeg,false,true);
+   }});
+ });
  document.addEventListener('submit',submit,true);
  // Refresh only in the open app; there is no background job or message.
  setInterval(()=>{if(document.hidden)return;if(document.querySelector('[data-shared-day]'))void refreshPins();void poll();},12000);

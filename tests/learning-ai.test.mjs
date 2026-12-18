@@ -1,3 +1,4 @@
+import {getPersonalAIProvider,setPersonalAIProvider,personalAIAsksEveryTime} from '../personal-ai.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseLearningClipboard} from '../learning-import.js';
@@ -17,6 +18,13 @@ test('provider is remembered independently of a short-lived, notebook-scoped han
  setLearningAIProvider(storage,'gemini');
  setLearningAIProvider(storage,'https://example.com/untrusted');
  assert.equal(getLearningAIProvider(storage),'gemini');
+ assert.equal(getPersonalAIProvider(storage),'gemini');
+ setPersonalAIProvider('',storage);
+ assert.equal(personalAIAsksEveryTime(storage),true);
+ setLearningAIProvider(storage,'claude');
+ assert.equal(getLearningAIProvider(storage),'');
+ setPersonalAIProvider('chatgpt',storage);
+ assert.equal(getLearningAIProvider(storage),'chatgpt');
  const t=Date.now();
  setLearningAIPending(storage,'one',true,t);
  assert.ok(hasLearningAIPending(storage,'one',t+100));
