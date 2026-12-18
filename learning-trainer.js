@@ -1,8 +1,8 @@
 import {openPersonalAIImage} from './personal-ai-image.js?v=3';
 import {compactSharedPhoto} from './shared-page-photos.js?v=2';
 import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
-import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=6';
-import {learningAIProviders,learningAIPrompt,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=3';
+import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=7';
+import {learningAIProviders,learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=4';
 import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=1';
 
 const prefix='learning:';
@@ -142,7 +142,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   let body='';
   if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound Flashcard Studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions">${add('start',svg('play')+' Study now','learning-primary','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
    <div class="learning-folio" aria-label="Study overview"><div><span>Due now</span><strong>${due}</strong></div><div><span>New cards</span><strong>${newCount}</strong></div><div><span>Next review</span><strong>${next?esc(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(next))):'—'}</strong></div></div>
-   ${add('create-ai',`${svg('spark')}<span><strong>${aiPending?'Continue AI import':aiChoice&&aiChoice!=='other'?'Create with '+learningAIProviders[aiChoice].name:'Create with AI'}</strong><small>${aiPending?'Paste the cards from your AI chat.':'Make new flashcards with your own AI.'}</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry')}
+   ${add('create-ai',`${svg('spark')}<span><strong>${aiPending?'Continue flashcard import':aiChoice&&aiChoice!=='other'?'Create flashcards with '+learningAIProviders[aiChoice].name:'Create flashcards with AI'}</strong><small>${aiPending?'Paste the cards from your AI chat.':'Make new flashcards with your own AI.'}</small></span><span class="learning-ai-arrow" aria-hidden="true">→</span>`,'learning-ai-entry')}
    <div class="learning-shortcuts">${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
    <div class="learning-home-bottom">${add('help',svg('help')+' Quick guide & help','learning-subtle')}${add('setup','Study settings','learning-subtle')}${aiChoice?add('change-ai','Change AI','learning-subtle'):''}</div>`;
   else if(view==='decks'){
@@ -216,7 +216,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
       </div>
      </form>`;
     if(ai){
-     body=panel('Create with AI',`${aiHandoff()}${aiPending?pasteForm:''}`);
+     body=panel('Create flashcards with AI',`${aiHandoff()}${aiPending?pasteForm:''}`);
     }else{
      body=panel(append?'Import into deck':'Import flashcards',`<p class="learning-muted">${append?'Paste tab-separated cards or choose a saved file.':'Paste copied cards or upload a TSV file.'}</p>${pasteForm}`+(review?importPreview(active):''));
     }
@@ -276,16 +276,16 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    ${aiPending?'':'<p class="learning-muted">Choose the AI you use. Unbound remembers it on this device.</p>'}
    <form class="learning-edit learning-ai-choose" data-learning-form="ai-provider">
     <label>Your AI<select name="provider" required><option value="">Choose your AI</option>${Object.entries(learningAIProviders).map(([id,p])=>`<option value="${id}" ${id===aiChoice?'selected':''}>${p.name}</option>`).join('')}</select></label>
-    <button class="learning-primary" data-ai-open>${aiChoice==='other'?'Copy for your AI':'Copy prompt &amp; open'}</button>
+    <button class="learning-primary" data-ai-open>${aiChoice==='other'?'Copy flashcard prompt':'Copy flashcard prompt &amp; open'}</button>
    </form>
    <p data-learning-ai-status role="status" class="learning-muted"></p>
    <ol class="learning-ai-steps">
-    <li><strong>Paste the prompt in ${selected?.url?name:'your AI'} and press Send</strong><p>Tell it what you want to learn and how many cards you want.</p></li>
+    <li><strong>${aiChoice==='chatgpt'?'Send the flashcard prompt in ChatGPT':'Paste the flashcard prompt in '+(selected?.url?name:'your AI')+' and press Send'}</strong><p>Tell it what you want to learn and how many cards you want.</p></li>
     <li><strong>Copy the cards from the reply</strong><p>Use Copy on the card block, not on the instructions.</p></li>
     <li><strong>Come back here and tap Paste cards</strong><p>Unbound opens your new deck. You can edit or study it straight away.</p></li>
    </ol>
-   <details class="learning-detail learning-ai-prompt"><summary>Show prompt</summary>
-    <label>Prompt<textarea data-learning-ai-prompt readonly rows="4">${esc(learningAIPrompt)}</textarea></label>
+   <details class="learning-detail learning-ai-prompt"><summary>Show flashcard prompt</summary>
+    <label>Flashcard prompt<textarea data-learning-ai-prompt readonly rows="4">${esc(learningAIPrompt)}</textarea></label>
    </details></div>`;
  }
  function aiStatus(message){
@@ -293,8 +293,8 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   if(status)status.textContent=message;
  }
  function launchAI(provider){
-  if(!Object.hasOwn(learningAIProviders,provider))return;
-  const before=scope(),{name,url}=learningAIProviders[provider];
+  const launch=learningAILaunch(provider);if(!launch)return;
+  const before=scope(),{name,url,prefilled}=launch;
   let copied;
   // Start both actions in the original tap. Awaiting the clipboard first can block the new tab.
   try{copied=navigator.clipboard?.writeText?.(learningAIPrompt)||Promise.reject(Error('Clipboard unavailable'));}catch(err){copied=Promise.reject(err);}
@@ -305,10 +305,14 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   const generation=++importGeneration;
   const current=()=>before===scope()&&generation===importGeneration&&view==='import'&&importMode==='ai';
   void copied.then(()=>{
-   if(current())aiStatus('Prompt copied. Paste it into '+(url?name:'your AI')+' and press Send.');
+   if(current())aiStatus(prefilled?
+    'The flashcard prompt is ready in ChatGPT. If the chat opens blank or shows an old prompt, replace its text with the copied flashcard prompt before sending.':
+    'Flashcard prompt copied. Paste it into '+(url?name:'your AI')+' and press Send.');
   }).catch(()=>{
    if(!current())return;
-   aiStatus('Couldn’t copy automatically. Tap Show prompt to copy the text yourself.');
+   aiStatus(prefilled?
+    'The ChatGPT link includes the flashcard prompt, but it couldn’t be copied to your clipboard. If ChatGPT shows different text, use Show flashcard prompt to copy the correct one.':
+    'Couldn’t copy automatically. Tap Show flashcard prompt to copy the text yourself.');
   });
  }
  function importPreview(active){
@@ -388,7 +392,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   if(!e.target.closest?.('[data-learning-sheet]'))return;
   if(mutationPending)return;
   if(e.target.name==='provider'&&e.target.form?.dataset.learningForm==='ai-provider'){
-   e.target.form.querySelector('[data-ai-open]').textContent=e.target.value==='other'?'Copy for your AI':'Copy prompt & open';return;
+   e.target.form.querySelector('[data-ai-open]').textContent=e.target.value==='other'?'Copy flashcard prompt':'Copy flashcard prompt & open';return;
   }
   const file=e.target.files?.[0];
   if(e.target.hasAttribute('data-learning-import-file')&&file){

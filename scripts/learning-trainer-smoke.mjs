@@ -27,7 +27,7 @@ try{
   assert.equal(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   const createWithAI=sheet.locator('[data-learn=create-ai]');
   await createWithAI.click();
-  await sheet.getByRole('heading',{name:'Create with AI',exact:true}).waitFor();
+  await sheet.getByRole('heading',{name:'Create flashcards with AI',exact:true}).waitFor();
   await sheet.getByLabel('Your AI').waitFor();
   assert.equal(await button('Back to Self Improvement').count(),0);
   assert.equal(await button('Back to Flashcard Studio').count(),1);

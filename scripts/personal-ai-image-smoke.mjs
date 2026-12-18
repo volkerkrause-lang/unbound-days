@@ -39,7 +39,7 @@ try{
   await page.locator('#modal').getByRole('button',{name:'Close',exact:true}).click();
   await studio();
   const sheet=page.locator('[data-learning-sheet]'),button=name=>sheet.getByRole('button',{name,exact:true});
-  await sheet.getByText('Create with ChatGPT',{exact:true}).waitFor();
+  await sheet.getByText('Create flashcards with ChatGPT',{exact:true}).waitFor();
   await button('Create deck Start with a blank deck').click();
   await sheet.getByLabel('Deck name').fill('AI image deck');await button('Save deck').click();
   await button('Add card').click();
@@ -117,7 +117,7 @@ try{
   await second.waitFor({state:'hidden'});
   await button('Save card').click();
   await sheet.getByRole('heading',{name:'AI image deck',exact:true}).waitFor();
-  await page.reload();await studio();await sheet.getByText('Create with ChatGPT',{exact:true}).waitFor();
+  await page.reload();await studio();await sheet.getByText('Create flashcards with ChatGPT',{exact:true}).waitFor();
   await button('My decks Find and organise your cards').click();
   await button('Open deck').click();
   await sheet.getByRole('button',{name:'Edit card: Private demo question'}).click();
@@ -144,6 +144,20 @@ try{
   await button('Reveal answer').click();await front.waitFor();
   assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.existing),'Keep me');
+  // Reproduce starting the deck handoff with the last image prompt still on the clipboard.
+  await button('Next card').click();await button('Back to studio').click();
+  await page.evaluate(text=>navigator.clipboard.writeText(text),copied);
+  await sheet.getByText('Create flashcards with ChatGPT',{exact:true}).click();
+  await sheet.getByText(/The flashcard prompt is ready in ChatGPT/).waitFor();
+  const flashcards=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.match(flashcards,/^Create flashcards for Unbound/);assert.match(flashcards,/copyable code block labelled tsv/);
+  assert.doesNotMatch(flashcards,/labelled diagram of the liver/);
+  assert.equal((await opened()).searchParams.get('q'),flashcards);
+  // Even without clipboard access, ChatGPT receives the correct prompt in the launch link.
+  await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async()=>{throw new DOMException('Blocked','NotAllowedError');}}));
+  await button('Copy flashcard prompt & open').click();
+  await sheet.getByText(/ChatGPT link includes the flashcard prompt/).waitFor();
+  assert.equal((await opened()).searchParams.get('q'),flashcards);
   assert.deepEqual(errors,[]);
   console.log(width+'×'+height+': dictation, stop/undo, keyboard fallback, AI handoff, thumbnails, preview, and forward/reverse study images verified.');
   await page.close();
