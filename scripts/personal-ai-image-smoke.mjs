@@ -10,6 +10,11 @@ try{
   page.setDefaultTimeout(14000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
   await page.addInitScript(()=>{
+   window.SpeechRecognition=class{
+    start(){window.testPromptSpeech=this;this.onstart?.();}
+    stop(){window.testPromptSpeechStopped=(window.testPromptSpeechStopped||0)+1;this.onend?.();}
+    abort(){this.stop();}
+   };
    window.open=url=>{sessionStorage.setItem('imageAITestURL',url);return null;};
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[],entries:{existing:'Keep me'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
@@ -46,17 +51,41 @@ try{
   const create=page.getByRole('dialog',{name:'Create an image for side 1'});
   assert.equal(await create.getByLabel('Image AI').inputValue(),'chatgpt');
   assert.ok(await create.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-  await create.getByLabel('What should the image show?').fill('A labelled diagram of the liver');
+  assert.equal(await create.getByRole('button',{name:'Paste image',exact:true}).isVisible(),false);
+  assert.equal(await create.getByLabel('Image AI').isVisible(),false);
+  const description=create.getByLabel('What should the image show?');
+  await create.getByRole('button',{name:'Pen',exact:true}).click();
+  await create.getByText(/handwriting keyboard|Apple Pencil Scribble/).waitFor();
+  assert.equal(await description.evaluate(el=>el===document.activeElement),true);
+  await create.getByRole('button',{name:'Type',exact:true}).click();
+  assert.equal(await description.evaluate(el=>el===document.activeElement),true);
+  await create.getByRole('button',{name:'Dictate',exact:true}).click();
+  await create.getByText('Listening…',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.testPromptSpeech.continuous),true);
+  await page.evaluate(()=>{
+   const first=[{transcript:'a labelled diagram'}];first.isFinal=true;
+   const next=[{transcript:'of the liver'}];next.isFinal=false;
+   window.testPromptSpeech.onresult({results:[first,next]});
+  });
+  assert.equal(await description.inputValue(),'A labelled diagram of the liver');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('imageAITestURL')),null,'speech must not open the AI');
+  await create.getByRole('button',{name:'Stop dictation',exact:true}).click();
+  await create.getByRole('button',{name:'Dictate',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.testPromptSpeechStopped),1);
+  await create.getByRole('button',{name:'Undo dictation',exact:true}).click();
+  assert.equal(await description.inputValue(),'');
+  await description.fill('A labelled diagram of the liver');
   await create.getByRole('button',{name:'Copy prompt & open ChatGPT'}).click();
-  await create.getByText('Prompt copied as a backup. In ChatGPT, tap Send. If it opens blank, paste first.',{exact:true}).waitFor();
+  await create.getByText('Tap Send in ChatGPT. If the chat opens blank, paste the copied prompt first.',{exact:true}).waitFor();
   const copied=await page.evaluate(()=>navigator.clipboard.readText());
   assert.match(copied,/labelled diagram of the liver/);assert.doesNotMatch(copied,/Private demo/);
   const opened=async()=>new URL(await page.evaluate(()=>sessionStorage.getItem('imageAITestURL')));
+  assert.equal(await description.isVisible(),false);
   const chat=await opened();
   assert.equal(chat.origin,'https://chatgpt.com');
   assert.equal(chat.searchParams.get('q'),copied);
   assert.match(copied,/actual image inline/);
-  await create.getByText(/press and hold the image/).waitFor();
+  await create.getByText(/Press and hold the image/).waitFor();
   await page.evaluate(png=>Object.defineProperty(navigator.clipboard,'read',{configurable:true,value:async()=>[
    {types:['image/png'],getType:async()=>new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],{type:'image/png'})}
   ]}),bytes);
@@ -65,11 +94,22 @@ try{
   await sheet.getByText('Image attached to this draft. Save card to keep it.',{exact:true}).waitFor();
   await button('Create image with AI for side 2').click();
   const second=page.getByRole('dialog',{name:'Create an image for side 2'});
+  await second.getByRole('button',{name:'Dictate',exact:true}).click();
+  await second.getByText('Listening…',{exact:true}).waitFor();
+  await second.getByRole('button',{name:'Close',exact:true}).click();
+  await second.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>window.testPromptSpeechStopped===2);
+  await button('Create image with AI for side 2').click();
+  await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
+  await second.getByRole('button',{name:'Dictate',exact:true}).click();
+  await second.getByText(/Use the keyboard microphone/).waitFor();
+  assert.equal(await second.getByLabel('What should the image show?').evaluate(el=>el===document.activeElement),true);
+  await second.getByText('ChatGPT · Change AI',{exact:true}).click();
   await second.getByLabel('Image AI').selectOption('gemini');
   await second.getByLabel('Use this AI by default').uncheck();
   await second.getByLabel('What should the image show?').fill('Flow of blood through the liver');
   await second.getByRole('button',{name:'Copy prompt & open Gemini'}).click();
-  await second.getByText('Prompt copied. Paste it into Gemini and send it.',{exact:true}).waitFor();
+  await second.getByText('Paste the copied prompt into Gemini and send it.',{exact:true}).waitFor();
   assert.equal((await opened()).href,'https://gemini.google.com/app');
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Flow of blood through the liver/);
   await second.getByLabel('Choose saved image').setInputFiles({name:'download.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')});
@@ -84,7 +124,7 @@ try{
   await sheet.getByText('Image or audio for side 2 • Attached',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.existing),'Keep me');
   assert.deepEqual(errors,[]);
-  console.log(width+'×'+height+': default AI shared with Flashcard Studio, image clipboard and saved file land on intended card sides and persist.');
+  console.log(width+'×'+height+': dictation, stop/undo, keyboard fallback, AI handoff and saved card images verified.');
   await page.close();
  }
 }finally{await browser.close();}

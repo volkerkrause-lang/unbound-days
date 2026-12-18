@@ -1,4 +1,4 @@
-import {openPersonalAIImage} from './personal-ai-image.js?v=2';
+import {openPersonalAIImage} from './personal-ai-image.js?v=3';
 import {compactSharedPhoto} from './shared-page-photos.js?v=2';
 import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=1';
 import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=6';

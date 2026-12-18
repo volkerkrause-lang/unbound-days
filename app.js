@@ -1,7 +1,7 @@
 import {openPersonalAISettings} from './personal-ai-image.js?v=1';
-import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=20';
+import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=21';
 import {createDiyWorkshop} from './diy-workshop.js?v=2';
-import {createLearningTrainer} from './learning-trainer.js?v=16';
+import {createLearningTrainer} from './learning-trainer.js?v=17';
 import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
 import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
 import {createCoverGallery} from './cover-gallery.js?v=0.4.18';
@@ -13,7 +13,7 @@ import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAi
 import {matchShoppingVoice} from './shopping-voice.js?v=2';
 import {createTaskView} from './task-view.js?v=0.1.15';
 import {createTaskWidget} from './task-widget.js?v=0.4.17';
-import {createDictation} from './dictation.js?v=0.4.29';
+import {createDictation} from './dictation.js?v=0.4.30';
 import * as Accounts from './accounts.js';
 import {mountAccounts} from './account-ui.js?v=0.4.9';
 import {scopeKey,notebookEntries,validNotebookEntry} from './account-sync.js?v=0.4.9';

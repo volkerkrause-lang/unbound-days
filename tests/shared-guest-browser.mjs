@@ -23,7 +23,7 @@ const site='https://guest.local';
 const modules=new Map([
  ['/shared-note.html','text/html'],['/shared-notes.css','text/css'],['/shared-note-guest.js','text/javascript'],
  ['/shared-note-gallery.js','text/javascript'],['/shared-note-undo.js','text/javascript'],['/shared-photo-picker.html','text/html'],['/shared-photo-picker.css','text/css'],['/shared-photo-picker.js','text/javascript'],
- ['/personal-ai.css','text/css'],['/personal-ai.js','text/javascript'],['/personal-ai-image.js','text/javascript'],
+ ['/dictation.js','text/javascript'],['/personal-ai.css','text/css'],['/personal-ai.js','text/javascript'],['/personal-ai-image.js','text/javascript'],
  ['/shared-note-file-controls.js','text/javascript'],['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
 ]);
 const photoUrl='https://upload.wikimedia.org/test/photo.png';
@@ -105,12 +105,14 @@ const openAi=()=>nested.getByRole('button',{name:'Create with AI'}).click();
 const handoff=page.locator('.personal-ai-dialog');
 const saveImage=()=>handoff.getByLabel('Choose saved image').setInputFiles({name:'result.png',mimeType:'image/png',buffer:Buffer.from(raw,'base64')});
 await openAi();
+await handoff.getByRole('button',{name:'Already have an image?'}).click();
 await nested.locator('select').evaluate(el=>{el.value='check';el.dispatchEvent(new Event('change'));});
 await saveImage();
 await handoff.getByRole('button',{name:'Close',exact:true}).click();
 assert.equal(await nested.getByText('AI photo ready.',{exact:false}).count(),0);
 await nested.locator('select').selectOption('photo');
 await openAi();
+await handoff.getByRole('button',{name:'Already have an image?'}).click();
 await saveImage();
 await handoff.waitFor({state:'hidden'});
 await nested.getByLabel('Caption (optional)').fill('AI photo from guest');
