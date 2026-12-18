@@ -25,7 +25,7 @@ export function openPersonalAISettings(onSaved){
 }
 function imagePrompt(description){
  if(!description)return 'Help me create an image for Unbound. Ask me what I want the image to show, then generate it. I will copy the image itself, or download it, and add it to Unbound.';
- return 'Create an image for Unbound based on this description:\n\n'+description+'\n\nGenerate the image, not just a text description. I will copy the image itself, or download it, and add it to Unbound.';
+ return 'Create an image for Unbound based on this description:\n\n'+description+'\n\nGenerate and display the actual image inline, not a text description, code block, or link. I’ll use your built-in image Copy or Download action to add it to Unbound.';
 }
 function normaliseImage(file){
  if(!file||file.size===0||file.size>maxImage)throw Error('Choose a photo under 16 MB.');
@@ -33,7 +33,13 @@ function normaliseImage(file){
  if(!imageTypes.includes(type))throw Error('Choose a PNG, JPEG or another supported photo file.');
  return type===file.type?file:new File([file],file.name,{type});
 }
-export function openPersonalAIImage({title='Create an image with AI',isActive=()=>true,onImage}){
+function chatgptPromptURL(provider,prompt){
+ const url=new URL(provider.url);
+ url.searchParams.set('q',prompt);
+ // Longer encoded prompts can be truncated when mobile apps open a link.
+ return url.href.length<=2000?url.href:'';
+}
+export function openPersonalAIImage({title='Create an image with AI',prefillChatGPT=false,isActive=()=>true,onImage}){
  const preferred=getPersonalAIProvider(),selected=personalAIProviders[preferred]?.images?preferred:'';
  const d=dialog(title,`<p>Make the image in your own AI, then bring it back here. Unbound doesn’t use an API key or send your notebook to the AI.</p>
  <form class="personal-ai-form">
@@ -41,20 +47,28 @@ export function openPersonalAIImage({title='Create an image with AI',isActive=()
   <label class="personal-ai-check"><input type="checkbox" name="remember" ${!personalAIAsksEveryTime()&&(!preferred||preferred===selected)?'checked':''}> Use this AI by default</label>
   <label>What should the image show? <small>(optional)</small><textarea name="description" rows="2" maxlength="1000" placeholder="e.g. A clearly labelled illustration of the liver"></textarea></label>
   <button class="personal-ai-primary" data-ai-launch type="submit">Copy prompt &amp; open AI</button>
+  <p class="personal-ai-small" data-ai-launch-hint></p>
  </form>
  <details class="personal-ai-prompt"><summary>Show prompt</summary><label>Prompt<textarea readonly rows="3" data-ai-image-prompt></textarea></label></details>
  <section class="personal-ai-return">
   <strong>Bring the image back</strong>
-  <p>Copy the image itself in your AI, then tap <b>Paste image</b>. If the AI only offers a download, use <b>Choose saved image</b>.</p>
+  <p data-ai-return-hint>Copy the image itself in your AI, then tap <b>Paste image</b>. If the AI only offers a download, use <b>Choose saved image</b>.</p>
   <div class="personal-ai-actions"><button type="button" data-ai-paste>Paste image</button><label class="personal-ai-file">Choose saved image<input aria-label="Choose saved image" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/heic,image/heif"></label></div>
  </section><p class="personal-ai-status" data-ai-image-status role="status"></p>`);
  const form=d.querySelector('form'),choice=form.elements.provider,description=form.elements.description,
    preview=d.querySelector('[data-ai-image-prompt]'),status=d.querySelector('[data-ai-image-status]'),
    paste=d.querySelector('[data-ai-paste]'),file=d.querySelector('input[type=file]');
+ const launchHint=d.querySelector('[data-ai-launch-hint]'),returnHint=d.querySelector('[data-ai-return-hint]');
+ const prefilledURL=()=>prefillChatGPT&&choice.value==='chatgpt'?chatgptPromptURL(personalAIProviders.chatgpt,preview.value):'';
  let busy=false;
  const ready=()=>activeDialog===d&&d.open&&isActive();
  function update(){
   preview.value=imagePrompt(description.value.trim());
+  launchHint.textContent=prefilledURL()?'Opens ChatGPT with these image instructions filled in. Tap Send there. If your app opens a blank chat, paste the copied prompt.':
+   choice.value==='other'?'Open your AI, paste the prompt and send it.':'Paste the copied prompt into your AI and send it.';
+  returnHint.innerHTML=choice.value==='chatgpt'?
+   'In ChatGPT, press and hold the image and choose <b>Copy</b>. Back here, tap <b>Paste image</b>. If Copy is missing, save the image and tap <b>Choose saved image</b>.':
+   'Copy the image itself, not the chat message. Back here, tap <b>Paste image</b>. If there’s no image Copy option, download it and tap <b>Choose saved image</b>.';
   form.querySelector('[data-ai-launch]').textContent=choice.value==='other'?'Copy prompt for your AI':
    personalAIProviders[choice.value]?'Copy prompt & open '+personalAIProviders[choice.value].name:'Copy prompt & open AI';
  }
@@ -66,9 +80,14 @@ export function openPersonalAIImage({title='Create an image with AI',isActive=()
   if(form.elements.remember.checked)setPersonalAIProvider(choice.value);
   let copy;
   try{copy=navigator.clipboard?.writeText?.(preview.value)||Promise.reject(Error());}catch(err){copy=Promise.reject(err);}
-  if(provider.url)try{window.open(provider.url,'_blank','noopener,noreferrer');}catch{}
-  void copy.then(()=>{if(ready())status.textContent='Prompt copied. Paste it into '+provider.name+' and send it.';})
-   .catch(()=>{if(ready())status.textContent='Couldn’t copy automatically. Tap Show prompt and copy it yourself.';});
+  const filled=prefilledURL();
+  if(provider.url)try{window.open(filled||provider.url,'_blank','noopener,noreferrer');}catch{}
+  void copy.then(()=>{if(ready())status.textContent=filled?
+   'Prompt copied as a backup. In ChatGPT, tap Send. If it opens blank, paste first.':
+   'Prompt copied. Paste it into '+provider.name+' and send it.';})
+   .catch(()=>{if(ready())status.textContent=filled?
+    'The prompt was included in the ChatGPT link. If the chat opens blank, use Show prompt to copy it manually.':
+    'Couldn’t copy automatically. Tap Show prompt and copy it yourself.';});
  });
  async function receive(load){
   if(busy||!ready())return;
