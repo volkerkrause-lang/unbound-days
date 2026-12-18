@@ -73,6 +73,16 @@ function makeChecklistTools(n,parent='',title=''){
  const chip=el('span',label,'shared-check-progress');
  chip.setAttribute('role','status');tools.append(chip);
  if(n.access==='edit'&&label){
+  const add=button('Add item',e=>{
+   const drawer=parent?e.currentTarget.closest('.shared-text-card')?.querySelector('.shared-nested-tools'):by('guest-add');
+   if(!drawer)return;
+   const editor=drawer.querySelector('form');
+   drawer.open=true;editor.elements.kind.value='check';
+   editor.elements.kind.dispatchEvent(new Event('change'));
+   editor.elements.body.focus();
+  },'shared-quiet shared-check-add');
+  add.setAttribute('aria-label',title?'Add item to '+title:'Add item');
+  tools.append(add);
   const reset=button('',e=>{
    const changes=checklistReset(current,parent);
    if(changes.length)void write('tick_batch',{changes},e.currentTarget);
@@ -213,7 +223,7 @@ form.addEventListener('submit',e=>{
  const file=photoFile(form),webPhoto=photoWebUrl(form);if(kind==='photo'&&!file&&!webPhoto){msg('Take or choose a photo first.');return;}
  const spec=kind==='photo'?['attach',{title:form.elements.title.value,file,webPhoto}]:
   kind==='heading'?['heading',{title:body}]:['add',{body,kind}];
- void write(...spec,e.submitter,()=>{form.reset();form.elements.kind.value=kind;photoStatus(form);kindChanged();});
+ void write(...spec,e.submitter,()=>{form.reset();form.elements.kind.value=kind;photoStatus(form);kindChanged();if(kind==='check')form.elements.body.focus({preventScroll:true});});
 });
 document.addEventListener('click',sharedPhotoSearch);
 document.addEventListener('change',e=>selectSharedPhoto(e.target));
