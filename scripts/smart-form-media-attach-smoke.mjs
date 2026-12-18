@@ -59,6 +59,16 @@ try{
   await image.scrollIntoViewIfNeeded();assert.equal(await image.evaluate(async el=>{await el.decode();return el.naturalWidth;}),1);
   await button('Unlink attachment').click();
   state=await entries();assert.equal(state[key],undefined);assert.deepEqual(JSON.parse(state[ownerKey]),assets);
+  await select();await modal.getByRole('button',{name:'Create image with AI',exact:true}).click();
+  const photo=page.locator('.personal-ai-dialog[open]');
+  await photo.getByRole('button',{name:'Already have an image?',exact:true}).click();
+  await photo.getByLabel('Choose saved image').setInputFiles(png);
+  await photo.waitFor({state:'hidden'});
+  await modal.getByText('Image ready to attach',{exact:true}).waitFor();
+  assert.equal((await entries())[key],undefined);
+  await modal.getByRole('button',{name:'Attach and link',exact:true}).click();
+  await image.waitFor();
+  assert.match(await image.getAttribute('src'),/^data:image\/jpeg/);
   assert.deepEqual(errors,[]);
   console.log(name+': attach into an existing page, cancel, corrupted list protection, deduplication and reload passed.');
   await page.close();

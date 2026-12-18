@@ -172,7 +172,7 @@ try{
  await create.getByText('Add cover photo').click();
  await checkLayout(create);
  const importAi=async scope=>{
-  await scope.getByRole('button',{name:'Create with AI',exact:true}).click();
+  await scope.getByRole('button',{name:'Create image with AI',exact:true}).click();
   const handoff=owner.locator('.personal-ai-dialog');
   await handoff.getByRole('button',{name:'Already have an image?'}).click();
   await handoff.getByLabel('Choose saved image').setInputFiles({name:'generated.jpg',mimeType:'image/jpeg',buffer:jpg});

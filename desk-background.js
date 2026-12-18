@@ -1,3 +1,4 @@
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=1';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -28,7 +29,7 @@ body.desk-enabled .desk-button{touch-action:manipulation}
 document.head.append(style);
 const button=document.createElement('button');button.className='desk-button';button.textContent='Desk background';button.setAttribute('aria-label','Choose desk background');
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
-menu.innerHTML='<strong>Desk background</strong><button data-desk="wood">Light wooden table</button><button data-desk="upload">Choose your own photograph</button><button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Backgrounds do not change notebook dimensions. Default: Unbound sunlit wooden desk photograph.</small>';
+menu.innerHTML=`<strong>Desk background</strong><button data-desk="wood">Light wooden table</button><button data-desk="upload">Choose your own photograph</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Backgrounds do not change notebook dimensions. Default: Unbound sunlit wooden desk photograph.</small>`;
 document.body.append(button,menu);
 button.type='button';
 button.className='quiet-button desk-button';
@@ -60,9 +61,20 @@ async function compactImage(file){let bitmap;let objectURL;try{try{bitmap=await 
 window.addEventListener('unbound:desk-state',async e=>{const d=e.detail;if(!d||!['wood','none','custom'].includes(d.mode))return;const signature=JSON.stringify(d);if(signature===lastRemote)return;lastRemote=signature;setPosition();if(d.mode==='custom'&&typeof d.data==='string'&&d.data.startsWith('data:image/jpeg;base64,')&&d.data.length<2200000){try{const blob=await(await fetch(d.data)).blob();await storeImage(blob);selectedData=d.data;apply('custom',blob);}catch{}}else if(d.mode==='custom'){try{const local=await readImage();apply(local?'custom':'wood',local);}catch{apply('wood');}}else apply(d.mode);});
 function toggleMenu(){menu.hidden=!menu.hidden;const expanded=String(!menu.hidden);button.setAttribute('aria-expanded',expanded);}
 button.onclick=toggleMenu;
-menu.onclick=e=>{const action=e.target.closest('[data-desk]')?.dataset.desk;if(!action)return;if(action==='upload'){input.click();return;}apply(action);broadcast(action);menu.hidden=true;button.setAttribute('aria-expanded','false');};
+menu.onclick=e=>{const action=e.target.closest('[data-desk]')?.dataset.desk;if(!action)return;if(action==='upload'){input.click();return;}
+ if(action==='ai'){
+  const prior=lastRemote;
+  openAIPhotoSource({title:'Create a desk background',isActive:()=>!menu.hidden&&lastRemote===prior,
+   onPhoto:async({file,dataURL})=>{
+    await storeImage(file);
+    if(menu.hidden||lastRemote!==prior)return false;
+    apply('custom',file);broadcast('custom',dataURL);menu.hidden=true;button.setAttribute('aria-expanded','false');return true;
+   }});
+  return;
+ }
+ apply(action);broadcast(action);menu.hidden=true;button.setAttribute('aria-expanded','false');};
 input.onchange=async()=>{const file=input.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024){alert('Choose a JPG, PNG or WebP image smaller than 12 MB.');return;}try{let blob=file;try{const data=await compactImage(file);blob=await(await fetch(data)).blob();}catch(error){console.warn('Desk photo compression unavailable; using original photograph',error);}apply('custom',blob);try{await storeImage(blob);}catch(error){console.warn('Desk photo storage unavailable; showing photo for this session',error);window.alert('Your photograph is displayed, but this browser could not save it permanently. It may disappear after refresh.');}broadcast('custom');menu.hidden=true;button.setAttribute('aria-expanded','false');}catch(error){console.error('Desk background upload failed',error);alert('Could not display this photograph: '+(error?.message||String(error)));}input.value='';};
-document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==button){menu.hidden=true;button.setAttribute('aria-expanded','false');}});
+document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==button&&!e.target.closest?.('.personal-ai-dialog')){menu.hidden=true;button.setAttribute('aria-expanded','false');}});
 (async()=>{let mode='wood';try{mode=localStorage.getItem(KEY)||'wood';}catch{}if(mode==='custom'){try{const blob=await readImage();apply(blob?'custom':'wood',blob);if(blob)await ensureSelectedData();}catch{apply('wood');}}else apply(mode);window.dispatchEvent(new Event('unbound:desk-request'));})();
 style.textContent+=`
 .cover-controls .desk-button,.cover-controls .quiet-button[data-action="gallery"]{background:rgba(244,238,228,.72)!important;border:1px solid rgba(110,91,72,.22)!important;color:#544a40!important;box-shadow:0 1px 3px #34241712!important;font-size:12px!important;font-weight:400!important;padding:6px 10px!important}

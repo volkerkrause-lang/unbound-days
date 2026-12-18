@@ -23,7 +23,7 @@ const site='https://guest.local';
 const modules=new Map([
  ['/shared-note.html','text/html'],['/shared-notes.css','text/css'],['/shared-note-guest.js','text/javascript'],
  ['/shared-note-gallery.js','text/javascript'],['/shared-note-undo.js','text/javascript'],['/shared-photo-picker.html','text/html'],['/shared-photo-picker.css','text/css'],['/shared-photo-picker.js','text/javascript'],
- ['/dictation.js','text/javascript'],['/personal-ai.css','text/css'],['/personal-ai.js','text/javascript'],['/personal-ai-image.js','text/javascript'],
+ ['/dictation.js','text/javascript'],['/personal-ai-photo-source.js','text/javascript'],['/personal-ai.css','text/css'],['/personal-ai.js','text/javascript'],['/personal-ai-image.js','text/javascript'],
  ['/shared-note-file-controls.js','text/javascript'],['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
 ]);
 const photoUrl='https://upload.wikimedia.org/test/photo.png';
@@ -101,7 +101,7 @@ await page.locator('.shared-children').getByText('Woodland photo from web',{exac
 
 await page.getByText('Add photo or tick list',{exact:true}).click();
 await nested.locator('select').selectOption('photo');
-const openAi=()=>nested.getByRole('button',{name:'Create with AI'}).click();
+const openAi=()=>nested.getByRole('button',{name:'Create image with AI'}).click();
 const handoff=page.locator('.personal-ai-dialog');
 const saveImage=()=>handoff.getByLabel('Choose saved image').setInputFiles({name:'result.png',mimeType:'image/png',buffer:Buffer.from(raw,'base64')});
 await openAi();
@@ -129,7 +129,7 @@ await page.reload();
 await page.getByText('View only',{exact:true}).waitFor();
 assert.equal(await page.getByRole('button',{name:'Save to note'}).count(),0);
 assert.equal(await page.getByRole('button',{name:'Edit',exact:true}).count(),0);
-assert.equal(await page.getByRole('button',{name:'Create with AI',exact:true}).count(),0);
+assert.equal(await page.getByRole('button',{name:'Create image with AI',exact:true}).count(),0);
 await page.goto(site+'/shared-note.html#'+token);
 await page.reload();
 await page.getByText(/This link is no longer available/).waitFor();
