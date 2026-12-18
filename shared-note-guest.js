@@ -1,6 +1,6 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
 import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=3';
-import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=5';
+import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=6';
 import {accountConfig} from './account-config.js';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 

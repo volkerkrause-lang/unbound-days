@@ -1,4 +1,4 @@
-import {openPersonalAIImage} from './personal-ai-image.js?v=1';
+import {openPersonalAIImage} from './personal-ai-image.js?v=3';
 import {compactSharedPhoto} from './shared-page-photos.js?v=2';
 
 const webPhotos=new WeakMap(), aiPhotos=new WeakMap(), pickers=new WeakMap();

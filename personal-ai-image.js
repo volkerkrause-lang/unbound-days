@@ -1,4 +1,5 @@
 import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=1';
+import {createDictation,pageDictation} from './dictation.js?v=0.4.30';
 
 const maxImage=16*1024*1024;
 const imageTypes=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/heic','image/heif'];
@@ -41,57 +42,126 @@ function chatgptPromptURL(provider,prompt){
 }
 export function openPersonalAIImage({title='Create an image with AI',prefillChatGPT=false,isActive=()=>true,onImage}){
  const preferred=getPersonalAIProvider(),selected=personalAIProviders[preferred]?.images?preferred:'';
- const d=dialog(title,`<p>Make the image in your own AI, then bring it back here. Unbound doesn’t use an API key or send your notebook to the AI.</p>
- <form class="personal-ai-form">
-  <label>Image AI<select name="provider" required>${personalAIOptions(selected,true)}</select></label>
-  <label class="personal-ai-check"><input type="checkbox" name="remember" ${!personalAIAsksEveryTime()&&(!preferred||preferred===selected)?'checked':''}> Use this AI by default</label>
-  <label>What should the image show? <small>(optional)</small><textarea name="description" rows="2" maxlength="1000" placeholder="e.g. A clearly labelled illustration of the liver"></textarea></label>
+ const d=dialog(title,`<p class="personal-ai-step" data-ai-step>1 of 2 · Describe</p>
+ <form class="personal-ai-form" data-ai-design>
+  <div class="personal-ai-description">
+   <label for="personal-ai-description">What should the image show?</label>
+   <div class="personal-ai-writing-tools" role="group" aria-label="Ways to enter the description">
+    <button type="button" data-ai-pen title="Write with your device’s handwriting input"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6l-3-3L5 16Z"/></svg><span>Pen</span></button>
+    <button type="button" data-ai-dictate aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span>Dictate</span></button>
+    <button type="button" data-ai-type title="Type with the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h2m-12 3h2m3 0h2m3 0h2M7 15h10"/></svg><span>Type</span></button>
+   </div>
+   <textarea id="personal-ai-description" name="description" rows="2" maxlength="1000" autocapitalize="sentences" inputmode="text" placeholder="e.g. A clearly labelled illustration of the liver"></textarea>
+   <p class="personal-ai-small" role="status" data-ai-dictate-status></p>
+  </div>
   <button class="personal-ai-primary" data-ai-launch type="submit">Copy prompt &amp; open AI</button>
-  <p class="personal-ai-small" data-ai-launch-hint></p>
+  <div class="personal-ai-quiet-actions">
+   <details class="personal-ai-settings-toggle" ${selected?'':'open'}>
+    <summary data-ai-provider-label>Choose AI</summary>
+    <label>Image AI<select name="provider" required>${personalAIOptions(selected,true)}</select></label>
+    <label class="personal-ai-check"><input type="checkbox" name="remember" ${!personalAIAsksEveryTime()&&(!preferred||preferred===selected)?'checked':''}> Use this AI by default</label>
+    <details class="personal-ai-prompt"><summary>Show prompt</summary><label>Prompt<textarea readonly rows="3" data-ai-image-prompt></textarea></label></details>
+   </details>
+   <button class="personal-ai-text" data-ai-have type="button">Already have an image?</button>
+  </div>
  </form>
- <details class="personal-ai-prompt"><summary>Show prompt</summary><label>Prompt<textarea readonly rows="3" data-ai-image-prompt></textarea></label></details>
- <section class="personal-ai-return">
-  <strong>Bring the image back</strong>
-  <p data-ai-return-hint>Copy the image itself in your AI, then tap <b>Paste image</b>. If the AI only offers a download, use <b>Choose saved image</b>.</p>
-  <div class="personal-ai-actions"><button type="button" data-ai-paste>Paste image</button><label class="personal-ai-file">Choose saved image<input aria-label="Choose saved image" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/heic,image/heif"></label></div>
+ <section class="personal-ai-return" hidden>
+  <p data-ai-return-hint></p>
+  <div class="personal-ai-actions"><button class="personal-ai-primary" type="button" data-ai-paste>Paste image</button><label class="personal-ai-file">Choose saved image<input aria-label="Choose saved image" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/heic,image/heif"></label></div>
+  <button class="personal-ai-text" data-ai-back type="button">Back to description</button>
  </section><p class="personal-ai-status" data-ai-image-status role="status"></p>`);
  const form=d.querySelector('form'),choice=form.elements.provider,description=form.elements.description,
    preview=d.querySelector('[data-ai-image-prompt]'),status=d.querySelector('[data-ai-image-status]'),
    paste=d.querySelector('[data-ai-paste]'),file=d.querySelector('input[type=file]');
- const launchHint=d.querySelector('[data-ai-launch-hint]'),returnHint=d.querySelector('[data-ai-return-hint]');
+ const returnHint=d.querySelector('[data-ai-return-hint]'),returnStage=d.querySelector('.personal-ai-return'),
+  providerToggle=d.querySelector('.personal-ai-settings-toggle'),providerLabel=d.querySelector('[data-ai-provider-label]');
+ let phase=0;
+ function showStep(returning){
+  ++phase;form.hidden=returning;returnStage.hidden=!returning;status.textContent='';
+  d.querySelector('[data-ai-step]').textContent=returning?'2 of 2 · Add your image':'1 of 2 · Describe';
+  if(returning){stopVoice();paste.focus({preventScroll:true});}
+ }
+ d.querySelector('[data-ai-have]').addEventListener('click',()=>showStep(true));
+ d.querySelector('[data-ai-back]').addEventListener('click',()=>{showStep(false);form.querySelector('[data-ai-launch]').focus({preventScroll:true});});
  const prefilledURL=()=>prefillChatGPT&&choice.value==='chatgpt'?chatgptPromptURL(personalAIProviders.chatgpt,preview.value):'';
  let busy=false;
  const ready=()=>activeDialog===d&&d.open&&isActive();
+ const mic=d.querySelector('[data-ai-dictate]'),dictationStatus=d.querySelector('[data-ai-dictate-status]');
+ const dictationLabel=mic.querySelector('span');
+ let voice;
+ const stopVoice=()=>voice?.dismissField(description);
+ function voiceState(state){
+  const active=['starting','listening','reconnecting'].includes(state);
+  dictationLabel.textContent=active?'Stop dictation':'Dictate';
+  mic.setAttribute('aria-pressed',String(active));
+  if(state!=='error')dictationStatus.textContent={
+   starting:'Starting microphone…',listening:'Listening…',reconnecting:'Reconnecting microphone…'
+  }[state]||'';
+ }
+ // Keep the caret on toolbar taps. When corrections are open, avoid
+ // focusing a button on pointerdown: dismissing corrections would shift it
+ // before pointerup, swallowing taps on Close or Continue.
+ d.addEventListener('pointerdown',e=>{
+  const button=e.target.closest('button');
+  if(button&&(button.closest('.personal-ai-writing-tools')||d.querySelector('.dictation-tools')))e.preventDefault();
+ });
+ function focusDescription(pen){
+  if(!ready()||form.hidden)return;
+  stopVoice();
+  description.focus({preventScroll:true});
+  if(/Android/i.test(navigator.userAgent||''))try{navigator.virtualKeyboard?.show?.();}catch{}
+  const ipad=/iPad/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  dictationStatus.textContent=pen?(ipad?'Write in this field with Apple Pencil Scribble.':'Use your device’s handwriting keyboard in this field.'):'';
+ }
+ d.querySelector('[data-ai-pen]').addEventListener('click',()=>focusDescription(true));
+ d.querySelector('[data-ai-type]').addEventListener('click',()=>focusDescription(false));
+ mic.addEventListener('click',()=>{
+  if(!ready())return;
+  voice=pageDictation()||createDictation({toast:()=>{},identity:()=>document});
+  voice.start(description,mic,{focusField:false,continuous:true,toolbarHost:description.parentElement,isActive:()=>ready()&&!form.hidden,maxLength:description.maxLength,
+   onStateChange:voiceState,onMessage:message=>{
+    if(!ready())return;
+    dictationStatus.textContent=message;
+    if(!(window.SpeechRecognition||window.webkitSpeechRecognition))description.focus({preventScroll:true});
+   }});
+ });
+ d.addEventListener('close',stopVoice,{once:true});
  function update(){
   preview.value=imagePrompt(description.value.trim());
-  launchHint.textContent=prefilledURL()?'Opens ChatGPT with these image instructions filled in. Tap Send there. If your app opens a blank chat, paste the copied prompt.':
-   choice.value==='other'?'Open your AI, paste the prompt and send it.':'Paste the copied prompt into your AI and send it.';
+  providerLabel.textContent=choice.value?personalAIProviders[choice.value].name+' · Change AI':'Choose AI';
   returnHint.innerHTML=choice.value==='chatgpt'?
-   'In ChatGPT, press and hold the image and choose <b>Copy</b>. Back here, tap <b>Paste image</b>. If Copy is missing, save the image and tap <b>Choose saved image</b>.':
-   'Copy the image itself, not the chat message. Back here, tap <b>Paste image</b>. If there’s no image Copy option, download it and tap <b>Choose saved image</b>.';
+   'Press and hold the image in ChatGPT and choose <b>Copy</b>. Then paste it here.':
+   'Copy the image itself in your AI, then paste it here.';
   form.querySelector('[data-ai-launch]').textContent=choice.value==='other'?'Copy prompt for your AI':
    personalAIProviders[choice.value]?'Copy prompt & open '+personalAIProviders[choice.value].name:'Copy prompt & open AI';
  }
+ choice.addEventListener('invalid',()=>{providerToggle.open=true;});
  choice.addEventListener('change',update);description.addEventListener('input',update);update();
  form.addEventListener('submit',e=>{
   e.preventDefault();if(!ready())return;
   const provider=personalAIProviders[choice.value];
   if(!provider?.images)return;
+  stopVoice();
   if(form.elements.remember.checked)setPersonalAIProvider(choice.value);
   let copy;
   try{copy=navigator.clipboard?.writeText?.(preview.value)||Promise.reject(Error());}catch(err){copy=Promise.reject(err);}
   const filled=prefilledURL();
   if(provider.url)try{window.open(filled||provider.url,'_blank','noopener,noreferrer');}catch{}
-  void copy.then(()=>{if(ready())status.textContent=filled?
-   'Prompt copied as a backup. In ChatGPT, tap Send. If it opens blank, paste first.':
-   'Prompt copied. Paste it into '+provider.name+' and send it.';})
-   .catch(()=>{if(ready())status.textContent=filled?
-    'The prompt was included in the ChatGPT link. If the chat opens blank, use Show prompt to copy it manually.':
-    'Couldn’t copy automatically. Tap Show prompt and copy it yourself.';});
+  showStep(true);
+  const launched=phase;
+  void copy.then(()=>{if(ready()&&phase===launched)status.textContent=filled?
+   'Tap Send in ChatGPT. If the chat opens blank, paste the copied prompt first.':
+   'Paste the copied prompt into '+provider.name+' and send it.';})
+   .catch(()=>{if(!ready()||phase!==launched)return;
+    if(!filled){showStep(false);providerToggle.open=true;d.querySelector('.personal-ai-prompt').open=true;preview.focus();}
+    status.textContent=filled?'Tap Send in ChatGPT. If the chat opens blank, go back to copy the prompt under Change AI.':
+     'Couldn’t copy automatically. Copy the prompt above and send it in your AI.';});
+
  });
  async function receive(load){
   if(busy||!ready())return;
-  busy=true;paste.disabled=true;file.disabled=true;
+  stopVoice();
+  ++phase;busy=true;paste.disabled=true;file.disabled=true;
   try{
    const image=normaliseImage(await load());
    if(!ready())return;
