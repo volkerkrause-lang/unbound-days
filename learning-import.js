@@ -11,6 +11,9 @@ export function parseLearningClipboard(text){
  if(/^Create flashcards for Unbound (?:about|from) the topic/i.test(value)){
   return fail('You copied the AI instructions. Copy the TSV block from the AI’s reply instead.');
  }
+ if(/^(?:Create an image for Unbound based on this description:|Help me create an image for Unbound[.])/i.test(value)&&!value.includes('\t')){
+  return fail('That is an image prompt, not flashcards. Open Create flashcards with AI, then copy the TSV block from the reply.');
+ }
  // Copying a whole chat reply may include a sentence around its one TSV block.
  // Never combine competing blocks or treat prose outside a block as cards.
  const blocks=[...text.matchAll(/^[ \t]*```(?:tsv|txt|text)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*\r?$/gim)];

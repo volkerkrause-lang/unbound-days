@@ -2,7 +2,7 @@ import {getPersonalAIProvider,setPersonalAIProvider,personalAIAsksEveryTime} fro
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseLearningClipboard} from '../learning-import.js';
-import {learningAIPrompt,getLearningAIProvider,setLearningAIProvider,hasLearningAIPending,setLearningAIPending} from '../learning-ai.js';
+import {learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,hasLearningAIPending,setLearningAIPending} from '../learning-ai.js';
 
 test('AI clipboard metadata names a deck without creating an extra card',()=>{
  const raw='Here it is:\n```tsv\n# Deck: Cardiac cycle\nFront\tBack\nWhat closes at S1?\tThe AV valves.\n```\nCopy the block.';
@@ -32,4 +32,16 @@ test('provider is remembered independently of a short-lived, notebook-scoped han
  assert.equal(hasLearningAIPending(storage,'one',t+5*60*60*1000),false);
  setLearningAIPending(storage,'one',false,t);
  assert.equal(hasLearningAIPending(storage,'one',t+100),false);
+});
+
+test('ChatGPT deck launch embeds only the flashcard prompt; other AIs keep their own link',()=>{
+ const launch=learningAILaunch('chatgpt');
+ assert.equal(launch.prefilled,true);
+ const url=new URL(launch.url);
+ assert.equal(url.origin,'https://chatgpt.com');
+ assert.equal(url.searchParams.get('q'),learningAIPrompt);
+ assert.match(learningAIPrompt,/text-only deck/);
+ assert.equal(learningAILaunch('gemini').url,'https://gemini.google.com/app');
+ assert.equal(learningAILaunch('constructor'),null);
+ assert.match(parseLearningClipboard('Help me create an image for Unbound. Ask me what I want.').errors[0],/image prompt, not flashcards/);
 });
