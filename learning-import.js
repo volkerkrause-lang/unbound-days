@@ -126,12 +126,15 @@ export function parseLearningImport(input,{format,allowMediaOnly=false}={}){
  if(typeof input!=='string'||!input.trim())return {cards,errors:['Paste some flashcards or choose a CSV, TSV or TXT file.'],warnings};
  if(input.length>MAX_TEXT)return {cards,errors:['Import is too large. Split it into smaller files.'],warnings};
  let text=input.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
- let firstLine=1,safe=false,preamble=false;
+ let firstLine=1,safe=false,preamble=false,title;
  const fence=/^[\t ]*```(?:csv|tsv|txt|text)?[\t ]*\n([\s\S]*?)\n[\t ]*```[\t ]*\n?$/i.exec(text);
  if(fence){text=fence[1];firstLine++;}
  const leading=/^(?:[ \t]*\n)+/.exec(text)?.[0];
  if(leading){text=text.slice(leading.length);firstLine+=leading.split('\n').length-1;}
  if(text.startsWith(SAFE_TSV+'\n')){text=text.slice(SAFE_TSV.length+1);firstLine++;safe=true;}
+ const heading=/^# Deck: ([^\t\n]{1,100})\n/.exec(text);
+ if(heading){title=heading[1].trim();text=text.slice(heading[0].length);firstLine++;}
+
  if(!safe){
   // App exports can begin with deck options such as *deck name: .... These
   // never become card data. Require the conventional asterisk/key separator.
@@ -211,7 +214,7 @@ export function parseLearningImport(input,{format,allowMediaOnly=false}={}){
  errors.sort((a,b)=>Number(/^Row (\d+)/.exec(a)?.[1]||0)-Number(/^Row (\d+)/.exec(b)?.[1]||0));
  if(omittedErrors)errors.push(`${omittedErrors} additional invalid rows were not listed.`);
  if(!cards.length&&!errors.length)errors.push('No flashcard rows found. Use at least a front and a back on each row.');
- return {cards,errors,warnings};
+ return {cards,errors,warnings,...(title?{title}:{})};
 }
 
 export function exportLearningTSV(cards){

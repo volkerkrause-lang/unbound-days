@@ -119,3 +119,11 @@
 .learning-clipboard-actions>button{width:100%;text-align:center}
 [data-learning-paste-status]{margin:0}
 [data-learning-paste-status]:empty{display:none}
+
+.learning-ai-handoff{display:grid;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px solid #d3d9ca;border-radius:10px;background:#f1f3e9;color:#294639}
+.learning-ai-handoff p{margin:0}
+.learning-ai-handoff .learning-ai-choose{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.learning-ai-handoff [data-learning-ai-status]:empty{display:none}
+.learning-ai-handoff .learning-ai-link{display:inline-flex;align-items:center;min-height:44px;margin:.15rem 0}
+.learning-ai-handoff [data-learning-ai-prompt]{width:100%;font:400 .9rem/1.45 var(--ui)}
+@media(max-width:520px){.learning-ai-handoff .learning-ai-choose{grid-template-columns:minmax(0,1fr)}}

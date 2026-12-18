@@ -25,14 +25,14 @@ try{
   };
   await page.goto(url);await open();
   assert.equal(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
-  const createWithAI='Create new flashcards with the help of AI';
-  await button(createWithAI,sheet).click();
-  await sheet.getByRole('heading',{name:'Import flashcards',exact:true}).waitFor();
-  await button('Paste',sheet).waitFor();
+  const createWithAI=sheet.locator('[data-learn=create-ai]');
+  await createWithAI.click();
+  await sheet.getByRole('heading',{name:'Create with AI',exact:true}).waitFor();
+  await sheet.getByLabel('Your AI').waitFor();
   assert.equal(await button('Back to Self Improvement').count(),0);
   assert.equal(await button('Back to Flashcard Studio').count(),1);
   await button('Back to Flashcard Studio',sheet).click();
-  await button(createWithAI,sheet).waitFor();
+  await createWithAI.waitFor();
 
   await button('Try a sample',sheet).click();await button('Reveal answer',sheet).click();
   await sheet.getByText('Trying to remember an answer before looking at it.').waitFor();

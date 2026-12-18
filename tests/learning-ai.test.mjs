@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseLearningClipboard} from '../learning-import.js';
+import {learningAIPrompt,getLearningAIProvider,setLearningAIProvider,hasLearningAIPending,setLearningAIPending} from '../learning-ai.js';
+
+test('AI clipboard metadata names a deck without creating an extra card',()=>{
+ const raw='Here it is:\n```tsv\n# Deck: Cardiac cycle\nFront\tBack\nWhat closes at S1?\tThe AV valves.\n```\nCopy the block.';
+ const {title,cards,errors}=parseLearningClipboard(raw);
+ assert.deepEqual(errors,[]);
+ assert.equal(title,'Cardiac cycle');
+ assert.deepEqual(cards.map(c=>c.sides),[['What closes at S1?','The AV valves.']]);
+ assert.match(parseLearningClipboard(learningAIPrompt).errors[0],/copied the AI instructions/);
+});
+
+test('provider is remembered independently of a short-lived, notebook-scoped handoff',()=>{
+ const mem=new Map(),storage={getItem:key=>mem.get(key),setItem:(key,val)=>mem.set(key,val),removeItem:key=>mem.delete(key)};
+ setLearningAIProvider(storage,'gemini');
+ setLearningAIProvider(storage,'https://example.com/untrusted');
+ assert.equal(getLearningAIProvider(storage),'gemini');
+ const t=Date.now();
+ setLearningAIPending(storage,'one',true,t);
+ assert.ok(hasLearningAIPending(storage,'one',t+100));
+ assert.equal(hasLearningAIPending(storage,'two',t+100),false);
+ assert.equal(hasLearningAIPending(storage,'one',t+5*60*60*1000),false);
+ setLearningAIPending(storage,'one',false,t);
+ assert.equal(hasLearningAIPending(storage,'one',t+100),false);
+});
