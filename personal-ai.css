@@ -31,3 +31,12 @@
 .personal-ai-file:focus-within{outline:2px solid #4e7f6b;outline-offset:2px}
 .personal-ai-dialog :is([data-ai-image-status],[data-ai-setting-status]):empty{display:none}
 .personal-ai-dialog :is([data-ai-image-status],[data-ai-setting-status]){margin:7px 0 0;font-size:.82rem}
+
+.learning-side button.personal-ai-image-trigger{
+ display:inline-flex;align-items:center;gap:.45rem;justify-self:start;min-height:44px;padding:.32rem .65rem;
+ background:var(--paper,#faf7ed);color:#2c5a4a;border:1px solid #a9bcad;border-radius:8px;
+ font:650 .84rem/1.25 system-ui,sans-serif;
+}
+.learning-side button.personal-ai-image-trigger:is(:hover,:focus-visible){background:#edf4e9;color:#224b3b}
+.personal-ai-image-trigger svg{flex:none;width:20px;height:20px}
+.personal-ai-dialog [data-ai-launch-hint]{margin:0;color:#3d5b4f}
