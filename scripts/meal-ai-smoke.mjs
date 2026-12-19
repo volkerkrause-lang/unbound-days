@@ -56,6 +56,14 @@ try{
   assert.equal((await getPlanner()).meals[0].recipeId,saved.id);
   assert.equal((await read()).events[0].date,date);
   await page.reload({waitUntil:'domcontentloaded'});await day();
+  await page.getByRole('button',{name:draft.title,exact:true}).click();
+  await form.getByRole('heading',{name:draft.title,exact:true}).waitFor();
+  await form.locator('.mp-calendar-photo').waitFor();
+  await form.getByText('250 g rice',{exact:true}).waitFor();
+  await form.getByText('Cook the rice.',{exact:true}).waitFor();
+  await form.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
+  assert.deepEqual((await read()).tasks.map(t=>t.title),draft.ingredients);
+  await form.getByRole('button',{name:'Close',exact:true}).click();
   await page.locator('.section-tabs [data-section=goals]').click();
   await page.locator('[data-planner-choice=forms]').click();
   await page.locator('[data-planner-category=health]').click();

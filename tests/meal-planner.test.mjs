@@ -67,3 +67,18 @@ test('AI recipe uses an isolated prompt and imports only bounded recipe fields',
  assert.equal(new URL(mealAILaunch('chatgpt').url).searchParams.get('q'),mealAIPrompt);
  assert.equal(mealAILaunch('constructor'),null);
 });
+
+test('calendar recipe displays the image, scaled ingredients and cooking method',()=>{
+ const originalDocument=globalThis.document;globalThis.document={addEventListener(){}};
+ try{
+  const state={entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'rice',title:'Rice dinner',yield:2,image:'https://example.test/rice.jpg',ingredients:[parseRecipeIngredient('200 g rice'),parseRecipeIngredient('1 onion')],instructions:['Simmer for 20 minutes.']}],meals:[]})}};
+  const planner=createMealPlanner({getState:()=>state,save(){},render(){},esc:String,makeId:()=>'',toast(){}});
+  const view=planner.calendarFields({mealPlannerRecipeId:'rice',mealPlannerPortions:4});
+  assert.match(view,/rice\.jpg/);
+  assert.match(view,/400 g rice/);
+  assert.match(view,/2 onion/);
+  assert.match(view,/Simmer for 20 minutes/);
+  assert.match(view,/data-meal-shopping="rice"/);
+  assert.match(view,/Change recipe/);
+ }finally{globalThis.document=originalDocument;}
+});

@@ -31,12 +31,12 @@ try{
   await modal.getByRole('heading',{name:'Meal Planner',exact:true}).waitFor();
   const tomorrow=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
   assert.equal(await form.locator('[name="date"]').inputValue(),tomorrow);
-  assert.equal(await fields.getByLabel('Meal recipe').getAttribute('required'),'');
+  assert.equal(await form.locator('[name=mealRecipeId]').getAttribute('required'),'');
   assert.ok(await fields.getByLabel('Meal type').isVisible());
   assert.equal(await fields.getByLabel('Meal portions').inputValue(),'2');
   assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'modal has no horizontal overflow');
   await form.locator('[name="title"]').fill('Stew for lunch');
-  await fields.getByLabel('Meal recipe').selectOption('lentils');
+  await form.locator('[name=mealRecipeId]').selectOption('lentils');
   await fields.getByLabel('Meal type').selectOption('Lunch');
   await fields.getByLabel('Meal portions').fill('4');
   await form.getByRole('button',{name:'Save meal',exact:true}).click();
@@ -55,7 +55,10 @@ try{
   assert.equal(JSON.parse(before.entries['meal-planner:data']).meals.length,1);
   await page.reload();await openDay();await page.locator('[data-action="next"]').click();
   await page.getByRole('button',{name:'Stew for lunch',exact:true}).click();
-  assert.equal(await fields.getByLabel('Meal recipe').inputValue(),'lentils');
+  assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
+  await form.getByRole('heading',{name:'Lentil stew',exact:true}).waitFor();
+  await form.getByRole('heading',{name:'Ingredients & shopping list',exact:true}).waitFor();
+  await form.getByRole('heading',{name:'Method',exact:true}).waitFor();
   assert.equal(await fields.getByLabel('Meal type').inputValue(),'Lunch');
   assert.equal(await fields.getByLabel('Meal portions').inputValue(),'4');
   await fields.getByLabel('Meal portions').fill('3');
