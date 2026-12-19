@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import {plumbingLessons} from '../diy-workshop-plumbing.js';
 import {serviceLessons} from '../diy-workshop-services.js';
 import {fixingLessons} from '../diy-workshop-fixings.js';
-const lessons=[...plumbingLessons,...serviceLessons,...fixingLessons];
+import {patchLesson,finishLessons,switchesLesson} from '../diy-workshop-finishes.js';
+const lessons=[...plumbingLessons,...serviceLessons,...fixingLessons,patchLesson,...finishLessons,switchesLesson];
 const site=process.env.UNBOUND_TEST_URL||'http://localhost:4173/';
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+const proxy=process.env.UNBOUND_TEST_PROXY;
+const browser=await chromium.launch({...proxy?{proxy:{server:proxy}}:{},executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- const context=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+ const context=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
  const p=await context.newPage(),errors=[];p.setDefaultTimeout(10000);
  await p.route('**/*',route=>new URL(route.request().url()).origin===new URL(site).origin?route.continue():route.abort());
  p.on('pageerror',e=>errors.push(e.message));
@@ -21,7 +23,7 @@ try{
  };
  await p.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');if(localStorage.getItem('unbound-days-v1'))return;const entries=Object.fromEntries(['read','practice-0','practice-1','quiz'].map(k=>['diy-workshop:measure:'+k,'yes']));localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{...entries,'diy-unrelated-test':'keep me'},settings:{cover:0,favorites:[],selectedCalendars:[],ink:'#313a41'},ink:{},trash:[],bookmarks:[]}));});
  await p.goto(site,{waitUntil:'domcontentloaded'});await nav();
- assert.equal(await p.locator('.diy-index-chapter').count(),11);
+ assert.equal(await p.locator('.diy-index-chapter').count(),15);
  assert.ok(await p.getByText('True Measure earned',{exact:true}).isVisible());
  for(const ch of lessons){
   await p.locator('.diy-index-chapter[data-diy-open="'+ch.id+'"]').click();
@@ -66,5 +68,5 @@ try{
  }
  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['diy-unrelated-test']),'keep me');
  assert.deepEqual(errors,[]);
- console.log('11 chapters: seven diagrams, videos, troubleshooting and quiz paths; new and legacy medals survive reload; phone/tablet/desktop layout checked.');
+ console.log('15 chapters: twelve diagrams, videos, troubleshooting and quiz paths; new and legacy medals survive reload; phone/tablet/desktop layout checked.');
 }finally{await browser.close();}

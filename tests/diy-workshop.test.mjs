@@ -6,10 +6,11 @@ import {plumbingLessons} from '../diy-workshop-plumbing.js';
 import {serviceLessons} from '../diy-workshop-services.js';
 import {fixingLessons} from '../diy-workshop-fixings.js';
 import {validNotebookEntry} from '../account-sync.js';
-const newChapters=[...plumbingLessons,...serviceLessons,...fixingLessons];
-test('all seven new lessons follow the interactive curriculum and legacy chapter order is stable',()=>{
- assert.deepEqual(workshopChapterIds,['measure','patch','prep','hinge','dripping-tap','wall-mounting','blocked-sink','running-toilet','radiators','household-electrics','door-repairs']);
- assert.equal(newChapters.length,7);
+import {patchLesson,finishLessons,switchesLesson} from '../diy-workshop-finishes.js';
+const newChapters=[...plumbingLessons,...serviceLessons,...fixingLessons,patchLesson,...finishLessons,switchesLesson];
+test('all expanded lessons follow the interactive curriculum and legacy chapter order is stable',()=>{
+ assert.deepEqual(workshopChapterIds,['measure','patch','prep','hinge','dripping-tap','wall-mounting','blocked-sink','running-toilet','radiators','household-electrics','door-repairs','switches-dimmers','sand-stain','seat-upholstery','fasteners-joinery']);
+ assert.equal(newChapters.length,12);
  for(const ch of newChapters){
   assert.ok(ch.title&&ch.medal&&ch.difficulty&&ch.intro&&ch.time>0);
   assert.ok(ch.principles.length>=3&&ch.diagram.length>=3&&ch.tools.length>=3&&ch.safety.length>=3);
@@ -30,11 +31,12 @@ test('all seven new lessons follow the interactive curriculum and legacy chapter
  }
 });
 test('completed legacy medals survive; wrong answers do not write, and correct answers save independently',async()=>{
- const entries=Object.fromEntries(['read','practice-0','practice-1','quiz'].map(x=>['diy-workshop:measure:'+x,'yes']));
+ const entries=Object.fromEntries(['measure','patch'].flatMap(ch=>['read','practice-0','practice-1','quiz'].map(x=>['diy-workshop:'+ch+':'+x,'yes'])));
  const patches=[];
  const make=()=>createDiyWorkshop({entries:()=>entries,saveEntries:async patch=>{patches.push(patch);Object.assign(entries,patch);return true;},render(){},toast(){assert.fail('unexpected save error');},scope:()=> 'demo',canEdit:()=>true,isOpen:()=>false});
  const w=make();
  assert.match(w.render(),/True Measure earned/);
+ assert.match(w.render(),/Smooth Finish earned/);
  const lesson=newChapters.find(x=>x.id==='dripping-tap');
  w.handle({diyOpen:lesson.id});
  w.handle({diySection:'quiz'});

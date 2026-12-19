@@ -26,7 +26,7 @@ try{
   await page.goto(url);await open();
   const book=page.locator('.diy-workshop');
   await book.getByText('0% complete',{exact:true}).waitFor();
-  assert.equal(await book.locator('.diy-index-chapter').count(),11);
+  assert.equal(await book.locator('.diy-index-chapter').count(),15);
   await page.getByRole('button',{name:'Back to Skills',exact:true}).click();
   await page.getByRole('heading',{name:'Skills',exact:true}).waitFor();
   await page.getByRole('button',{name:'Back to Categories',exact:true}).click();
@@ -56,7 +56,7 @@ try{
   await book.getByRole('button',{name:/measure twice/i}).click();
   await book.getByText('True Measure medal earned').waitFor();
   await book.getByRole('button',{name:/next chapter/i}).click();
-  await book.getByRole('heading',{name:'Fill a small wall hole'}).waitFor();
+  await book.getByRole('heading',{name:'Patch holes, cracks and dents'}).waitFor();
   assert.deepEqual(errors,[]);
   console.log(width+'×'+height+': catalogue, book flow, feedback, medal and reload passed');
   await page.close();
