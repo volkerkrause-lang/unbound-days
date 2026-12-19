@@ -36,7 +36,7 @@ import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareS
 import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.11';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
-import * as MealPlanner from './meal-planner.js?v=0.1.4';
+import * as MealPlanner from './meal-planner.js?v=0.1.5';
 import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.18.1';
 import {createMovingPlanner} from './moving-planner.js?v=0.1.4';
 
@@ -1104,6 +1104,7 @@ function eventForm(eventId=null,{localByDefault=false,mealByDefault=false,occurr
   ${linked?`<div class="event-editor-source">${eventIcons("date")}<span>Google Calendar${e.google.recurring?' · Changes apply to this occurrence only.':'.'} ${!Google.connected()?'Reconnect in Settings before saving changes.':''}</span></div>`:''}
   <div class="form-grid event-editor-grid">
    <label class="wide event-editor-title">Title<input name="title" type="text" required maxlength="200" value="${esc(e.title)}" placeholder="What’s happening?" autofocus></label>
+   ${isMealEvent?mealPlanner.calendarFields(e,{recipeRequired:mealByDefault&&!eventId}):''}
    <fieldset class="wide event-editor-card event-editor-when">
     <legend>${eventIcons("date")} When</legend>
     <div class="form-grid">
@@ -1152,7 +1153,6 @@ function eventForm(eventId=null,{localByDefault=false,mealByDefault=false,occurr
     <p class="event-editor-hint">Enter it once and Unbound shows the age in each year. Leave it blank if unknown.</p>
     ${eventId?`<button type="button" class="secondary" data-save-birth-year="${esc(eventId)}" data-birthday-day="${esc(birthdayDay)}">Save birth year</button> <small>Only changes the display in Unbound.</small>`:''}
    </details>`:''}
-   ${isMealEvent?mealPlanner.calendarFields(e,{recipeRequired:mealByDefault&&!eventId}):''}
   </div>
   <div id="form-error" class="error-text" role="alert"></div>
   <div class="modal-footer">${eventId?`<button type="button" class="secondary danger" data-delete-event="${esc(eventId)}">Delete</button>`:''}${tools()}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">${isMealEvent?'Save meal':'Save appointment'}</button></div>
@@ -2366,7 +2366,13 @@ function plannerField(field,label,type='text'){const k=plannerKey(field),default
 const gym=Gym.createGymController({entries:()=>state.entries,form:()=>plannerPage,esc,save,render,id,openModal,closeModal,toast,confirmAction,snapshot,download,select:key=>{plannerPage=key;},fileInput:()=>document.querySelector('#gym-routine-file')});
 document.addEventListener('change',async e=>{if(e.target.id==='gym-routine-file'){try{await gym.importFile(e.target.files[0]);}catch(err){toast(err.message);}e.target.value='';}else if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='gym')gym.changed(e.target);});
 const packing=PackGo.createPackingController({entries:()=>state.entries,form:()=>plannerPage,esc,save,render,id,openModal,closeModal,toast,select:key=>{plannerPage=key;}});
-const mealPlanner=MealPlanner.createMealPlanner({getState:()=>state,save,render,esc,makeId:id,toast,onCalendarMeal:meals=>{if(!meals.length){toast('There are no planned meals this week to add.');return;}const existing=new Set(state.events.filter(e=>e.mealPlannerId).map(e=>e.mealPlannerId));let added=0;for(const meal of meals){if(existing.has(meal.id))continue;const eventId=id();state.events.push({id:eventId,title:`${meal.slot}: ${meal.title}`,date:meal.date,endDate:meal.date,lastDate:meal.date,allDay:true,notes:`Meal plan · ${meal.portions} portions`,mealPlannerId:meal.id,mealPlannerRecipeId:meal.recipeId,mealPlannerSlot:meal.slot,mealPlannerPortions:meal.portions,source:'meal-planner'});added++;}mealPlanner.addCalendarMeals(meals);save();section='calendar';view='month';date=meals[0].date;plannerMode=null;render();toast(`${added} meal${added===1?'':'s'} added to Calendar.`);}});
+const mealPlanner=MealPlanner.createMealPlanner({getState:()=>state,save,render,esc,makeId:id,toast,onShoppingIngredients:titles=>{
+ const key=text=>text.trim().replace(/\s+/gu,' ').toLocaleLowerCase('en-GB');
+ const seen=new Set(shoppingItems(state).filter(item=>!item.done).map(item=>key(item.title)));
+ const fresh=titles.filter(title=>{const normal=key(title);if(!normal||seen.has(normal))return false;seen.add(normal);return true;});
+ if(fresh.length){addToShoppingList(fresh);save();}
+ return fresh.length;
+},onCalendarMeal:meals=>{if(!meals.length){toast('There are no planned meals this week to add.');return;}const existing=new Set(state.events.filter(e=>e.mealPlannerId).map(e=>e.mealPlannerId));let added=0;for(const meal of meals){if(existing.has(meal.id))continue;const eventId=id();state.events.push({id:eventId,title:`${meal.slot}: ${meal.title}`,date:meal.date,endDate:meal.date,lastDate:meal.date,allDay:true,notes:`Meal plan · ${meal.portions} portions`,mealPlannerId:meal.id,mealPlannerRecipeId:meal.recipeId,mealPlannerSlot:meal.slot,mealPlannerPortions:meal.portions,source:'meal-planner'});added++;}mealPlanner.addCalendarMeals(meals);save();section='calendar';view='month';date=meals[0].date;plannerMode=null;render();toast(`${added} meal${added===1?'':'s'} added to Calendar.`);}});
 let travelPlannerInstance;function getTravelPlanner(){return travelPlannerInstance||(travelPlannerInstance=TravelPlanner.create({getState:()=>state,save,render,openModal,closeModal,toast,ideas:()=>state.notes||[],packing,google:Google,cloud:{Google,Dropbox,Box},extractor:TravelDocument.extractBookingDocument}));}
 document.addEventListener('change',e=>{if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='pack-go')packing.changed(e.target);});
 document.addEventListener('change',e=>{if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom')customBuilder.changed(e.target);if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='household-budget')getBudgetPlanner().changed(e.target);});
