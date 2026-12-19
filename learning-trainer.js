@@ -274,19 +274,13 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   </section>`;
  }
  function aiHandoff(){
-  const selected=learningAIProviders[aiChoice],name=selected?.name||'your AI';
   return `<div class="learning-ai-handoff">
-   ${aiPending?'':'<p class="learning-muted">Choose the AI you use. Unbound remembers it on this device.</p>'}
+   <p class="learning-muted" data-learning-ai-intro>Tell your AI what you want to learn and how many cards you’d like. Copy the cards it gives you, then return here and tap <strong>Paste cards</strong> to create your deck.</p>
    <form class="learning-edit learning-ai-choose" data-learning-form="ai-provider">
     <label>Your AI<select name="provider" required><option value="">Choose your AI</option>${Object.entries(learningAIProviders).map(([id,p])=>`<option value="${id}" ${id===aiChoice?'selected':''}>${p.name}</option>`).join('')}</select></label>
-    <button class="learning-primary" data-ai-open>${aiChoice==='other'?'Copy flashcard prompt':'Copy flashcard prompt &amp; open'}</button>
+    <button class="learning-primary" data-ai-open>${aiChoice==='other'?'Copy flashcard prompt':'Copy flashcard prompt &amp; open AI'}</button>
    </form>
    <p data-learning-ai-status role="status" class="learning-muted"></p>
-   <ol class="learning-ai-steps">
-    <li><strong>${aiChoice==='chatgpt'?'Send the flashcard prompt in ChatGPT':'Paste the flashcard prompt in '+(selected?.url?name:'your AI')+' and press Send'}</strong><p>Tell it what you want to learn and how many cards you want.</p></li>
-    <li><strong>Copy the cards from the reply</strong><p>Use Copy on the card block, not on the instructions.</p></li>
-    <li><strong>Come back here and tap Paste cards</strong><p>Unbound opens your new deck. You can edit or study it straight away.</p></li>
-   </ol>
    <details class="learning-detail learning-ai-prompt"><summary>Show flashcard prompt</summary>
     <label>Flashcard prompt<textarea data-learning-ai-prompt readonly rows="4">${esc(learningAIPrompt)}</textarea></label>
    </details></div>`;
@@ -411,7 +405,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   if(!e.target.closest?.('[data-learning-sheet]'))return;
   if(mutationPending)return;
   if(e.target.name==='provider'&&e.target.form?.dataset.learningForm==='ai-provider'){
-   e.target.form.querySelector('[data-ai-open]').textContent=e.target.value==='other'?'Copy flashcard prompt':'Copy flashcard prompt & open';return;
+   e.target.form.querySelector('[data-ai-open]').textContent=e.target.value==='other'?'Copy flashcard prompt':'Copy flashcard prompt & open AI';return;
   }
   const file=e.target.files?.[0];
   if(e.target.hasAttribute('data-learning-import-file')&&file){
@@ -664,10 +658,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    case 'export-deck':if(open)downloadJSON(open);break;
    case 'export-backup':if(open)downloadJSON(open,true);break;
    case 'import':startImport();break;
-   case 'create-ai':
-    aiChoice=getLearningAIProvider(storage());
-    if(!aiChoice)startImport('ai');else launchAI(aiChoice);
-    break;
+   case 'create-ai':startImport('ai');break;
    case 'resume-ai':startImport('ai');break;
    case 'change-ai':startImport('ai');focus('[data-learning-form=ai-provider] select');break;
    case 'import-here':startImport('existing');break;
