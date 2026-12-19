@@ -1,23 +1,31 @@
+import {patchLesson,finishLessons,switchesLesson} from './diy-workshop-finishes.js?v=1';
 import {plumbingLessons} from './diy-workshop-plumbing.js?v=1';
 import {serviceLessons} from './diy-workshop-services.js?v=1';
 import {fixingLessons} from './diy-workshop-fixings.js?v=1';
-import {diyIcon as icon} from './diy-workshop-illustrations.js?v=1';
-import {workshopLesson,lessonItems,nextLessonSection,quizKey,sectionIds} from './diy-workshop-lesson.js?v=1';
+import {diyIcon as icon} from './diy-workshop-illustrations.js?v=2';
+import {workshopLesson,lessonItems,nextLessonSection,quizKey,sectionIds} from './diy-workshop-lesson.js?v=2';
 
 const originalChapters=[
  {id:'measure', title:'Measure twice', icon:'ruler', medal:'True Measure', time:8, intro:'Read a metric tape measure and record dimensions you can trust.', video:'Ioo4a2-9NI0', source:'Howcast', tools:'Tape measure, pencil, paper and a small box', read:'Use the centimetre and millimetre markings. Keep the blade straight, and write down both the number and its unit. Get a second reading before using any measurement.', practice:['Measure a small box along its straight edge.', 'Record width and depth in millimetres, then repeat to check.'], question:'The tape shows 12 cm and 5 mm. What should you write in millimetres?', answers:['120 mm','125 mm','150 mm'], correct:1, explanation:'12 cm is 120 mm. Add the remaining 5 mm to get 125 mm.'},
- {id:'patch', title:'Fill a small wall hole', icon:'wall', medal:'Smooth Finish', time:12, intro:'Practise a tidy repair for a small, shallow nail hole in sound plaster.', video:'ddXpxup3lhc', source:'Wickes', tools:'Ready-mixed filler, filling knife and a scrap practice surface', read:'For a small nail hole on a sound, dry surface, follow the filler label and smooth lightly with a filling knife. Leave it to dry for the time on the pack before finishing. Stop if there’s damp, a spreading crack or an unknown coating; don’t disturb it.', practice:['Choose a practice board or a small, suitable existing nail hole.', 'Smooth the filler and check the drying time on the pack.'], question:'When can you finish or decorate the patch?', answers:['As soon as it looks white','Once it has dried as specified on the pack','Straight after filling'], correct:1, explanation:'The label’s drying guidance is more reliable than colour or touch alone.'},
+ patchLesson,
  {id:'prep', title:'Prepare before you paint', icon:'paint', medal:'Perfect Prep', time:10, intro:'Set up a clean painting area so the finish is smoother and the edges are neater.', video:'WrIk-fWCbwM', source:'Wickes', tools:'Dust sheet, low-tack masking tape and a clean cloth', read:'Clear and protect the work area, then make sure the sound surface is clean and dry. Test masking tape in an inconspicuous place before using it on a finished surface. Don’t sand unknown old coatings.', practice:['Put a dust sheet down and clear a safe space to work.', 'Clean a test patch and leave it to dry.'], question:'What should the surface be like before you start painting?', answers:['Clean, dry and sound','Dusty but dry','Still damp from cleaning'], correct:0, explanation:'Paint adheres more reliably to a clean, dry, sound surface.'},
  {id:'hinge', title:'Align a cupboard door', icon:'door', medal:'Steady Hand', time:10, intro:'Learn what the adjustment screws do on a standard concealed hinge.', video:'FKGoPsgsb6M', source:'Woodworker Express', tools:'A correctly fitting hand screwdriver and a standard cabinet hinge', read:'Identify the hinge model and use its instructions; adjustment screws vary. Support the door and make one small adjustment at a time. Do not remove mounting screws; stop if the door or hinge is loose or damaged.', practice:['Identify the adjustment screw using the hinge instructions.', 'Compare the door gap before and after one small adjustment, or rehearse on a spare hinge.'], question:'What is the easiest way to tell which adjustment helped?', answers:['Turn all screws together','Remove the mounting screws','Make one small adjustment, then recheck the gap'], correct:2, explanation:'Changing one thing at a time lets you see its effect and undo it if needed.'}
 ];
-const newChapters=[...plumbingLessons,...serviceLessons,...fixingLessons];
-const additionOrder=['dripping-tap','wall-mounting','blocked-sink','running-toilet','radiators','household-electrics','door-repairs'];
+const newChapters=[...plumbingLessons,...serviceLessons,...fixingLessons,...finishLessons,switchesLesson];
+const additionOrder=['dripping-tap','wall-mounting','blocked-sink','running-toilet','radiators','household-electrics','door-repairs','switches-dimmers','sand-stain','seat-upholstery','fasteners-joinery'];
 const chapters=[...originalChapters,...additionOrder.map(id=>newChapters.find(ch=>ch.id===id))];
 export const workshopChapterIds=chapters.map(ch=>ch.id);
 const key=(chapter,item)=>`diy-workshop:${chapter.id}:${item}`;
 export function createDiyWorkshop({entries,saveEntries,render,toast,scope,canEdit,isOpen}){
  let active=null, account=null, feedback='', saving=false, quizFeedback={}, panels=new Map();
- const done=(chapter,item)=>entries()[key(chapter,item)]==='yes';
+ const done=(chapter,item)=>{
+  const notebook=entries(),value=notebook[key(chapter,item)];
+  if(value!==undefined)return value==='yes';
+  if(chapter.id!=='patch')return false;
+  // The expanded wall lesson keeps the original chapter ID and earned medal.
+  if(item==='quiz-0'&&notebook[key(chapter,'quiz')]==='yes')return true;
+  return ['read','practice-0','practice-1','quiz'].every(old=>notebook[key(chapter,old)]==='yes');
+ };
  const lessonTotal=chapter=>lessonItems(chapter).filter(item=>done(chapter,item)).length;
  const complete=chapter=>lessonTotal(chapter)===lessonItems(chapter).length;
  const getLocalResume=()=>{try{return JSON.parse(localStorage.getItem('diy-workshop-resume:'+account));}catch{return null;}};
@@ -26,7 +34,7 @@ export function createDiyWorkshop({entries,saveEntries,render,toast,scope,canEdi
   try{localStorage.setItem('diy-workshop-resume:'+account,JSON.stringify({id:chapter.id,section}));}catch{}
  }
  function getResume(){
-  const saved=newChapters.find(ch=>ch.id===getLocalResume()?.id);
+  const saved=chapters.find(ch=>ch.quiz&&ch.id===getLocalResume()?.id);
   return saved&&!complete(saved)?saved:chapters.find(ch=>ch.quiz&&lessonTotal(ch)>0&&!complete(ch));
  }
  function resetScope(){const id=scope();if(id!==account){account=id;active=null;feedback='';quizFeedback={};panels=new Map();}}

@@ -1,5 +1,10 @@
 // Original workshop line drawings, using the same ink as the handbook.
 const tools={
+ switch:'<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="12" r="4"/><path d="m12 12 2-2"/>',
+ sanding:'<path d="M4 8h16l2 7H2zm-2 10h20M8 8V5h8v3"/>',
+ seat:'<path d="M5 4h12v9H5zm0 9h15v4H5zm1 4-1 4m13-4 2 4"/>',
+ joint:'<path d="M3 5h9v5h9v9H3zm9 5v9m-6-6h7m-7 3h7"/>',
+
  ruler:'<path d="m4 16 12-12 4 4L8 20zM12 8l2 2M9 11l2 2m-5 1 2 2"/>',
  measure:'<rect x="4" y="5" width="12" height="14" rx="3"/><circle cx="10" cy="12" r="2"/><path d="M16 15h5v4h-5m2-4v2"/>',
  wall:'<path d="M3 4h18v16H3zM3 10h18M3 15h18m-12-5v5m6-11v6m0 5v5"/>',
@@ -27,6 +32,12 @@ const tools={
 export const diyIcon=(name,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${tools[name]||tools.part}</svg>`;
 
 const drawings={
+ patch:{title:'A low spot, filled and feathered',art:'<path d="M25 110h86l20 16h58l20-16h86v35H25zM25 110h60q30-12 52-12h46q22 0 52 12h60M111 110l20 16h58l20-16"/>',markers:[[49,134,1],[158,138,2],[159,112,3],[218,97,4]],labels:['Sound wall face','Low spot','Filler supported by sound material or a patch','Filler feathered out into the wall']},
+ 'sand-stain':{title:'Inside a simple wood finish',art:'<path d="M25 96h270v49H25zM25 96V81h270v15M25 81V68h270v13M42 122q23-11 55 0t60 0t64 0t57 0M38 132q30-9 61 1t50 0t60 0t74 0M86 58h90l-9-6m9 6-9 6"/>',markers:[[67,139,1],[65,53,2],[258,89,3],[250,70,4]],labels:['Bare wood and grain','Final sanding follows the grain','Stain adds colour','Compatible protection, if required']},
+ 'seat-upholstery':{title:'A simple board-backed seat pad',art:'<path d="M54 60q107-32 212 0v69q0 14-16 14h-26m-170-14q0 14 16 14h30M55 77h210M55 93h210v33H55zM55 126h210v13H55zM98 142v-10m124 10v-10"/>',markers:[[79,51,1],[267,79,2],[163,106,3],[150,134,4]],labels:['Cover wrapped over the top','Barrier or interliner, where fitted','Cushioning','Rigid board and original fixing points']},
+ 'fasteners-joinery':{title:'A basic screw joint in two pieces of timber',art:'<path d="M25 53h195v38H25zM25 91h195v58H25zM98 53l12 16h13l12-16m-24 16v24m11-24v24m-8 0v43l5-9V93m-8 7 11 4m-11 8 11 4m-11 8 10 4M235 99h39v20h22v25h-61zM235 119h39"/>',markers:[[106,83,1],[136,127,2],[119,42,3],[280,153,4]],labels:['Clearance in the first board','Pilot in the receiving board','Countersink for the matching head','Overlap gives a broad mating face']},
+ 'switches-dimmers':{title:'Map which controls operate the same light group',art:'<path d="M143 48h34m-28 2v7h22v-7m-27-3q-6-11 3-20a18 18 0 0 1 26 0q9 9 3 20M160 58v21m0 0H75v22m85-22h85v22"/><rect x="48" y="101" width="54" height="45" rx="6"/><rect x="218" y="101" width="54" height="45" rx="6"/><path d="M66 115h18v16H66z"/><circle cx="245" cy="123" r="9"/><path d="m245 123 5-5"/>',markers:[[131,35,1],[187,63,2],[68,157,3],[255,157,4]],labels:['One group of lamps','Check the lamp/driver’s actual wattage and compatibility','Record all the existing control locations','Have the installer specify a compatible dimmer']},
+
  'dripping-tap':{
   title:'Tap cutaway',
   art:'<path class="wash" d="M87 153v-43h39V80h68v22h52c25 0 41 14 41 35v11h-25v-11c0-9-7-12-17-12h-51v28Z"/><rect x="137" y="58" width="45" height="62" rx="5"/><path d="M158 58V37m-33 0h66m-49 62h35m-37 12h39m-70 19v22m135 7 5 9 5-9"/><path class="flow" d="M106 143v-20h27m56-10h54"/>',
@@ -71,6 +82,12 @@ const drawings={
  }
 };
 const sketches={
+ patch:['wall','cloth','part','sanding','paint'],
+ 'sand-stain':['ruler','sanding','cloth','paint','shield'],
+ 'seat-upholstery':['seat','driver','cloth','part','seat'],
+ 'fasteners-joinery':['ruler','part','drill','driver','level'],
+ 'switches-dimmers':['switch','part','measure','book','switch'],
+
  'dripping-tap':['tap','measure','wrench','part','part','cloth'],
  'wall-mounting':['measure','detector','part','level','drill','driver','shield'],
  'blocked-sink':['drain','glove','bucket','wrench','cloth','tap'],
