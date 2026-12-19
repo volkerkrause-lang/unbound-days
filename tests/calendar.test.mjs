@@ -57,3 +57,11 @@ test('Google reminders support email, popup and both without altering unrelated 
  assert.deepEqual(eventReminderConfig('15','email',{time:'10:00'}),{reminder:'15',reminderChannel:'calendar'});
  assert.throws(()=>eventReminderConfig('30','calendar',{}),/start time/);
 });
+
+test('Google round-trip keeps a private meal recipe link without recipe contents',()=>{
+ const meal={title:'Chicken rice',date:'2026-12-19',lastDate:'2026-12-19',mealPlannerId:'m1',mealPlannerRecipeId:'r1',mealPlannerPortions:3,mealPlannerSlot:'Dinner'};
+ const body=toGoogle(meal);
+ assert.deepEqual(body.extendedProperties.private,{unboundMealRecipeId:'r1',unboundMealId:'m1',unboundMealSlot:'Dinner',unboundMealPortions:'3'});
+ const read=fromGoogle({...body,id:'g1'},'primary');
+ for(const field of ['mealPlannerId','mealPlannerRecipeId','mealPlannerSlot','mealPlannerPortions'])assert.equal(read[field],meal[field]);
+});

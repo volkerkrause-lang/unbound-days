@@ -34,3 +34,37 @@
 .mp-ai-preview-image{display:block;width:min(100%,320px);max-height:200px;object-fit:cover;border-radius:9px;margin:8px 0}
 .mp-ai-preview-image[hidden]{display:none}
 .event-meal-details .mp-ai-recipe{margin:10px 0 0}
+
+/* Recipe-first meal appointments. Existing appointment fields stay available under details. */
+.event-meal-details{background:#fffdf8;border-color:#e5ded0;padding:8px 14px 14px;--mp-green:#486956}
+.event-meal-details .mp-ai-recipe{margin:0 0 12px}
+.mp-ai-recipe{border:1px solid #c9d8ca;background:#f4f8f2}
+.mp-ai-recipe>summary{font-family:inherit;font-size:1rem;font-weight:700;color:#284b37;padding:13px 14px}
+.mp-ai-recipe>summary span{color:#39654a}
+.mp-ai-recipe:not([open])>summary{background:#e6eee4;border-radius:11px}
+.mp-ai-content .mp-aux,.mp-aux{min-width:0}
+.mp-aux>summary,.mp-change-recipe>summary{cursor:pointer;font-weight:650;font-size:.86rem;color:#486956;padding:8px 0}
+.mp-aux .mp-text-button{display:block;text-align:left;padding:8px 4px}
+.mp-ai-extra:not([open]){font-size:.8rem;color:#66766b}
+.mp-change-recipe{border-bottom:1px solid #e4dfd4;margin-bottom:9px;padding-bottom:5px}
+.event-meal-details label{min-width:0}
+.event-meal-details select{max-width:100%;width:100%}
+.event-meal-details .event-meal-fields{padding-top:11px}
+.mp-saved-notice{color:#365a40;font-size:.85rem;background:#eaf1e6;padding:9px 11px;border-radius:6px;margin:10px 0}
+.mp-saved-notice[hidden]{display:none}
+.mp-calendar-recipe{border-top:1px solid #e5ded0;margin-top:14px;padding-top:12px;min-width:0;overflow-wrap:anywhere}
+.mp-calendar-photo{display:block;width:100%;max-height:205px;aspect-ratio:2/1;object-fit:cover;border-radius:9px}
+.mp-calendar-recipe-title h3{font:600 1.35rem Georgia,serif;margin:12px 0 3px;color:#304a3a}
+.mp-calendar-recipe-title p{font-size:.82rem;color:#657567;margin:0 0 15px}
+.mp-calendar-recipe section{padding:10px 0;border-top:1px solid #e7e1d7}
+.mp-calendar-recipe h4{font:600 1.04rem Georgia,serif;margin:0 0 8px;color:#304a3a}
+.mp-calendar-recipe ul,.mp-calendar-recipe ol{padding-left:21px;margin:7px 0 12px;line-height:1.5;font-size:.94rem}
+.mp-calendar-recipe li{margin-bottom:5px}
+.mp-calendar-ingredients{columns:2;column-gap:24px}
+.mp-calendar-ingredients li{break-inside:avoid}
+.mp-calendar-recipe .mp-button{width:auto;max-width:100%;white-space:normal}
+.mp-calendar-recipe .mp-muted{font-size:.8rem;margin:8px 0 0}
+.mp-calendar-shopping{min-height:42px;background:#486956;color:white;border:0;border-radius:7px;padding:8px 12px;font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.mp-calendar-recipe details>summary{cursor:pointer}
+.mp-detail-actions .mp-aux{align-self:center;min-width:110px}
+@media(max-width:540px){.mp-calendar-ingredients{columns:1}.event-meal-details{padding:8px 10px 12px}.mp-calendar-recipe .mp-button{width:100%}.mp-calendar-photo{max-height:170px}.mp-ai-content .mp-actions{display:grid;grid-template-columns:1fr}.mp-ai-content .mp-actions button{width:100%;white-space:normal}}
