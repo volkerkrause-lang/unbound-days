@@ -1,5 +1,5 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=3';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=4';
 import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=7';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
@@ -97,9 +97,11 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    <span class="shared-check-progress" ${parent?'':'data-shared-count'} role="status">${label}</span>
    <button class="shared-quiet shared-check-add" type="button" data-s-note="listAdd" data-parent="${esc(parent)}" aria-label="${title?'Add item to '+esc(title):'Add item'}">Add item</button>
    <button class="shared-quiet shared-check-reset" type="button" data-s-note="resetTicks" data-parent="${esc(parent)}" aria-label="${title?'Clear tick marks in '+esc(title):'Clear tick marks'}" title="Untick all items in this list" ${checked.length?'':'disabled'}></button>
+   <button class="shared-quiet shared-check-clear" type="button" data-s-note="clearList" data-parent="${esc(parent)}" aria-label="${title?'Clear list in '+esc(title):'Clear list'}" title="Remove the items in this list"></button>
   </div>`;
  }
  function paintChecklists(n){
+  const all=root()?.querySelector('[data-s-note=clearAllLists]');if(all)all.hidden=!checklistItems(n).length;
   for(const controls of root()?.querySelectorAll('[data-checklist-parent]')||[]){
    const {checked,label}=checklistState(n,controls.dataset.checklistParent);
    controls.querySelector('.shared-check-progress').textContent=label;
@@ -151,6 +153,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    <div class="shared-add-tabs" aria-label="Add to your page">${[['text','Note'],['check','Tick list'],['photo','Photo'],['heading','Heading']].map(([key,label])=>`<button type="button" data-s-note="kind" data-kind="${key}" aria-pressed="${mode===key}">${label}</button>`).join('')}</div>
    ${composer()}</details>
    <details class="shared-options shared-more" data-shared-panel="options"><summary>Note options</summary>
+   <button type="button" class="shared-quiet" data-s-note="clearAllLists" ${checklistItems(n).length?'':'hidden'}>Clear all lists</button>
    ${n.owner?`<details class="shared-options"><summary>Page style</summary><form data-shared-form="settings" class="shared-form"><label>View<select name="mode" aria-label="Page view"><option value="note" ${n.mode==='note'?'selected':''}>Shared note</option><option value="wish" ${n.mode==='wish'?'selected':''}>Wish list gallery</option></select></label><label>Subtitle (optional)<input name="subtitle" maxlength="240" value="${esc(n.subtitle||'')}"></label><button type="submit">Save style</button></form></details>`:''}
    <details class="shared-options" data-shared-panel="pin" ${panel==='pin'?'open':''}><summary>Calendar pin</summary><p>Your pin is private. It opens this same list.</p><form data-shared-form="pin" class="shared-form"><label>Show on<select name="mode"><option value="none" ${!n.pinMode?'selected':''}>No days</option><option value="daily" ${n.pinMode==='daily'?'selected':''}>Every day</option><option value="date" ${n.pinMode==='date'?'selected':''}>One date</option></select></label><label data-pin-date ${n.pinMode!=='date'?'hidden':''}>Choose date<input type="date" name="day" value="${esc(n.day||'')}"></label><button type="submit">Save pin</button></form></details>
    </details>
@@ -285,17 +288,19 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   busy=true;if(button)button.disabled=true;refreshHistory();
   const before=current?.entries?.find(x=>x.id===p.entry);
   try{
-   if(a==='tick_batch'){
-    const result=await applyChecklistBatch(p.changes,change=>api('tick',{...change,id:p.id}),()=>turn===request&&uid===Accounts.user?.id&&modal.open);
-    if(turn!==request||uid!==Accounts.user?.id||!modal.open||!root())return;
-    if(result.restore.length)recordHistory(p.id,['tick_batch',{changes:result.restore,parent:p.parent}],replay);
+   if(a==='tick_batch'||a==='remove_check_batch'){
+    const active=()=>turn===request&&uid===Accounts.user?.id&&modal.open;
+    const removed=a==='remove_check_batch';
+    const result=removed?await applyChecklistRemovalBatch(p.changes,(action,params)=>api(action,{...params,id:p.id}),active):await applyChecklistBatch(p.changes,change=>api('tick',{...change,id:p.id}),active);
+    if(!active()||!root())return;
+    if(result.restore.length)recordHistory(p.id,[a,{changes:result.restore,parent:p.parent}],replay);
     const changed=await readPage(p.id);
-    if(turn!==request||!modal.open||!root())return;
+    if(!active()||!root())return;
     current=changed;
     const group=p.parent&&root().querySelector('[data-shared-children="'+CSS.escape(p.parent)+'"]');
     if(group)group.innerHTML=childRows(changed,p.parent);
     else root().querySelector('[data-shared-rows]').innerHTML=rows(changed);
-    paintChecklists(changed);bindPhotos();notice(checklistBatchMessage(result,replay),Boolean(replay)&&!result.failed);
+    paintChecklists(changed);bindPhotos();notice(removed?checklistRemovalMessage(result,replay):checklistBatchMessage(result,replay),Boolean(replay)&&!result.failed);
     return;
    }
    const result=await api(a,p);
@@ -391,6 +396,14 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    drawer.open=true;
    drawer.querySelector('[data-kind=check]')?.click();
    drawer.querySelector('[name=body]')?.focus();
+   return;
+  }
+  if(a==='clearList'||a==='clearAllLists'){
+   const parent=a==='clearAllLists'?null:b.dataset.parent||'',changes=checklistRemoval(current,parent);
+   if(!changes.length)return;
+   const limit=changes.length>8?' Undo can restore up to the last 8 items removed.':'';
+   if(!confirm(`Remove ${changes.length} checklist ${changes.length===1?'item':'items'}? Notes, headings and photos stay.${limit}`))return;
+   void mutate('remove_check_batch',{id,parent,changes},b);
    return;
   }
   if(a==='resetTicks'){

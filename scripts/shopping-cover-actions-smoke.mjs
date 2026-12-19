@@ -43,12 +43,14 @@ try{
   assert.equal(state.tasks.find(t=>t.id==='apple').shoppingVoiceChecked,undefined);
   assert.equal(state.tasks.find(t=>t.id==='unrelated').done,true);
   await by('Undo').click();assert.equal(await item('Apples').isChecked(),true);
+  await by('Redo').click();assert.equal(await item('Apples').isChecked(),false);
+  await by('Undo').click();assert.equal(await item('Apples').isChecked(),true);
   await options.click();
   await by('Clear list').click();await by('Cancel',modal).click();
   await item('Milk · 2 bottles').waitFor();
   if(!await by('Clear list').isVisible())await options.click();
   await by('Clear list').click();await by('Clear list',modal).click();
-  await shop.getByText('Shopping list cleared.',{exact:false}).waitFor();
+  await item('Milk · 2 bottles').waitFor({state:'hidden'});
   assert.equal(await shop.getByRole('checkbox').count(),0);
   state=await read();
   assert.equal(state.tasks.filter(t=>t.listId==='shop'&&t.archived).length,3);

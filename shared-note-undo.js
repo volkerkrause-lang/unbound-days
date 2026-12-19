@@ -1,5 +1,5 @@
 export function historyRecord(action,replay=''){
- return action?{action,direction:replay==='undo'?'redo':'undo',expires:action[0]==='restore_entry'?Date.now()+285000:Infinity}:null;
+ return action?{action,direction:replay==='undo'?'redo':'undo',expires:(action[0]==='restore_entry'||action[0]==='remove_check_batch'&&action[1].changes.some(item=>item[0]==='restore_entry'))?Date.now()+285000:Infinity}:null;
 }
 
 export const historyButtons=(actionAttr)=>`<div class="shared-history" role="group" aria-label="Edit history">${['undo','redo'].map(direction=>`<button type="button" class="shared-quiet shared-history-arrow" ${actionAttr}="${direction}" data-history-direction="${direction}" aria-label="${direction==='undo'?'Undo':'Redo'}" title="${direction==='undo'?'Undo last change':'Redo last change'}" disabled></button>`).join('')}</div>`;
@@ -50,4 +50,34 @@ export async function applyChecklistBatch(changes,tick,active=()=>true){
 export function checklistBatchMessage(result,replay){
  if(result.failed)return result.restore.length?'Some items couldn’t be updated. Check the list and try again.':'The list couldn’t be updated. Check the list and try again.';
  return replay==='undo'?'Tick marks restored.':'Tick marks cleared. The items are still on your list.';
+}
+
+// Only checklist rows are selected. Notes, headings, photos and newer
+// collaborator changes remain subject to the existing server checks.
+export function checklistItems(note,parent=null){
+ return (note.entries||[]).filter(item=>item.kind==='check'&&!note.blocks?.[item.id]&&(parent===null||(note.parents?.[item.id]||'')===parent));
+}
+export function checklistRemoval(note,parent=null){
+ return checklistItems(note,parent).map(item=>['delete_entry',{entry:item.id,version:item.version,parent:note.parents?.[item.id]||'',onlyItem:true}]);
+}
+export async function applyChecklistRemovalBatch(changes,act,active=()=>true){
+ const inverse=[];
+ let saved=0;
+ for(const [action,params] of changes){
+  if(!active())break;
+  try{
+   const response=await act(action,params);
+   saved++;
+   const reverse=reverseSharedChange(action,params,undefined,response);
+   if(reverse)inverse.push(reverse);
+  }catch{break;}
+ }
+ // Existing server retains eight deletion receipts per note for five minutes.
+ const restore=inverse[0]?.[0]==='restore_entry'?inverse.slice(-8):inverse;
+ return {restore,failed:changes.length-saved,limited:saved-restore.length};
+}
+export function checklistRemovalMessage(result,replay){
+ if(result.failed)return result.restore.length?'Some items changed elsewhere or could not be updated. Review the list and try again.':'No items were updated. Refresh and try again.';
+ if(result.limited)return 'Lists cleared. Undo can restore the last 8 items removed.';
+ return replay==='undo'?'Checklist items restored.':'Checklist items cleared. Notes and photos are unchanged.';
 }

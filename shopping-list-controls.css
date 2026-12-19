@@ -28,3 +28,10 @@
  .shopping-sheet .shopping-sheet-head{padding-block:4px;margin-bottom:4px}
  .shopping-sheet .shopping-toolbar{margin-bottom:3px}
 }
+.shopping-sheet .shopping-quick-options button:is([data-shopping-untick],[data-shopping-undo],[data-shopping-redo]){
+ min-width:36px;min-height:44px;justify-content:center;border-radius:6px
+}
+.shopping-quick-options button:disabled{opacity:.4;cursor:default}
+.shopping-sheet .shopping-quick-options button:is([data-shopping-untick],[data-shopping-undo],[data-shopping-redo]) svg{width:17px;height:17px}
+/* Preserve access to the options while the floating voice control is docked. */
+.shopping-sheet:has(.shopping-options[open]) .shopping-voice-dock{visibility:hidden;pointer-events:none}
