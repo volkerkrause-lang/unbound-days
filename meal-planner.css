@@ -84,3 +84,9 @@
 }
 .mp-day-shopping input[type=checkbox] {width:19px;height:19px;margin:0;accent-color:#51654d}
 .mp-day-shopping input:checked+span {text-decoration:line-through;opacity:.66}
+
+.mp-delete-recipe{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 8px;flex:none;border:0;background:none;color:#8a473d;font:inherit;cursor:pointer}
+.mp-delete-recipe:hover{background:#fbefeb;color:#73392f}
+.mp-recipe-card .mp-delete-recipe{border-left:1px solid var(--mp-line)}
+.mp-detail-actions .mp-delete-recipe{font-size:.85rem;border-radius:8px}
+.mp-recipe-card[hidden]{display:none}
