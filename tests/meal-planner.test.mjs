@@ -58,3 +58,12 @@ test('the dedicated calendar meal editor preserves recipe, slot and portion choi
     assert.match(saved,/name="mealPortions" type="number" min="1" max="100" value="4"/u);
   }finally{globalThis.document=originalDocument;}
 });
+
+test('AI recipe uses an isolated prompt and imports only bounded recipe fields',async()=>{
+ const {parseAIRecipe,mealAILaunch,mealAIPrompt}=await import('../meal-ai.js');
+ const payload={title:'Lemon rice',yield:3,prepTime:10,cookTime:15,ingredients:['250 g rice','1 lemon'],instructions:['Cook the rice.','Stir in the lemon.'],image:'https://example.invalid/tracker',id:'existing',sourceUrl:'https://example.invalid/',notes:'Add zest to taste.'};
+ assert.deepEqual(parseAIRecipe('Here you go:\n```json\n'+JSON.stringify(payload)+'\n```\nCopy the block.'),{title:payload.title,yield:3,prepTime:10,cookTime:15,ingredients:payload.ingredients,instructions:payload.instructions,notes:payload.notes});
+ for(const value of [mealAIPrompt,'{"title":"Soup"}',JSON.stringify({...payload,yield:0}),JSON.stringify({...payload,ingredients:['1 onion\n1 carrot']}),JSON.stringify({...payload,instructions:[{step:'unsafe object'}]})])assert.throws(()=>parseAIRecipe(value));
+ assert.equal(new URL(mealAILaunch('chatgpt').url).searchParams.get('q'),mealAIPrompt);
+ assert.equal(mealAILaunch('constructor'),null);
+});

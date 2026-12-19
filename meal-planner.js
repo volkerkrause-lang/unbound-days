@@ -1,4 +1,6 @@
 import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=1';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=1';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe} from './meal-ai.js?v=1';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 const SOURCES = [
@@ -57,12 +59,85 @@ export function isDuplicateRecipe(existing,candidate){
   return sameSource&&sameTitle&&!!canonicalRecipeUrl(candidate.sourceUrl);
 }
 
-export function createMealPlanner({getState,save,render:renderApp,esc,makeId,toast,onCalendarMeal=()=>{}}) {
+export function createMealPlanner({getState,save,render:renderApp,esc,makeId,toast,onCalendarMeal=()=>{},onShoppingIngredients=()=>0}) {
   let busy=false, importError='';
+  const aiDrafts=new WeakMap();
   const data=()=>parseData(getState().entries);
   const persist=next=>{getState().entries[DATA_KEY]=JSON.stringify(next);save();};
   const recipeOptions=(selected='',recipes=data().recipes)=>recipes.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.title)}</option>`).join('');
   const calendarIcon=()=>'<svg class="event-meal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18m11 0V3c-3 0-4 4-4 7v3h4"/></svg>';
+  function aiPanel(calendar=false){
+    const provider=getPersonalAIProvider();
+    return `<details class="mp-ai-recipe" data-meal-ai-panel${calendar?' data-meal-ai-calendar':''}>
+      <summary><span aria-hidden="true">✦</span> Create recipe with AI</summary>
+      <div class="mp-ai-content">
+        <p>Tell your AI what you fancy, what you have and how many you’re cooking for. Copy its recipe, then return here to paste it.</p>
+        <label>Your AI<select data-meal-ai-provider>${personalAIOptions(provider).replace('Ask each time','Choose your AI')}</select></label>
+        <div class="mp-actions"><button type="button" class="mp-button" data-meal-ai-launch>${provider==='other'?'Copy recipe prompt':'Copy recipe prompt &amp; open AI'}</button><button type="button" class="mp-button mp-light" data-meal-ai-paste>Paste recipe</button></div>
+        <p class="mp-muted" role="status" data-meal-ai-status></p>
+        <details><summary>Paste recipe manually</summary><label>Recipe text from your AI<textarea data-meal-ai-text data-no-writing-tools autocapitalize="off" rows="4" maxlength="50000" spellcheck="false"></textarea></label><button type="button" class="mp-button mp-light" data-meal-ai-read>Review recipe</button></details>
+        <details><summary>Show recipe prompt</summary><label>Recipe prompt<textarea rows="4" readonly>${esc(mealAIPrompt)}</textarea></label></details>
+        <div data-meal-ai-review></div>
+      </div>
+    </details>`;
+  }
+  function reviewAIRecipe(panel,text){
+    const recipe=cleanRecipe(parseAIRecipe(text),makeId), review=panel.querySelector('[data-meal-ai-review]');
+    aiDrafts.set(panel,recipe);
+    review.innerHTML=`<h3>${esc(recipe.title)}</h3><p>Serves ${recipe.yield}</p><p><strong>Ingredients</strong></p><ul>${recipe.ingredients.map(x=>`<li>${esc(x.raw)}</li>`).join('')}</ul><p><strong>Method</strong></p><ol>${recipe.instructions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${recipe.notes?`<p>${esc(recipe.notes)}</p>`:''}<div class="mp-actions">${aiPhotoButton('data-meal-ai-image','Create meal image with AI')}<button type="button" class="mp-button" data-meal-ai-save>Save to My cookbook</button></div><img class="mp-ai-preview-image" data-meal-ai-image-preview alt="Meal illustration" hidden>`;
+    review.scrollIntoView({block:'nearest'});
+    panel.querySelector('[data-meal-ai-status]').textContent='Recipe ready to review. Nothing has been saved yet.';
+  }
+  document.addEventListener('change',event=>{
+    if(!event.target.matches('[data-meal-ai-provider]'))return;
+    event.target.closest('[data-meal-ai-panel]').querySelector('[data-meal-ai-launch]').textContent=event.target.value==='other'?'Copy recipe prompt':'Copy recipe prompt & open AI';
+  });
+  document.addEventListener('click',async event=>{
+    const button=event.target.closest?.('button[data-meal-ai-launch],button[data-meal-ai-paste],button[data-meal-ai-read],button[data-meal-ai-image],button[data-meal-ai-save]');
+    const panel=button?.closest('[data-meal-ai-panel]');
+    if(!panel)return;
+    const state=getState(), active=()=>panel.isConnected&&state===getState();
+    const status=panel.querySelector('[data-meal-ai-status]'), manual=panel.querySelector('[data-meal-ai-text]');
+    if(button.hasAttribute('data-meal-ai-launch')){
+      const provider=panel.querySelector('[data-meal-ai-provider]').value, launch=mealAILaunch(provider);
+      if(!launch){status.textContent='Choose your AI first.';return;}
+      let copied;try{copied=navigator.clipboard?.writeText?.(mealAIPrompt)||Promise.reject(Error('No clipboard'));}catch(err){copied=Promise.reject(err);}
+      if(launch.url)try{window.open(launch.url,'_blank','noopener,noreferrer');}catch{}
+      setPersonalAIProvider(provider);
+      try{await copied;if(active())status.textContent=launch.prefilled?'Send the recipe prompt in ChatGPT. If it opens blank, paste the copied prompt.':'Recipe prompt copied. Paste it into '+(launch.url?launch.name:'your AI')+'.';}
+      catch{if(active())status.textContent=launch.prefilled?'The recipe prompt is included in the link. If needed, copy it from Show recipe prompt.':'Open Show recipe prompt to copy it manually.';}
+      return;
+    }
+    if(button.hasAttribute('data-meal-ai-paste')||button.hasAttribute('data-meal-ai-read')){
+      if(button.disabled)return;
+      button.disabled=true; aiDrafts.delete(panel);panel.querySelector('[data-meal-ai-review]').replaceChildren();
+      try{const text=button.hasAttribute('data-meal-ai-paste')?await navigator.clipboard.readText():manual.value;if(active())reviewAIRecipe(panel,text);}
+      catch(err){if(active()){status.textContent=err instanceof DOMException||err instanceof TypeError?'Clipboard unavailable. Paste the recipe into the box below.':err.message;manual.closest('details').open=true;manual.focus();}}
+      finally{button.disabled=false;}
+      return;
+    }
+    const recipe=aiDrafts.get(panel);if(!recipe)return;
+    if(button.hasAttribute('data-meal-ai-image')){
+      openAIPhotoSource({title:'Create a meal illustration',isActive:()=>active()&&aiDrafts.get(panel)===recipe,
+        onPhoto:({dataURL})=>{recipe.image=dataURL;const image=panel.querySelector('[data-meal-ai-image-preview]');image.src=dataURL;image.hidden=false;return true;}});
+      return;
+    }
+    const d=data(), fromCalendar=panel.hasAttribute('data-meal-ai-calendar');
+    const recipeSelect=fromCalendar?panel.closest('form')?.elements.mealRecipeId:null;
+    if(fromCalendar&&!recipeSelect)return;
+    aiDrafts.delete(panel);
+    d.recipes.push(recipe);
+    if(!fromCalendar){d.selectedRecipe=recipe.id;d.view='cookbook';}
+    persist(d);
+    if(fromCalendar){
+      const form=recipeSelect.form;
+      recipeSelect.add(new Option(recipe.title,recipe.id));recipeSelect.value=recipe.id;
+      if(!form.elements.title.value.trim())form.elements.title.value=recipe.title;
+      if(!form.dataset.id&&form.elements.mealPortions.value===form.elements.mealPortions.defaultValue)form.elements.mealPortions.value=recipe.yield;
+      panel.querySelector('[data-meal-ai-review]').replaceChildren();status.textContent='';manual.value='';panel.open=false;recipeSelect.focus();
+      toast('Recipe saved to My cookbook. Tap Save meal to add it to the calendar.');
+    }else{renderApp();toast('Recipe saved to My cookbook.');}
+  });
   function calendarFields(event={}, {recipeRequired=false}={}){
     const recipes=data().recipes, recipeId=event.mealPlannerRecipeId||'';
     const slot=event.mealPlannerSlot||'Dinner',portions=event.mealPlannerPortions||2;
@@ -72,6 +147,7 @@ export function createMealPlanner({getState,save,render:renderApp,esc,makeId,toa
         <label>Meal type<select name="mealSlot">${SLOTS.map(x=>`<option ${x===slot?'selected':''}>${x}</option>`).join('')}</select></label>
         <label>Meal portions<input name="mealPortions" type="number" min="1" max="100" value="${esc(portions)}"></label>
       </div>
+      ${aiPanel(true)}
     </fieldset>`;
   }
   const fmt=value=>{const d=new Date(`${value}T12:00:00`);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});};
@@ -85,8 +161,8 @@ export function createMealPlanner({getState,save,render:renderApp,esc,makeId,toa
     let body='';
     if(d.editingRecipe) body=recipeForm(d.editingRecipe==='new'?{}:d.editingRecipe==='preview'?d.previewRecipe||{}:d.recipes.find(r=>r.id===d.editingRecipe)||{});
     else if(d.selectedRecipe){const recipe=d.recipes.find(r=>r.id===d.selectedRecipe);body=recipe?detail(recipe):'<p class="mp-empty">This recipe is no longer in your cookbook.</p>';}
-    else if(view==='discover') body=`<section class="mp-panel"><div class="mp-discover-heading"><div><p class="mp-kicker">A GOOD PLACE TO START</p><h2>Find a recipe you’ll want to cook</h2><p class="mp-muted">Search trusted recipe sites, then bring a recipe into your private cookbook.</p></div><span class="mp-illustration" aria-hidden="true">✿</span></div><form data-mp-search class="mp-search"><input name="q" type="search" maxlength="100" value="${esc(d.recipeSearch||'')}" placeholder="What sounds good? e.g. lentils, quick pasta" aria-label="Search recipes"><button class="mp-button">Search</button></form><div class="mp-source-grid">${SOURCES.map(([name,url])=>`<a class="mp-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(name)}</strong><span>Open recipe search ↗</span></a>`).join('')}</div></section><section class="mp-panel"><p class="mp-kicker">SAVE FROM THE WEB</p><h2>Import a recipe by link</h2><p class="mp-muted">We’ll look for recipe data the publisher has made available. You can review and edit it before saving.</p><form data-mp-import class="mp-import"><input name="url" type="url" placeholder="Paste a recipe page URL" required aria-label="Recipe page URL"><button class="mp-button" ${busy?'disabled':''}>${busy?'Reading…':'Fetch recipe'}</button></form><button class="mp-text-button" data-mp-form="recipe">Enter a recipe manually</button></section>${d.recipes.length?`<section class="mp-panel"><div class="mp-form-heading"><h2>Recently saved</h2><button class="mp-text-button" data-mp-view="cookbook">View cookbook →</button></div><div class="mp-recipe-grid">${d.recipes.slice(-4).reverse().map(recipeCard).join('')}</div></section>`:''}`;
-    else if(view==='cookbook') body=`<section class="mp-panel"><div class="mp-form-heading"><div><p class="mp-kicker">YOUR PRIVATE COLLECTION</p><h2>My cookbook</h2></div><button class="mp-button" data-mp-form="recipe">+ Add recipe</button></div><label class="mp-search"><span class="sr-only">Search cookbook</span><input type="search" data-mp-filter placeholder="Search your cookbook"></label>${d.recipes.length?`<div class="mp-recipe-grid">${d.recipes.slice().reverse().map(recipeCard).join('')}</div>`:'<p class="mp-empty">Your cookbook is ready for recipes. Import one from a recipe page or add your own.</p>'}</section>`;
+    else if(view==='discover') body=`<section class="mp-panel"><div class="mp-discover-heading"><div><p class="mp-kicker">A GOOD PLACE TO START</p><h2>Find a recipe you’ll want to cook</h2><p class="mp-muted">Search trusted recipe sites, then bring a recipe into your private cookbook.</p></div><span class="mp-illustration" aria-hidden="true">✿</span></div>${aiPanel()}<form data-mp-search class="mp-search"><input name="q" type="search" maxlength="100" value="${esc(d.recipeSearch||'')}" placeholder="What sounds good? e.g. lentils, quick pasta" aria-label="Search recipes"><button class="mp-button">Search</button></form><div class="mp-source-grid">${SOURCES.map(([name,url])=>`<a class="mp-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(name)}</strong><span>Open recipe search ↗</span></a>`).join('')}</div></section><section class="mp-panel"><p class="mp-kicker">SAVE FROM THE WEB</p><h2>Import a recipe by link</h2><p class="mp-muted">We’ll look for recipe data the publisher has made available. You can review and edit it before saving.</p><form data-mp-import class="mp-import"><input name="url" type="url" placeholder="Paste a recipe page URL" required aria-label="Recipe page URL"><button class="mp-button" ${busy?'disabled':''}>${busy?'Reading…':'Fetch recipe'}</button></form><button class="mp-text-button" data-mp-form="recipe">Enter a recipe manually</button></section>${d.recipes.length?`<section class="mp-panel"><div class="mp-form-heading"><h2>Recently saved</h2><button class="mp-text-button" data-mp-view="cookbook">View cookbook →</button></div><div class="mp-recipe-grid">${d.recipes.slice(-4).reverse().map(recipeCard).join('')}</div></section>`:''}`;
+    else if(view==='cookbook') body=`<section class="mp-panel"><div class="mp-form-heading"><div><p class="mp-kicker">YOUR PRIVATE COLLECTION</p><h2>My cookbook</h2></div><button class="mp-button" data-mp-form="recipe">+ Add recipe</button></div>${aiPanel()}<label class="mp-search"><span class="sr-only">Search cookbook</span><input type="search" data-mp-filter placeholder="Search your cookbook"></label>${d.recipes.length?`<div class="mp-recipe-grid">${d.recipes.slice().reverse().map(recipeCard).join('')}</div>`:'<p class="mp-empty">Your cookbook is ready for recipes. Import one from a recipe page or add your own.</p>'}</section>`;
     else if(view==='week') body=weekView(d);
     else if(view==='kitchen') body=kitchenView(d);
     else body=shopping(d);
@@ -95,7 +171,7 @@ export function createMealPlanner({getState,save,render:renderApp,esc,makeId,toa
   function recipeForm(r={}){return `<section class="mp-panel"><div class="mp-form-heading"><div><p class="mp-kicker">YOUR COOKBOOK</p><h2>${r.id?'Edit recipe':'Add a recipe'}</h2></div><button class="mp-button mp-light" type="button" data-mp-cancel>Cancel</button></div><form data-mp-recipe-form="${esc(r.id||'')}"><div class="mp-form-grid"><label>Recipe name<input name="title" value="${esc(r.title||'')}" required maxlength="160" placeholder="A favourite for busy evenings"></label><label>Recipe source URL<input name="sourceUrl" type="url" value="${esc(r.sourceUrl||'')}" placeholder="https://..."></label><div><label>Image URL<input name="image" type="url" value="${esc(isRecipeIllustration(r.image)?'':r.image||'')}" placeholder="Optional image from the source"></label>
    <input type="hidden" name="imageAI" value="${isRecipeIllustration(r.image)?esc(r.image):''}">${aiPhotoButton('data-mp-photo-ai')}
    <div class="unbound-ai-photo-staged" data-mp-staged-image ${isRecipeIllustration(r.image)?'':'hidden'}><img alt="Recipe illustration" ${isRecipeIllustration(r.image)?`src="${esc(r.image)}"`:''}><span>Illustration</span><button type="button" class="mp-button mp-light" data-mp-remove-ai-photo>Remove</button></div></div><label>Prep time (minutes)<input name="prepTime" type="number" min="0" max="1440" value="${r.prepTime||''}"></label><label>Cooking time (minutes)<input name="cookTime" type="number" min="0" max="1440" value="${r.cookTime||''}"></label><label>Serves<input name="yield" type="number" min="1" max="100" value="${r.yield||2}" required></label><label class="mp-wide">Ingredients <small>One per line. Keep the original quantities, e.g. 2 tbsp olive oil.</small><textarea name="ingredients" rows="7" required>${esc((r.ingredients||[]).map(i=>i.raw).join('\n'))}</textarea></label><label class="mp-wide">Method <small>One step per line.</small><textarea name="instructions" rows="7">${esc((r.instructions||[]).join('\n'))}</textarea></label><label class="mp-wide">Notes<textarea name="notes" rows="3">${esc(r.notes||'')}</textarea></label></div><div class="mp-actions"><button class="mp-button">Save recipe</button></div></form></section>`;}
-  function detail(r){return `<section class="mp-panel mp-detail"><button class="notebook-back" data-mp-back>Back to Meal Planner</button>${r.image?`<img class="mp-detail-image" src="${esc(r.image)}" alt="" referrerpolicy="no-referrer">`:''}<p class="mp-kicker">${esc(r.sourceName||'MY COOKBOOK')}</p><h2>${esc(r.title)}</h2><p class="mp-muted">${r.prepTime?`Prep ${r.prepTime} min · `:''}${r.cookTime?`Cook ${r.cookTime} min · `:''}Serves ${r.yield}</p>${r.sourceUrl?`<p><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">View original recipe ↗</a></p>`:''}<div class="mp-detail-actions"><button class="mp-button" data-mp-plan="${esc(r.id)}">Add to meal plan</button><button class="mp-button mp-light" data-mp-batch="${esc(r.id)}">Cook a batch</button><button class="mp-button mp-light" data-mp-edit="${esc(r.id)}">Edit</button><button class="mp-button mp-light" data-mp-delete="${esc(r.id)}">Delete</button></div><h3>Ingredients</h3><ul class="mp-ingredients">${r.ingredients.map(i=>`<li>${esc(i.raw)}</li>`).join('')}</ul><h3>Method</h3><ol>${r.instructions.map(i=>`<li>${esc(i)}</li>`).join('')||'<li>Add cooking steps when you edit this recipe.</li>'}</ol>${r.notes?`<h3>Your notes</h3><p>${esc(r.notes)}</p>`:''}<details class="mp-cook-mode"><summary>Cook this recipe step by step</summary>${r.instructions.map((i,n)=>`<p><strong>${n+1}.</strong> ${esc(i)}</p>`).join('')||'<p>Add method steps to use cooking mode.</p>'}</details></section>`;}
+  function detail(r){return `<section class="mp-panel mp-detail"><button class="notebook-back" data-mp-back>Back to Meal Planner</button>${r.image?`<img class="mp-detail-image" src="${esc(r.image)}" alt="" referrerpolicy="no-referrer">`:''}<p class="mp-kicker">${esc(r.sourceName||'MY COOKBOOK')}</p><h2>${esc(r.title)}</h2><p class="mp-muted">${r.prepTime?`Prep ${r.prepTime} min · `:''}${r.cookTime?`Cook ${r.cookTime} min · `:''}Serves ${r.yield}</p>${r.sourceUrl?`<p><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">View original recipe ↗</a></p>`:''}<div class="mp-detail-actions"><button class="mp-button" data-mp-plan="${esc(r.id)}">Add to meal plan</button><button class="mp-button mp-light" data-mp-shopping-ingredients="${esc(r.id)}">Add ingredients to Shopping List</button><button class="mp-button mp-light" data-mp-batch="${esc(r.id)}">Cook a batch</button><button class="mp-button mp-light" data-mp-edit="${esc(r.id)}">Edit</button><button class="mp-button mp-light" data-mp-delete="${esc(r.id)}">Delete</button></div><h3>Ingredients</h3><ul class="mp-ingredients">${r.ingredients.map(i=>`<li>${esc(i.raw)}</li>`).join('')}</ul><h3>Method</h3><ol>${r.instructions.map(i=>`<li>${esc(i)}</li>`).join('')||'<li>Add cooking steps when you edit this recipe.</li>'}</ol>${r.notes?`<h3>Your notes</h3><p>${esc(r.notes)}</p>`:''}<details class="mp-cook-mode"><summary>Cook this recipe step by step</summary>${r.instructions.map((i,n)=>`<p><strong>${n+1}.</strong> ${esc(i)}</p>`).join('')||'<p>Add method steps to use cooking mode.</p>'}</details></section>`;}
   async function handle(dataSet){const d=data();const key=Object.keys(dataSet).find(k=>k.startsWith('mp'));if(!key)return false;
     if('mpPhotoAi' in dataSet||'mpRemoveAiPhoto' in dataSet){
       const form=document.querySelector('[data-mp-recipe-form]'),base=getState();
@@ -108,6 +184,12 @@ export function createMealPlanner({getState,save,render:renderApp,esc,makeId,toa
     }
     if(dataSet.mpFindPantry!==undefined){const q=d.pantry.join(', ');if(!q)return true;d.recipeSearch=q;d.view='discover';persist(d);renderApp();window.open(SOURCES[0][1]+encodeURIComponent(q),'_blank','noopener');return true;}
     if(dataSet.mpShareShopping!==undefined){const rows=buildShoppingRows(d.meals,d.recipes,d.pantry).filter(x=>!d.shoppingChecked?.[(x.food+'|'+x.unit).toLowerCase()]);const lines=[...rows.map(x=>`${x.known&&x.amount?`${Number(x.amount.toFixed(2))} ${x.unit} `:''}${x.food}`),...(d.manualShopping||[]).filter((_,i)=>!d.manualShoppingChecked?.[i])];if(!lines.length){toast('Your shopping list is empty.');return true;}const text=`Unbound shopping list\n${lines.map(x=>'• '+x).join('\n')}`;try{if(navigator.share)await navigator.share({title:'Unbound shopping list',text});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('Shopping list copied. Add it to Alexa in the Alexa app.');}else throw Error('Sharing is not available');}catch(error){if(error.name==='AbortError')return true;try{await navigator.clipboard.writeText(text);toast('Shopping list copied. Add it to Alexa in the Alexa app.');}catch{toast('Could not share the list on this device.');}}return true;}
+    if(dataSet.mpShoppingIngredients){
+      const recipe=d.recipes.find(r=>r.id===dataSet.mpShoppingIngredients);if(!recipe)return true;
+      const rows=buildShoppingRows([{recipeId:recipe.id,portions:recipe.yield}],d.recipes,d.pantry);
+      const count=onShoppingIngredients(rows.map(row=>row.known&&row.amount?`${Number(row.amount.toFixed(2))} ${row.unit?row.unit+' ':''}${row.food}`:row.raw));
+      toast(count?`Added ${count} ingredient${count===1?'':'s'} to Shopping List.`:'No new ingredients to add. Check your pantry or Shopping List.');return true;
+    }
     if(dataSet.mpView){d.view=dataSet.mpView;d.selectedRecipe='';persist(d);renderApp();return true;}
     if(Object.hasOwn(dataSet,'mpBack')){d.selectedRecipe='';persist(d);renderApp();return true;}
     if(dataSet.mpOpen){d.selectedRecipe=dataSet.mpOpen;persist(d);renderApp();return true;}
