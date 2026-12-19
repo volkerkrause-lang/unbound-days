@@ -2780,3 +2780,16 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
  .event-editor-card input,.event-editor-card select,.event-editor-card textarea{width:100%;font-size:16px}
  .event-editor-when label small{min-height:1.4em}
 }
+
+/* Make dated To-Do entries discoverable without creating calendar copies. */
+.task-badges .task-calendar-date{border:0;border-radius:999px;background:#edf2eb;color:#425c48;padding:4px 8px;font:inherit;cursor:pointer;min-height:26px}
+.task-badges .task-calendar-date:hover{background:#dce9da}
+.task-badges .task-calendar-date span{background:none;padding:0;color:inherit}
+.reminder-date-choices{display:flex;gap:16px;margin:8px 0 10px}
+.calendar-reminder-chip svg,.calendar-reminder-row button svg{width:14px;height:14px;vertical-align:-2px;margin-right:5px;color:#906229}
+.calendar-ritual-chip{background:#e8f0e1;color:#38583d;border-color:#c8d7c3;white-space:nowrap}
+.week-rituals{display:grid;gap:2px;margin:4px 0}
+.week-ritual-row{display:flex;gap:7px;align-items:center;color:#46654b;background:#edf3e8;border-radius:6px;padding:2px 5px}
+.week-ritual-row .ritual-check{width:36px;height:36px;flex:none}
+.week-ritual-row .ritual-title{text-align:left;min-width:0;overflow-wrap:anywhere}
+.ritual-calendar-hint{margin:4px 0 8px}
