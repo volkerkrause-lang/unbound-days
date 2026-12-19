@@ -1,4 +1,4 @@
-import {createSavingsFinder} from './savings-finder.js?v=1';
+import {createSavingsFinder} from './savings-finder.js?v=2';
 import {openPersonalAISettings} from './personal-ai-image.js?v=3';
 import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=1';
 import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=22';
@@ -740,6 +740,68 @@ function notebookReminder(title,date,time,extra={}){
  if(!(start>new Date())||dateKey(start)!==date||`${pad(start.getHours())}:${pad(start.getMinutes())}`!==time)throw Error('Choose a date and time in the future.');
  const end=new Date(+start+5*60_000),endDate=dateKey(end),endTime=`${pad(end.getHours())}:${pad(end.getMinutes())}`;
  return {id:id(),title,date,endDate,lastDate:endTime==='00:00'?date:endDate,time,endTime,notes:'',category:'personal',repeat:'none',reminder:'0',source:'notebook-reminder',...extra};
+}
+const savingsScheduleKinds=Object.freeze({application:'Application deadline',expiry:'Offer expiry',renewal:'Renewal',custom:'Follow up'});
+let savingsScheduleDraft=null;
+function openSavingsSchedule(card){
+ if(accountLocked||storageCorrupt||externalChange){toast('Reload or recover the notebook before scheduling.');return;}
+ if(!card||!(/^[a-z0-9_-]{1,120}$/i).test(card.id))return;
+ const today=dateKey(new Date()),hasExpiry=validShoppingDate(card.expiry)&&card.expiry>=today;
+ const kind=hasExpiry?'expiry':'custom';
+ savingsScheduleDraft={id:card.id,title:String(card.title||'Savings opportunity').slice(0,170),account:KEY,state};
+ openModal('Schedule opportunity',`<form id="savings-schedule-form"><div class="form-grid">
+ <label class="wide">Title<input name="title" required maxlength="200" value="${esc(savingsScheduleKinds[kind]+': '+savingsScheduleDraft.title)}"></label>
+ <label>Purpose<select name="kind">${Object.entries(savingsScheduleKinds).map(([k,label])=>`<option value="${k}" ${k===kind?'selected':''}>${label}</option>`).join('')}</select></label>
+ <label>Add to<select name="destination"><option value="task">To-Do and Calendar</option><option value="reminder">Calendar reminder</option></select></label>
+ <label>Date<input name="date" type="date" required min="${today}" value="${hasExpiry?card.expiry:today}"></label>
+ <label data-savings-schedule-time hidden>Time<input name="time" type="time" value="09:00" disabled></label></div>
+ <p class="scratch-note">Calendar reminders alert while Unbound is open.</p><div id="form-error" class="error-text" role="alert"></div>
+ <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Schedule</button></div></form>`);
+ const form=document.querySelector('#savings-schedule-form');
+ let suggested=form.elements.title.value;
+ form.elements.kind.addEventListener('change',()=>{
+  const next=(savingsScheduleKinds[form.elements.kind.value]+': '+savingsScheduleDraft.title).slice(0,200);
+  if(form.elements.title.value===suggested)form.elements.title.value=next;
+  suggested=next;
+ });
+ form.elements.destination.addEventListener('change',()=>{
+  const reminder=form.elements.destination.value==='reminder';
+  form.querySelector('[data-savings-schedule-time]').hidden=!reminder;
+  form.elements.time.disabled=!reminder;form.elements.time.required=reminder;
+ });
+}
+async function submitSavingsSchedule(form,data){
+ const draft=savingsScheduleDraft;
+ if(!draft||draft.account!==KEY||draft.state!==state||accountLocked||externalChange||storageCorrupt||pendingNotebookPatch)throw Error('Reload or recover the notebook before scheduling.');
+ const title=data.title?.trim();
+ if(!title||title.length>200||!Object.hasOwn(savingsScheduleKinds,data.kind))throw Error('Enter a title and purpose.');
+ if(!validShoppingDate(data.date)||data.date<dateKey(new Date()))throw Error('Choose today or a future date.');
+ if(!['task','reminder'].includes(data.destination))throw Error('Choose where to schedule this.');
+ const recordId=`savings-${draft.id}-${data.date}-${data.kind}`;
+ const same=(entry)=>entry.id===recordId||entry.savingsSchedule?.id===draft.id&&entry.savingsSchedule?.kind===data.kind&&entry.date===data.date;
+ if([...state.tasks,...state.events].some(entry=>!entry.deleted&&same(entry)))throw Error('This opportunity is already scheduled for that date and purpose.');
+ const collection=data.destination==='task'?'tasks':'events';
+ const metadata={savingsSchedule:{id:draft.id,kind:data.kind}};
+ const record=collection==='tasks'?{id:recordId,title,date:data.date,listId:'local',done:false,priority:'important',notes:'',...metadata}:notebookReminder(title,data.date,data.time,{id:recordId,...metadata});
+ const button=form.querySelector('[type=submit]');
+ if(button.disabled)return;
+ button.disabled=true;
+ const notebook=state;
+ // Edit/restore a previously deleted deterministic ID in place, never append a duplicate.
+ const previous=notebook[collection].find(item=>item.id===recordId);
+ notebook[collection]=notebook[collection].filter(item=>item.id!==recordId);
+ notebook[collection].push(record);
+ try{
+  save({skipGoogleTaskSync:true});await mirrorQueue;
+  if(storageError&&state===notebook)throw Error('Could not confirm the save. Your draft is still here.');
+  if(state!==notebook||KEY!==draft.account||!form.isConnected)return;
+  savingsScheduleDraft=null;closeModal();render();
+  toast(collection==='tasks'?'Added to To-Do and Calendar.':'Reminder set in Calendar.');
+ }catch(err){
+  notebook[collection]=notebook[collection].filter(item=>item!==record);
+  if(previous&&!notebook[collection].some(item=>item.id===recordId))notebook[collection].push(previous);
+  throw err;
+ }finally{button.disabled=false;}
 }
 function reminderQuickForm(title){
  const today=dateKey(new Date());
@@ -1509,6 +1571,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const form=e.tar
 if(form.id==='template-library-form'&&templateLibrary.submit(form,data))return;
 if(taskView.submit(form,data))return;
 if(form.id==='reminder-quick'){const title=data.title.trim();if(!title)throw Error('Enter a reminder.');reminderQuickForm(title);return;}
+if(form.id==='savings-schedule-form'){await submitSavingsSchedule(form,data);return;}
 if(form.id==='task-reminder-form'){
  if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before adding a reminder.');
  const button=form.querySelector('[type=submit]');
@@ -2474,7 +2537,7 @@ function getLearningTrainer(){return trainerInstance??=createLearningTrainer({en
 let diyWorkshop;
 function getDiyWorkshop(){return diyWorkshop??=createDiyWorkshop({entries:()=>state.entries,saveEntries:saveNotebookPatch,render,toast,scope:()=>KEY,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,isOpen:()=>!closed&&section==='goals'&&plannerMode==='diy'});}
 let savingsFinder;
-function getSavingsFinder(){return savingsFinder??=createSavingsFinder({entries:()=>state.entries,saveEntries:saveNotebookPatch,render,toast,scope:()=>KEY,esc,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt});}
+function getSavingsFinder(){return savingsFinder??=createSavingsFinder({onSchedule:openSavingsSchedule,onDictate:(field,button)=>{if(field&&button)dictation.start(field,button);},entries:()=>state.entries,saveEntries:saveNotebookPatch,render,toast,scope:()=>KEY,esc,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt});}
 document.addEventListener('toggle',event=>{if(plannerMode==='savings'&&event.target.isConnected&&event.target.matches?.('.sf-profile'))getSavingsFinder().rememberProfile(event.target);},true);
 function renderPlanner(){
  if(plannerMode==='savings')return plannerCategoryBack('money')+getSavingsFinder().render();
@@ -2539,7 +2602,7 @@ document.addEventListener('change',e=>{
  if(e.target.matches('[data-planner-bulk-select]'))plannerUpdateBatch(e.target.closest('[data-planner-batch]'));
 });
 function plannerClick(data,button){
- if(plannerMode==='savings'&&getSavingsFinder().handle(data))return true;
+ if(plannerMode==='savings'&&getSavingsFinder().handle(data,button))return true;
  if(plannerMode==='diy'&&getDiyWorkshop().handle(data,button))return true;
  if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='household-budget'&&getBudgetPlanner().handle(data))return true;
  if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='moving-planner'){
