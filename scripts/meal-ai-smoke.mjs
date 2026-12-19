@@ -43,16 +43,25 @@ try{
   await image.locator('input[type=file]').setInputFiles({name:'meal.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')});
   await image.waitFor({state:'hidden'});
   await panel.locator('[data-meal-ai-image-preview]').waitFor();
-  await panel.getByRole('button',{name:'Save to My cookbook',exact:true}).click();
+  // The separate cookbook save remains optional. Exercise both routes.
+  if(width===820){
+   await panel.getByRole('button',{name:'Save to My cookbook',exact:true}).click();
+   await form.getByRole('status').getByText(/Recipe saved in My cookbook/).waitFor();
+  }else{
+   await form.getByRole('status').getByText(/Save meal adds this recipe to My cookbook too/).waitFor();
+   assert.equal((await getPlanner()).recipes.length,0);
+  }
   assert.equal(await form.locator('[name=date]').inputValue(),date);
   assert.equal(await form.locator('[name=title]').inputValue(),draft.title);
   assert.equal(await form.locator('[name=mealPortions]').inputValue(),'3');
-  const [saved]= (await getPlanner()).recipes;
-  assert.equal(saved.title,draft.title);
-  assert.match(saved.image,/^data:image\/jpeg;base64,/);
   assert.equal((await read()).events.length,0);
   await form.getByRole('button',{name:'Save meal',exact:true}).click();
   await form.waitFor({state:'hidden'});
+  const recipes=(await getPlanner()).recipes;
+  assert.equal(recipes.length,1,'both save paths create one shared cookbook recipe');
+  const [saved]=recipes;
+  assert.equal(saved.title,draft.title);
+  assert.match(saved.image,/^data:image\/jpeg;base64,/);
   assert.equal((await getPlanner()).meals[0].recipeId,saved.id);
   assert.equal((await read()).events[0].date,date);
   await page.reload({waitUntil:'domcontentloaded'});await day();
@@ -70,7 +79,7 @@ try{
   await page.locator('[data-planner-choice=meals]').click();
   const mp=page.locator('.meal-planner');
   await mp.getByRole('button',{name:'My cookbook',exact:true}).click();
-  await mp.getByRole('button',{name:new RegExp(draft.title)}).click();
+  await mp.locator('.mp-card-main').filter({hasText:draft.title}).click();
   await mp.locator('.mp-detail-image').waitFor();
   await mp.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
   await mp.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
@@ -88,6 +97,23 @@ try{
   await plannerPanel.getByRole('button',{name:'Save to My cookbook',exact:true}).click();
   await mp.getByRole('heading',{name:'Weekend chickpea rice',exact:true}).waitFor();
   assert.equal((await getPlanner()).recipes.length,2);
+  page.once('dialog',dialog=>dialog.dismiss());
+  await mp.getByRole('button',{name:'Delete recipe: Weekend chickpea rice',exact:true}).click();
+  assert.equal((await getPlanner()).recipes.length,2,'cancel preserves the recipe');
+  page.once('dialog',async dialog=>{assert.match(dialog.message(),/Weekend chickpea rice/);await dialog.accept();});
+  await mp.getByRole('button',{name:'Delete recipe: Weekend chickpea rice',exact:true}).click();
+  await mp.locator('.mp-detail').waitFor({state:'hidden'});
+  assert.equal((await getPlanner()).recipes.length,1);
+  page.once('dialog',async dialog=>{assert.match(dialog.message(),/Existing planned meals/);await dialog.accept();});
+  await mp.getByRole('button',{name:'Delete recipe: '+draft.title,exact:true}).click();
+  await mp.getByRole('button',{name:'Delete recipe: '+draft.title,exact:true}).waitFor({state:'hidden'});
+  assert.equal((await getPlanner()).recipes[0].removedFromCookbook,true);
+  assert.equal((await read()).events[0].mealPlannerRecipeId,saved.id);
+  await page.reload({waitUntil:'domcontentloaded'});await day();
+  await page.getByRole('button',{name:draft.title,exact:true}).click();
+  await form.getByText('Cook the rice.',{exact:true}).waitFor();
+  await form.locator('.mp-calendar-photo').waitFor();
+
   assert.deepEqual(errors,[]);
   await page.close();console.log(width+': calendar AI handoff, photo, saved cookbook, planned meal, deduplicated shopping and planner manual paste passed.');
  }
