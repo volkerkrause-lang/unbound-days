@@ -36,7 +36,7 @@ import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareS
 import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
 import * as TravelPlanner from './travel-planner.js?v=0.1.11';
 import * as TravelDocument from './travel-extractor.js?v=0.1.2';
-import * as MealPlanner from './meal-planner.js?v=0.1.8';
+import * as MealPlanner from './meal-planner.js?v=0.1.9';
 import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.18.1';
 import {createMovingPlanner} from './moving-planner.js?v=0.1.4';
 

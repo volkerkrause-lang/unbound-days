@@ -90,3 +90,11 @@
 .mp-recipe-card .mp-delete-recipe{border-left:1px solid var(--mp-line)}
 .mp-detail-actions .mp-delete-recipe{font-size:.85rem;border-radius:8px}
 .mp-recipe-card[hidden]{display:none}
+
+.mp-web-recipe{background:#eef3eb;border-color:#d7e1d2}
+.mp-web-recipe:not([open])>summary{background:#f0ede2;color:#574b33}
+.mp-web-recipe>summary svg{vertical-align:-4px;margin-inline:2px 6px;color:#6e6448}
+.mp-web-recipe [data-meal-web-search]{margin-bottom:12px}
+.mp-web-recipe label{display:grid;gap:5px;margin-bottom:8px}
+.mp-web-recipe input{min-width:0;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #cbd6c7;background:#fffdf8}
+.mp-web-recipe [data-meal-ai-status]:empty{display:none}
