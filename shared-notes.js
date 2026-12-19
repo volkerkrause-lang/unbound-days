@@ -1,5 +1,5 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=4';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=5';
 import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=7';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
@@ -95,9 +95,10 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const {checked,label}=checklistState(n,parent);
   return `<div class="shared-checklist-tools" data-checklist-parent="${esc(parent)}">
    <span class="shared-check-progress" ${parent?'':'data-shared-count'} role="status">${label}</span>
-   <button class="shared-quiet shared-check-add" type="button" data-s-note="listAdd" data-parent="${esc(parent)}" aria-label="${title?'Add item to '+esc(title):'Add item'}">Add item</button>
+   <button class="shared-quiet shared-check-add" type="button" data-s-note="listAdd" data-parent="${esc(parent)}" aria-label="${title?'Add item to '+esc(title):'Add item'}" title="Add item"></button>
    <button class="shared-quiet shared-check-reset" type="button" data-s-note="resetTicks" data-parent="${esc(parent)}" aria-label="${title?'Clear tick marks in '+esc(title):'Clear tick marks'}" title="Untick all items in this list" ${checked.length?'':'disabled'}></button>
-   <button class="shared-quiet shared-check-clear" type="button" data-s-note="clearList" data-parent="${esc(parent)}" aria-label="${title?'Clear list in '+esc(title):'Clear list'}" title="Remove the items in this list"></button>
+   <button class="shared-quiet shared-check-clear" type="button" data-s-note="clearList" data-parent="${esc(parent)}" aria-label="${title?'Clear list in '+esc(title):'Clear list'}" title="Delete all items in this list"></button>
+   ${historyButtons('data-s-note',esc(title))}
   </div>`;
  }
  function paintChecklists(n){
@@ -106,16 +107,19 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    const {checked,label}=checklistState(n,controls.dataset.checklistParent);
    controls.querySelector('.shared-check-progress').textContent=label;
    controls.querySelector('.shared-check-reset').disabled=!checked.length;
+   controls.querySelector('.shared-check-clear').disabled=!label;
   }
  }
  function refreshHistory(){
   clearTimeout(historyTimer);
   const record=current&&historyByNote.get(current.id);
+  const headerHistory=root()?.querySelector('.shared-compact-top .shared-history');
+  if(headerHistory)headerHistory.hidden=!liveHistory(record)||record.listScope!==null;
   paintHistory(root(),record,busy);
   if(record?.expires>Date.now()&&Number.isFinite(record.expires))historyTimer=setTimeout(()=>refreshHistory(),record.expires-Date.now()+1);
  }
- function recordHistory(id,inverse,replay){
-  const record=historyRecord(inverse,replay);
+ function recordHistory(id,inverse,replay,listScope){
+  const record=historyRecord(inverse,replay,listScope);
   if(record)historyByNote.set(id,record);else historyByNote.delete(id);
  }
  function notice(message='',quiet=false){
@@ -287,13 +291,14 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const turn=request,uid=owner;
   busy=true;if(button)button.disabled=true;refreshHistory();
   const before=current?.entries?.find(x=>x.id===p.entry);
+  const listScope=replay?historyByNote.get(p.id)?.listScope??null:checklistHistoryScope(current,a,p,before);
   try{
    if(a==='tick_batch'||a==='remove_check_batch'){
     const active=()=>turn===request&&uid===Accounts.user?.id&&modal.open;
     const removed=a==='remove_check_batch';
     const result=removed?await applyChecklistRemovalBatch(p.changes,(action,params)=>api(action,{...params,id:p.id}),active):await applyChecklistBatch(p.changes,change=>api('tick',{...change,id:p.id}),active);
     if(!active()||!root())return;
-    if(result.restore.length)recordHistory(p.id,[a,{changes:result.restore,parent:p.parent}],replay);
+    if(result.restore.length)recordHistory(p.id,[a,{changes:result.restore,parent:p.parent}],replay,listScope);
     const changed=await readPage(p.id);
     if(!active()||!root())return;
     current=changed;
@@ -319,7 +324,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(a==='invite'){panel='share';detailView(current,result.code);root()?.querySelector('[data-shared-code]')?.focus();return;}
    if(a==='join'){invite='';try{sessionStorage.removeItem(inviteKey);}catch{}}
    if(['add','tick','edit','heading','attach','add_child','delete_entry','restore_entry'].includes(a)){
-    recordHistory(p.id,reverseSharedChange(a,p,before,result),replay);
+    recordHistory(p.id,reverseSharedChange(a,p,before,result),replay,listScope);
     notice(replay==='undo'?'Change undone.':replay==='redo'?'Change redone.':a==='delete_entry'?'Entry removed.':'Saved.',Boolean(replay));
     const changed=await readPage(p.id);
     if(turn!==request||!root()||!modal.open)return;
@@ -413,7 +418,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   }
   if(a==='undo'||a==='redo'){
    const record=historyByNote.get(id);
-   if(!record||record.direction!==a||record.expires<=Date.now()){refreshHistory();return;}
+   if(!record||record.direction!==a||record.listScope!==historyScope(b)||record.expires<=Date.now()){refreshHistory();return;}
    const [key,params]=record.action;void mutate(key,{...params,id},b,a);return;
   }
   if(a==='delete_entry'){

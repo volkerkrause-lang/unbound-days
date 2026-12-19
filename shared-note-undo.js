@@ -1,12 +1,23 @@
-export function historyRecord(action,replay=''){
- return action?{action,direction:replay==='undo'?'redo':'undo',expires:(action[0]==='restore_entry'||action[0]==='remove_check_batch'&&action[1].changes.some(item=>item[0]==='restore_entry'))?Date.now()+285000:Infinity}:null;
+export function historyRecord(action,replay='',listScope=null){
+ return action?{action,listScope,direction:replay==='undo'?'redo':'undo',expires:(action[0]==='restore_entry'||action[0]==='remove_check_batch'&&action[1].changes.some(item=>item[0]==='restore_entry'))?Date.now()+285000:Infinity}:null;
 }
 
-export const historyButtons=(actionAttr)=>`<div class="shared-history" role="group" aria-label="Edit history">${['undo','redo'].map(direction=>`<button type="button" class="shared-quiet shared-history-arrow" ${actionAttr}="${direction}" data-history-direction="${direction}" aria-label="${direction==='undo'?'Undo':'Redo'}" title="${direction==='undo'?'Undo last change':'Redo last change'}" disabled></button>`).join('')}</div>`;
+export const historyButtons=(actionAttr,label='')=>`<div class="shared-history" role="group" aria-label="Edit history">${['undo','redo'].map(direction=>`<button type="button" class="shared-quiet shared-history-arrow" ${actionAttr}="${direction}" data-history-direction="${direction}" aria-label="${direction==='undo'?'Undo':'Redo'}${label?' in '+label:''}" title="${direction==='undo'?'Undo last change':'Redo last change'}" disabled></button>`).join('')}</div>`;
 
+export const historyScope=button=>button.closest('[data-checklist-parent]')?.dataset.checklistParent??null;
+export const liveHistory=record=>!!record&&record.expires>Date.now();
+export function checklistHistoryScope(note,action,params,before){
+ if(action==='tick_batch'||action==='remove_check_batch')return params.parent??null;
+ if(before?.kind==='check'||['add','add_child'].includes(action)&&params.kind==='check')
+  return params.parent||note?.parents?.[params.entry]||'';
+ return null;
+}
 export function paintHistory(container,record,busy=false){
+ const active=liveHistory(record);
+ for(const tools of container?.querySelectorAll('[data-checklist-parent]')||[])
+  tools.toggleAttribute('data-list-replay',active&&record.listScope===tools.dataset.checklistParent);
  for(const button of container?.querySelectorAll('[data-history-direction]')||[]){
-  button.disabled=busy||record?.direction!==button.dataset.historyDirection||record.expires<=Date.now();
+  button.disabled=busy||!active||record.listScope!==historyScope(button)||record.direction!==button.dataset.historyDirection;
  }
 }
 

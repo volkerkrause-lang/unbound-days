@@ -1,5 +1,5 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=4';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=5';
 import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=7';
 import {accountConfig} from './account-config.js';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
@@ -16,13 +16,13 @@ let current=null,history=null,historyTimer;
 const historyHost=by('guest-history');historyHost.innerHTML=historyButtons('data-guest-history');
 function refreshHistory(){
  clearTimeout(historyTimer);
- historyHost.hidden=halted||current?.access!=='edit';
- paintHistory(historyHost,history,busy);
+ historyHost.hidden=halted||current?.access!=='edit'||!liveHistory(history)||history.listScope!==null;
+ paintHistory(page,history,busy);
  if(history?.expires>Date.now()&&Number.isFinite(history.expires))historyTimer=setTimeout(refreshHistory,history.expires-Date.now()+1);
 }
-historyHost.addEventListener('click',e=>{
+page.addEventListener('click',e=>{
  const b=e.target.closest('[data-guest-history]'),direction=b?.dataset.guestHistory;
- if(!b||history?.direction!==direction||history.expires<=Date.now()){refreshHistory();return;}
+ if(!b||history?.direction!==direction||history.listScope!==historyScope(b)||history.expires<=Date.now()){refreshHistory();return;}
  void write(...history.action,b,null,direction);
 });
 const msg=(value,quiet=false)=>{status.toggleAttribute('data-history-status',quiet);status.textContent=value;refreshHistory();};
@@ -66,11 +66,11 @@ function makeNestedTools(item){
 }
 function makeChecklistTools(n,parent='',title=''){
  const {checked,label}=checklistState(n,parent);
- const tools=el('div',null,'shared-checklist-tools');
+ const tools=el('div',null,'shared-checklist-tools');tools.dataset.checklistParent=parent;
  const chip=el('span',label,'shared-check-progress');
  chip.setAttribute('role','status');tools.append(chip);
- if(n.access==='edit'&&label){
-  const add=button('Add item',e=>{
+ if(n.access==='edit'){
+  const add=button('',e=>{
    const drawer=parent?e.currentTarget.closest('.shared-text-card')?.querySelector('.shared-nested-tools'):by('guest-add');
    if(!drawer)return;
    const editor=drawer.querySelector('form');
@@ -79,10 +79,10 @@ function makeChecklistTools(n,parent='',title=''){
    editor.elements.body.focus();
   },'shared-quiet shared-check-add');
   add.setAttribute('aria-label',title?'Add item to '+title:'Add item');
-  tools.append(add);
+  add.title='Add item';tools.append(add);
   const reset=button('',e=>{
    const changes=checklistReset(current,parent);
-   if(changes.length)void write('tick_batch',{changes},e.currentTarget);
+   if(changes.length)void write('tick_batch',{changes,parent},e.currentTarget);
   },'shared-quiet shared-check-reset');
   reset.disabled=!checked.length;reset.title='Untick all items in this list';
   reset.setAttribute('aria-label',title?'Clear tick marks in '+title:'Clear tick marks');tools.append(reset);
@@ -96,7 +96,10 @@ function makeChecklistTools(n,parent='',title=''){
    if(!confirm('Remove '+count+' checklist '+(count===1?'item':'items')+'? Notes and photos stay.'+(count>8?' Undo can restore up to the last 8 items removed.':'')))return;
    void write('remove_check_batch',{parent:scope,changes},e.currentTarget);
   },scope===null?'shared-quiet shared-check-clear-all':'shared-quiet shared-check-clear');
-  if(label){const clearList=clear(parent,'Clear list');clearList.setAttribute('aria-label',title?'Clear list in '+title:'Clear list');tools.append(clearList);}
+  const clearList=clear(parent,'Clear list');clearList.setAttribute('aria-label',title?'Clear list in '+title:'Clear list');clearList.title='Delete all items in this list';clearList.disabled=!label;tools.append(clearList);
+  const group=el('div');group.innerHTML=historyButtons('data-guest-history');
+  if(title)for(const control of group.querySelectorAll('[data-history-direction]'))control.setAttribute('aria-label',control.getAttribute('aria-label')+' in '+title);
+  tools.append(group.firstElementChild);
   if(!parent&&checklistRemoval(n,null).length>checklistRemoval(n,'').length)tools.append(clear(null,'Clear all lists'));
  }
  return tools;
@@ -162,7 +165,7 @@ function render(n){
    row.classList.add('guest-editing');main.append(f);input.focus();
   }));
   if(!child&&item.kind==='text'){
-   if(kids.length){row.append(makeChecklistTools(n,item.id,item.body));const group=el('ul',null,'shared-children');group.setAttribute('aria-label','Photos and checklist for this note');group.append(...kids.map(x=>renderItem(x,true)));row.append(group);}
+   row.append(makeChecklistTools(n,item.id,item.body));if(kids.length){const group=el('ul',null,'shared-children');group.setAttribute('aria-label','Photos and checklist for this note');group.append(...kids.map(x=>renderItem(x,true)));row.append(group);}
    if(n.access==='edit')row.append(makeNestedTools(item));
   }
   return row;
@@ -196,25 +199,26 @@ async function refresh(quiet=false){
 async function write(a,p,b,done,replay=''){
  if(busy||loading||halted){if(!halted)msg('Please wait a moment and try again.');return;}
  busy=true;if(b)b.disabled=true;refreshHistory();
+ const before=current?.entries?.find(x=>x.id===p.entry), listScope=replay?history?.listScope??null:checklistHistoryScope(current,a,p,before);
  try {
   if(a==='remove_check_batch'){
    const result=await applyChecklistRemovalBatch(p.changes,(action,params)=>api(action,params),()=>!halted&&current?.access==='edit');
-   if(result.restore.length)history=historyRecord(['remove_check_batch',{parent:p.parent,changes:result.restore}],replay);
+   if(result.restore.length)history=historyRecord(['remove_check_batch',{parent:p.parent,changes:result.restore}],replay,listScope);
    await refresh();
    if(!halted)msg(checklistRemovalMessage(result,replay),Boolean(replay)&&!result.failed);
    return;
   }
   if(a==='tick_batch'){
    const result=await applyChecklistBatch(p.changes,change=>api('tick',change),()=>!halted);
-   if(result.restore.length)history=historyRecord(['tick_batch',{changes:result.restore}],replay);
+   if(result.restore.length)history=historyRecord(['tick_batch',{changes:result.restore,parent:p.parent}],replay,listScope);
    await refresh();
    if(!halted)msg(checklistBatchMessage(result,replay),Boolean(replay)&&!result.failed);
    return;
   }
   if(a==='attach'||a==='add_child'&&p.kind==='photo')p.jpeg=p.jpeg||(p.webPhoto?await compactSharedWebPhoto(p.webPhoto):await compactSharedPhoto(p.file));
   delete p.file;delete p.webPhoto;
-  const prev=current?.entries?.find(x=>x.id===p.entry),result=await api(a,p);
-  history=historyRecord(reverseSharedChange(a,p,prev,result),replay);
+  const result=await api(a,p);
+  history=historyRecord(reverseSharedChange(a,p,before,result),replay,listScope);
   done?.();await refresh();
   if(a==='add_child'&&!halted){
    const target=list.querySelector('[data-entry="'+CSS.escape(p.parent)+'"] .shared-nested-tools');

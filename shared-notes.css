@@ -324,3 +324,17 @@
  content:"";width:18px;height:18px;background:currentColor;
  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7'/%3E%3C/svg%3E") center/contain no-repeat;
 }
+
+/* One compact row per tick list; the edit arrows only affect this list. */
+.shared-workspace .shared-compact-top .shared-history[hidden]{display:none!important}
+.shared-workspace .shared-checklist-tools{gap:1px;flex-wrap:wrap}
+.shared-workspace .shared-checklist-tools[data-list-replay]:has(.shared-check-progress:empty){display:flex}
+.shared-workspace .shared-checklist-tools .shared-check-progress{
+ padding:3px 6px;margin-right:auto;font-size:.73rem
+}
+.shared-workspace .shared-checklist-tools :is(.shared-check-add,.shared-check-reset,.shared-check-clear,.shared-history-arrow){
+ display:inline-grid;place-items:center;width:37px;min-width:37px;height:44px;min-height:44px;padding:0;
+}
+.shared-workspace .shared-checklist-tools:has(.shared-check-progress:empty) :is(.shared-check-reset,.shared-check-clear){display:none}
+.shared-workspace .shared-checklist-tools .shared-check-clear:disabled{opacity:.35}
+.shared-workspace .shared-checklist-tools .shared-check-add::before{font-size:1.1rem}
