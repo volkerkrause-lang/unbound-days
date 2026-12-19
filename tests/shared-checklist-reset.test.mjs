@@ -40,3 +40,21 @@ test('a deletion receipt expires and redo does not remove a newly populated subt
  assert.equal(redo.action[1].onlyItem,true);
  assert.equal(reverseSharedChange('restore_entry',{entry:'one',version:4,withChildren:true}),null);
 });
+
+test('clearing lists targets only check rows and reports the receipt limit',async()=>{
+ const {checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage}=await import('../shared-note-undo.js');
+ const entries=Array.from({length:10},(_,i)=>({id:'check'+i,kind:'check',version:4,done:false}));
+ const page={entries:[...entries,{id:'note',kind:'text',version:1},{id:'photo',kind:'text',version:1}],parents:{check0:'note',photo:'note'},blocks:{photo:'photo'}};
+ assert.deepEqual(checklistRemoval(page,'note').map(x=>x[1].entry),['check0']);
+ assert.equal(checklistRemoval(page,'').length,9);
+ const res=await applyChecklistRemovalBatch(checklistRemoval(page),async(a,p)=>{
+  assert.equal(a,'delete_entry');assert.equal(p.onlyItem,true);
+  return {receipt:p.entry};
+ });
+ assert.equal(res.restore.length,8);assert.equal(res.limited,2);
+ assert.match(checklistRemovalMessage(res),/last 8/);
+ const back=await applyChecklistRemovalBatch(res.restore,async(a,p)=>{assert.equal(a,'restore_entry');return {};});
+ assert.equal(back.restore[0][1].version,5);
+ const conflict=await applyChecklistRemovalBatch(checklistRemoval(page),async()=>{throw new Error('changed');});
+ assert.equal(conflict.restore.length,0);assert.equal(conflict.failed,10);
+});

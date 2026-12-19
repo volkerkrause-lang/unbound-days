@@ -1,5 +1,5 @@
 import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=1';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=3';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory} from './shared-note-undo.js?v=4';
 import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=7';
 import {accountConfig} from './account-config.js';
 import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=2';
@@ -86,6 +86,18 @@ function makeChecklistTools(n,parent='',title=''){
   },'shared-quiet shared-check-reset');
   reset.disabled=!checked.length;reset.title='Untick all items in this list';
   reset.setAttribute('aria-label',title?'Clear tick marks in '+title:'Clear tick marks');tools.append(reset);
+ }
+ if(n.access==='edit'){
+  const clear=(scope,caption)=>button(caption,e=>{
+   if(current?.access!=='edit')return;
+   const changes=checklistRemoval(current,scope);
+   if(!changes.length)return;
+   const count=changes.length;
+   if(!confirm('Remove '+count+' checklist '+(count===1?'item':'items')+'? Notes and photos stay.'+(count>8?' Undo can restore up to the last 8 items removed.':'')))return;
+   void write('remove_check_batch',{parent:scope,changes},e.currentTarget);
+  },scope===null?'shared-quiet shared-check-clear-all':'shared-quiet shared-check-clear');
+  if(label){const clearList=clear(parent,'Clear list');clearList.setAttribute('aria-label',title?'Clear list in '+title:'Clear list');tools.append(clearList);}
+  if(!parent&&checklistRemoval(n,null).length>checklistRemoval(n,'').length)tools.append(clear(null,'Clear all lists'));
  }
  return tools;
 }
@@ -185,6 +197,13 @@ async function write(a,p,b,done,replay=''){
  if(busy||loading||halted){if(!halted)msg('Please wait a moment and try again.');return;}
  busy=true;if(b)b.disabled=true;refreshHistory();
  try {
+  if(a==='remove_check_batch'){
+   const result=await applyChecklistRemovalBatch(p.changes,(action,params)=>api(action,params),()=>!halted&&current?.access==='edit');
+   if(result.restore.length)history=historyRecord(['remove_check_batch',{parent:p.parent,changes:result.restore}],replay);
+   await refresh();
+   if(!halted)msg(checklistRemovalMessage(result,replay),Boolean(replay)&&!result.failed);
+   return;
+  }
   if(a==='tick_batch'){
    const result=await applyChecklistBatch(p.changes,change=>api('tick',change),()=>!halted);
    if(result.restore.length)history=historyRecord(['tick_batch',{changes:result.restore}],replay);
