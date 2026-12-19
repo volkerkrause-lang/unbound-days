@@ -60,22 +60,30 @@ export function isDuplicateRecipe(existing,candidate){
 }
 
 export function createMealPlanner({getState,save,saveEntries,render:renderApp,esc,makeId,toast,onCalendarMeal=()=>{},onShoppingIngredients=()=>0}) {
-  let busy=false, importError='', selectedMealId='';
+  let importError='', selectedMealId='';
   const aiDrafts=new WeakMap();
   const data=()=>parseData(getState().entries);
   const visibleRecipes=d=>d.recipes.filter(r=>!r.removedFromCookbook);
-  const calendarDraft=form=>aiDrafts.get(form.querySelector('[data-meal-ai-calendar]'));
+  const calendarDrafts=new WeakMap();
+  const calendarDraft=form=>calendarDrafts.get(form);
+  const isCalendarPanel=panel=>panel.matches('[data-meal-ai-calendar],[data-meal-web-calendar]');
   function pickCalendarDraft(panel,recipe){
-    if(!panel.hasAttribute('data-meal-ai-calendar'))return;
+    if(!isCalendarPanel(panel))return;
     const form=panel.closest('form'),select=form?.elements.mealRecipeId;
     if(!select)return;
     select.querySelector('[data-draft-recipe]')?.remove();
-    const option=new Option(recipe.title,recipe.id);
-    option.dataset.draftRecipe='';
-    select.add(option);select.value=recipe.id;
+    const existing=[...select.options].find(option=>option.value===recipe.id);
+    if(existing)calendarDrafts.delete(form);
+    else{
+      calendarDrafts.set(form,recipe);
+      const option=new Option(recipe.title,recipe.id);
+      option.dataset.draftRecipe='';
+      select.add(option);
+    }
+    select.value=recipe.id;
     updateCalendarPreview(form,{autoTitle:true});
     const notice=form.querySelector('[data-meal-save-notice]');
-    notice.hidden=false;notice.textContent='Save meal adds this recipe to My cookbook too.';
+    notice.hidden=false;notice.textContent=existing?'This recipe is already in My cookbook. Tap Save meal to schedule it.':'Save meal adds this recipe to My cookbook too.';
   }
   async function saveCalendarRecipe(form,recipeId){
     const d=data();
@@ -140,14 +148,84 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
       </div>
     </details>`;
   }
-  function reviewAIRecipe(panel,text){
-    const recipe=cleanRecipe(parseAIRecipe(text),makeId), review=panel.querySelector('[data-meal-ai-review]');
+  function webPanel(calendar=false){
+    return `<details class="mp-ai-recipe mp-web-recipe" data-meal-web-panel${calendar?' data-meal-web-calendar':''}>
+      <summary><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg> Find recipes on the web</summary>
+      <div class="mp-ai-content">
+        <label>What would you like to cook?<input type="search" data-meal-web-query data-no-writing-tools maxlength="200" placeholder="e.g. easy chicken paella"></label>
+        <button type="button" class="mp-button" data-meal-web-search>Search in browser ↗</button>
+        <p>Found a recipe? Copy the page link, then come back here.</p>
+        <button type="button" class="mp-button mp-light" data-meal-web-paste>Paste link &amp; import</button>
+        <details class="mp-ai-extra"><summary>Enter link manually</summary><label>Recipe page link<input type="text" inputmode="url" data-meal-web-url data-no-writing-tools autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="https://…"></label><button type="button" class="mp-button mp-light" data-meal-web-import>Import recipe</button></details>
+        <p class="mp-muted" role="status" data-meal-ai-status></p>
+        <div data-meal-ai-review></div>
+      </div>
+    </details>`;
+  }
+  function reviewRecipe(panel,recipe,{web=false,alreadySaved=false}={}){
+    const review=panel.querySelector('[data-meal-ai-review]');
     aiDrafts.set(panel,recipe);
     pickCalendarDraft(panel,recipe);
-    review.innerHTML=`<h3>${esc(recipe.title)}</h3><p>Serves ${recipe.yield}</p><p><strong>Ingredients</strong></p><ul>${recipe.ingredients.map(x=>`<li>${esc(x.raw)}</li>`).join('')}</ul><p><strong>Method</strong></p><ol>${recipe.instructions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${recipe.notes?`<p>${esc(recipe.notes)}</p>`:''}<div class="mp-actions">${aiPhotoButton('data-meal-ai-image','Create meal image with AI')}<button type="button" class="mp-button" data-meal-ai-save>Save to My cookbook</button></div><img class="mp-ai-preview-image" data-meal-ai-image-preview alt="Meal illustration" hidden>`;
+    review.innerHTML=`<h3>${esc(recipe.title)}</h3><p>Serves ${esc(recipe.yield)}${web&&recipe.sourceUrl?` · <a href="${esc(recipe.sourceUrl)}" target="_blank" rel="noopener noreferrer">Original recipe ↗</a>`:''}</p>${web&&recipe.image?`<img class="mp-ai-preview-image" src="${esc(recipe.image)}" alt="" referrerpolicy="no-referrer">`:''}<p><strong>Ingredients</strong></p><ul>${recipe.ingredients.map(x=>`<li>${esc(x.raw)}</li>`).join('')}</ul><p><strong>Method</strong></p><ol>${recipe.instructions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${recipe.notes?`<p>${esc(recipe.notes)}</p>`:''}<div class="mp-actions">${web?'':aiPhotoButton('data-meal-ai-image','Create meal image with AI')}${alreadySaved&&isCalendarPanel(panel)?'':`<button type="button" class="mp-button" data-meal-ai-save>${alreadySaved?'Open in My cookbook':'Save to My cookbook'}</button>`}</div><img class="mp-ai-preview-image" data-meal-ai-image-preview alt="Meal illustration" hidden>`;
     review.scrollIntoView({block:'nearest'});
-    panel.querySelector('[data-meal-ai-status]').textContent='Recipe ready to review. Nothing has been saved yet.';
+    panel.querySelector('[data-meal-ai-status]').textContent=alreadySaved?'This recipe is already in My cookbook.':'Recipe ready to review. Nothing has been saved yet.';
   }
+  function publicRecipeLink(raw){
+    const text=String(raw||'').trim();
+    if(!text||text.length>2048)throw Error('Copy the address of a recipe page, not the recipe text.');
+    let url;
+    try{url=new URL(text);}catch{throw Error('Paste the full link to the recipe page.');}
+    if(url.protocol!=='https:'||url.username||url.password)throw Error('Use a public recipe link that starts with https://.');
+    url.hash='';
+    return url.href;
+  }
+  async function fetchWebRecipe(raw){
+    const url=publicRecipeLink(raw);
+    const response=await fetch('/api/recipe-import',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({url})});
+    const result=await response.json().catch(()=>null);
+    if(!response.ok||!result?.recipe)throw Error(result?.message||'Could not read the recipe. Check the link or try another page.');
+    const recipe=cleanRecipe({...result.recipe,sourceUrl:result.url||url,sourceName:result.sourceName||new URL(url).hostname.replace(/^www\./u,'')},makeId);
+    if(!recipe.ingredients.length||!recipe.instructions.length)throw Error('This page didn’t provide both ingredients and method. Try another recipe page.');
+    return recipe;
+  }
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing)return;
+    const input=event.target,panel=input.closest?.('[data-meal-web-panel]');
+    const control=input.matches?.('[data-meal-web-query]')?'[data-meal-web-search]':input.matches?.('[data-meal-web-url]')?'[data-meal-web-import]':'';
+    if(!panel||!control)return;
+    event.preventDefault();panel.querySelector(control)?.click();
+  });
+  document.addEventListener('click',async event=>{
+    const button=event.target.closest?.('[data-meal-web-search],[data-meal-web-paste],[data-meal-web-import]');
+    const panel=button?.closest('[data-meal-web-panel]');
+    if(!panel||panel.dataset.importing)return;
+    const status=panel.querySelector('[data-meal-ai-status]'),field=panel.querySelector('[data-meal-web-url]'),manual=field.closest('details');
+    if(button.hasAttribute('data-meal-web-search')){
+      const query=panel.querySelector('[data-meal-web-query]');
+      if(!query.value.trim()){query.focus();status.textContent='Enter a dish or ingredients to search for.';return;}
+      const search=new URL('https://www.google.com/search');
+      search.searchParams.set('q',query.value.trim()+' recipe');
+      window.open(search.href,'_blank','noopener,noreferrer');
+      status.textContent='Copy the link from the recipe page, then return here to import it.';
+      return;
+    }
+    const state=getState(),active=()=>panel.isConnected&&state===getState();
+    panel.dataset.importing='true';button.disabled=true;
+    try{
+      if(button.hasAttribute('data-meal-web-paste')){
+        try{field.value=await navigator.clipboard.readText();}
+        catch{throw Error('Can’t read the clipboard here. Paste the recipe link into the box below.');}
+      }
+      if(!active())return;
+      status.textContent='Reading recipe…';
+      const recipe=await fetchWebRecipe(field.value);
+      if(!active())return;
+      const same=visibleRecipes(data()).find(r=>canonicalRecipeUrl(r.sourceUrl)===canonicalRecipeUrl(recipe.sourceUrl));
+      manual.open=false;reviewRecipe(panel,same||recipe,{web:true,alreadySaved:!!same});
+    }catch(err){
+      if(active()){status.textContent=err.message;manual.open=true;field.focus();}
+    }finally{delete panel.dataset.importing;button.disabled=false;}
+  });
   document.addEventListener('change',event=>{
     if(!event.target.matches('[data-meal-ai-provider]'))return;
     event.target.closest('[data-meal-ai-panel]').querySelector('[data-meal-ai-launch]').textContent=event.target.value==='other'?'Copy recipe prompt':'Copy recipe prompt & open AI';
@@ -163,7 +241,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
       }
       return;
     }
-    const panel=button?.closest('[data-meal-ai-panel]');
+    const panel=button?.closest('[data-meal-ai-panel],[data-meal-web-panel]');
     if(!panel)return;
     const state=getState(), active=()=>panel.isConnected&&state===getState();
     const status=panel.querySelector('[data-meal-ai-status]'), manual=panel.querySelector('[data-meal-ai-text]');
@@ -180,7 +258,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     if(button.hasAttribute('data-meal-ai-paste')||button.hasAttribute('data-meal-ai-read')){
       if(button.disabled)return;
       button.disabled=true;
-      try{const text=button.hasAttribute('data-meal-ai-paste')?await navigator.clipboard.readText():manual.value;if(active())reviewAIRecipe(panel,text);}
+      try{const text=button.hasAttribute('data-meal-ai-paste')?await navigator.clipboard.readText():manual.value;if(active())reviewRecipe(panel,cleanRecipe(parseAIRecipe(text),makeId));}
       catch(err){if(active()){status.textContent=err instanceof DOMException||err instanceof TypeError?'Clipboard unavailable. Paste the recipe into the box below.':err.message;manual.closest('details').open=true;manual.focus();}}
       finally{button.disabled=false;}
       return;
@@ -191,7 +269,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
         onPhoto:({dataURL})=>{recipe.image=dataURL;const image=panel.querySelector('[data-meal-ai-image-preview]');image.src=dataURL;image.hidden=false;return true;}});
       return;
     }
-    const d=data(), fromCalendar=panel.hasAttribute('data-meal-ai-calendar');
+    const d=data(), fromCalendar=isCalendarPanel(panel);
     const recipeSelect=fromCalendar?panel.closest('form')?.elements.mealRecipeId:null;
     if(fromCalendar&&!recipeSelect)return;
     if(button.disabled)return;
@@ -208,9 +286,11 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
       const form=recipeSelect.form;
       const existingOption=[...recipeSelect.options].find(o=>o.value===recipe.id);
       if(existingOption)delete existingOption.dataset.draftRecipe;else recipeSelect.add(new Option(recipe.title,recipe.id));
+      recipeSelect.querySelector('[data-draft-recipe]')?.remove();
       recipeSelect.value=recipe.id;
+      calendarDrafts.delete(form);
       updateCalendarPreview(form,{autoTitle:true});
-      panel.querySelector('[data-meal-ai-review]').replaceChildren();status.textContent='';manual.value='';panel.open=false;
+      panel.querySelector('[data-meal-ai-review]').replaceChildren();status.textContent='';if(manual)manual.value='';panel.open=false;
       const notice=form.querySelector('[data-meal-save-notice]');
       if(notice){notice.hidden=false;notice.textContent='Recipe saved in My cookbook. Tap Save meal to schedule it.';}
       toast('Recipe saved in My cookbook.');
@@ -219,7 +299,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
   function calendarFields(event={}, {recipeRequired=false}={}){
     const recipes=data().recipes, recipeId=event.mealPlannerRecipeId||'',recipe=recipes.find(r=>r.id===recipeId);
     const slot=event.mealPlannerSlot||'Dinner',portions=event.mealPlannerPortions||recipe?.yield||2;
-    const choices=`${aiPanel(true)}<label class="wide">Meal recipe <small>Choose from My cookbook</small><select name="mealRecipeId" ${recipeRequired?'required':''}><option value="">Choose a saved recipe</option>${recipeOptions(recipeId,recipes)}</select></label>`;
+    const choices=`${aiPanel(true)}${webPanel(true)}<label class="wide">Meal recipe <small>Choose from My cookbook</small><select name="mealRecipeId" ${recipeRequired?'required':''}><option value="">Choose a saved recipe</option>${recipeOptions(recipeId,recipes)}</select></label>`;
     return `<fieldset class="wide event-meal-details"><legend>${calendarIcon()} Recipe</legend>
       ${recipe?'<details class="mp-change-recipe"><summary>Change recipe</summary>'+choices+'</details>':choices}
       ${recipeId&&!recipe?'<p class="mp-error">The linked recipe is not available in this notebook. Choose a saved recipe or create it again.</p>':''}
@@ -248,8 +328,8 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     let body='';
     if(d.editingRecipe) body=recipeForm(d.editingRecipe==='new'?{}:d.editingRecipe==='preview'?d.previewRecipe||{}:d.recipes.find(r=>r.id===d.editingRecipe)||{});
     else if(d.selectedRecipe){const recipe=d.recipes.find(r=>r.id===d.selectedRecipe);body=recipe?detail(recipe,d.meals.find(m=>m.id===selectedMealId&&m.recipeId===recipe.id)):'<p class="mp-empty">This recipe is no longer in your cookbook.</p>';}
-    else if(view==='discover') body=`<section class="mp-panel"><div class="mp-discover-heading"><div><p class="mp-kicker">A GOOD PLACE TO START</p><h2>Find a recipe you’ll want to cook</h2><p class="mp-muted">Search trusted recipe sites, then bring a recipe into your private cookbook.</p></div><span class="mp-illustration" aria-hidden="true">✿</span></div>${aiPanel()}<form data-mp-search class="mp-search"><input name="q" type="search" maxlength="100" value="${esc(d.recipeSearch||'')}" placeholder="What sounds good? e.g. lentils, quick pasta" aria-label="Search recipes"><button class="mp-button">Search</button></form><div class="mp-source-grid">${SOURCES.map(([name,url])=>`<a class="mp-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(name)}</strong><span>Open recipe search ↗</span></a>`).join('')}</div></section><section class="mp-panel"><p class="mp-kicker">SAVE FROM THE WEB</p><h2>Import a recipe by link</h2><p class="mp-muted">We’ll look for recipe data the publisher has made available. You can review and edit it before saving.</p><form data-mp-import class="mp-import"><input name="url" type="url" placeholder="Paste a recipe page URL" required aria-label="Recipe page URL"><button class="mp-button" ${busy?'disabled':''}>${busy?'Reading…':'Fetch recipe'}</button></form><button class="mp-text-button" data-mp-form="recipe">Enter a recipe manually</button></section>${recipes.length?`<section class="mp-panel"><div class="mp-form-heading"><h2>Recently saved</h2><button class="mp-text-button" data-mp-view="cookbook">View cookbook →</button></div><div class="mp-recipe-grid">${recipes.slice(-4).reverse().map(recipeCard).join('')}</div></section>`:''}`;
-    else if(view==='cookbook') body=`<section class="mp-panel"><div class="mp-form-heading"><div><h2>My cookbook</h2></div><details class="mp-aux"><summary>More ways to add</summary><button class="mp-text-button" data-mp-form="recipe">Enter manually</button><button class="mp-text-button" data-mp-view="discover">Import from web</button></details></div>${aiPanel()}<label class="mp-search"><span class="sr-only">Search cookbook</span><input type="search" data-mp-filter placeholder="Search your cookbook"></label>${recipes.length?`<div class="mp-recipe-grid">${recipes.slice().reverse().map(recipeCard).join('')}</div>`:'<p class="mp-empty">Create your first recipe with AI or import one from the web.</p>'}</section>`;
+    else if(view==='discover') body=`<section class="mp-panel"><div class="mp-discover-heading"><div><p class="mp-kicker">A GOOD PLACE TO START</p><h2>Find a recipe you’ll want to cook</h2><p class="mp-muted">Search trusted recipe sites, then bring a recipe into your private cookbook.</p></div><span class="mp-illustration" aria-hidden="true">✿</span></div>${aiPanel()}${webPanel()}<form data-mp-search class="mp-search"><input name="q" type="search" maxlength="100" value="${esc(d.recipeSearch||'')}" placeholder="What sounds good? e.g. lentils, quick pasta" aria-label="Search recipes"><button class="mp-button">Search</button></form><div class="mp-source-grid">${SOURCES.map(([name,url])=>`<a class="mp-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(name)}</strong><span>Open recipe search ↗</span></a>`).join('')}</div></section>${recipes.length?`<section class="mp-panel"><div class="mp-form-heading"><h2>Recently saved</h2><button class="mp-text-button" data-mp-view="cookbook">View cookbook →</button></div><div class="mp-recipe-grid">${recipes.slice(-4).reverse().map(recipeCard).join('')}</div></section>`:''}`;
+    else if(view==='cookbook') body=`<section class="mp-panel"><div class="mp-form-heading"><div><h2>My cookbook</h2></div><details class="mp-aux"><summary>More ways to add</summary><button class="mp-text-button" data-mp-form="recipe">Enter manually</button><button class="mp-text-button" data-mp-view="discover">Browse recipe websites</button></details></div>${aiPanel()}${webPanel()}<label class="mp-search"><span class="sr-only">Search cookbook</span><input type="search" data-mp-filter placeholder="Search your cookbook"></label>${recipes.length?`<div class="mp-recipe-grid">${recipes.slice().reverse().map(recipeCard).join('')}</div>`:'<p class="mp-empty">Create your first recipe with AI or import one from the web.</p>'}</section>`;
     else if(view==='week') body=weekView(d);
     else if(view==='kitchen') body=kitchenView(d);
     else body=shopping(d);
@@ -307,9 +387,8 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     if(Object.hasOwn(dataSet,'mpCalendar')){onCalendarMeal(d.meals.filter(m=>m.date>=d.week&&m.date<dateShift(d.week,7)));return true;}
     return false;
   }
-  async function submit(event){const form=event.target;if(!form.matches('[data-mp-import],[data-mp-search],[data-mp-recipe-form],[data-mp-pantry-form],[data-mp-add-manual],[data-mp-meal-form],[data-mp-batch-form]'))return false;event.preventDefault();const d=data();
+  async function submit(event){const form=event.target;if(!form.matches('[data-mp-search],[data-mp-recipe-form],[data-mp-pantry-form],[data-mp-add-manual],[data-mp-meal-form],[data-mp-batch-form]'))return false;event.preventDefault();const d=data();
     if(form.matches('[data-mp-search]')){const q=new FormData(form).get('q')?.toString().trim();if(!q)return true;d.recipeSearch=q;persist(d);const url=new URL(SOURCES[0][1]+encodeURIComponent(q));window.open(url.href,'_blank','noopener');return true;}
-    if(form.matches('[data-mp-import]')){if(busy)return true;busy=true;importError='';renderApp();try{const url=String(new FormData(form).get('url')||'').trim();const response=await fetch('/api/recipe-import',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({url})});const result=await response.json();if(!response.ok||!result.recipe)throw Error(result.message||'This page did not provide a usable recipe. You can enter it manually.');const recipe=cleanRecipe({...result.recipe,sourceUrl:result.url||url,sourceName:result.sourceName||new URL(url).hostname.replace(/^www\./u,'')},makeId);const duplicate=visibleRecipes(d).find(r=>isDuplicateRecipe(r,recipe));if(duplicate){importError='This recipe is already in your cookbook. Open it from My cookbook instead.';}else{d.previewRecipe=recipe;d.editingRecipe='preview';d.view='cookbook';d.selectedRecipe='';persist(d);toast('Recipe details found. Review and save them to your cookbook.');}}catch(err){importError=err.message||'Recipe import failed. You can enter it manually.';}finally{busy=false;renderApp();}return true;}
     if(form.matches('[data-mp-recipe-form]')){const values=Object.fromEntries(new FormData(form));const existing=d.recipes.find(r=>r.id===form.dataset.mpRecipeForm);const recipe=cleanRecipe({...existing,...values,image:values.image||values.imageAI,ingredients:String(values.ingredients||'').split(/\r?\n/u).map(parseRecipeIngredient),instructions:String(values.instructions||'').split(/\r?\n/u)},makeId);if(existing)Object.assign(existing,recipe);else d.recipes.push(recipe);d.previewRecipe=null;d.editingRecipe='';d.view='cookbook';d.selectedRecipe=recipe.id;if(!await persistRecipe(d)){toast('Recipe not saved. Try again.');return true;}toast('Recipe saved to My cookbook.');renderApp();return true;}
     if(form.matches('[data-mp-pantry-form]')){const item=String(new FormData(form).get('item')||'').trim();if(item&&!d.pantry.some(x=>x.toLowerCase()===item.toLowerCase()))d.pantry.push(item);persist(d);renderApp();return true;}
     if(form.matches('[data-mp-add-manual]')){const item=String(new FormData(form).get('item')||'').trim();if(item)d.manualShopping=[...(d.manualShopping||[]),item];persist(d);renderApp();return true;}
@@ -317,7 +396,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     if(form.matches('[data-mp-batch-form]')){const values=Object.fromEntries(new FormData(form)),recipe=d.recipes.find(r=>r.id===values.recipeId),portions=Math.max(1,Number(values.portions)||1);if(!recipe){toast('Choose a recipe first.');return true;}d.batches.push({id:makeId(),recipeId:recipe.id,date:values.date,portions,remaining:portions,location:values.location||'Fridge'});d.cookingRecipe='';d.view='kitchen';persist(d);renderApp();toast('Cooked portions recorded.');return true;}
     return false;
   }
-  document.addEventListener('submit',event=>{if(event.target.closest('.meal-planner'))submit(event).catch(err=>{importError=err.message;busy=false;renderApp();});});
+  document.addEventListener('submit',event=>{if(event.target.closest('.meal-planner'))submit(event).catch(err=>{importError=err.message;renderApp();});});
   document.addEventListener('change',event=>{const target=event.target;if(!target.closest('.meal-planner'))return;const d=data();if(target.matches('[data-mp-shop-check]')){d.shoppingChecked={...(d.shoppingChecked||{}),[target.dataset.mpShopCheck]:target.checked};persist(d);}else if(target.matches('[data-mp-manual-check]')){d.manualShoppingChecked={...(d.manualShoppingChecked||{}),[target.dataset.mpManualCheck]:target.checked};persist(d);}});
   document.addEventListener('input',event=>{const target=event.target;if(!target.matches('.meal-planner [data-mp-filter]'))return;const query=target.value.trim().toLowerCase();document.querySelectorAll('.mp-recipe-card').forEach(card=>{card.hidden=!card.textContent.toLowerCase().includes(query);});});
   return {render,handle,dayShoppingRows,updateCalendarPreview,saveCalendarRecipe,open(){const d=data();selectedMealId='';if(!d.editingRecipe&&(d.view!=='cookbook'||d.selectedRecipe)){d.view='cookbook';d.selectedRecipe='';persist(d);}},recipeOptions,calendarFields,calendarIcon,addCalendarMeal({eventId='',calendarEventId='',recipeId,date,slot='Dinner',portions=2}){const d=data(),recipe=d.recipes.find(r=>r.id===recipeId);if(!recipe||!/^\d{4}-\d{2}-\d{2}$/u.test(date||''))return null;const existing=d.meals.find(m=>eventId&&(m.id===eventId||m.eventId===eventId));const meal={...existing,id:existing?.id||makeId(),eventId,calendarEventId:calendarEventId||existing?.calendarEventId||'',recipeId,title:recipe.title,date,slot:SLOTS.includes(slot)?slot:'Dinner',portions:Math.max(1,Number(portions)||recipe.yield),baseYield:recipe.yield};if(existing)Object.assign(existing,meal);else d.meals.push(meal);d.view='cookbook';d.selectedRecipe='';d.week=weekStart(new Date(`${date}T12:00:00`));persist(d);renderApp();return meal.id;},addCalendarMeals(meals){const d=data();for(const item of meals){const recipe=d.recipes.find(r=>r.id===item.recipeId);if(!recipe)continue;const existing=d.meals.find(m=>m.id===item.id||m.eventId===item.id);const meal={...existing,id:existing?.id||item.id||makeId(),eventId:item.id||'',calendarEventId:item.calendarEventId||existing?.calendarEventId||'',recipeId:recipe.id,title:recipe.title,date:item.date,slot:SLOTS.includes(item.slot)?item.slot:'Dinner',portions:Math.max(1,Number(item.portions)||recipe.yield),baseYield:recipe.yield};if(existing)Object.assign(existing,meal);else d.meals.push(meal);}persist(d);renderApp();}};
