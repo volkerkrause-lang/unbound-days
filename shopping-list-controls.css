@@ -35,3 +35,8 @@
 .shopping-sheet .shopping-quick-options button:is([data-shopping-untick],[data-shopping-undo],[data-shopping-redo]) svg{width:17px;height:17px}
 /* Preserve access to the options while the floating voice control is docked. */
 .shopping-sheet:has(.shopping-options[open]) .shopping-voice-dock{visibility:hidden;pointer-events:none}
+.shopping-sheet .shopping-quick-options [data-shopping-clear-list]{
+ min-width:36px;min-height:44px;justify-content:center;color:#814e43;border-radius:6px
+}
+.shopping-sheet .shopping-quick-options [data-shopping-clear-list] svg{width:17px;height:17px}
+.shopping-sheet .shopping-list-actions{display:inline-flex;align-items:center;gap:1px;flex:none}
