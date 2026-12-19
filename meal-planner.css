@@ -68,3 +68,19 @@
 .mp-calendar-recipe details>summary{cursor:pointer}
 .mp-detail-actions .mp-aux{align-self:center;min-width:110px}
 @media(max-width:540px){.mp-calendar-ingredients{columns:1}.event-meal-details{padding:8px 10px 12px}.mp-calendar-recipe .mp-button{width:100%}.mp-calendar-photo{max-height:170px}.mp-ai-content .mp-actions{display:grid;grid-template-columns:1fr}.mp-ai-content .mp-actions button{width:100%;white-space:normal}}
+
+/* Keep the meal controls together when the wider toolbar wraps. */
+.event-meal-actions {display:inline-flex;gap:8px;align-items:center}
+.calendar-agenda-actions .event-meal-shopping-icon {
+  display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
+  color:#53604a;background:#f5f1e7;border:1px solid #ded8c6;border-radius:12px;padding:0;
+}
+.event-meal-shopping-icon svg {width:21px;height:21px}
+.mp-day-shopping {margin:8px 0;display:grid;gap:0}
+.mp-day-shopping label {
+  display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:10px;
+  min-height:42px;margin:0;padding:3px 6px;border-bottom:1px solid #9c896040;
+  overflow-wrap:anywhere;cursor:pointer;
+}
+.mp-day-shopping input[type=checkbox] {width:19px;height:19px;margin:0;accent-color:#51654d}
+.mp-day-shopping input:checked+span {text-decoration:line-through;opacity:.66}
