@@ -23,9 +23,11 @@ try{
   const sheet=page.locator('[data-learning-sheet]'),button=name=>sheet.getByRole('button',{name,exact:true}),clip=value=>page.evaluate(text=>navigator.clipboard.writeText(text),value);
   const decks=async()=>page.evaluate(()=>Object.values(Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).filter(([k,v])=>k.startsWith('learning:deck:')&&!v.deleted))));
   await sheet.locator('[data-learn=create-ai]').click();
+  await sheet.locator('[data-learning-ai-intro]').waitFor();
+  assert.ok(await sheet.locator('[data-learning-ai-intro]').evaluate(el=>Boolean(el.compareDocumentPosition(el.parentElement.querySelector('[data-ai-open]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   await sheet.getByLabel('Your AI').selectOption('gemini');
   const opened=width>=1300?page.context().waitForEvent('page'):null;
-  await button('Copy flashcard prompt & open').click();
+  await button('Copy flashcard prompt & open AI').click();
   if(opened){
    const popup=await opened;await popup.getByRole('heading',{name:'Provider test page'}).waitFor();
    assert.equal(popup.url(),'https://gemini.google.com/app');
@@ -44,8 +46,8 @@ try{
   assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await sheet.getByText('Continue flashcard import',{exact:true}).click();
   assert.ok(await button('Paste cards').isVisible());
-  for(const message of ['Paste the flashcard prompt in Gemini and press Send','Copy the cards from the reply','Come back here and tap Paste cards'])await sheet.getByText(message,{exact:true}).waitFor();
-  assert.equal(await button('Copy flashcard prompt & open').count(),1);
+  await sheet.locator('[data-learning-ai-intro]').waitFor();
+  assert.equal(await button('Copy flashcard prompt & open AI').count(),1);
   assert.equal(await button('Copy prompt').count(),0);
   assert.equal(await button('Upload TSV').count(),0);
   const prompt=sheet.locator('[data-learning-ai-prompt]');
@@ -74,9 +76,17 @@ try{
   await button('Reveal answer').click();
   await sheet.getByText('Mitral and tricuspid valves.',{exact:true}).waitFor();
   await button('Pause session').click();
+  await clip('Clipboard should stay unchanged');
+  const windows=page.context().pages().length, previousAI=await page.evaluate(()=>sessionStorage.getItem('testOpenedAI'));
+  await sheet.getByText('Create flashcards with AI',{exact:true}).click();
+  await sheet.locator('[data-learning-ai-intro]').waitFor();
+  assert.equal(await sheet.getByLabel('Your AI').inputValue(),'gemini');
+  assert.equal(page.context().pages().length,windows);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('testOpenedAI')),previousAI);
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Clipboard should stay unchanged');
   await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async()=>{throw new DOMException('Blocked','NotAllowedError');}}));
   const reopened=width>=1300?page.context().waitForEvent('page'):null;
-  await sheet.getByText('Create flashcards with AI',{exact:true}).click();
+  await button('Copy flashcard prompt & open AI').click();
   if(reopened){const popup=await reopened;await popup.close();await page.bringToFront();}
   await button('Paste cards').waitFor();
   await sheet.getByText('Couldn’t copy automatically. Tap Show flashcard prompt to copy the text yourself.',{exact:true}).waitFor();
