@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+const proxy=process.env.UNBOUND_TEST_PROXY;
+const browser=await chromium.launch({proxy:proxy?{server:proxy}:undefined,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const [name,width,height,touch] of [['desktop',1366,1024,false],['tablet landscape',1180,820,true],['tablet portrait',820,1180,true],['phone',390,844,true]]){
-  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await page.addInitScript(()=>{
    const key='unbound-days-v1';
    localStorage.setItem(key+'-backup-onboarding','deferred');
-   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[],instructions:[]}],meals:[]})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'},{raw:'1 onion'},{raw:'1 tsp salt'}],instructions:['Simmer.']}],meals:[],pantry:['salt']})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   });
   const openDay=async()=>{await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();};
   await page.goto(url,{waitUntil:'domcontentloaded'});await openDay();
@@ -22,6 +23,8 @@ try{
   const fields=form.locator('.event-meal-fields');
   await ordinary.click();
   assert.equal(await fields.count(),0,'standard appointment has no meal fields');
+  assert.ok(await form.getByLabel('Location',{exact:true}).isVisible());
+  assert.ok(await form.getByLabel('Description',{exact:true}).isVisible());
   assert.equal(await form.locator('[name="mealRecipeId"]').count(),0);
   await form.locator('[name="title"]').fill('Ordinary appointment');
   await form.getByRole('button',{name:'Save appointment',exact:true}).click();
@@ -35,7 +38,14 @@ try{
   assert.ok(await fields.getByLabel('Meal type').isVisible());
   assert.equal(await fields.getByLabel('Meal portions').inputValue(),'2');
   assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'modal has no horizontal overflow');
+  assert.equal(await form.locator('[name="location"],[name="notes"],[name="category"],[name="titleColour"]').count(),0);
+  await form.getByText('Time & end date',{exact:true}).click();
+  await form.locator('[name="time"]').fill('12:30');
+  await form.locator('[name="endTime"]').fill('13:00');
+  await form.getByText('Scheduling & reminders',{exact:true}).click();
   await form.locator('[name="title"]').fill('Stew for lunch');
+  await form.locator('[name="repeat"]').selectOption('weekly');
+  await form.locator('[name="reminder"]').selectOption('10');
   await form.locator('[name=mealRecipeId]').selectOption('lentils');
   await fields.getByLabel('Meal type').selectOption('Lunch');
   await fields.getByLabel('Meal portions').fill('4');
@@ -51,9 +61,31 @@ try{
   assert.equal(linked.mealPlannerRecipeId,'lentils');
   assert.equal(linked.mealPlannerSlot,'Lunch');
   assert.equal(linked.mealPlannerPortions,4);
+  assert.equal(linked.time,'12:30');
+  assert.equal(linked.repeat,'weekly');
+  assert.equal(String(linked.reminder),'10');
+  const shop=page.getByRole('button',{name:'Meal shopping list',exact:true});
+  assert.equal(await shop.count(),1);
+  assert.ok(await shop.evaluate(el=>el.previousElementSibling?.textContent.trim()==='Plan a meal'));
+  await shop.click();
+  const lentils=modal.getByRole('checkbox',{name:'400 g lentils',exact:true});
+  assert.equal(await modal.getByRole('checkbox').count(),2,'pantry salt is excluded');
+  await lentils.check();
+  await page.waitForFunction(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(([k,v])=>k.startsWith('meal-shopping:')&&v==='true'));
+  await modal.getByRole('button',{name:'Close',exact:true}).click();
   assert.ok(linked.mealPlannerId);
   assert.equal(JSON.parse(before.entries['meal-planner:data']).meals.length,1);
   await page.reload();await openDay();await page.locator('[data-action="next"]').click();
+  await shop.click();
+  assert.ok(await lentils.isChecked(),'the shopping tick persists after reload');
+  await modal.getByRole('button',{name:'Close',exact:true}).click();
+  await page.locator('[data-action="next"]').click();
+  assert.equal(await shop.count(),0,'no list on a date without meals');
+  for(let n=0;n<6;n++)await page.locator('[data-action="next"]').click();
+  await shop.click();
+  assert.equal(await lentils.isChecked(),false,'repeat dates get independent checklists');
+  await modal.getByRole('button',{name:'Close',exact:true}).click();
+  for(let n=0;n<7;n++)await page.locator('[data-action="prev"]').click();
   await page.getByRole('button',{name:'Stew for lunch',exact:true}).click();
   assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
   await form.getByRole('heading',{name:'Lentil stew',exact:true}).waitFor();
@@ -69,8 +101,10 @@ try{
   assert.equal(JSON.parse(after.entries['meal-planner:data']).meals.length,1);
   assert.equal(storedMeal.portions,3);
   assert.equal(storedMeal.eventId,linked.mealPlannerId);
+  await shop.click();
+  assert.ok(await modal.getByRole('checkbox',{name:'300 g lentils',exact:true}).isVisible(),'edited portions update the shopping list');
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log(name+': ordinary event stays clean; separate calendar meal persists and edits without duplication.');
+  console.log(name+': ordinary event stays intact; meal scheduling, portions and persistent day-specific checklists pass.');
  }
 }finally{await browser.close();}
