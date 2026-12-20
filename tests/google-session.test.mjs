@@ -61,3 +61,57 @@ test('Google grants are inaccessible to browser roles and cascade on account del
  await db.exec('set role service_role');assert.equal((await db.query('select * from google_connections')).rows.length,1);await db.exec("reset role;delete from auth.users;");assert.equal((await db.query('select * from google_connections')).rows.length,0);
  }finally{await db.close();}
 });
+
+test('PKCE callback captures provider grant before persisted session loses it, then stores it once',async()=>{
+ const persisted=new Map();let credentials=null,owner='',requests=[];
+ const adapter=authStorage({getItem:k=>persisted.get(k),setItem:(k,v)=>persisted.set(k,v),removeItem:k=>persisted.delete(k)},(account,tokens)=>{owner=account;credentials=tokens;});
+ adapter.setItem('auth',JSON.stringify({access_token:'signed-in',user:{id:'correct-user'},provider_token:'google-access',provider_refresh_token:'google-refresh'}));
+ assert.equal(owner,'correct-user');
+ assert.equal(JSON.parse(adapter.getItem('auth')).provider_refresh_token,undefined);
+ const session=createGoogleSession({credentials:()=>credentials,invoke:async body=>{requests.push(body);credentials=null;return {data:{accessToken:'fresh-access',account:'google-user',expiresIn:3600,scopes:googleScopes}};}});
+ await session.restore();await session.restore(true);
+ assert.deepEqual(requests,[{action:'store',accessToken:'google-access',refreshToken:'google-refresh'},{action:'refresh'}]);
+});
+
+test('Calendar renews automatically after a rejected access token but never replays uncertain writes',async()=>{
+ const Google=await import('../google.js');
+ const previous=globalThis.fetch;
+ let renewals=0,requests=[],failure=401,account='same-account';
+ Google.configureAccountConnection({invoke:async()=>({data:{accessToken:'token-'+(++renewals),account,expiresIn:3600,scopes:googleScopes}})});
+ globalThis.fetch=async(url,options)=>{
+  requests.push(options);
+  if(failure===0)throw Error('network interrupted');
+  if(requests.length===1)return new Response('{}',{status:failure});
+  return new Response('{"id":"event"}',{status:200});
+ };
+ try{
+  const body={method:'PATCH',headers:{'If-Match':'etag'},body:'{"summary":"New time"}'};
+  await Google.api('calendars/primary/events/event',body);
+  assert.equal(renewals,2);
+  assert.equal(requests.length,2);
+  assert.deepEqual(requests.map(r=>r.headers.Authorization),['Bearer token-1','Bearer token-2']);
+  assert.ok(requests.every(r=>r.headers['If-Match']==='etag'&&r.body===body.body));
+  requests=[];failure=412;await assert.rejects(Google.api('calendars/primary/events/event',body),e=>e.status===412);
+  assert.equal(requests.length,1);
+  requests=[];failure=0;await assert.rejects(Google.api('calendars/primary/events/event',body),/network interrupted/);
+  assert.equal(requests.length,1);
+  requests=[];failure=401;account='different-account';
+  await assert.rejects(Google.api('calendars/primary/events/event',body),e=>e.code==='GOOGLE_RECONNECT');
+  assert.equal(requests.length,1,'never repeat a write into another Google identity');
+ }finally{Google.disconnect();globalThis.fetch=previous;}
+});
+
+test('a rejected old token cannot cancel a renewal already in progress',async()=>{
+ let calls=0,complete;
+ const session=createGoogleSession({invoke:async()=>++calls===1?{data:{accessToken:'old',account:'a',expiresIn:3600}}:new Promise(resolve=>{complete=resolve;})});
+ await session.restore();
+ const renewal=session.restore(true);
+ session.invalidate('old');
+ const concurrent=session.restore(true);
+ complete({data:{accessToken:'new',account:'a',expiresIn:3600}});
+ assert.equal((await renewal).accessToken,'new');
+ assert.equal((await concurrent).accessToken,'new');
+ assert.equal(calls,2);
+ session.invalidate('old');
+ assert.equal((await session.restore()).accessToken,'new');
+});
