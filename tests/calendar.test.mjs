@@ -1,8 +1,8 @@
-import {eventMapsUrl,eventWhatsAppUrl,eventReminderConfig} from '../calendar.js';
+import {eventMapsUrl,eventWhatsAppUrl,eventReminderConfig,normalizeAppointmentTime,validAppointmentTime,appointmentEndForDuration} from '../calendar.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,toICS} from '../calendar.js';
-import {fromGoogle,toGoogle} from '../google.js';
+import {fromGoogle,toGoogle,googleEventPatch} from '../google.js';
 
 test('date arithmetic handles leap years and year rollover without UTC shifting',()=>{assert.equal(addDays('2024-02-28',1),'2024-02-29');assert.equal(addDays('2025-12-31',1),'2026-01-01');assert.equal(dateKey(parseDate('2026-10-07')),'2026-10-07');assert.equal(monday('2026-10-11'),'2026-10-05');});
 test('ISO weeks belong to the correct ISO year at boundaries',()=>{assert.deepEqual(isoWeek('2021-01-01'),{year:2020,week:53});assert.deepEqual(isoWeek('2024-12-30'),{year:2025,week:1});});
@@ -64,4 +64,34 @@ test('Google round-trip keeps a private meal recipe link without recipe contents
  assert.deepEqual(body.extendedProperties.private,{unboundMealRecipeId:'r1',unboundMealId:'m1',unboundMealSlot:'Dinner',unboundMealPortions:'3'});
  const read=fromGoogle({...body,id:'g1'},'primary');
  for(const field of ['mealPlannerId','mealPlannerRecipeId','mealPlannerSlot','mealPlannerPortions'])assert.equal(read[field],meal[field]);
+});
+
+test('Google PATCH conversions explicitly remove incompatible boundary fields, leaving reminders and metadata alone',()=>{
+ const day='2026-12-20';
+ const existing=fromGoogle({id:'x',summary:'Theatre',start:{date:day},end:{date:'2026-12-21'},etag:'revision'},'primary');
+ const timed=googleEventPatch({...existing,time:'20:00',endTime:'21:31',endDate:day,timeZone:'Europe/London',reminder:'keep'});
+ assert.deepEqual(timed.start,{dateTime:day+'T20:00:00.000Z',timeZone:'Europe/London',date:null});
+ assert.deepEqual(timed.end,{dateTime:day+'T21:31:00.000Z',timeZone:'Europe/London',date:null});
+ assert.equal(Object.hasOwn(timed,'reminders'),false);
+ assert.equal(Object.hasOwn(timed,'attendees'),false);
+ const allDay=googleEventPatch({...existing,time:'',endTime:'',reminder:'keep'});
+ assert.deepEqual(allDay.start,{date:day,dateTime:null});
+ assert.deepEqual(allDay.end,{date:'2026-12-21',dateTime:null});
+ const fresh=googleEventPatch({title:'New',date:day,time:'20:00',endTime:'21:31',timeZone:'Europe/London'});
+ assert.equal(Object.hasOwn(fresh.start,'date'),false);
+ assert.equal(Object.hasOwn(fresh.end,'date'),false);
+});
+
+test('direct numeric appointment time and duration controls preserve exact minutes and overnight dates',()=>{
+ assert.equal(normalizeAppointmentTime('0830'),'08:30');
+ assert.equal(normalizeAppointmentTime('2015'),'20:15');
+ assert.equal(normalizeAppointmentTime('9:30'),'09:30');
+ assert.equal(normalizeAppointmentTime('09:'),'09');
+ assert.equal(validAppointmentTime('24:00'),false);
+ assert.equal(validAppointmentTime('12:60'),false);
+ assert.equal(validAppointmentTime('20:31'),true);
+ assert.equal(appointmentEndForDuration('2026-12-31','23:45',30).endDate,'2027-01-01');
+ assert.equal(appointmentEndForDuration('2026-12-31','23:45',30).endTime,'00:15');
+ assert.deepEqual(appointmentEndForDuration('2026-12-20','20:01',90),{endDate:'2026-12-20',endTime:'21:31'});
+ assert.equal(appointmentEndForDuration('2026-12-20','24:00',30),null);
 });

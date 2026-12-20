@@ -21165,3 +21165,23 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .event-connection-recovery { flex-wrap: wrap; justify-content: space-between; }
 .event-connection-recovery[hidden] { display: none; }
 .event-connection-recovery button { font-size: 12px; }
+
+/* The compact time panel keeps regular appointment editing within thumb reach. */
+.event-quick-time{min-width:0;padding:10px;border:1px solid #dce3d4;border-radius:10px;background:linear-gradient(145deg,#f1f6eb,#fbfaf3)}
+.event-quick-time-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;font:700 13px var(--serif);color:#39594c}
+.event-quick-time-heading small{font:500 11px var(--ui);color:#5c6e61;margin-left:4px}
+.event-all-day{border:1px solid #c3d0be;background:#fffdf7;color:#3b604b;border-radius:99px;padding:5px 12px;min-height:36px;font-size:12px;white-space:nowrap}
+.event-all-day[aria-pressed="true"]{background:#456c54;color:white;border-color:#456c54}
+.event-time-fields{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:9px;align-items:end;margin:7px 0}
+.event-time-fields label{gap:3px!important;font-size:11px!important}
+.event-time-fields input{font:600 23px/1.2 var(--ui)!important;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-align:center;min-height:49px;padding:7px 5px;border:1px solid #baccb8!important;border-radius:8px;box-shadow:none;width:100%}
+.event-time-fields input:focus{outline:2px solid #628e75;outline-offset:1px}
+.event-time-fields input::placeholder{font-size:17px;color:#7b897b;letter-spacing:0}
+.event-time-arrow{color:#66836f;padding-bottom:13px}
+.event-duration-line{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.event-duration-line>span{font-size:11px;color:#566b5a;white-space:nowrap}
+.event-duration-options{display:flex;flex:1;flex-wrap:wrap;gap:4px}
+.event-duration-options button{flex:1 1 36px;min-width:0;border:1px solid #c9d6c4;border-radius:7px;background:#fffdf7;padding:5px 5px;color:#405c49;font-size:11px;white-space:nowrap;min-height:38px}
+.event-duration-options button[aria-pressed="true"]{border-color:#4f785c;background:#dcebd9;color:#294b35;font-weight:700}
+.event-duration-options button:disabled{opacity:.45}
+@media(max-width:600px){.event-quick-time{padding:7px}.event-time-fields{gap:6px}.event-quick-time-heading small{font-size:10px}.event-duration-line{display:block}.event-duration-line>span{display:block;margin-bottom:3px}.event-duration-options button,.event-all-day{min-height:44px}.event-time-fields input{min-height:48px}.event-duration-options button{padding:4px 2px}}

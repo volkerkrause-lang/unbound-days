@@ -1,4 +1,4 @@
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.292';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.293';
 let persistent=null,persistentEnabled=false;
 export function configureAccountConnection(options){persistentEnabled=true;persistent=createGoogleSession(options);}
 export async function restoreConnection(force=false){
@@ -85,8 +85,16 @@ function toGoogleReminders(e){
  return {useDefault:false,overrides:methods.map(method=>({method,minutes}))};
 }
 export function toGoogle(e){const zone=e.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone,body={summary:e.title,description:e.notes||'',location:e.location||'',start:e.time?{dateTime:zonedDateTime(e.date,e.time,zone),timeZone:zone}:{date:e.date},end:e.time?{dateTime:zonedDateTime(e.endDate||e.date,e.endTime||e.time,zone),timeZone:zone}:{date:(()=>{const d=new Date((e.lastDate||e.date)+'T12:00:00');d.setDate(d.getDate()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;})()}};const reminders=toGoogleReminders(e);if(reminders)body.reminders=reminders;if(e.mealPlannerRecipeId)body.extendedProperties={private:{unboundMealRecipeId:String(e.mealPlannerRecipeId),unboundMealId:String(e.mealPlannerId||''),unboundMealSlot:String(e.mealPlannerSlot||'Dinner'),unboundMealPortions:String(e.mealPlannerPortions||2)}};if(e.repeat&&e.repeat!=='none'){body.recurrence=[`RRULE:FREQ=${e.repeat.toUpperCase()}`];body.start.timeZone=body.end.timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;}return body;}
-function zonedDateTime(date,time,zone){const target=Date.parse(`${date}T${time}:00Z`);if(!Number.isFinite(target))throw Error('Invalid date or time for calendar export.');let instant=target;for(let i=0;i<4;i++){const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(instant)).map(p=>[p.type,p.value]));const represented=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute),Number(parts.second));const delta=target-represented;if(!delta)break;instant+=delta;}return new Date(instant).toISOString();}
-export async function saveEvent(e,calendar){const existing=e.google;return api(`calendars/${encodeURIComponent(existing?.calendar||calendar)}/events${existing?'/'+encodeURIComponent(existing.id):''}`,{method:existing?'PATCH':'POST',headers:existing?.etag?{'If-Match':existing.etag}:{},body:JSON.stringify(toGoogle(e))});}
+function zonedDateTime(date,time,zone){const target=Date.parse(`${date}T${time}${time.length===5?':00':''}Z`);if(!Number.isFinite(target))throw Error('Invalid date or time for calendar export.');let instant=target;for(let i=0;i<4;i++){const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(instant)).map(p=>[p.type,p.value]));const represented=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute),Number(parts.second));const delta=target-represented;if(!delta)break;instant+=delta;}return new Date(instant).toISOString();}
+// Google PATCH merges nested objects: omitting the old date (or dateTime)
+// does not clear it. Both fields on the same boundary are invalid. Only
+// remove the incompatible field on existing events; inserts remain unchanged.
+export function googleEventPatch(e){
+ const body=toGoogle(e);
+ if(e.google){const obsolete=e.time?'date':'dateTime';body.start[obsolete]=null;body.end[obsolete]=null;}
+ return body;
+}
+export async function saveEvent(e,calendar){const existing=e.google;return api(`calendars/${encodeURIComponent(existing?.calendar||calendar)}/events${existing?'/'+encodeURIComponent(existing.id):''}`,{method:existing?'PATCH':'POST',headers:existing?.etag?{'If-Match':existing.etag}:{},body:JSON.stringify(googleEventPatch(e))});}
 export async function deleteEvent(e){return api(`calendars/${encodeURIComponent(e.google.calendar)}/events/${encodeURIComponent(e.google.id)}`,{method:'DELETE',headers:e.google.etag?{'If-Match':e.google.etag}:{}});}
 
 export const backupConnected=()=>connected()&&backupGranted;
