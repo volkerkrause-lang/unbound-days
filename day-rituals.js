@@ -1,4 +1,4 @@
-import { addDays } from './calendar.js?v=0.4.290';
+import { addDays } from './calendar.js?v=0.4.291';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -62,4 +62,46 @@ export function ritualPriorityPatch(task, day, entries={}) {
  if(keys.priorities.some(k=>canonical(entries[k])===canonical(title)))return null;
  const key=keys.priorities.find(k=>!String(entries[k]||'').trim());
  return key?{[key]:title,[key+':done']:'false'}:null;
+}
+
+// Small original vector illustrations keep both rituals available offline.
+// They are decorative, so the headings and labels remain the accessible cues.
+export function dayRitualArt(mode) {
+ const morning=mode!=='close';
+ if(morning)return `<svg class="ritual-landscape" viewBox="0 0 220 145" fill="none" aria-hidden="true" focusable="false">
+ <circle cx="136" cy="59" r="39" fill="#F9CC62" opacity=".24"/>
+ <circle cx="136" cy="59" r="27" fill="#FFAD50" stroke="#E99A38" stroke-width="1.3"/>
+ <g stroke="#D88D3C" stroke-width="1.4" stroke-linecap="round" opacity=".86"><path d="M136 13v8M136 97v8M90 59h8M174 59h8M103 26l6 6M163 86l6 6M169 26l-6 6M109 86l-6 6"/></g>
+ <g fill="#FFFDF0" stroke="#D6D4AD" stroke-width="1"><path d="M8 53c3-6 10-7 15-3 3-11 22-12 27 0 8-4 13 0 16 6H8z"/><path d="M156 33c2-5 7-6 10-3 4-9 16-9 20 0 6-2 10 1 11 5h-41z"/></g>
+ <path d="M0 100 47 63 82 91 119 66 157 102 184 79 220 102v43H0z" fill="#97C5AF"/>
+ <path d="M0 108q45-35 97-2t123-12v51H0z" fill="#52A68E"/>
+ <path d="M0 128q44-27 91-16t129-1v34H0z" fill="#34785D"/>
+ <path d="M100 145c11-12 37-18 55-25-12 2-36 5-49 10l-32 15z" fill="#C3EAD6"/>
+ <g stroke="#2C6653" stroke-width="1.8" stroke-linecap="round" opacity=".8"><path d="M24 130v-14m-5 5 5 4 6-7M42 135v-13m-4 4 4 5 5-6M201 126v-12m-4 4 4 5 5-8"/></g>
+ <g stroke="#815D48" stroke-width="1.2" stroke-linecap="round"><path d="m76 42 5-3 5 3m11-8 4-2 5 2"/></g></svg>`;
+ return `<svg class="ritual-landscape" viewBox="0 0 220 145" fill="none" aria-hidden="true" focusable="false">
+ <circle cx="151" cy="51" r="39" fill="#F6DDA9" opacity=".08"/>
+ <circle cx="151" cy="51" r="33" fill="#F6DDA9" opacity=".09"/>
+ <path d="M153 22c-12 9-15 26-4 37 8 8 20 10 29 4-4 12-17 22-31 20-17-2-29-16-27-33 1-13 15-25 33-28z" fill="#FBE4AC" stroke="#FFDDA0" stroke-width="1.1"/>
+ <g fill="#FFEDC7"><circle cx="23" cy="27" r="1.3"/><circle cx="49" cy="15" r="1.7"/><circle cx="79" cy="43" r="1.4"/><circle cx="195" cy="26" r="1.7"/><circle cx="207" cy="60" r="1.25"/><circle cx="105" cy="15" r="1.4"/><circle cx="36" cy="73" r="1.4"/></g>
+ <g stroke="#FFDDA0" stroke-width="1.3" stroke-linecap="round"><path d="M69 23v8m-4-4h8M190 47v10m-5-5h10M99 61v7m-3.5-3.5h7M18 51v6m-3-3h6"/></g>
+ <path d="M0 101 42 70 85 99 121 76 162 104 192 79 220 106v39H0z" fill="#797BA2"/>
+ <path d="M0 117q44-24 100-13t120-6v47H0z" fill="#515E88"/>
+ <path d="M0 128q45-24 105-10t115-6v33H0z" fill="#30486D"/>
+ <path d="M0 137q57-14 112-1t108-9v18H0z" fill="#263D60"/>
+ <path d="M85 145c15-12 42-14 68-24-21 4-44 8-59 13l-24 11z" fill="#AEACC7" opacity=".65"/>
+ <g stroke="#B1C3D5" stroke-width="1.3" stroke-linecap="round" opacity=".65"><path d="M23 135v-10m-4 3 4 4 4-4M195 129v-13m-4 4 4 5 5-6"/></g></svg>`;
+}
+export function dayRitualStepIcon(mode,step){
+ const morning=mode!=='close';
+ const paths=morning?[
+  'M4 6h16v15H4zM4 10h16M8 3v6M16 3v6M8 14h3M13 14h3M8 17h3',
+  'M4 5h16v5H4zM4 10v10h16V10M9 13h6M12 12v5m-2-2 2 2 2-2',
+  'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11v2l4 2M17 4h3v3',
+ ]:[
+  'M12 3a9 9 0 1 0 9 9M8 12l3 3 6-7M19 3v4m-2-2h4',
+  'M3 6h13v14H3zM7 3v6M12 3v6M7 12h5M15 15h6m-3-3 3 3-3 3',
+  'M5 4h14v16H5zM8 8h8M8 12h6M8 16h4M17 18l4-4',
+ ];
+ const path=paths[step-1];return path?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`:'';
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch } from '../day-rituals.js';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon } from '../day-rituals.js';
 
 test('daily pages use exact scheduled dates and exclude archived/deleted items, without mutating tasks',()=>{
  const day='2026-12-20', tasks=[
@@ -42,4 +42,13 @@ test('prioritising uses only a vacant slot and never changes or duplicates the o
  assert.equal(ritualPriorityPatch({...task,done:true},day,entries),null);
  assert.equal(ritualPriorityPatch(task,'2026-12-21',entries),null);
  assert.equal(ritualPriorityPatch(task,day,Object.fromEntries(keys.priorities.map(k=>[k,'Filled']))),null);
+});
+
+test('morning and evening illustrations are distinct, decorative inline vectors',()=>{
+ const dawn=dayRitualArt('open'),night=dayRitualArt('close');
+ assert.notEqual(dawn,night);
+ for(const art of [dawn,night,...[1,2,3].flatMap(n=>[dayRitualStepIcon('open',n),dayRitualStepIcon('close',n)])]){
+  assert.match(art,/^<svg/);assert.match(art,/aria-hidden="true"/);assert.doesNotMatch(art,/https?:|<script|<image|href=/i);
+ }
+ assert.notEqual(dayRitualStepIcon('open',1),dayRitualStepIcon('close',1));
 });

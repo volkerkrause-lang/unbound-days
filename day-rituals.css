@@ -92,3 +92,84 @@
  .ritual-footer .primary,.ritual-footer .ritual-back{flex:1;min-width:0;white-space:nowrap;font-size:12px;padding:9px 8px}
  .ritual-footer .ritual-close-book{flex-basis:100%;background:transparent;border:0;color:var(--muted)}
 }
+
+/* Sunrise and twilight: each step has its own illustrated, accessible colour
+   family. The artwork is inline/offline and never overlaps the text. */
+#modal.day-ritual-modal:has(.morning-sheet){background:#fcfaf3;border-color:#e2c68e}
+#modal.day-ritual-modal:has(.evening-sheet){background:#f6f5fa;border-color:#a9b2ca}
+#modal.day-ritual-modal .modal-head{padding:15px 22px 13px;background:inherit;border-bottom-color:#d9cfc1}
+#modal.day-ritual-modal:has(.morning-sheet) .modal-head{background:#fcfaf3;border-top:4px solid #eca75a}
+#modal.day-ritual-modal:has(.evening-sheet) .modal-head{background:#f6f5fa;border-top:4px solid #7783b0}
+#modal.day-ritual-modal .modal-head h2{font:500 clamp(21px,2.8vw,27px)/1.15 var(--serif)}
+#modal.day-ritual-modal .modal-body{padding:14px 21px 20px}
+.day-ritual-sheet .ritual-paper-cover{padding:14px 17px 15px;border-radius:15px}
+.morning-sheet .ritual-paper-cover{background:linear-gradient(124deg,#fff2b6 0%,#ffd7b4 43%,#c5e9d5 100%);border:1px solid #e7bb75;color:#4e3724;box-shadow:0 4px 12px #b47d2a18}
+.evening-sheet .ritual-paper-cover{background:linear-gradient(128deg,#253c61 0%,#46557f 54%,#77668d 100%);border:1px solid #6b7799;color:#fff6e8;box-shadow:0 5px 14px #31436a2b}
+.ritual-hero-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,39%);align-items:center;gap:9px}
+.ritual-hero-copy{min-width:0}
+.ritual-hero-art{overflow:hidden;border-radius:10px;line-height:0;align-self:stretch;display:grid;align-items:end}
+.ritual-landscape{width:100%;height:auto;display:block}
+.morning-sheet .ritual-hero-art{background:linear-gradient(180deg,#fbf6c680,#b7e0d03d)}
+.evening-sheet .ritual-hero-art{background:linear-gradient(180deg,#1d2f5680,#7290ae21)}
+.day-ritual-sheet .ritual-paper-cover .ritual-kicker{font:700 10px/1.35 var(--ui);letter-spacing:.17em;color:inherit;opacity:.88;margin:0 0 5px}
+.day-ritual-sheet .ritual-paper-cover .ritual-date{font:600 11px/1.3 var(--ui);color:inherit;opacity:.92;margin:0}
+.day-ritual-sheet .ritual-paper-cover h2{font:500 clamp(24px,3.2vw,35px)/1.12 var(--serif);color:inherit;margin:8px 0 3px;overflow-wrap:anywhere}
+.day-ritual-sheet .ritual-paper-cover .ritual-intro{font:500 16px/1.36 var(--serif);color:inherit;margin:10px 0}
+.ritual-summary{gap:6px}
+.day-ritual-sheet .ritual-summary span{font:700 11px/1.25 var(--ui);padding:5px 9px;display:inline-flex;align-items:center;gap:5px;color:inherit;background:#fffdf08c;border:1px solid #ffffffa0}
+.ritual-summary span::before{content:"";width:5px;height:5px;flex:none;border-radius:50%;background:currentColor;opacity:.7}
+.evening-sheet .ritual-summary span{background:#ffffff20;border-color:#ffffff3b}
+.day-ritual-sheet .ritual-step{border:1px solid var(--step-rule);border-radius:12px;padding:0;margin-top:13px;background:var(--step-paper);box-shadow:0 2px 6px #42382d0b;overflow:hidden}
+.morning-sheet .ritual-step-1{--step-accent:#20746e;--step-header:#ccece7;--step-paper:#f3fbf9;--step-rule:#afdad2;--step-button:#d8f0ea}
+.morning-sheet .ritual-step-2{--step-accent:#a45026;--step-header:#f9dfc3;--step-paper:#fff8f0;--step-rule:#edc9a5;--step-button:#f7e2ce}
+.morning-sheet .ritual-step-3{--step-accent:#437546;--step-header:#dbecc9;--step-paper:#f6faef;--step-rule:#c6e0ad;--step-button:#dfefd2}
+.evening-sheet .ritual-step-1{--step-accent:#67508c;--step-header:#e5dbf4;--step-paper:#fbf8ff;--step-rule:#d0bee9;--step-button:#ece2f9}
+.evening-sheet .ritual-step-2{--step-accent:#a15b41;--step-header:#f6ded5;--step-paper:#fff8f4;--step-rule:#e8c6b8;--step-button:#f7e1d8}
+.evening-sheet .ritual-step-3{--step-accent:#455d97;--step-header:#d9e2f7;--step-paper:#f5f7ff;--step-rule:#b9c9e9;--step-button:#e2e9fb}
+.day-ritual-sheet .ritual-step-head{margin:0;padding:11px 13px;align-items:center;gap:10px;background:linear-gradient(110deg,var(--step-header),color-mix(in srgb,var(--step-header) 65%,white));border-bottom:1px solid var(--step-rule);border-left:4px solid var(--step-accent)}
+.ritual-step-text{flex:1;min-width:0}
+.day-ritual-sheet .ritual-step-number{flex:0 0 27px;height:27px;border:0;background:var(--step-accent);color:white;font:700 14px/1 var(--ui);box-shadow:0 1px 3px #342b3025}
+.day-ritual-sheet .ritual-step-head h3{font:600 19px/1.2 var(--serif);color:var(--step-accent);margin:0}
+.day-ritual-sheet .ritual-step-description{font:500 12px/1.35 var(--ui);color:#425044;margin:3px 0 0}
+.ritual-step-icon{display:grid;place-items:center;flex:0 0 31px;height:31px;border-radius:9px;color:var(--step-accent);background:#ffffffa0;border:1px solid var(--step-rule)}
+.ritual-step-icon svg{width:21px;height:21px}
+.ritual-step-body{padding:11px 13px 12px}
+.ritual-step-body .ritual-horizon{background:#fffdfb80;border-color:var(--step-rule);color:var(--step-accent);font:600 12px/1.4 var(--ui);margin-bottom:5px}
+.ritual-step-body .ritual-agenda-line,.ritual-step-body .ritual-task-line,.ritual-step-body .ritual-done-row{border-bottom-color:var(--step-rule)}
+.ritual-step-body .ritual-agenda-line:last-child,.ritual-step-body .ritual-task-line:last-child,.ritual-step-body .ritual-done-row:last-child{border-bottom:0}
+.ritual-step-body .ritual-agenda-line time{color:var(--step-accent);font-weight:600}
+.day-ritual-sheet .ritual-step-body .ritual-complete{font:500 12px/1.45 var(--ui);color:#525850;margin:0}
+.ritual-step-body .ritual-task-actions button,.ritual-step-body .ritual-planning-task .ritual-task-actions button:last-child{background:var(--step-button);color:var(--step-accent);border:1px solid var(--step-rule);font-weight:650;min-height:34px}
+.ritual-step-body .ritual-task-actions button:last-child:not(:only-child){background:transparent;color:var(--step-accent);border-color:transparent}
+.ritual-step-body .ritual-priority>span,.ritual-step-body h4{color:var(--step-accent)}
+.ritual-step-body .ritual-priority input{border-bottom-color:var(--step-rule)}
+.ritual-step-body textarea{background-color:#ffffff88;border-color:var(--step-rule)}
+.ritual-footer .primary{background:#357052;border-color:#357052}
+.evening-sheet .ritual-footer .primary{background:#465d90;border-color:#465d90}
+@media(max-width:600px){
+ #modal.day-ritual-modal .modal-head{padding:11px 13px}
+ #modal.day-ritual-modal .modal-body{padding:10px 11px 15px}
+ .day-ritual-sheet .ritual-paper-cover{padding:11px 12px 12px}
+ .ritual-hero-top{grid-template-columns:minmax(0,1fr) minmax(86px,35%);gap:7px}
+ .day-ritual-sheet .ritual-paper-cover .ritual-kicker{font-size:9px;letter-spacing:.14em}
+ .day-ritual-sheet .ritual-paper-cover .ritual-date{font-size:10px}
+ .day-ritual-sheet .ritual-paper-cover h2{font-size:24px;line-height:1.1;margin:5px 0 2px}
+ .day-ritual-sheet .ritual-paper-cover .ritual-intro{font-size:14px;line-height:1.35;margin:8px 0}
+ .day-ritual-sheet .ritual-summary span{font-size:10px;padding:4px 6px}
+ .day-ritual-sheet .ritual-step{margin-top:9px;border-radius:10px}
+ .day-ritual-sheet .ritual-step-head{padding:8px 8px 8px 9px;gap:7px;border-left-width:3px}
+ .day-ritual-sheet .ritual-step-number{flex-basis:23px;height:23px;font-size:12px}
+ .day-ritual-sheet .ritual-step-head h3{font-size:16px}
+ .day-ritual-sheet .ritual-step-description{font-size:11px;line-height:1.3;margin:2px 0 0}
+ .ritual-step-icon{flex-basis:27px;height:27px}
+ .ritual-step-icon svg{width:18px;height:18px}
+ .ritual-step-body{padding:8px 10px 9px}
+ .ritual-step-body .ritual-task-line,.ritual-step-body .ritual-agenda-line{font-size:13px;padding:6px 0}
+ .ritual-step-body .ritual-task-actions button{font-size:11px;min-height:34px;padding:5px 8px}
+ .ritual-step-body .ritual-plan-tasks{margin-bottom:6px}
+}
+@media(max-width:350px){
+ .ritual-hero-top{grid-template-columns:minmax(0,1fr) 77px}
+ .day-ritual-sheet .ritual-paper-cover h2{font-size:21px}
+ .ritual-step-icon{display:none}
+}

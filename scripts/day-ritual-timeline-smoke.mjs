@@ -58,7 +58,10 @@ try {
   if(name==='desktop'||name==='ipad-portrait'||name==='mobile')await page.screenshot({path:'/tmp/day-central-'+name+'.png'});
   await clickAction('open-day-ritual');await sheet.waitFor();
   await sheet.getByText('Yesterday unfinished',{exact:true}).waitFor();
-  if(name==='desktop')await page.screenshot({path:'/tmp/day-morning-desktop.png'});
+  await sheet.locator('.ritual-landscape').waitFor();
+  const morningColours=await sheet.evaluate(el=>({hero:getComputedStyle(el.querySelector('.ritual-paper-cover')).backgroundImage,steps:Array.from(el.querySelectorAll('.ritual-step-head'),x=>getComputedStyle(x).backgroundImage),width:el.clientWidth,scrollWidth:el.scrollWidth}));
+  assert.equal(new Set(morningColours.steps).size,3);assert.ok(morningColours.scrollWidth<=morningColours.width+2);
+  await page.screenshot({path:'/tmp/ritual-colour-morning-'+name+'.png'});
   const before=(await saved()).tasks.find(t=>t.id==='carry');
   await sheet.getByRole('button',{name:'Bring to today'}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='carry')?.date==='2026-12-20');
@@ -78,6 +81,10 @@ try {
   assert.equal(await central.locator('.day-ritual-state').count(),1);
   await clickAction('close-day-ritual');await sheet.waitFor();
   await sheet.getByText('Today already ticked',{exact:false}).waitFor();
+  const eveningColours=await sheet.evaluate(el=>({hero:getComputedStyle(el.querySelector('.ritual-paper-cover')).backgroundImage,steps:Array.from(el.querySelectorAll('.ritual-step-head'),x=>getComputedStyle(x).backgroundImage),width:el.clientWidth,scrollWidth:el.scrollWidth}));
+  assert.notEqual(eveningColours.hero,morningColours.hero);
+  assert.equal(new Set(eveningColours.steps).size,3);assert.ok(eveningColours.scrollWidth<=eveningColours.width+2);
+  await page.screenshot({path:'/tmp/ritual-colour-evening-'+name+'.png'});
   const row=sheet.locator('.ritual-task-line',{hasText:'Today unfinished'});
   await row.getByRole('button',{name:'Move to tomorrow'}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='next')?.date==='2026-12-21');
