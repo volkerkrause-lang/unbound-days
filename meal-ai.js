@@ -1,4 +1,4 @@
-import {personalAIProviders} from './personal-ai.js?v=0.4.299';
+import {personalAIProviders} from './personal-ai.js?v=0.4.300';
 
 export const mealAIPrompt=`Help me create one recipe for Unbound's Meal & Recipe Planner.
 Ask only for any missing essentials: what I'd like to cook (or which ingredients I have), how many people I'm serving, and any dietary requirements. Wait for my answer if these aren't clear.

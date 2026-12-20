@@ -36,7 +36,7 @@ test('calm original daily prompts are deterministic, distinct and date-bound',()
 test('prioritising uses only a vacant slot and never changes or duplicates the original task',()=>{
  const day='2026-12-20',keys=dayRitualKeys(day),task={id:'a',date:day,title:'Collect parcel',done:false,listId:'local'};
  const entries={[keys.priorities[0]]:'Existing priority','unrelated':'Keep me'};
- const patch=ritualPriorityPatch(task,day,entries);assert.deepEqual(patch,{[keys.priorities[1]]:'Collect parcel',[keys.priorities[1]+':done']:'false'});
+ const patch=ritualPriorityPatch(task,day,entries);assert.deepEqual(patch,{[keys.priorities[1]]:'Collect parcel',[keys.priorities[1]+':done']:'false',[keys.priorities[1]+':taskId']:'a'});
  assert.equal(entries[keys.priorities[0]],'Existing priority');assert.equal(entries[keys.priorities[1]],undefined);assert.equal(task.done,false);
  assert.equal(ritualPriorityPatch(task,day,{...entries,...patch}),null);
  assert.equal(ritualPriorityPatch({...task,done:true},day,entries),null);
@@ -123,4 +123,16 @@ test('completion helper records the actual day, reopening clears it and undo pre
  const undoOpen=setTaskDone(task,false,'2026-12-21');assert.equal(task.completedOn,undefined);
  undoOpen();assert.equal(task.completedOn,'2026-12-20');
  undo();assert.deepEqual(task,before);
+});
+
+test('priority link refers to the same dated task; returned and overdue tasks are never lost',async()=>{
+ const {priorityTaskSlot,priorityTaskFor,taskHiddenByPriority}=await import('../tasks.js');
+ const day='2026-12-20',t={id:'linked',title:'Focus task',date:day,done:false},entries=ritualPriorityPatch(t,day,{});
+ assert.equal(priorityTaskSlot(t,entries),'day:2026-12-20:priority:1');
+ assert.equal(priorityTaskFor([t],entries,'day:2026-12-20:priority:1'),t);
+ assert.equal(taskHiddenByPriority(t,entries,day),true);
+ assert.equal(taskHiddenByPriority(t,entries,'2026-12-21'),false,'overdue unfinished task returns to view');
+ assert.equal(taskHiddenByPriority({...t,date:'2026-12-21'},entries,day),false);
+ assert.equal(priorityTaskFor([t],{},'day:2026-12-20:priority:1'),null);
+ assert.equal(t.done,false);assert.equal(t.date,day);
 });

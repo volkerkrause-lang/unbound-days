@@ -191,3 +191,20 @@ export function setTaskDone(task,done,day){
  else if(!beforeDone&&/^\d{4}-\d{2}-\d{2}$/.test(day||''))task.completedOn=day;
  return ()=>{if(hadDone)task.done=beforeDone;else delete task.done;if(hadDay)task.completedOn=beforeDay;else delete task.completedOn;};
 }
+
+// A focus slot is a view of the original task, never another task or a
+// Google deletion. Stale links (rescheduled/deleted records) do not hide work.
+export function priorityTaskSlot(task,entries={}){
+ if(!task||task.deleted||task.archived||!task.date||typeof task.id!=='string')return null;
+ for(let n=1;n<=3;n++){const key=`day:${task.date}:priority:${n}`;
+  if(entries[key+':taskId']===task.id&&String(entries[key]||'').trim())return key;
+ }return null;
+}
+export function priorityTaskFor(tasks,entries,key){
+ if(!/^day:\d{4}-\d{2}-\d{2}:priority:[1-3]$/.test(key||''))return null;
+ return (tasks||[]).find(t=>priorityTaskSlot(t,entries)===key)||null;
+}
+export function taskHiddenByPriority(task,entries,today){
+ // Unfinished priorities from earlier dates reappear as overdue tasks.
+ return !!priorityTaskSlot(task,entries)&&(task.done||task.date>=today);
+}

@@ -1,4 +1,4 @@
-import { addDays, isoWeek } from './calendar.js?v=0.4.299';
+import { addDays, isoWeek } from './calendar.js?v=0.4.300';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -56,15 +56,18 @@ export function dayRitualLine(day,mode) {
  const lines=mode==='close'?closingLines:openingLines;
  return lines[new Date(day+'T12:00:00Z').getUTCDay()];
 }
-// Turn a task into a focus line without overwriting or marking a task done.
+// Link a task to a focus slot without duplicating, completing or deleting it.
 export function ritualPriorityPatch(task, day, entries={}) {
  const keys=dayRitualKeys(day);
  if(!keys||!liveTask(task)||task.done||task.date!==day||!String(task.title||'').trim())return null;
  const title=String(task.title).trim().slice(0,200);
  const canonical=value=>String(value||'').trim().replace(/\s+/gu,' ').toLocaleLowerCase('en-GB');
- if(keys.priorities.some(k=>canonical(entries[k])===canonical(title)))return null;
- const key=keys.priorities.find(k=>!String(entries[k]||'').trim());
- return key?{[key]:title,[key+':done']:'false'}:null;
+ if(keys.priorities.some(k=>entries[k+':taskId']===task.id))return null;
+ const matching=keys.priorities.filter(k=>canonical(entries[k])===canonical(title));
+ // Clicking Prioritise explicitly can link an older, unlinked copy in place.
+ if(matching.length&&(matching.length!==1||entries[matching[0]+':taskId']||entries[matching[0]+':done']==='true'))return null;
+ const key=matching[0]||keys.priorities.find(k=>!String(entries[k]||'').trim());
+ return key?{[key]:title,[key+':done']:'false',[key+':taskId']:task.id}:null;
 }
 
 // Small original vector illustrations keep both rituals available offline.

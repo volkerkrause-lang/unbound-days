@@ -1,5 +1,5 @@
-import {monday,addDays,formatDate,dateKey} from './calendar.js?v=0.4.299';
-import {setTaskDone} from './tasks.js?v=0.4.299';
+import {monday,addDays,formatDate,dateKey} from './calendar.js?v=0.4.300';
+import {setTaskDone} from './tasks.js?v=0.4.300';
 export const quadrant=t=>t.importance==='high'?(t.effort==='high'?'anchor':'wins'):(t.effort==='high'?'drains':'sparks');
 export function activeAnchor(tasks,week){return tasks.find(t=>t.matrixWeek===week&&!t.deleted&&!t.done&&quadrant(t)==='anchor'&&t.anchorActive);}
 export function activateAnchor(tasks,t){if(activeAnchor(tasks,t.matrixWeek)&&activeAnchor(tasks,t.matrixWeek)!==t)return false;t.anchorActive=true;return true;}
