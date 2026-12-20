@@ -91,9 +91,11 @@ try{
  assert.equal(Object.keys(pinnedState.entries).filter(k=>pinnedState.entries[k]==='household-budget'&&k.endsWith(':type')).length,1,'pinning did not create another Budget Planner');
  await desktop.locator(tabManager).click();
  const budgetSettings=desktop.locator('[data-nav-manager-id="form:qa"]');
+ await budgetSettings.locator('[data-nt-options]').click();
  await budgetSettings.getByLabel('Name',{exact:true}).fill('Household money');
  await budgetSettings.getByLabel('Icon',{exact:true}).selectOption('budget');
  await budgetSettings.getByLabel('Colour',{exact:true}).selectOption('plum');
+ await budgetSettings.locator('[data-nt-options]').click();
  const budgetGrip=budgetSettings.locator('[data-nav-manager-drag]');
  await budgetGrip.scrollIntoViewIfNeeded();
  const gripBox=await budgetGrip.boundingBox(),previousRow=await desktop.locator('[data-nav-manager-id="launchpad"]').boundingBox();
@@ -104,6 +106,7 @@ try{
  await desktop.mouse.up();
 
  const legacySettings=desktop.locator('[data-nav-manager-id="form:spare-0"]');
+ await legacySettings.locator('[data-nt-options]').click();
  await legacySettings.getByLabel('Icon',{exact:true}).selectOption('note');
  await waitFor(async()=>{
   const {settings}=(await cloud()).data,tab=settings.customTabs?.find(t=>t.formKey==='qa');
@@ -180,6 +183,7 @@ try{
  await desktop.waitForFunction(()=>document.querySelector('[data-budget-field="planned"][data-budget-item="bill"]')?.value==='48.50');
  assert.equal((await cloud()).revision,beforeStaleResume,'a stale offline view did not write an obsolete revision');
  await desktop.locator(tabManager).click();
+ await desktop.locator('[data-nav-manager-id="form:qa"] [data-nt-options]').click();
  await desktop.locator('[data-nav-hide="qa"]').click();
  await desktop.locator(budgetTab).waitFor({state:'detached'});
  await waitFor(async()=>(await cloud()).data.settings.customTabs?.find(t=>t.formKey==='qa')?.hidden===true,'Hidden tab did not reach SQL');
@@ -194,6 +198,7 @@ try{
   return nav.scrollWidth>nav.clientWidth&&box.width>0&&box.right<=width+nav.getBoundingClientRect().left+1&&box.left>=0;
  });
  await mobile.locator(tabManager).click();
+ await mobile.locator('[data-nav-manager-id="form:qa"] [data-nt-options]').click();
  await mobile.getByRole('button',{name:'Restore tab',exact:true}).click();
  await mobile.locator(budgetTab).waitFor();
  assert.equal(await mobile.locator(budgetTab).getAttribute('data-tab-tone'),'plum');
