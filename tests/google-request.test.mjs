@@ -21,7 +21,7 @@ test('ordinary permission failures are not classified as quota failures',async()
  assert.equal(calls,2);
 });
 
-test('expired Google appointment token is invalidated, explicitly renewed and updates the same event with exact times', async()=>{
+test('expired Google appointment token is invalidated, silently renewed and updates the same event with exact times', async()=>{
  const {configureAccountConnection,restoreConnection,saveEvent,disconnect,connected}=await import('../google.js');
  let restores=0, writes=[];
  const original=globalThis.fetch;
@@ -34,10 +34,9 @@ test('expired Google appointment token is invalidated, explicitly renewed and up
    if(writes.length===1)return Response.json({error:{message:'Expired credential'}},{status:401});
    return Response.json({id:'original-event'});
   };
-  await assert.rejects(saveEvent(event,'my-calendar'),e=>e.status===401&&e.code==='GOOGLE_RECONNECT');
-  assert.equal(connected(),false);assert.equal(writes.length,1,'no automatic mutation replay');
   assert.equal((await saveEvent(event,'my-calendar')).id,'original-event');
-  assert.equal(restores,2,'explicit retry renews the rejected token, not the stale cached session');
+  assert.equal(connected(),true);
+  assert.equal(restores,2,'automatic renewal replaces the explicitly rejected token');
   assert.equal(writes.length,2);
   assert.ok(writes.every(x=>x.method==='PATCH'&&x.url.endsWith('/calendars/my-calendar/events/original-event')));
   assert.equal(writes[1].headers.Authorization,'Bearer token-2');assert.equal(writes[1].headers['If-Match'],'original-etag');

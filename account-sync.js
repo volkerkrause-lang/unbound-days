@@ -1,4 +1,4 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.291';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.292';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 export const cloudContent=state=>{
  const content=structuredClone(notebookContent(state));

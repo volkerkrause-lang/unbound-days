@@ -1,30 +1,30 @@
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon } from './day-rituals.js?v=0.4.291';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.291';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.291';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.291';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon } from './day-rituals.js?v=0.4.292';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.292';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.292';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.292';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.291';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.291';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.291';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.291';
+} from './templates.js?v=0.4.292';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.292';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.292';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.292';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.291';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.291';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.291';
+} from './shared-notes.js?v=0.4.292';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.292';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.292';
 import {
   weatherLocationName,
   weatherWeekDays,
   weatherPeriodHeading,
-} from './calendar-weather.js?v=0.4.291';
+} from './calendar-weather.js?v=0.4.292';
 import {
   newCovers,
   coverById,
@@ -32,22 +32,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.291';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.291';
+} from './cover-library.js?v=0.4.292';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.292';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.291';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.291';
+} from './note-media.js?v=0.4.292';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.292';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.291';
-import { createTaskSync } from './google-tasks.js?v=0.4.291';
+} from './event-colours.js?v=0.4.292';
+import { createTaskSync } from './google-tasks.js?v=0.4.292';
 import {
   lists as taskLists,
   restoreTask,
@@ -60,18 +60,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.291';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.291';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.291';
-import { createTaskView } from './task-view.js?v=0.4.291';
-import { createTaskWidget } from './task-widget.js?v=0.4.291';
-import { createDictation } from './dictation.js?v=0.4.291';
-import * as Accounts from './accounts.js?v=0.4.291';
-import { mountAccounts } from './account-ui.js?v=0.4.291';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.291';
-import * as Gym from './gym.js?v=0.4.291';
-import * as PackGo from './pack-go.js?v=0.4.291';
-import { createMatrix } from './matrix.js?v=0.4.291';
+} from './tasks.js?v=0.4.292';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.292';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.292';
+import { createTaskView } from './task-view.js?v=0.4.292';
+import { createTaskWidget } from './task-widget.js?v=0.4.292';
+import { createDictation } from './dictation.js?v=0.4.292';
+import * as Accounts from './accounts.js?v=0.4.292';
+import { mountAccounts } from './account-ui.js?v=0.4.292';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.292';
+import * as Gym from './gym.js?v=0.4.292';
+import * as PackGo from './pack-go.js?v=0.4.292';
+import { createMatrix } from './matrix.js?v=0.4.292';
 import {
   dateKey,
   parseDate,
@@ -98,8 +98,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.291';
-import * as Google from './google.js?v=0.4.291';
+} from './calendar.js?v=0.4.292';
+import * as Google from './google.js?v=0.4.292';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -109,23 +109,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.291';
+} from './backup-recovery.js?v=0.4.292';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.291';
-import * as Dropbox from './dropbox.js?v=0.4.291';
-import * as Box from './box.js?v=0.4.291';
-import { cloudConfig } from './cloud-config.js?v=0.4.291';
+} from './backup-reminder.js?v=0.4.292';
+import * as Dropbox from './dropbox.js?v=0.4.292';
+import * as Box from './box.js?v=0.4.292';
+import { cloudConfig } from './cloud-config.js?v=0.4.292';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.291';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.291';
+} from './sync.js?v=0.4.292';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.292';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -147,7 +147,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.291';
+} from './planning-builder.js?v=0.4.292';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -160,7 +160,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.291';
+} from './idea-workspace.js?v=0.4.292';
 import {
   isScheduled,
   isComplete,
@@ -169,24 +169,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.291';
+} from './rituals.js?v=0.4.292';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.291';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.291';
-import * as TravelPlanner from './travel-planner.js?v=0.4.291';
-import * as TravelDocument from './travel-extractor.js?v=0.4.291';
-import * as MealPlanner from './meal-planner.js?v=0.4.291';
+} from './quick-capture.js?v=0.4.292';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.292';
+import * as TravelPlanner from './travel-planner.js?v=0.4.292';
+import * as TravelDocument from './travel-extractor.js?v=0.4.292';
+import * as MealPlanner from './meal-planner.js?v=0.4.292';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.291';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.291';
+} from './budget-planner.js?v=0.4.292';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.292';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -4218,6 +4218,11 @@ function eventForm(
   form.addEventListener('change', () => showEventConnection(form));
   update();
   showEventConnection(form);
+  if (Accounts.user && !Google.connected() && navigator.onLine && (form.dataset.googleLinked === 'true' || form.elements.destination?.value !== 'local')) {
+    Google.restoreConnection().then(ready => {
+      if (ready && form.isConnected) showEventConnection(form);
+    }).catch(() => {/* A failed save keeps the draft and reports the problem. */});
+  }
 }
 const eventReconnectFields = ['title','date','endDate','time','endTime','location','notes','destination','repeat','reminder','reminderChannel','category','titleColour','birthYear','mealRecipeId','mealSlot','mealPortions'];
 const eventReconnectDraftKey = KEY + '-event-reconnect-draft';
@@ -11078,8 +11083,11 @@ if (Accounts.client && Accounts.user) {
     enabled: () => !accountLocked && !!Accounts.user,
     credentials: Accounts.googleCredentials,
     invoke: async (body) => {
+      const credentials = Accounts.googleCredentials();
       const response = await Accounts.client.functions.invoke('google-connection', { body });
-      if (!response.error && body.action === 'store') Accounts.clearGoogleCredentials();
+      // Clear the transferred credentials only if they are still the same
+      // grant; never discard a newer callback or a transient failed exchange.
+      if (!response.error && body.action === 'store' && credentials?.accessToken === body.accessToken && (response.data?.accessToken || response.data?.status === 'reconnect')) Accounts.clearGoogleCredentials(credentials);
       return response;
     },
   });

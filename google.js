@@ -1,4 +1,4 @@
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.291';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.292';
 let persistent=null,persistentEnabled=false;
 export function configureAccountConnection(options){persistentEnabled=true;persistent=createGoogleSession(options);}
 export async function restoreConnection(force=false){
@@ -34,14 +34,31 @@ export async function googleRequest(service,url,options={},fetcher=fetch){
  const e=Error(details?.message||'Google '+service+' request failed.');e.status=r.status;e.service=service;e.endpoint=new URL(url).pathname;lastFailure={service,endpoint:e.endpoint,status:r.status,reason:details?.errors?.map(x=>x.reason).join(', ')||details?.status||details?.message||'Request failed',time:new Date().toISOString()};
  if(rate){const attempt=(limit?.attempt||0)+1,retry=r.headers.get('Retry-After'),seconds=Number(retry),specified=retry?(Number.isFinite(seconds)?seconds*1000:Date.parse(retry)-Date.now()):0;
  const until=Date.now()+Math.max(specified||0,Math.min(3600000,60000*2**Math.min(attempt-1,6))+Math.random()*1000);limits.set(scope,{attempt,until});e.retryAt=until;lastFailure.retryAt=new Date(until).toISOString();e.message='Google '+service+' quota pause · changes kept locally';}
- if(r.status===401){const sent=requestOptions.headers?.Authorization;if(!sent||sent===`Bearer ${accessToken}`){accessToken='';expires=0;googleAccount='';persistent?.clear();}e.code='GOOGLE_RECONNECT';e.message='Google session expired. Your changes have not been saved. Reconnect and try again.';}if(r.status===412&&service==='Calendar')e.message='This event changed in Google. Refresh the calendar before editing it again.';throw e;}
+ if(r.status===401){const sent=requestOptions.headers?.Authorization;if(!sent||sent===`Bearer ${accessToken}`){persistent?.invalidate(accessToken);accessToken='';expires=0;googleAccount='';}e.code='GOOGLE_RECONNECT';e.message='Google session expired. Your changes have not been saved. Reconnect and try again.';}if(r.status===412&&service==='Calendar')e.message='This event changed in Google. Refresh the calendar before editing it again.';throw e;}
  limits.delete(scope);const value=r.status===204?null:responseMode==='blob'?await r.blob():responseMode==='metadata'?{...await r.json(),etag:r.headers.get('ETag')||null}:await r.json();
  if(read&&!fresh&&responseMode==='json')responses.set(key,{value:structuredClone(value),until:Date.now()+60000});else if(!read)for(const k of responses.keys())if(k.startsWith(scope+':'))responses.delete(k);
  return value;
  };
  if(!read||fresh||responseMode!=='json')return run();const promise=run();flights.set(key,promise);try{return structuredClone(await promise);}finally{flights.delete(key);}
 }
-export async function api(path,options={}){await ensureConnection();if(!connected()){const e=Error('Google Calendar is disconnected. Your changes have not been saved. Reconnect and try again.');e.code='GOOGLE_RECONNECT';throw e;}return googleRequest('Calendar','https://www.googleapis.com/calendar/v3/'+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json',...options.headers}});}
+export async function api(path,options={}){
+ await ensureConnection();
+ const unavailable=()=>{const e=Error('Google Calendar is disconnected. Your changes have not been saved. Reconnect and try again.');e.code='GOOGLE_RECONNECT';return e;};
+ if(!connected())throw unavailable();
+ const generation=connectionGeneration,account=googleAccount;
+ const send=(fresh=false)=>googleRequest('Calendar','https://www.googleapis.com/calendar/v3/'+path,{...options,...(fresh?{fresh:true}:{}),headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json',...options.headers}});
+ try{return await send();}
+ catch(error){
+  // An explicit 401 means Google refused authorization, not that a write
+  // might have succeeded. Only this response is safe to retry once, keeping
+  // the original ETag, request body and Google identity. Never retry network,
+  // quota, conflicts, or other ambiguous mutation failures.
+  if(error.status!==401||!persistent||generation!==connectionGeneration)throw error;
+  await ensureConnection();
+  if(!connected()||generation!==connectionGeneration||googleAccount!==account)throw unavailable();
+  return send(true);
+ }
+}
 export async function listCalendars(){let result=[],pageToken='';do{const r=await api('users/me/calendarList?maxResults=250'+(pageToken?'&pageToken='+encodeURIComponent(pageToken):''));result.push(...r.items);pageToken=r.nextPageToken;}while(pageToken);return result;}
 const eventWindows=new Map();
 export async function listEvents(calendar,year){
