@@ -47,6 +47,9 @@ try{
    const serviceWorker=new EventTarget();
    serviceWorker.controller={};
    serviceWorker.register=async()=>new EventTarget();
+   // A real ServiceWorkerContainer exposes ready; the recovery test must
+   // model the supported API so warmup does not abort startup.
+   serviceWorker.ready=Promise.resolve({active:{postMessage(){}}});
    Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:serviceWorker});
    window.swapTestWorker=()=>serviceWorker.dispatchEvent(new Event('controllerchange'));
   });
