@@ -1,8 +1,8 @@
-import * as Accounts from './accounts.js';
-import {accountConfig} from './account-config.js';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.284';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=1';
-import {resolveConflict} from './sync.js?v=0.4.21';
+import * as Accounts from './accounts.js?v=0.4.285';
+import {accountConfig} from './account-config.js?v=0.4.285';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.285';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.285';
+import {resolveConflict} from './sync.js?v=0.4.285';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -77,7 +77,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.285');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){

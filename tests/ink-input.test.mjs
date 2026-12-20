@@ -7,8 +7,8 @@ import vm from 'node:vm';
 import * as ink from '../idea-workspace.js';
 
 const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
-const handlers=source.slice(source.indexOf('let inkNoteKey='),source.indexOf('function convertIdeaToText()'));
-const selection=source.slice(source.indexOf('if(data.inkTool)'),source.indexOf('if(data.deleteNote)'));
+const handlers=source.slice(source.search(/let inkNoteKey\s*=/),source.indexOf('function convertIdeaToText()'));
+const selection=source.slice(source.search(/if\s*\(data\.inkTool\)/),source.search(/if\s*\(data\.deleteNote\)/));
 const history=source.slice(source.indexOf("case 'undo-ink':"),source.indexOf("case 'clear-ink':"));
 
 function notebook({saved,fingerDrawing=false,userAgent='Android Samsung Galaxy S23 Ultra'}={}){

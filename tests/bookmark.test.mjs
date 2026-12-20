@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 test('cover bookmark ribbon uses red velvet gradient and text shadow instead of green', () => {
-  const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8').replace(/\s*([{}:,])\s*/g, '$1');
 
   // Check that green ribbon colors are no longer present
   assert.equal(css.includes('#273f36'), false, 'styles.css should not contain green ribbon color #273f36');

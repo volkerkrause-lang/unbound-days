@@ -3,49 +3,86 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 
-test('offline shell precaches each absolute URL once before activating',async()=>{
- const source=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- const listeners={},requests=[];
+const root='https://example.test/preview/';
+const source=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+
+async function installedResourceURLs(){
+ const listeners={},core=new Set(),artwork=new Set(),cacheData=new Map();
  let installed=false;
- const root='https://example.test/preview/';
  const self={location:{href:root+'sw.js'},addEventListener(type,handler){listeners[type]=handler},skipWaiting(){installed=true}};
  const caches={async open(key){
   assert.match(key,/^unbound-days-/);
-  return {async addAll(assets){
-   assert.equal(new Set(assets).size,assets.length,'Cache.addAll rejects repeated request URLs');
-   requests.push(...assets);
-   assert.equal(installed,false);
-  }};
- }};
- runInNewContext(source,{self,caches,URL});
- let result;listeners.install({waitUntil(promise){result=promise}});
- await result;
+  if(!cacheData.has(key)){
+   const entries=new Map();
+   cacheData.set(key,{
+    async addAll(assets){
+     assert.equal(new Set(assets).size,assets.length,'Cache.addAll rejects repeated request URLs');
+     for(const url of assets){core.add(url);entries.set(url,new Response('core'));}
+     assert.equal(installed,false);
+    },
+    async match(request){return entries.get(request.url)?.clone();},
+    async put(request,response){entries.set(request.url,response.clone());}
+   });
+  }
+  return cacheData.get(key);
+ }, async keys(){return [...cacheData.keys()];}};
+ runInNewContext(source,{self,caches,URL,Request,Response,fetch:async request=>{
+  artwork.add(request.url);
+  return new Response('cover',{headers:{'Content-Type':'image/webp'}});
+ }});
+ let pending;listeners.install({waitUntil(promise){pending=promise}});
+ await pending;
  assert.equal(installed,true);
- assert.ok(requests.includes(root));
- assert.ok(requests.some(url=>url.startsWith(root+'app.js?v=')));
- assert.ok(requests.some(url=>url.startsWith(root+'planning-builder.js?v=')));
- assert.ok(requests.some(url=>url.startsWith(root+'styles.css?v=')));
+ return {core,artwork};
+}
+
+test('offline shell precaches each absolute core URL once; only default artwork is requested',async()=>{
+ const {core,artwork}=await installedResourceURLs();
+ assert.ok(core.has(root));
+ assert.ok([...core].some(url=>url.startsWith(root+'app.js?v=')));
+ assert.ok([...core].some(url=>url.startsWith(root+'planning-builder.js?v=')));
+ assert.ok([...core].some(url=>url.startsWith(root+'styles.css?v=')));
+ assert.deepEqual([...artwork],[root+'assets/cover-00-premium-v3.webp']);
 });
 
-test('offline precache contains the versioned notebook startup module graph',async()=>{
- const root='https://example.test/';
- const source=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- const cache=new Set(),listeners={};
- const self={location:{href:root+'sw.js'},addEventListener(type,handler){listeners[type]=handler},skipWaiting(){}};
- runInNewContext(source,{self,URL,caches:{open:async()=>({addAll:async assets=>assets.forEach(url=>cache.add(url))})}});
- let pending;listeners.install({waitUntil(promise){pending=promise}});await pending;
- const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
- const roots=[...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(m=>m[1]);
- assert.ok(roots.length>0);
- const visited=new Set();
- async function visit(url){
-  if(visited.has(url.href))return;
-  visited.add(url.href);
-  assert.ok(cache.has(url.href),'Missing in offline precache: '+url.pathname+url.search);
-  if(['/supabase-client.js','/travel-extractor.js'].includes(url.pathname))return; // Self-contained build outputs.
-  const js=await readFile(new URL('..'+url.pathname,import.meta.url),'utf8');
-  // Notebook modules are browser-native; include versioned static imports and literal lazy routes.
-  for(const match of js.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.\.?\/[^'"]+)['"]/g))await visit(new URL(match[1],url));
+test('offline shell contains exactly the active relative resource graph, without dead version aliases',async()=>{
+ const {core}=await installedResourceURLs();
+ const entries=['index.html','quick-capture.html','surveys.html','shared-note.html','shared-photo-picker.html'];
+ const expected=new Set();
+ const builtModules=new Set(['supabase-client.js','travel-extractor.js','survey-qr.js']);
+ async function visit(specifier,base=root){
+  const url=new URL(specifier,base);
+  if(!url.href.startsWith(root)||expected.has(url.href))return;
+  expected.add(url.href);
+  if(!url.pathname.endsWith('.js'))return;
+  const path=url.pathname.slice(new URL(root).pathname.length);
+  if(builtModules.has(path))return; // esbuild inlines the source dependencies
+  const js=await readFile(new URL('../'+path,import.meta.url),'utf8');
+  // Browser-native ESM: import statements, exports from sibling modules, and
+  // literal dynamic import routes. Match actual requested query strings.
+  for(const match of js.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.\.?\/[^'"]+)['"]/g))await visit(match[1],url);
  }
- for(const specifier of roots)await visit(new URL(specifier,root));
+ for(const entry of entries){
+  await visit(entry);
+  const html=await readFile(new URL('../'+entry,import.meta.url),'utf8');
+  for(const match of html.matchAll(/\b(?:src|href)\s*=\s*['"]([^'"]+)['"]/g)){
+   const specifier=match[1];
+   // Decorative images are lazy; scripts, styles, manifests and app icons
+   // are required by the shell.
+   if(/\.(js|css|webmanifest)(?:\?|$)/.test(specifier)||/(?:^|\/)assets\/icon[^/]*\.(?:png|svg)(?:\?|$)/.test(specifier))await visit(specifier);
+  }
+ }
+ // Non-import resources used by the offline shell or its existing tools:
+ // default desk background, manifest icons, notebook font, travel datasets
+ // and the PDF worker.
+ for(const specifier of ['','a_clean_warmly_lit_top_down_angled_overhead_stil.webp','manifest.webmanifest','quick-capture.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/caveat.ttf','data/countries.json','data/destination-stories.json','data/weather-cities.json?v=1','pdf.worker.min.mjs'])await visit(specifier);
+ const missing=[...expected].filter(url=>!core.has(url));
+ const obsolete=[...core].filter(url=>!expected.has(url));
+ assert.deepEqual(missing,[],'Missing in offline precache');
+ assert.deepEqual(obsolete,[],'Unused or obsolete offline precache entries');
+ const modules=[...core].map(url=>new URL(url)).filter(url=>/\.(?:js|css)$/.test(url.pathname));
+ assert.equal(new Set(modules.map(url=>url.pathname)).size,modules.length,'Duplicate module/style identities');
+ const version=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
+ assert.ok(modules.every(url=>url.searchParams.get('v')===version),'Release version drift');
+
 });

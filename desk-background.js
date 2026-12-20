@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=1';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.285';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -12,7 +12,7 @@ async function readImage(){const db=await openDB();const result=await new Promis
 let imageURL;
 const style=document.createElement('style');
 style.textContent=`
-body.desk-enabled{background:#dfc49d!important;background-image:url('a_clean_warmly_lit_top_down_angled_overhead_stil.png')!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-attachment:fixed!important}
+body.desk-enabled{background:#dfc49d!important;background-image:url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-attachment:fixed!important}
 body.desk-custom{background-image:var(--desk-image)!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important}
 @media (min-width:768px) and (max-width:1200px) and (min-height:900px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:76% center!important}}
 body.desk-enabled:before{content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(115deg,#fff9e62b,transparent 48%,#63401a16);z-index:0}
@@ -91,7 +91,7 @@ style.textContent+=`
 `;
 style.textContent+=`
 body.desk-enabled:not(.desk-custom) .cover-scene{isolation:isolate;background:transparent!important}
-body.desk-enabled:not(.desk-custom) .cover-scene::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png");background-repeat:no-repeat;background-size:cover;background-position:center center}
+body.desk-enabled:not(.desk-custom) .cover-scene::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp");background-repeat:no-repeat;background-size:cover;background-position:center center}
 @media(max-width:700px){body.desk-enabled:not(.desk-custom) .cover-scene::before{background-position:85% center}}
 `;
 style.textContent+=`
@@ -99,12 +99,12 @@ body.desk-enabled:not(.desk-custom) .cover-scene>.cover-book,body.desk-enabled:n
 body.desk-enabled:not(.desk-custom) .cover-scene>.cover-controls{position:absolute;z-index:5}
 `;
 style.textContent+=`
-body.desk-enabled .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-repeat:no-repeat!important}
+body.desk-enabled .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp")!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-repeat:no-repeat!important}
 body.desk-enabled.desk-custom .cover-scene{background-image:var(--desk-image)!important}
 body.desk-enabled .cover-scene::before{content:none!important;display:none!important}
 @media(max-width:700px){body.desk-enabled:not(.desk-custom) .cover-scene{background-position:85% center!important}}
 `;
-const deskAsset='./a_clean_warmly_lit_top_down_angled_overhead_stil.png';
+const deskAsset='./a_clean_warmly_lit_top_down_angled_overhead_stil.webp';
 let deskAssetStatus='pending';
 const deskNotice=document.createElement('small');
 deskNotice.setAttribute('role','status');
@@ -159,7 +159,7 @@ style.textContent+=`
 `;
 
 /* Restore the full desk composition on tablet and desktop. */
-style.textContent+=`@media (min-width:768px) and (orientation:landscape) and (min-height:521px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:50% 50%!important;background-attachment:fixed!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:cover!important;background-position:50% 50%!important;background-repeat:no-repeat!important}.cover-scene{overflow:visible!important}.cover-scene>.cover-book{height:min(72dvh,100%)!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.png")!important;background-size:auto 100%!important;background-position:73% center!important;background-repeat:no-repeat!important}}`;
+style.textContent+=`@media (min-width:768px) and (orientation:landscape) and (min-height:521px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:50% 50%!important;background-attachment:fixed!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp")!important;background-size:cover!important;background-position:50% 50%!important;background-repeat:no-repeat!important}.cover-scene{overflow:visible!important}.cover-scene>.cover-book{height:min(72dvh,100%)!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp")!important;background-size:auto 100%!important;background-position:73% center!important;background-repeat:no-repeat!important}}`;
 
 /* Use one full-screen photograph on tablet and desktop, without a second crop inside the cover scene. */
 style.textContent+=`@media (min-width:768px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important}body.desk-enabled:not(.desk-custom) .cover-scene{background:transparent!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}}`;

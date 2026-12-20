@@ -1,2943 +1,10970 @@
-import {createSavingsFinder} from './savings-finder.js?v=2';
-import {openPersonalAISettings} from './personal-ai-image.js?v=3';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=1';
-import {createSharedNotes,sharedNotesLauncher,sharedNotesDay,hasSharedInvite} from './shared-notes.js?v=24';
-import {createDiyWorkshop} from './diy-workshop.js?v=3';
-import {createLearningTrainer} from './learning-trainer.js?v=22';
-import {weatherLocationName,weatherWeekDays,weatherPeriodHeading} from './calendar-weather.js?v=1';
-import {newCovers,coverById,readCoverOptions,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.17';
-import {createCoverGallery} from './cover-gallery.js?v=0.4.19';
-import {createNoteMedia,noteFormAttachmentAccept,prepareFormNoteAttachment,stageFormNoteAttachment} from './note-media.js?v=0.4.20';
-import {createTemplateLibrary} from './form-templates.js?v=0.4.64';
-import {EVENT_PALETTE,eventColour,setEventColour,colourKey as colourKeyForEditor} from './event-colours.js?v=0.4.17';
-import {createTaskSync} from './google-tasks.js?v=3';
-import {lists as taskLists,restoreTask,shoppingItems,addShoppingItems,shoppingAisles,groupShoppingItems,copyShoppingText,normaliseShoppingStores,shoppingSnapshotItems,savedShoppingLists,restoreShoppingList} from './tasks.js?v=0.4.7';
-import {matchShoppingVoice} from './shopping-voice.js?v=2';
-import {compactSharedPhoto} from './shared-page-photos.js?v=2';
-import {createTaskView} from './task-view.js?v=0.1.16';
-import {createTaskWidget} from './task-widget.js?v=0.4.17';
-import {createDictation} from './dictation.js?v=0.4.30';
-import * as Accounts from './accounts.js';
-import {mountAccounts} from './account-ui.js?v=0.4.284';
-import {scopeKey,notebookEntries,validNotebookEntry} from './account-sync.js?v=0.4.284';
-import * as Gym from './gym.js?v=0.4.17';
-import * as PackGo from './pack-go.js?v=0.4.28';
-import {createMatrix} from './matrix.js?v=0.4.17';
-import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,formatDate,pad,toICS,eventMapsUrl,eventWhatsAppUrl,eventReminderConfig,isBirthdayEvent,birthYearValue,birthdayYearKey,eventBirthYear,birthdayAge,calendarEventLabel,birthdayNotificationLabel,birthdayNoticesForDay,birthdayPersonKey,birthdayYearChanges,importBirthdayYears} from './calendar.js?v=0.4.283';
-import * as Google from './google.js?v=0.4.284';
-import {RECOVERY_FORMAT,AUTO_INTERVAL_MS,autoBackupDelay,confirmedRecovery,createRecoveryWriter,backupData,readBackupValue,digestText} from './backup-recovery.js?v=1';
-import * as Dropbox from './dropbox.js?v=0.4.18';
-import * as Box from './box.js?v=0.1.0';
-import {cloudConfig} from './cloud-config.js?v=0.4.18';
-import {notebookContent,mergeNotebook,resolveConflict,sameNotebookValue,unwrapBackup} from './sync.js?v=0.4.21';
-import {loadNotebookCopies,readMirror,writeMirror,validNotebook} from './storage.js?v=0.4.19';
-import {createPlanningBuilder,renderBuilder,renderCustomLibrary,definitionFromTemplate,compactFormToolbar,pinTabButton,formHasSavedWork,renderSavedFormCard,renderFormBatch,renderFormNotebookReminders,formCalendarDraftTimes,linkedLocalDateChange,linkedLocalTaskDateChange,formExistingRecords,localTaskForFormAction,isFormReferenceSource,resolveNumericFormReference,resolveFormNoteLink,readFormMediaAssets,resolveFormMediaLink} from './planning-builder.js?v=0.4.84';
-import {drawInkStroke,normaliseStroke,selectedStrokeIndexes,selectionBounds,moveStrokes,scaleStrokes,eraseWholeStrokes,paperEntry} from './idea-workspace.js?v=0.4.18';
-import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,weekdayLabels,rangeDates} from './rituals.js?v=0.4.0';
-import {mountQuickCapture,captureItems,parseShareTarget,normaliseShareUrl,shareSource} from './quick-capture.js?v=0.1.16';
-import {saveCaptureIdea,fetchLinkPreview} from './link-preview.js?v=0.1.2';
-import * as TravelPlanner from './travel-planner.js?v=0.1.11';
-import * as TravelDocument from './travel-extractor.js?v=0.1.2';
-import * as MealPlanner from './meal-planner.js?v=0.1.9';
-import {createBudgetPlanner,savedBudgetRows,plannedBudgetReview} from './budget-planner.js?v=0.4.18.1';
-import {createMovingPlanner} from './moving-planner.js?v=0.1.4';
+import {
+  plannerTemplates,
+  plannerCategories,
+  plannerIcons,
+  plannerCatalogueTools,
+  plannerFlows,
+} from './templates.js?v=0.4.285';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.285';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.285';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.285';
+import {
+  createSharedNotes,
+  sharedNotesLauncher,
+  sharedNotesDay,
+  hasSharedInvite,
+} from './shared-notes.js?v=0.4.285';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.285';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.285';
+import {
+  weatherLocationName,
+  weatherWeekDays,
+  weatherPeriodHeading,
+} from './calendar-weather.js?v=0.4.285';
+import {
+  newCovers,
+  coverById,
+  readCoverOptions,
+  coverAttributes,
+  ornaments,
+  coverInscription,
+} from './cover-library.js?v=0.4.285';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.285';
+import {
+  createNoteMedia,
+  noteFormAttachmentAccept,
+  prepareFormNoteAttachment,
+  stageFormNoteAttachment,
+} from './note-media.js?v=0.4.285';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.285';
+import {
+  EVENT_PALETTE,
+  eventColour,
+  setEventColour,
+  colourKey as colourKeyForEditor,
+} from './event-colours.js?v=0.4.285';
+import { createTaskSync } from './google-tasks.js?v=0.4.285';
+import {
+  lists as taskLists,
+  restoreTask,
+  shoppingItems,
+  addShoppingItems,
+  shoppingAisles,
+  groupShoppingItems,
+  copyShoppingText,
+  normaliseShoppingStores,
+  shoppingSnapshotItems,
+  savedShoppingLists,
+  restoreShoppingList,
+} from './tasks.js?v=0.4.285';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.285';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.285';
+import { createTaskView } from './task-view.js?v=0.4.285';
+import { createTaskWidget } from './task-widget.js?v=0.4.285';
+import { createDictation } from './dictation.js?v=0.4.285';
+import * as Accounts from './accounts.js?v=0.4.285';
+import { mountAccounts } from './account-ui.js?v=0.4.285';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.285';
+import * as Gym from './gym.js?v=0.4.285';
+import * as PackGo from './pack-go.js?v=0.4.285';
+import { createMatrix } from './matrix.js?v=0.4.285';
+import {
+  dateKey,
+  parseDate,
+  addDays,
+  monday,
+  isoWeek,
+  monthCells,
+  eventOnDate,
+  dueCalendarReminders,
+  formatDate,
+  pad,
+  toICS,
+  eventMapsUrl,
+  eventWhatsAppUrl,
+  eventReminderConfig,
+  isBirthdayEvent,
+  birthYearValue,
+  birthdayYearKey,
+  eventBirthYear,
+  birthdayAge,
+  calendarEventLabel,
+  birthdayNotificationLabel,
+  birthdayNoticesForDay,
+  birthdayPersonKey,
+  birthdayYearChanges,
+  importBirthdayYears,
+} from './calendar.js?v=0.4.285';
+import * as Google from './google.js?v=0.4.285';
+import {
+  RECOVERY_FORMAT,
+  AUTO_INTERVAL_MS,
+  autoBackupDelay,
+  confirmedRecovery,
+  createRecoveryWriter,
+  backupData,
+  readBackupValue,
+  digestText,
+} from './backup-recovery.js?v=0.4.285';
+import {
+  backupReminderKey,
+  refreshBackupReminder,
+  recordManualBackup,
+} from './backup-reminder.js?v=0.4.285';
+import * as Dropbox from './dropbox.js?v=0.4.285';
+import * as Box from './box.js?v=0.4.285';
+import { cloudConfig } from './cloud-config.js?v=0.4.285';
+import {
+  notebookContent,
+  mergeNotebook,
+  resolveConflict,
+  sameNotebookValue,
+  unwrapBackup,
+} from './sync.js?v=0.4.285';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.285';
+import {
+  createPlanningBuilder,
+  renderBuilder,
+  renderCustomLibrary,
+  definitionFromTemplate,
+  compactFormToolbar,
+  pinTabButton,
+  formHasSavedWork,
+  renderSavedFormCard,
+  renderFormBatch,
+  renderFormNotebookReminders,
+  formCalendarDraftTimes,
+  linkedLocalDateChange,
+  linkedLocalTaskDateChange,
+  formExistingRecords,
+  localTaskForFormAction,
+  isFormReferenceSource,
+  resolveNumericFormReference,
+  resolveFormNoteLink,
+  readFormMediaAssets,
+  resolveFormMediaLink,
+} from './planning-builder.js?v=0.4.285';
+import {
+  drawInkStroke,
+  normaliseStroke,
+  selectedStrokeIndexes,
+  selectionBounds,
+  moveStrokes,
+  scaleStrokes,
+  eraseWholeStrokes,
+  paperEntry,
+} from './idea-workspace.js?v=0.4.285';
+import {
+  isScheduled,
+  isComplete,
+  ritualProgress,
+  currentStreak,
+  toggleCompletion,
+  weekdayLabels,
+  rangeDates,
+} from './rituals.js?v=0.4.285';
+import {
+  mountQuickCapture,
+  captureItems,
+  parseShareTarget,
+  normaliseShareUrl,
+  shareSource,
+} from './quick-capture.js?v=0.4.285';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.285';
+import * as TravelPlanner from './travel-planner.js?v=0.4.285';
+import * as TravelDocument from './travel-extractor.js?v=0.4.285';
+import * as MealPlanner from './meal-planner.js?v=0.4.285';
+import {
+  createBudgetPlanner,
+  savedBudgetRows,
+  plannedBudgetReview,
+} from './budget-planner.js?v=0.4.285';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.285';
 
-const captureQuery=new URLSearchParams(location.search);
-const shareSessionKey='unbound-save-to-ideas-intake';
-let incomingShare=(captureQuery.has('url')||captureQuery.has('text')||captureQuery.has('title'))?parseShareTarget(captureQuery):null;
-if(incomingShare){try{sessionStorage.setItem(shareSessionKey,JSON.stringify(incomingShare));}catch{}}
-if(!incomingShare){try{const pending=JSON.parse(sessionStorage.getItem(shareSessionKey)||'null');if(pending?.fromShare)incomingShare=pending;}catch{}}
-const launchSaveToIdeas=captureQuery.has('saveToIdeas')||!!incomingShare?.fromShare;
-let launchQuickCapture=captureQuery.has('quickCapture')||launchSaveToIdeas;
-if(launchQuickCapture)document.body.classList.add('quick-capture-launch');
-let quickCaptureController=null;
+const captureQuery = new URLSearchParams(location.search);
+const shareSessionKey = 'unbound-save-to-ideas-intake';
+let incomingShare =
+  captureQuery.has('url') || captureQuery.has('text') || captureQuery.has('title')
+    ? parseShareTarget(captureQuery)
+    : null;
+if (incomingShare) {
+  try {
+    sessionStorage.setItem(shareSessionKey, JSON.stringify(incomingShare));
+  } catch {}
+}
+if (!incomingShare) {
+  try {
+    const pending = JSON.parse(sessionStorage.getItem(shareSessionKey) || 'null');
+    if (pending?.fromShare) incomingShare = pending;
+  } catch {}
+}
+const launchSaveToIdeas = captureQuery.has('saveToIdeas') || !!incomingShare?.fromShare;
+let launchQuickCapture = captureQuery.has('quickCapture') || launchSaveToIdeas;
+if (launchQuickCapture) document.body.classList.add('quick-capture-launch');
+let quickCaptureController = null;
 
-const plannerTemplates=[{"id": "gym", "title": "Plan a gym workout: exercises, sets and cardio", "summary": "Build strength sets and cardio intervals, record your training and reuse routines.", "sections": [], "columns": ["Exercise", "Load / time", "Reps / settings", "Notes"], "group": "plan"}, {"id": "pack-go", "title": "Packing List", "summary": "Choose your dates, travellers and activities, then tap the items you want to pack.", "sections": [], "columns": ["Item", "Quantity", "Traveller", "Bag"], "group": "plan"}, {"id": "holiday", "title": "Plan a holiday: itinerary, travel and bookings", "summary": "Bring the journey, packing and practical details together.", "sections": [{"title": "The kind of trip", "guide": "Where, when, who and why? Set a total budget and name what each traveller most wants."}, {"title": "Route & transport", "guide": "Record each leg, departure and arrival times, transfers and a fallback. Note local time zones."}, {"title": "Bookings & essentials", "guide": "Accommodation addresses, booking references, contact numbers, entry requirements and insurance contact. Do not store passwords or payment card details."}, {"title": "Packing inventory", "guide": "Group clothing, documents, equipment and everyday essentials. Mark packed items with a tick; separate what to buy or borrow."}, {"title": "Before departure", "guide": "What needs booking, checking or arranging at home? Give each action an owner and a deadline."}], "columns": ["Day / date", "Place / activity", "Time / transport", "Booking / alternative"], "group": "plan"}, {"id": "celebration", "title": "Plan a celebration: guests, food and arrangements", "summary": "Plan a birthday, anniversary or gathering without last-minute panic.", "sections": [{"title": "What matters", "guide": "Who is it for? Choose the feel, guest count, date and spending limit. Identify the one thing that would make it special."}, {"title": "Guests & invitations", "guide": "Who to invite, who has replied, accessibility needs and dietary requirements? Set an RSVP date."}, {"title": "Venue, food & atmosphere", "guide": "List venue, menu, music, decorations and equipment. Separate essential choices from extras."}, {"title": "Shopping & responsibilities", "guide": "What to buy, prepare or delegate? Include quantities, cost estimates and named helpers."}, {"title": "Fallback & finish", "guide": "Plan for weather, cancellations, clean-up and getting guests home."}], "columns": ["When", "What happens", "Who owns it", "What is needed"], "group": "plan"}, {"id": "project", "title": "Plan a personal project: milestones and next steps", "summary": "Turn an outcome into manageable milestones.", "sections": [{"title": "Outcome & boundaries", "guide": "What will be different when this is done? Write a visible definition of done and what is outside the project."}, {"title": "Milestones", "guide": "Work backwards from the target date. Identify dependencies and the smallest useful first result."}, {"title": "Resources", "guide": "Estimate time, money, skills and support. State what you can realistically commit each week."}, {"title": "Risks & decisions", "guide": "What could delay progress? Give each risk an early warning and a response."}, {"title": "First move", "guide": "Choose an action you can actually start. Name the next review date and evidence of progress."}], "columns": ["Milestone / action", "Owner", "Due date", "Dependency / progress"], "group": "plan"}, {"id": "move", "title": "Plan a house move: packing, services and moving day", "summary": "Coordinate the move, addresses and first night.", "sections": [{"title": "Move outline", "guide": "Current and new address, key dates, access times, budget and who is helping."}, {"title": "Sort & pack", "guide": "Group by room. Decide keep, donate or dispose. Label boxes by destination and essential contents."}, {"title": "Services & notices", "guide": "List utilities, internet, address changes, keys, inventories and any notice deadlines."}, {"title": "Moving day", "guide": "Record removals contacts, parking, lifts, loading order and handover arrangements."}, {"title": "First night & settling in", "guide": "Pack an essentials bag. Decide the first rooms to make usable and checks needed on arrival."}], "columns": ["Item / service", "Action", "Date", "Owner / reference"], "group": "plan"}, {"id":"moving-planner","title":"Moving Planner: plan, pack, move and settle in","summary":"A complete move plan with a dated timeline, rooms, searchable boxes, moving-day run sheet, services and budget.","sections":[],"columns":[],"group":"plan"}, {"id": "home-improvement", "title": "Plan a home repair or renovation", "summary": "Scope a repair or renovation before committing.", "sections": [{"title": "Problem & result", "guide": "Describe the problem and desired result. Record measurements and constraints."}, {"title": "Options & estimates", "guide": "Compare scope, materials, quotes, timings and what each quote excludes."}, {"title": "Preparation", "guide": "What approvals, access, protection, tools or professional help are needed?"}, {"title": "Work sequence", "guide": "Order tasks around dependencies, deliveries and disruption to everyday routines."}, {"title": "Completion checks", "guide": "Define how you will inspect the result, record guarantees and handle outstanding work."}], "columns": ["Task / purchase", "Cost estimate", "Date / dependency", "Completion check"], "group": "plan"}, {"id": "meal-week", "title": "Meal & Recipe Planner", "summary": "Discover recipes, build your cookbook, plan meals and create a shopping list.", "sections": [{"title": "People & week", "guide": "Who is eating, what dietary needs apply and which evenings are busy?"}, {"title": "Use what you have", "guide": "Check fridge, freezer and cupboards first. List food that needs using soon."}, {"title": "Meals & alternatives", "guide": "Choose simple meals, leftovers and one quick backup. Match cooking effort to available time."}, {"title": "Shopping & preparation", "guide": "Group ingredients by shop section. Note quantities and preparation you can combine."}, {"title": "Review", "guide": "What was eaten, wasted or too ambitious? Keep meals worth repeating."}], "columns": ["Day", "Meal", "Ingredients to buy", "Prep / leftovers"], "group": "plan"}, {"id": "learning-plan", "title": "Plan what to learn and when to study", "summary": "Give a subject a route from study to application.", "sections": [{"title": "Learning outcome", "guide": "What do you want to be able to explain or do? Choose a useful way to demonstrate it."}, {"title": "Starting point", "guide": "What do you know already and where are the gaps? Identify prerequisites."}, {"title": "Sources & practice", "guide": "Choose a small set of resources. Pair reading or watching with recall, exercises or hands-on practice."}, {"title": "Study rhythm", "guide": "Choose realistic sessions and checkpoints. Leave room to revisit difficult material."}, {"title": "Demonstration & review", "guide": "How will you test understanding and apply it? Change the plan if the method is not helping."}], "columns": ["Topic / skill", "Resource", "Practice / assessment", "Target date"], "group": "plan"}, {"id": "presentation", "title": "Prepare a talk or teaching session", "summary": "Design the audience experience and delivery.", "sections": [{"title": "Audience & purpose", "guide": "Who is attending, what do they know and what should they take away?"}, {"title": "Core message", "guide": "Write one main message and three supporting points. Cut anything that does not serve them."}, {"title": "Structure & interaction", "guide": "Plan opening, explanation, examples, questions and closing within the time available."}, {"title": "Preparation & rehearsal", "guide": "List materials, references, equipment and rehearsal dates. Test difficult transitions."}, {"title": "On the day", "guide": "Confirm venue or link, timing, accessibility, technical backup and how to gather feedback."}], "columns": ["Segment", "Minutes", "Example / activity", "Material needed"], "group": "plan"}, {"id": "conference", "title": "Plan conference or course attendance", "summary": "Prepare attendance and turn learning into useful follow-up.", "sections": [{"title": "Purpose", "guide": "Why attend and which sessions or skills matter most? Set a realistic budget."}, {"title": "Registration & travel", "guide": "Record booking deadlines, location, transport, accommodation and claim requirements."}, {"title": "People & questions", "guide": "Who would you like to meet? Prepare specific questions and introductions."}, {"title": "Session choices", "guide": "Select priorities and alternatives. Leave breaks rather than filling every minute."}, {"title": "Afterwards", "guide": "What will you apply, share or revisit? Give follow-up actions dates."}], "columns": ["Session / contact", "When / where", "Question / purpose", "Follow-up"], "group": "plan"}, {"id": "weekend", "title": "Plan a day out or weekend activities", "summary": "Make enjoyable plans with room to adapt.", "sections": [{"title": "What everyone wants", "guide": "Who is coming? Ask for one preference each and choose the main purpose."}, {"title": "Options & budget", "guide": "Compare travel time, cost, opening arrangements and accessibility before choosing."}, {"title": "Getting there", "guide": "Plan route, meeting point, tickets and return journey."}, {"title": "Bring & prepare", "guide": "List food, clothing, equipment and anything to book."}, {"title": "Alternative", "guide": "Choose an indoor or low-energy backup and a simple cancellation decision."}], "columns": ["Time", "Activity / place", "Cost / booking", "Alternative"], "group": "plan"}, {"id": "family-event", "title": "Plan a family visit or reunion", "summary": "Coordinate people and practical needs.", "sections": [{"title": "Who & why", "guide": "Participants, occasion, dates and what would make the visit enjoyable."}, {"title": "Travel & sleeping", "guide": "Record arrival times, transport, sleeping arrangements and who needs help."}, {"title": "Meals & needs", "guide": "Dietary needs, accessibility, quiet time, children and shared responsibilities."}, {"title": "Shared activities", "guide": "Choose a few agreed activities with free time between them."}, {"title": "Communication", "guide": "Who sends updates? Record key contacts and agree how changes will be handled."}], "columns": ["Person / household", "Arrival / departure", "Accommodation", "Contribution / needs"], "group": "plan"}, {"id": "purchase", "title": "Compare options before a major purchase", "summary": "Make a deliberate choice and prepare the practical steps.", "sections": [{"title": "Need & limits", "guide": "What problem must this solve? Set a budget and distinguish must-haves from nice-to-haves."}, {"title": "Compare candidates", "guide": "Use the same criteria for each option. Include running costs, size and compatibility."}, {"title": "Check evidence", "guide": "Record sources, uncertainties, guarantees and return conditions to verify."}, {"title": "Timing & setup", "guide": "When is it needed? Plan delivery, installation, learning and disposal of the old item."}, {"title": "Decision", "guide": "Write your reason, remaining questions and a date to decide. Leave room to choose not to buy."}], "columns": ["Option", "Total cost", "Meets essentials?", "Trade-off / evidence"], "group": "plan"}, {"id": "garden", "title": "Plan a garden or balcony project", "summary": "Match planting and maintenance to the space.", "sections": [{"title": "Space & conditions", "guide": "Light, wind, temperature, measurements, water access and weight or building restrictions."}, {"title": "Desired result", "guide": "Choose the feel, useful plants and how much maintenance you can manage."}, {"title": "Plants & containers", "guide": "List suitable plants, containers, drainage, growing medium and spacing to check."}, {"title": "Work & budget", "guide": "Sequence preparation, purchases and planting. Record estimated costs and seasonal timing."}, {"title": "Care plan", "guide": "Plan watering, feeding, pruning and observations. Decide what to change if plants struggle."}], "columns": ["Plant / item", "Location / quantity", "Planting / care timing", "Cost / notes"], "group": "plan"}, {"id": "fitness-project", "title": "Set fitness goals and a weekly training schedule", "summary": "Build a sustainable activity plan around everyday life.", "sections": [{"title": "Purpose & starting point", "guide": "What would you like to improve and what can you comfortably do now? Record constraints."}, {"title": "Activities you enjoy", "guide": "Choose realistic activities and accessible places. Include an easier alternative."}, {"title": "Weekly pattern", "guide": "Fit activity around commitments, recovery and rest. Increase gradually as appropriate."}, {"title": "Preparation", "guide": "What equipment, bookings, travel or professional advice do you need?"}, {"title": "Review", "guide": "Track how it feels and whether it fits your life. Adjust for discomfort, fatigue or changing circumstances."}], "columns": ["Day / session", "Activity", "Duration / effort", "Alternative / reflection"], "group": "plan"}, {"id": "creative", "title": "Plan a creative project", "summary": "Move from inspiration to a finished piece.", "sections": [{"title": "Idea & intention", "guide": "What are you making, for whom and what should it express?"}, {"title": "References & experiments", "guide": "List inspiration and small experiments before committing to a direction."}, {"title": "Materials & constraints", "guide": "Tools, skills, budget, space and time. Identify anything to learn or borrow."}, {"title": "Stages", "guide": "Break the work into draft, development, feedback and finishing."}, {"title": "Finish & share", "guide": "Define done, decide how to present or store it and choose a review point."}], "columns": ["Stage / experiment", "Materials", "Target date", "Result / next adjustment"], "group": "plan"}, {"id": "household-budget", "title": "Budget Planner", "summary": "Plan income, spending, bills and savings in one private monthly view.", "sections": [{"title": "Period & purpose", "guide": "Choose the period and what this budget should help you decide."}, {"title": "Income & fixed commitments", "guide": "Record expected income and regular commitments with dates. Mark estimates clearly."}, {"title": "Variable spending", "guide": "List everyday spending categories and realistic allowances."}, {"title": "Upcoming costs & buffer", "guide": "Include irregular bills and planned purchases. Decide a buffer and what can wait."}, {"title": "Balance & review", "guide": "Compare expected income with total costs. Identify actions and a regular check-in."}], "columns": ["Category / item", "Expected amount", "Actual amount", "Due date / action"], "group": "plan"}, {"id": "volunteer", "title": "Organise a community or volunteer event", "summary": "Give a shared event clear roles and logistics.", "sections": [{"title": "Purpose & scope", "guide": "Who benefits, what is the outcome and how large should the event be?"}, {"title": "People & responsibilities", "guide": "List organisers, volunteers, role owners and decision contacts."}, {"title": "Venue & arrangements", "guide": "Access, permissions to check, equipment, refreshments and accessibility."}, {"title": "Communications & resources", "guide": "Plan invitations, publicity, costs and supplies with deadlines."}, {"title": "Contingencies & close", "guide": "Prepare for weather, absence or low turnout, then clean-up and feedback."}], "columns": ["Task / role", "Owner", "Deadline", "Resources / backup"], "group": "plan"}, {"id": "job-change", "title": "Plan a job change or career move", "summary": "Prepare an application, new role or career change.", "sections": [{"title": "Direction", "guide": "What would you like from the next step? Identify essential conditions and compromises."}, {"title": "Evidence & gaps", "guide": "Map experience to requirements and note skills or information to develop."}, {"title": "Options & contacts", "guide": "List roles, organisations, people to speak with and questions to ask."}, {"title": "Applications & preparation", "guide": "Plan CV, examples, references, deadlines and interview practice."}, {"title": "Decision & transition", "guide": "Compare actual offers or options, notice requirements and practical arrangements before committing."}], "columns": ["Opportunity / action", "Deadline", "Evidence / contact", "Status / next step"], "group": "plan"}, {"id": "busy-period", "title": "Plan your workload during a busy period", "summary": "Prepare for a demanding week, examination or deadline.", "sections": [{"title": "Dates & non-negotiables", "guide": "What must happen and when? Separate fixed commitments from movable work."}, {"title": "Capacity", "guide": "Estimate usable time honestly, including travel, breaks and recovery."}, {"title": "Reduce & delegate", "guide": "What can be postponed, simplified or shared? Name who to ask."}, {"title": "Prepare ahead", "guide": "List food, materials, transport and small tasks to arrange before the period starts."}, {"title": "Fallback & recovery", "guide": "What is the minimum workable plan if something slips? Make space afterwards."}], "columns": ["Commitment", "Date / time", "Preparation", "Owner / fallback"], "group": "plan"}, {"id": "season", "title": "Plan goals for the coming year", "summary": "Choose a direction and make space for it.", "sections": [{"title": "What matters now", "guide": "Which areas of life deserve attention this season? Choose a few priorities."}, {"title": "What to keep & change", "guide": "Look back at what worked, what drained you and what you want to stop."}, {"title": "Desired outcomes", "guide": "Describe a useful result for each priority, with a realistic timeframe."}, {"title": "Commitments & capacity", "guide": "Map known events, costs and available time. Avoid overloading one period."}, {"title": "First steps & review", "guide": "Choose the smallest next actions and dates to check whether the direction still fits."}], "columns": ["Priority", "Desired result", "First action", "Review date"], "group": "plan"}, {"id": "normal-day", "title": "Review your whole day and improve your routine", "summary": "Walk through your day and remove avoidable friction.", "sections": [{"title": "Your real day", "guide": "Choose a typical workday or day off. Record what actually happens, from waking to bedtime, including travel, interruptions and waiting."}, {"title": "Where it gets difficult", "guide": "Mark repeated decisions, searching, rushing and tasks that expand. Ask whether the cause is timing, preparation, tools or expectations."}, {"title": "Simplify the sequence", "guide": "Can you remove a step, prepare earlier, group similar tasks, change the order or ask for help? Keep what makes the day enjoyable."}, {"title": "One small experiment", "guide": "Try one change for a week: pack your bag the night before, put essentials by the door or use one short admin slot. Describe exactly when and how."}, {"title": "Check the result", "guide": "Did the change reduce effort or stress? What did it cost in time elsewhere? Keep, adapt or abandon it after a review."}], "columns": ["Time / part of day", "What happens", "Friction / time spent", "Possible improvement"], "group": "organise"}, {"id": "morning", "title": "Review your morning routine", "summary": "Reduce decisions and rushing at the start of the day.", "sections": [{"title": "Start & finish", "guide": "What time must you leave or begin work? What genuinely needs doing first?"}, {"title": "Current sequence", "guide": "List waking, washing, food, medications if relevant, packing and travel. Use actual timings."}, {"title": "Prepare earlier", "guide": "What can be ready the evening before? Clothes, breakfast ingredients and a charged device are examples."}, {"title": "Minimum morning", "guide": "Choose a shorter routine for late starts. Remove optional jobs that create bottlenecks."}, {"title": "Trial & review", "guide": "Try the sequence for several days. Check whether it feels calmer and adjust timings."}], "columns": ["Step", "Usual time needed", "Prepare ahead?", "New order / cue"], "group": "organise"}, {"id": "evening", "title": "Review your evening routine", "summary": "Close the day without creating another long checklist.", "sections": [{"title": "What helps tomorrow", "guide": "Name three preparations that prevent morning friction."}, {"title": "Loose ends", "guide": "Capture unfinished thoughts in one place. Decide what can wait rather than solving everything tonight."}, {"title": "Practical reset", "guide": "Choose a brief reset of bag, kitchen or workspace. Set a realistic stopping time."}, {"title": "Wind-down", "guide": "What helps you slow down? Choose cues that fit your household and preferences."}, {"title": "Keep it manageable", "guide": "Define the smallest version for tired evenings and review what is actually useful."}], "columns": ["Preparation", "When / cue", "Minutes", "Minimum version"], "group": "organise"}, {"id": "weekly-reset", "title": "Plan the week ahead and clear unfinished tasks", "summary": "Clear loose ends and make a realistic week.", "sections": [{"title": "Collect", "guide": "Gather loose notes, unfinished tasks and commitments into one place."}, {"title": "Look back", "guide": "What was finished, carried over or no longer necessary? Remove stale obligations."}, {"title": "Look ahead", "guide": "Check appointments, travel, deadlines and preparation across the coming week."}, {"title": "Choose priorities", "guide": "Select a small number of meaningful outcomes. Check actual capacity before assigning dates."}, {"title": "Close the reset", "guide": "Choose next actions, ask for help where needed and leave unscheduled space."}], "columns": ["Loose end / commitment", "Decision", "Next action", "When / owner"], "group": "organise"}, {"id": "time-audit", "title": "Track where your time goes", "summary": "Find where time goes before changing the timetable.", "sections": [{"title": "What to observe", "guide": "Choose a representative few days and a simple recording method."}, {"title": "Actual use", "guide": "Record activities, transitions, interruptions and waiting without judging yourself."}, {"title": "Patterns", "guide": "Which tasks take longer than expected? Distinguish unavoidable time from avoidable friction."}, {"title": "Change one thing", "guide": "Try batching, removing a low-value step, reducing switching or reserving a focused slot."}, {"title": "Check the trade-off", "guide": "Did the change free useful time or merely move work elsewhere? Compare after a week."}], "columns": ["Activity / time block", "Duration", "Purpose / energy", "Keep / change"], "group": "organise"}, {"id": "energy", "title": "Balance your workload with your energy", "summary": "Match demanding work to realistic capacity.", "sections": [{"title": "Your patterns", "guide": "When do you tend to feel alert or depleted? Observe several ordinary days."}, {"title": "Demands", "guide": "Separate tasks needing concentration from quick routine jobs and social demands."}, {"title": "Recovery & constraints", "guide": "Include breaks, travel, sleep opportunities and obligations that you cannot move."}, {"title": "Better fit", "guide": "Move one demanding task to a better slot or reduce what surrounds it."}, {"title": "Review", "guide": "Check whether the arrangement is sustainable. Persistent or unexplained symptoms deserve appropriate attention."}], "columns": ["Time / situation", "Energy observed", "Task demand", "Adjustment"], "group": "organise"}, {"id": "task-triage", "title": "Sort tasks and choose what to do first", "summary": "Decide what deserves action and what can leave the list.", "sections": [{"title": "Capture everything", "guide": "List the tasks occupying your attention, including vague commitments."}, {"title": "Clarify", "guide": "Rewrite each as a visible action. Split tasks that hide several decisions."}, {"title": "Choose", "guide": "Do, schedule, delegate, defer or drop. Consider consequence and importance, not just urgency."}, {"title": "Waiting & ownership", "guide": "Who owns the next move? Record requests and follow-up dates."}, {"title": "Limit active work", "guide": "Choose a small set to work on now. Keep the rest parked with a review date."}], "columns": ["Task", "Why it matters / deadline", "Decision", "Next action / owner"], "group": "organise"}, {"id": "desk", "title": "Organise your desk and workspace", "summary": "Give frequently used things a convenient home.", "sections": [{"title": "How you work", "guide": "What work happens here and what do you reach for most often?"}, {"title": "Clear & sort", "guide": "Separate active work, supplies, reference items and things that belong elsewhere."}, {"title": "Place by use", "guide": "Keep frequent items within easy reach. Give occasional items a labelled home."}, {"title": "Remove recurring friction", "guide": "Address cables, lighting, missing supplies or repeated setup tasks."}, {"title": "Maintain", "guide": "Choose a short end-of-session reset and a place for incoming papers."}], "columns": ["Item / area", "Current problem", "New home / action", "Reset cue"], "group": "organise"}, {"id": "digital", "title": "Declutter digital files, apps and notifications", "summary": "Make files and devices easier to navigate.", "sections": [{"title": "Main frustrations", "guide": "Where do you search, get distracted or duplicate work? Choose one device or folder first."}, {"title": "Keep & organise", "guide": "Use a few meaningful folders and consistent names. Separate current projects from archives."}, {"title": "Notifications", "guide": "Decide which notifications need immediate attention and which can wait."}, {"title": "Safety before clearing", "guide": "Check copies, access and recovery before deleting or moving important files."}, {"title": "Maintenance", "guide": "Choose an inbox for new files and a regular short sorting session."}], "columns": ["Folder / app", "Problem", "Action / naming rule", "Review date"], "group": "organise"}, {"id": "email", "title": "Organise how you handle emails and messages", "summary": "Make communication easier to process and follow up.", "sections": [{"title": "What needs attention", "guide": "Which senders and situations require a prompt reply? Define what can wait."}, {"title": "Processing slots", "guide": "Choose realistic check-in times and an exception for urgent communication."}, {"title": "Decisions", "guide": "Reply, make a task, file, delegate or leave waiting. Avoid rereading without a decision."}, {"title": "Waiting for replies", "guide": "Record who owes a response and when to follow up."}, {"title": "Review", "guide": "Check missed commitments and unnecessary interruptions. Adjust the routine."}], "columns": ["Message / person", "Action needed", "Deadline", "Waiting / follow-up"], "group": "organise"}, {"id": "paperwork", "title": "Organise paperwork and important records", "summary": "Create a simple route for incoming documents.", "sections": [{"title": "Document types", "guide": "Bills, school letters, work records, warranties and personal documents: which need action?"}, {"title": "One incoming place", "guide": "Choose a physical tray or digital folder and a regular processing time."}, {"title": "Action or reference", "guide": "Separate documents needing a next action from those kept for reference."}, {"title": "Find it again", "guide": "Choose clear labels and sensible retention rules to verify. Keep sensitive records secure."}, {"title": "Maintain", "guide": "List missing documents, requests and a routine to prevent another pile."}], "columns": ["Document / category", "Action or keep", "Location", "Deadline / review"], "group": "organise"}, {"id": "household", "title": "Divide household chores and responsibilities", "summary": "Make invisible work and ownership clearer.", "sections": [{"title": "What needs doing", "guide": "Include planning, noticing, shopping and follow-up as well as visible chores."}, {"title": "Current workload", "guide": "Who currently does each part? Record frequency and effort without blame."}, {"title": "Agree ownership", "guide": "Give a job one clear owner and agree what completion means."}, {"title": "Make it easier", "guide": "Simplify standards, share preparation or change the timing where possible."}, {"title": "Review together", "guide": "Set a short check-in and a fallback for busy or unwell weeks."}], "columns": ["Responsibility", "Frequency", "Owner / agreed standard", "Backup / change"], "group": "organise"}, {"id": "meal-routine", "title": "Organise food storage and shopping habits", "summary": "Reduce repeated meal decisions and unnecessary shopping.", "sections": [{"title": "Current week", "guide": "Where do meals become difficult: choosing, shopping, preparation or clearing up?"}, {"title": "Reliable defaults", "guide": "List easy meals that people actually enjoy and useful pantry or freezer staples."}, {"title": "Shopping system", "guide": "Keep one shared list, check stock and choose a practical shopping rhythm."}, {"title": "Preparation", "guide": "What can be combined or prepared ahead? Plan how leftovers will be used safely."}, {"title": "Trial", "guide": "Try one repeatable routine and review waste, effort and flexibility."}], "columns": ["Situation / meal", "Current friction", "Useful default", "Preparation / owner"], "group": "organise"}, {"id": "money-admin", "title": "Review bills, subscriptions and renewals", "summary": "Bring recurring commitments into one manageable register.", "sections": [{"title": "Collect commitments", "guide": "List regular bills, subscriptions, renewals and account notices."}, {"title": "Check value", "guide": "What do you use? Mark costs or terms that need checking before deciding."}, {"title": "Due dates & actions", "guide": "Record payment dates, renewal dates and cancellation notice requirements."}, {"title": "Simplify admin", "guide": "Choose one routine for checking statements and keeping references securely."}, {"title": "Follow through", "guide": "Record decisions and confirmation received. Schedule a review for unresolved items."}], "columns": ["Bill / subscription", "Amount / frequency", "Renewal / notice", "Decision / next action"], "group": "organise"}, {"id": "learning-log", "title": "Record learning, reading and what to practise", "summary": "Keep the useful part of books, papers and new skills.", "sections": [{"title": "What you are learning", "guide": "Choose the subjects you care about and why they matter now."}, {"title": "Reading queue", "guide": "Limit what is active. Keep interesting future material separate from current learning."}, {"title": "Capture the takeaway", "guide": "Write the idea in your own words, a question it raises and any uncertainty."}, {"title": "Apply or practise", "guide": "What will you explain, try or change? Choose one concrete application."}, {"title": "Revisit", "guide": "Set a review or practice date. Close items that no longer serve a purpose."}], "columns": ["Title / subject", "Status", "Key takeaway", "Application / revisit"], "group": "organise"}, {"id": "habit", "title": "Build a habit and track what helps it stick", "summary": "Make a small action easy to repeat.", "sections": [{"title": "Purpose", "guide": "What would this habit help with? Choose something small enough for an ordinary day."}, {"title": "Cue & action", "guide": "After which existing event will you act? Write: after ___, I will ___."}, {"title": "Reduce friction", "guide": "Prepare materials or alter the environment. Remove one barrier before relying on motivation."}, {"title": "Minimum & restart", "guide": "Define a tiny version for busy days and what to do after a missed day."}, {"title": "Review", "guide": "Track whether the cue works and the action helps. Adjust size or timing."}], "columns": ["Cue / situation", "Action", "Barrier / preparation", "Minimum version"], "group": "organise"}, {"id": "procrastination", "title": "Break down a task you keep putting off", "summary": "Find the obstacle and make the next move smaller.", "sections": [{"title": "The avoided thing", "guide": "Name the task and why it matters. What feeling appears when you approach it?"}, {"title": "Find the obstacle", "guide": "Is the next step unclear, too large, unpleasant, uncertain or dependent on someone else?"}, {"title": "Reduce the start", "guide": "Choose a five-minute action with a clear stopping point. Example: open the document and write three headings."}, {"title": "Support", "guide": "What information, company, quiet time or permission would make starting easier?"}, {"title": "After the attempt", "guide": "Record what happened without judging yourself. Decide the next small move or renegotiate the task."}], "columns": ["Obstacle", "What would help", "Small first action", "When / result"], "group": "organise"}, {"id": "decision", "title": "Compare options and make a decision", "summary": "Sort facts, preferences and unknowns before choosing.", "sections": [{"title": "The decision", "guide": "What exactly must be decided and by when? Include doing nothing as an option where realistic."}, {"title": "Criteria", "guide": "Choose a few criteria that matter and identify non-negotiables."}, {"title": "Facts & unknowns", "guide": "Separate evidence from assumptions. Decide which missing facts could change the choice."}, {"title": "Compare & choose", "guide": "Describe trade-offs rather than counting features. Consider reversibility and costs of delay."}, {"title": "Next action & review", "guide": "Record your reason, the next step and what would justify revisiting it."}], "columns": ["Option", "Benefits against criteria", "Costs / risks", "Unknowns to check"], "group": "organise"}, {"id": "boundaries", "title": "Review commitments and set boundaries", "summary": "Protect time for the things you have chosen.", "sections": [{"title": "Current commitments", "guide": "List regular demands and promises, including the preparation they require."}, {"title": "Capacity & priorities", "guide": "What time and energy remain after essentials? What deserves protected space?"}, {"title": "Renegotiate", "guide": "What can stop, shrink, move or be shared? Write a specific request."}, {"title": "Useful wording", "guide": "Prepare a clear response: I can do ___ by ___; I cannot take on ___ now."}, {"title": "Review", "guide": "Check whether the new agreement worked and whether another adjustment is needed."}], "columns": ["Commitment", "Real time / effort", "Keep / change", "Conversation / deadline"], "group": "organise"}, {"id": "monthly-review", "title": "Review the month and improve your organisation", "summary": "Keep useful systems and change those that no longer fit.", "sections": [{"title": "What worked", "guide": "Which routines saved effort or made life easier? Keep specific examples."}, {"title": "What stayed difficult", "guide": "Identify recurring friction, unfinished admin and unrealistic expectations."}, {"title": "Changes ahead", "guide": "What dates, costs, work or family demands will affect the next month?"}, {"title": "Choose changes", "guide": "Pick at most three improvements. Assign each a small next action."}, {"title": "Close & carry forward", "guide": "Move unresolved items deliberately, archive completed work and set a review date."}], "columns": ["Area", "What happened", "Keep / change", "Next step / date"], "group": "organise"}];
-const plannerCategories=[{"id":"surveys","title":"Create a Survey","summary":"Build a custom survey, send one link by WhatsApp or email, and see a private visual summary of the replies.","templates":["survey-studio"],"ink":"#28584c","tint":"#dfefdc"},{"id":"growth","title":"Self Improvement","summary":"Build better habits and work towards personal goals.","templates":[],"ink":"#466452","tint":"#e7efe2"},{"id":"skills","title":"Skills","summary":"Learn practical skills one project at a time, starting with home DIY.","templates":["diy-workshop"],"ink":"#82543c","tint":"#f4e5d8"},{"id":"relationship","title":"Relationship","summary":"Make time for your relationship and the things you share.","templates":[],"ink":"#81566a","tint":"#f4e7ec"},{"id":"family","title":"Friends and Family","summary":"Keep up with the people, occasions and plans that matter.","templates":[],"ink":"#796044","tint":"#f4ead9"},{"id":"travel","title":"Holiday and Travel","summary":"Bring your itinerary and packing together before you go.","templates":["travel-planner","pack-go"],"ink":"#405d79","tint":"#e4edf6"},{"id":"money","title":"Money and Finances","summary":"Plan your spending, check repayments and find ways to save.","templates":["household-budget","savings-finder"],"ink":"#725d27","tint":"#f3ecd6"},{"id":"home","title":"Home","summary":"Organise your space and plan the next move.","templates":["shopping-list","moving-planner"],"ink":"#775542","tint":"#f5e9df"},{"id":"health","title":"Health and Fitness","summary":"Plan meals and movement in a way that works for you.","templates":["meal-week","gym"],"ink":"#416358","tint":"#e3efe7"},{"id":"work","title":"Career","summary":"Make room for career plans, work goals and next steps.","templates":[],"ink":"#50587e","tint":"#e9e9f5"},{"id":"learning","title":"Learning","summary":"Organise what you want to learn and keep track of progress.","templates":["learning-trainer"],"ink":"#64527f","tint":"#eee6f3"}];
-const plannerIcons={"skills":'<path d="M14 5a5 5 0 0 0-5 6.4L3.7 17a2.3 2.3 0 0 0 3.3 3.3l5.6-5.3A5 5 0 0 0 19 9l-3 3-3-3 3-3a5 5 0 0 0-2-1Z"/>',"surveys":"<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"M8 16v-3m4 3V8m4 8v-5\"/>","growth":"<path d=\"M12 21v-7m0 1c-5 0-8-3-8-8 5 0 8 3 8 8Zm0-2c0-5 3-8 8-8 0 5-3 8-8 8Z\"/><path d=\"M5 21h14\"/>","relationship":"<path d=\"M12 20S3 15 3 9.7C3 7.2 4.8 5 7.6 5c1.8 0 3.3 1 4.4 2.5C13.1 6 14.6 5 16.4 5 19.2 5 21 7.2 21 9.7 21 15 12 20 12 20Z\"/><path d=\"M6.8 10a2.3 2.3 0 0 1 2.3-2.3\"/>","family":"<circle cx=\"12\" cy=\"7.4\" r=\"2.7\"/><path d=\"M7.5 20v-2a4.5 4.5 0 0 1 9 0v2M3 18.5v-1.2a3.7 3.7 0 0 1 3.1-3.6m14.9 4.8v-1.2a3.7 3.7 0 0 0-3.1-3.6M6.7 5.6a2.3 2.3 0 0 0 0 4.6m10.6-4.6a2.3 2.3 0 0 1 0 4.6\"/>","travel":"<circle cx=\"12\" cy=\"12\" r=\"8.6\"/><path d=\"m15.9 8.1-2.3 5.5-5.5 2.3 2.3-5.5 5.5-2.3ZM12 3.4v2M20.6 12h-2M12 20.6v-2M3.4 12h2\"/>","money":"<path d=\"M3 7a2 2 0 0 1 2-2h12v3M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7m18 4h-5a2 2 0 0 0 0 4h5\"/><path d=\"M16 13h.2\"/>","home":"<path d=\"m3 11 9-7 9 7m-2-1v9a1 1 0 0 1-1 1h-4.5v-5h-3v5H6a1 1 0 0 1-1-1v-9m10-3V4.5h3V9\"/>","health":"<path d=\"M12 20S3.5 15 3.5 9.7a4.6 4.6 0 0 1 8.5-2.5A4.6 4.6 0 0 1 20.5 9.7C20.5 15 12 20 12 20Z\"/><path d=\"M5.4 12h4.3l1.5-2.5 1.7 5 1.3-2.5h4.4\"/>","work":"<rect x=\"3.5\" y=\"8\" width=\"17\" height=\"11.5\" rx=\"2\"/><path d=\"M8.5 8V6.5A1.5 1.5 0 0 1 10 5h4a1.5 1.5 0 0 1 1.5 1.5V8m-12 4.5c5 2.3 12 2.3 17 0M11 14h2v2h-2Z\"/>","learning":"<path d=\"M12 6.4C9.6 4.5 6.9 4.3 3.5 5.3v13.2c3.4-1 6.1-.8 8.5 1.1 2.4-1.9 5.1-2.1 8.5-1.1V5.3c-3.4-1-6.1-.8-8.5 1.1Zm0 0v13.2M6.4 9h2.8m6 0H18M6.4 12h2.8m6 0H18\"/>"};
-const plannerCatalogueTools={"savings-finder":{"title":"Savings Finder","summary":"Find freebies, discounts, entitlements and reputable paid research.","mode":"savings","icon":"household-budget","search":"NHS Blue Light Asda student pension age Freecycle benefits free tickets paid product testing money savings deals"} ,"diy-workshop":{"title":"DIY Workshop","summary":"Learn home repairs, wood finishing and furniture skills, with videos, quick checks and chapter medals.","mode":"diy","icon":"home-improvement","search":"DIY do it yourself home skills decorating measuring cupboard repairs workshop"},"learning-trainer":{"title":"Flashcard Studio","summary":"Create flashcards, import a deck and build a study routine that sticks.","mode":"learning","icon":"learning-plan","search":"flashcard deck study spaced repetition memory revision recall import"},"shopping-list":{"title":"Shopping List","summary":"Save a list for later, schedule a shopping day or take it to your supermarket.","search":"grocery groceries shopping supermarket checklist","mode":"shopping"},"survey-studio":{"title":"Open Survey Studio","summary":"Design your questions, preview your survey, share the link and see your responses.","search":"survey surveys questionnaire feedback whatsapp email publish charts results response","href":"./surveys.html","icon":"survey-studio"},"travel-planner":{"title":"Travel Planner","summary":"Plan bookings, itineraries and preparations for a trip.","mode":"travel","icon":"holiday","search":"journey vacation travel holiday booking itinerary"},"pack-go":{"title":"Packing List","summary":"Build a reusable checklist for yourself and your travelling companions.","search":"luggage bags supplies packing holiday trip"},"household-budget":{"title":"Budget Planner","summary":"Track spending, bills, savings and debt repayments.","search":"budget expenses debt credit loan finance money"},"moving-planner":{"title":"Moving Planner","summary":"Organise moving dates, rooms, boxes and the first night in your new home.","search":"relocation house move home checklist"},"meal-week":{"title":"Meal & Recipe Planner","summary":"Keep recipes, meal plans and shopping together.","mode":"meals","search":"food cooking nutrition meal recipe shopping"},"gym":{"title":"Gym Workout Planner","summary":"Plan workouts, record sets and cardio, and reuse routines.","search":"fitness exercise gym workout training"}};
-const plannerFlows={"gym":{"columns":["Exercise","Load / time","Reps / settings","Notes"]},"pack-go":{"columns":["Item","Quantity","Traveller","Bag"]},"holiday": {"contextTitle": "Where, who and budget", "contextGuide": "Destination, travellers and total spending limit.", "tableTitle": "Your itinerary", "columns": ["Date", "Place / activity", "Travel / time", "Booking reference"], "noteTitle": "Packing & departure checklist", "noteGuide": "Documents, clothes, medicines and things to arrange at home."}, "celebration": {"contextTitle": "Occasion and budget", "contextGuide": "Who is it for, how many guests and what kind of celebration?", "tableTitle": "Prepare the celebration", "columns": ["What to arrange", "Who will do it", "By when", "Cost / status"], "noteTitle": "Guest list", "noteGuide": "Names, replies and dietary or access needs."}, "project": {"contextTitle": "What does finished look like?", "contextGuide": "Describe the result and the limits on time or money.", "tableTitle": "Steps to completion", "columns": ["Step", "Depends on", "Due date", "Progress"], "noteTitle": "Risks & decisions", "noteGuide": "Only unresolved choices or things that could block progress."}, "move": {"contextTitle": "Move details", "contextGuide": "Old and new address, moving date and access arrangements.", "tableTitle": "Moving checklist", "columns": ["What to do / pack", "Room / provider", "By when", "Contact / status"], "noteTitle": "First-night essentials", "noteGuide": "What needs to stay within reach, rather than in the moving boxes?"}, "home-improvement": {"contextTitle": "What needs changing?", "contextGuide": "Describe the result, measurements and spending limit.", "tableTitle": "Work in order", "columns": ["Job / material", "Quote / cost", "Before / by when", "Completion check"], "noteTitle": "Access & guarantees", "noteGuide": "Permissions, disruption and guarantees to keep."}, "meal-week": {"contextTitle": "People and food to use", "contextGuide": "Dietary needs, busy evenings and food already in the fridge.", "tableTitle": "Meals for the week", "columns": ["Day", "Meal", "Ingredients to buy", "Prep / leftovers"], "noteTitle": "Quick backup", "noteGuide": "One easy meal for when the plan changes."}, "learning-plan": {"contextTitle": "What will you be able to do?", "contextGuide": "Name the skill and your starting point.", "tableTitle": "Study and practise", "columns": ["Topic", "Resource", "Practice / test", "Session / date"], "noteTitle": "How to check progress", "noteGuide": "How will you demonstrate the skill at the end?"}, "presentation": {"contextTitle": "Audience and takeaway", "contextGuide": "Who is attending, time available and one main message.", "tableTitle": "Build the session", "columns": ["Segment", "Minutes", "Example / interaction", "Material"], "noteTitle": "Delivery checklist", "noteGuide": "Venue or link, equipment, rehearsal and technical backup."}, "conference": {"contextTitle": "Why attend?", "contextGuide": "Choose the learning goal and spending limit.", "tableTitle": "Sessions and follow-up", "columns": ["Session / person", "Time / place", "Question to ask", "Follow-up"], "noteTitle": "Travel & registration", "noteGuide": "Tickets, accommodation, booking references and claim details."}, "weekend": {"contextTitle": "Who is going and what sounds good?", "contextGuide": "Preferences, budget and travel limits.", "tableTitle": "The day in order", "columns": ["Time", "Activity / place", "Ticket / cost", "Travel"], "noteTitle": "Bring & backup", "noteGuide": "What to take and an alternative for bad weather."}, "family-event": {"contextTitle": "Visit details", "contextGuide": "Purpose, dates and shared expectations.", "tableTitle": "People and arrangements", "columns": ["Person / household", "Arrival / departure", "Sleeping", "Contribution / needs"], "noteTitle": "Shared activities", "noteGuide": "A few activities and enough free time."}, "purchase": {"contextTitle": "What must it do?", "contextGuide": "Must-haves and maximum total cost, including running costs.", "tableTitle": "Compare your options", "columns": ["Option", "Total cost", "Meets must-haves?", "Trade-off / source"], "noteTitle": "Your decision", "noteGuide": "Chosen option and why, or what still needs checking."}, "garden": {"contextTitle": "Space and conditions", "contextGuide": "Sun, wind, measurements and budget.", "tableTitle": "Planting and care", "columns": ["Plant / job", "Position", "Buy / plant when", "Care"], "noteTitle": "Seasonal reminders", "noteGuide": "What changes with weather or the season?"}, "fitness-project": {"contextTitle": "Starting point and aim", "contextGuide": "What feels manageable and what would you like to improve?", "tableTitle": "Your movement week", "columns": ["Day / time", "Activity", "Duration / effort", "How it felt"], "noteTitle": "Adjustments", "noteGuide": "Recovery needs and how to adapt on difficult days."}, "creative": {"contextTitle": "What are you making?", "contextGuide": "Describe the finished piece and constraints.", "tableTitle": "Make it in stages", "columns": ["Stage", "Materials", "Session / deadline", "Progress"], "noteTitle": "Ideas to keep", "noteGuide": "References and ideas that are not part of the current steps."}, "household-budget": {"contextTitle": "Income and period", "contextGuide": "Take-home income and the month or period covered.", "tableTitle": "Allocate your money", "columns": ["Category", "Planned amount", "Actual amount", "Difference / action"], "noteTitle": "Decisions", "noteGuide": "Where can spending change and what buffer is needed?"}, "volunteer": {"contextTitle": "Purpose and people", "contextGuide": "What should the event achieve and who is it for?", "tableTitle": "Organise delivery", "columns": ["Job", "Volunteer / contact", "Deadline", "Resources / status"], "noteTitle": "On-the-day essentials", "noteGuide": "Access, safeguarding arrangements and contingency contacts."}, "job-change": {"contextTitle": "What role fits?", "contextGuide": "Your priorities, skills and constraints.", "tableTitle": "Opportunities and applications", "columns": ["Role / organisation", "Next action", "Deadline", "Status / contact"], "noteTitle": "Evidence to prepare", "noteGuide": "Examples of your work and questions for interviews."}, "busy-period": {"contextTitle": "What must happen?", "contextGuide": "Fixed commitments and what can be postponed.", "tableTitle": "Protect the essentials", "columns": ["Day / deadline", "Essential task", "Time / help needed", "Status"], "noteTitle": "Recovery & fallback", "noteGuide": "Where will you rest and what will you drop if time runs short?"}, "season": {"contextTitle": "Choose your priorities", "contextGuide": "Up to three outcomes that matter for this season.", "tableTitle": "A realistic route", "columns": ["Priority / milestone", "When", "Time / resources", "Progress"], "noteTitle": "Review questions", "noteGuide": "What would make you change course?"}, "normal-day": {"contextTitle": "Which day are you reviewing?", "contextGuide": "Choose a typical workday or day off.", "tableTitle": "Walk through your day", "columns": ["Time", "What I do now", "What gets in the way", "Simpler way to do it"], "noteTitle": "First change to try", "noteGuide": "Choose one change from the table and decide when to try it."}, "morning": {"contextTitle": "When must you be ready?", "contextGuide": "Wake-up time, leaving time and any fixed responsibilities.", "tableTitle": "Your morning in order", "columns": ["Time / order", "What to do", "Prepare the night before", "Time needed"], "noteTitle": "Minimum morning", "noteGuide": "What are the essentials when you wake up late?"}, "evening": {"contextTitle": "What time do you want to finish?", "contextGuide": "Choose a realistic bedtime and what tomorrow requires.", "tableTitle": "Wind down in order", "columns": ["Time / order", "What to do", "Where / what needed", "Time needed"], "noteTitle": "Minimum evening", "noteGuide": "The few essentials for a tired evening."}, "weekly-reset": {"contextTitle": "What is already fixed next week?", "contextGuide": "Appointments and deadlines you cannot move.", "tableTitle": "Reset checklist", "columns": ["Area to check", "What needs doing", "When", "Done / waiting"], "noteTitle": "One priority for the week", "noteGuide": "What deserves space once the essentials are covered?"}, "time-audit": {"contextTitle": "Which period are you tracking?", "contextGuide": "Choose a representative day or week.", "tableTitle": "Where your time goes", "columns": ["Time block", "Activity", "Time spent", "Keep / reduce / combine"], "noteTitle": "What to change", "noteGuide": "Choose the largest useful saving rather than optimising every minute."}, "energy": {"contextTitle": "What affects your energy?", "contextGuide": "Sleep, responsibilities and times you usually feel best.", "tableTitle": "Match work to energy", "columns": ["Time of day", "Energy level", "Task / demand", "Better timing / support"], "noteTitle": "Capacity limit", "noteGuide": "What can wait or be delegated when energy is low?"}, "task-triage": {"contextTitle": "What limits your time today?", "contextGuide": "Available time and fixed deadlines.", "tableTitle": "Sort the tasks once", "columns": ["Task", "Deadline / consequence", "Do / delegate / defer / drop", "When / who"], "noteTitle": "Your first task", "noteGuide": "Choose the most useful task to begin."}, "desk": {"contextTitle": "What should this space support?", "contextGuide": "The work you do here and what must stay within reach.", "tableTitle": "Reset the workspace", "columns": ["Item / area", "Keep / move / remove", "Home for it", "Action"], "noteTitle": "Keep it usable", "noteGuide": "A short reset you can repeat at the end of the day."}, "digital": {"contextTitle": "What is hard to find or distracting?", "contextGuide": "Choose the device or digital area to tackle.", "tableTitle": "Clear one area at a time", "columns": ["Folder / app", "Problem", "Keep / delete / organise", "New location / rule"], "noteTitle": "Keep it tidy", "noteGuide": "A naming or notification rule that prevents the clutter returning."}, "email": {"contextTitle": "When will you check messages?", "contextGuide": "Choose check-in times and what counts as urgent.", "tableTitle": "Process your messages", "columns": ["Message / sender", "Reply / task / file / delete", "Due date", "Status"], "noteTitle": "Rules for incoming messages", "noteGuide": "Useful filters, folders and expectations for response times."}, "paperwork": {"contextTitle": "What records do you need?", "contextGuide": "Choose the household or work area.", "tableTitle": "File and follow up", "columns": ["Document / category", "Where stored", "Expiry / deadline", "Action needed"], "noteTitle": "Filing rule", "noteGuide": "How will new paperwork reach the right place?"}, "household": {"contextTitle": "Who shares the work?", "contextGuide": "People, availability and any limits.", "tableTitle": "Agree responsibilities", "columns": ["Job", "Person responsible", "Frequency / day", "What finished means"], "noteTitle": "Review the balance", "noteGuide": "Anything still unassigned or unfairly shared?"}, "meal-routine": {"contextTitle": "What makes food difficult?", "contextGuide": "Dietary needs, busy days and shopping access.", "tableTitle": "Your repeatable food routine", "columns": ["When", "Meal / shop / prep", "What is needed", "Who / effort"], "noteTitle": "Staples & backup meals", "noteGuide": "Keep a short reusable list for busy days."}, "money-admin": {"contextTitle": "What period are you checking?", "contextGuide": "Choose a month and accounts to review.", "tableTitle": "Bills and subscriptions", "columns": ["Provider", "Amount / frequency", "Renewal / due date", "Keep / cancel / query"], "noteTitle": "Outstanding queries", "noteGuide": "References or details needed before deciding."}, "learning-log": {"contextTitle": "What are you learning?", "contextGuide": "Subject or skill you want to build.", "tableTitle": "Keep a useful learning record", "columns": ["Date / source", "Key insight", "Where I will use it", "Revisit / next practice"], "noteTitle": "Connections", "noteGuide": "How do the ideas fit together?"}, "habit": {"contextTitle": "Choose one small habit", "contextGuide": "Describe the action and why it matters.", "tableTitle": "Make it easy to repeat", "columns": ["Trigger / when", "Small action", "Make it easier", "Fallback"], "noteTitle": "How you will notice progress", "noteGuide": "Choose a simple check-in or use the Habits tab."}, "procrastination": {"contextTitle": "What are you avoiding?", "contextGuide": "Name the task and what makes starting uncomfortable.", "tableTitle": "Remove the obstacles", "columns": ["Obstacle", "What would help", "Smallest action", "When / support"], "noteTitle": "Good enough", "noteGuide": "Define a finish you can realistically reach."}, "decision": {"contextTitle": "What decision do you need to make?", "contextGuide": "Deadline and the criteria that matter most.", "tableTitle": "Compare on the same basis", "columns": ["Option", "Benefits", "Costs / risks", "Unknowns to check"], "noteTitle": "Choose and explain", "noteGuide": "Your choice and the reason, after checking the important unknowns."}, "boundaries": {"contextTitle": "What is your available capacity?", "contextGuide": "Time and energy after essential commitments.", "tableTitle": "Review your commitments", "columns": ["Commitment", "Cost in time / energy", "Keep / reduce / stop", "Conversation / action"], "noteTitle": "Your boundary", "noteGuide": "A clear sentence you can use when accepting or declining."}, "monthly-review": {"contextTitle": "Which month are you reviewing?", "contextGuide": "Look back at the calendar rather than relying only on memory.", "tableTitle": "Learn from the month", "columns": ["Area", "What worked", "What got in the way", "Adjustment"], "noteTitle": "Next month\u2019s focus", "noteGuide": "Choose one adjustment to carry forward."}};
-let plannerPage=null,plannerCategory=null,plannerSearch='',plannerSavedSearch='',plannerPinned=false,plannerMode=null,plannerManagingForms=false;
+let plannerPage = null,
+  plannerCategory = null,
+  plannerSearch = '',
+  plannerSavedSearch = '',
+  plannerPinned = false,
+  plannerMode = null,
+  plannerManagingForms = false;
 
-const KEY=scopeKey(Accounts.user?.id), HISTORY=KEY+'-history';
-let accountManager=null,accountLocked=false;
+const KEY = scopeKey(Accounts.user?.id),
+  HISTORY = KEY + '-history';
+let accountManager = null,
+  accountLocked = false;
 let sharedNotesInstance;
-function getSharedNotes(){return sharedNotesInstance??=createSharedNotes({openModal,modal,accounts:Accounts});}
-const TODAY=dateKey(new Date()),months=Array.from({length:12},(_,i)=>new Date(2026,i,1).toLocaleDateString('en-GB',{month:'long'}));
-const coverNames=['Cognac leather','Forest leather','Kintsugi','Stained glass','Pressed botanicals','Retro futurism','Topographic relief','Mother of pearl','Embroidered tapestry','Liquid chrome','Navy linen','Ivory leather','Burgundy leather','Ocean suede','Terracotta linen','Walnut wood','Art Deco','Watercolour landscape','Celestial','Botanical linen','Saddle stitched leather','Oxblood tooled leather','Midnight leather','Ivory quilted leather','Heritage leather','Steampunk brass','Rococo gilded sage','Brushed titanium','Indigo sashiko','Wood marquetry','Moonstone silver','Plum velvet','Clockwork brass leather','Gilded filigree','Navy heirloom leather','Oxblood heirloom leather','Clockwork clasp','Golden phoenix','Turquoise silver filigree','Black leather gold clasp'];
-const coverFiles=['leather-saddle','leather-oxblood','leather-black','leather-ivory','leather-vintage','steampunk','rococo','titanium','japanese','marquetry','moonstone','velvet','steampunk-luxe','gold-filigree-luxe','navy-leather-luxe','oxblood-leather-luxe','clockwork-clasp-v2','gold-phoenix-v2','turquoise-filigree-v2','black-clasp-v2'];
-coverNames.push(...newCovers.map(c=>c.name));
-const lightCovers=[4,5,6,7,9,11,17,19,23,26,30];
-const emptyState=()=>({version:1,events:[],tasks:[],notes:[],collections:[],habits:[],travel:{trips:[],bookings:[],activities:[],ideaLinks:[],checklists:[],budgetEntries:[],attachments:[]},entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,coverYear:new Date().getFullYear(),owner:'',title:'',font:'Caveat',ink:'#313a41',googleClientId:cloudConfig.googleClientId,backupProvider:'google',selectedCalendars:[],defaultCalendar:'primary',favorites:[],coverPosition:50,coverInk:'',navigationOrder:['calendar','goals','tasks','launchpad'],customTabs:[]},cachedGoogle:[],googleCalendars:[]});
-let ideaCollectionFilter='inbox',ideaInboxOpen=null;
-let startupReady=false;
-let state=emptyState(),storageError=false,storageCorrupt=false,externalChange=false,mirrorQueue=Promise.resolve(),cloudTimer,cloudBusy=false,cloudDirty=false,lastCloud=0,cloudStatus='Not connected',saveGeneration=0;
-let deviceId;try{deviceId=localStorage.getItem(KEY+'-device')||crypto.randomUUID();localStorage.setItem(KEY+'-device',deviceId);}catch{deviceId=crypto.randomUUID();}
-const localCopies=await loadNotebookCopies({key:KEY,defaults:state,readLocal:key=>localStorage.getItem(key)});
-if(localCopies.notebook)state=localCopies.notebook;
-if(cloudConfig.googleClientId)state.settings.googleClientId=cloudConfig.googleClientId;
-storageCorrupt=localCopies.needsRecovery;
-storageError=storageCorrupt;
-let unreadableCopyPreserved=localCopies.archived;
-async function keepUnreadableCopy(){
- if(unreadableCopyPreserved||localCopies.damaged===null)return;
- try{await writeMirror(localCopies.damaged,KEY+'-unreadable-startup');unreadableCopyPreserved=true;}
- catch{
-  try{localStorage.setItem(KEY+'-unreadable-startup',localCopies.damaged);unreadableCopyPreserved=true;}
-  catch{throw Error('The unreadable copy could not be kept separately. The notebook was left unchanged.');}
- }
+function getSharedNotes() {
+  return (sharedNotesInstance ??= createSharedNotes({ openModal, modal, accounts: Accounts }));
 }
-let date=TODAY,section=launchQuickCapture?'launchpad':'calendar',view='week',closed=!launchQuickCapture,noteId=state.notes[0]?.id||null,focusField=null,lastSnapshot=0,previousView='',googleBusy=false,onlyFavorites=false,ritualProgressAnchor=TODAY,ritualProgressTab='week';
-const app=document.querySelector('#app'),modal=document.querySelector('#modal');
-const weatherCacheKey='unbound-weather-cache-v1';let weatherData=null,weatherOpen=false;
-const weatherCodeLabel=code=>code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67?'Rain':code<=77?'Snow':code<=82?'Showers':'Thunderstorms';
-const weatherCodeIcon=code=>{if(code===null||code===undefined)return '<svg class="weather-icon weather-icon-cloud" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 24h14a5 5 0 0 0 .3-10A8 8 0 0 0 8 15a4.5 4.5 0 0 0 1 9Z"/></svg>';if(code===0)return '<svg class="weather-icon weather-icon-sun" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.2"/><g class="weather-sun-rays"><path d="M16 2.8v4M16 25.2v4M2.8 16h4m18.4 0h4M6.7 6.7l2.9 2.9m12.8 12.8 2.9 2.9m0-18.6-2.9 2.9M9.6 22.4l-2.9 2.9"/></g></svg>';if(code<=2)return '<svg class="weather-icon weather-icon-partly" viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="11" r="5"/><g class="weather-sun-rays"><path d="M11 2v2m0 14v2M2 11h2m14 0h2M4.6 4.6 6 6m10 10 1.4 1.4"/></g><path class="weather-cloud" d="M10 26h13a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 10 19a3.5 3.5 0 0 0 0 7Z"/></svg>';if(code<=48)return '<svg class="weather-icon weather-icon-cloud" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 21h16a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 11 14a3.5 3.5 0 0 0-3 7Z"/><path d="M7 26h17M11 29h12"/></svg>';if(code<=67||code<=82)return `<svg class="weather-icon weather-icon-rain" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 19h16a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 11 12a3.5 3.5 0 0 0-3 7Z"/><path d="m12 22-2 4m8-4-2 4m8-4-2 4"/></svg>`;return '<svg class="weather-icon weather-icon-storm" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 19h16a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 11 12a3.5 3.5 0 0 0-3 7Z"/><path d="m17 20-4 6h4l-1 4 5-7h-4l1-3"/></svg>';};
-let weatherMode='day',weatherFocusDate=null,weatherRequest=0,weatherLoading=false;
-function weatherMarkup(calendarMode='day'){
- const w=weatherData,weekDays=weatherWeekDays(date),selected=weatherFocusDate||date;
- const lookup=day=>w?.dates?.indexOf(day)??-1;
- const dayIndex=lookup(selected),badgeDay=lookup(date);
- const weekIndex=badgeDay>=0?badgeDay:weekDays.map(lookup).find(i=>i>=0)??-1;
- const badgeIndex=calendarMode==='week'?weekIndex:badgeDay;
- const temp=i=>Number.isFinite(w?.max?.[i])&&Number.isFinite(w?.min?.[i])?`${w.min[i]}°–${w.max[i]}°C`:'—';
- const rain=i=>Number.isFinite(w?.rain?.[i])?`Rain ${w.rain[i]}%`:'Rain —';
- const weatherAvailable=i=>i>=0&&Number.isFinite(w?.max?.[i])&&Number.isFinite(w?.min?.[i]);
- const message=weatherLoading?'Loading forecast…':!w?'Use your location or choose a city to load the forecast.':`Forecast unavailable for this ${weatherMode==='week'?'week':'date'}.`;
- const day=weatherAvailable(dayIndex)?`<div class="weather-range"><span class="weather-main-icon">${weatherCodeIcon(w.codes[dayIndex])}</span> ${temp(dayIndex)} <span>${rain(dayIndex)}</span></div><div class="weather-periods">${['Morning','Afternoon','Evening'].map((label,i)=>{const part=w.parts?.[dayIndex]?.[i];return `<span>${label}<b>${Number.isFinite(part?.temp)?`<span class="weather-period-icon">${weatherCodeIcon(part.code)}</span> ${part.temp}°`:'—'}</b></span>`;}).join('')}</div>`:`<p role="status">${message}</p>`;
- const week=weekDays.some(key=>weatherAvailable(lookup(key)))?`<div class="weather-week-list">${weekDays.map(key=>{const i=lookup(key),label=formatDate(key,{weekday:'short',day:'numeric'});return `<button type="button" class="weather-week-row" data-weather-day="${key}" aria-label="Day forecast for ${formatDate(key,{weekday:'long',day:'numeric',month:'long'})}"><span>${label}</span>${weatherAvailable(i)?`<span class="weather-period-icon">${weatherCodeIcon(w.codes[i])}</span><span>${temp(i)}</span><small>${rain(i)}</small>`:`<span class="weather-unavailable">—</span><span class="weather-unavailable">Unavailable</span><small>—</small>`}</button>`;}).join('')}</div>`:`<p role="status">${message}</p>`;
- const badge=calendarMode==='week'?'Week':weatherAvailable(badgeIndex)?`${w.max[badgeIndex]}°C`:'Weather';
- const badgeLabel=calendarMode==='week'?'Open weather forecast for this week':weatherAvailable(badgeIndex)?`${weatherCodeLabel(w.codes[badgeIndex])}, ${badge} forecast`:'Open weather forecast';
- return `<div class="day-weather-wrap"><button type="button" class="day-weather" data-action="weather-toggle" aria-expanded="${weatherOpen}" aria-label="${badgeLabel}"><span class="day-weather-icon">${weatherCodeIcon(w?.codes?.[badgeIndex])}</span><span>${badge}</span><small>⌄</small></button>${weatherOpen?`<div class="weather-scrim" data-weather-close></div><section class="weather-popover" role="dialog" aria-label="Weather forecast"><button class="weather-close" data-action="weather-close" aria-label="Close forecast">×</button><strong class="weather-period-heading">${weatherPeriodHeading(weatherMode==='week'?date:selected,weatherMode)}</strong><p class="weather-week-location">${esc(w?.location||'Choose a location')}</p><div class="weather-mode" role="group" aria-label="Forecast view"><button type="button" data-weather-mode="day" aria-pressed="${weatherMode==='day'}">Day</button><button type="button" data-weather-mode="week" aria-pressed="${weatherMode==='week'}">Week</button></div>${weatherMode==='week'?week:day}<div class="weather-actions"><button data-action="weather-locate">Use my location</button><button data-action="weather-city">Choose city</button></div><label class="weather-city-entry" hidden>City<input data-weather-city-input placeholder="e.g. London"><button data-action="weather-search">Search</button></label><small class="weather-credit">Weather data © Open-Meteo</small></section>`:''}</div>`;
+const TODAY = dateKey(new Date()),
+  months = Array.from({ length: 12 }, (_, i) =>
+    new Date(2026, i, 1).toLocaleDateString('en-GB', { month: 'long' }),
+  );
+const coverNames = [
+  'Cognac leather',
+  'Forest leather',
+  'Kintsugi',
+  'Stained glass',
+  'Pressed botanicals',
+  'Retro futurism',
+  'Topographic relief',
+  'Mother of pearl',
+  'Embroidered tapestry',
+  'Liquid chrome',
+  'Navy linen',
+  'Ivory leather',
+  'Burgundy leather',
+  'Ocean suede',
+  'Terracotta linen',
+  'Walnut wood',
+  'Art Deco',
+  'Watercolour landscape',
+  'Celestial',
+  'Botanical linen',
+  'Saddle stitched leather',
+  'Oxblood tooled leather',
+  'Midnight leather',
+  'Ivory quilted leather',
+  'Heritage leather',
+  'Steampunk brass',
+  'Rococo gilded sage',
+  'Brushed titanium',
+  'Indigo sashiko',
+  'Wood marquetry',
+  'Moonstone silver',
+  'Plum velvet',
+  'Clockwork brass leather',
+  'Gilded filigree',
+  'Navy heirloom leather',
+  'Oxblood heirloom leather',
+  'Clockwork clasp',
+  'Golden phoenix',
+  'Turquoise silver filigree',
+  'Black leather gold clasp',
+];
+const coverFiles = [
+  'leather-saddle',
+  'leather-oxblood',
+  'leather-black',
+  'leather-ivory',
+  'leather-vintage',
+  'steampunk',
+  'rococo',
+  'titanium',
+  'japanese',
+  'marquetry',
+  'moonstone',
+  'velvet',
+  'steampunk-luxe',
+  'gold-filigree-luxe',
+  'navy-leather-luxe',
+  'oxblood-leather-luxe',
+  'clockwork-clasp-v2',
+  'gold-phoenix-v2',
+  'turquoise-filigree-v2',
+  'black-clasp-v2',
+];
+coverNames.push(...newCovers.map((c) => c.name));
+const lightCovers = [4, 5, 6, 7, 9, 11, 17, 19, 23, 26, 30];
+const emptyState = () => ({
+  version: 1,
+  events: [],
+  tasks: [],
+  notes: [],
+  collections: [],
+  habits: [],
+  travel: {
+    trips: [],
+    bookings: [],
+    activities: [],
+    ideaLinks: [],
+    checklists: [],
+    budgetEntries: [],
+    attachments: [],
+  },
+  entries: {},
+  ink: {},
+  trash: [],
+  bookmarks: [],
+  settings: {
+    cover: 0,
+    coverYear: new Date().getFullYear(),
+    owner: '',
+    title: '',
+    font: 'Caveat',
+    ink: '#313a41',
+    googleClientId: cloudConfig.googleClientId,
+    backupProvider: 'google',
+    selectedCalendars: [],
+    defaultCalendar: 'primary',
+    favorites: [],
+    coverPosition: 50,
+    coverInk: '',
+    navigationOrder: ['calendar', 'goals', 'tasks', 'launchpad'],
+    customTabs: [],
+  },
+  cachedGoogle: [],
+  googleCalendars: [],
+});
+let ideaCollectionFilter = 'inbox',
+  ideaInboxOpen = null;
+let startupReady = false;
+let backupReminderGoogleReady = !Accounts.user,
+  backupReminderDropboxReady = false;
+let state = emptyState(),
+  storageError = false,
+  storageCorrupt = false,
+  externalChange = false,
+  mirrorQueue = Promise.resolve(),
+  cloudTimer,
+  cloudBusy = false,
+  cloudDirty = false,
+  lastCloud = 0,
+  cloudStatus = 'Not connected',
+  saveGeneration = 0;
+let deviceId;
+try {
+  deviceId = localStorage.getItem(KEY + '-device') || crypto.randomUUID();
+  localStorage.setItem(KEY + '-device', deviceId);
+} catch {
+  deviceId = crypto.randomUUID();
 }
-function weekWeatherMarkup(){return weatherMarkup('week');}
-async function loadWeather(lat=null,lon=null,label=''){
- const request=++weatherRequest;
- weatherLoading=true;
- let saved=null;
- try{saved=JSON.parse(localStorage.getItem(weatherCacheKey)||'null');}catch{}
- try{
-  if(lat===null){
-   if(Number.isFinite(saved?.lat)&&Number.isFinite(saved?.lon)){
-    if(Date.now()-saved.savedAt<45*60*1000){
-     const location=await weatherLocationName(saved.lat,saved.lon,saved.location);
-     if(request===weatherRequest){weatherData={...saved,location};try{localStorage.setItem(weatherCacheKey,JSON.stringify(weatherData));}catch{}}
-     return;
+const localCopies = await loadNotebookCopies({
+  key: KEY,
+  defaults: state,
+  readLocal: (key) => localStorage.getItem(key),
+});
+if (localCopies.notebook) state = localCopies.notebook;
+if (cloudConfig.googleClientId) state.settings.googleClientId = cloudConfig.googleClientId;
+storageCorrupt = localCopies.needsRecovery;
+storageError = storageCorrupt;
+let unreadableCopyPreserved = localCopies.archived;
+async function keepUnreadableCopy() {
+  if (unreadableCopyPreserved || localCopies.damaged === null) return;
+  try {
+    await writeMirror(localCopies.damaged, KEY + '-unreadable-startup');
+    unreadableCopyPreserved = true;
+  } catch {
+    try {
+      localStorage.setItem(KEY + '-unreadable-startup', localCopies.damaged);
+      unreadableCopyPreserved = true;
+    } catch {
+      throw Error(
+        'The unreadable copy could not be kept separately. The notebook was left unchanged.',
+      );
     }
-    lat=saved.lat;lon=saved.lon;label=saved.location||'';
-   }else{
-    if(!navigator.geolocation)return;
-    const p=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:9000,maximumAge:3600000}));
-    lat=p.coords.latitude;lon=p.coords.longitude;
-   }
   }
-  const [geo,location]=await Promise.all([
-   fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code&timezone=auto&forecast_days=16`),
-   weatherLocationName(lat,lon,label)
-  ]);
-  if(!geo.ok)throw Error('Weather unavailable');
-  const j=await geo.json();
-  if(!j.daily?.time?.length||!j.hourly?.time||request!==weatherRequest)return;
-  const dates=j.daily.time,parts=dates.map(day=>[8,14,19].map(hour=>{
-   const i=j.hourly.time.indexOf(day+'T'+String(hour).padStart(2,'0')+':00');
-   const value=j.hourly.temperature_2m?.[i];
-   return {temp:Number.isFinite(value)?Math.round(value):null,code:j.hourly.weather_code?.[i]??null};
-  }));
-  const round=n=>Number.isFinite(n)?Math.round(n):null;
-  weatherData={lat,lon,location,dates,codes:j.daily.weather_code,max:j.daily.temperature_2m_max.map(round),min:j.daily.temperature_2m_min.map(round),rain:j.daily.precipitation_probability_max,parts,savedAt:Date.now()};
-  try{localStorage.setItem(weatherCacheKey,JSON.stringify(weatherData));}catch{}
- }catch{if(request===weatherRequest&&!weatherData&&saved)weatherData=saved;}
- finally{if(request===weatherRequest){weatherLoading=false;render();}}
+}
+let date = TODAY,
+  section = launchQuickCapture ? 'launchpad' : 'calendar',
+  view = 'week',
+  closed = !launchQuickCapture,
+  noteId = state.notes[0]?.id || null,
+  focusField = null,
+  lastSnapshot = 0,
+  previousView = '',
+  googleBusy = false,
+  onlyFavorites = false,
+  ritualProgressAnchor = TODAY,
+  ritualProgressTab = 'week';
+const app = document.querySelector('#app'),
+  modal = document.querySelector('#modal');
+const weatherCacheKey = 'unbound-weather-cache-v1';
+let weatherData = null,
+  weatherOpen = false;
+const weatherCodeLabel = (code) =>
+  code === 0
+    ? 'Sunny'
+    : code <= 2
+      ? 'Partly cloudy'
+      : code === 3
+        ? 'Cloudy'
+        : code <= 48
+          ? 'Foggy'
+          : code <= 67
+            ? 'Rain'
+            : code <= 77
+              ? 'Snow'
+              : code <= 82
+                ? 'Showers'
+                : 'Thunderstorms';
+const weatherCodeIcon = (code) => {
+  if (code === null || code === undefined)
+    return '<svg class="weather-icon weather-icon-cloud" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 24h14a5 5 0 0 0 .3-10A8 8 0 0 0 8 15a4.5 4.5 0 0 0 1 9Z"/></svg>';
+  if (code === 0)
+    return '<svg class="weather-icon weather-icon-sun" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.2"/><g class="weather-sun-rays"><path d="M16 2.8v4M16 25.2v4M2.8 16h4m18.4 0h4M6.7 6.7l2.9 2.9m12.8 12.8 2.9 2.9m0-18.6-2.9 2.9M9.6 22.4l-2.9 2.9"/></g></svg>';
+  if (code <= 2)
+    return '<svg class="weather-icon weather-icon-partly" viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="11" r="5"/><g class="weather-sun-rays"><path d="M11 2v2m0 14v2M2 11h2m14 0h2M4.6 4.6 6 6m10 10 1.4 1.4"/></g><path class="weather-cloud" d="M10 26h13a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 10 19a3.5 3.5 0 0 0 0 7Z"/></svg>';
+  if (code <= 48)
+    return '<svg class="weather-icon weather-icon-cloud" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 21h16a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 11 14a3.5 3.5 0 0 0-3 7Z"/><path d="M7 26h17M11 29h12"/></svg>';
+  if (code <= 67 || code <= 82)
+    return `<svg class="weather-icon weather-icon-rain" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 19h16a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 11 12a3.5 3.5 0 0 0-3 7Z"/><path d="m12 22-2 4m8-4-2 4m8-4-2 4"/></svg>`;
+  return '<svg class="weather-icon weather-icon-storm" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 19h16a4.5 4.5 0 0 0 .2-9A7 7 0 0 0 11 12a3.5 3.5 0 0 0-3 7Z"/><path d="m17 20-4 6h4l-1 4 5-7h-4l1-3"/></svg>';
+};
+let weatherMode = 'day',
+  weatherFocusDate = null,
+  weatherRequest = 0,
+  weatherLoading = false;
+function weatherMarkup(calendarMode = 'day') {
+  const w = weatherData,
+    weekDays = weatherWeekDays(date),
+    selected = weatherFocusDate || date;
+  const lookup = (day) => w?.dates?.indexOf(day) ?? -1;
+  const dayIndex = lookup(selected),
+    badgeDay = lookup(date);
+  const weekIndex = badgeDay >= 0 ? badgeDay : (weekDays.map(lookup).find((i) => i >= 0) ?? -1);
+  const badgeIndex = calendarMode === 'week' ? weekIndex : badgeDay;
+  const temp = (i) =>
+    Number.isFinite(w?.max?.[i]) && Number.isFinite(w?.min?.[i])
+      ? `${w.min[i]}°–${w.max[i]}°C`
+      : '—';
+  const rain = (i) => (Number.isFinite(w?.rain?.[i]) ? `Rain ${w.rain[i]}%` : 'Rain —');
+  const weatherAvailable = (i) =>
+    i >= 0 && Number.isFinite(w?.max?.[i]) && Number.isFinite(w?.min?.[i]);
+  const message = weatherLoading
+    ? 'Loading forecast…'
+    : !w
+      ? 'Use your location or choose a city to load the forecast.'
+      : `Forecast unavailable for this ${weatherMode === 'week' ? 'week' : 'date'}.`;
+  const day = weatherAvailable(dayIndex)
+    ? `<div class="weather-range"><span class="weather-main-icon">${weatherCodeIcon(w.codes[dayIndex])}</span> ${temp(dayIndex)} <span>${rain(dayIndex)}</span></div><div class="weather-periods">${[
+        'Morning',
+        'Afternoon',
+        'Evening',
+      ]
+        .map((label, i) => {
+          const part = w.parts?.[dayIndex]?.[i];
+          return `<span>${label}<b>${Number.isFinite(part?.temp) ? `<span class="weather-period-icon">${weatherCodeIcon(part.code)}</span> ${part.temp}°` : '—'}</b></span>`;
+        })
+        .join('')}</div>`
+    : `<p role="status">${message}</p>`;
+  const week = weekDays.some((key) => weatherAvailable(lookup(key)))
+    ? `<div class="weather-week-list">${weekDays
+        .map((key) => {
+          const i = lookup(key),
+            label = formatDate(key, { weekday: 'short', day: 'numeric' });
+          return `<button type="button" class="weather-week-row" data-weather-day="${key}" aria-label="Day forecast for ${formatDate(key, { weekday: 'long', day: 'numeric', month: 'long' })}"><span>${label}</span>${weatherAvailable(i) ? `<span class="weather-period-icon">${weatherCodeIcon(w.codes[i])}</span><span>${temp(i)}</span><small>${rain(i)}</small>` : `<span class="weather-unavailable">—</span><span class="weather-unavailable">Unavailable</span><small>—</small>`}</button>`;
+        })
+        .join('')}</div>`
+    : `<p role="status">${message}</p>`;
+  const badge =
+    calendarMode === 'week'
+      ? 'Week'
+      : weatherAvailable(badgeIndex)
+        ? `${w.max[badgeIndex]}°C`
+        : 'Weather';
+  const badgeLabel =
+    calendarMode === 'week'
+      ? 'Open weather forecast for this week'
+      : weatherAvailable(badgeIndex)
+        ? `${weatherCodeLabel(w.codes[badgeIndex])}, ${badge} forecast`
+        : 'Open weather forecast';
+  return `<div class="day-weather-wrap"><button type="button" class="day-weather" data-action="weather-toggle" aria-expanded="${weatherOpen}" aria-label="${badgeLabel}"><span class="day-weather-icon">${weatherCodeIcon(w?.codes?.[badgeIndex])}</span><span>${badge}</span><small>⌄</small></button>${weatherOpen ? `<div class="weather-scrim" data-weather-close></div><section class="weather-popover" role="dialog" aria-label="Weather forecast"><button class="weather-close" data-action="weather-close" aria-label="Close forecast">×</button><strong class="weather-period-heading">${weatherPeriodHeading(weatherMode === 'week' ? date : selected, weatherMode)}</strong><p class="weather-week-location">${esc(w?.location || 'Choose a location')}</p><div class="weather-mode" role="group" aria-label="Forecast view"><button type="button" data-weather-mode="day" aria-pressed="${weatherMode === 'day'}">Day</button><button type="button" data-weather-mode="week" aria-pressed="${weatherMode === 'week'}">Week</button></div>${weatherMode === 'week' ? week : day}<div class="weather-actions"><button data-action="weather-locate">Use my location</button><button data-action="weather-city">Choose city</button></div><label class="weather-city-entry" hidden>City<input data-weather-city-input placeholder="e.g. London"><button data-action="weather-search">Search</button></label><small class="weather-credit">Weather data © Open-Meteo</small></section>` : ''}</div>`;
+}
+function weekWeatherMarkup() {
+  return weatherMarkup('week');
+}
+async function loadWeather(lat = null, lon = null, label = '') {
+  const request = ++weatherRequest;
+  weatherLoading = true;
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(weatherCacheKey) || 'null');
+  } catch {}
+  try {
+    if (lat === null) {
+      if (Number.isFinite(saved?.lat) && Number.isFinite(saved?.lon)) {
+        if (Date.now() - saved.savedAt < 45 * 60 * 1000) {
+          const location = await weatherLocationName(saved.lat, saved.lon, saved.location);
+          if (request === weatherRequest) {
+            weatherData = { ...saved, location };
+            try {
+              localStorage.setItem(weatherCacheKey, JSON.stringify(weatherData));
+            } catch {}
+          }
+          return;
+        }
+        lat = saved.lat;
+        lon = saved.lon;
+        label = saved.location || '';
+      } else {
+        if (!navigator.geolocation) return;
+        const p = await new Promise((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            timeout: 9000,
+            maximumAge: 3600000,
+          }),
+        );
+        lat = p.coords.latitude;
+        lon = p.coords.longitude;
+      }
+    }
+    const [geo, location] = await Promise.all([
+      fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code&timezone=auto&forecast_days=16`,
+      ),
+      weatherLocationName(lat, lon, label),
+    ]);
+    if (!geo.ok) throw Error('Weather unavailable');
+    const j = await geo.json();
+    if (!j.daily?.time?.length || !j.hourly?.time || request !== weatherRequest) return;
+    const dates = j.daily.time,
+      parts = dates.map((day) =>
+        [8, 14, 19].map((hour) => {
+          const i = j.hourly.time.indexOf(day + 'T' + String(hour).padStart(2, '0') + ':00');
+          const value = j.hourly.temperature_2m?.[i];
+          return {
+            temp: Number.isFinite(value) ? Math.round(value) : null,
+            code: j.hourly.weather_code?.[i] ?? null,
+          };
+        }),
+      );
+    const round = (n) => (Number.isFinite(n) ? Math.round(n) : null);
+    weatherData = {
+      lat,
+      lon,
+      location,
+      dates,
+      codes: j.daily.weather_code,
+      max: j.daily.temperature_2m_max.map(round),
+      min: j.daily.temperature_2m_min.map(round),
+      rain: j.daily.precipitation_probability_max,
+      parts,
+      savedAt: Date.now(),
+    };
+    try {
+      localStorage.setItem(weatherCacheKey, JSON.stringify(weatherData));
+    } catch {}
+  } catch {
+    if (request === weatherRequest && !weatherData && saved) weatherData = saved;
+  } finally {
+    if (request === weatherRequest) {
+      weatherLoading = false;
+      render();
+    }
+  }
 }
 
 // Desk preferences travel with the existing account notebook sync; no notebook layout changes.
-window.addEventListener('unbound:desk-change',e=>{if(accountLocked)return;const next=e.detail;if(!next||typeof next!=='object')return;state.settings.deskBackground=next;save();});
-window.addEventListener('unbound:desk-request',()=>window.dispatchEvent(new CustomEvent('unbound:desk-state',{detail:state.settings.deskBackground||null})));
+window.addEventListener('unbound:desk-change', (e) => {
+  if (accountLocked) return;
+  const next = e.detail;
+  if (!next || typeof next !== 'object') return;
+  state.settings.deskBackground = next;
+  save();
+});
+window.addEventListener('unbound:desk-request', () =>
+  window.dispatchEvent(
+    new CustomEvent('unbound:desk-state', { detail: state.settings.deskBackground || null }),
+  ),
+);
 
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const id=()=>crypto.randomUUID();
-const entry=k=>state.entries[k]||'';
-const year=()=>parseDate(date).getFullYear();
-const month=()=>parseDate(date).getMonth();
-const setEntry=(k,v)=>{state.entries[k]=v;save();};
-function toast(message){if(/Google.*(quota|rate.?limit)|too many requests/i.test(String(message))){toast.syncMessage=String(message);updateSaveStatus();return;}const el=document.querySelector('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),4000);}
-function snapshot(){try{const records=JSON.parse(localStorage.getItem(HISTORY)||'[]');records.unshift({time:new Date().toISOString(),data:state});localStorage.setItem(HISTORY,JSON.stringify(records.slice(0,5)));lastSnapshot=Date.now();}catch{}}
-let taskSyncTimer,taskSyncSaving=false,taskSyncStatus="Reconnect Google in Settings to synchronise tasks";
-let pendingNotebookPatch=null;
-function applyNotebookPatch(target,changes){
- for(const [key,value] of Object.entries(changes)){
-  if(value===undefined)delete target[key];else target[key]=value;
- }
-}
-function queueSavedNotebook(options){
- if(!options.skipDriveBackup){cloudDirty=true;queueCloudBackup(true);}
- if(!options.skipAccountSync)accountManager?.queue();
- const taskFingerprint=JSON.stringify(state.tasks);
- if(!options.skipGoogleTaskSync&&taskFingerprint!==save.taskFingerprint&&!taskSyncSaving&&Google.tasksConnected()){
-  clearTimeout(taskSyncTimer);taskSyncTimer=setTimeout(()=>syncTasks().catch(e=>toast(e.message)),1200);
- }
- save.taskFingerprint=taskFingerprint;
-}
-function save(options={}){
-  if(accountLocked)return false;
-  for(const t of state.tasks)if(!t.googleTask&&!t.taskOriginDevice&&String(t.listId||'').startsWith('gt:'))t.taskOriginDevice=deviceId;
-  const anchors=new Set();for(const t of state.tasks){if(t.matrixWeek&&t.anchorActive&&!t.done&&!t.deleted&&t.effort==='high'&&t.importance==='high'){if(anchors.has(t.matrixWeek))t.anchorActive=false;else anchors.add(t.matrixWeek);}}
-  if(storageCorrupt||externalChange){storageError=true;document.querySelector('#save-status').textContent='Changes need recovery';toast(externalChange?'Another tab changed this notebook. Export any unsaved writing, then reload.':'Saved data needs recovery. Restore a backup before saving.');return false;}
-  state.savedAt=new Date(Math.max(Date.now(),(Date.parse(state.savedAt)||0)+1)).toISOString();
-  const data=structuredClone(state),generation=++saveGeneration,storageKey=KEY,patch=pendingNotebookPatch;let localOK=false;
-  try{localStorage.setItem(storageKey,JSON.stringify(data));storageError=false;localOK=true;if(Date.now()-lastSnapshot>300000)snapshot();}catch{storageError=true;}
-  document.querySelector('#save-status').textContent=localOK?'Saved on this device':'Saving recovery copy…';
-  mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>{
-   // Preserve a verified entry or preference patch if this snapshot was
-   // taken while recovery storage was committing it.
-   if(patch?.committed&&patch.key===storageKey){
-    applyNotebookPatch(data.entries,patch.entries);
-    applyNotebookPatch(data.settings,patch.settings);
-   }
-   return writeMirror(data,storageKey);
-  }).then(()=>{if(generation===saveGeneration&&KEY===storageKey){storageError=false;updateSaveStatus();}}).catch(()=>{if(!localOK&&generation===saveGeneration&&KEY===storageKey){storageError=true;document.querySelector('#save-status').textContent='Not saved — export a backup';toast('Storage unavailable. Export your notebook now.');}});
-  queueSavedNotebook(options);
-  return localOK||options.acceptRecoveryMirror===true;
-}
-const saveLearningEntries=changes=>saveNotebookPatch(changes);
-async function saveNotebookPatch(changes,settingChanges={}){
- if(accountLocked||storageCorrupt||externalChange||pendingNotebookPatch)return false;
- const notebook=state,storageKey=KEY,entries=state.entries,settings=state.settings;
- const savedAt=new Date(Math.max(Date.now(),(Date.parse(notebook.savedAt)||0)+1)).toISOString();
- const next=()=>{
-  const data=structuredClone({...notebook,savedAt:new Date(Math.max(Date.parse(notebook.savedAt)||0,Date.parse(savedAt))).toISOString()});
-  applyNotebookPatch(data.entries,changes);
-  applyNotebookPatch(data.settings,settingChanges);
-  return data;
- };
- const acceptable=()=>state===notebook&&state.entries===entries&&state.settings===settings&&KEY===storageKey&&!externalChange&&!storageCorrupt;
- const commit=()=>{
-  applyNotebookPatch(entries,changes);
-  applyNotebookPatch(settings,settingChanges);
-  if(!(Date.parse(notebook.savedAt)>=Date.parse(savedAt)))notebook.savedAt=savedAt;
-  storageError=false;queueSavedNotebook({skipGoogleTaskSync:true});
- };
- const data=next(),generation=++saveGeneration;
- try{
-  localStorage.setItem(storageKey,JSON.stringify(data));
- }catch{
-  const pending={key:storageKey,entries:changes,settings:settingChanges,committed:false};
-  pendingNotebookPatch=pending;
-  document.querySelector('#save-status').textContent='Saving recovery copy…';
-  const write=mirrorQueue.catch(()=>{}).then(async()=>{
-   if(!acceptable()||accountLocked)return false;
-   await writeMirror(next(),storageKey);
-   pending.committed=true;
-   if(!acceptable()||accountLocked)return false;
-   commit();return true;
-  });
-  mirrorQueue=write.catch(()=>{});
-  try{return await write;}catch{
-   if(acceptable()&&generation===saveGeneration){storageError=true;updateSaveStatus();}
-   return false;
-  }finally{if(pendingNotebookPatch===pending)pendingNotebookPatch=null;}
- }
- mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(data,storageKey)).catch(()=>{});
- commit();
- return true;
-}
-function cloudProvider(){return state.settings.backupProvider==='dropbox'?Dropbox:Google;}
-function cloudConnected(){return state.settings.backupProvider==='dropbox'?Dropbox.connected():Google.backupConnected();}
-function updateSaveStatus(){
- const recovery=document.querySelector('[data-action="notebook-recovery"]');if(recovery)recovery.hidden=!storageCorrupt;
- let text=storageError?'Not saved · export a backup':externalChange?'Another tab changed this notebook':cloudBusy?'Saved locally · backing up…':!navigator.onLine?'Saved locally · offline':cloudConnected()?(cloudDirty?'Saved locally · cloud copy pending':lastCloud?'Saved · cloud copy '+new Date(lastCloud).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Saved locally · cloud connected'):'Saved locally · cloud disconnected';
- if(formDirty)text='Unsaved draft · choose Save to keep it';if(syncConflict)text='Saved locally · sync needs review';if(cloudFailure)text='Saved locally · backup needs attention';
- if(Accounts.user&&accountManager&&!storageError&&!externalChange&&!formDirty)text=accountManager.cloudStatus();
- if(Google.syncStatus())text+=' · '+Google.syncStatus();else if(toast.syncMessage)text+=' · '+toast.syncMessage;
- const accountText=Accounts.user&&accountManager?String(accountManager.cloudStatus()):'';
- const headerText=storageCorrupt?'Recovery needed':storageError?'Not saved':externalChange?'Reload needed':formDirty?'Draft not saved':syncConflict||cloudFailure||/retry needed|conflict/i.test(accountText)?'Sync needs attention':!navigator.onLine?'Offline · saved locally':cloudBusy||cloudDirty||/pending|checking|retrying/i.test(accountText)?'Saved locally':'Saved';
- const saveStatus=document.querySelector('#save-status');if(saveStatus){
-  const confirmed=accountText==='Saved to cloud';
-  saveStatus.textContent=storageError||externalChange||formDirty?headerText:
-    Accounts.user?(confirmed?'Saved to cloud':accountText||'Checking cloud…'):'Saved on this device';
- }
- document.querySelectorAll('[data-saving-status]').forEach(x=>x.textContent=text);
- const budgetSyncStatus=document.querySelector('[data-budget-save-state]');if(budgetSyncStatus){let budgetStatus=Accounts.user&&accountManager?String(accountManager.cloudStatus()):'Saved on this device · log in to sync';if(budgetStatus==='Saved to cloud')budgetStatus='Saved to cloud';else if(/retry needed|sync failed|failed/i.test(budgetStatus))budgetStatus='Saving failed – retry required';else if(!navigator.onLine&&/pending|checking/i.test(budgetStatus))budgetStatus='Offline – changes pending';else if(/pending|checking|retrying|busy/i.test(budgetStatus))budgetStatus='Saving…';budgetSyncStatus.textContent=budgetStatus;}
- const backupStatus=document.querySelector('#backup-status');if(backupStatus)backupStatus.textContent='Notebook backup: '+(cloudConnected()?cloudStatus:'Disconnected — choose a backup account');
- const accountStatus=document.querySelector('#account-backup-status');if(accountStatus)accountStatus.textContent='Account sync: '+(accountText||'Not signed in');
-}
-let driveRetryAt=0,backupRevisionQueued=0,recoveryWriter=null,recoveryAccount='',recoveryJournalLoaded=false,recoveryJournal=null;
-const authenticatedDrive=()=>!!Accounts.user&&state.settings.backupProvider==='google';
-function queueCloudBackup(changed=false){
- updateSaveStatus();
- if(changed&&cloudTimer){clearTimeout(cloudTimer);cloudTimer=null;}
- if(!cloudDirty||accountLocked||storageCorrupt||!cloudConnected()||cloudTimer||cloudBusy||syncConflict||cloudFailure||!navigator.onLine)return;
- const wait=Math.max(autoBackupDelay(lastCloud),driveRetryAt-Date.now());
- cloudTimer=setTimeout(()=>{cloudTimer=null;runCloudBackup().catch(()=>{});},wait);
-}
-function accountCloudStatusChanged(){
- updateSaveStatus();
- const revision=Number(state._cloud?.revision)||0;
- if(authenticatedDrive()&&revision&&accountManager?.cloudStatus()==='Saved to cloud'&&revision!==backupRevisionQueued){backupRevisionQueued=revision;cloudDirty=true;queueCloudBackup(true);}
-}
-async function getRecoveryAccount(){return digestText('unbound-recovery-v3:'+Accounts.user.id);}
-async function loadRecoveryJournal(){
- if(recoveryJournalLoaded)return;
- try{recoveryJournal=await readMirror(KEY+'-recovery-v3-google')||null;}catch{}
- recoveryJournalLoaded=true;
- if(recoveryJournal?.lastWrite)lastCloud=Math.max(lastCloud,recoveryJournal.lastWrite);
- if(recoveryJournal?.retryAt)driveRetryAt=recoveryJournal.retryAt;
-}
-async function saveRecoveryJournal(record){
- recoveryJournal=record;
- await writeMirror(record,KEY+'-recovery-v3-google');
-}
-async function runAuthenticatedDriveBackup(force=false){
- await loadRecoveryJournal();
- if(!force&&Date.now()<driveRetryAt){cloudDirty=true;return;}
- if(!force&&lastCloud&&Date.now()-lastCloud<AUTO_INTERVAL_MS){cloudDirty=true;return;}
- const current=state,accountId=Accounts.user?.id,generation=saveGeneration;
- const record=await confirmedRecovery(current,accountManager?.cloudStatus(),deviceId);
- if(!record){cloudDirty=true;cloudStatus='Waiting for confirmed account sync before backing up.';if(force)throw Error(cloudStatus+' Export your notebook first if you need an emergency copy.');return;}
- if(state!==current||Accounts.user?.id!==accountId||accountLocked)return;
- if(!force&&recoveryJournal?.sourceRevision===record.sourceRevision&&recoveryJournal?.checksum===record.checksum&&!recoveryJournal.deferred){cloudDirty=generation!==saveGeneration;cloudStatus='Last confirmed recovery copy '+new Date(recoveryJournal.lastWrite).toLocaleString();return;}
- // Read the tiny revision marker immediately before backing up. A device
- // with a stale confirmed base cannot publish it as the newest recovery.
- const rows=await Accounts.result(Accounts.client.from('notebooks').select('revision').limit(1));
- if(state!==current||Accounts.user?.id!==accountId||accountLocked)return;
- if(Number(rows?.[0]?.revision)!==record.sourceRevision){cloudDirty=true;cloudStatus='A newer account revision is waiting to sync. Drive recovery was not overwritten.';accountManager?.queue();return;}
- const account=await getRecoveryAccount();
- // Rebind after account or notebook changes during reconciliation.
- if(!recoveryWriter||recoveryAccount!==account||recoveryWriter.state!==current){recoveryAccount=account;recoveryWriter=createRecoveryWriter({provider:Google.recoveryProvider(account),account,active:()=>!accountLocked&&!externalChange&&!storageCorrupt&&Accounts.user?.id===accountId&&state===current&&authenticatedDrive()&&Google.backupConnected()});recoveryWriter.state=current;}
- const result=await recoveryWriter.save(record,{force});
- if(['waiting','retry','busy'].includes(result.status)){cloudDirty=true;driveRetryAt=result.retryAt||Date.now()+AUTO_INTERVAL_MS;cloudStatus='Recovery backup waiting for its next safe save.';return;}
- if(result.status==='newer'){cloudDirty=generation!==saveGeneration;cloudStatus='A newer notebook recovery copy is already in Drive; this device did not overwrite it.';return;}
- if(result.deferred){cloudDirty=true;driveRetryAt=result.retryAt;cloudStatus='Safe daily recovery copy kept; next automatic backup tomorrow.';await saveRecoveryJournal({sourceRevision:record.sourceRevision,checksum:record.checksum,deferred:true,retryAt:driveRetryAt,lastWrite:lastCloud});return;}
- lastCloud=result.status==='unchanged'?Math.max(lastCloud,Date.parse(result.file?.modifiedTime||result.file?.createdTime)||Date.now()):Date.now();
- driveRetryAt=0;
- cloudDirty=generation!==saveGeneration;
- cloudStatus=result.status==='rolling-only'?'Verified recovery copy saved (safe rolling mode)':'Last verified recovery copy '+new Date(lastCloud).toLocaleString();
- if(result.size)cloudStatus+=' · '+(result.size/1024/1024).toFixed(2)+' MB';
- await saveRecoveryJournal({sourceRevision:record.sourceRevision,checksum:record.checksum,lastWrite:lastCloud,fileId:result.file?.id||null,mode:result.status});
-}
-
-let syncConflict=false,cloudFailure=false,writingSequence=0,formDirty=false;
-let seenCloud=new Set(),syncBase=null;
-function cloudJournal(){return KEY+'-journal-'+state.settings.backupProvider;}
-async function loadJournal(){
- const key=cloudJournal();let journal=null;
- try{journal=await readMirror(key)||null;}catch{}
- if(!journal){
-  try{const raw=localStorage.getItem(key);if(raw)journal=JSON.parse(raw);}catch{}
-  if(journal){try{await writeMirror(journal,key);localStorage.removeItem(key);}catch{/* Keep the legacy copy if migration cannot be committed. */}}
- }
- seenCloud=new Set(Array.isArray(journal?.seen)?journal.seen:[]);syncBase=journal?.base||null;
-}
-async function saveJournal(){
- const key=cloudJournal();await writeMirror({seen:[...seenCloud],base:syncBase},key);
- try{localStorage.removeItem(key);}catch{}
-}
-async function pullCloud(){if(inkDrawing)return;
- if(storageCorrupt||Accounts.user)return; // Drive is recovery only for authenticated cloud notebooks.
- if(!cloudConnected())throw Error('Reconnect your backup account first.');if(syncConflict)return;await loadJournal();
- const startGeneration=saveGeneration,initialSeen=new Set(seenCloud);const provider=cloudProvider(),copies=(await provider.listBackups()).filter(x=>!seenCloud.has(x.id)).reverse();
- let working=notebookContent(state),changed=false;
- for(const c of copies){const record=await provider.readBackup(c.id),remote=unwrapBackup(record);validateBackup(remote);
-  if(record.format!=='unbound-days-snapshot-v2'){seenCloud.add(c.id);continue;}
-  const merged=mergeNotebook(record.base||notebookContent(emptyState()),working,notebookContent(remote));
-  if(merged.conflicts.length){syncConflict=true;updateSaveStatus();openModal('Review changes from another device',`<p>Both copies are safe. Choose which version to use for each conflicting field. Closing this window leaves your notebook unchanged.</p><form id="sync-review">${merged.conflicts.map((x,i)=>`<fieldset class="sync-conflict"><legend>${esc(x.path.join(' / '))}</legend><label><input type="radio" name="conflict-${i}" value="local" checked> This device<pre>${esc(JSON.stringify(x.local??'(deleted)',null,2))}</pre></label><label><input type="radio" name="conflict-${i}" value="remote"> Other device<pre>${esc(JSON.stringify(x.remote??'(deleted)',null,2))}</pre></label></fieldset>`).join('')}<div class="modal-footer"><button type="button" class="secondary" data-action="export-backup">Export this device first</button><button class="primary" type="submit">Apply chosen versions</button></div></form>`);
-   document.querySelector('#sync-review').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const values=new FormData(e.target);merged.conflicts.forEach((x,i)=>resolveConflict(merged.data,x,values.get('conflict-'+i)));snapshot();applyCloudContent(merged.data);seenCloud.add(c.id);await saveJournal();syncConflict=false;cloudFailure=false;save();closeModal();render();await pullCloud();});return;
+const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+const id = () => crypto.randomUUID();
+const entry = (k) => state.entries[k] || '';
+const year = () => parseDate(date).getFullYear();
+const month = () => parseDate(date).getMonth();
+const setEntry = (k, v) => {
+  state.entries[k] = v;
+  save();
+};
+function toast(message) {
+  if (/Google.*(quota|rate.?limit)|too many requests/i.test(String(message))) {
+    toast.syncMessage = String(message);
+    updateSaveStatus();
+    return;
   }
-  changed ||= JSON.stringify(working)!==JSON.stringify(merged.data);working=merged.data;seenCloud.add(c.id);
- }
- if(saveGeneration!==startGeneration){seenCloud=initialSeen;throw Error('New writing saved while checking cloud copies. Retry sync when you finish writing.');}if(changed){snapshot();applyCloudContent(working);save();render();toast('Changes from your other device have been saved here.');}await saveJournal();
+  const el = document.querySelector('#toast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 4000);
 }
-function applyCloudContent(content){const deviceSettings={taskView:state.settings.taskView,googleClientId:state.settings.googleClientId,selectedCalendars:state.settings.selectedCalendars,defaultCalendar:state.settings.defaultCalendar,backupProvider:state.settings.backupProvider};Object.assign(state,content,{entries:notebookEntries(content.entries)});Object.assign(state.settings,deviceSettings);if(!Number.isInteger(Number(state.settings.coverYear))||Number(state.settings.coverYear)<2000||Number(state.settings.coverYear)>2100)state.settings.coverYear=new Date().getFullYear();
- // Reconcile visible fields in place; a remote value must not leave a stale editor
- // which could replace that value on the next keystroke.
- document.querySelectorAll('[data-entry]').forEach(el=>{if(el!==document.activeElement&&el.value!==(state.entries[el.dataset.entry]||''))el.value=state.entries[el.dataset.entry]||'';});
- document.querySelectorAll('[data-task-notes]').forEach(el=>{const task=state.tasks.find(t=>t.id===el.dataset.taskNotes);if(task&&el!==document.activeElement&&el.value!==(task.notes||''))el.value=task.notes||'';});
- document.querySelectorAll('[data-note-title]').forEach(el=>{const note=state.notes.find(n=>n.id===el.dataset.noteTitle);if(note&&el!==document.activeElement)el.value=note.title||'';});
- if(!inkDrawing&&inkNoteKey&&inkCanvas?.isConnected){inkPaths=(state.ink[inkNoteKey]||[]).map(normaliseStroke);drawInk();}
- document.querySelectorAll('[data-custom-canvas], [data-custom-page]').forEach(node=>node.dispatchEvent(new Event('notebook-content-updated')));
+function snapshot() {
+  try {
+    const records = JSON.parse(localStorage.getItem(HISTORY) || '[]');
+    records.unshift({ time: new Date().toISOString(), data: state });
+    localStorage.setItem(HISTORY, JSON.stringify(records.slice(0, 5)));
+    lastSnapshot = Date.now();
+  } catch {}
 }
-async function runCloudBackup(force=false){
- if(accountLocked||storageCorrupt||cloudBusy||syncConflict||externalChange)return;
- if(!cloudConnected())throw Error('Reconnect your backup account to continue.');if(!cloudDirty&&!force)return;
- if(!force&&lastCloud&&Date.now()-lastCloud<AUTO_INTERVAL_MS){queueCloudBackup();return;}
- clearTimeout(cloudTimer);cloudTimer=null;cloudBusy=true;cloudFailure=false;updateSaveStatus();
- try{
-  if(authenticatedDrive()){await runAuthenticatedDriveBackup(force);return;}
-  // Preserve the legacy signed-out merge protocol (immutable IDs and bases).
-  await loadJournal();await pullCloud();if(syncConflict)return;
-  const generation=saveGeneration,copy=structuredClone(state),content=notebookContent(copy);
-  if(syncBase&&sameNotebookValue(content,syncBase)&&!force){cloudDirty=generation!==saveGeneration;return;}
-  const record={format:'unbound-days-snapshot-v2',device:deviceId,revision:id(),base:syncBase||notebookContent(emptyState()),data:copy};
-  const result=await cloudProvider().backupNotebook(record,deviceId);seenCloud.add(result.id);syncBase=content;await saveJournal();lastCloud=Date.now();cloudDirty=generation!==saveGeneration;cloudStatus='Last complete copy '+new Date(lastCloud).toLocaleString();try{localStorage.setItem(KEY+'-backup-onboarding','connected');}catch{}
- }catch(e){cloudFailure=true;cloudStatus=e.message;throw e;}finally{cloudBusy=false;updateSaveStatus();if(cloudDirty&&!cloudFailure)queueCloudBackup();}
+let taskSyncTimer,
+  taskSyncSaving = false,
+  taskSyncStatus = 'Reconnect Google in Settings to synchronise tasks';
+let pendingNotebookPatch = null;
+function applyNotebookPatch(target, changes) {
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === undefined) delete target[key];
+    else target[key] = value;
+  }
 }
-function restorePayload(record){
- const restored=structuredClone(backupData(record));
- if(record?.format===RECOVERY_FORMAT){
-  // New recovery data omits caches and device-only preferences.
-  const defaults=emptyState(),settings={...defaults.settings,...restored.settings};
-  for(const key of ['googleClientId','selectedCalendars','defaultCalendar','backupProvider','taskView'])if(state.settings[key]!==undefined)settings[key]=structuredClone(state.settings[key]);
-  return {...defaults,...restored,settings,cachedGoogle:structuredClone(state.cachedGoogle||[]),googleCalendars:structuredClone(state.googleCalendars||[])};
- }
- return restored;
+function queueSavedNotebook(options) {
+  if (!options.skipDriveBackup) {
+    cloudDirty = true;
+    queueCloudBackup(true);
+  }
+  if (!options.skipAccountSync) accountManager?.queue();
+  const taskFingerprint = JSON.stringify(state.tasks);
+  if (
+    !options.skipGoogleTaskSync &&
+    taskFingerprint !== save.taskFingerprint &&
+    !taskSyncSaving &&
+    Google.tasksConnected()
+  ) {
+    clearTimeout(taskSyncTimer);
+    taskSyncTimer = setTimeout(() => syncTasks().catch((e) => toast(e.message)), 1200);
+  }
+  save.taskFingerprint = taskFingerprint;
 }
-async function applyVerifiedRestore(restored){
- // Keep one durable, explicitly downloadable copy of the device before
- // changing its notebook. Never depend on localStorage's small quota.
- const prior=state,generation=saveGeneration,account=Accounts.user?.id,scope=KEY;
- if(cloudBusy)throw Error('A cloud backup is in progress. Wait for it to finish before restoring.');
- await keepUnreadableCopy();await mirrorQueue.catch(()=>{});
- const unchanged=()=>state===prior&&generation===saveGeneration&&Accounts.user?.id===account&&!accountLocked&&!externalChange;
- if(!unchanged())throw Error('The notebook changed while preparing recovery. Please review and retry.');
- await writeMirror(structuredClone(prior),scope+'-before-restore');
- if(!unchanged())throw Error('New writing was saved while preparing recovery. No restore was applied.');
- const next={...emptyState(),...structuredClone(restored),settings:{...emptyState().settings,...restored.settings}};
- // Never take live reconciliation metadata from a recovery file. Keep this
- // device's last acknowledged base so an explicit restore cannot overwrite a
- // newer edit made elsewhere without the ordinary conflict check.
- if(account&&prior._cloud)next._cloud=structuredClone(prior._cloud);
- next.savedAt=new Date(Math.max(Date.now(),(Date.parse(prior.savedAt)||0)+1)).toISOString();
- await writeMirror(next,scope);
- if(!unchanged()){await mirrorQueue.catch(()=>{});if(state===prior&&Accounts.user?.id===account)await writeMirror(structuredClone(state),scope);throw Error('New writing arrived during recovery. Your current notebook was retained.');}
- snapshot();state=next;++saveGeneration;storageCorrupt=false;storageError=false;noteId=state.notes[0]?.id||null;
- try{localStorage.setItem(scope,JSON.stringify(state));}catch{/* The complete restored copy is already durable in IndexedDB. */}
- queueSavedNotebook({skipGoogleTaskSync:true});render();
+function save(options = {}) {
+  if (accountLocked) return false;
+  for (const t of state.tasks)
+    if (!t.googleTask && !t.taskOriginDevice && String(t.listId || '').startsWith('gt:'))
+      t.taskOriginDevice = deviceId;
+  const anchors = new Set();
+  for (const t of state.tasks) {
+    if (
+      t.matrixWeek &&
+      t.anchorActive &&
+      !t.done &&
+      !t.deleted &&
+      t.effort === 'high' &&
+      t.importance === 'high'
+    ) {
+      if (anchors.has(t.matrixWeek)) t.anchorActive = false;
+      else anchors.add(t.matrixWeek);
+    }
+  }
+  if (storageCorrupt || externalChange) {
+    storageError = true;
+    document.querySelector('#save-status').textContent = 'Changes need recovery';
+    toast(
+      externalChange
+        ? 'Another tab changed this notebook. Export any unsaved writing, then reload.'
+        : 'Saved data needs recovery. Restore a backup before saving.',
+    );
+    return false;
+  }
+  state.savedAt = new Date(
+    Math.max(Date.now(), (Date.parse(state.savedAt) || 0) + 1),
+  ).toISOString();
+  const data = structuredClone(state),
+    generation = ++saveGeneration,
+    storageKey = KEY,
+    patch = pendingNotebookPatch;
+  let localOK = false;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    storageError = false;
+    localOK = true;
+    if (Date.now() - lastSnapshot > 300000) snapshot();
+  } catch {
+    storageError = true;
+  }
+  document.querySelector('#save-status').textContent = localOK
+    ? 'Saved on this device'
+    : 'Saving recovery copy…';
+  mirrorQueue = mirrorQueue
+    .catch(() => {})
+    .then(() => {
+      // Preserve a verified entry or preference patch if this snapshot was
+      // taken while recovery storage was committing it.
+      if (patch?.committed && patch.key === storageKey) {
+        applyNotebookPatch(data.entries, patch.entries);
+        applyNotebookPatch(data.settings, patch.settings);
+      }
+      return writeMirror(data, storageKey);
+    })
+    .then(() => {
+      if (generation === saveGeneration && KEY === storageKey) {
+        storageError = false;
+        updateSaveStatus();
+      }
+    })
+    .catch(() => {
+      if (!localOK && generation === saveGeneration && KEY === storageKey) {
+        storageError = true;
+        document.querySelector('#save-status').textContent = 'Not saved — export a backup';
+        toast('Storage unavailable. Export your notebook now.');
+      }
+    });
+  queueSavedNotebook(options);
+  return localOK || options.acceptRecoveryMirror === true;
 }
-async function cloudCopies(){
- const legacy=await cloudProvider().listBackups();
- let copies=legacy;
- if(authenticatedDrive()){
-  const current=await Google.listRecoveryBackups(await getRecoveryAccount());
-  copies=[...current.filter(c=>c.appProperties?.kind==='current'||c.appProperties?.verified==='yes'),...legacy];
- }
- copies.sort((a,b)=>String(b.createdTime).localeCompare(String(a.createdTime)));
- openModal('Saved notebook copies',`<p>Recovery copies include your notebook and handwriting. Restoring replaces this device’s notebook only after you confirm.</p><div class="backup-list">${copies.map(c=>`<button data-cloud-copy="${esc(c.id)}" ${c.recovery?'data-recovery-copy="true"':''}>${c.recovery?(c.appProperties?.kind==='current'?'Canonical recovery · ':'Rolling recovery · '):'Legacy copy · '}${esc(new Date(c.createdTime).toLocaleString())}</button>`).join('')||'<p>No cloud copies yet.</p>'}</div>`);
+const saveLearningEntries = (changes) => saveNotebookPatch(changes);
+async function saveNotebookPatch(changes, settingChanges = {}) {
+  if (accountLocked || storageCorrupt || externalChange || pendingNotebookPatch) return false;
+  const notebook = state,
+    storageKey = KEY,
+    entries = state.entries,
+    settings = state.settings;
+  const savedAt = new Date(
+    Math.max(Date.now(), (Date.parse(notebook.savedAt) || 0) + 1),
+  ).toISOString();
+  const next = () => {
+    const data = structuredClone({
+      ...notebook,
+      savedAt: new Date(
+        Math.max(Date.parse(notebook.savedAt) || 0, Date.parse(savedAt)),
+      ).toISOString(),
+    });
+    applyNotebookPatch(data.entries, changes);
+    applyNotebookPatch(data.settings, settingChanges);
+    return data;
+  };
+  const acceptable = () =>
+    state === notebook &&
+    state.entries === entries &&
+    state.settings === settings &&
+    KEY === storageKey &&
+    !externalChange &&
+    !storageCorrupt;
+  const commit = () => {
+    applyNotebookPatch(entries, changes);
+    applyNotebookPatch(settings, settingChanges);
+    if (!(Date.parse(notebook.savedAt) >= Date.parse(savedAt))) notebook.savedAt = savedAt;
+    storageError = false;
+    queueSavedNotebook({ skipGoogleTaskSync: true });
+  };
+  const data = next(),
+    generation = ++saveGeneration;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+  } catch {
+    const pending = {
+      key: storageKey,
+      entries: changes,
+      settings: settingChanges,
+      committed: false,
+    };
+    pendingNotebookPatch = pending;
+    document.querySelector('#save-status').textContent = 'Saving recovery copy…';
+    const write = mirrorQueue
+      .catch(() => {})
+      .then(async () => {
+        if (!acceptable() || accountLocked) return false;
+        await writeMirror(next(), storageKey);
+        pending.committed = true;
+        if (!acceptable() || accountLocked) return false;
+        commit();
+        return true;
+      });
+    mirrorQueue = write.catch(() => {});
+    try {
+      return await write;
+    } catch {
+      if (acceptable() && generation === saveGeneration) {
+        storageError = true;
+        updateSaveStatus();
+      }
+      return false;
+    } finally {
+      if (pendingNotebookPatch === pending) pendingNotebookPatch = null;
+    }
+  }
+  mirrorQueue = mirrorQueue
+    .catch(() => {})
+    .then(() => writeMirror(data, storageKey))
+    .catch(() => {});
+  commit();
+  return true;
 }
-function openModal(title,body){stopShoppingVoice();modal.classList.remove('ritual-modal','ritual-progress-modal');formDirty=false;document.querySelector('#modal-content').innerHTML=`<div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><div class="modal-body">${body}</div>`;attachWritingTools(document.querySelector('#modal-content'));if(!modal.open)modal.showModal();}
-function closeModal(){quickCaptureController?.destroy();quickCaptureController=null;document.body.classList.remove('quick-capture-launch');dictation.dismiss();syncConflict=false;formDirty=false;modal.classList.remove('ritual-modal','ritual-progress-modal');modal.close();updateSaveStatus();}
-function openQuickNotes(note=null){
- closed=false;section='launchpad';ideaCollectionFilter='inbox';ideaInboxOpen=true;
- if(note)noteId=note;
- render();
- const list=document.querySelector('.idea-collection-popover');
- list?.scrollIntoView({block:'nearest'});
- list?.querySelector('[data-idea-filter="inbox"]')?.focus({preventScroll:true});
+function cloudProvider() {
+  return state.settings.backupProvider === 'dropbox' ? Dropbox : Google;
 }
-let shoppingFromCalendar='',shoppingUndo=null,shoppingClearOffer=null;
-let shoppingVoiceSession=null,shoppingVoiceResult=null;
-let shoppingFolds={add:null,options:false,bought:false};
-let shoppingDraft={key:'',text:''};
-const shoppingGlyph=(path)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-const shoppingIcon=()=>shoppingGlyph('M4 9h16l-1.7 10H5.7L4 9Zm3 0 3-5m7 5-3-5M9 13v3m6-3v3M3 9h18');
-const shoppingDots=()=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>';
-const shoppingCoverKey='shopping:cover-photo:v1';
-const shoppingPhotoGlyph=()=>shoppingGlyph('M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M9 9h.01');
-const shoppingResetGlyph=()=>shoppingGlyph('M4 11a8 8 0 1 1 1.7 5M4 5v6h6');
-const shoppingTrashGlyph=()=>shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7');
-function shoppingCoverPhoto(){
- const value=state.entries[shoppingCoverKey];
- return typeof value==='string'&&value.length<=245760&&/^\/9j\/[A-Za-z0-9+/=]+$/u.test(value)?'data:image/jpeg;base64,'+value:'';
+function cloudConnected() {
+  return state.settings.backupProvider === 'dropbox'
+    ? Dropbox.connected()
+    : Google.backupConnected();
 }
-function editShoppingCover(){
- const photo=shoppingCoverPhoto();
- openModal(photo?'Change cover photo':'Add cover photo',`<section data-shopping-cover-editor>
-  ${photo?`<img class="shopping-cover-preview" src="${esc(photo)}" alt="Current shopping list cover">`:''}
+function updateBackupReminder() {
+  const ready =
+    startupReady &&
+    !accountLocked &&
+    backupReminderDropboxReady &&
+    (backupReminderGoogleReady || !navigator.onLine);
+  let due = false;
+  try {
+    due = refreshBackupReminder(localStorage, KEY, { connected: cloudConnected(), ready });
+  } catch {}
+  // Never mask urgent recovery or storage warnings with an ordinary reminder.
+  due = due && !storageCorrupt && !storageError && !externalChange && !launchQuickCapture;
+  document.querySelectorAll('[data-backup-reminder]').forEach((el) => {
+    el.hidden = !due;
+  });
+}
+function noteManualBackupExport() {
+  try {
+    recordManualBackup(localStorage, KEY);
+  } catch {}
+  updateBackupReminder();
+}
+function updateSaveStatus() {
+  updateBackupReminder();
+  const recovery = document.querySelector('[data-action="notebook-recovery"]');
+  if (recovery) recovery.hidden = !storageCorrupt;
+  let text = storageError
+    ? 'Not saved · export a backup'
+    : externalChange
+      ? 'Another tab changed this notebook'
+      : cloudBusy
+        ? 'Saved locally · backing up…'
+        : !navigator.onLine
+          ? 'Saved locally · offline'
+          : cloudConnected()
+            ? cloudDirty
+              ? 'Saved locally · cloud copy pending'
+              : lastCloud
+                ? 'Saved · cloud copy ' +
+                  new Date(lastCloud).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : 'Saved locally · cloud connected'
+            : 'Saved locally · cloud disconnected';
+  if (formDirty) text = 'Unsaved draft · choose Save to keep it';
+  if (syncConflict) text = 'Saved locally · sync needs review';
+  if (cloudFailure) text = 'Saved locally · backup needs attention';
+  if (Accounts.user && accountManager && !storageError && !externalChange && !formDirty)
+    text = accountManager.cloudStatus();
+  if (Google.syncStatus()) text += ' · ' + Google.syncStatus();
+  else if (toast.syncMessage) text += ' · ' + toast.syncMessage;
+  const accountText = Accounts.user && accountManager ? String(accountManager.cloudStatus()) : '';
+  const headerText = storageCorrupt
+    ? 'Recovery needed'
+    : storageError
+      ? 'Not saved'
+      : externalChange
+        ? 'Reload needed'
+        : formDirty
+          ? 'Draft not saved'
+          : syncConflict || cloudFailure || /retry needed|conflict/i.test(accountText)
+            ? 'Sync needs attention'
+            : !navigator.onLine
+              ? 'Offline · saved locally'
+              : cloudBusy || cloudDirty || /pending|checking|retrying/i.test(accountText)
+                ? 'Saved locally'
+                : 'Saved';
+  const saveStatus = document.querySelector('#save-status');
+  if (saveStatus) {
+    const confirmed = accountText === 'Saved to cloud';
+    saveStatus.textContent =
+      storageError || externalChange || formDirty
+        ? headerText
+        : Accounts.user
+          ? confirmed
+            ? 'Saved to cloud'
+            : accountText || 'Checking cloud…'
+          : 'Saved on this device';
+  }
+  document.querySelectorAll('[data-saving-status]').forEach((x) => (x.textContent = text));
+  const budgetSyncStatus = document.querySelector('[data-budget-save-state]');
+  if (budgetSyncStatus) {
+    let budgetStatus =
+      Accounts.user && accountManager
+        ? String(accountManager.cloudStatus())
+        : 'Saved on this device · log in to sync';
+    if (budgetStatus === 'Saved to cloud') budgetStatus = 'Saved to cloud';
+    else if (/retry needed|sync failed|failed/i.test(budgetStatus))
+      budgetStatus = 'Saving failed – retry required';
+    else if (!navigator.onLine && /pending|checking/i.test(budgetStatus))
+      budgetStatus = 'Offline – changes pending';
+    else if (/pending|checking|retrying|busy/i.test(budgetStatus)) budgetStatus = 'Saving…';
+    budgetSyncStatus.textContent = budgetStatus;
+  }
+  const backupStatus = document.querySelector('#backup-status');
+  if (backupStatus)
+    backupStatus.textContent =
+      'Notebook backup: ' +
+      (cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account');
+  const accountStatus = document.querySelector('#account-backup-status');
+  if (accountStatus)
+    accountStatus.textContent = 'Account sync: ' + (accountText || 'Not signed in');
+}
+let driveRetryAt = 0,
+  backupRevisionQueued = 0,
+  recoveryWriter = null,
+  recoveryAccount = '',
+  recoveryJournalLoaded = false,
+  recoveryJournal = null;
+const authenticatedDrive = () => !!Accounts.user && state.settings.backupProvider === 'google';
+function queueCloudBackup(changed = false) {
+  updateSaveStatus();
+  if (changed && cloudTimer) {
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+  }
+  if (
+    !cloudDirty ||
+    accountLocked ||
+    storageCorrupt ||
+    !cloudConnected() ||
+    cloudTimer ||
+    cloudBusy ||
+    syncConflict ||
+    cloudFailure ||
+    !navigator.onLine
+  )
+    return;
+  const wait = Math.max(autoBackupDelay(lastCloud), driveRetryAt - Date.now());
+  cloudTimer = setTimeout(() => {
+    cloudTimer = null;
+    runCloudBackup().catch(() => {});
+  }, wait);
+}
+function accountCloudStatusChanged() {
+  updateSaveStatus();
+  const revision = Number(state._cloud?.revision) || 0;
+  if (
+    authenticatedDrive() &&
+    revision &&
+    accountManager?.cloudStatus() === 'Saved to cloud' &&
+    revision !== backupRevisionQueued
+  ) {
+    backupRevisionQueued = revision;
+    cloudDirty = true;
+    queueCloudBackup(true);
+  }
+}
+async function getRecoveryAccount() {
+  return digestText('unbound-recovery-v3:' + Accounts.user.id);
+}
+async function loadRecoveryJournal() {
+  if (recoveryJournalLoaded) return;
+  try {
+    recoveryJournal = (await readMirror(KEY + '-recovery-v3-google')) || null;
+  } catch {}
+  recoveryJournalLoaded = true;
+  if (recoveryJournal?.lastWrite) lastCloud = Math.max(lastCloud, recoveryJournal.lastWrite);
+  if (recoveryJournal?.retryAt) driveRetryAt = recoveryJournal.retryAt;
+}
+async function saveRecoveryJournal(record) {
+  recoveryJournal = record;
+  await writeMirror(record, KEY + '-recovery-v3-google');
+}
+async function runAuthenticatedDriveBackup(force = false) {
+  await loadRecoveryJournal();
+  if (!force && Date.now() < driveRetryAt) {
+    cloudDirty = true;
+    return;
+  }
+  if (!force && lastCloud && Date.now() - lastCloud < AUTO_INTERVAL_MS) {
+    cloudDirty = true;
+    return;
+  }
+  const current = state,
+    accountId = Accounts.user?.id,
+    generation = saveGeneration;
+  const record = await confirmedRecovery(current, accountManager?.cloudStatus(), deviceId);
+  if (!record) {
+    cloudDirty = true;
+    cloudStatus = 'Waiting for confirmed account sync before backing up.';
+    if (force)
+      throw Error(cloudStatus + ' Export your notebook first if you need an emergency copy.');
+    return;
+  }
+  if (state !== current || Accounts.user?.id !== accountId || accountLocked) return;
+  if (
+    !force &&
+    recoveryJournal?.sourceRevision === record.sourceRevision &&
+    recoveryJournal?.checksum === record.checksum &&
+    !recoveryJournal.deferred
+  ) {
+    cloudDirty = generation !== saveGeneration;
+    cloudStatus =
+      'Last confirmed recovery copy ' + new Date(recoveryJournal.lastWrite).toLocaleString();
+    return;
+  }
+  // Read the tiny revision marker immediately before backing up. A device
+  // with a stale confirmed base cannot publish it as the newest recovery.
+  const rows = await Accounts.result(Accounts.client.from('notebooks').select('revision').limit(1));
+  if (state !== current || Accounts.user?.id !== accountId || accountLocked) return;
+  if (Number(rows?.[0]?.revision) !== record.sourceRevision) {
+    cloudDirty = true;
+    cloudStatus =
+      'A newer account revision is waiting to sync. Drive recovery was not overwritten.';
+    accountManager?.queue();
+    return;
+  }
+  const account = await getRecoveryAccount();
+  // Rebind after account or notebook changes during reconciliation.
+  if (!recoveryWriter || recoveryAccount !== account || recoveryWriter.state !== current) {
+    recoveryAccount = account;
+    recoveryWriter = createRecoveryWriter({
+      provider: Google.recoveryProvider(account),
+      account,
+      active: () =>
+        !accountLocked &&
+        !externalChange &&
+        !storageCorrupt &&
+        Accounts.user?.id === accountId &&
+        state === current &&
+        authenticatedDrive() &&
+        Google.backupConnected(),
+    });
+    recoveryWriter.state = current;
+  }
+  const result = await recoveryWriter.save(record, { force });
+  if (['waiting', 'retry', 'busy'].includes(result.status)) {
+    cloudDirty = true;
+    driveRetryAt = result.retryAt || Date.now() + AUTO_INTERVAL_MS;
+    cloudStatus = 'Recovery backup waiting for its next safe save.';
+    return;
+  }
+  if (result.status === 'newer') {
+    cloudDirty = generation !== saveGeneration;
+    cloudStatus =
+      'A newer notebook recovery copy is already in Drive; this device did not overwrite it.';
+    return;
+  }
+  if (result.deferred) {
+    cloudDirty = true;
+    driveRetryAt = result.retryAt;
+    cloudStatus = 'Safe daily recovery copy kept; next automatic backup tomorrow.';
+    await saveRecoveryJournal({
+      sourceRevision: record.sourceRevision,
+      checksum: record.checksum,
+      deferred: true,
+      retryAt: driveRetryAt,
+      lastWrite: lastCloud,
+    });
+    return;
+  }
+  lastCloud =
+    result.status === 'unchanged'
+      ? Math.max(
+          lastCloud,
+          Date.parse(result.file?.modifiedTime || result.file?.createdTime) || Date.now(),
+        )
+      : Date.now();
+  driveRetryAt = 0;
+  cloudDirty = generation !== saveGeneration;
+  cloudStatus =
+    result.status === 'rolling-only'
+      ? 'Verified recovery copy saved (safe rolling mode)'
+      : 'Last verified recovery copy ' + new Date(lastCloud).toLocaleString();
+  if (result.size) cloudStatus += ' · ' + (result.size / 1024 / 1024).toFixed(2) + ' MB';
+  await saveRecoveryJournal({
+    sourceRevision: record.sourceRevision,
+    checksum: record.checksum,
+    lastWrite: lastCloud,
+    fileId: result.file?.id || null,
+    mode: result.status,
+  });
+}
+
+let syncConflict = false,
+  cloudFailure = false,
+  writingSequence = 0,
+  formDirty = false;
+let seenCloud = new Set(),
+  syncBase = null;
+function cloudJournal() {
+  return KEY + '-journal-' + state.settings.backupProvider;
+}
+async function loadJournal() {
+  const key = cloudJournal();
+  let journal = null;
+  try {
+    journal = (await readMirror(key)) || null;
+  } catch {}
+  if (!journal) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) journal = JSON.parse(raw);
+    } catch {}
+    if (journal) {
+      try {
+        await writeMirror(journal, key);
+        localStorage.removeItem(key);
+      } catch {
+        /* Keep the legacy copy if migration cannot be committed. */
+      }
+    }
+  }
+  seenCloud = new Set(Array.isArray(journal?.seen) ? journal.seen : []);
+  syncBase = journal?.base || null;
+}
+async function saveJournal() {
+  const key = cloudJournal();
+  await writeMirror({ seen: [...seenCloud], base: syncBase }, key);
+  try {
+    localStorage.removeItem(key);
+  } catch {}
+}
+async function pullCloud() {
+  if (inkDrawing) return;
+  if (storageCorrupt || Accounts.user) return; // Drive is recovery only for authenticated cloud notebooks.
+  if (!cloudConnected()) throw Error('Reconnect your backup account first.');
+  if (syncConflict) return;
+  await loadJournal();
+  const startGeneration = saveGeneration,
+    initialSeen = new Set(seenCloud);
+  const provider = cloudProvider(),
+    copies = (await provider.listBackups()).filter((x) => !seenCloud.has(x.id)).reverse();
+  let working = notebookContent(state),
+    changed = false;
+  for (const c of copies) {
+    const record = await provider.readBackup(c.id),
+      remote = unwrapBackup(record);
+    validateBackup(remote);
+    if (record.format !== 'unbound-days-snapshot-v2') {
+      seenCloud.add(c.id);
+      continue;
+    }
+    const merged = mergeNotebook(
+      record.base || notebookContent(emptyState()),
+      working,
+      notebookContent(remote),
+    );
+    if (merged.conflicts.length) {
+      syncConflict = true;
+      updateSaveStatus();
+      openModal(
+        'Review changes from another device',
+        `<p>Both copies are safe. Choose which version to use for each conflicting field. Closing this window leaves your notebook unchanged.</p><form id="sync-review">${merged.conflicts.map((x, i) => `<fieldset class="sync-conflict"><legend>${esc(x.path.join(' / '))}</legend><label><input type="radio" name="conflict-${i}" value="local" checked> This device<pre>${esc(JSON.stringify(x.local ?? '(deleted)', null, 2))}</pre></label><label><input type="radio" name="conflict-${i}" value="remote"> Other device<pre>${esc(JSON.stringify(x.remote ?? '(deleted)', null, 2))}</pre></label></fieldset>`).join('')}<div class="modal-footer"><button type="button" class="secondary" data-action="export-backup">Export this device first</button><button class="primary" type="submit">Apply chosen versions</button></div></form>`,
+      );
+      document.querySelector('#sync-review').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const values = new FormData(e.target);
+        merged.conflicts.forEach((x, i) =>
+          resolveConflict(merged.data, x, values.get('conflict-' + i)),
+        );
+        snapshot();
+        applyCloudContent(merged.data);
+        seenCloud.add(c.id);
+        await saveJournal();
+        syncConflict = false;
+        cloudFailure = false;
+        save();
+        closeModal();
+        render();
+        await pullCloud();
+      });
+      return;
+    }
+    changed ||= JSON.stringify(working) !== JSON.stringify(merged.data);
+    working = merged.data;
+    seenCloud.add(c.id);
+  }
+  if (saveGeneration !== startGeneration) {
+    seenCloud = initialSeen;
+    throw Error(
+      'New writing saved while checking cloud copies. Retry sync when you finish writing.',
+    );
+  }
+  if (changed) {
+    snapshot();
+    applyCloudContent(working);
+    save();
+    render();
+    toast('Changes from your other device have been saved here.');
+  }
+  await saveJournal();
+}
+function applyCloudContent(content) {
+  const deviceSettings = {
+    taskView: state.settings.taskView,
+    googleClientId: state.settings.googleClientId,
+    selectedCalendars: state.settings.selectedCalendars,
+    defaultCalendar: state.settings.defaultCalendar,
+    backupProvider: state.settings.backupProvider,
+  };
+  Object.assign(state, content, { entries: notebookEntries(content.entries) });
+  Object.assign(state.settings, deviceSettings);
+  if (
+    !Number.isInteger(Number(state.settings.coverYear)) ||
+    Number(state.settings.coverYear) < 2000 ||
+    Number(state.settings.coverYear) > 2100
+  )
+    state.settings.coverYear = new Date().getFullYear();
+  // Reconcile visible fields in place; a remote value must not leave a stale editor
+  // which could replace that value on the next keystroke.
+  document.querySelectorAll('[data-entry]').forEach((el) => {
+    if (el !== document.activeElement && el.value !== (state.entries[el.dataset.entry] || ''))
+      el.value = state.entries[el.dataset.entry] || '';
+  });
+  document.querySelectorAll('[data-task-notes]').forEach((el) => {
+    const task = state.tasks.find((t) => t.id === el.dataset.taskNotes);
+    if (task && el !== document.activeElement && el.value !== (task.notes || ''))
+      el.value = task.notes || '';
+  });
+  document.querySelectorAll('[data-note-title]').forEach((el) => {
+    const note = state.notes.find((n) => n.id === el.dataset.noteTitle);
+    if (note && el !== document.activeElement) el.value = note.title || '';
+  });
+  if (!inkDrawing && inkNoteKey && inkCanvas?.isConnected) {
+    inkPaths = (state.ink[inkNoteKey] || []).map(normaliseStroke);
+    drawInk();
+  }
+  document
+    .querySelectorAll('[data-custom-canvas], [data-custom-page]')
+    .forEach((node) => node.dispatchEvent(new Event('notebook-content-updated')));
+}
+async function runCloudBackup(force = false) {
+  if (accountLocked || storageCorrupt || cloudBusy || syncConflict || externalChange) return;
+  if (!cloudConnected()) throw Error('Reconnect your backup account to continue.');
+  if (!cloudDirty && !force) return;
+  if (!force && lastCloud && Date.now() - lastCloud < AUTO_INTERVAL_MS) {
+    queueCloudBackup();
+    return;
+  }
+  clearTimeout(cloudTimer);
+  cloudTimer = null;
+  cloudBusy = true;
+  cloudFailure = false;
+  updateSaveStatus();
+  try {
+    if (authenticatedDrive()) {
+      await runAuthenticatedDriveBackup(force);
+      return;
+    }
+    // Preserve the legacy signed-out merge protocol (immutable IDs and bases).
+    await loadJournal();
+    await pullCloud();
+    if (syncConflict) return;
+    const generation = saveGeneration,
+      copy = structuredClone(state),
+      content = notebookContent(copy);
+    if (syncBase && sameNotebookValue(content, syncBase) && !force) {
+      cloudDirty = generation !== saveGeneration;
+      return;
+    }
+    const record = {
+      format: 'unbound-days-snapshot-v2',
+      device: deviceId,
+      revision: id(),
+      base: syncBase || notebookContent(emptyState()),
+      data: copy,
+    };
+    const result = await cloudProvider().backupNotebook(record, deviceId);
+    seenCloud.add(result.id);
+    syncBase = content;
+    await saveJournal();
+    lastCloud = Date.now();
+    cloudDirty = generation !== saveGeneration;
+    cloudStatus = 'Last complete copy ' + new Date(lastCloud).toLocaleString();
+    try {
+      localStorage.setItem(KEY + '-backup-onboarding', 'connected');
+    } catch {}
+  } catch (e) {
+    cloudFailure = true;
+    cloudStatus = e.message;
+    throw e;
+  } finally {
+    cloudBusy = false;
+    updateSaveStatus();
+    if (cloudDirty && !cloudFailure) queueCloudBackup();
+  }
+}
+function restorePayload(record) {
+  const restored = structuredClone(backupData(record));
+  if (record?.format === RECOVERY_FORMAT) {
+    // New recovery data omits caches and device-only preferences.
+    const defaults = emptyState(),
+      settings = { ...defaults.settings, ...restored.settings };
+    for (const key of [
+      'googleClientId',
+      'selectedCalendars',
+      'defaultCalendar',
+      'backupProvider',
+      'taskView',
+    ])
+      if (state.settings[key] !== undefined) settings[key] = structuredClone(state.settings[key]);
+    return {
+      ...defaults,
+      ...restored,
+      settings,
+      cachedGoogle: structuredClone(state.cachedGoogle || []),
+      googleCalendars: structuredClone(state.googleCalendars || []),
+    };
+  }
+  return restored;
+}
+async function applyVerifiedRestore(restored) {
+  // Keep one durable, explicitly downloadable copy of the device before
+  // changing its notebook. Never depend on localStorage's small quota.
+  const prior = state,
+    generation = saveGeneration,
+    account = Accounts.user?.id,
+    scope = KEY;
+  if (cloudBusy)
+    throw Error('A cloud backup is in progress. Wait for it to finish before restoring.');
+  await keepUnreadableCopy();
+  await mirrorQueue.catch(() => {});
+  const unchanged = () =>
+    state === prior &&
+    generation === saveGeneration &&
+    Accounts.user?.id === account &&
+    !accountLocked &&
+    !externalChange;
+  if (!unchanged())
+    throw Error('The notebook changed while preparing recovery. Please review and retry.');
+  await writeMirror(structuredClone(prior), scope + '-before-restore');
+  if (!unchanged())
+    throw Error('New writing was saved while preparing recovery. No restore was applied.');
+  const next = {
+    ...emptyState(),
+    ...structuredClone(restored),
+    settings: { ...emptyState().settings, ...restored.settings },
+  };
+  // Never take live reconciliation metadata from a recovery file. Keep this
+  // device's last acknowledged base so an explicit restore cannot overwrite a
+  // newer edit made elsewhere without the ordinary conflict check.
+  if (account && prior._cloud) next._cloud = structuredClone(prior._cloud);
+  next.savedAt = new Date(Math.max(Date.now(), (Date.parse(prior.savedAt) || 0) + 1)).toISOString();
+  await writeMirror(next, scope);
+  if (!unchanged()) {
+    await mirrorQueue.catch(() => {});
+    if (state === prior && Accounts.user?.id === account)
+      await writeMirror(structuredClone(state), scope);
+    throw Error('New writing arrived during recovery. Your current notebook was retained.');
+  }
+  snapshot();
+  state = next;
+  ++saveGeneration;
+  storageCorrupt = false;
+  storageError = false;
+  noteId = state.notes[0]?.id || null;
+  try {
+    localStorage.setItem(scope, JSON.stringify(state));
+  } catch {
+    /* The complete restored copy is already durable in IndexedDB. */
+  }
+  queueSavedNotebook({ skipGoogleTaskSync: true });
+  render();
+}
+async function cloudCopies() {
+  const legacy = await cloudProvider().listBackups();
+  let copies = legacy;
+  if (authenticatedDrive()) {
+    const current = await Google.listRecoveryBackups(await getRecoveryAccount());
+    copies = [
+      ...current.filter(
+        (c) => c.appProperties?.kind === 'current' || c.appProperties?.verified === 'yes',
+      ),
+      ...legacy,
+    ];
+  }
+  copies.sort((a, b) => String(b.createdTime).localeCompare(String(a.createdTime)));
+  openModal(
+    'Saved notebook copies',
+    `<p>Recovery copies include your notebook and handwriting. Restoring replaces this device’s notebook only after you confirm.</p><div class="backup-list">${copies.map((c) => `<button data-cloud-copy="${esc(c.id)}" ${c.recovery ? 'data-recovery-copy="true"' : ''}>${c.recovery ? (c.appProperties?.kind === 'current' ? 'Canonical recovery · ' : 'Rolling recovery · ') : 'Legacy copy · '}${esc(new Date(c.createdTime).toLocaleString())}</button>`).join('') || '<p>No cloud copies yet.</p>'}</div>`,
+  );
+}
+function openModal(title, body) {
+  stopShoppingVoice();
+  modal.classList.remove('ritual-modal', 'ritual-progress-modal');
+  formDirty = false;
+  document.querySelector('#modal-content').innerHTML =
+    `<div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><div class="modal-body">${body}</div>`;
+  attachWritingTools(document.querySelector('#modal-content'));
+  if (!modal.open) modal.showModal();
+}
+function closeModal() {
+  quickCaptureController?.destroy();
+  quickCaptureController = null;
+  document.body.classList.remove('quick-capture-launch');
+  dictation.dismiss();
+  syncConflict = false;
+  formDirty = false;
+  modal.classList.remove('ritual-modal', 'ritual-progress-modal');
+  modal.close();
+  updateSaveStatus();
+}
+function openQuickNotes(note = null) {
+  closed = false;
+  section = 'launchpad';
+  ideaCollectionFilter = 'inbox';
+  ideaInboxOpen = true;
+  if (note) noteId = note;
+  render();
+  const list = document.querySelector('.idea-collection-popover');
+  list?.scrollIntoView({ block: 'nearest' });
+  list?.querySelector('[data-idea-filter="inbox"]')?.focus({ preventScroll: true });
+}
+let shoppingFromCalendar = '',
+  shoppingUndo = null,
+  shoppingClearOffer = null;
+let shoppingVoiceSession = null,
+  shoppingVoiceResult = null;
+let shoppingFolds = { add: null, options: false, bought: false };
+let shoppingDraft = { key: '', text: '' };
+const shoppingGlyph = (path) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+const shoppingIcon = () =>
+  shoppingGlyph('M4 9h16l-1.7 10H5.7L4 9Zm3 0 3-5m7 5-3-5M9 13v3m6-3v3M3 9h18');
+const shoppingDots = () =>
+  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>';
+const shoppingCoverKey = 'shopping:cover-photo:v1';
+const shoppingPhotoGlyph = () => shoppingGlyph('M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M9 9h.01');
+const shoppingResetGlyph = () => shoppingGlyph('M4 11a8 8 0 1 1 1.7 5M4 5v6h6');
+const shoppingTrashGlyph = () => shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7');
+function shoppingCoverPhoto() {
+  const value = state.entries[shoppingCoverKey];
+  return typeof value === 'string' &&
+    value.length <= 245760 &&
+    /^\/9j\/[A-Za-z0-9+/=]+$/u.test(value)
+    ? 'data:image/jpeg;base64,' + value
+    : '';
+}
+function editShoppingCover() {
+  const photo = shoppingCoverPhoto();
+  openModal(
+    photo ? 'Change cover photo' : 'Add cover photo',
+    `<section data-shopping-cover-editor>
+  ${photo ? `<img class="shopping-cover-preview" src="${esc(photo)}" alt="Current shopping list cover">` : ''}
   <div class="shopping-photo-choices">
    <label>${shoppingPhotoGlyph()} Choose photo or file<input data-shopping-cover-file type="file" accept="image/*" aria-label="Choose photo or file"></label>
    <label>${shoppingGlyph('M3 7h4l2-3h6l2 3h4v12H3zM15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0')} Take photo<input data-shopping-cover-file type="file" accept="image/*" capture="environment" aria-label="Take cover photo"></label>
    ${aiPhotoButton('data-shopping-cover-ai')}
   </div>
   <p class="shopping-cover-status" role="status"></p>
-  ${photo?'<button class="text-action" data-shopping-cover-remove type="button">Remove cover photo</button>':''}
- </section>`);
+  ${photo ? '<button class="text-action" data-shopping-cover-remove type="button">Remove cover photo</button>' : ''}
+ </section>`,
+  );
 }
-async function saveShoppingCover(root,file,jpeg){
- if(!root?.isConnected||root.dataset.busy||accountLocked||storageCorrupt||externalChange)return;
- const status=root.querySelector('.shopping-cover-status'),key=KEY;
- root.dataset.busy='1';root.querySelectorAll('input,button').forEach(el=>{el.disabled=true;});
- status.textContent=file?'Preparing photo…':'Removing photo…';
- try{
-  const data=jpeg||(file?await compactSharedPhoto(file):'');
-  if(!root.isConnected||!modal.open||key!==KEY||accountLocked)return;
-  if(!await saveNotebookPatch({[shoppingCoverKey]:data}))throw Error('The cover photo wasn’t saved. Your list is unchanged.');
-  if(key!==KEY||!root.isConnected)return;
-  closeModal();render();document.querySelector('[data-shopping-cover]')?.focus({preventScroll:true});return true;
- }catch(e){if(root.isConnected)status.textContent=e.message||'Couldn’t save this photo. Try another one.';}
- finally{delete root.dataset.busy;root.querySelectorAll('input,button').forEach(el=>{el.disabled=false;});}
-}
-function recordShoppingEdit(action,items){
- shoppingUndo={key:KEY,action,items,direction:'undo'};
-}
-function changeShoppingChecklist(action,approvedIds){
- const records=shoppingItems(state).filter(item=>(!approvedIds||approvedIds.has(item.id))&&(action==='clear'||item.done));
- if(!records.length)return;
- stopShoppingVoice();shoppingVoiceResult=null;shoppingFolds.bought=false;shoppingFolds.options=false;
- const items=records.map(item=>{
-  const before=structuredClone(item);
-  if(action==='untick'){item.done=false;delete item.shoppingVoiceChecked;}else item.archived=true;
-  return {id:item.id,before,after:structuredClone(item)};
- });
- recordShoppingEdit(action,items);save({skipGoogleTaskSync:true});render();
- document.querySelector('[data-shopping-undo]')?.focus({preventScroll:true});
-}
-function replayShoppingChecklist(direction){
- if(shoppingUndo?.key!==KEY||shoppingUndo.direction!==direction)return;
- stopShoppingVoice();shoppingVoiceResult=null;
- const {items,action}=shoppingUndo,kept=[];
- for(const receipt of items){
-  const index=state.tasks.findIndex(item=>item.id===receipt.id&&!item.deleted);
-  const expected=direction==='undo'?receipt.after:receipt.before;
-  if(index<0||JSON.stringify(state.tasks[index])!==JSON.stringify(expected))continue;
-  state.tasks[index]=structuredClone(direction==='undo'?receipt.before:receipt.after);kept.push(receipt);
- }
- shoppingUndo=kept.length?{key:KEY,items:kept,action,direction:direction==='undo'?'redo':'undo'}:null;
- if(kept.length){shoppingFolds.bought=direction==='undo'&&(action==='bought'||action==='untick');save({skipGoogleTaskSync:true});}
- render();document.querySelector(direction==='undo'?'[data-shopping-redo]':'[data-shopping-undo]')?.focus({preventScroll:true});
- if(kept.length!==items.length)toast(kept.length?'Only unchanged items were updated.':'No unchanged items to update.');
-}
-function openShoppingList(fromCalendar=false){
- stopShoppingVoice();
- shoppingFromCalendar=fromCalendar;closed=false;section='goals';plannerMode='shopping';
- shoppingFolds={add:null,options:false,bought:false};
- plannerPage=null;plannerPinned=false;plannerManagingForms=false;render();
- document.querySelector('#shopping-list-title')?.focus({preventScroll:true});
-}
-function validShoppingDate(value){
- return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/u.test(value)&&dateKey(parseDate(value))===value;
-}
-function shoppingDate(){return validShoppingDate(state.settings.shoppingCalendarDate)?state.settings.shoppingCalendarDate:dateKey(new Date());}
-const shoppingDateGlyph=()=>shoppingGlyph('M4 6h16v14H4zM7 3v6m10-6v6M4 10h16');
-function shoppingTodayLink(d=date,compact=false){
- if(state.settings.shoppingCalendarHidden===true||d!==shoppingDate())return '';
- const items=shoppingItems(state),remaining=items.filter(item=>!item.done).length;
- // Only an unfinished list follows today. An explicitly planned trip never rolls forward.
- if(!items.length||(!remaining&&!validShoppingDate(state.settings.shoppingCalendarDate)))return '';
- if(compact)return `<button type="button" class="entry-chip shopping-calendar-chip" data-shopping-open="${d}">${shoppingIcon()}Shopping List</button>`;
- return `<div class="shopping-day-entry"><button type="button" class="shopping-today-link" data-shopping-open="${d}">${shoppingIcon()}<span><strong>Shopping List</strong><small>${remaining?`${remaining} to buy`:'All items ticked off'}</small></span><span aria-hidden="true">›</span></button><button type="button" class="shopping-day-action" data-shopping-move aria-label="Move Shopping List to another date" title="Move to another date">${shoppingDateGlyph()}</button><button type="button" class="shopping-day-action" data-shopping-calendar-remove aria-label="Remove Shopping List from Calendar" title="Remove from Calendar">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></div>`;
-}
-const shoppingBookGlyph=()=>shoppingGlyph('M5 4h14v16H5zM9 4v8l3-2 3 2V4');
-const shoppingShareGlyph=()=>shoppingGlyph('M12 15V3m-4 4 4-4 4 4M7 11H4v9h16v-9h-3');
-const shoppingRetailers=Object.freeze({
- waitrose:{name:'Waitrose',url:'https://www.waitrose.com/ecom/shop/browse/groceries',help:'Open Waitrose and choose Multi-search in the search bar. Use the copied list to find your items, then choose the products yourself.'},
- tesco:{name:'Tesco',url:'https://www.tesco.com/groceries/',help:'Open Tesco Groceries and use the copied items to search and choose your products.'},
- asda:{name:'Asda',url:'https://www.asda.com/instore/scan-and-go',help:'Use the copied items to build a list in Asda’s Scan & Go app, or search for the products in Asda Groceries.'},
- sainsburys:{name:'Sainsbury’s',url:'https://www.sainsburys.co.uk/gol-ui/groceries',help:'Open Sainsbury’s Groceries and use the copied items to search and choose your products.'},
- lidl:{name:'Lidl',url:'https://www.lidl.co.uk/c/lidl-plus/s10023095',help:'Open Lidl Plus and use the copied items to build your list in the app.'}
-});
-function shoppingSaveForLater(){
- const items=shoppingItems(state);
- if(!items.length||savedShoppingLists(state.entries).length>=30){toast(items.length?'You can keep up to 30 saved lists.':'Add some items before saving a list.');return;}
- openModal('Save for next time',`<form id="shopping-save-list-form"><label>List name<input name="name" required maxlength="80" placeholder="e.g. Weekly shop"></label>${items.some(item=>item.done)?'<label class="shopping-save-inclusion"><input type="checkbox" name="includeBought" checked> Include items already ticked off</label>':''}<p>Save a reusable copy. The current checklist and its Calendar date stay unchanged.</p><div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save list</button></div></form>`);
-}
-function shoppingSavedLists(){
- const lists=savedShoppingLists(state.entries);
- openModal('Saved shopping lists',`<p>Add items from a saved list without replacing what’s already on your checklist. Items already waiting to be bought won’t be duplicated.</p>${lists.length?`<ul class="shopping-saved-lists">${lists.map(list=>`<li><span><strong>${esc(list.name)}</strong><small>${list.items.length} ${list.items.length===1?'item':'items'}</small></span><button class="secondary" type="button" data-shopping-reuse="${esc(list.id)}" aria-label="Use ${esc(list.name)}">Use list</button><button type="button" class="shopping-day-action" data-shopping-forget="${esc(list.id)}" aria-label="Delete saved list ${esc(list.name)}" data-tooltip="Delete saved list">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></li>`).join('')}</ul>`:'<p>No saved lists yet. Choose <strong>Save for next time</strong> in List options first.</p>'}`);
-}
-function shoppingRetailerPicker(key=''){
- const pending=shoppingItems(state).filter(item=>!item.done);
- const retailer=Object.hasOwn(shoppingRetailers,key)?shoppingRetailers[key]:null;
- if(!pending.length)return;
- if(!retailer){
-  openModal('Use at a supermarket',`<p>Copy your items to buy, then open a shop. This does not sign you in, create a supermarket list or add anything to a basket.</p><div class="shopping-retailers">${Object.entries(shoppingRetailers).map(([id,shop])=>`<button type="button" class="secondary" data-shopping-retailer="${id}">${esc(shop.name)} <span aria-hidden="true">›</span></button>`).join('')}</div>`);
-  return;
- }
- openModal(esc(retailer.name),`<p>${esc(retailer.help)}</p><label>Items to buy<textarea data-shopping-retail-text data-no-writing-tools readonly rows="5">${esc(key==='waitrose'?pending.map(item=>item.title).join('\n'):copyShoppingText(pending))}</textarea></label><p role="status" data-shopping-retail-status></p><div class="modal-footer"><button type="button" class="notebook-back" data-shopping-retailer="">Back to shops</button><button type="button" class="secondary" data-shopping-retail-copy>Copy items</button><a class="primary" href="${retailer.url}" target="_blank" rel="noopener noreferrer">Open ${esc(retailer.name)} ↗</a></div>`);
-}
-async function shoppingRetailerCopy(button){
- const root=button.closest('dialog');
- const field=root?.querySelector('[data-shopping-retail-text]'),status=root?.querySelector('[data-shopping-retail-status]');
- if(!field||!status)return;
- try{await navigator.clipboard.writeText(field.value);status.textContent='Copied to clipboard.';}
- catch{field.focus();field.select();status.textContent='Text selected. Use your device’s Copy command.';}
-}
-function shoppingMove(){
- const scheduled=shoppingDate();
- openModal('Schedule Shopping List',`<form id="shopping-date-form"><p>Choose the exact day it should appear on your calendar. Your items and ticks stay as they are.</p><label>Shopping day<input name="date" type="date" required value="${scheduled}"></label><div class="modal-footer"><button type="button" class="secondary" data-shopping-follow-today>Follow Today instead</button><button class="primary" type="submit">Save shopping day</button></div></form>`);
-}
-function saveShoppingDate(next){
- if(next&&!validShoppingDate(next))throw Error('Choose a valid shopping day.');
- if(next)state.settings.shoppingCalendarDate=next;else delete state.settings.shoppingCalendarDate;
- state.settings.shoppingCalendarHidden=false;
- if(shoppingFromCalendar)shoppingFromCalendar=shoppingDate();
- shoppingFolds.options=false;save();closeModal();render();
- toast(next?`Shopping List moved to ${formatDate(next,{weekday:'short',day:'numeric',month:'short'})}.`:'Unfinished shopping will show on Today.');
-}
-function addToShoppingList(titles,ideaId){
- const current=state.settings.shoppingCalendarDate;
- const finishedPastTrip=validShoppingDate(current)&&current<dateKey(new Date())&&!shoppingItems(state).some(item=>!item.done);
- if(!addShoppingItems(state,titles,id,ideaId))return;
- if(state.settings.shoppingCalendarHidden===true||finishedPastTrip){
-  state.settings.shoppingCalendarHidden=false;
-  delete state.settings.shoppingCalendarDate;
- }
-}
-const getShoppingStores=()=>normaliseShoppingStores(state.settings.shoppingStores);
-function shoppingStoreEditor(storeId=''){
- const stores=getShoppingStores(),store=stores.find(item=>item.id===storeId);
- if(!store&&stores.length>=20){toast('You can save up to 20 shop layouts.');return;}
- openModal(store?'Edit shop layout':'Add a shop layout',`<form id="shopping-store-form" data-id="${esc(store?.id||'')}"><label>Shop or branch name<input name="name" required maxlength="80" placeholder="e.g. Tesco Woolwich" value="${esc(store?.name||'')}"></label><p>Enter the aisle numbers you know for this branch. Leave unknown sections blank. Aisle numbers are your own notes, not live store data.</p><div class="shopping-store-aisles">${Object.entries(shoppingAisles).map(([key,label])=>`<label>${esc(label)}<input name="aisle-${key}" type="number" min="1" max="999" step="1" inputmode="numeric" value="${esc(store?.aisles[key]??'')}"></label>`).join('')}</div><div class="modal-footer"><button type="submit" class="primary">Save shop layout</button></div></form>`);
-}
-const shoppingMic=()=>shoppingGlyph('M9 9v-3a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0V9m-3 2a6 6 0 0 0 12 0m-6 6v4m-3 0h6');
-function shoppingVoiceAvailable(){
- return !closed&&section==='goals'&&plannerMode==='shopping'&&!accountLocked&&!storageCorrupt&&!externalChange&&!document.hidden&&!modal.open;
-}
-function paintShoppingVoice(){
- const session=shoppingVoiceSession;
- const button=document.querySelector('[data-shopping-voice]'),live=document.querySelector('[data-shopping-voice-status]');
- if(button){const label=session?'Stop listening':'Voice tick-off';button.setAttribute('aria-pressed',String(!!session));button.setAttribute('aria-label',label);button.querySelector('span').textContent=label;button.disabled=!session&&!shoppingItems(state).some(item=>!item.done);}
- if(live)live.textContent=session?.status||'';
-}
-function stopShoppingVoice(message=''){
- const session=shoppingVoiceSession;if(!session)return;
- shoppingVoiceSession=null;clearTimeout(session.timer);clearTimeout(session.restart);
- const {recognizer}=session;recognizer.onstart=recognizer.onresult=recognizer.onerror=recognizer.onend=null;
- try{recognizer.abort();}catch{}
- paintShoppingVoice();
- const live=document.querySelector('[data-shopping-voice-status]');if(live)live.textContent=message;
-}
-function shoppingVoice(button){
- if(shoppingVoiceSession){stopShoppingVoice();return;}
- if(!shoppingVoiceAvailable())return;
- const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Recognition){toast('Voice tick-off is unavailable in this browser. Tap the checkboxes instead.');return;}
- dictation.dismiss();
- let recognizer;try{recognizer=new Recognition();}catch{toast('Voice tick-off could not start.');return;}
- const session={recognizer,key:KEY,seen:new Set(),started:false,idleSince:Date.now(),status:'Starting microphone…'};
- shoppingVoiceSession=session;
- const active=()=>shoppingVoiceSession===session;
- const allowed=()=>active()&&session.key===KEY&&shoppingVoiceAvailable();
- const watch=ms=>{clearTimeout(session.timer);session.timer=setTimeout(()=>{if(active())stopShoppingVoice('Mic paused. Tap to listen again.');},ms);};
- const listen='Listening · say item names or “stop listening”.';
- const start=()=>{
-  if(!allowed()){if(active())stopShoppingVoice();return;}
-  session.seen.clear();session.started=false;
-  try{recognizer.start();}catch{stopShoppingVoice('Mic could not restart. Tap to try again.');}
- };
- recognizer.lang=navigator.language||'en-GB';recognizer.continuous=true;recognizer.interimResults=false;
- recognizer.onstart=()=>{if(allowed()){session.started=true;session.status=listen;paintShoppingVoice();watch(Math.max(1,60000-(Date.now()-session.idleSince)));}};
- recognizer.onresult=e=>{
-  if(!allowed()){if(active())stopShoppingVoice();return;}
-  for(let i=e.resultIndex||0;i<e.results.length;i++){
-   if(!e.results[i].isFinal||session.seen.has(i))continue;
-   session.seen.add(i);
-   const phrase=String(e.results[i][0]?.transcript||'').trim();
-   if(!phrase)continue;
-   if(/^(?:please\s+)?stop listening[.!]?$/iu.test(phrase)){stopShoppingVoice();return;}
-   session.idleSince=Date.now();watch(60000);
-   const pending=shoppingItems(state).filter(item=>!item.done);
-   const {ids,titles,unmatched,ambiguous}=matchShoppingVoice(phrase,pending);
-   const wanted=new Set(ids),checked=pending.filter(item=>wanted.has(item.id));
-   if(!checked.length){session.status='No exact match. Still listening.';paintShoppingVoice();continue;}
-   const missed=[...unmatched,...ambiguous];
-   shoppingVoiceResult={key:KEY,ids:checked.map(item=>item.id),message:`Ticked off: ${titles.join(', ')}.`+(missed.length?` Not ticked: ${missed.join(', ')}.`:'')};
-   session.status=`${checked.length} ticked off · still listening`;
-   const restoreFocus=document.activeElement?.matches('[data-shopping-voice]');
-   for(const item of checked){item.done=true;item.shoppingVoiceChecked=true;}
-   save({skipGoogleTaskSync:true});
-   if(checked.length===pending.length){
-    stopShoppingVoice();render();
-   }else render();
-   if(restoreFocus)document.querySelector(checked.length===pending.length?'.shopping-bought summary':'[data-shopping-voice]')?.focus({preventScroll:true});
-   if(!active())return;
+async function saveShoppingCover(root, file, jpeg) {
+  if (!root?.isConnected || root.dataset.busy || accountLocked || storageCorrupt || externalChange)
+    return;
+  const status = root.querySelector('.shopping-cover-status'),
+    key = KEY;
+  root.dataset.busy = '1';
+  root.querySelectorAll('input,button').forEach((el) => {
+    el.disabled = true;
+  });
+  status.textContent = file ? 'Preparing photo…' : 'Removing photo…';
+  try {
+    const data = jpeg || (file ? await compactSharedPhoto(file) : '');
+    if (!root.isConnected || !modal.open || key !== KEY || accountLocked) return;
+    if (!(await saveNotebookPatch({ [shoppingCoverKey]: data })))
+      throw Error('The cover photo wasn’t saved. Your list is unchanged.');
+    if (key !== KEY || !root.isConnected) return;
+    closeModal();
+    render();
+    document.querySelector('[data-shopping-cover]')?.focus({ preventScroll: true });
+    return true;
+  } catch (e) {
+    if (root.isConnected)
+      status.textContent = e.message || 'Couldn’t save this photo. Try another one.';
+  } finally {
+    delete root.dataset.busy;
+    root.querySelectorAll('input,button').forEach((el) => {
+      el.disabled = false;
+    });
   }
- };
- recognizer.onend=()=>{
-  if(!allowed()){if(active())stopShoppingVoice();return;}
-  if(!session.started){stopShoppingVoice('Mic stopped. Tap to listen again.');return;}
-  session.status='Reconnecting microphone…';paintShoppingVoice();
-  session.restart=setTimeout(start,300);
- };
- recognizer.onerror=e=>{
-  if(!active()||e.error==='no-speech')return;
-  stopShoppingVoice(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone permission was blocked. You can still tap the checkboxes.':'Mic stopped. Tap to try again or use the checkboxes.');
- };
- session.idleSince=Date.now();paintShoppingVoice();watch(15000);start();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopShoppingVoice();});
-window.addEventListener('pagehide',()=>stopShoppingVoice());
-function renderShoppingList(){
- const entries=shoppingItems(state),pending=entries.filter(item=>!item.done),bought=entries.filter(item=>item.done);
- // Keep voice checks in the original list order, even after reopening.
- const checklist=entries.filter(item=>!item.done||item.shoppingVoiceChecked===true);
- const foldedBought=bought.filter(item=>item.shoppingVoiceChecked!==true);
- const grouped=state.settings.shoppingByAisle===true;
- const stores=getShoppingStores(),store=stores.find(store=>store.id===state.settings.shoppingStoreId),planned=shoppingDate(),isToday=planned===dateKey(new Date()),showPlanned=state.settings.shoppingCalendarHidden!==true&&!isToday;
- const voice=shoppingVoiceResult?.key===KEY?shoppingVoiceResult:null;
- const photo=shoppingCoverPhoto(),undo=shoppingUndo?.key===KEY?shoppingUndo:null;
- const progress=entries.length?Math.round(100*bought.length/entries.length):0;
- const row=item=>`<li class="shopping-item ${item.done?'shopping-item-done':''}"><label><input type="checkbox" ${item.done?'checked':''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title+(item.shoppingQuantity?' · '+item.shoppingQuantity:''))}"><span>${esc(item.title)}</span>${item.shoppingQuantity?`<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>`:''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
- const rows=items=>`<ul class="shopping-items">${items.map(row).join('')}</ul>`;
- const checklistRows=grouped?groupShoppingItems(checklist,store||{}).map(group=>`<div class="shopping-aisle" data-shopping-aisle="${group.key}"><h3>${group.aisleNumber?`<span class="shopping-aisle-number">Aisle ${group.aisleNumber}</span> `:''}${esc(group.label)} <small>${group.items.filter(item=>!item.done).length}</small></h3>${rows(group.items)}</div>`).join(''):rows(checklist);
- const empty=pending.length?'':`<p class="shopping-empty">${bought.length?'Everything’s ticked off.':'Nothing to buy yet. Add items here or from Quick Notes.'}</p>`;
- const addOpen=shoppingFolds.add===true;
- return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
- <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar?(isToday?'Back to Today':'Back to Calendar'):'Back to Home'}"><span>${shoppingFromCalendar?(isToday?'Today':'Calendar'):'Back to Home'}</span></button></div>
- ${photo?`<img class="shopping-cover-image" src="${esc(photo)}" alt="Shopping list cover">`:''}
- <div class="shopping-header-controls"><div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>
- <div class="shopping-quick-options"><button type="button" data-shopping-cover>${shoppingPhotoGlyph()}${photo?'Change cover photo':'Add cover photo'}</button>
-  <div class="shopping-list-actions" role="group" aria-label="Checklist controls"><button type="button" data-shopping-clear-list class="shopping-clear-list" aria-label="Clear list" title="Delete all items in this list" ${entries.length?'':'disabled'}>${shoppingTrashGlyph()}</button>
-  <button type="button" data-shopping-untick aria-label="Untick all" title="Untick all" ${bought.length?'':'disabled'}>${shoppingResetGlyph()}</button>
-  <button type="button" data-shopping-undo aria-label="Undo" title="Undo last checklist change" ${undo?.direction==='undo'?'':'disabled'}>${shoppingGlyph('M9 6 4 11l5 5m-5-5h10a5 5 0 0 1 0 10')}</button>
-  <button type="button" data-shopping-redo aria-label="Redo" title="Redo last checklist change" ${undo?.direction==='redo'?'':'disabled'}>${shoppingGlyph('m15 6 5 5-5 5m5-5H10a5 5 0 0 0 0 10')}</button></div></div></div>${(showPlanned||grouped&&store)?`<p class="shopping-context">${showPlanned?esc(formatDate(planned,{weekday:'short',day:'numeric',month:'short'})):''}${showPlanned&&grouped&&store?' · ':''}${grouped&&store?esc(store.name):''}</p>`:''}</header>
- <div class="shopping-toolbar">
-  <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen?'open':''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
-   <form id="shopping-add" class="shopping-add"><div class="shopping-write-methods" role="group" aria-label="How to add items"><button type="button" class="quiet-button" data-shopping-write="type">${shoppingGlyph('M3 6h18v12H3zm4 4h1m3 0h1m3 0h1m-8 4h8')} Type</button><button type="button" class="quiet-button" data-shopping-write="dictate" aria-pressed="false">${shoppingMic()} Dictate</button><button type="button" class="quiet-button" data-shopping-write="handwrite">${shoppingGlyph('m4 20 4-1 12-12-3-3L5 16zM14 7l3 3')} Handwrite</button><span role="status" data-shopping-add-status></span></div><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key===KEY?esc(shoppingDraft.text):''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
-  <div class="shopping-voice-dock"><p class="shopping-voice-status" role="status" data-shopping-voice-status></p><button type="button" class="shopping-voice-button" data-shopping-voice aria-label="Voice tick-off" aria-pressed="false" ${pending.length?'':'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button></div>
-  <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options?'open':''}><summary>${shoppingDots()}<span>List options</span></summary>
-   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped?'checked':''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length?'':'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Saved lists</button><button type="button" class="shopping-option-copy" data-shopping-retailer="" ${pending.length?'':'disabled'}>${shoppingShareGlyph()} Use at a supermarket</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map(option=>`<option value="${esc(option.id)}" ${option.id===store?.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store?`<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>`:''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length?'':'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button><hr></div></details>
- </div>
- ${voice?`<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length?'<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>':''}</p>`:''}
-
- <section class="shopping-to-buy" aria-label="Shopping checklist">${empty}${checklist.length?checklistRows:''}</section>
- ${bought.length?`<details class="shopping-bought" data-shopping-fold="bought" ${shoppingFolds.bought?'open':''}><summary>${shoppingGlyph('m5 12 4 4L19 6')}<span>Bought <small>${bought.length}</small></span><span class="shopping-caret" aria-hidden="true">⌄</span></summary>
- <div class="shopping-bought-head"><small>${foldedBought.length===bought.length?'Untick an item to put it back on the list.':foldedBought.length?'Voice-ticked items are crossed out above.':'Your checked items are crossed out above.'}</small><button type="button" class="quiet-button" data-shopping-clear>Clear bought</button></div>${foldedBought.length?rows(foldedBought):''}</details>`:''}</section>`;
+function recordShoppingEdit(action, items) {
+  shoppingUndo = { key: KEY, action, items, direction: 'undo' };
 }
-function shoppingEdit(id){
- const item=shoppingItems(state).find(item=>item.id===id);
- if(!item)return;
- const proposed=captureItems(item.title,'shopping');
- const canClean=proposed.length>0&&(proposed.length>1||proposed[0]!==item.title);
- const aisles=Object.entries(shoppingAisles).map(([key,label])=>`<option value="${key}" ${key===item.shoppingAisle?'selected':''}>${esc(label)}</option>`).join('');
- openModal('Edit shopping item',`<form id="shopping-edit-form" data-id="${esc(item.id)}"><label>Item<input name="title" required maxlength="200" value="${esc(item.title)}"></label><label>Quantity · optional<input name="quantity" maxlength="60" placeholder="e.g. 2 packs" value="${esc(item.shoppingQuantity||'')}"></label><label>Aisle · optional<select name="aisle"><option value="">Suggest automatically</option>${aisles}</select></label><div class="modal-footer">${canClean?`<button type="button" class="quiet-button" data-shopping-clean="${esc(item.id)}">${proposed.length>1?'Split into items':'Clean up wording'}</button>`:''}<button type="button" class="quiet-button" data-shopping-remove="${esc(item.id)}">Remove item</button><button type="submit" class="primary">Save item</button></div></form>`);
-}
-function shoppingClean(id){
- const item=shoppingItems(state).find(item=>item.id===id);
- if(!item)return;
- const preview=captureItems(item.title,'shopping').join('\n');
- openModal('Review shopping items',`<form id="shopping-split-form" data-id="${esc(item.id)}" data-original="${esc(item.title)}"><label>Items · one per line<textarea name="items" rows="5" maxlength="8000" data-no-writing-tools required>${esc(preview)}</textarea></label><p>Only this entry changes. Review the item names before saving.</p><div class="modal-footer"><button type="button" class="notebook-back" data-shopping-edit="${esc(item.id)}">Back to item</button><button type="submit" class="primary">Save item names</button></div></form>`);
-}
-async function copyShoppingList(){
- const text=copyShoppingText(shoppingItems(state));
- if(!text)return;
- try{await navigator.clipboard.writeText(text);toast('Items to buy copied.');}
- catch{
-  openModal('Copy items to buy',`<label>Shopping List<textarea id="shopping-copy-text" data-no-writing-tools readonly rows="6">${esc(text)}</textarea></label><p class="shopping-copy-help">Select and copy the text to paste it elsewhere.</p>`);
-  document.querySelector('#shopping-copy-text')?.select();
- }
-}
-function shoppingClick(d,button){
- if(d.shoppingOpen){openShoppingList(d.shoppingOpen);return true;}
- if('shoppingMove' in d){if(!accountLocked&&!storageCorrupt&&!externalChange)shoppingMove();return true;}
- if('shoppingCalendarRemove' in d){
-  if(accountLocked||storageCorrupt||externalChange)return true;
-  state.settings.shoppingCalendarHidden=true;
-  save();render();toast('Removed from Calendar. Your checklist is still in Home forms.');return true;
- }
- if('shoppingFollowToday' in d){if(!accountLocked&&!storageCorrupt&&!externalChange)saveShoppingDate('');return true;}
- if('shoppingStoreEdit' in d){shoppingStoreEditor(d.shoppingStoreEdit);return true;}
- if(d.shoppingWrite){
-  const field=document.querySelector('#shopping-add textarea');
-  if(!field)return true;
+function changeShoppingChecklist(action, approvedIds) {
+  const records = shoppingItems(state).filter(
+    (item) => (!approvedIds || approvedIds.has(item.id)) && (action === 'clear' || item.done),
+  );
+  if (!records.length) return;
   stopShoppingVoice();
-  if(d.shoppingWrite==='dictate'){
-   field.blur();dictation.start(field,button,{focusField:false,continuous:true,onStateChange:status=>{
-    const label=document.querySelector('[data-shopping-add-status]');
-    if(label)label.textContent=status==='listening'?'Listening…':status==='starting'?'Starting…':status==='reconnecting'?'Reconnecting…':status==='error'?'Tap Dictate to retry.':'';
-   }});
-  }else{
-   dictation.dismiss();field.focus({preventScroll:true});
-   if(d.shoppingWrite==='handwrite'){showMobileWritingKeyboard(field);toast('Use your keyboard’s handwriting mode or your device’s pen.');}
-  }
-  return true;
- }
- if('shoppingVoice' in d){if(!accountLocked&&!storageCorrupt&&!externalChange)shoppingVoice(button);return true;}
- if('shoppingVoiceUndo' in d){
-  if(accountLocked||storageCorrupt||externalChange)return true;
-  const undone=new Set(shoppingVoiceResult?.key===KEY?shoppingVoiceResult.ids:[]);
-  for(const item of shoppingItems(state))if(undone.has(item.id)){item.done=false;delete item.shoppingVoiceChecked;}
-  shoppingVoiceResult=null;save({skipGoogleTaskSync:true});render();return true;
- }
- if('shoppingBack' in d){
-  if(shoppingFromCalendar){section='calendar';view='day';date=shoppingFromCalendar;plannerMode=null;}
-  else{plannerMode='forms';plannerCategory='home';plannerSearch='';}
-  render();return true;
- }
- if(d.shoppingEdit){shoppingEdit(d.shoppingEdit);return true;}
- if(d.shoppingClean){shoppingClean(d.shoppingClean);return true;}
- if('shoppingSaveLater' in d){if(!accountLocked&&!storageCorrupt&&!externalChange)shoppingSaveForLater();return true;}
- if('shoppingSaved' in d){shoppingSavedLists();return true;}
- if('shoppingRetailer' in d){shoppingRetailerPicker(d.shoppingRetailer);return true;}
- if('shoppingRetailCopy' in d){void shoppingRetailerCopy(button);return true;}
- if(d.shoppingReuse||d.shoppingForget||d.shoppingConfirmForget){
-  if(accountLocked||storageCorrupt||externalChange)return true;
-  const list=savedShoppingLists(state.entries).find(x=>x.id===(d.shoppingReuse||d.shoppingForget||d.shoppingConfirmForget));
-  if(!list)return true;
-  if(d.shoppingForget){openModal('Delete saved list?',`<p>Delete the saved copy of “${esc(list.name)}”? Your current checklist and Calendar stay as they are.</p><div class="modal-footer"><button type="button" class="secondary" data-shopping-saved>Cancel</button><button type="button" class="danger" data-shopping-confirm-forget="${esc(list.id)}">Delete saved list</button></div>`);return true;}
-  if(d.shoppingConfirmForget){delete state.entries[list.key];save({skipGoogleTaskSync:true});shoppingSavedLists();return true;}
-  const old=state.settings.shoppingCalendarDate;
-  const finishedPastTrip=validShoppingDate(old)&&old<dateKey(new Date())&&!shoppingItems(state).some(item=>!item.done);
-  const added=restoreShoppingList(state,list,id);
-  if(added&&(finishedPastTrip||state.settings.shoppingCalendarHidden===true)){
-   state.settings.shoppingCalendarHidden=false;delete state.settings.shoppingCalendarDate;
-  }
-  if(added)save({skipGoogleTaskSync:true});
-  shoppingFolds.options=false;closeModal();render();toast(added?`Added ${added} ${added===1?'item':'items'} to Shopping List.`:'These items are already on your list.');
-  return true;
- }
- if('shoppingCopy' in d){void copyShoppingList();return true;}
- if(!['shoppingRemove','shoppingClear','shoppingUndo','shoppingRedo','shoppingUntick','shoppingClearList','shoppingClearConfirm','shoppingCover','shoppingCoverRemove','shoppingCoverAi'].some(a=>Object.hasOwn(d,a)))return false;
- if(accountLocked||storageCorrupt||externalChange)return true;
- if('shoppingCover' in d){editShoppingCover();return true;}
- if('shoppingCoverAi' in d){
-  const root=button.closest('[data-shopping-cover-editor]'),key=KEY;
-  openAIPhotoSource({title:'Create a Shopping List cover',isActive:()=>!!root?.isConnected&&modal.open&&KEY===key&&!accountLocked,
-   onPhoto:({jpeg})=>saveShoppingCover(root,null,jpeg)});
-  return true;
- }
- if('shoppingCoverRemove' in d){void saveShoppingCover(button.closest('[data-shopping-cover-editor]'));return true;}
- if('shoppingUntick' in d){changeShoppingChecklist('untick');return true;}
- if('shoppingClearList' in d){
-  const ids=new Set(shoppingItems(state).map(item=>item.id)),count=ids.size;
-  shoppingClearOffer=count?{key:KEY,ids}:null;
-  if(count)openModal('Clear shopping list?',`<p>Remove all ${count} ${count===1?'item':'items'} from this checklist, including anything still to buy. Your saved lists, cover photo and planned date stay as they are.</p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary danger" data-shopping-clear-confirm>Clear list</button></div>`);
-  return true;
- }
- if('shoppingClearConfirm' in d){
-  const offer=shoppingClearOffer;shoppingClearOffer=null;
-  if(button.closest('dialog')!==modal||!modal.open||offer?.key!==KEY)return true;
-  closeModal();changeShoppingChecklist('clear',offer.ids);return true;
- }
- if(d.shoppingRemove){
-  const item=shoppingItems(state).find(item=>item.id===d.shoppingRemove);
-  if(item){closeModal();removeItem('tasks',item);}
-  return true;
- }
- if('shoppingClear' in d)changeShoppingChecklist('bought');
- else if('shoppingUndo' in d)replayShoppingChecklist('undo');
- else if('shoppingRedo' in d)replayShoppingChecklist('redo');
- return true;
+  shoppingVoiceResult = null;
+  shoppingFolds.bought = false;
+  shoppingFolds.options = false;
+  const items = records.map((item) => {
+    const before = structuredClone(item);
+    if (action === 'untick') {
+      item.done = false;
+      delete item.shoppingVoiceChecked;
+    } else item.archived = true;
+    return { id: item.id, before, after: structuredClone(item) };
+  });
+  recordShoppingEdit(action, items);
+  save({ skipGoogleTaskSync: true });
+  render();
+  document.querySelector('[data-shopping-undo]')?.focus({ preventScroll: true });
 }
-document.addEventListener('input',event=>{
- if(event.target.matches('#shopping-add textarea'))shoppingDraft={key:KEY,text:event.target.value};
-});
-document.addEventListener('toggle',event=>{
- const details=event.target,key=details.dataset?.shoppingFold;
- if(key&&details.isConnected&&Object.hasOwn(shoppingFolds,key))shoppingFolds[key]=details.open;
-},true);
-document.addEventListener('change',event=>{
- const el=event.target;
- if(el.matches('[data-shopping-cover-file]')){
-  const file=el.files?.[0];el.value='';
-  if(file)void saveShoppingCover(el.closest('[data-shopping-cover-editor]'),file);
-  return;
- }
- if(!el.matches('[data-shopping-check],[data-shopping-group],[data-shopping-store]')||accountLocked||storageCorrupt||externalChange)return;
- if(el.matches('[data-shopping-store]')){
-  const selected=getShoppingStores().find(store=>store.id===el.value);
-  state.settings.shoppingStoreId=selected?.id||'';
-  if(selected)state.settings.shoppingByAisle=true;
-  shoppingFolds.options=true;save();render();document.querySelector('[data-shopping-store]')?.focus({preventScroll:true});return;
- }
- if(el.matches('[data-shopping-group]')){
-  shoppingFolds.options=true;state.settings.shoppingByAisle=el.checked;save();render();
-  document.querySelector('[data-shopping-group]')?.focus({preventScroll:true});return;
- }
- const item=shoppingItems(state).find(item=>item.id===el.dataset.shoppingCheck);
- if(!item)return;
- const wasInList=!item.done;
- const order=[...document.querySelectorAll('.shopping-to-buy [data-shopping-check]')].map(input=>input.dataset.shoppingCheck);
- const pos=order.indexOf(item.id),next=order[pos+1]||order[pos-1];
- if(shoppingVoiceResult?.key===KEY)shoppingVoiceResult.ids=shoppingVoiceResult.ids.filter(id=>id!==item.id);
- const before=structuredClone(item);item.done=el.checked;delete item.shoppingVoiceChecked;recordShoppingEdit('tick',[{id:item.id,before,after:structuredClone(item)}]);save();render();
- const toFocus=wasInList&&item.done?next:item.id;
- const wanted=[...document.querySelectorAll('[data-shopping-check]')].find(input=>input.dataset.shoppingCheck===toFocus);
- if(wanted&&(!wanted.closest('details')||wanted.closest('details').open))wanted.focus({preventScroll:true});
- else document.querySelector('.shopping-bought summary,.shopping-add-panel summary')?.focus({preventScroll:true});
-});
-function notebookReminder(title,date,time,extra={}){
- const start=new Date(`${date}T${time}`);
- if(!title||title.length>200)throw Error('Enter a reminder of up to 200 characters.');
- if(!(start>new Date())||dateKey(start)!==date||`${pad(start.getHours())}:${pad(start.getMinutes())}`!==time)throw Error('Choose a date and time in the future.');
- const end=new Date(+start+5*60_000),endDate=dateKey(end),endTime=`${pad(end.getHours())}:${pad(end.getMinutes())}`;
- return {id:id(),title,date,endDate,lastDate:endTime==='00:00'?date:endDate,time,endTime,notes:'',category:'personal',repeat:'none',reminder:'0',source:'notebook-reminder',...extra};
+function replayShoppingChecklist(direction) {
+  if (shoppingUndo?.key !== KEY || shoppingUndo.direction !== direction) return;
+  stopShoppingVoice();
+  shoppingVoiceResult = null;
+  const { items, action } = shoppingUndo,
+    kept = [];
+  for (const receipt of items) {
+    const index = state.tasks.findIndex((item) => item.id === receipt.id && !item.deleted);
+    const expected = direction === 'undo' ? receipt.after : receipt.before;
+    if (index < 0 || JSON.stringify(state.tasks[index]) !== JSON.stringify(expected)) continue;
+    state.tasks[index] = structuredClone(direction === 'undo' ? receipt.before : receipt.after);
+    kept.push(receipt);
+  }
+  shoppingUndo = kept.length
+    ? { key: KEY, items: kept, action, direction: direction === 'undo' ? 'redo' : 'undo' }
+    : null;
+  if (kept.length) {
+    shoppingFolds.bought = direction === 'undo' && (action === 'bought' || action === 'untick');
+    save({ skipGoogleTaskSync: true });
+  }
+  render();
+  document
+    .querySelector(direction === 'undo' ? '[data-shopping-redo]' : '[data-shopping-undo]')
+    ?.focus({ preventScroll: true });
+  if (kept.length !== items.length)
+    toast(kept.length ? 'Only unchanged items were updated.' : 'No unchanged items to update.');
 }
-const savingsScheduleKinds=Object.freeze({application:'Application deadline',expiry:'Offer expiry',renewal:'Renewal',custom:'Follow up'});
-let savingsScheduleDraft=null;
-function openSavingsSchedule(card){
- if(accountLocked||storageCorrupt||externalChange){toast('Reload or recover the notebook before scheduling.');return;}
- if(!card||!(/^[a-z0-9_-]{1,120}$/i).test(card.id))return;
- const today=dateKey(new Date()),hasExpiry=validShoppingDate(card.expiry)&&card.expiry>=today;
- const kind=hasExpiry?'expiry':'custom';
- savingsScheduleDraft={id:card.id,title:String(card.title||'Savings opportunity').slice(0,170),account:KEY,state};
- openModal('Schedule opportunity',`<form id="savings-schedule-form"><div class="form-grid">
- <label class="wide">Title<input name="title" required maxlength="200" value="${esc(savingsScheduleKinds[kind]+': '+savingsScheduleDraft.title)}"></label>
- <label>Purpose<select name="kind">${Object.entries(savingsScheduleKinds).map(([k,label])=>`<option value="${k}" ${k===kind?'selected':''}>${label}</option>`).join('')}</select></label>
+function openShoppingList(fromCalendar = false) {
+  stopShoppingVoice();
+  shoppingFromCalendar = fromCalendar;
+  closed = false;
+  section = 'goals';
+  plannerMode = 'shopping';
+  shoppingFolds = { add: null, options: false, bought: false };
+  plannerPage = null;
+  plannerPinned = false;
+  plannerManagingForms = false;
+  render();
+  document.querySelector('#shopping-list-title')?.focus({ preventScroll: true });
+}
+function validShoppingDate(value) {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/u.test(value) &&
+    dateKey(parseDate(value)) === value
+  );
+}
+function shoppingDate() {
+  return validShoppingDate(state.settings.shoppingCalendarDate)
+    ? state.settings.shoppingCalendarDate
+    : dateKey(new Date());
+}
+const shoppingDateGlyph = () => shoppingGlyph('M4 6h16v14H4zM7 3v6m10-6v6M4 10h16');
+function shoppingTodayLink(d = date, compact = false) {
+  if (state.settings.shoppingCalendarHidden === true || d !== shoppingDate()) return '';
+  const items = shoppingItems(state),
+    remaining = items.filter((item) => !item.done).length;
+  // Only an unfinished list follows today. An explicitly planned trip never rolls forward.
+  if (!items.length || (!remaining && !validShoppingDate(state.settings.shoppingCalendarDate)))
+    return '';
+  if (compact)
+    return `<button type="button" class="entry-chip shopping-calendar-chip" data-shopping-open="${d}">${shoppingIcon()}Shopping List</button>`;
+  return `<div class="shopping-day-entry"><button type="button" class="shopping-today-link" data-shopping-open="${d}">${shoppingIcon()}<span><strong>Shopping List</strong><small>${remaining ? `${remaining} to buy` : 'All items ticked off'}</small></span><span aria-hidden="true">›</span></button><button type="button" class="shopping-day-action" data-shopping-move aria-label="Move Shopping List to another date" title="Move to another date">${shoppingDateGlyph()}</button><button type="button" class="shopping-day-action" data-shopping-calendar-remove aria-label="Remove Shopping List from Calendar" title="Remove from Calendar">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></div>`;
+}
+const shoppingBookGlyph = () => shoppingGlyph('M5 4h14v16H5zM9 4v8l3-2 3 2V4');
+const shoppingShareGlyph = () => shoppingGlyph('M12 15V3m-4 4 4-4 4 4M7 11H4v9h16v-9h-3');
+const shoppingRetailers = Object.freeze({
+  waitrose: {
+    name: 'Waitrose',
+    url: 'https://www.waitrose.com/ecom/shop/browse/groceries',
+    help: 'Open Waitrose and choose Multi-search in the search bar. Use the copied list to find your items, then choose the products yourself.',
+  },
+  tesco: {
+    name: 'Tesco',
+    url: 'https://www.tesco.com/groceries/',
+    help: 'Open Tesco Groceries and use the copied items to search and choose your products.',
+  },
+  asda: {
+    name: 'Asda',
+    url: 'https://www.asda.com/instore/scan-and-go',
+    help: 'Use the copied items to build a list in Asda’s Scan & Go app, or search for the products in Asda Groceries.',
+  },
+  sainsburys: {
+    name: 'Sainsbury’s',
+    url: 'https://www.sainsburys.co.uk/gol-ui/groceries',
+    help: 'Open Sainsbury’s Groceries and use the copied items to search and choose your products.',
+  },
+  lidl: {
+    name: 'Lidl',
+    url: 'https://www.lidl.co.uk/c/lidl-plus/s10023095',
+    help: 'Open Lidl Plus and use the copied items to build your list in the app.',
+  },
+});
+function shoppingSaveForLater() {
+  const items = shoppingItems(state);
+  if (!items.length || savedShoppingLists(state.entries).length >= 30) {
+    toast(
+      items.length ? 'You can keep up to 30 saved lists.' : 'Add some items before saving a list.',
+    );
+    return;
+  }
+  openModal(
+    'Save for next time',
+    `<form id="shopping-save-list-form"><label>List name<input name="name" required maxlength="80" placeholder="e.g. Weekly shop"></label>${items.some((item) => item.done) ? '<label class="shopping-save-inclusion"><input type="checkbox" name="includeBought" checked> Include items already ticked off</label>' : ''}<p>Save a reusable copy. The current checklist and its Calendar date stay unchanged.</p><div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save list</button></div></form>`,
+  );
+}
+function shoppingSavedLists() {
+  const lists = savedShoppingLists(state.entries);
+  openModal(
+    'Saved shopping lists',
+    `<p>Add items from a saved list without replacing what’s already on your checklist. Items already waiting to be bought won’t be duplicated.</p>${lists.length ? `<ul class="shopping-saved-lists">${lists.map((list) => `<li><span><strong>${esc(list.name)}</strong><small>${list.items.length} ${list.items.length === 1 ? 'item' : 'items'}</small></span><button class="secondary" type="button" data-shopping-reuse="${esc(list.id)}" aria-label="Use ${esc(list.name)}">Use list</button><button type="button" class="shopping-day-action" data-shopping-forget="${esc(list.id)}" aria-label="Delete saved list ${esc(list.name)}" data-tooltip="Delete saved list">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></li>`).join('')}</ul>` : '<p>No saved lists yet. Choose <strong>Save for next time</strong> in List options first.</p>'}`,
+  );
+}
+function shoppingRetailerPicker(key = '') {
+  const pending = shoppingItems(state).filter((item) => !item.done);
+  const retailer = Object.hasOwn(shoppingRetailers, key) ? shoppingRetailers[key] : null;
+  if (!pending.length) return;
+  if (!retailer) {
+    openModal(
+      'Use at a supermarket',
+      `<p>Copy your items to buy, then open a shop. This does not sign you in, create a supermarket list or add anything to a basket.</p><div class="shopping-retailers">${Object.entries(
+        shoppingRetailers,
+      )
+        .map(
+          ([id, shop]) =>
+            `<button type="button" class="secondary" data-shopping-retailer="${id}">${esc(shop.name)} <span aria-hidden="true">›</span></button>`,
+        )
+        .join('')}</div>`,
+    );
+    return;
+  }
+  openModal(
+    esc(retailer.name),
+    `<p>${esc(retailer.help)}</p><label>Items to buy<textarea data-shopping-retail-text data-no-writing-tools readonly rows="5">${esc(key === 'waitrose' ? pending.map((item) => item.title).join('\n') : copyShoppingText(pending))}</textarea></label><p role="status" data-shopping-retail-status></p><div class="modal-footer"><button type="button" class="notebook-back" data-shopping-retailer="">Back to shops</button><button type="button" class="secondary" data-shopping-retail-copy>Copy items</button><a class="primary" href="${retailer.url}" target="_blank" rel="noopener noreferrer">Open ${esc(retailer.name)} ↗</a></div>`,
+  );
+}
+async function shoppingRetailerCopy(button) {
+  const root = button.closest('dialog');
+  const field = root?.querySelector('[data-shopping-retail-text]'),
+    status = root?.querySelector('[data-shopping-retail-status]');
+  if (!field || !status) return;
+  try {
+    await navigator.clipboard.writeText(field.value);
+    status.textContent = 'Copied to clipboard.';
+  } catch {
+    field.focus();
+    field.select();
+    status.textContent = 'Text selected. Use your device’s Copy command.';
+  }
+}
+function shoppingMove() {
+  const scheduled = shoppingDate();
+  openModal(
+    'Schedule Shopping List',
+    `<form id="shopping-date-form"><p>Choose the exact day it should appear on your calendar. Your items and ticks stay as they are.</p><label>Shopping day<input name="date" type="date" required value="${scheduled}"></label><div class="modal-footer"><button type="button" class="secondary" data-shopping-follow-today>Follow Today instead</button><button class="primary" type="submit">Save shopping day</button></div></form>`,
+  );
+}
+function saveShoppingDate(next) {
+  if (next && !validShoppingDate(next)) throw Error('Choose a valid shopping day.');
+  if (next) state.settings.shoppingCalendarDate = next;
+  else delete state.settings.shoppingCalendarDate;
+  state.settings.shoppingCalendarHidden = false;
+  if (shoppingFromCalendar) shoppingFromCalendar = shoppingDate();
+  shoppingFolds.options = false;
+  save();
+  closeModal();
+  render();
+  toast(
+    next
+      ? `Shopping List moved to ${formatDate(next, { weekday: 'short', day: 'numeric', month: 'short' })}.`
+      : 'Unfinished shopping will show on Today.',
+  );
+}
+function addToShoppingList(titles, ideaId) {
+  const current = state.settings.shoppingCalendarDate;
+  const finishedPastTrip =
+    validShoppingDate(current) &&
+    current < dateKey(new Date()) &&
+    !shoppingItems(state).some((item) => !item.done);
+  if (!addShoppingItems(state, titles, id, ideaId)) return;
+  if (state.settings.shoppingCalendarHidden === true || finishedPastTrip) {
+    state.settings.shoppingCalendarHidden = false;
+    delete state.settings.shoppingCalendarDate;
+  }
+}
+const getShoppingStores = () => normaliseShoppingStores(state.settings.shoppingStores);
+function shoppingStoreEditor(storeId = '') {
+  const stores = getShoppingStores(),
+    store = stores.find((item) => item.id === storeId);
+  if (!store && stores.length >= 20) {
+    toast('You can save up to 20 shop layouts.');
+    return;
+  }
+  openModal(
+    store ? 'Edit shop layout' : 'Add a shop layout',
+    `<form id="shopping-store-form" data-id="${esc(store?.id || '')}"><label>Shop or branch name<input name="name" required maxlength="80" placeholder="e.g. Tesco Woolwich" value="${esc(store?.name || '')}"></label><p>Enter the aisle numbers you know for this branch. Leave unknown sections blank. Aisle numbers are your own notes, not live store data.</p><div class="shopping-store-aisles">${Object.entries(
+      shoppingAisles,
+    )
+      .map(
+        ([key, label]) =>
+          `<label>${esc(label)}<input name="aisle-${key}" type="number" min="1" max="999" step="1" inputmode="numeric" value="${esc(store?.aisles[key] ?? '')}"></label>`,
+      )
+      .join(
+        '',
+      )}</div><div class="modal-footer"><button type="submit" class="primary">Save shop layout</button></div></form>`,
+  );
+}
+const shoppingMic = () =>
+  shoppingGlyph('M9 9v-3a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0V9m-3 2a6 6 0 0 0 12 0m-6 6v4m-3 0h6');
+function shoppingVoiceAvailable() {
+  return (
+    !closed &&
+    section === 'goals' &&
+    plannerMode === 'shopping' &&
+    !accountLocked &&
+    !storageCorrupt &&
+    !externalChange &&
+    !document.hidden &&
+    !modal.open
+  );
+}
+function paintShoppingVoice() {
+  const session = shoppingVoiceSession;
+  const button = document.querySelector('[data-shopping-voice]'),
+    live = document.querySelector('[data-shopping-voice-status]');
+  if (button) {
+    const label = session ? 'Stop listening' : 'Voice tick-off';
+    button.setAttribute('aria-pressed', String(!!session));
+    button.setAttribute('aria-label', label);
+    button.querySelector('span').textContent = label;
+    button.disabled = !session && !shoppingItems(state).some((item) => !item.done);
+  }
+  if (live) live.textContent = session?.status || '';
+}
+function stopShoppingVoice(message = '') {
+  const session = shoppingVoiceSession;
+  if (!session) return;
+  shoppingVoiceSession = null;
+  clearTimeout(session.timer);
+  clearTimeout(session.restart);
+  const { recognizer } = session;
+  recognizer.onstart = recognizer.onresult = recognizer.onerror = recognizer.onend = null;
+  try {
+    recognizer.abort();
+  } catch {}
+  paintShoppingVoice();
+  const live = document.querySelector('[data-shopping-voice-status]');
+  if (live) live.textContent = message;
+}
+function shoppingVoice(button) {
+  if (shoppingVoiceSession) {
+    stopShoppingVoice();
+    return;
+  }
+  if (!shoppingVoiceAvailable()) return;
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    toast('Voice tick-off is unavailable in this browser. Tap the checkboxes instead.');
+    return;
+  }
+  dictation.dismiss();
+  let recognizer;
+  try {
+    recognizer = new Recognition();
+  } catch {
+    toast('Voice tick-off could not start.');
+    return;
+  }
+  const session = {
+    recognizer,
+    key: KEY,
+    seen: new Set(),
+    started: false,
+    idleSince: Date.now(),
+    status: 'Starting microphone…',
+  };
+  shoppingVoiceSession = session;
+  const active = () => shoppingVoiceSession === session;
+  const allowed = () => active() && session.key === KEY && shoppingVoiceAvailable();
+  const watch = (ms) => {
+    clearTimeout(session.timer);
+    session.timer = setTimeout(() => {
+      if (active()) stopShoppingVoice('Mic paused. Tap to listen again.');
+    }, ms);
+  };
+  const listen = 'Listening · say item names or “stop listening”.';
+  const start = () => {
+    if (!allowed()) {
+      if (active()) stopShoppingVoice();
+      return;
+    }
+    session.seen.clear();
+    session.started = false;
+    try {
+      recognizer.start();
+    } catch {
+      stopShoppingVoice('Mic could not restart. Tap to try again.');
+    }
+  };
+  recognizer.lang = navigator.language || 'en-GB';
+  recognizer.continuous = true;
+  recognizer.interimResults = false;
+  recognizer.onstart = () => {
+    if (allowed()) {
+      session.started = true;
+      session.status = listen;
+      paintShoppingVoice();
+      watch(Math.max(1, 60000 - (Date.now() - session.idleSince)));
+    }
+  };
+  recognizer.onresult = (e) => {
+    if (!allowed()) {
+      if (active()) stopShoppingVoice();
+      return;
+    }
+    for (let i = e.resultIndex || 0; i < e.results.length; i++) {
+      if (!e.results[i].isFinal || session.seen.has(i)) continue;
+      session.seen.add(i);
+      const phrase = String(e.results[i][0]?.transcript || '').trim();
+      if (!phrase) continue;
+      if (/^(?:please\s+)?stop listening[.!]?$/iu.test(phrase)) {
+        stopShoppingVoice();
+        return;
+      }
+      session.idleSince = Date.now();
+      watch(60000);
+      const pending = shoppingItems(state).filter((item) => !item.done);
+      const { ids, titles, unmatched, ambiguous } = matchShoppingVoice(phrase, pending);
+      const wanted = new Set(ids),
+        checked = pending.filter((item) => wanted.has(item.id));
+      if (!checked.length) {
+        session.status = 'No exact match. Still listening.';
+        paintShoppingVoice();
+        continue;
+      }
+      const missed = [...unmatched, ...ambiguous];
+      shoppingVoiceResult = {
+        key: KEY,
+        ids: checked.map((item) => item.id),
+        message:
+          `Ticked off: ${titles.join(', ')}.` +
+          (missed.length ? ` Not ticked: ${missed.join(', ')}.` : ''),
+      };
+      session.status = `${checked.length} ticked off · still listening`;
+      const restoreFocus = document.activeElement?.matches('[data-shopping-voice]');
+      for (const item of checked) {
+        item.done = true;
+        item.shoppingVoiceChecked = true;
+      }
+      save({ skipGoogleTaskSync: true });
+      if (checked.length === pending.length) {
+        stopShoppingVoice();
+        render();
+      } else render();
+      if (restoreFocus)
+        document
+          .querySelector(
+            checked.length === pending.length
+              ? '.shopping-bought summary'
+              : '[data-shopping-voice]',
+          )
+          ?.focus({ preventScroll: true });
+      if (!active()) return;
+    }
+  };
+  recognizer.onend = () => {
+    if (!allowed()) {
+      if (active()) stopShoppingVoice();
+      return;
+    }
+    if (!session.started) {
+      stopShoppingVoice('Mic stopped. Tap to listen again.');
+      return;
+    }
+    session.status = 'Reconnecting microphone…';
+    paintShoppingVoice();
+    session.restart = setTimeout(start, 300);
+  };
+  recognizer.onerror = (e) => {
+    if (!active() || e.error === 'no-speech') return;
+    stopShoppingVoice(
+      e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? 'Microphone permission was blocked. You can still tap the checkboxes.'
+        : 'Mic stopped. Tap to try again or use the checkboxes.',
+    );
+  };
+  session.idleSince = Date.now();
+  paintShoppingVoice();
+  watch(15000);
+  start();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopShoppingVoice();
+});
+window.addEventListener('pagehide', () => stopShoppingVoice());
+function renderShoppingList() {
+  const entries = shoppingItems(state),
+    pending = entries.filter((item) => !item.done),
+    bought = entries.filter((item) => item.done);
+  // Keep voice checks in the original list order, even after reopening.
+  const checklist = entries.filter((item) => !item.done || item.shoppingVoiceChecked === true);
+  const foldedBought = bought.filter((item) => item.shoppingVoiceChecked !== true);
+  const grouped = state.settings.shoppingByAisle === true;
+  const stores = getShoppingStores(),
+    store = stores.find((store) => store.id === state.settings.shoppingStoreId),
+    planned = shoppingDate(),
+    isToday = planned === dateKey(new Date()),
+    showPlanned = state.settings.shoppingCalendarHidden !== true && !isToday;
+  const voice = shoppingVoiceResult?.key === KEY ? shoppingVoiceResult : null;
+  const photo = shoppingCoverPhoto(),
+    undo = shoppingUndo?.key === KEY ? shoppingUndo : null;
+  const progress = entries.length ? Math.round((100 * bought.length) / entries.length) : 0;
+  const row = (item) =>
+    `<li class="shopping-item ${item.done ? 'shopping-item-done' : ''}"><label><input type="checkbox" ${item.done ? 'checked' : ''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title + (item.shoppingQuantity ? ' · ' + item.shoppingQuantity : ''))}"><span>${esc(item.title)}</span>${item.shoppingQuantity ? `<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>` : ''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
+  const rows = (items) => `<ul class="shopping-items">${items.map(row).join('')}</ul>`;
+  const checklistRows = grouped
+    ? groupShoppingItems(checklist, store || {})
+        .map(
+          (group) =>
+            `<div class="shopping-aisle" data-shopping-aisle="${group.key}"><h3>${group.aisleNumber ? `<span class="shopping-aisle-number">Aisle ${group.aisleNumber}</span> ` : ''}${esc(group.label)} <small>${group.items.filter((item) => !item.done).length}</small></h3>${rows(group.items)}</div>`,
+        )
+        .join('')
+    : rows(checklist);
+  const empty = pending.length
+    ? ''
+    : `<p class="shopping-empty">${bought.length ? 'Everything’s ticked off.' : 'Nothing to buy yet. Add items here or from Quick Notes.'}</p>`;
+  const addOpen = shoppingFolds.add === true;
+  return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
+ <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar ? (isToday ? 'Back to Today' : 'Back to Calendar') : 'Back to Home'}"><span>${shoppingFromCalendar ? (isToday ? 'Today' : 'Calendar') : 'Back to Home'}</span></button></div>
+ ${photo ? `<img class="shopping-cover-image" src="${esc(photo)}" alt="Shopping list cover">` : ''}
+ <div class="shopping-header-controls"><div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>
+ <div class="shopping-quick-options"><button type="button" data-shopping-cover>${shoppingPhotoGlyph()}${photo ? 'Change cover photo' : 'Add cover photo'}</button>
+  <div class="shopping-list-actions" role="group" aria-label="Checklist controls"><button type="button" data-shopping-clear-list class="shopping-clear-list" aria-label="Clear list" title="Delete all items in this list" ${entries.length ? '' : 'disabled'}>${shoppingTrashGlyph()}</button>
+  <button type="button" data-shopping-untick aria-label="Untick all" title="Untick all" ${bought.length ? '' : 'disabled'}>${shoppingResetGlyph()}</button>
+  <button type="button" data-shopping-undo aria-label="Undo" title="Undo last checklist change" ${undo?.direction === 'undo' ? '' : 'disabled'}>${shoppingGlyph('M9 6 4 11l5 5m-5-5h10a5 5 0 0 1 0 10')}</button>
+  <button type="button" data-shopping-redo aria-label="Redo" title="Redo last checklist change" ${undo?.direction === 'redo' ? '' : 'disabled'}>${shoppingGlyph('m15 6 5 5-5 5m5-5H10a5 5 0 0 0 0 10')}</button></div></div></div>${showPlanned || (grouped && store) ? `<p class="shopping-context">${showPlanned ? esc(formatDate(planned, { weekday: 'short', day: 'numeric', month: 'short' })) : ''}${showPlanned && grouped && store ? ' · ' : ''}${grouped && store ? esc(store.name) : ''}</p>` : ''}</header>
+ <div class="shopping-toolbar">
+  <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen ? 'open' : ''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
+   <form id="shopping-add" class="shopping-add"><div class="shopping-write-methods" role="group" aria-label="How to add items"><button type="button" class="quiet-button" data-shopping-write="type">${shoppingGlyph('M3 6h18v12H3zm4 4h1m3 0h1m3 0h1m-8 4h8')} Type</button><button type="button" class="quiet-button" data-shopping-write="dictate" aria-pressed="false">${shoppingMic()} Dictate</button><button type="button" class="quiet-button" data-shopping-write="handwrite">${shoppingGlyph('m4 20 4-1 12-12-3-3L5 16zM14 7l3 3')} Handwrite</button><span role="status" data-shopping-add-status></span></div><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key === KEY ? esc(shoppingDraft.text) : ''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
+  <div class="shopping-voice-dock"><p class="shopping-voice-status" role="status" data-shopping-voice-status></p><button type="button" class="shopping-voice-button" data-shopping-voice aria-label="Voice tick-off" aria-pressed="false" ${pending.length ? '' : 'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button></div>
+  <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options ? 'open' : ''}><summary>${shoppingDots()}<span>List options</span></summary>
+   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped ? 'checked' : ''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length ? '' : 'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Saved lists</button><button type="button" class="shopping-option-copy" data-shopping-retailer="" ${pending.length ? '' : 'disabled'}>${shoppingShareGlyph()} Use at a supermarket</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map((option) => `<option value="${esc(option.id)}" ${option.id === store?.id ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store ? `<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>` : ''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length ? '' : 'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button><hr></div></details>
+ </div>
+ ${voice ? `<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length ? '<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>' : ''}</p>` : ''}
+
+ <section class="shopping-to-buy" aria-label="Shopping checklist">${empty}${checklist.length ? checklistRows : ''}</section>
+ ${
+   bought.length
+     ? `<details class="shopping-bought" data-shopping-fold="bought" ${shoppingFolds.bought ? 'open' : ''}><summary>${shoppingGlyph('m5 12 4 4L19 6')}<span>Bought <small>${bought.length}</small></span><span class="shopping-caret" aria-hidden="true">⌄</span></summary>
+ <div class="shopping-bought-head"><small>${foldedBought.length === bought.length ? 'Untick an item to put it back on the list.' : foldedBought.length ? 'Voice-ticked items are crossed out above.' : 'Your checked items are crossed out above.'}</small><button type="button" class="quiet-button" data-shopping-clear>Clear bought</button></div>${foldedBought.length ? rows(foldedBought) : ''}</details>`
+     : ''
+ }</section>`;
+}
+function shoppingEdit(id) {
+  const item = shoppingItems(state).find((item) => item.id === id);
+  if (!item) return;
+  const proposed = captureItems(item.title, 'shopping');
+  const canClean = proposed.length > 0 && (proposed.length > 1 || proposed[0] !== item.title);
+  const aisles = Object.entries(shoppingAisles)
+    .map(
+      ([key, label]) =>
+        `<option value="${key}" ${key === item.shoppingAisle ? 'selected' : ''}>${esc(label)}</option>`,
+    )
+    .join('');
+  openModal(
+    'Edit shopping item',
+    `<form id="shopping-edit-form" data-id="${esc(item.id)}"><label>Item<input name="title" required maxlength="200" value="${esc(item.title)}"></label><label>Quantity · optional<input name="quantity" maxlength="60" placeholder="e.g. 2 packs" value="${esc(item.shoppingQuantity || '')}"></label><label>Aisle · optional<select name="aisle"><option value="">Suggest automatically</option>${aisles}</select></label><div class="modal-footer">${canClean ? `<button type="button" class="quiet-button" data-shopping-clean="${esc(item.id)}">${proposed.length > 1 ? 'Split into items' : 'Clean up wording'}</button>` : ''}<button type="button" class="quiet-button" data-shopping-remove="${esc(item.id)}">Remove item</button><button type="submit" class="primary">Save item</button></div></form>`,
+  );
+}
+function shoppingClean(id) {
+  const item = shoppingItems(state).find((item) => item.id === id);
+  if (!item) return;
+  const preview = captureItems(item.title, 'shopping').join('\n');
+  openModal(
+    'Review shopping items',
+    `<form id="shopping-split-form" data-id="${esc(item.id)}" data-original="${esc(item.title)}"><label>Items · one per line<textarea name="items" rows="5" maxlength="8000" data-no-writing-tools required>${esc(preview)}</textarea></label><p>Only this entry changes. Review the item names before saving.</p><div class="modal-footer"><button type="button" class="notebook-back" data-shopping-edit="${esc(item.id)}">Back to item</button><button type="submit" class="primary">Save item names</button></div></form>`,
+  );
+}
+async function copyShoppingList() {
+  const text = copyShoppingText(shoppingItems(state));
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Items to buy copied.');
+  } catch {
+    openModal(
+      'Copy items to buy',
+      `<label>Shopping List<textarea id="shopping-copy-text" data-no-writing-tools readonly rows="6">${esc(text)}</textarea></label><p class="shopping-copy-help">Select and copy the text to paste it elsewhere.</p>`,
+    );
+    document.querySelector('#shopping-copy-text')?.select();
+  }
+}
+function shoppingClick(d, button) {
+  if (d.shoppingOpen) {
+    openShoppingList(d.shoppingOpen);
+    return true;
+  }
+  if ('shoppingMove' in d) {
+    if (!accountLocked && !storageCorrupt && !externalChange) shoppingMove();
+    return true;
+  }
+  if ('shoppingCalendarRemove' in d) {
+    if (accountLocked || storageCorrupt || externalChange) return true;
+    state.settings.shoppingCalendarHidden = true;
+    save();
+    render();
+    toast('Removed from Calendar. Your checklist is still in Home forms.');
+    return true;
+  }
+  if ('shoppingFollowToday' in d) {
+    if (!accountLocked && !storageCorrupt && !externalChange) saveShoppingDate('');
+    return true;
+  }
+  if ('shoppingStoreEdit' in d) {
+    shoppingStoreEditor(d.shoppingStoreEdit);
+    return true;
+  }
+  if (d.shoppingWrite) {
+    const field = document.querySelector('#shopping-add textarea');
+    if (!field) return true;
+    stopShoppingVoice();
+    if (d.shoppingWrite === 'dictate') {
+      field.blur();
+      dictation.start(field, button, {
+        focusField: false,
+        continuous: true,
+        onStateChange: (status) => {
+          const label = document.querySelector('[data-shopping-add-status]');
+          if (label)
+            label.textContent =
+              status === 'listening'
+                ? 'Listening…'
+                : status === 'starting'
+                  ? 'Starting…'
+                  : status === 'reconnecting'
+                    ? 'Reconnecting…'
+                    : status === 'error'
+                      ? 'Tap Dictate to retry.'
+                      : '';
+        },
+      });
+    } else {
+      dictation.dismiss();
+      field.focus({ preventScroll: true });
+      if (d.shoppingWrite === 'handwrite') {
+        showMobileWritingKeyboard(field);
+        toast('Use your keyboard’s handwriting mode or your device’s pen.');
+      }
+    }
+    return true;
+  }
+  if ('shoppingVoice' in d) {
+    if (!accountLocked && !storageCorrupt && !externalChange) shoppingVoice(button);
+    return true;
+  }
+  if ('shoppingVoiceUndo' in d) {
+    if (accountLocked || storageCorrupt || externalChange) return true;
+    const undone = new Set(shoppingVoiceResult?.key === KEY ? shoppingVoiceResult.ids : []);
+    for (const item of shoppingItems(state))
+      if (undone.has(item.id)) {
+        item.done = false;
+        delete item.shoppingVoiceChecked;
+      }
+    shoppingVoiceResult = null;
+    save({ skipGoogleTaskSync: true });
+    render();
+    return true;
+  }
+  if ('shoppingBack' in d) {
+    if (shoppingFromCalendar) {
+      section = 'calendar';
+      view = 'day';
+      date = shoppingFromCalendar;
+      plannerMode = null;
+    } else {
+      plannerMode = 'forms';
+      plannerCategory = 'home';
+      plannerSearch = '';
+    }
+    render();
+    return true;
+  }
+  if (d.shoppingEdit) {
+    shoppingEdit(d.shoppingEdit);
+    return true;
+  }
+  if (d.shoppingClean) {
+    shoppingClean(d.shoppingClean);
+    return true;
+  }
+  if ('shoppingSaveLater' in d) {
+    if (!accountLocked && !storageCorrupt && !externalChange) shoppingSaveForLater();
+    return true;
+  }
+  if ('shoppingSaved' in d) {
+    shoppingSavedLists();
+    return true;
+  }
+  if ('shoppingRetailer' in d) {
+    shoppingRetailerPicker(d.shoppingRetailer);
+    return true;
+  }
+  if ('shoppingRetailCopy' in d) {
+    void shoppingRetailerCopy(button);
+    return true;
+  }
+  if (d.shoppingReuse || d.shoppingForget || d.shoppingConfirmForget) {
+    if (accountLocked || storageCorrupt || externalChange) return true;
+    const list = savedShoppingLists(state.entries).find(
+      (x) => x.id === (d.shoppingReuse || d.shoppingForget || d.shoppingConfirmForget),
+    );
+    if (!list) return true;
+    if (d.shoppingForget) {
+      openModal(
+        'Delete saved list?',
+        `<p>Delete the saved copy of “${esc(list.name)}”? Your current checklist and Calendar stay as they are.</p><div class="modal-footer"><button type="button" class="secondary" data-shopping-saved>Cancel</button><button type="button" class="danger" data-shopping-confirm-forget="${esc(list.id)}">Delete saved list</button></div>`,
+      );
+      return true;
+    }
+    if (d.shoppingConfirmForget) {
+      delete state.entries[list.key];
+      save({ skipGoogleTaskSync: true });
+      shoppingSavedLists();
+      return true;
+    }
+    const old = state.settings.shoppingCalendarDate;
+    const finishedPastTrip =
+      validShoppingDate(old) &&
+      old < dateKey(new Date()) &&
+      !shoppingItems(state).some((item) => !item.done);
+    const added = restoreShoppingList(state, list, id);
+    if (added && (finishedPastTrip || state.settings.shoppingCalendarHidden === true)) {
+      state.settings.shoppingCalendarHidden = false;
+      delete state.settings.shoppingCalendarDate;
+    }
+    if (added) save({ skipGoogleTaskSync: true });
+    shoppingFolds.options = false;
+    closeModal();
+    render();
+    toast(
+      added
+        ? `Added ${added} ${added === 1 ? 'item' : 'items'} to Shopping List.`
+        : 'These items are already on your list.',
+    );
+    return true;
+  }
+  if ('shoppingCopy' in d) {
+    void copyShoppingList();
+    return true;
+  }
+  if (
+    ![
+      'shoppingRemove',
+      'shoppingClear',
+      'shoppingUndo',
+      'shoppingRedo',
+      'shoppingUntick',
+      'shoppingClearList',
+      'shoppingClearConfirm',
+      'shoppingCover',
+      'shoppingCoverRemove',
+      'shoppingCoverAi',
+    ].some((a) => Object.hasOwn(d, a))
+  )
+    return false;
+  if (accountLocked || storageCorrupt || externalChange) return true;
+  if ('shoppingCover' in d) {
+    editShoppingCover();
+    return true;
+  }
+  if ('shoppingCoverAi' in d) {
+    const root = button.closest('[data-shopping-cover-editor]'),
+      key = KEY;
+    openAIPhotoSource({
+      title: 'Create a Shopping List cover',
+      isActive: () => !!root?.isConnected && modal.open && KEY === key && !accountLocked,
+      onPhoto: ({ jpeg }) => saveShoppingCover(root, null, jpeg),
+    });
+    return true;
+  }
+  if ('shoppingCoverRemove' in d) {
+    void saveShoppingCover(button.closest('[data-shopping-cover-editor]'));
+    return true;
+  }
+  if ('shoppingUntick' in d) {
+    changeShoppingChecklist('untick');
+    return true;
+  }
+  if ('shoppingClearList' in d) {
+    const ids = new Set(shoppingItems(state).map((item) => item.id)),
+      count = ids.size;
+    shoppingClearOffer = count ? { key: KEY, ids } : null;
+    if (count)
+      openModal(
+        'Clear shopping list?',
+        `<p>Remove all ${count} ${count === 1 ? 'item' : 'items'} from this checklist, including anything still to buy. Your saved lists, cover photo and planned date stay as they are.</p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary danger" data-shopping-clear-confirm>Clear list</button></div>`,
+      );
+    return true;
+  }
+  if ('shoppingClearConfirm' in d) {
+    const offer = shoppingClearOffer;
+    shoppingClearOffer = null;
+    if (button.closest('dialog') !== modal || !modal.open || offer?.key !== KEY) return true;
+    closeModal();
+    changeShoppingChecklist('clear', offer.ids);
+    return true;
+  }
+  if (d.shoppingRemove) {
+    const item = shoppingItems(state).find((item) => item.id === d.shoppingRemove);
+    if (item) {
+      closeModal();
+      removeItem('tasks', item);
+    }
+    return true;
+  }
+  if ('shoppingClear' in d) changeShoppingChecklist('bought');
+  else if ('shoppingUndo' in d) replayShoppingChecklist('undo');
+  else if ('shoppingRedo' in d) replayShoppingChecklist('redo');
+  return true;
+}
+document.addEventListener('input', (event) => {
+  if (event.target.matches('#shopping-add textarea'))
+    shoppingDraft = { key: KEY, text: event.target.value };
+});
+document.addEventListener(
+  'toggle',
+  (event) => {
+    const details = event.target,
+      key = details.dataset?.shoppingFold;
+    if (key && details.isConnected && Object.hasOwn(shoppingFolds, key))
+      shoppingFolds[key] = details.open;
+  },
+  true,
+);
+document.addEventListener('change', (event) => {
+  const el = event.target;
+  if (el.matches('[data-shopping-cover-file]')) {
+    const file = el.files?.[0];
+    el.value = '';
+    if (file) void saveShoppingCover(el.closest('[data-shopping-cover-editor]'), file);
+    return;
+  }
+  if (
+    !el.matches('[data-shopping-check],[data-shopping-group],[data-shopping-store]') ||
+    accountLocked ||
+    storageCorrupt ||
+    externalChange
+  )
+    return;
+  if (el.matches('[data-shopping-store]')) {
+    const selected = getShoppingStores().find((store) => store.id === el.value);
+    state.settings.shoppingStoreId = selected?.id || '';
+    if (selected) state.settings.shoppingByAisle = true;
+    shoppingFolds.options = true;
+    save();
+    render();
+    document.querySelector('[data-shopping-store]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (el.matches('[data-shopping-group]')) {
+    shoppingFolds.options = true;
+    state.settings.shoppingByAisle = el.checked;
+    save();
+    render();
+    document.querySelector('[data-shopping-group]')?.focus({ preventScroll: true });
+    return;
+  }
+  const item = shoppingItems(state).find((item) => item.id === el.dataset.shoppingCheck);
+  if (!item) return;
+  const wasInList = !item.done;
+  const order = [...document.querySelectorAll('.shopping-to-buy [data-shopping-check]')].map(
+    (input) => input.dataset.shoppingCheck,
+  );
+  const pos = order.indexOf(item.id),
+    next = order[pos + 1] || order[pos - 1];
+  if (shoppingVoiceResult?.key === KEY)
+    shoppingVoiceResult.ids = shoppingVoiceResult.ids.filter((id) => id !== item.id);
+  const before = structuredClone(item);
+  item.done = el.checked;
+  delete item.shoppingVoiceChecked;
+  recordShoppingEdit('tick', [{ id: item.id, before, after: structuredClone(item) }]);
+  save();
+  render();
+  const toFocus = wasInList && item.done ? next : item.id;
+  const wanted = [...document.querySelectorAll('[data-shopping-check]')].find(
+    (input) => input.dataset.shoppingCheck === toFocus,
+  );
+  if (wanted && (!wanted.closest('details') || wanted.closest('details').open))
+    wanted.focus({ preventScroll: true });
+  else
+    document
+      .querySelector('.shopping-bought summary,.shopping-add-panel summary')
+      ?.focus({ preventScroll: true });
+});
+function notebookReminder(title, date, time, extra = {}) {
+  const start = new Date(`${date}T${time}`);
+  if (!title || title.length > 200) throw Error('Enter a reminder of up to 200 characters.');
+  if (
+    !(start > new Date()) ||
+    dateKey(start) !== date ||
+    `${pad(start.getHours())}:${pad(start.getMinutes())}` !== time
+  )
+    throw Error('Choose a date and time in the future.');
+  const end = new Date(+start + 5 * 60_000),
+    endDate = dateKey(end),
+    endTime = `${pad(end.getHours())}:${pad(end.getMinutes())}`;
+  return {
+    id: id(),
+    title,
+    date,
+    endDate,
+    lastDate: endTime === '00:00' ? date : endDate,
+    time,
+    endTime,
+    notes: '',
+    category: 'personal',
+    repeat: 'none',
+    reminder: '0',
+    source: 'notebook-reminder',
+    ...extra,
+  };
+}
+const savingsScheduleKinds = Object.freeze({
+  application: 'Application deadline',
+  expiry: 'Offer expiry',
+  renewal: 'Renewal',
+  custom: 'Follow up',
+});
+let savingsScheduleDraft = null;
+function openSavingsSchedule(card) {
+  if (accountLocked || storageCorrupt || externalChange) {
+    toast('Reload or recover the notebook before scheduling.');
+    return;
+  }
+  if (!card || !/^[a-z0-9_-]{1,120}$/i.test(card.id)) return;
+  const today = dateKey(new Date()),
+    hasExpiry = validShoppingDate(card.expiry) && card.expiry >= today;
+  const kind = hasExpiry ? 'expiry' : 'custom';
+  savingsScheduleDraft = {
+    id: card.id,
+    title: String(card.title || 'Savings opportunity').slice(0, 170),
+    account: KEY,
+    state,
+  };
+  openModal(
+    'Schedule opportunity',
+    `<form id="savings-schedule-form"><div class="form-grid">
+ <label class="wide">Title<input name="title" required maxlength="200" value="${esc(savingsScheduleKinds[kind] + ': ' + savingsScheduleDraft.title)}"></label>
+ <label>Purpose<select name="kind">${Object.entries(savingsScheduleKinds)
+   .map(([k, label]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${label}</option>`)
+   .join('')}</select></label>
  <label>Add to<select name="destination"><option value="task">To-Do and Calendar</option><option value="reminder">Calendar reminder</option></select></label>
- <label>Date<input name="date" type="date" required min="${today}" value="${hasExpiry?card.expiry:today}"></label>
+ <label>Date<input name="date" type="date" required min="${today}" value="${hasExpiry ? card.expiry : today}"></label>
  <label data-savings-schedule-time hidden>Time<input name="time" type="time" value="09:00" disabled></label></div>
  <p class="scratch-note">Calendar reminders alert while Unbound is open.</p><div id="form-error" class="error-text" role="alert"></div>
- <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Schedule</button></div></form>`);
- const form=document.querySelector('#savings-schedule-form');
- let suggested=form.elements.title.value;
- form.elements.kind.addEventListener('change',()=>{
-  const next=(savingsScheduleKinds[form.elements.kind.value]+': '+savingsScheduleDraft.title).slice(0,200);
-  if(form.elements.title.value===suggested)form.elements.title.value=next;
-  suggested=next;
- });
- form.elements.destination.addEventListener('change',()=>{
-  const reminder=form.elements.destination.value==='reminder';
-  form.querySelector('[data-savings-schedule-time]').hidden=!reminder;
-  form.elements.time.disabled=!reminder;form.elements.time.required=reminder;
- });
+ <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Schedule</button></div></form>`,
+  );
+  const form = document.querySelector('#savings-schedule-form');
+  let suggested = form.elements.title.value;
+  form.elements.kind.addEventListener('change', () => {
+    const next = (
+      savingsScheduleKinds[form.elements.kind.value] +
+      ': ' +
+      savingsScheduleDraft.title
+    ).slice(0, 200);
+    if (form.elements.title.value === suggested) form.elements.title.value = next;
+    suggested = next;
+  });
+  form.elements.destination.addEventListener('change', () => {
+    const reminder = form.elements.destination.value === 'reminder';
+    form.querySelector('[data-savings-schedule-time]').hidden = !reminder;
+    form.elements.time.disabled = !reminder;
+    form.elements.time.required = reminder;
+  });
 }
-async function submitSavingsSchedule(form,data){
- const draft=savingsScheduleDraft;
- if(!draft||draft.account!==KEY||draft.state!==state||accountLocked||externalChange||storageCorrupt||pendingNotebookPatch)throw Error('Reload or recover the notebook before scheduling.');
- const title=data.title?.trim();
- if(!title||title.length>200||!Object.hasOwn(savingsScheduleKinds,data.kind))throw Error('Enter a title and purpose.');
- if(!validShoppingDate(data.date)||data.date<dateKey(new Date()))throw Error('Choose today or a future date.');
- if(!['task','reminder'].includes(data.destination))throw Error('Choose where to schedule this.');
- const recordId=`savings-${draft.id}-${data.date}-${data.kind}`;
- const same=(entry)=>entry.id===recordId||entry.savingsSchedule?.id===draft.id&&entry.savingsSchedule?.kind===data.kind&&entry.date===data.date;
- if([...state.tasks,...state.events].some(entry=>!entry.deleted&&same(entry)))throw Error('This opportunity is already scheduled for that date and purpose.');
- const collection=data.destination==='task'?'tasks':'events';
- const metadata={savingsSchedule:{id:draft.id,kind:data.kind}};
- const record=collection==='tasks'?{id:recordId,title,date:data.date,listId:'local',done:false,priority:'important',notes:'',...metadata}:notebookReminder(title,data.date,data.time,{id:recordId,...metadata});
- const button=form.querySelector('[type=submit]');
- if(button.disabled)return;
- button.disabled=true;
- const notebook=state;
- // Edit/restore a previously deleted deterministic ID in place, never append a duplicate.
- const previous=notebook[collection].find(item=>item.id===recordId);
- notebook[collection]=notebook[collection].filter(item=>item.id!==recordId);
- notebook[collection].push(record);
- try{
-  save({skipGoogleTaskSync:true});await mirrorQueue;
-  if(storageError&&state===notebook)throw Error('Could not confirm the save. Your draft is still here.');
-  if(state!==notebook||KEY!==draft.account||!form.isConnected)return;
-  savingsScheduleDraft=null;closeModal();render();
-  toast(collection==='tasks'?'Added to To-Do and Calendar.':'Reminder set in Calendar.');
- }catch(err){
-  notebook[collection]=notebook[collection].filter(item=>item!==record);
-  if(previous&&!notebook[collection].some(item=>item.id===recordId))notebook[collection].push(previous);
-  throw err;
- }finally{button.disabled=false;}
+async function submitSavingsSchedule(form, data) {
+  const draft = savingsScheduleDraft;
+  if (
+    !draft ||
+    draft.account !== KEY ||
+    draft.state !== state ||
+    accountLocked ||
+    externalChange ||
+    storageCorrupt ||
+    pendingNotebookPatch
+  )
+    throw Error('Reload or recover the notebook before scheduling.');
+  const title = data.title?.trim();
+  if (!title || title.length > 200 || !Object.hasOwn(savingsScheduleKinds, data.kind))
+    throw Error('Enter a title and purpose.');
+  if (!validShoppingDate(data.date) || data.date < dateKey(new Date()))
+    throw Error('Choose today or a future date.');
+  if (!['task', 'reminder'].includes(data.destination))
+    throw Error('Choose where to schedule this.');
+  const recordId = `savings-${draft.id}-${data.date}-${data.kind}`;
+  const same = (entry) =>
+    entry.id === recordId ||
+    (entry.savingsSchedule?.id === draft.id &&
+      entry.savingsSchedule?.kind === data.kind &&
+      entry.date === data.date);
+  if ([...state.tasks, ...state.events].some((entry) => !entry.deleted && same(entry)))
+    throw Error('This opportunity is already scheduled for that date and purpose.');
+  const collection = data.destination === 'task' ? 'tasks' : 'events';
+  const metadata = { savingsSchedule: { id: draft.id, kind: data.kind } };
+  const record =
+    collection === 'tasks'
+      ? {
+          id: recordId,
+          title,
+          date: data.date,
+          listId: 'local',
+          done: false,
+          priority: 'important',
+          notes: '',
+          ...metadata,
+        }
+      : notebookReminder(title, data.date, data.time, { id: recordId, ...metadata });
+  const button = form.querySelector('[type=submit]');
+  if (button.disabled) return;
+  button.disabled = true;
+  const notebook = state;
+  // Edit/restore a previously deleted deterministic ID in place, never append a duplicate.
+  const previous = notebook[collection].find((item) => item.id === recordId);
+  notebook[collection] = notebook[collection].filter((item) => item.id !== recordId);
+  notebook[collection].push(record);
+  try {
+    save({ skipGoogleTaskSync: true });
+    await mirrorQueue;
+    if (storageError && state === notebook)
+      throw Error('Could not confirm the save. Your draft is still here.');
+    if (state !== notebook || KEY !== draft.account || !form.isConnected) return;
+    savingsScheduleDraft = null;
+    closeModal();
+    render();
+    toast(collection === 'tasks' ? 'Added to To-Do and Calendar.' : 'Reminder set in Calendar.');
+  } catch (err) {
+    notebook[collection] = notebook[collection].filter((item) => item !== record);
+    if (previous && !notebook[collection].some((item) => item.id === recordId))
+      notebook[collection].push(previous);
+    throw err;
+  } finally {
+    button.disabled = false;
+  }
 }
-function reminderQuickForm(title){
- const today=dateKey(new Date());
- openModal('Set a reminder',`<form id="task-reminder-form"><div class="form-grid"><label class="wide">Reminder<input name="title" required maxlength="200" value="${esc(title)}"></label><label>Date<input name="date" type="date" required min="${today}" value="${today}"></label><label>Time<input name="time" type="time" required autofocus></label></div><div class="reminder-date-choices" aria-label="Reminder date shortcuts"><button type="button" class="text-action" data-reminder-day="${today}">Today</button><button type="button" class="text-action" data-reminder-day="${addDays(today,1)}">Tomorrow</button></div><p class="scratch-note">Shows in Calendar. The alert appears while Unbound is open.</p><div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Set reminder</button></div></form>`);
+function reminderQuickForm(title) {
+  const today = dateKey(new Date());
+  openModal(
+    'Set a reminder',
+    `<form id="task-reminder-form"><div class="form-grid"><label class="wide">Reminder<input name="title" required maxlength="200" value="${esc(title)}"></label><label>Date<input name="date" type="date" required min="${today}" value="${today}"></label><label>Time<input name="time" type="time" required autofocus></label></div><div class="reminder-date-choices" aria-label="Reminder date shortcuts"><button type="button" class="text-action" data-reminder-day="${today}">Today</button><button type="button" class="text-action" data-reminder-day="${addDays(today, 1)}">Tomorrow</button></div><p class="scratch-note">Shows in Calendar. The alert appears while Unbound is open.</p><div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Set reminder</button></div></form>`,
+  );
 }
-document.addEventListener('click',event=>{
- const button=event.target.closest?.('#task-reminder-form [data-reminder-day]');
- if(!button)return;
- const form=button.closest('form');
- form.elements.date.value=button.dataset.reminderDay;
- form.elements.date.dispatchEvent(new Event('change',{bubbles:true}));
+document.addEventListener('click', (event) => {
+  const button = event.target.closest?.('#task-reminder-form [data-reminder-day]');
+  if (!button) return;
+  const form = button.closest('form');
+  form.elements.date.value = button.dataset.reminderDay;
+  form.elements.date.dispatchEvent(new Event('change', { bubbles: true }));
 });
-function showQuickCapture(shared=null){
- if(accountLocked||externalChange||storageCorrupt){toast('Notebook needs recovery before a new capture can be saved.');return;}
- openModal(shared?.fromShare?'Quick Preview':'Quick Notes','<div id="quick-capture-root"></div>');
- const root=document.querySelector('#quick-capture-root');
- const previewPromise=shared?.url?fetchLinkPreview(shared.url):Promise.resolve(null);
- quickCaptureController=mountQuickCapture({root,shared,standalone:launchQuickCapture,dictation,toast,previewPromise,onViewShopping:()=>{closeModal();openShoppingList();},onViewNotes:()=>{closeModal();openQuickNotes();},onClose:()=>{if(shared?.fromShare){try{sessionStorage.removeItem(shareSessionKey);}catch{}history.replaceState(null,'',location.pathname+location.hash);}closeModal();if(launchQuickCapture){document.body.classList.add('quick-capture-launch');document.title='Quick Notes closed · Unbound';document.body.insertAdjacentHTML('beforeend','<main class="quick-capture-closed" role="status"><h1>Quick Notes closed</h1><p>You can close this window, or open Unbound when you are ready.</p><a class="secondary" href="./">Open Unbound</a></main>');window.close();}else render();},onSave:async capture=>{
-  if(accountLocked||externalChange||storageCorrupt)throw Error('Notebook changed or needs recovery. Your draft is still here.');
-  const noteKey=capture.captureId;
-  const safeUrl=normaliseShareUrl(capture.sharedUrl);
-  const note=saveCaptureIdea({notes:state.notes,entries:state.entries,capture,makeId:id,now:new Date().toISOString()});
-  state.entries[paperEntry(note.id,'mode')]='text';
-  save();await mirrorQueue;
-  if(safeUrl&&previewPromise){previewPromise.then(metadata=>{if(!metadata)return;const saved=state.notes.find(item=>item.id===note.id);if(!saved)return;saved.previewMetadata={...metadata};saved.contentType=metadata.contentType;saved.source=metadata.source;saved.sharedTitle=metadata.title||saved.sharedTitle;saved.title=saved.title||saved.sharedTitle;save();}).catch(()=>{});}
-  if(storageError)throw Error('The device could not confirm a safe save. Keep this window open and try again.');
-  if(capture.image){
-   const file=new File([capture.image],'Quick note image.jpg',{type:'image/jpeg',lastModified:Date.now()});
-   await noteMedia.addTo(note.id,file,noteKey,KEY);await mirrorQueue;
-   if(storageError)throw Error('The photo could not be safely saved. Your text and draft are preserved; try again.');
+function showQuickCapture(shared = null) {
+  if (accountLocked || externalChange || storageCorrupt) {
+    toast('Notebook needs recovery before a new capture can be saved.');
+    return;
   }
-  const target=capture.target;
-  if(target&&!note.quickCaptureDestination){
-   if(accountLocked||externalChange||storageCorrupt||!state.notes.includes(note))throw Error('Notebook changed. Your draft is still here.');
-   if(target.kind==='reminder'){
-    state.events.push(notebookReminder(target.titles[0],target.date,target.time,{ideaId:note.id}));
-   }else if(target.kind==='shopping'){
-    addToShoppingList(target.titles,note.id);
-   }else{
-    for(const title of target.titles)state.tasks.push({id:id(),title,listId:'local',notes:'',done:false,date:target.date,time:target.time,priority:'time',ideaId:note.id});
-   }
-   note.quickCaptureDestination=target.kind;
-   save();await mirrorQueue;
-   if(storageError)throw Error('Could not confirm a safe save. Keep this window open and try again.');
-  }
-  if(target?.kind==='shopping'&&note.quickCaptureDestination==='shopping')return {listId:'1',listTitle:'Shopping List'};
- }});
+  openModal(
+    shared?.fromShare ? 'Quick Preview' : 'Quick Notes',
+    '<div id="quick-capture-root"></div>',
+  );
+  const root = document.querySelector('#quick-capture-root');
+  const previewPromise = shared?.url ? fetchLinkPreview(shared.url) : Promise.resolve(null);
+  quickCaptureController = mountQuickCapture({
+    root,
+    shared,
+    standalone: launchQuickCapture,
+    dictation,
+    toast,
+    previewPromise,
+    onViewShopping: () => {
+      closeModal();
+      openShoppingList();
+    },
+    onViewNotes: () => {
+      closeModal();
+      openQuickNotes();
+    },
+    onClose: () => {
+      if (shared?.fromShare) {
+        try {
+          sessionStorage.removeItem(shareSessionKey);
+        } catch {}
+        history.replaceState(null, '', location.pathname + location.hash);
+      }
+      closeModal();
+      if (launchQuickCapture) {
+        document.body.classList.add('quick-capture-launch');
+        document.title = 'Quick Notes closed · Unbound';
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          '<main class="quick-capture-closed" role="status"><h1>Quick Notes closed</h1><p>You can close this window, or open Unbound when you are ready.</p><a class="secondary" href="./">Open Unbound</a></main>',
+        );
+        window.close();
+      } else render();
+    },
+    onSave: async (capture) => {
+      if (accountLocked || externalChange || storageCorrupt)
+        throw Error('Notebook changed or needs recovery. Your draft is still here.');
+      const noteKey = capture.captureId;
+      const safeUrl = normaliseShareUrl(capture.sharedUrl);
+      const note = saveCaptureIdea({
+        notes: state.notes,
+        entries: state.entries,
+        capture,
+        makeId: id,
+        now: new Date().toISOString(),
+      });
+      state.entries[paperEntry(note.id, 'mode')] = 'text';
+      save();
+      await mirrorQueue;
+      if (safeUrl && previewPromise) {
+        previewPromise
+          .then((metadata) => {
+            if (!metadata) return;
+            const saved = state.notes.find((item) => item.id === note.id);
+            if (!saved) return;
+            saved.previewMetadata = { ...metadata };
+            saved.contentType = metadata.contentType;
+            saved.source = metadata.source;
+            saved.sharedTitle = metadata.title || saved.sharedTitle;
+            saved.title = saved.title || saved.sharedTitle;
+            save();
+          })
+          .catch(() => {});
+      }
+      if (storageError)
+        throw Error(
+          'The device could not confirm a safe save. Keep this window open and try again.',
+        );
+      if (capture.image) {
+        const file = new File([capture.image], 'Quick note image.jpg', {
+          type: 'image/jpeg',
+          lastModified: Date.now(),
+        });
+        await noteMedia.addTo(note.id, file, noteKey, KEY);
+        await mirrorQueue;
+        if (storageError)
+          throw Error(
+            'The photo could not be safely saved. Your text and draft are preserved; try again.',
+          );
+      }
+      const target = capture.target;
+      if (target && !note.quickCaptureDestination) {
+        if (accountLocked || externalChange || storageCorrupt || !state.notes.includes(note))
+          throw Error('Notebook changed. Your draft is still here.');
+        if (target.kind === 'reminder') {
+          state.events.push(
+            notebookReminder(target.titles[0], target.date, target.time, { ideaId: note.id }),
+          );
+        } else if (target.kind === 'shopping') {
+          addToShoppingList(target.titles, note.id);
+        } else {
+          for (const title of target.titles)
+            state.tasks.push({
+              id: id(),
+              title,
+              listId: 'local',
+              notes: '',
+              done: false,
+              date: target.date,
+              time: target.time,
+              priority: 'time',
+              ideaId: note.id,
+            });
+        }
+        note.quickCaptureDestination = target.kind;
+        save();
+        await mirrorQueue;
+        if (storageError)
+          throw Error('Could not confirm a safe save. Keep this window open and try again.');
+      }
+      if (target?.kind === 'shopping' && note.quickCaptureDestination === 'shopping')
+        return { listId: '1', listTitle: 'Shopping List' };
+    },
+  });
 }
-document.addEventListener('click',event=>{
- const button=event.target.closest('[data-action="quick-capture"],[data-action="quick-capture-organise"],[data-action="idea-organise"],[data-action="idea-add-trip"],[data-action="idea-collection-create"],[data-action="idea-collection-rename"],[data-action="idea-collection-delete"],[data-idea-filter]');
- if(!button)return;
- if(button.dataset.ideaFilter){event.preventDefault();event.stopImmediatePropagation();ideaCollectionFilter=button.dataset.ideaFilter;ideaInboxOpen=true;render();return;}
- if(button.dataset.action==='idea-add-trip'){event.preventDefault();event.stopImmediatePropagation();getTravelPlanner().addIdea(button.dataset.noteId).catch(err=>toast(err.message));return;}
- if(button.dataset.action==='idea-organise'||button.dataset.action==='quick-capture-organise'){
-  event.preventDefault();event.stopImmediatePropagation();const item=state.notes.find(note=>note.id===button.dataset.noteId);if(!item)return;
-  const options=`<option value="inbox">Quick Notes</option>${(state.collections||[]).map(collection=>`<option value="${esc(collection.id)}" ${item.collectionId===collection.id?'selected':''}>${esc(collection.name)}</option>`).join('')}<option value="new">+ Create a collection</option>`;
-  openModal('Organise saved item',`<form id="idea-organise" data-note-id="${esc(item.id)}"><label>Move to<select name="collectionId">${options}</select></label><label class="idea-new-collection-name" hidden>Collection name<input name="collectionName" maxlength="60" placeholder="e.g. Japan Holiday"></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save</button></div></form>`);
-  const select=document.querySelector('#idea-organise [name=collectionId]'),name=document.querySelector('.idea-new-collection-name');select.addEventListener('change',()=>name.hidden=select.value!=='new');return;
- }
- if(button.dataset.action==='idea-collection-create'){event.preventDefault();event.stopImmediatePropagation();openModal('Create collection',`<form id="idea-collection-create"><label>Collection name<input name="name" maxlength="60" required placeholder="e.g. Holiday Ideas"></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Create</button></div></form>`);return;}
- if(button.dataset.action==='idea-collection-rename'){event.preventDefault();event.stopImmediatePropagation();const collection=state.collections.find(item=>item.id===button.dataset.collectionId);if(!collection)return;openModal('Rename collection',`<form id="idea-collection-rename" data-collection-id="${esc(collection.id)}"><label>Collection name<input name="name" maxlength="60" required value="${esc(collection.name)}"></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save name</button></div></form>`);return;}
- if(button.dataset.action==='idea-collection-delete'){event.preventDefault();event.stopImmediatePropagation();const collection=state.collections.find(item=>item.id===button.dataset.collectionId);if(!collection)return;confirmAction('Delete collection?',`Delete “${collection.name}”? Its items will return to Quick Notes.`,()=>{state.notes.filter(item=>item.collectionId===collection.id).forEach(item=>{delete item.collectionId;item.quickCapture=true;item.quickCaptureInbox=true;});state.collections=state.collections.filter(item=>item.id!==collection.id);ideaCollectionFilter='inbox';save();render();toast('Collection deleted. Its items are in Quick Notes.');});return;}
- event.preventDefault();event.stopImmediatePropagation();
- if(button.dataset.action==='quick-capture'){showQuickCapture();return;}
- const note=state.notes.find(item=>item.id===button.dataset.noteId);
- if(!note)return;
- note.quickCaptureInbox=false;save();render();toast('Moved to Saved Ideas.');
+document.addEventListener('click', (event) => {
+  const button = event.target.closest(
+    '[data-action="quick-capture"],[data-action="quick-capture-organise"],[data-action="idea-organise"],[data-action="idea-add-trip"],[data-action="idea-collection-create"],[data-action="idea-collection-rename"],[data-action="idea-collection-delete"],[data-idea-filter]',
+  );
+  if (!button) return;
+  if (button.dataset.ideaFilter) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    ideaCollectionFilter = button.dataset.ideaFilter;
+    ideaInboxOpen = true;
+    render();
+    return;
+  }
+  if (button.dataset.action === 'idea-add-trip') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    getTravelPlanner()
+      .addIdea(button.dataset.noteId)
+      .catch((err) => toast(err.message));
+    return;
+  }
+  if (
+    button.dataset.action === 'idea-organise' ||
+    button.dataset.action === 'quick-capture-organise'
+  ) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const item = state.notes.find((note) => note.id === button.dataset.noteId);
+    if (!item) return;
+    const options = `<option value="inbox">Quick Notes</option>${(state.collections || []).map((collection) => `<option value="${esc(collection.id)}" ${item.collectionId === collection.id ? 'selected' : ''}>${esc(collection.name)}</option>`).join('')}<option value="new">+ Create a collection</option>`;
+    openModal(
+      'Organise saved item',
+      `<form id="idea-organise" data-note-id="${esc(item.id)}"><label>Move to<select name="collectionId">${options}</select></label><label class="idea-new-collection-name" hidden>Collection name<input name="collectionName" maxlength="60" placeholder="e.g. Japan Holiday"></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save</button></div></form>`,
+    );
+    const select = document.querySelector('#idea-organise [name=collectionId]'),
+      name = document.querySelector('.idea-new-collection-name');
+    select.addEventListener('change', () => (name.hidden = select.value !== 'new'));
+    return;
+  }
+  if (button.dataset.action === 'idea-collection-create') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    openModal(
+      'Create collection',
+      `<form id="idea-collection-create"><label>Collection name<input name="name" maxlength="60" required placeholder="e.g. Holiday Ideas"></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Create</button></div></form>`,
+    );
+    return;
+  }
+  if (button.dataset.action === 'idea-collection-rename') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const collection = state.collections.find((item) => item.id === button.dataset.collectionId);
+    if (!collection) return;
+    openModal(
+      'Rename collection',
+      `<form id="idea-collection-rename" data-collection-id="${esc(collection.id)}"><label>Collection name<input name="name" maxlength="60" required value="${esc(collection.name)}"></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save name</button></div></form>`,
+    );
+    return;
+  }
+  if (button.dataset.action === 'idea-collection-delete') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const collection = state.collections.find((item) => item.id === button.dataset.collectionId);
+    if (!collection) return;
+    confirmAction(
+      'Delete collection?',
+      `Delete “${collection.name}”? Its items will return to Quick Notes.`,
+      () => {
+        state.notes
+          .filter((item) => item.collectionId === collection.id)
+          .forEach((item) => {
+            delete item.collectionId;
+            item.quickCapture = true;
+            item.quickCaptureInbox = true;
+          });
+        state.collections = state.collections.filter((item) => item.id !== collection.id);
+        ideaCollectionFilter = 'inbox';
+        save();
+        render();
+        toast('Collection deleted. Its items are in Quick Notes.');
+      },
+    );
+    return;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (button.dataset.action === 'quick-capture') {
+    showQuickCapture();
+    return;
+  }
+  const note = state.notes.find((item) => item.id === button.dataset.noteId);
+  if (!note) return;
+  note.quickCaptureInbox = false;
+  save();
+  render();
+  toast('Moved to Saved Ideas.');
 });
-function coverStyle(c=state.settings.cover){const design=coverById(c);if(design)return `background-image:url('${design.file}');background-size:100% 100%;background-position:center;`;if(c!=='custom'&&Number(c)<=20)return `background-image:url('assets/cover-${String(c).padStart(2,'0')}-premium-v3.webp');background-size:cover;background-position:center;`;if(c==='custom')return `background-image:url('${state.settings.customCover}');background-size:cover;background-position:${state.settings.coverPosition??50}% center;`;if(Number(c)>=20)return `background-image:url('assets/${coverFiles[Number(c)-20]}.webp');background-size:100% 100%;background-position:center;`;const index=Number(c)%10;return `${Number(c)>=10?"--atlas:url('assets/cover-atlas-classic-realistic-v2.webp');background-image:url('assets/cover-atlas-classic-realistic-v2.webp');":''}--cover-position:${index%2?100:0}% ${Math.floor(index/2)*25}%;`;}
-function coverMaterial(c=state.settings.cover){if(coverById(c))return coverById(c).material;const n=Number(c);if([0,1,11,12,20,21,22,23,24,25,26,32,33,34,35,36,37,39].includes(n))return 'leather';if([5,8,10,13,14,19,28,31].includes(n))return 'cloth';if([16,18].includes(n))return 'foil';if([3,4,7,9,27,30,38].includes(n))return 'gloss';if([2,6,15,29].includes(n))return 'relief';return 'printed';}
-function applyTheme(){document.documentElement.style.setProperty('--ink',state.settings.ink);document.documentElement.style.setProperty('--hand',`'${state.settings.font}', 'Segoe Print', 'Bradley Hand', cursive`);}
-let calendarTasksPainted=null,calendarTaskRepaintPending=false;
-function render(){
- document.querySelectorAll('body > .weather-scrim,body > .weather-popover').forEach(el=>el.remove());
- document.body.classList.add('app-ready');
- ideaSizeAbort?.abort();clearIdeaSizeTimer();ideaSizeDragging=false;document.querySelectorAll('[data-idea-size-popover]').forEach(el=>el.remove());
- if(section==='habits'){section='calendar';view='day';}
- const openingCalendar=!closed&&section==='calendar'&&calendarTasksPainted===null;
- calendarTasksPainted=!closed&&section==='calendar'?calendarTaskSignature():null;
- calendarTaskRepaintPending=false;
- if(openingCalendar)queueMicrotask(refreshTaskViews);
- window.dispatchEvent(new CustomEvent('unbound:desk-state',{detail:state.settings.deskBackground||null}));
- if(shoppingVoiceSession&&(!shoppingVoiceAvailable()||shoppingVoiceSession.key!==KEY||!shoppingItems(state).some(item=>!item.done)))stopShoppingVoice();
- // The notebook can repaint in the background without replacing the open
- // Quick Notes field. Keep its recording attached to that same modal.
- if(!modal.open||!modal.querySelector('[data-qc-text]'))dictation.dismiss();
- taskView.capture();
- if(inkDrawing){saveIdeaInk();inkDrawing=null;}
- const oldPage=document.querySelector('.page-content'),oldScroll=oldPage?.scrollTop||0,oldWindow=window.scrollY;
- const sectionScroll=document.querySelector('.section-tabs')?.scrollLeft||0;
- calendarHighlightCleanup();applyTheme();if(closed){previousView='';renderCover();renderRibbons();updateSaveStatus();if(hasSharedInvite())getSharedNotes().openInvite();return;}const plannerNavigation=section==='goals'?(plannerMode==='travel'?`travel:${getTravelPlanner().screenKey()}`:plannerMode||'root'):'';const navigationKey=section+':'+view+':'+date+':'+(['notes','launchpad'].includes(section)?noteId:'')+':'+plannerNavigation;const turn=previousView&&previousView!==navigationKey;const oldDate=previousView.split(':')[2];const backwards=oldDate&&date<oldDate;const departing=turn?capturePage(document.querySelector('.book')):null;const titles={calendar:view==='year'?`${year()} at a glance`:view==='month'?`${months[month()]} ${year()}`:view==='week'?`${formatDate(monday(date),{day:'numeric',month:'short'})} — ${formatDate(addDays(monday(date),6),{day:'numeric',month:'short',year:'numeric'})}`:formatDate(date,{weekday:'long',day:'numeric',month:'long'}),goals:plannerTitle(),tasks:'To do',notes:'Notes & ideas',habits:`${months[month()]} habits`,reflection:`${months[month()]} reflection`,launchpad:'Notes & Ideas'};
-const budgetPage=section==='goals'&&plannerPage&&entry(`form:${plannerPage}:type`)==='household-budget';
-const mobileViews=`<nav class="mobile-view-switch" aria-label="Mobile calendar view">${['day','week','month','year'].map(v=>`<button data-mobile-view="${v}" aria-pressed="${section==='calendar'&&view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</nav>`;
-const navTabs=navigationTabRecords(),selectedCustomTab=navTabs.some(tab=>tab.kind==='form'&&tab.formKey===plannerPage||tab.kind==='tool'&&isCurrentToolTab(tab.tool))&&section==='goals';
-const orderedTabsMarkup=navTabs.map(tab=>tab.kind==='survey'?`<button type="button" class="section-tab mobile-pinned-tab" data-nav-tab-id="${SURVEY_NAV_ID}" data-action="open-survey-studio" data-tab-tone="copper" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"><span class="pinned-tab-icon" aria-hidden="true">✓</span><span class="pinned-tab-title">Surveys</span>${navigationTabGrip()}</button>`:tab.kind==='tool'?`<button type="button" class="section-tab mobile-pinned-tab" data-nav-tab-id="${tab.id}" data-planner-choice="${tab.tool}" data-tab-tone="${tab.tone}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" aria-current="${isCurrentToolTab(tab.tool)?'page':'false'}">${pinnedTabCaption(tab)}${navigationTabGrip()}</button>`:tab.kind==='builtin'?`<button class="section-tab" data-nav-tab-id="${esc(tab.id)}" data-section="${esc(tab.id)}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" aria-current="${section===tab.id&&!(tab.id==='goals'&&(plannerPinned||selectedCustomTab))?'page':'false'}">${esc(tab.label)}${navigationTabGrip()}</button>`:`<button class="section-tab mobile-pinned-tab" data-nav-tab-id="${esc(tab.id)}" data-planner-open="${esc(tab.formKey)}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" ${tab.tone?`data-tab-tone="${esc(tab.tone)}"`:''} aria-current="${section==='goals'&&plannerPage===tab.formKey?'page':'false'}">${pinnedTabCaption(tab)}${navigationTabGrip()}</button>`).join('')+'<button class="section-tab section-tab-manage" data-action="manage-tabs" aria-label="Manage notebook tabs" title="Tab settings">⚙</button>';
-
-
-app.innerHTML=`<div class="book-shell"><nav class="section-tabs" aria-label="Notebook sections">${orderedTabsMarkup}</nav><button class="bookmark-today" data-action="today" title="Go to today" aria-label="Go to today">TODAY</button><div class="book section-${section} view-${view} ${section==='goals'&&plannerMode?`planner-mode-${plannerMode}`:''} ${turn?'turning':''}" ${section==='calendar'&&view==='day'?'data-day-swipe="true"':''}>${section==='calendar'?mobileViews:''}<div class="book-head ${budgetPage?'budget-duplicate-heading':''} ${section==='calendar'?`calendar-page-head calendar-page-head-${view} month-tone-${month()+1}`:''}"><div><div class="eyebrow">${section==='calendar'&&view==='week'?`Week ${isoWeek(date).week} · `:''}Unbound</div><h1>${titles[section]}</h1></div>${section==='goals'&&!budgetPage?plannerHeaderPin():''}${section==='calendar'?'<div class="calendar-header-art" aria-hidden="true"><i></i><i></i><i></i></div>':''}<div class="date-controls" ${!['calendar','habits','reflection'].includes(section)?'hidden':''}><button class="round-button" data-action="prev" aria-label="Previous ${view}">‹</button><select id="year-select" aria-label="Planner year">${Array.from({length:21},(_,i)=>year()-10+i).map(y=>`<option ${y===year()?'selected':''}>${y}</option>`).join('')}</select><button class="round-button" data-action="next" aria-label="Next ${view}">›</button>${section==='calendar'&&view==='day'?weatherMarkup():`<button class="today-button" data-action="today">Today</button>${section==='calendar'?(view==='week'?weekWeatherMarkup():'<button class="primary" data-action="add-event">+ Event</button>'):''}`}</div></div><div class="page-content">${section==='calendar'?calendarHighlightMarkup():''}${section==='calendar'?'<div class="calendar-highlight-surface">':''}${renderSection()}${section==='calendar'?'<canvas id="calendar-highlight-canvas" aria-label="Calendar highlighter overlay"></canvas></div>':''}</div><footer class="page-footer">${section==='calendar'?`<div class="view-switch" aria-label="Calendar view">${['year','month','week','day'].map(v=>`<button data-view="${v}" class="${v===view?'active':''}" aria-pressed="${v===view}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`:''}</footer></div><nav class="month-tabs" aria-label="Months">${months.map((m,i)=>`<button class="month-tab ${i===month()?'active':''}" data-month="${i}" aria-label="${m}">${m.slice(0,3).toUpperCase()}</button>`).join('')}</nav></div>`;previousView=navigationKey;getSharedNotes().afterRender();
-if(shoppingVoiceSession)paintShoppingVoice();
-if(weatherOpen){
- const weatherButton=document.querySelector('.day-weather');
- const weatherPopover=document.querySelector('.weather-popover');
- const weatherScrim=document.querySelector('.weather-scrim');
- if(weatherScrim)document.body.appendChild(weatherScrim);
- if(weatherPopover){
-  document.body.appendChild(weatherPopover);
-  const rect=weatherButton?.getBoundingClientRect();
-  if(rect){
-   const width=weatherPopover.getBoundingClientRect().width;
-   const height=weatherPopover.getBoundingClientRect().height;
-   const left=Math.max(10,Math.min(rect.right-width,window.innerWidth-width-10));
-   const below=rect.bottom+8;
-   weatherPopover.style.left=left+'px';
-   weatherPopover.style.top=(below+height<=window.innerHeight-10?below:Math.max(10,rect.top-height-8))+'px';
+function coverStyle(c = state.settings.cover) {
+  const design = coverById(c);
+  if (design)
+    return `background-image:url('${design.file}');background-size:100% 100%;background-position:center;`;
+  if (c !== 'custom' && Number(c) <= 20)
+    return `background-image:url('assets/cover-${String(c).padStart(2, '0')}-premium-v3.webp');background-size:cover;background-position:center;`;
+  if (c === 'custom')
+    return `background-image:url('${state.settings.customCover}');background-size:cover;background-position:${state.settings.coverPosition ?? 50}% center;`;
+  if (Number(c) >= 20)
+    return `background-image:url('assets/${coverFiles[Number(c) - 20]}.webp');background-size:100% 100%;background-position:center;`;
+  const index = Number(c) % 10;
+  return `${Number(c) >= 10 ? "--atlas:url('assets/cover-atlas-classic-realistic-v2.webp');background-image:url('assets/cover-atlas-classic-realistic-v2.webp');" : ''}--cover-position:${index % 2 ? 100 : 0}% ${Math.floor(index / 2) * 25}%;`;
+}
+function coverMaterial(c = state.settings.cover) {
+  if (coverById(c)) return coverById(c).material;
+  const n = Number(c);
+  if ([0, 1, 11, 12, 20, 21, 22, 23, 24, 25, 26, 32, 33, 34, 35, 36, 37, 39].includes(n))
+    return 'leather';
+  if ([5, 8, 10, 13, 14, 19, 28, 31].includes(n)) return 'cloth';
+  if ([16, 18].includes(n)) return 'foil';
+  if ([3, 4, 7, 9, 27, 30, 38].includes(n)) return 'gloss';
+  if ([2, 6, 15, 29].includes(n)) return 'relief';
+  return 'printed';
+}
+function applyTheme() {
+  document.documentElement.style.setProperty('--ink', state.settings.ink);
+  document.documentElement.style.setProperty(
+    '--hand',
+    `'${state.settings.font}', 'Segoe Print', 'Bradley Hand', cursive`,
+  );
+}
+let calendarTasksPainted = null,
+  calendarTaskRepaintPending = false;
+function render() {
+  document
+    .querySelectorAll('body > .weather-scrim,body > .weather-popover')
+    .forEach((el) => el.remove());
+  document.body.classList.add('app-ready');
+  ideaSizeAbort?.abort();
+  clearIdeaSizeTimer();
+  ideaSizeDragging = false;
+  document.querySelectorAll('[data-idea-size-popover]').forEach((el) => el.remove());
+  if (section === 'habits') {
+    section = 'calendar';
+    view = 'day';
   }
- }
-}
-if(!turn){const nextPage=document.querySelector('.page-content');if(nextPage)nextPage.scrollTop=oldScroll;window.scrollTo({top:oldWindow,behavior:'instant'});}
+  const openingCalendar = !closed && section === 'calendar' && calendarTasksPainted === null;
+  calendarTasksPainted = !closed && section === 'calendar' ? calendarTaskSignature() : null;
+  calendarTaskRepaintPending = false;
+  if (openingCalendar) queueMicrotask(refreshTaskViews);
+  window.dispatchEvent(
+    new CustomEvent('unbound:desk-state', { detail: state.settings.deskBackground || null }),
+  );
+  if (
+    shoppingVoiceSession &&
+    (!shoppingVoiceAvailable() ||
+      shoppingVoiceSession.key !== KEY ||
+      !shoppingItems(state).some((item) => !item.done))
+  )
+    stopShoppingVoice();
+  // The notebook can repaint in the background without replacing the open
+  // Quick Notes field. Keep its recording attached to that same modal.
+  if (!modal.open || !modal.querySelector('[data-qc-text]')) dictation.dismiss();
+  taskView.capture();
+  if (inkDrawing) {
+    saveIdeaInk();
+    inkDrawing = null;
+  }
+  const oldPage = document.querySelector('.page-content'),
+    oldScroll = oldPage?.scrollTop || 0,
+    oldWindow = window.scrollY;
+  const sectionScroll = document.querySelector('.section-tabs')?.scrollLeft || 0;
+  calendarHighlightCleanup();
+  applyTheme();
+  if (closed) {
+    previousView = '';
+    renderCover();
+    renderRibbons();
+    updateSaveStatus();
+    if (hasSharedInvite()) getSharedNotes().openInvite();
+    return;
+  }
+  const plannerNavigation =
+    section === 'goals'
+      ? plannerMode === 'travel'
+        ? `travel:${getTravelPlanner().screenKey()}`
+        : plannerMode || 'root'
+      : '';
+  const navigationKey =
+    section +
+    ':' +
+    view +
+    ':' +
+    date +
+    ':' +
+    (['notes', 'launchpad'].includes(section) ? noteId : '') +
+    ':' +
+    plannerNavigation;
+  const turn = previousView && previousView !== navigationKey;
+  const oldDate = previousView.split(':')[2];
+  const backwards = oldDate && date < oldDate;
+  const departing = turn ? capturePage(document.querySelector('.book')) : null;
+  const titles = {
+    calendar:
+      view === 'year'
+        ? `${year()} at a glance`
+        : view === 'month'
+          ? `${months[month()]} ${year()}`
+          : view === 'week'
+            ? `${formatDate(monday(date), { day: 'numeric', month: 'short' })} — ${formatDate(addDays(monday(date), 6), { day: 'numeric', month: 'short', year: 'numeric' })}`
+            : formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),
+    goals: plannerTitle(),
+    tasks: 'To do',
+    notes: 'Notes & ideas',
+    habits: `${months[month()]} habits`,
+    reflection: `${months[month()]} reflection`,
+    launchpad: 'Notes & Ideas',
+  };
+  const budgetPage =
+    section === 'goals' && plannerPage && entry(`form:${plannerPage}:type`) === 'household-budget';
+  const mobileViews = `<nav class="mobile-view-switch" aria-label="Mobile calendar view">${['day', 'week', 'month', 'year'].map((v) => `<button data-mobile-view="${v}" aria-pressed="${section === 'calendar' && view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</nav>`;
+  const navTabs = navigationTabRecords(),
+    selectedCustomTab =
+      navTabs.some(
+        (tab) =>
+          (tab.kind === 'form' && tab.formKey === plannerPage) ||
+          (tab.kind === 'tool' && isCurrentToolTab(tab.tool)),
+      ) && section === 'goals';
+  const orderedTabsMarkup =
+    navTabs
+      .map((tab) =>
+        tab.kind === 'survey'
+          ? `<button type="button" class="section-tab mobile-pinned-tab" data-nav-tab-id="${SURVEY_NAV_ID}" data-action="open-survey-studio" data-tab-tone="copper" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"><span class="pinned-tab-icon" aria-hidden="true">✓</span><span class="pinned-tab-title">Surveys</span>${navigationTabGrip()}</button>`
+          : tab.kind === 'tool'
+            ? `<button type="button" class="section-tab mobile-pinned-tab" data-nav-tab-id="${tab.id}" data-planner-choice="${tab.tool}" data-tab-tone="${tab.tone}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" aria-current="${isCurrentToolTab(tab.tool) ? 'page' : 'false'}">${pinnedTabCaption(tab)}${navigationTabGrip()}</button>`
+            : tab.kind === 'builtin'
+              ? `<button class="section-tab" data-nav-tab-id="${esc(tab.id)}" data-section="${esc(tab.id)}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" aria-current="${section === tab.id && !(tab.id === 'goals' && (plannerPinned || selectedCustomTab)) ? 'page' : 'false'}">${esc(tab.label)}${navigationTabGrip()}</button>`
+              : `<button class="section-tab mobile-pinned-tab" data-nav-tab-id="${esc(tab.id)}" data-planner-open="${esc(tab.formKey)}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" ${tab.tone ? `data-tab-tone="${esc(tab.tone)}"` : ''} aria-current="${section === 'goals' && plannerPage === tab.formKey ? 'page' : 'false'}">${pinnedTabCaption(tab)}${navigationTabGrip()}</button>`,
+      )
+      .join('') +
+    '<button class="section-tab section-tab-manage" data-action="manage-tabs" aria-label="Manage notebook tabs" title="Tab settings">⚙</button>';
 
+  app.innerHTML = `<div class="book-shell"><nav class="section-tabs" aria-label="Notebook sections">${orderedTabsMarkup}</nav><button class="bookmark-today" data-action="today" title="Go to today" aria-label="Go to today">TODAY</button><div class="book section-${section} view-${view} ${section === 'goals' && plannerMode ? `planner-mode-${plannerMode}` : ''} ${turn ? 'turning' : ''}" ${section === 'calendar' && view === 'day' ? 'data-day-swipe="true"' : ''}>${section === 'calendar' ? mobileViews : ''}<div class="book-head ${budgetPage ? 'budget-duplicate-heading' : ''} ${section === 'calendar' ? `calendar-page-head calendar-page-head-${view} month-tone-${month() + 1}` : ''}"><div><div class="eyebrow">${section === 'calendar' && view === 'week' ? `Week ${isoWeek(date).week} · ` : ''}Unbound</div><h1>${titles[section]}</h1></div>${section === 'goals' && !budgetPage ? plannerHeaderPin() : ''}${section === 'calendar' ? '<div class="calendar-header-art" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}<div class="date-controls" ${!['calendar', 'habits', 'reflection'].includes(section) ? 'hidden' : ''}><button class="round-button" data-action="prev" aria-label="Previous ${view}">‹</button><select id="year-select" aria-label="Planner year">${Array.from(
+    { length: 21 },
+    (_, i) => year() - 10 + i,
+  )
+    .map((y) => `<option ${y === year() ? 'selected' : ''}>${y}</option>`)
+    .join(
+      '',
+    )}</select><button class="round-button" data-action="next" aria-label="Next ${view}">›</button>${section === 'calendar' && view === 'day' ? weatherMarkup() : `<button class="today-button" data-action="today">Today</button>${section === 'calendar' ? (view === 'week' ? weekWeatherMarkup() : '<button class="primary" data-action="add-event">+ Event</button>') : ''}`}</div></div><div class="page-content">${section === 'calendar' ? calendarHighlightMarkup() : ''}${section === 'calendar' ? '<div class="calendar-highlight-surface">' : ''}${renderSection()}${section === 'calendar' ? '<canvas id="calendar-highlight-canvas" aria-label="Calendar highlighter overlay"></canvas></div>' : ''}</div><footer class="page-footer">${section === 'calendar' ? `<div class="view-switch" aria-label="Calendar view">${['year', 'month', 'week', 'day'].map((v) => `<button data-view="${v}" class="${v === view ? 'active' : ''}" aria-pressed="${v === view}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>` : ''}</footer></div><nav class="month-tabs" aria-label="Months">${months.map((m, i) => `<button class="month-tab ${i === month() ? 'active' : ''}" data-month="${i}" aria-label="${m}">${m.slice(0, 3).toUpperCase()}</button>`).join('')}</nav></div>`;
+  previousView = navigationKey;
+  getSharedNotes().afterRender();
+  if (shoppingVoiceSession) paintShoppingVoice();
+  if (weatherOpen) {
+    const weatherButton = document.querySelector('.day-weather');
+    const weatherPopover = document.querySelector('.weather-popover');
+    const weatherScrim = document.querySelector('.weather-scrim');
+    if (weatherScrim) document.body.appendChild(weatherScrim);
+    if (weatherPopover) {
+      document.body.appendChild(weatherPopover);
+      const rect = weatherButton?.getBoundingClientRect();
+      if (rect) {
+        const width = weatherPopover.getBoundingClientRect().width;
+        const height = weatherPopover.getBoundingClientRect().height;
+        const left = Math.max(10, Math.min(rect.right - width, window.innerWidth - width - 10));
+        const below = rect.bottom + 8;
+        weatherPopover.style.left = left + 'px';
+        weatherPopover.style.top =
+          (below + height <= window.innerHeight - 10
+            ? below
+            : Math.max(10, rect.top - height - 8)) + 'px';
+      }
+    }
+  }
+  if (!turn) {
+    const nextPage = document.querySelector('.page-content');
+    if (nextPage) nextPage.scrollTop = oldScroll;
+    window.scrollTo({ top: oldWindow, behavior: 'instant' });
+  }
 
+  if (departing && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    animatePageTurn(document.querySelector('.book'), departing, backwards, swipeTurnProgress);
+  swipeTurnProgress = 0;
 
-if(departing&&!matchMedia('(prefers-reduced-motion: reduce)').matches)animatePageTurn(document.querySelector('.book'),departing,backwards,swipeTurnProgress);swipeTurnProgress=0;
-
-document.querySelector('.book-shell')?.insertAdjacentHTML('beforeend',taskWidget.html());
-if(section==='calendar')setupCalendarHighlight();if(section==='calendar'&&view==='day')setupDayInk();if(section==='tasks')setupTaskNoteInk();if(section==='notes'||section==='launchpad')setupInk();if(section==='goals'&&plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom')customBuilder.mount();attachWritingTools(app);const tabs=document.querySelector('.section-tabs');if(tabs)tabs.scrollLeft=sectionScroll;attachQuickDelete(app);if(section==='tasks')taskView.restore();plannerFilterSaved();renderRibbons();updateSaveStatus();rememberPage();
+  document.querySelector('.book-shell')?.insertAdjacentHTML('beforeend', taskWidget.html());
+  if (section === 'calendar') setupCalendarHighlight();
+  if (section === 'calendar' && view === 'day') setupDayInk();
+  if (section === 'tasks') setupTaskNoteInk();
+  if (section === 'notes' || section === 'launchpad') setupInk();
+  if (
+    section === 'goals' &&
+    plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'custom'
+  )
+    customBuilder.mount();
+  attachWritingTools(app);
+  const tabs = document.querySelector('.section-tabs');
+  if (tabs) tabs.scrollLeft = sectionScroll;
+  attachQuickDelete(app);
+  if (section === 'tasks') taskView.restore();
+  plannerFilterSaved();
+  renderRibbons();
+  updateSaveStatus();
+  rememberPage();
 }
-let calendarHighlightEnabled=false,calendarHighlightColour='#f4d36c',calendarHighlightCleanup=()=>{};
-function calendarHighlightMarkup(){return `<div class="calendar-highlight-tools"><button type="button" data-action="highlight-toggle" aria-pressed="${calendarHighlightEnabled}" aria-expanded="false" aria-controls="calendar-highlight-picker">${calendarHighlightEnabled?'✓ Done':'✎ Highlight'}</button><div id="calendar-highlight-picker" class="calendar-highlight-picker" role="group" aria-label="Highlight options" hidden><div class="highlight-colours">${[["Gold","#f4d36c"],["Sage","#91a58f"],["Blue","#9bb3c9"],["Lavender","#b5a7c6"],["Rose","#bf9ba5"],["Tan","#bea185"]].map(([name,colour])=>`<button type="button" data-highlight-swatch="${colour}" aria-label="${name} highlight" title="${name}" style="--swatch:${colour}"><span aria-hidden="true"></span>${name}</button>`).join('')}</div><div class="highlight-picker-actions"><label>Custom colour <input type="color" data-highlight-colour value="${calendarHighlightColour}" aria-label="Highlight colour"></label><button type="button" data-action="highlight-undo">Undo</button><button type="button" data-action="highlight-clear">Erase highlights</button></div></div></div>`;}
-
-function setupCalendarHighlight(){
- calendarHighlightCleanup();
- const canvas=document.querySelector('#calendar-highlight-canvas'),page=canvas?.closest('.calendar-highlight-surface');if(!canvas||!page)return;
- const key='calendar-highlight:'+view+':'+(view==='year'?year():view==='month'?date.slice(0,7):view==='week'?monday(date):date);
- let strokes=structuredClone(state.ink[key]||[]),active=null;
- const draw=()=>{const rect=page.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.34;ctx.lineWidth=17;for(const stroke of strokes){ctx.strokeStyle=stroke.color;ctx.beginPath();stroke.points.forEach((p,i)=>i?ctx.lineTo(p.x*rect.width,p.y*rect.height):ctx.moveTo(p.x*rect.width,p.y*rect.height));ctx.stroke();}ctx.globalAlpha=1;};
- const resize=new ResizeObserver(draw),listeners=new AbortController();resize.observe(page);calendarHighlightCleanup=()=>{resize.disconnect();listeners.abort();};draw();
- const point=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};};
- canvas.style.pointerEvents=calendarHighlightEnabled?'auto':'none';canvas.style.touchAction=calendarHighlightEnabled?'none':'auto';
- canvas.onpointerdown=e=>{if(!calendarHighlightEnabled||active||e.button>0)return;e.preventDefault();e.stopPropagation();canvas.setPointerCapture(e.pointerId);active={color:calendarHighlightColour,points:[point(e)]};strokes.push(active);draw();};
- canvas.onpointermove=e=>{if(active&&canvas.hasPointerCapture(e.pointerId)){active.points.push(point(e));draw();}};
- canvas.onpointerup=canvas.onpointercancel=e=>{if(active&&canvas.hasPointerCapture(e.pointerId)){active=null;state.ink[key]=strokes;save();}};
- const toolbar=page.parentElement.querySelector('.calendar-highlight-tools'),toggle=toolbar.querySelector('[data-action="highlight-toggle"]'),picker=toolbar.querySelector('#calendar-highlight-picker');
- const closePicker=()=>{picker.hidden=true;toggle.setAttribute('aria-expanded','false');};
- const setEnabled=enabled=>{calendarHighlightEnabled=enabled;canvas.style.pointerEvents=enabled?'auto':'none';canvas.style.touchAction=enabled?'none':'auto';toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'✓ Done':'✎ Highlight';closePicker();};
- toolbar.querySelector('[data-action="highlight-undo"]').addEventListener('click',()=>{strokes.pop();state.ink[key]=strokes;save();draw();});
- toolbar.querySelector('[data-action="highlight-clear"]').addEventListener('click',()=>{strokes=[];state.ink[key]=[];save();draw();});
- const chooseColour=colour=>{calendarHighlightColour=colour;toolbar.querySelector('[data-highlight-colour]').value=colour;setEnabled(true);toggle.focus({preventScroll:true});};
- toolbar.querySelectorAll('[data-highlight-swatch]').forEach(button=>button.addEventListener('click',()=>chooseColour(button.dataset.highlightSwatch)));
- toolbar.querySelector('[data-highlight-colour]').addEventListener('change',e=>chooseColour(e.target.value));
- toggle.addEventListener('click',()=>{if(calendarHighlightEnabled){setEnabled(false);return;}const open=picker.hidden;picker.hidden=!open;toggle.setAttribute('aria-expanded',String(open));});
- document.addEventListener('click',e=>{if(!toolbar.contains(e.target))closePicker();},{signal:listeners.signal});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!picker.hidden){closePicker();toggle.focus({preventScroll:true});}},{signal:listeners.signal});
-}
-
-function setupDayInk(){
- const canvas=document.querySelector('#day-ink-canvas'),surface=canvas?.parentElement;if(!canvas||!surface)return;
- const key=`day:${date}:ink`,paths=(state.ink[key]||[]).map(normaliseStroke),clearButton=surface.querySelector('[data-clear-day-ink]');let active=null;
- const draw=()=>{const r=surface.getBoundingClientRect(),dpr=devicePixelRatio||1;canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);paths.forEach(p=>drawInkStroke(ctx,p,r.width,r.height));if(clearButton)clearButton.disabled=!paths.length;};
- const point=e=>{const r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),p:e.pressure||.5};};
- const update=()=>{const enabled=document.body.classList.contains('day-pencil-mode');canvas.style.pointerEvents=enabled?'auto':'none';canvas.style.touchAction=enabled?'none':'auto';};
- new ResizeObserver(draw).observe(surface);draw();update();
- canvas.onpointerdown=e=>{const isPenInput=e.pointerType==='pen'||e.pointerType==='touch'&&e.buttons===1;if(canvas.style.pointerEvents!=='auto'||!isPenInput||e.button>0||active)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);active=normaliseStroke({tool:'pen',color:state.settings.noteColour||state.settings.ink||'#313a41',size:state.settings.noteSize||3,points:[point(e)]});paths.push(active);state.ink[key]=paths;save();draw();};
- canvas.onpointermove=e=>{if(!active||!canvas.hasPointerCapture(e.pointerId))return;e.preventDefault();for(const sample of (e.getCoalescedEvents?.()?.length?e.getCoalescedEvents():[e]))active.points.push(point(sample));draw();};
- canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(!active)return;active=null;if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);state.ink[key]=paths;save();draw();};
- setupDayInk.update=update;
+let calendarHighlightEnabled = false,
+  calendarHighlightColour = '#f4d36c',
+  calendarHighlightCleanup = () => {};
+function calendarHighlightMarkup() {
+  return `<div class="calendar-highlight-tools"><button type="button" data-action="highlight-toggle" aria-pressed="${calendarHighlightEnabled}" aria-expanded="false" aria-controls="calendar-highlight-picker">${calendarHighlightEnabled ? '✓ Done' : '✎ Highlight'}</button><div id="calendar-highlight-picker" class="calendar-highlight-picker" role="group" aria-label="Highlight options" hidden><div class="highlight-colours">${[
+    ['Gold', '#f4d36c'],
+    ['Sage', '#91a58f'],
+    ['Blue', '#9bb3c9'],
+    ['Lavender', '#b5a7c6'],
+    ['Rose', '#bf9ba5'],
+    ['Tan', '#bea185'],
+  ]
+    .map(
+      ([name, colour]) =>
+        `<button type="button" data-highlight-swatch="${colour}" aria-label="${name} highlight" title="${name}" style="--swatch:${colour}"><span aria-hidden="true"></span>${name}</button>`,
+    )
+    .join(
+      '',
+    )}</div><div class="highlight-picker-actions"><label>Custom colour <input type="color" data-highlight-colour value="${calendarHighlightColour}" aria-label="Highlight colour"></label><button type="button" data-action="highlight-undo">Undo</button><button type="button" data-action="highlight-clear">Erase highlights</button></div></div></div>`;
 }
 
-document.addEventListener('click',e=>{const button=e.target.closest('[data-action="pencil"]');if(!button||!/Android/i.test(navigator.userAgent||'')||section!=='calendar'||view!=='day')return;e.preventDefault();e.stopImmediatePropagation();document.body.classList.toggle('day-pencil-mode');setupDayInk.update?.();document.querySelectorAll('[data-action="pencil"]').forEach(x=>x.setAttribute('aria-pressed',String(document.body.classList.contains('day-pencil-mode'))));toast(document.body.classList.contains('day-pencil-mode')?'S Pen handwriting enabled on today’s notes page.':'S Pen handwriting off.');},{capture:true});
-function coverYear(){return Number(state.settings.coverYear)||new Date().getFullYear();}
-function renderCover(){if(!startupReady)return;const c=state.settings.cover;app.innerHTML=`<div class="cover-scene"><div class="cover-controls"><button class="quiet-button" data-action="gallery">Personalise cover</button></div><div data-material="${coverMaterial()}" data-cover="${c}" ${coverAttributes(readCoverOptions(state.entries))} class="cover-book ${lightCovers.includes(Number(c))||coverById(c)?.light||c==='custom'?'light':''}" ${state.settings.coverInk?`style="--cover-ink:${state.settings.coverInk}"`:''}><div class="cover-art" style="${coverStyle()}"></div><div class="book-binding" aria-hidden="true"><div class="binding-rear"></div><div class="binding-round"></div></div><div class="page-block" aria-hidden="true"></div><div class="cover-light" aria-hidden="true"></div><div class="spine"></div><button class="cover-open" data-action="open" aria-label="Open ${coverYear()} planner">${coverInscription({id:c,owner:state.settings.owner||'',title:state.settings.title||'',year:coverYear(),escape:esc})}</button>${ornaments()}<button class="cover-tab" data-section="calendar">Calendar</button><button class="cover-tab" data-section="goals">Planning Tools</button><button class="cover-tab" data-section="tasks">To-Do List</button><button class="cover-tab cover-tab-quick-notes" data-action="quick-capture">Quick Notes</button><button class="ribbon" data-action="today" aria-label="Open today"><span>Today</span></button></div></div>`;}
-function eventColourStyle(e){return `--event-background:${eventColour(e.title,state.entries)}`;}
-function eventsFor(d){return [...state.events,...state.cachedGoogle.filter(e=>state.settings.selectedCalendars.includes(e.google.calendar))].filter(e=>eventOnDate(e,d)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));}
-function ruled(key,placeholder='Write here…',extra=''){return `<textarea class="ruled" data-entry="${esc(key)}" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}" ${extra}>${esc(entry(key))}</textarea>`;}
-function tools(){return `<div class="write-tools"><button data-action="pencil" title="Write with Apple Pencil or S Pen" aria-label="Pen"><span aria-hidden="true">✎</span><span class="writing-tool-label">Pen</span></button><button data-action="dictate" aria-label="Dictate"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span class="writing-tool-label">Dictate</span></button><button data-action="keyboard" aria-label="Type" title="Type"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h3M5 12h2m3 0h2m3 0h3M6 16h12"/></svg><span class="writing-tool-label">Type</span></button></div>`;}
-function tasksFor(d){return state.tasks.filter(t=>t.date===d&&!t.deleted&&!t.archived);}
-function ritualsFor(d){return (state.habits||[]).filter(r=>!r.deleted&&isScheduled(r,d));}
-const isNotebookReminder=e=>e.source==='notebook-reminder';
-const birthdayIcon=()=>`<svg class="birthday-cake" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="birthday-flame" d="M12 1c-1.6 1.8-2.1 3-.8 4.5 1.1 1 2.7.2 2.8-1.1.1-1.1-.8-2.4-2-3.4Z" fill="#db9b44"/><path d="M12 6v4M4 14v-3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3" stroke="#986341" stroke-width="1.5" fill="#fff4d5" stroke-linecap="round"/><rect x="3" y="14" width="18" height="7" rx="1.7" fill="#d7a399" stroke="#986341" stroke-width="1.4"/><path d="M4 16q3 3 5 0 3 3 6 0 3 3 5 0" fill="none" stroke="#fff4e6" stroke-width="1.3" stroke-linecap="round"/></svg>`;
-function birthdayEntryMarkup(e,d){
- if(!isBirthdayEvent(e)&&eventBirthYear(e,state.entries)===null)return esc(e.title);
- const age=birthdayAge(e,d,state.entries);
- return `<span class="birthday-entry">${birthdayIcon()}${age===null?'':`<span class="birthday-age" aria-label="Turns ${age}">${age}</span>`}<span class="birthday-title">${esc(e.title)}</span></span>`;
+function setupCalendarHighlight() {
+  calendarHighlightCleanup();
+  const canvas = document.querySelector('#calendar-highlight-canvas'),
+    page = canvas?.closest('.calendar-highlight-surface');
+  if (!canvas || !page) return;
+  const key =
+    'calendar-highlight:' +
+    view +
+    ':' +
+    (view === 'year'
+      ? year()
+      : view === 'month'
+        ? date.slice(0, 7)
+        : view === 'week'
+          ? monday(date)
+          : date);
+  let strokes = structuredClone(state.ink[key] || []),
+    active = null;
+  const draw = () => {
+    const rect = page.getBoundingClientRect(),
+      dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 17;
+    for (const stroke of strokes) {
+      ctx.strokeStyle = stroke.color;
+      ctx.beginPath();
+      stroke.points.forEach((p, i) =>
+        i
+          ? ctx.lineTo(p.x * rect.width, p.y * rect.height)
+          : ctx.moveTo(p.x * rect.width, p.y * rect.height),
+      );
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  };
+  const resize = new ResizeObserver(draw),
+    listeners = new AbortController();
+  resize.observe(page);
+  calendarHighlightCleanup = () => {
+    resize.disconnect();
+    listeners.abort();
+  };
+  draw();
+  const point = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  };
+  canvas.style.pointerEvents = calendarHighlightEnabled ? 'auto' : 'none';
+  canvas.style.touchAction = calendarHighlightEnabled ? 'none' : 'auto';
+  canvas.onpointerdown = (e) => {
+    if (!calendarHighlightEnabled || active || e.button > 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    canvas.setPointerCapture(e.pointerId);
+    active = { color: calendarHighlightColour, points: [point(e)] };
+    strokes.push(active);
+    draw();
+  };
+  canvas.onpointermove = (e) => {
+    if (active && canvas.hasPointerCapture(e.pointerId)) {
+      active.points.push(point(e));
+      draw();
+    }
+  };
+  canvas.onpointerup = canvas.onpointercancel = (e) => {
+    if (active && canvas.hasPointerCapture(e.pointerId)) {
+      active = null;
+      state.ink[key] = strokes;
+      save();
+    }
+  };
+  const toolbar = page.parentElement.querySelector('.calendar-highlight-tools'),
+    toggle = toolbar.querySelector('[data-action="highlight-toggle"]'),
+    picker = toolbar.querySelector('#calendar-highlight-picker');
+  const closePicker = () => {
+    picker.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+  };
+  const setEnabled = (enabled) => {
+    calendarHighlightEnabled = enabled;
+    canvas.style.pointerEvents = enabled ? 'auto' : 'none';
+    canvas.style.touchAction = enabled ? 'none' : 'auto';
+    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.textContent = enabled ? '✓ Done' : '✎ Highlight';
+    closePicker();
+  };
+  toolbar.querySelector('[data-action="highlight-undo"]').addEventListener('click', () => {
+    strokes.pop();
+    state.ink[key] = strokes;
+    save();
+    draw();
+  });
+  toolbar.querySelector('[data-action="highlight-clear"]').addEventListener('click', () => {
+    strokes = [];
+    state.ink[key] = [];
+    save();
+    draw();
+  });
+  const chooseColour = (colour) => {
+    calendarHighlightColour = colour;
+    toolbar.querySelector('[data-highlight-colour]').value = colour;
+    setEnabled(true);
+    toggle.focus({ preventScroll: true });
+  };
+  toolbar
+    .querySelectorAll('[data-highlight-swatch]')
+    .forEach((button) =>
+      button.addEventListener('click', () => chooseColour(button.dataset.highlightSwatch)),
+    );
+  toolbar
+    .querySelector('[data-highlight-colour]')
+    .addEventListener('change', (e) => chooseColour(e.target.value));
+  toggle.addEventListener('click', () => {
+    if (calendarHighlightEnabled) {
+      setEnabled(false);
+      return;
+    }
+    const open = picker.hidden;
+    picker.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!toolbar.contains(e.target)) closePicker();
+    },
+    { signal: listeners.signal },
+  );
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && !picker.hidden) {
+        closePicker();
+        toggle.focus({ preventScroll: true });
+      }
+    },
+    { signal: listeners.signal },
+  );
 }
-function calendarChip(e,d,separator=' '){
- const label=esc(calendarEventLabel(e,d,state.entries));
- const reminder=isNotebookReminder(e);
- return `<button type="button" class="entry-chip title-coloured ${reminder?'calendar-reminder-chip':''}" style="${eventColourStyle(e)}" data-edit-event="${esc(e.id)}" data-event-day="${d}" title="${reminder?'Reminder: ':''}${label}">${reminder?eventIcons('bell'):''}${e.time?esc(e.time)+separator:''}${birthdayEntryMarkup(e,d)}</button>`;
+
+function setupDayInk() {
+  const canvas = document.querySelector('#day-ink-canvas'),
+    surface = canvas?.parentElement;
+  if (!canvas || !surface) return;
+  const key = `day:${date}:ink`,
+    paths = (state.ink[key] || []).map(normaliseStroke),
+    clearButton = surface.querySelector('[data-clear-day-ink]');
+  let active = null;
+  const draw = () => {
+    const r = surface.getBoundingClientRect(),
+      dpr = devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    paths.forEach((p) => drawInkStroke(ctx, p, r.width, r.height));
+    if (clearButton) clearButton.disabled = !paths.length;
+  };
+  const point = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+      p: e.pressure || 0.5,
+    };
+  };
+  const update = () => {
+    const enabled = document.body.classList.contains('day-pencil-mode');
+    canvas.style.pointerEvents = enabled ? 'auto' : 'none';
+    canvas.style.touchAction = enabled ? 'none' : 'auto';
+  };
+  new ResizeObserver(draw).observe(surface);
+  draw();
+  update();
+  canvas.onpointerdown = (e) => {
+    const isPenInput = e.pointerType === 'pen' || (e.pointerType === 'touch' && e.buttons === 1);
+    if (canvas.style.pointerEvents !== 'auto' || !isPenInput || e.button > 0 || active) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    active = normaliseStroke({
+      tool: 'pen',
+      color: state.settings.noteColour || state.settings.ink || '#313a41',
+      size: state.settings.noteSize || 3,
+      points: [point(e)],
+    });
+    paths.push(active);
+    state.ink[key] = paths;
+    save();
+    draw();
+  };
+  canvas.onpointermove = (e) => {
+    if (!active || !canvas.hasPointerCapture(e.pointerId)) return;
+    e.preventDefault();
+    for (const sample of e.getCoalescedEvents?.()?.length ? e.getCoalescedEvents() : [e])
+      active.points.push(point(sample));
+    draw();
+  };
+  canvas.onpointerup =
+    canvas.onpointercancel =
+    canvas.onlostpointercapture =
+      (e) => {
+        if (!active) return;
+        active = null;
+        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        state.ink[key] = paths;
+        save();
+        draw();
+      };
+  setupDayInk.update = update;
 }
-function calendarMonthRitual(d,rituals){
- if(!rituals.length)return '';
- const count=`${rituals.length} ritual${rituals.length===1?'':'s'}`;
- return `<button type="button" class="entry-chip calendar-ritual-chip" data-date="${d}" aria-label="${count} on ${esc(formatDate(d,{day:'numeric',month:'long'}))}" title="${esc(rituals.map(r=>r.title).join(', '))}"><span aria-hidden="true">🌱</span> ${count}</button>`;
+
+document.addEventListener(
+  'click',
+  (e) => {
+    const button = e.target.closest('[data-action="pencil"]');
+    if (
+      !button ||
+      !/Android/i.test(navigator.userAgent || '') ||
+      section !== 'calendar' ||
+      view !== 'day'
+    )
+      return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    document.body.classList.toggle('day-pencil-mode');
+    setupDayInk.update?.();
+    document
+      .querySelectorAll('[data-action="pencil"]')
+      .forEach((x) =>
+        x.setAttribute('aria-pressed', String(document.body.classList.contains('day-pencil-mode'))),
+      );
+    toast(
+      document.body.classList.contains('day-pencil-mode')
+        ? 'S Pen handwriting enabled on today’s notes page.'
+        : 'S Pen handwriting off.',
+    );
+  },
+  { capture: true },
+);
+function coverYear() {
+  return Number(state.settings.coverYear) || new Date().getFullYear();
 }
-function calendarWeekRituals(d){
- const rituals=ritualsFor(d);
- if(!rituals.length)return '';
- return `<div class="week-rituals" aria-label="Rituals on ${esc(formatDate(d,{day:'numeric',month:'long'}))}">${rituals.map(r=>{
-  const checked=isComplete(r,d);
-  return `<div class="week-ritual-row"><button type="button" class="ritual-check ${checked?'checked':''}" data-ritual-complete="${esc(r.id)}" data-ritual-day="${d}" aria-pressed="${checked}" aria-label="${checked?'Uncheck':'Complete'} ${esc(r.title)} for ${d}">${checked?'✓':''}</button><button type="button" class="ritual-title" data-edit-ritual="${esc(r.id)}">${esc(r.title)}</button></div>`;
- }).join('')}</div>`;
+function renderCover() {
+  if (!startupReady) return;
+  const c = state.settings.cover;
+  app.innerHTML = `<div class="cover-scene"><div class="cover-controls"><button class="quiet-button backup-reminder-control" data-action="export-backup" data-backup-reminder hidden title="No cloud backup connected. Export a safety copy of your notebook.">Backup due · Export</button><button class="quiet-button" data-action="gallery">Personalise cover</button></div><div data-material="${coverMaterial()}" data-cover="${c}" ${coverAttributes(readCoverOptions(state.entries))} class="cover-book ${lightCovers.includes(Number(c)) || coverById(c)?.light || c === 'custom' ? 'light' : ''}" ${state.settings.coverInk ? `style="--cover-ink:${state.settings.coverInk}"` : ''}><div class="cover-art" style="${coverStyle()}"></div><div class="book-binding" aria-hidden="true"><div class="binding-rear"></div><div class="binding-round"></div></div><div class="page-block" aria-hidden="true"></div><div class="cover-light" aria-hidden="true"></div><div class="spine"></div><button class="cover-open" data-action="open" aria-label="Open ${coverYear()} planner">${coverInscription({ id: c, owner: state.settings.owner || '', title: state.settings.title || '', year: coverYear(), escape: esc })}</button>${ornaments()}<button class="cover-tab" data-section="calendar">Calendar</button><button class="cover-tab" data-section="goals">Planning Tools</button><button class="cover-tab" data-section="tasks">To-Do List</button><button class="cover-tab cover-tab-quick-notes" data-action="quick-capture">Quick Notes</button><button class="ribbon" data-action="today" aria-label="Open today"><span>Today</span></button></div></div>`;
 }
-async function showCalendarTaskSyncCheck(){
- const day=date,account=Accounts.user?.id,notebook=state;
- const version=new URL(document.querySelector('script[src*="app.js"]')?.src||location.href).searchParams.get('v')||'unknown';
- const count=tasks=>{
-  const visible=tasks.filter(t=>t?.date===day&&!t.deleted&&!t.archived);
-  const google=visible.filter(t=>t.googleTask?.id).length;
-  return `${visible.length} (${google} Google-linked, ${visible.length-google} notebook)`;
- };
- openModal('Calendar task sync check',`<p class="scratch-note">Read-only check for ${esc(formatDate(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}. The report contains counts, not task names, notes or email addresses.</p><textarea id="calendar-task-sync-report" rows="9" readonly data-no-writing-tools aria-label="Calendar task sync report"></textarea><p id="calendar-task-sync-copy-status" role="status"></p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Close</button><button type="button" class="primary" id="calendar-task-sync-copy" disabled>Copy report</button></div>`);
- const report=document.querySelector('#calendar-task-sync-report'),copy=document.querySelector('#calendar-task-sync-copy'),notice=document.querySelector('#calendar-task-sync-copy-status');
- report.value='Checking…';
- let accountCode=account?'Unavailable':'Not signed in',cloudRevision='—',cloudCount='Not checked',cloudBlocked=false;
- if(account&&Accounts.client&&!accountLocked){
-  try{
-   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('unbound-task-sync:'+account));
-   accountCode=Array.from(new Uint8Array(digest).slice(0,4),n=>n.toString(16).padStart(2,'0')).join('');
-  }catch{}
-  if(navigator.onLine){
-   try{
-    const rows=await Accounts.result(Accounts.client.from('notebooks').select('revision,tasks:data->tasks').limit(1));
-    if(!rows?.[0])cloudCount='No cloud notebook found';
-    else if(Array.isArray(rows[0].tasks)){cloudCount=count(rows[0].tasks);cloudRevision=Number(rows[0].revision)||'—';}
-    else cloudCount='Cloud task count unavailable';
-   }catch{cloudCount='Cloud read failed';cloudBlocked=true;}
-  }else cloudCount='Offline; not checked';
- }
- if(!report.isConnected||!modal.open||account!==Accounts.user?.id||notebook!==state||accountLocked)return;
- const status=storageCorrupt?'Notebook recovery needed':storageError?'Device save failed':externalChange?'Different tab updated the notebook':!navigator.onLine?'Offline':account?(accountManager?.cloudStatus()||'Checking cloud'):'Device-only notebook';
- report.value=[
-  `Calendar task sync · ${day}`,`Site: ${location.host} · app ${version}`,`Notebook account code: ${accountCode}`,
-  `This device: ${count(notebook.tasks)} · revision ${notebook._cloud?.revision||'—'}`,
-  `Cloud notebook: ${cloudCount} · revision ${cloudRevision}`,
-  `Notebook sync: ${status}`,`Notebook sync stage: ${accountManager?.syncStage()||'not checked'}`,`Google Tasks: ${Google.tasksConnected()?taskSyncStatus==='Google Tasks synchronised'?'Connected and checked':'Connected; check not confirmed':'Not connected on this device'}`
- ].join('\n');
- if(cloudBlocked)notice.textContent='Cloud could not be checked; the device counts are still useful.';
- copy.disabled=false;
- copy.onclick=async()=>{
-  try{await navigator.clipboard.writeText(report.value);notice.textContent='Report copied.';}
-  catch{report.focus();report.select();notice.textContent='Select and copy the report manually.';}
- };
+function eventColourStyle(e) {
+  return `--event-background:${eventColour(e.title, state.entries)}`;
 }
-function taskRow(t){return `<div class="task-row ${t.done?'done':''}"><input type="checkbox" data-task-check="${t.id}" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''}><button class="task-name" data-edit-task="${t.id}">${esc(t.title)}</button>${t.date?`<span class="task-meta">${formatDate(t.date,{day:'numeric',month:'short'})}</span>`:''}<button class="move-task" data-move-task="${t.id}" aria-label="Reschedule ${esc(t.title)}" title="Move to another date">↗</button></div>`;}
-function miniMonth(y,m){return `<section class="mini-month month-tone-${m+1}" aria-label="${months[m]} ${y}"><h2><button data-month="${m}" aria-label="Open ${months[m]} ${y}">${months[m]}</button></h2><table><thead><tr>${['M','T','W','T','F','S','S'].map((d,i)=>`<th class="${i>4?'weekend':''}">${d}</th>`).join('')}</tr></thead><tbody>${Array.from({length:6},(_,w)=>`<tr>${monthCells(y,m).slice(w*7,w*7+7).map(d=>{if(parseDate(d).getMonth()!==m)return '<td></td>';const dayEvents=eventsFor(d),birthdays=dayEvents.filter(isBirthdayEvent),hasEvent=dayEvents.length>0,hasTask=tasksFor(d).some(t=>!t.done);return `<td><button data-date="${d}" class="${d===TODAY?'today':''} ${hasEvent?'has-event':''} ${hasTask?'has-task':''}" aria-label="${formatDate(d,{day:'numeric',month:'long',year:'numeric'})}${hasEvent?', event':''}${hasTask?', task':''}${birthdays.length?', '+esc(birthdays.map(b=>calendarEventLabel(b,d,state.entries)).join(', ')):''}">${parseDate(d).getDate()}${birthdays.length?birthdayIcon():''}</button></td>`;}).join('')}</tr>`).join('')}</tbody></table></section>`;}
-const googleTaskSync=createTaskSync({api:Google.tasksApi,identity:Google.taskIdentity,getState:()=>state,
- active:()=>!accountLocked&&!externalChange&&!storageCorrupt&&Google.tasksConnected(),
- persist:async()=>{taskSyncSaving=true;try{save();await mirrorQueue;if(storageError)throw Error('Save a recovery copy before syncing Google Tasks.');}finally{taskSyncSaving=false;}},
- status:message=>{taskSyncStatus=message;},device:()=>deviceId});
+function eventsFor(d) {
+  return [
+    ...state.events,
+    ...state.cachedGoogle.filter((e) =>
+      state.settings.selectedCalendars.includes(e.google.calendar),
+    ),
+  ]
+    .filter((e) => eventOnDate(e, d))
+    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+}
+function ruled(key, placeholder = 'Write here…', extra = '') {
+  return `<textarea class="ruled" data-entry="${esc(key)}" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}" ${extra}>${esc(entry(key))}</textarea>`;
+}
+function tools() {
+  return `<div class="write-tools"><button data-action="pencil" title="Write with Apple Pencil or S Pen" aria-label="Pen"><span aria-hidden="true">✎</span><span class="writing-tool-label">Pen</span></button><button data-action="dictate" aria-label="Dictate"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span class="writing-tool-label">Dictate</span></button><button data-action="keyboard" aria-label="Type" title="Type"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h3M5 12h2m3 0h2m3 0h3M6 16h12"/></svg><span class="writing-tool-label">Type</span></button></div>`;
+}
+function tasksFor(d) {
+  return state.tasks.filter((t) => t.date === d && !t.deleted && !t.archived);
+}
+function ritualsFor(d) {
+  return (state.habits || []).filter((r) => !r.deleted && isScheduled(r, d));
+}
+const isNotebookReminder = (e) => e.source === 'notebook-reminder';
+const birthdayIcon = () =>
+  `<svg class="birthday-cake" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="birthday-flame" d="M12 1c-1.6 1.8-2.1 3-.8 4.5 1.1 1 2.7.2 2.8-1.1.1-1.1-.8-2.4-2-3.4Z" fill="#db9b44"/><path d="M12 6v4M4 14v-3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3" stroke="#986341" stroke-width="1.5" fill="#fff4d5" stroke-linecap="round"/><rect x="3" y="14" width="18" height="7" rx="1.7" fill="#d7a399" stroke="#986341" stroke-width="1.4"/><path d="M4 16q3 3 5 0 3 3 6 0 3 3 5 0" fill="none" stroke="#fff4e6" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+function birthdayEntryMarkup(e, d) {
+  if (!isBirthdayEvent(e) && eventBirthYear(e, state.entries) === null) return esc(e.title);
+  const age = birthdayAge(e, d, state.entries);
+  return `<span class="birthday-entry">${birthdayIcon()}${age === null ? '' : `<span class="birthday-age" aria-label="Turns ${age}">${age}</span>`}<span class="birthday-title">${esc(e.title)}</span></span>`;
+}
+function calendarChip(e, d, separator = ' ') {
+  const label = esc(calendarEventLabel(e, d, state.entries));
+  const reminder = isNotebookReminder(e);
+  return `<button type="button" class="entry-chip title-coloured ${reminder ? 'calendar-reminder-chip' : ''}" style="${eventColourStyle(e)}" data-edit-event="${esc(e.id)}" data-event-day="${d}" title="${reminder ? 'Reminder: ' : ''}${label}">${reminder ? eventIcons('bell') : ''}${e.time ? esc(e.time) + separator : ''}${birthdayEntryMarkup(e, d)}</button>`;
+}
+function calendarMonthRitual(d, rituals) {
+  if (!rituals.length) return '';
+  const count = `${rituals.length} ritual${rituals.length === 1 ? '' : 's'}`;
+  return `<button type="button" class="entry-chip calendar-ritual-chip" data-date="${d}" aria-label="${count} on ${esc(formatDate(d, { day: 'numeric', month: 'long' }))}" title="${esc(rituals.map((r) => r.title).join(', '))}"><span aria-hidden="true">🌱</span> ${count}</button>`;
+}
+function calendarWeekRituals(d) {
+  const rituals = ritualsFor(d);
+  if (!rituals.length) return '';
+  return `<div class="week-rituals" aria-label="Rituals on ${esc(formatDate(d, { day: 'numeric', month: 'long' }))}">${rituals
+    .map((r) => {
+      const checked = isComplete(r, d);
+      return `<div class="week-ritual-row"><button type="button" class="ritual-check ${checked ? 'checked' : ''}" data-ritual-complete="${esc(r.id)}" data-ritual-day="${d}" aria-pressed="${checked}" aria-label="${checked ? 'Uncheck' : 'Complete'} ${esc(r.title)} for ${d}">${checked ? '✓' : ''}</button><button type="button" class="ritual-title" data-edit-ritual="${esc(r.id)}">${esc(r.title)}</button></div>`;
+    })
+    .join('')}</div>`;
+}
+async function showCalendarTaskSyncCheck() {
+  const day = date,
+    account = Accounts.user?.id,
+    notebook = state;
+  const version =
+    new URL(document.querySelector('script[src*="app.js"]')?.src || location.href).searchParams.get(
+      'v',
+    ) || 'unknown';
+  const count = (tasks) => {
+    const visible = tasks.filter((t) => t?.date === day && !t.deleted && !t.archived);
+    const google = visible.filter((t) => t.googleTask?.id).length;
+    return `${visible.length} (${google} Google-linked, ${visible.length - google} notebook)`;
+  };
+  openModal(
+    'Calendar task sync check',
+    `<p class="scratch-note">Read-only check for ${esc(formatDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}. The report contains counts, not task names, notes or email addresses.</p><textarea id="calendar-task-sync-report" rows="9" readonly data-no-writing-tools aria-label="Calendar task sync report"></textarea><p id="calendar-task-sync-copy-status" role="status"></p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Close</button><button type="button" class="primary" id="calendar-task-sync-copy" disabled>Copy report</button></div>`,
+  );
+  const report = document.querySelector('#calendar-task-sync-report'),
+    copy = document.querySelector('#calendar-task-sync-copy'),
+    notice = document.querySelector('#calendar-task-sync-copy-status');
+  report.value = 'Checking…';
+  let accountCode = account ? 'Unavailable' : 'Not signed in',
+    cloudRevision = '—',
+    cloudCount = 'Not checked',
+    cloudBlocked = false;
+  if (account && Accounts.client && !accountLocked) {
+    try {
+      const digest = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode('unbound-task-sync:' + account),
+      );
+      accountCode = Array.from(new Uint8Array(digest).slice(0, 4), (n) =>
+        n.toString(16).padStart(2, '0'),
+      ).join('');
+    } catch {}
+    if (navigator.onLine) {
+      try {
+        const rows = await Accounts.result(
+          Accounts.client.from('notebooks').select('revision,tasks:data->tasks').limit(1),
+        );
+        if (!rows?.[0]) cloudCount = 'No cloud notebook found';
+        else if (Array.isArray(rows[0].tasks)) {
+          cloudCount = count(rows[0].tasks);
+          cloudRevision = Number(rows[0].revision) || '—';
+        } else cloudCount = 'Cloud task count unavailable';
+      } catch {
+        cloudCount = 'Cloud read failed';
+        cloudBlocked = true;
+      }
+    } else cloudCount = 'Offline; not checked';
+  }
+  if (
+    !report.isConnected ||
+    !modal.open ||
+    account !== Accounts.user?.id ||
+    notebook !== state ||
+    accountLocked
+  )
+    return;
+  const status = storageCorrupt
+    ? 'Notebook recovery needed'
+    : storageError
+      ? 'Device save failed'
+      : externalChange
+        ? 'Different tab updated the notebook'
+        : !navigator.onLine
+          ? 'Offline'
+          : account
+            ? accountManager?.cloudStatus() || 'Checking cloud'
+            : 'Device-only notebook';
+  report.value = [
+    `Calendar task sync · ${day}`,
+    `Site: ${location.host} · app ${version}`,
+    `Notebook account code: ${accountCode}`,
+    `This device: ${count(notebook.tasks)} · revision ${notebook._cloud?.revision || '—'}`,
+    `Cloud notebook: ${cloudCount} · revision ${cloudRevision}`,
+    `Notebook sync: ${status}`,
+    `Notebook sync stage: ${accountManager?.syncStage() || 'not checked'}`,
+    `Google Tasks: ${Google.tasksConnected() ? (taskSyncStatus === 'Google Tasks synchronised' ? 'Connected and checked' : 'Connected; check not confirmed') : 'Not connected on this device'}`,
+  ].join('\n');
+  if (cloudBlocked)
+    notice.textContent = 'Cloud could not be checked; the device counts are still useful.';
+  copy.disabled = false;
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(report.value);
+      notice.textContent = 'Report copied.';
+    } catch {
+      report.focus();
+      report.select();
+      notice.textContent = 'Select and copy the report manually.';
+    }
+  };
+}
+function taskRow(t) {
+  return `<div class="task-row ${t.done ? 'done' : ''}"><input type="checkbox" data-task-check="${t.id}" aria-label="Complete ${esc(t.title)}" ${t.done ? 'checked' : ''}><button class="task-name" data-edit-task="${t.id}">${esc(t.title)}</button>${t.date ? `<span class="task-meta">${formatDate(t.date, { day: 'numeric', month: 'short' })}</span>` : ''}<button class="move-task" data-move-task="${t.id}" aria-label="Reschedule ${esc(t.title)}" title="Move to another date">↗</button></div>`;
+}
+function miniMonth(y, m) {
+  return `<section class="mini-month month-tone-${m + 1}" aria-label="${months[m]} ${y}"><h2><button data-month="${m}" aria-label="Open ${months[m]} ${y}">${months[m]}</button></h2><table><thead><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => `<th class="${i > 4 ? 'weekend' : ''}">${d}</th>`).join('')}</tr></thead><tbody>${Array.from(
+    { length: 6 },
+    (_, w) =>
+      `<tr>${monthCells(y, m)
+        .slice(w * 7, w * 7 + 7)
+        .map((d) => {
+          if (parseDate(d).getMonth() !== m) return '<td></td>';
+          const dayEvents = eventsFor(d),
+            birthdays = dayEvents.filter(isBirthdayEvent),
+            hasEvent = dayEvents.length > 0,
+            hasTask = tasksFor(d).some((t) => !t.done);
+          return `<td><button data-date="${d}" class="${d === TODAY ? 'today' : ''} ${hasEvent ? 'has-event' : ''} ${hasTask ? 'has-task' : ''}" aria-label="${formatDate(d, { day: 'numeric', month: 'long', year: 'numeric' })}${hasEvent ? ', event' : ''}${hasTask ? ', task' : ''}${birthdays.length ? ', ' + esc(birthdays.map((b) => calendarEventLabel(b, d, state.entries)).join(', ')) : ''}">${parseDate(d).getDate()}${birthdays.length ? birthdayIcon() : ''}</button></td>`;
+        })
+        .join('')}</tr>`,
+  ).join('')}</tbody></table></section>`;
+}
+const googleTaskSync = createTaskSync({
+  api: Google.tasksApi,
+  identity: Google.taskIdentity,
+  getState: () => state,
+  active: () => !accountLocked && !externalChange && !storageCorrupt && Google.tasksConnected(),
+  persist: async () => {
+    taskSyncSaving = true;
+    try {
+      save();
+      await mirrorQueue;
+      if (storageError) throw Error('Save a recovery copy before syncing Google Tasks.');
+    } finally {
+      taskSyncSaving = false;
+    }
+  },
+  status: (message) => {
+    taskSyncStatus = message;
+  },
+  device: () => deviceId,
+});
 // Calendar shares the notebook task records, not a separate copy of Google events.
-function calendarTaskSignature(){
- const first=view==='day'?date:view==='week'?monday(date):view==='month'?monthCells(year(),month())[0]:date.slice(0,4)+'-01-01';
- const last=view==='day'?date:view==='week'?addDays(first,6):view==='month'?monthCells(year(),month()).at(-1):date.slice(0,4)+'-12-31';
- return JSON.stringify(state.tasks.filter(t=>!t.deleted&&t.date>=first&&t.date<=last).map(t=>[t.id,t.date,t.title,Boolean(t.done)]));
+function calendarTaskSignature() {
+  const first =
+    view === 'day'
+      ? date
+      : view === 'week'
+        ? monday(date)
+        : view === 'month'
+          ? monthCells(year(), month())[0]
+          : date.slice(0, 4) + '-01-01';
+  const last =
+    view === 'day'
+      ? date
+      : view === 'week'
+        ? addDays(first, 6)
+        : view === 'month'
+          ? monthCells(year(), month()).at(-1)
+          : date.slice(0, 4) + '-12-31';
+  return JSON.stringify(
+    state.tasks
+      .filter((t) => !t.deleted && t.date >= first && t.date <= last)
+      .map((t) => [t.id, t.date, t.title, Boolean(t.done)]),
+  );
 }
-function repaintCalendarTasks(){
- if(!startupReady||closed||section!=='calendar'||accountLocked||externalChange||storageCorrupt||modal.open||
-  inkDrawing||drawingPointers.size||document.activeElement?.matches('input:not([type=checkbox]),textarea,select,[contenteditable=true]'))return;
- calendarTaskRepaintPending=false;
- if(calendarTasksPainted!==calendarTaskSignature())render();
+function repaintCalendarTasks() {
+  if (
+    !startupReady ||
+    closed ||
+    section !== 'calendar' ||
+    accountLocked ||
+    externalChange ||
+    storageCorrupt ||
+    modal.open ||
+    inkDrawing ||
+    drawingPointers.size ||
+    document.activeElement?.matches(
+      'input:not([type=checkbox]),textarea,select,[contenteditable=true]',
+    )
+  )
+    return;
+  calendarTaskRepaintPending = false;
+  if (calendarTasksPainted !== calendarTaskSignature()) render();
 }
 let calendarTaskPaintTimer;
-function queueCalendarTaskRepaint(){
- if(!calendarTaskRepaintPending)return;
- clearTimeout(calendarTaskPaintTimer);calendarTaskPaintTimer=setTimeout(repaintCalendarTasks,0);
+function queueCalendarTaskRepaint() {
+  if (!calendarTaskRepaintPending) return;
+  clearTimeout(calendarTaskPaintTimer);
+  calendarTaskPaintTimer = setTimeout(repaintCalendarTasks, 0);
 }
-document.addEventListener('focusout',queueCalendarTaskRepaint);
-document.addEventListener('pointerup',queueCalendarTaskRepaint);
-document.addEventListener('pointercancel',queueCalendarTaskRepaint);
-modal.addEventListener('close',queueCalendarTaskRepaint);
-async function syncTasks(){
- if(googleTaskSync.busy)return;
- if(!Google.tasksConnected())throw Error('Reconnect Google in Settings and allow Tasks access.');
- try{await googleTaskSync.sync();}
- finally{
-  if(accountManager?.cloudStatus()==='Changes waiting for editor')accountManager.refresh();
-  if(!closed&&section==='calendar'){calendarTaskRepaintPending=true;queueCalendarTaskRepaint();}
- }
- taskWidget.refresh();
- if(section==='tasks'&&!modal.open&&!document.activeElement?.matches('input,textarea,select,[contenteditable=true]')&&!document.querySelector('.task-ribbon-scroll:active'))render();
-}
-function refreshTaskViews(){
- if(!navigator.onLine||accountLocked)return;
- if(Accounts.user)accountManager?.refresh();
- if(Google.tasksConnected())syncTasks().catch(e=>{taskSyncStatus=e.message;});
- else if(Accounts.user)restoreAccountGoogle();
-}
-const taskWidget=createTaskWidget({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),openTasks:()=>{section='tasks';taskView.enter();render();refreshTaskViews();}});
-const taskView=createTaskView({getState:()=>state,save,render,esc,today:()=>dateKey(new Date()),addDays,openModal,closeModal,taskForm,tools,toast,connection:()=>Google.tasksConnected()?taskSyncStatus:'Reconnect Google in Settings to synchronise Tasks',syncTasks,recheckHidden:ids=>googleTaskSync.recheckHidden(ids),identity:Google.taskIdentity,device:()=>deviceId});
-function renderSection(){if(section==='calendar'){if(view==='year')return `<section class="year-overview" aria-label="${year()} calendar"><div class="year-grid">${months.map((_,m)=>miniMonth(year(),m)).join('')}</div></section>`;if(view==='month')return renderMonth();if(view==='week')return renderWeek();return renderDay();}
-if(section==='tasks')return taskView.html();
-if(section==='goals')return renderPlanner();
-if(section==='notes'){section='launchpad';return renderLaunchpad();}if(section==='launchpad')return renderLaunchpad();
-return `<div style="display:flex;justify-content:flex-end;margin-bottom:15px">${tools()}</div><div class="reflection-grid">${[['personal','Personal goals'],['work','Work & study goals'],['well','What went well?'],['improve','What could I improve?'],['learn','What did I learn?'],['grateful','What am I grateful for?']].map(([k,t])=>`<section><h2>${t}</h2>${ruled(`reflection:${year()}:${month()}:${k}`,t)}</section>`).join('')}</div>`;}
-function renderMonth(){const cells=monthCells(year(),month());return `<section class="month-overview month-tone-${month()+1}"><div class="month-sync">${Google.connected()?'Google Calendar connected':'Google Calendar · '+(state.settings.googleClientId?'Reconnect in Settings':'set up in Settings')}</div><div class="month-calendar-wrap"><table class="calendar-table"><thead><tr><th class="week-number"></th>${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((d,i)=>`<th class="${i>4?'weekend':''}">${d.slice(0,3).toUpperCase()}</th>`).join('')}</tr></thead><tbody>${Array.from({length:6},(_,w)=>`<tr><td class="week-number"><button data-week="${cells[w*7]}" aria-label="Open week ${isoWeek(cells[w*7]).week}">${isoWeek(cells[w*7]).week}</button></td>${cells.slice(w*7,w*7+7).map(d=>{const e=eventsFor(d),t=tasksFor(d).filter(t=>!t.done),r=ritualsFor(d),outside=parseDate(d).getMonth()!==month();return `<td><div class="day-cell ${outside?'outside':''} ${d===TODAY?'is-today':''}" data-day-cell="${d}" role="button" tabindex="0" aria-label="Open ${formatDate(d,{day:'numeric',month:'long'})}"><span class="day-number"><span>${parseDate(d).getDate()}</span></span>${shoppingTodayLink(d,true)}${e.slice(0,2).map(e=>calendarChip(e,d)).join('')}${t.slice(0,1).map(t=>`<button class="entry-chip task" data-edit-task="${t.id}">□ ${esc(t.title)}</button>`).join('')}${calendarMonthRitual(d,r)}${e.length+t.length>Math.min(e.length,2)+Math.min(t.length,1)?`<span class="more-count">+${e.length+t.length-Math.min(e.length,2)-Math.min(t.length,1)} more</span>`:''}</div></td>`;}).join('')}</tr>`).join('')}</tbody></table></div></section>`;}
-function renderWeek(){const start=monday(date),end=addDays(start,6),days=Array.from({length:7},(_,i)=>addDays(start,i));const ordering=[0,3,1,4,2,5,6];return `<section class="calendar-period week-period month-tone-${month()+1}"><div class="weekly-grid">${ordering.map(i=>{const d=days[i],events=eventsFor(d);return `<section class="week-day ${d===TODAY?'is-current-day':''}"><div class="week-day-title ${d===TODAY?'is-today':''}"><button data-date="${d}">${formatDate(d,{weekday:'long'})}</button><span class="day-count">${parseDate(d).getDate()} ${parseDate(d).getMonth()!==month()?months[parseDate(d).getMonth()].slice(0,3):''}</span></div>${shoppingTodayLink(d,true)}${events.map(e=>calendarChip(e,d,' · ')).join('')}${tasksFor(d).map(taskRow).join('')}${calendarWeekRituals(d)}${ruled(`day:${d}:notes`,`Notes for ${formatDate(d,{weekday:'long',day:'numeric',month:'short'})}`)}</section>`;}).join('')}<section class="week-day week-notes"><h2 class="small-heading">This week</h2>${ruled(`week:${start}:notes`,'A thought for the week')}</section></div></section>`;}
-function ritualSectionMarkup(){
- const rituals=state.habits||[],scheduled=ritualsFor(date),done=scheduled.filter(r=>isComplete(r,date)).length,collapsed=!!state.settings.ritualsCollapsed;
- if(!rituals.length){if(state.settings.ritualEmptyHidden)return '';return `<section class="daily-rituals empty-rituals"><div><span>🌱</span><strong>Daily Rituals</strong><span>—</span><button class="text-action" data-action="add-ritual">+ Add your first ritual</button></div><button class="ritual-hide" data-action="hide-ritual-empty" aria-label="Hide Daily Rituals introduction">×</button></section>`;}
- return `<section class="daily-rituals ${collapsed?'is-collapsed':''}"><header><button class="ritual-collapse" data-action="toggle-rituals" aria-expanded="${!collapsed}" aria-label="${collapsed?'Expand':'Collapse'} Daily Rituals">${collapsed?'›':'⌄'}</button><span class="ritual-plant">🌱</span><strong>Daily Rituals</strong><span class="ritual-count">${done} of ${scheduled.length}</span><button class="ritual-add-small" data-action="add-ritual" aria-label="Add a Ritual" title="Add a Ritual">+</button></header>${collapsed?'':`<div class="ritual-list">${scheduled.map(r=>{const checked=isComplete(r,date),weekStart=monday(date),week=Array.from({length:7},(_,i)=>addDays(weekStart,i)),prog=ritualProgress(r,week[0],week[6]);return `<article class="ritual-row"><button class="ritual-check ${checked?'checked':''}" data-ritual-complete="${esc(r.id)}" aria-pressed="${checked}" aria-label="${checked?'Uncheck':'Complete'} ${esc(r.title)} for ${date}">${checked?'✓':''}</button><button class="ritual-title" data-edit-ritual="${esc(r.id)}">${esc(r.title)}</button><div class="ritual-week" aria-label="This week ${prog.completed} of ${prog.scheduled} scheduled completions">${week.map((d,i)=>{const active=isScheduled(r,d),complete=active&&isComplete(r,d);return `<span class="ritual-day ${complete?'complete':''} ${active?'scheduled':'unscheduled'}" title="${weekdayLabels[i]} ${d}${active?complete?' · complete':' · scheduled':' · not scheduled'}">${weekdayLabels[i][0]}</span>`;}).join('')}</div><button class="ritual-progress-link" data-ritual-progress="${esc(r.id)}">${prog.completed}/${prog.scheduled} this week${r.weeklyGoal?` · goal ${r.weeklyGoal}`:''}</button></article>`;}).join('')||'<p class="ritual-no-today">No rituals scheduled for today.</p>'}</div>`}</section>`;
-}
-function mealShoppingButton(day,events){
- if(!mealPlanner.dayShoppingRows(events).length)return '';
- return `<button type="button" class="event-meal-shopping-icon" data-meal-day-shopping="${esc(day)}" aria-label="Meal shopping list" title="Meal shopping list">${shoppingIcon()}</button>`;
-}
-function openMealShopping(day){
- if(!validShoppingDate(day)||day!==date||section!=='calendar')return;
- const rows=mealPlanner.dayShoppingRows(eventsFor(day));
- if(!rows.length)return;
- openModal('Meal shopping list',`<p class="mp-muted">${esc(formatDate(day,{weekday:'long',day:'numeric',month:'long'}))} · From your planned meals</p>
- <div class="mp-day-shopping">${rows.map(row=>`<label><input type="checkbox" value="${esc(row)}" ${entry(mealShoppingTickKey(day,row))==='true'?'checked':''}><span>${esc(row)}</span></label>`).join('')}</div>`);
- const checklist=modal.querySelector('.mp-day-shopping');
- checklist.addEventListener('change',async event=>{
-  const box=event.target;
-  if(!box.matches('input[type="checkbox"]'))return;
-  const checked=box.checked;
-  box.disabled=true;
-  try{
-   if(!await saveNotebookPatch({[mealShoppingTickKey(day,box.value)]:checked?'true':undefined})){
-    box.checked=!checked;
-    toast('Could not save this tick. Try again.');
-   }
-  }finally{box.disabled=false;}
- });
-}
-const mealShoppingTickKey=(day,row)=>`meal-shopping:${day}:${row.toLowerCase().replace(/\s+/gu,' ')}`;
-function renderDay(){const events=eventsFor(date);const sectionIcon=(name,color,path)=>`<span class="day-heading-icon ${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span>`;const heading=(title,name,color,path)=>`<h2 class="small-heading day-section-heading">${sectionIcon(name,color,path)}${title}</h2>`;return `<section class="calendar-period day-period month-tone-${month()+1}">${shoppingTodayLink()}${sharedNotesDay(date)}<div class="day-spread"><div><section class="priorities"><div class="day-writing-head"><h2 class="small-heading day-section-heading">${sectionIcon('target','terracotta','M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11v2l4 2') }Today's three priorities</h2>${tools()}</div>${[1,2,3].map(n=>{const key=`day:${date}:priority:${n}`,value=entry(key),done=entry(`${key}:done`)==='true';return `<div class="priority-input ${done?'is-done':''}"><span>${n}</span><input type="text" data-entry="${key}" aria-label="Priority ${n}" value="${esc(value)}" class="${done?'priority-completed':''}"><button type="button" class="priority-done" data-priority-done="${key}:done" aria-pressed="${done}" aria-label="${done?'Mark incomplete':'Mark complete'} priority ${n}" ${value.trim()?'':'hidden'}>${done?'Done ✓':'Done'}</button></div>`;}).join('')}</section><section>${heading('On the agenda','calendar','blue','M3 5h18M6 3v4m12-4v4M4 9h16v12H4z')}${events.map(e=>`<div class="agenda-item title-coloured ${isNotebookReminder(e)?'calendar-reminder-row':''}" style="${eventColourStyle(e)}"><span class="agenda-time">${e.time||'All day'}</span><div><button data-edit-event="${e.id}" data-event-day="${date}" title="${isNotebookReminder(e)?'Reminder: ':''}${esc(calendarEventLabel(e,date,state.entries))}">${isNotebookReminder(e)?eventIcons('bell'):''}${birthdayEntryMarkup(e,date)}</button>${e.location&&!e.mealPlannerRecipeId?`<a class="agenda-meta agenda-location" href="${esc(eventMapsUrl(e.location))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(e.location)} in Google Maps">${eventIcons("pin")}${esc(e.location)}</a>`:''}</div></div>`).join('')||'<div class="empty-note">A day with room to breathe.</div>'}<div class="calendar-agenda-actions"><button class="text-action" data-action="add-event">Add an appointment</button><div class="event-meal-actions"><button type="button" class="event-meal-launch" data-action="add-calendar-meal">${mealPlanner.calendarIcon()}<span>Plan a meal</span></button>${mealShoppingButton(date,events)}</div></div></section>${ritualSectionMarkup()}</div><div><section class="side-section"><div style="display:flex;justify-content:space-between;align-items:start">${heading('Things to do','tasks','indigo','M4 5h16v16H4zM8 12l2.5 2.5L16 9')}<span><button class="text-action" data-action="calendar-task-sync-check">Sync check</button> <button class="text-action" data-action="add-task">+ Task</button></span></div>${tasksFor(date).map(taskRow).join('')||'<div class="empty-note">What would you like to get done?</div>'}</section><section class="side-section day-ink-section">${heading('Notes','notes','ochre','M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')}<div class="day-ink-surface"><canvas id="day-ink-canvas" aria-label="Handwriting canvas for today"></canvas><button class="day-ink-clear" type="button" data-clear-day-ink="day:${date}:ink" aria-label="Clear handwritten notes" title="Clear handwriting" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button>${ruled(`day:${date}:notes`,'Notes for today','style="min-height:240px"')}</div></section></div></div></section>`;}
-
-function captureIdea(){openModal('Capture an idea',`<form id="idea-capture"><label>Idea<input name="title" type="text" required maxlength="200" autofocus placeholder="A thought worth keeping…"></label><label>Notes · optional<textarea name="body" placeholder="Let it out. No deadline needed."></textarea></label><p class="scratch-note">This stays parked in Bright Ideas until you choose to ignite it.</p><div class="modal-footer"><button class="secondary" type="button" data-action="close-modal">Cancel</button><button class="primary" type="submit">Park idea</button></div></form>`);}
-const noteIcons={paper:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',pen:'<path d="m12 3 8 8-6 9-4 1-7-7 1-4Z M3 21l8-8"/><circle cx="12" cy="12" r="2"/>',pencil:'<path d="m15 5 4 4M4 20l4-1L21 6l-3-3L5 16Z"/>',colour:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="9" r="1"/><circle cx="14" cy="7" r="1"/><circle cx="17" cy="13" r="1"/><path d="M8 19c-2-6 5-6 6 1"/>',eraser:'<path d="m4 14 9-10 8 7-9 10H7Z M9 10l8 7M12 21h9"/>',attach:'<path d="m8 12 7-7a4 4 0 0 1 6 6L10 22a6 6 0 0 1-8-8L13 3M5 16 16 5"/>',undo:'<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/>',redo:'<path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12"/>',voice:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/>'};
-const noteIcon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${noteIcons[name]||noteIcons.paper}</svg>`;
-const noteMedia=createNoteMedia({notebookId:()=>KEY,entries:()=>state.entries,current:()=>noteId,save,render,esc,toast,blocked:()=>accountLocked||externalChange||storageCorrupt,});
-function notebookPhotoFromAI(button){
- const key=KEY,note=noteId,paper=Object.hasOwn(button.dataset,'aiNotebookPaper');
- const active=()=>button.isConnected&&key===KEY&&noteId===note&&!!state.notes.find(n=>n.id===note)&&!accountLocked&&!storageCorrupt&&!externalChange;
- if(!active())return;
- openAIPhotoSource({title:paper?'Create a paper background':'Create an image for this page',isActive:active,onPhoto:async({file,dataURL})=>{
-  if(paper){
-   const saved=await saveNotebookPatch({[paperEntry(note,'custom')]:dataURL,[paperEntry(note,'custom-type')]:'image/jpeg',[paperEntry(note)]:'custom'});
-   if(saved&&active())render();
-   return saved;
+document.addEventListener('focusout', queueCalendarTaskRepaint);
+document.addEventListener('pointerup', queueCalendarTaskRepaint);
+document.addEventListener('pointercancel', queueCalendarTaskRepaint);
+modal.addEventListener('close', queueCalendarTaskRepaint);
+async function syncTasks() {
+  if (googleTaskSync.busy) return;
+  if (!Google.tasksConnected()) throw Error('Reconnect Google in Settings and allow Tasks access.');
+  try {
+    await googleTaskSync.sync();
+  } finally {
+    if (accountManager?.cloudStatus() === 'Changes waiting for editor') accountManager.refresh();
+    if (!closed && section === 'calendar') {
+      calendarTaskRepaintPending = true;
+      queueCalendarTaskRepaint();
+    }
   }
-  const added=await noteMedia.addTo(note,file,null,key,active);
-  if(added&&active())render();
-  return added;
- }});
+  taskWidget.refresh();
+  if (
+    section === 'tasks' &&
+    !modal.open &&
+    !document.activeElement?.matches('input,textarea,select,[contenteditable=true]') &&
+    !document.querySelector('.task-ribbon-scroll:active')
+  )
+    render();
 }
-document.addEventListener('click',event=>{
- const button=event.target.closest?.('[data-ai-notebook-image],[data-ai-notebook-paper]');
- if(button)notebookPhotoFromAI(button);
+function refreshTaskViews() {
+  if (!navigator.onLine || accountLocked) return;
+  if (Accounts.user) accountManager?.refresh();
+  if (Google.tasksConnected())
+    syncTasks().catch((e) => {
+      taskSyncStatus = e.message;
+    });
+  else if (Accounts.user) restoreAccountGoogle();
+}
+const taskWidget = createTaskWidget({
+  getState: () => state,
+  save,
+  render,
+  esc,
+  today: () => dateKey(new Date()),
+  openTasks: () => {
+    section = 'tasks';
+    taskView.enter();
+    render();
+    refreshTaskViews();
+  },
 });
-function renderLaunchpad(){
- const ideas=state.notes;
- let n=ideas.find(idea=>idea.id===noteId);
- if(!n){n=ideas.find(idea=>!idea.parentIdeaId&&idea.ideaStatus!=='ignited')||ideas.find(idea=>!idea.parentIdeaId)||ideas[0];noteId=n?.id||null;}
- const idea=n?.parentIdeaId?ideas.find(candidate=>candidate.id===n.parentIdeaId)||n:n;
- const pages=idea?[idea,...ideas.filter(candidate=>candidate.parentIdeaId===idea.id)]:[];
- state.collections=Array.isArray(state.collections)?state.collections:[];
- const selectedCollection=state.collections.find(collection=>collection.id===ideaCollectionFilter);
- const inboxItems=(selectedCollection?ideas.filter(item=>item.collectionId===selectedCollection.id):ideas.filter(item=>!item.collectionId&&item.quickCapture&&item.quickCaptureInbox!==false)).filter(item=>!item.parentIdeaId).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
- // Make saved links discoverable immediately on first entry. Keep the user's
- // explicit close choice for later renders in the same session.
- if(ideaInboxOpen===null&&inboxItems.length)ideaInboxOpen=true;
- const collectionNav=`<nav class="idea-inbox-nav" aria-label="Quick Notes and collections"><button type="button" data-idea-filter="inbox" aria-pressed="${ideaCollectionFilter==='inbox'}">Quick Notes <small>${ideas.filter(item=>item.quickCapture&&item.quickCaptureInbox!==false&&!item.collectionId&&!item.parentIdeaId).length}</small></button>${state.collections.map(collection=>`<button type="button" data-idea-filter="${esc(collection.id)}" aria-pressed="${ideaCollectionFilter===collection.id}">${esc(collection.name)} <small>${ideas.filter(item=>item.collectionId===collection.id&&!item.parentIdeaId).length}</small></button>`).join('')}<button type="button" data-action="idea-collection-create">+ Collection</button></nav>${selectedCollection?`<div class="idea-collection-manage"><button type="button" data-action="idea-collection-rename" data-collection-id="${esc(selectedCollection.id)}">Rename</button><button type="button" data-action="idea-collection-delete" data-collection-id="${esc(selectedCollection.id)}">Delete collection</button></div>`:''}`;
- const inboxList=`<h2 class="small-heading">${selectedCollection?esc(selectedCollection.name):'Quick Notes'} · ${inboxItems.length}</h2>${inboxItems.map(item=>{const safe=normaliseShareUrl(item.sharedUrl),title=item.previewMetadata?.title||item.sharedTitle||item.title||entry('note:'+item.id).trim().split('\\n')[0].slice(0,50)||'Quick note',meta=item.previewMetadata||{},thumb=normaliseShareUrl(meta.thumbnailUrl),favicon=normaliseShareUrl(meta.faviconUrl),description=meta.description||'',video=(item.contentType||meta.contentType)==='video';const organise=`<div class="idea-link-card-actions"><button type="button" data-action="idea-organise" data-note-id="${esc(item.id)}">${item.collectionId?'Move':'Organise'}</button><button type="button" data-delete-note="${esc(item.id)}">Delete</button></div>`;return safe?`<article class="idea-inbox-card ${item.id===idea?.id?'active':''} ${video?'is-video':''}">${thumb?`<a class="idea-preview-image" href="${esc(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${video?'Watch':'Open'} ${esc(title)}"><img src="${esc(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.idea-preview-image').hidden=true">${video?'<span class="idea-preview-play" aria-hidden="true">▶</span>':''}</a>`:''}<div class="idea-preview-copy"><button data-note="${esc(item.id)}">${esc(title)}</button><small>${favicon?`<img class="idea-favicon" src="${esc(favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}${video?'Video · ':''}${esc(item.source||shareSource(safe))}${item.capturedAt?` · Saved ${esc(new Date(item.capturedAt).toLocaleDateString('en-GB'))}`:''}</small>${description?`<p>${esc(description)}</p>`:''}${entry('note:'+item.id).trim()?`<p class="idea-preview-note">${esc(entry('note:'+item.id).trim().slice(0,140))}</p>`:''}<a class="idea-preview-open" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${video?'Watch video':'Open website'} ↗</a>${organise}</div></article>`:`<article class="idea-inbox-card idea-note-card"><button data-note="${esc(item.id)}">${esc(title)}</button>${organise}</article>`;}).join('')||'<p class="empty-note">Nothing here yet. Captures and shared links will appear in Quick Notes.</p>'}`;
- const savedList=['parked','ignited'].map(status=>`<h2 class="small-heading">${status==='parked'?'Notebook Pages':'Ideas turned into plans'}</h2>${ideas.filter(item=>!item.parentIdeaId&&(!item.quickCapture||item.quickCaptureInbox===false)&&!item.collectionId&&(item.ideaStatus==='ignited'?'ignited':'parked')===status).map(item=>`<button class="${item.id===idea?.id?'active':''}" data-note="${item.id}">${esc(item.title||entry('note:'+item.id).trim().split('\\n')[0].slice(0,50)||'New idea')}</button>`).join('')}`).join('');
- const list=collectionNav+inboxList+savedList;
- if(!n)return `<div class="launchpad-layout bright-ideas-enhanced"><section class="launchpad-empty"><p class="empty-note">Start with a blank page for your next thought.</p><div class="launchpad-empty-actions"><button class="primary" data-action="quick-capture">+ Quick Notes</button><button class="secondary" data-action="idea-page">New idea</button><button class="secondary" data-action="idea-collections">Quick Notes &amp; Collections</button></div></section><aside class="idea-collection-popover" ${ideaInboxOpen?'':'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Quick Notes">×</button></div>${collectionNav}<button class="primary" data-action="quick-capture">+ Quick Add</button>${inboxList}</aside></div>`;
- const paper=entry(paperEntry(n.id))||'blank',custom=entry(paperEntry(n.id,'custom')),customType=entry(paperEntry(n.id,'custom-type'))||'image/jpeg',converted=entry(paperEntry(n.id,'mode'))==='text';
- const background=paper==='custom'&&custom?(customType==='application/pdf'?`<object class="idea-custom-paper" data="${esc(custom)}" type="application/pdf" aria-label="Imported PDF background"></object>`:`<div class="idea-custom-paper" style="background-image:url('${esc(custom)}')" aria-hidden="true"></div>`):'';
- const tool=(icon,label,attrs)=>`<button type="button" class="idea-tool" ${attrs} aria-label="${label}" title="${label}">${noteIcon(icon)}</button>`;
- const toolbar=`<div class="idea-native-toolbar" role="toolbar" aria-label="Handwriting tools">
-  <label class="idea-tool-control paper-picker" title="Paper">${noteIcon('paper')}<span class="idea-tool-caption">Paper</span><select data-idea-paper aria-label="Paper">${[['grid','Squared'],['lined','Ruled'],['blank','Blank'],['checklist','Tick List'],['custom','Custom image']].map(([value,label])=>`<option value="${value}" ${paper===value?'selected':''}>${label}</option>`).join('')}</select></label>
+const taskView = createTaskView({
+  getState: () => state,
+  save,
+  render,
+  esc,
+  today: () => dateKey(new Date()),
+  addDays,
+  openModal,
+  closeModal,
+  taskForm,
+  tools,
+  toast,
+  connection: () =>
+    Google.tasksConnected() ? taskSyncStatus : 'Reconnect Google in Settings to synchronise Tasks',
+  syncTasks,
+  recheckHidden: (ids) => googleTaskSync.recheckHidden(ids),
+  identity: Google.taskIdentity,
+  device: () => deviceId,
+});
+function renderSection() {
+  if (section === 'calendar') {
+    if (view === 'year')
+      return `<section class="year-overview" aria-label="${year()} calendar"><div class="year-grid">${months.map((_, m) => miniMonth(year(), m)).join('')}</div></section>`;
+    if (view === 'month') return renderMonth();
+    if (view === 'week') return renderWeek();
+    return renderDay();
+  }
+  if (section === 'tasks') return taskView.html();
+  if (section === 'goals') return renderPlanner();
+  if (section === 'notes') {
+    section = 'launchpad';
+    return renderLaunchpad();
+  }
+  if (section === 'launchpad') return renderLaunchpad();
+  return `<div style="display:flex;justify-content:flex-end;margin-bottom:15px">${tools()}</div><div class="reflection-grid">${[
+    ['personal', 'Personal goals'],
+    ['work', 'Work & study goals'],
+    ['well', 'What went well?'],
+    ['improve', 'What could I improve?'],
+    ['learn', 'What did I learn?'],
+    ['grateful', 'What am I grateful for?'],
+  ]
+    .map(
+      ([k, t]) =>
+        `<section><h2>${t}</h2>${ruled(`reflection:${year()}:${month()}:${k}`, t)}</section>`,
+    )
+    .join('')}</div>`;
+}
+function renderMonth() {
+  const cells = monthCells(year(), month());
+  return `<section class="month-overview month-tone-${month() + 1}"><div class="month-sync">${Google.connected() ? 'Google Calendar connected' : 'Google Calendar · ' + (state.settings.googleClientId ? 'Reconnect in Settings' : 'set up in Settings')}</div><div class="month-calendar-wrap"><table class="calendar-table"><thead><tr><th class="week-number"></th>${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d, i) => `<th class="${i > 4 ? 'weekend' : ''}">${d.slice(0, 3).toUpperCase()}</th>`).join('')}</tr></thead><tbody>${Array.from(
+    { length: 6 },
+    (_, w) =>
+      `<tr><td class="week-number"><button data-week="${cells[w * 7]}" aria-label="Open week ${isoWeek(cells[w * 7]).week}">${isoWeek(cells[w * 7]).week}</button></td>${cells
+        .slice(w * 7, w * 7 + 7)
+        .map((d) => {
+          const e = eventsFor(d),
+            t = tasksFor(d).filter((t) => !t.done),
+            r = ritualsFor(d),
+            outside = parseDate(d).getMonth() !== month();
+          return `<td><div class="day-cell ${outside ? 'outside' : ''} ${d === TODAY ? 'is-today' : ''}" data-day-cell="${d}" role="button" tabindex="0" aria-label="Open ${formatDate(d, { day: 'numeric', month: 'long' })}"><span class="day-number"><span>${parseDate(d).getDate()}</span></span>${shoppingTodayLink(d, true)}${e
+            .slice(0, 2)
+            .map((e) => calendarChip(e, d))
+            .join('')}${t
+            .slice(0, 1)
+            .map(
+              (t) =>
+                `<button class="entry-chip task" data-edit-task="${t.id}">□ ${esc(t.title)}</button>`,
+            )
+            .join(
+              '',
+            )}${calendarMonthRitual(d, r)}${e.length + t.length > Math.min(e.length, 2) + Math.min(t.length, 1) ? `<span class="more-count">+${e.length + t.length - Math.min(e.length, 2) - Math.min(t.length, 1)} more</span>` : ''}</div></td>`;
+        })
+        .join('')}</tr>`,
+  ).join('')}</tbody></table></div></section>`;
+}
+function renderWeek() {
+  const start = monday(date),
+    end = addDays(start, 6),
+    days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const ordering = [0, 3, 1, 4, 2, 5, 6];
+  return `<section class="calendar-period week-period month-tone-${month() + 1}"><div class="weekly-grid">${ordering
+    .map((i) => {
+      const d = days[i],
+        events = eventsFor(d);
+      return `<section class="week-day ${d === TODAY ? 'is-current-day' : ''}"><div class="week-day-title ${d === TODAY ? 'is-today' : ''}"><button data-date="${d}">${formatDate(d, { weekday: 'long' })}</button><span class="day-count">${parseDate(d).getDate()} ${parseDate(d).getMonth() !== month() ? months[parseDate(d).getMonth()].slice(0, 3) : ''}</span></div>${shoppingTodayLink(d, true)}${events.map((e) => calendarChip(e, d, ' · ')).join('')}${tasksFor(d).map(taskRow).join('')}${calendarWeekRituals(d)}${ruled(`day:${d}:notes`, `Notes for ${formatDate(d, { weekday: 'long', day: 'numeric', month: 'short' })}`)}</section>`;
+    })
+    .join(
+      '',
+    )}<section class="week-day week-notes"><h2 class="small-heading">This week</h2>${ruled(`week:${start}:notes`, 'A thought for the week')}</section></div></section>`;
+}
+function ritualSectionMarkup() {
+  const rituals = state.habits || [],
+    scheduled = ritualsFor(date),
+    done = scheduled.filter((r) => isComplete(r, date)).length,
+    collapsed = !!state.settings.ritualsCollapsed;
+  if (!rituals.length) {
+    if (state.settings.ritualEmptyHidden) return '';
+    return `<section class="daily-rituals empty-rituals"><div><span>🌱</span><strong>Daily Rituals</strong><span>—</span><button class="text-action" data-action="add-ritual">+ Add your first ritual</button></div><button class="ritual-hide" data-action="hide-ritual-empty" aria-label="Hide Daily Rituals introduction">×</button></section>`;
+  }
+  return `<section class="daily-rituals ${collapsed ? 'is-collapsed' : ''}"><header><button class="ritual-collapse" data-action="toggle-rituals" aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Expand' : 'Collapse'} Daily Rituals">${collapsed ? '›' : '⌄'}</button><span class="ritual-plant">🌱</span><strong>Daily Rituals</strong><span class="ritual-count">${done} of ${scheduled.length}</span><button class="ritual-add-small" data-action="add-ritual" aria-label="Add a Ritual" title="Add a Ritual">+</button></header>${
+    collapsed
+      ? ''
+      : `<div class="ritual-list">${
+          scheduled
+            .map((r) => {
+              const checked = isComplete(r, date),
+                weekStart = monday(date),
+                week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
+                prog = ritualProgress(r, week[0], week[6]);
+              return `<article class="ritual-row"><button class="ritual-check ${checked ? 'checked' : ''}" data-ritual-complete="${esc(r.id)}" aria-pressed="${checked}" aria-label="${checked ? 'Uncheck' : 'Complete'} ${esc(r.title)} for ${date}">${checked ? '✓' : ''}</button><button class="ritual-title" data-edit-ritual="${esc(r.id)}">${esc(r.title)}</button><div class="ritual-week" aria-label="This week ${prog.completed} of ${prog.scheduled} scheduled completions">${week
+                .map((d, i) => {
+                  const active = isScheduled(r, d),
+                    complete = active && isComplete(r, d);
+                  return `<span class="ritual-day ${complete ? 'complete' : ''} ${active ? 'scheduled' : 'unscheduled'}" title="${weekdayLabels[i]} ${d}${active ? (complete ? ' · complete' : ' · scheduled') : ' · not scheduled'}">${weekdayLabels[i][0]}</span>`;
+                })
+                .join(
+                  '',
+                )}</div><button class="ritual-progress-link" data-ritual-progress="${esc(r.id)}">${prog.completed}/${prog.scheduled} this week${r.weeklyGoal ? ` · goal ${r.weeklyGoal}` : ''}</button></article>`;
+            })
+            .join('') || '<p class="ritual-no-today">No rituals scheduled for today.</p>'
+        }</div>`
+  }</section>`;
+}
+function mealShoppingButton(day, events) {
+  if (!mealPlanner.dayShoppingRows(events).length) return '';
+  return `<button type="button" class="event-meal-shopping-icon" data-meal-day-shopping="${esc(day)}" aria-label="Meal shopping list" title="Meal shopping list">${shoppingIcon()}</button>`;
+}
+function openMealShopping(day) {
+  if (!validShoppingDate(day) || day !== date || section !== 'calendar') return;
+  const rows = mealPlanner.dayShoppingRows(eventsFor(day));
+  if (!rows.length) return;
+  openModal(
+    'Meal shopping list',
+    `<p class="mp-muted">${esc(formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' }))} · From your planned meals</p>
+ <div class="mp-day-shopping">${rows.map((row) => `<label><input type="checkbox" value="${esc(row)}" ${entry(mealShoppingTickKey(day, row)) === 'true' ? 'checked' : ''}><span>${esc(row)}</span></label>`).join('')}</div>`,
+  );
+  const checklist = modal.querySelector('.mp-day-shopping');
+  checklist.addEventListener('change', async (event) => {
+    const box = event.target;
+    if (!box.matches('input[type="checkbox"]')) return;
+    const checked = box.checked;
+    box.disabled = true;
+    try {
+      if (
+        !(await saveNotebookPatch({
+          [mealShoppingTickKey(day, box.value)]: checked ? 'true' : undefined,
+        }))
+      ) {
+        box.checked = !checked;
+        toast('Could not save this tick. Try again.');
+      }
+    } finally {
+      box.disabled = false;
+    }
+  });
+}
+const mealShoppingTickKey = (day, row) =>
+  `meal-shopping:${day}:${row.toLowerCase().replace(/\s+/gu, ' ')}`;
+function renderDay() {
+  const events = eventsFor(date);
+  const sectionIcon = (name, color, path) =>
+    `<span class="day-heading-icon ${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span>`;
+  const heading = (title, name, color, path) =>
+    `<h2 class="small-heading day-section-heading">${sectionIcon(name, color, path)}${title}</h2>`;
+  return `<section class="calendar-period day-period month-tone-${month() + 1}">${shoppingTodayLink()}${sharedNotesDay(date)}<div class="day-spread"><div><section class="priorities"><div class="day-writing-head"><h2 class="small-heading day-section-heading">${sectionIcon('target', 'terracotta', 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11v2l4 2')}Today's three priorities</h2>${tools()}</div>${[
+    1, 2, 3,
+  ]
+    .map((n) => {
+      const key = `day:${date}:priority:${n}`,
+        value = entry(key),
+        done = entry(`${key}:done`) === 'true';
+      return `<div class="priority-input ${done ? 'is-done' : ''}"><span>${n}</span><input type="text" data-entry="${key}" aria-label="Priority ${n}" value="${esc(value)}" class="${done ? 'priority-completed' : ''}"><button type="button" class="priority-done" data-priority-done="${key}:done" aria-pressed="${done}" aria-label="${done ? 'Mark incomplete' : 'Mark complete'} priority ${n}" ${value.trim() ? '' : 'hidden'}>${done ? 'Done ✓' : 'Done'}</button></div>`;
+    })
+    .join(
+      '',
+    )}</section><section>${heading('On the agenda', 'calendar', 'blue', 'M3 5h18M6 3v4m12-4v4M4 9h16v12H4z')}${events.map((e) => `<div class="agenda-item title-coloured ${isNotebookReminder(e) ? 'calendar-reminder-row' : ''}" style="${eventColourStyle(e)}"><span class="agenda-time">${e.time || 'All day'}</span><div><button data-edit-event="${e.id}" data-event-day="${date}" title="${isNotebookReminder(e) ? 'Reminder: ' : ''}${esc(calendarEventLabel(e, date, state.entries))}">${isNotebookReminder(e) ? eventIcons('bell') : ''}${birthdayEntryMarkup(e, date)}</button>${e.location && !e.mealPlannerRecipeId ? `<a class="agenda-meta agenda-location" href="${esc(eventMapsUrl(e.location))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(e.location)} in Google Maps">${eventIcons('pin')}${esc(e.location)}</a>` : ''}</div></div>`).join('') || '<div class="empty-note">A day with room to breathe.</div>'}<div class="calendar-agenda-actions"><button class="text-action" data-action="add-event">Add an appointment</button><div class="event-meal-actions"><button type="button" class="event-meal-launch" data-action="add-calendar-meal">${mealPlanner.calendarIcon()}<span>Plan a meal</span></button>${mealShoppingButton(date, events)}</div></div></section>${ritualSectionMarkup()}</div><div><section class="side-section"><div style="display:flex;justify-content:space-between;align-items:start">${heading('Things to do', 'tasks', 'indigo', 'M4 5h16v16H4zM8 12l2.5 2.5L16 9')}<span><button class="text-action" data-action="calendar-task-sync-check">Sync check</button> <button class="text-action" data-action="add-task">+ Task</button></span></div>${tasksFor(date).map(taskRow).join('') || '<div class="empty-note">What would you like to get done?</div>'}</section><section class="side-section day-ink-section">${heading('Notes', 'notes', 'ochre', 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')}<div class="day-ink-surface"><canvas id="day-ink-canvas" aria-label="Handwriting canvas for today"></canvas><button class="day-ink-clear" type="button" data-clear-day-ink="day:${date}:ink" aria-label="Clear handwritten notes" title="Clear handwriting" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button>${ruled(`day:${date}:notes`, 'Notes for today', 'style="min-height:240px"')}</div></section></div></div></section>`;
+}
+
+function captureIdea() {
+  openModal(
+    'Capture an idea',
+    `<form id="idea-capture"><label>Idea<input name="title" type="text" required maxlength="200" autofocus placeholder="A thought worth keeping…"></label><label>Notes · optional<textarea name="body" placeholder="Let it out. No deadline needed."></textarea></label><p class="scratch-note">This stays parked in Bright Ideas until you choose to ignite it.</p><div class="modal-footer"><button class="secondary" type="button" data-action="close-modal">Cancel</button><button class="primary" type="submit">Park idea</button></div></form>`,
+  );
+}
+const noteIcons = {
+  paper:
+    '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+  pen: '<path d="m12 3 8 8-6 9-4 1-7-7 1-4Z M3 21l8-8"/><circle cx="12" cy="12" r="2"/>',
+  pencil: '<path d="m15 5 4 4M4 20l4-1L21 6l-3-3L5 16Z"/>',
+  colour:
+    '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="9" r="1"/><circle cx="14" cy="7" r="1"/><circle cx="17" cy="13" r="1"/><path d="M8 19c-2-6 5-6 6 1"/>',
+  eraser: '<path d="m4 14 9-10 8 7-9 10H7Z M9 10l8 7M12 21h9"/>',
+  attach: '<path d="m8 12 7-7a4 4 0 0 1 6 6L10 22a6 6 0 0 1-8-8L13 3M5 16 16 5"/>',
+  undo: '<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/>',
+  redo: '<path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12"/>',
+  voice:
+    '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/>',
+};
+const noteIcon = (name) =>
+  `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${noteIcons[name] || noteIcons.paper}</svg>`;
+const noteMedia = createNoteMedia({
+  notebookId: () => KEY,
+  entries: () => state.entries,
+  current: () => noteId,
+  save,
+  render,
+  esc,
+  toast,
+  blocked: () => accountLocked || externalChange || storageCorrupt,
+});
+function notebookPhotoFromAI(button) {
+  const key = KEY,
+    note = noteId,
+    paper = Object.hasOwn(button.dataset, 'aiNotebookPaper');
+  const active = () =>
+    button.isConnected &&
+    key === KEY &&
+    noteId === note &&
+    !!state.notes.find((n) => n.id === note) &&
+    !accountLocked &&
+    !storageCorrupt &&
+    !externalChange;
+  if (!active()) return;
+  openAIPhotoSource({
+    title: paper ? 'Create a paper background' : 'Create an image for this page',
+    isActive: active,
+    onPhoto: async ({ file, dataURL }) => {
+      if (paper) {
+        const saved = await saveNotebookPatch({
+          [paperEntry(note, 'custom')]: dataURL,
+          [paperEntry(note, 'custom-type')]: 'image/jpeg',
+          [paperEntry(note)]: 'custom',
+        });
+        if (saved && active()) render();
+        return saved;
+      }
+      const added = await noteMedia.addTo(note, file, null, key, active);
+      if (added && active()) render();
+      return added;
+    },
+  });
+}
+document.addEventListener('click', (event) => {
+  const button = event.target.closest?.('[data-ai-notebook-image],[data-ai-notebook-paper]');
+  if (button) notebookPhotoFromAI(button);
+});
+function renderLaunchpad() {
+  const ideas = state.notes;
+  let n = ideas.find((idea) => idea.id === noteId);
+  if (!n) {
+    n =
+      ideas.find((idea) => !idea.parentIdeaId && idea.ideaStatus !== 'ignited') ||
+      ideas.find((idea) => !idea.parentIdeaId) ||
+      ideas[0];
+    noteId = n?.id || null;
+  }
+  const idea = n?.parentIdeaId
+    ? ideas.find((candidate) => candidate.id === n.parentIdeaId) || n
+    : n;
+  const pages = idea
+    ? [idea, ...ideas.filter((candidate) => candidate.parentIdeaId === idea.id)]
+    : [];
+  state.collections = Array.isArray(state.collections) ? state.collections : [];
+  const selectedCollection = state.collections.find(
+    (collection) => collection.id === ideaCollectionFilter,
+  );
+  const inboxItems = (
+    selectedCollection
+      ? ideas.filter((item) => item.collectionId === selectedCollection.id)
+      : ideas.filter(
+          (item) => !item.collectionId && item.quickCapture && item.quickCaptureInbox !== false,
+        )
+  )
+    .filter((item) => !item.parentIdeaId)
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  // Make saved links discoverable immediately on first entry. Keep the user's
+  // explicit close choice for later renders in the same session.
+  if (ideaInboxOpen === null && inboxItems.length) ideaInboxOpen = true;
+  const collectionNav = `<nav class="idea-inbox-nav" aria-label="Quick Notes and collections"><button type="button" data-idea-filter="inbox" aria-pressed="${ideaCollectionFilter === 'inbox'}">Quick Notes <small>${ideas.filter((item) => item.quickCapture && item.quickCaptureInbox !== false && !item.collectionId && !item.parentIdeaId).length}</small></button>${state.collections.map((collection) => `<button type="button" data-idea-filter="${esc(collection.id)}" aria-pressed="${ideaCollectionFilter === collection.id}">${esc(collection.name)} <small>${ideas.filter((item) => item.collectionId === collection.id && !item.parentIdeaId).length}</small></button>`).join('')}<button type="button" data-action="idea-collection-create">+ Collection</button></nav>${selectedCollection ? `<div class="idea-collection-manage"><button type="button" data-action="idea-collection-rename" data-collection-id="${esc(selectedCollection.id)}">Rename</button><button type="button" data-action="idea-collection-delete" data-collection-id="${esc(selectedCollection.id)}">Delete collection</button></div>` : ''}`;
+  const inboxList = `<h2 class="small-heading">${selectedCollection ? esc(selectedCollection.name) : 'Quick Notes'} · ${inboxItems.length}</h2>${
+    inboxItems
+      .map((item) => {
+        const safe = normaliseShareUrl(item.sharedUrl),
+          title =
+            item.previewMetadata?.title ||
+            item.sharedTitle ||
+            item.title ||
+            entry('note:' + item.id)
+              .trim()
+              .split('\\n')[0]
+              .slice(0, 50) ||
+            'Quick note',
+          meta = item.previewMetadata || {},
+          thumb = normaliseShareUrl(meta.thumbnailUrl),
+          favicon = normaliseShareUrl(meta.faviconUrl),
+          description = meta.description || '',
+          video = (item.contentType || meta.contentType) === 'video';
+        const organise = `<div class="idea-link-card-actions"><button type="button" data-action="idea-organise" data-note-id="${esc(item.id)}">${item.collectionId ? 'Move' : 'Organise'}</button><button type="button" data-delete-note="${esc(item.id)}">Delete</button></div>`;
+        return safe
+          ? `<article class="idea-inbox-card ${item.id === idea?.id ? 'active' : ''} ${video ? 'is-video' : ''}">${thumb ? `<a class="idea-preview-image" href="${esc(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${video ? 'Watch' : 'Open'} ${esc(title)}"><img src="${esc(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.idea-preview-image').hidden=true">${video ? '<span class="idea-preview-play" aria-hidden="true">▶</span>' : ''}</a>` : ''}<div class="idea-preview-copy"><button data-note="${esc(item.id)}">${esc(title)}</button><small>${favicon ? `<img class="idea-favicon" src="${esc(favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${video ? 'Video · ' : ''}${esc(item.source || shareSource(safe))}${item.capturedAt ? ` · Saved ${esc(new Date(item.capturedAt).toLocaleDateString('en-GB'))}` : ''}</small>${description ? `<p>${esc(description)}</p>` : ''}${
+              entry('note:' + item.id).trim()
+                ? `<p class="idea-preview-note">${esc(
+                    entry('note:' + item.id)
+                      .trim()
+                      .slice(0, 140),
+                  )}</p>`
+                : ''
+            }<a class="idea-preview-open" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${video ? 'Watch video' : 'Open website'} ↗</a>${organise}</div></article>`
+          : `<article class="idea-inbox-card idea-note-card"><button data-note="${esc(item.id)}">${esc(title)}</button>${organise}</article>`;
+      })
+      .join('') ||
+    '<p class="empty-note">Nothing here yet. Captures and shared links will appear in Quick Notes.</p>'
+  }`;
+  const savedList = ['parked', 'ignited']
+    .map(
+      (status) =>
+        `<h2 class="small-heading">${status === 'parked' ? 'Notebook Pages' : 'Ideas turned into plans'}</h2>${ideas
+          .filter(
+            (item) =>
+              !item.parentIdeaId &&
+              (!item.quickCapture || item.quickCaptureInbox === false) &&
+              !item.collectionId &&
+              (item.ideaStatus === 'ignited' ? 'ignited' : 'parked') === status,
+          )
+          .map(
+            (item) =>
+              `<button class="${item.id === idea?.id ? 'active' : ''}" data-note="${item.id}">${esc(
+                item.title ||
+                  entry('note:' + item.id)
+                    .trim()
+                    .split('\\n')[0]
+                    .slice(0, 50) ||
+                  'New idea',
+              )}</button>`,
+          )
+          .join('')}`,
+    )
+    .join('');
+  const list = collectionNav + inboxList + savedList;
+  if (!n)
+    return `<div class="launchpad-layout bright-ideas-enhanced"><section class="launchpad-empty"><p class="empty-note">Start with a blank page for your next thought.</p><div class="launchpad-empty-actions"><button class="primary" data-action="quick-capture">+ Quick Notes</button><button class="secondary" data-action="idea-page">New idea</button><button class="secondary" data-action="idea-collections">Quick Notes &amp; Collections</button></div></section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Quick Notes">×</button></div>${collectionNav}<button class="primary" data-action="quick-capture">+ Quick Add</button>${inboxList}</aside></div>`;
+  const paper = entry(paperEntry(n.id)) || 'blank',
+    custom = entry(paperEntry(n.id, 'custom')),
+    customType = entry(paperEntry(n.id, 'custom-type')) || 'image/jpeg',
+    converted = entry(paperEntry(n.id, 'mode')) === 'text';
+  const background =
+    paper === 'custom' && custom
+      ? customType === 'application/pdf'
+        ? `<object class="idea-custom-paper" data="${esc(custom)}" type="application/pdf" aria-label="Imported PDF background"></object>`
+        : `<div class="idea-custom-paper" style="background-image:url('${esc(custom)}')" aria-hidden="true"></div>`
+      : '';
+  const tool = (icon, label, attrs) =>
+    `<button type="button" class="idea-tool" ${attrs} aria-label="${label}" title="${label}">${noteIcon(icon)}</button>`;
+  const toolbar = `<div class="idea-native-toolbar" role="toolbar" aria-label="Handwriting tools">
+  <label class="idea-tool-control paper-picker" title="Paper">${noteIcon('paper')}<span class="idea-tool-caption">Paper</span><select data-idea-paper aria-label="Paper">${[
+    ['grid', 'Squared'],
+    ['lined', 'Ruled'],
+    ['blank', 'Blank'],
+    ['checklist', 'Tick List'],
+    ['custom', 'Custom image'],
+  ]
+    .map(
+      ([value, label]) =>
+        `<option value="${value}" ${paper === value ? 'selected' : ''}>${label}</option>`,
+    )
+    .join('')}</select></label>
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="pen" aria-label="Pen"><span>${noteIcon('pen')}</span><small>Pen</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="pencil" aria-label="Pencil"><span>${noteIcon('pencil')}</span><small>Pencil</small></button>
-  <label class="idea-tool-control idea-colour" title="Choose Colour">${noteIcon('colour')}<span class="idea-tool-caption">Colour</span><input type="color" data-ink-colour value="${esc(state.settings.noteColour||ideaInkColour)}" aria-label="Choose colour"></label>
+  <label class="idea-tool-control idea-colour" title="Choose Colour">${noteIcon('colour')}<span class="idea-tool-caption">Colour</span><input type="color" data-ink-colour value="${esc(state.settings.noteColour || ideaInkColour)}" aria-label="Choose colour"></label>
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="eraser" aria-label="Eraser"><span>${noteIcon('eraser')}</span><small>Eraser</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-note-attach aria-label="Add attachment"><span>${noteIcon('attach')}</span><small>Attach</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-action="undo-ink" aria-label="Undo"><span>${noteIcon('undo')}</span><small>Undo</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-action="redo-ink" aria-label="Redo"><span>${noteIcon('redo')}</span><small>Redo</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-note-record aria-label="Voice memo"><span>${noteIcon('voice')}</span><small>Voice</small></button>
-  <div class="idea-size-popover" data-idea-size-popover hidden role="group" aria-label="Stroke size"><label><span class="idea-size-label">Pen size</span><input type="range" min="1" max="40" step="1" value="${state.settings.notePenSize||state.settings.noteSize||ideaInkSize}" data-ink-size aria-label="Pen stroke thickness"><span class="idea-size-preview" aria-hidden="true"><i></i></span></label></div>
+  <div class="idea-size-popover" data-idea-size-popover hidden role="group" aria-label="Stroke size"><label><span class="idea-size-label">Pen size</span><input type="range" min="1" max="40" step="1" value="${state.settings.notePenSize || state.settings.noteSize || ideaInkSize}" data-ink-size aria-label="Pen stroke thickness"><span class="idea-size-preview" aria-hidden="true"><i></i></span></label></div>
 </div>
 
 <div class="note-mode-switch" role="group" aria-label="Idea actions"><button type="button" data-action="idea-page" aria-label="New Idea"><span class="idea-action-icon" aria-hidden="true">💡</span><small>New Idea</small></button><button type="button" data-action="idea-add-page" aria-label="Add Page"><span class="idea-action-icon" aria-hidden="true">▧</span><small>Add Page</small></button><button type="button" data-note-mode="ink" aria-pressed="${!converted}"><span class="idea-action-icon" aria-hidden="true">✎</span><small>Draw</small></button><button type="button" data-note-mode="text" aria-pressed="${converted}"><span class="idea-action-icon" aria-hidden="true">⌨</span><small>Type / Scribble</small></button><button type="button" data-action="idea-collections" aria-label="Open Saved Ideas"><span class="idea-action-icon" aria-hidden="true">▤</span><small>Saved Ideas</small></button></div><input type="file" id="note-attachment-file" accept="image/*,audio/*,.pdf,.txt,.doc,.docx" hidden>`;
 
-const pageTabs=pages.length>1?`<nav class="idea-page-tabs" aria-label="Pages">${pages.map((item,index)=>`<button type="button" class="${item.id===n.id?'active':''}" data-note="${item.id}" aria-current="${item.id===n.id?'page':'false'}">Page ${index+1}</button>`).join('')}</nav>`:'';
-const safeSharedUrl=normaliseShareUrl(n.sharedUrl);
-const linkPreview=safeSharedUrl?(()=>{const meta=n.previewMetadata||{},thumb=normaliseShareUrl(meta.thumbnailUrl),favicon=normaliseShareUrl(meta.faviconUrl),video=(n.contentType||meta.contentType)==='video';return `<article class="quick-capture-link saved-link ${video?'is-video':''}">${thumb?`<a class="saved-link-image" href="${esc(safeSharedUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${video?'Watch':'Open'} ${esc(meta.title||n.sharedTitle||'saved link')}"><img src="${esc(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.saved-link-image').hidden=true">${video?'<span class="idea-preview-play" aria-hidden="true">▶</span>':''}</a>`:''}<small>${favicon?`<img class="idea-favicon" src="${esc(favicon)}" alt="" referrerpolicy="no-referrer">`:''}${video?'Video · ':''}${esc(n.source||shareSource(safeSharedUrl))}</small><strong>${esc(meta.title||n.sharedTitle||'Saved page')}</strong>${meta.description?`<p>${esc(meta.description)}</p>`:''}<a href="${esc(safeSharedUrl)}" target="_blank" rel="noopener noreferrer">${video?'Open original video':'Open original website'} ↗</a>${n.capturedAt?`<time datetime="${esc(n.capturedAt)}">Saved ${esc(new Date(n.capturedAt).toLocaleDateString('en-GB'))}</time>`:''}</article>`;})():'';
-const page=converted?`<div class="idea-converted-wrap">${linkPreview}<textarea class="idea-converted-editor" data-entry="note:${n.id}" aria-label="Converted note text" placeholder="Your note">${esc(entry('note:'+n.id))}</textarea><button class="secondary" data-action="idea-restore-ink">Return to handwriting</button></div>`:`<div class="idea-page-surface idea-paper-${paper}">${background}<canvas class="ink-canvas idea-native-canvas" id="ink-canvas" aria-label="Handwriting and sketch canvas"></canvas><div class="idea-selection-status" aria-live="polite"></div></div>`;
- return `<div class="launchpad-layout bright-ideas-enhanced"><section class="note-editor">${toolbar}<div class="idea-editor-head"><input type="text" data-note-title="${idea.id}" aria-label="Idea title" placeholder="Title · optional" maxlength="120" value="${esc(idea.title)}"><div class="idea-page-actions"><button class="secondary quick-add-button" data-action="quick-capture">+ Quick Add</button>${!idea.parentIdeaId?`<span class="scratch-note quick-capture-destination">${idea.collectionId?`In ${esc(state.collections.find(collection=>collection.id===idea.collectionId)?.name||'collection')}`:idea.quickCapture?'In Quick Notes':'Saved Idea'}</span><button class="secondary" data-action="idea-organise" data-note-id="${esc(idea.id)}">Organise</button>`:''}${idea.ideaStatus==='ignited'?`<span class="scratch-note">Ignited · original preserved</span><button class="secondary" data-park-idea="${idea.id}">Park again</button>`:`<button class="secondary" data-ignite-idea="${idea.id}">Ignite idea</button>`}<button class="text-action danger" data-delete-note="${n.id}">${n.parentIdeaId?'Delete page':'Delete idea'}</button></div></div><div class="unbound-ai-photo-actions">${aiPhotoButton('data-ai-notebook-image')}${aiPhotoButton('data-ai-notebook-paper','Create paper with AI')}</div>${pageTabs}${page}${noteMedia.html(n.id)}</section><aside class="idea-collection-popover" ${ideaInboxOpen?'':'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Saved Ideas">×</button></div><button class="primary" data-action="quick-capture">+ Quick Add</button><div class="note-list">${list}</div></aside></div>`;
+  const pageTabs =
+    pages.length > 1
+      ? `<nav class="idea-page-tabs" aria-label="Pages">${pages.map((item, index) => `<button type="button" class="${item.id === n.id ? 'active' : ''}" data-note="${item.id}" aria-current="${item.id === n.id ? 'page' : 'false'}">Page ${index + 1}</button>`).join('')}</nav>`
+      : '';
+  const safeSharedUrl = normaliseShareUrl(n.sharedUrl);
+  const linkPreview = safeSharedUrl
+    ? (() => {
+        const meta = n.previewMetadata || {},
+          thumb = normaliseShareUrl(meta.thumbnailUrl),
+          favicon = normaliseShareUrl(meta.faviconUrl),
+          video = (n.contentType || meta.contentType) === 'video';
+        return `<article class="quick-capture-link saved-link ${video ? 'is-video' : ''}">${thumb ? `<a class="saved-link-image" href="${esc(safeSharedUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${video ? 'Watch' : 'Open'} ${esc(meta.title || n.sharedTitle || 'saved link')}"><img src="${esc(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.saved-link-image').hidden=true">${video ? '<span class="idea-preview-play" aria-hidden="true">▶</span>' : ''}</a>` : ''}<small>${favicon ? `<img class="idea-favicon" src="${esc(favicon)}" alt="" referrerpolicy="no-referrer">` : ''}${video ? 'Video · ' : ''}${esc(n.source || shareSource(safeSharedUrl))}</small><strong>${esc(meta.title || n.sharedTitle || 'Saved page')}</strong>${meta.description ? `<p>${esc(meta.description)}</p>` : ''}<a href="${esc(safeSharedUrl)}" target="_blank" rel="noopener noreferrer">${video ? 'Open original video' : 'Open original website'} ↗</a>${n.capturedAt ? `<time datetime="${esc(n.capturedAt)}">Saved ${esc(new Date(n.capturedAt).toLocaleDateString('en-GB'))}</time>` : ''}</article>`;
+      })()
+    : '';
+  const page = converted
+    ? `<div class="idea-converted-wrap">${linkPreview}<textarea class="idea-converted-editor" data-entry="note:${n.id}" aria-label="Converted note text" placeholder="Your note">${esc(entry('note:' + n.id))}</textarea><button class="secondary" data-action="idea-restore-ink">Return to handwriting</button></div>`
+    : `<div class="idea-page-surface idea-paper-${paper}">${background}<canvas class="ink-canvas idea-native-canvas" id="ink-canvas" aria-label="Handwriting and sketch canvas"></canvas><div class="idea-selection-status" aria-live="polite"></div></div>`;
+  return `<div class="launchpad-layout bright-ideas-enhanced"><section class="note-editor">${toolbar}<div class="idea-editor-head"><input type="text" data-note-title="${idea.id}" aria-label="Idea title" placeholder="Title · optional" maxlength="120" value="${esc(idea.title)}"><div class="idea-page-actions"><button class="secondary quick-add-button" data-action="quick-capture">+ Quick Add</button>${!idea.parentIdeaId ? `<span class="scratch-note quick-capture-destination">${idea.collectionId ? `In ${esc(state.collections.find((collection) => collection.id === idea.collectionId)?.name || 'collection')}` : idea.quickCapture ? 'In Quick Notes' : 'Saved Idea'}</span><button class="secondary" data-action="idea-organise" data-note-id="${esc(idea.id)}">Organise</button>` : ''}${idea.ideaStatus === 'ignited' ? `<span class="scratch-note">Ignited · original preserved</span><button class="secondary" data-park-idea="${idea.id}">Park again</button>` : `<button class="secondary" data-ignite-idea="${idea.id}">Ignite idea</button>`}<button class="text-action danger" data-delete-note="${n.id}">${n.parentIdeaId ? 'Delete page' : 'Delete idea'}</button></div></div><div class="unbound-ai-photo-actions">${aiPhotoButton('data-ai-notebook-image')}${aiPhotoButton('data-ai-notebook-paper', 'Create paper with AI')}</div>${pageTabs}${page}${noteMedia.html(n.id)}</section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Saved Ideas">×</button></div><button class="primary" data-action="quick-capture">+ Quick Add</button><div class="note-list">${list}</div></aside></div>`;
 }
-function igniteIdea(k){const n=state.notes.find(n=>n.id===k);if(!n?.idea||n.ideaStatus==='ignited')return;openModal('Ignite an idea',`<form id="idea-ignite" data-id="${esc(k)}"><p>Choose one concrete next step. Your original idea and sketches stay safe in Bright Ideas.</p><div class="form-grid"><label class="wide">Next step<input name="title" type="text" value="${esc(n.title)}" maxlength="200" required></label><label>Place it in<select name="destination" id="ignite-destination"><option value="matrix">Weekly Focus Engine</option><option value="calendar">Calendar time block</option></select></label><label>Planning date<input name="date" type="date" value="${date}" required></label><div class="wide form-grid" id="ignite-matrix-fields"><label>Effort<select name="effort"><option value="low">Low</option><option value="high">High</option></select></label><label>Importance<select name="importance"><option value="high">High</option><option value="low">Low</option></select></label></div><div class="wide form-grid" id="ignite-calendar-fields" hidden><label>Start<input name="time" type="time" value="09:00"></label><label>End<input name="endTime" type="time" value="09:30"></label></div></div><p class="scratch-note">Matrix tasks go into the week containing your planning date. An extra Strategic Anchor waits if one is already active.</p><div class="modal-footer"><button class="secondary" type="button" data-action="close-modal">Keep parked</button><button class="primary" type="submit">Ignite next step</button></div></form>`);document.querySelector('#ignite-destination').onchange=e=>{const calendar=e.target.value==='calendar';document.querySelector('#ignite-calendar-fields').hidden=!calendar;document.querySelector('#ignite-matrix-fields').hidden=calendar;};}
+function igniteIdea(k) {
+  const n = state.notes.find((n) => n.id === k);
+  if (!n?.idea || n.ideaStatus === 'ignited') return;
+  openModal(
+    'Ignite an idea',
+    `<form id="idea-ignite" data-id="${esc(k)}"><p>Choose one concrete next step. Your original idea and sketches stay safe in Bright Ideas.</p><div class="form-grid"><label class="wide">Next step<input name="title" type="text" value="${esc(n.title)}" maxlength="200" required></label><label>Place it in<select name="destination" id="ignite-destination"><option value="matrix">Weekly Focus Engine</option><option value="calendar">Calendar time block</option></select></label><label>Planning date<input name="date" type="date" value="${date}" required></label><div class="wide form-grid" id="ignite-matrix-fields"><label>Effort<select name="effort"><option value="low">Low</option><option value="high">High</option></select></label><label>Importance<select name="importance"><option value="high">High</option><option value="low">Low</option></select></label></div><div class="wide form-grid" id="ignite-calendar-fields" hidden><label>Start<input name="time" type="time" value="09:00"></label><label>End<input name="endTime" type="time" value="09:30"></label></div></div><p class="scratch-note">Matrix tasks go into the week containing your planning date. An extra Strategic Anchor waits if one is already active.</p><div class="modal-footer"><button class="secondary" type="button" data-action="close-modal">Keep parked</button><button class="primary" type="submit">Ignite next step</button></div></form>`,
+  );
+  document.querySelector('#ignite-destination').onchange = (e) => {
+    const calendar = e.target.value === 'calendar';
+    document.querySelector('#ignite-calendar-fields').hidden = !calendar;
+    document.querySelector('#ignite-matrix-fields').hidden = calendar;
+  };
+}
 
-function renderNotes(){let n=state.notes.find(n=>n.id===noteId&&!n.idea);if(!n){n=state.notes.find(n=>!n.idea);noteId=n?.id||null;}return `<div class="notes-layout"><aside><button class="primary" data-action="add-note" style="width:100%;margin-bottom:16px">+ New page</button><div class="note-list">${state.notes.filter(n=>!n.idea).map(n=>`<button class="${n.id===noteId?'active':''}" data-note="${n.id}">${esc(n.title||'Untitled page')}</button>`).join('')}</div></aside><section class="note-editor">${n?`<input type="text" data-note-title="${n.id}" aria-label="Note title" placeholder="Give this page a title" value="${esc(n.title)}"><div class="note-controls">${tools()}<button class="text-action danger" data-delete-note="${n.id}">Delete page</button></div>${ruled(`note:${n.id}`,'Your thoughts, in your own words')}<div class="unbound-ai-photo-actions"><button class="quiet-button" type="button" data-note-attach>Add attachment</button>${aiPhotoButton('data-ai-notebook-image')}</div><input type="file" id="note-attachment-file" accept="image/*,.pdf,.txt,.doc,.docx" hidden>${noteMedia.html(n.id)}<details><summary class="scratch-note">Sketch & original handwriting</summary><p class="scratch-note">Pen strokes stay as ink. For text in the handwriting font, use Scribble in the writing area above.</p><div class="ink-toolbar"><button data-ink-tool="pen" class="active">Pen</button><button data-ink-tool="eraser">Erase strokes</button><button data-action="undo-ink">Undo</button><button data-action="clear-ink">Erase sketch</button></div><canvas class="ink-canvas" id="ink-canvas" aria-label="Handwriting and sketch area"></canvas></details>`:'<p class="empty-note">A fresh page for whatever comes to mind.</p>'}</section></div>`;}
+function renderNotes() {
+  let n = state.notes.find((n) => n.id === noteId && !n.idea);
+  if (!n) {
+    n = state.notes.find((n) => !n.idea);
+    noteId = n?.id || null;
+  }
+  return `<div class="notes-layout"><aside><button class="primary" data-action="add-note" style="width:100%;margin-bottom:16px">+ New page</button><div class="note-list">${state.notes
+    .filter((n) => !n.idea)
+    .map(
+      (n) =>
+        `<button class="${n.id === noteId ? 'active' : ''}" data-note="${n.id}">${esc(n.title || 'Untitled page')}</button>`,
+    )
+    .join(
+      '',
+    )}</div></aside><section class="note-editor">${n ? `<input type="text" data-note-title="${n.id}" aria-label="Note title" placeholder="Give this page a title" value="${esc(n.title)}"><div class="note-controls">${tools()}<button class="text-action danger" data-delete-note="${n.id}">Delete page</button></div>${ruled(`note:${n.id}`, 'Your thoughts, in your own words')}<div class="unbound-ai-photo-actions"><button class="quiet-button" type="button" data-note-attach>Add attachment</button>${aiPhotoButton('data-ai-notebook-image')}</div><input type="file" id="note-attachment-file" accept="image/*,.pdf,.txt,.doc,.docx" hidden>${noteMedia.html(n.id)}<details><summary class="scratch-note">Sketch & original handwriting</summary><p class="scratch-note">Pen strokes stay as ink. For text in the handwriting font, use Scribble in the writing area above.</p><div class="ink-toolbar"><button data-ink-tool="pen" class="active">Pen</button><button data-ink-tool="eraser">Erase strokes</button><button data-action="undo-ink">Undo</button><button data-action="clear-ink">Erase sketch</button></div><canvas class="ink-canvas" id="ink-canvas" aria-label="Handwriting and sketch area"></canvas></details>` : '<p class="empty-note">A fresh page for whatever comes to mind.</p>'}</section></div>`;
+}
 
-const appointmentIcons={
- date:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
- pin:'<path d="M20 10c0 6-8 10-8 10S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
- bell:'<path d="M5 16h14l-2-3v-3a5 5 0 0 0-10 0v3l-2 3Zm5 3a2 2 0 0 0 4 0Z"/>',
- description:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
- repeat:'<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15m-14 8-4 4 4 4m14-9v2a3 3 0 0 1-3 3H3"/>',
- share:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L4 20l1.1-4.2a8.5 8.5 0 1 1 15.9-4.3Z"/><path d="M8 10h8m-8 4h5"/>'
+const appointmentIcons = {
+  date: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  pin: '<path d="M20 10c0 6-8 10-8 10S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  bell: '<path d="M5 16h14l-2-3v-3a5 5 0 0 0-10 0v3l-2 3Zm5 3a2 2 0 0 0 4 0Z"/>',
+  description: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
+  repeat: '<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15m-14 8-4 4 4 4m14-9v2a3 3 0 0 1-3 3H3"/>',
+  share:
+    '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L4 20l1.1-4.2a8.5 8.5 0 1 1 15.9-4.3Z"/><path d="M8 10h8m-8 4h5"/>',
 };
-function eventIcons(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${appointmentIcons[name]}</svg>`;}
-const reminderTimes=[['0','At the time'],['5','5 minutes before'],['10','10 minutes before'],['15','15 minutes before'],['30','30 minutes before'],['60','1 hour before'],['120','2 hours before'],['1440','1 day before'],['10080','1 week before']];
-function eventForm(eventId=null,{localByDefault=false,mealByDefault=false,occurrence=null}={}){
- const e=findEvent(eventId)||{date,time:'',endTime:'',title:'',category:'personal',repeat:'none',notes:'',location:'',reminder:''};
- const isMealEvent=mealByDefault||!!e.mealPlannerRecipeId;
- const birthdayDay=occurrence||(eventOnDate(e,date)?date:e.date);
- const birthYear=eventBirthYear(e,state.entries), age=birthdayAge(e,birthdayDay,state.entries);
- const birthday=isBirthdayEvent(e)||birthYear!==null;
- const linked=!!e.google, calendarOptions=state.googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole));
- const reminderValue=linked?'keep':String(e.reminder??'');
- const extraReminder=/^\d+$/.test(reminderValue)&&Number(reminderValue)<=10080&&!reminderTimes.some(([v])=>v===reminderValue)?[[reminderValue,reminderValue+' minutes before']]:[];
- const knownGoogle=e.googleReminders;
- const googleSummary=knownGoogle?.useDefault?'Uses Google Calendar defaults.':knownGoogle?.overrides?.length
-  ?knownGoogle.overrides.map(({method,minutes})=>`${method==='email'?'Email':'Calendar notification'} · ${minutes===0?'at the time':minutes+' min before'}`).join('; ')+'.'
-  :knownGoogle?.useDefault===false?'No reminders are currently set.':'Your existing Google reminders will be kept.';
- openModal(isMealEvent?'Meal Planner':birthday?(age===null?'Birthday':`Birthday · turns ${age}`):eventId?'Appointment':'New appointment',`
- <form id="event-form" data-id="${esc(eventId||'')}" data-google-linked="${linked}">
-  ${linked?`<div class="event-editor-source">${eventIcons("date")}<span>Google Calendar${e.google.recurring?' · Changes apply to this occurrence only.':'.'} ${!Google.connected()?'Reconnect in Settings before saving changes.':''}</span></div>`:''}
+function eventIcons(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${appointmentIcons[name]}</svg>`;
+}
+const reminderTimes = [
+  ['0', 'At the time'],
+  ['5', '5 minutes before'],
+  ['10', '10 minutes before'],
+  ['15', '15 minutes before'],
+  ['30', '30 minutes before'],
+  ['60', '1 hour before'],
+  ['120', '2 hours before'],
+  ['1440', '1 day before'],
+  ['10080', '1 week before'],
+];
+function eventForm(
+  eventId = null,
+  { localByDefault = false, mealByDefault = false, occurrence = null } = {},
+) {
+  const e = findEvent(eventId) || {
+    date,
+    time: '',
+    endTime: '',
+    title: '',
+    category: 'personal',
+    repeat: 'none',
+    notes: '',
+    location: '',
+    reminder: '',
+  };
+  const isMealEvent = mealByDefault || !!e.mealPlannerRecipeId;
+  const birthdayDay = occurrence || (eventOnDate(e, date) ? date : e.date);
+  const birthYear = eventBirthYear(e, state.entries),
+    age = birthdayAge(e, birthdayDay, state.entries);
+  const birthday = isBirthdayEvent(e) || birthYear !== null;
+  const linked = !!e.google,
+    calendarOptions = state.googleCalendars.filter((c) =>
+      ['owner', 'writer'].includes(c.accessRole),
+    );
+  const reminderValue = linked ? 'keep' : String(e.reminder ?? '');
+  const extraReminder =
+    /^\d+$/.test(reminderValue) &&
+    Number(reminderValue) <= 10080 &&
+    !reminderTimes.some(([v]) => v === reminderValue)
+      ? [[reminderValue, reminderValue + ' minutes before']]
+      : [];
+  const knownGoogle = e.googleReminders;
+  const googleSummary = knownGoogle?.useDefault
+    ? 'Uses Google Calendar defaults.'
+    : knownGoogle?.overrides?.length
+      ? knownGoogle.overrides
+          .map(
+            ({ method, minutes }) =>
+              `${method === 'email' ? 'Email' : 'Calendar notification'} · ${minutes === 0 ? 'at the time' : minutes + ' min before'}`,
+          )
+          .join('; ') + '.'
+      : knownGoogle?.useDefault === false
+        ? 'No reminders are currently set.'
+        : 'Your existing Google reminders will be kept.';
+  openModal(
+    isMealEvent
+      ? 'Meal Planner'
+      : birthday
+        ? age === null
+          ? 'Birthday'
+          : `Birthday · turns ${age}`
+        : eventId
+          ? 'Appointment'
+          : 'New appointment',
+    `
+ <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}">
+  ${linked ? `<div class="event-editor-source">${eventIcons('date')}<span>Google Calendar${e.google.recurring ? ' · Changes apply to this occurrence only.' : '.'} ${!Google.connected() ? 'Reconnect in Settings before saving changes.' : ''}</span></div>` : ''}
   <div class="form-grid event-editor-grid">
-   ${!isMealEvent?`<label class="wide event-editor-title">Title<input name="title" type="text" required maxlength="200" value="${esc(e.title)}" placeholder="What’s happening?" autofocus></label>`:''}
-   ${isMealEvent?mealPlanner.calendarFields(e,{recipeRequired:mealByDefault&&!eventId}):''}
+   ${!isMealEvent ? `<label class="wide event-editor-title">Title<input name="title" type="text" required maxlength="200" value="${esc(e.title)}" placeholder="What’s happening?" autofocus></label>` : ''}
+   ${isMealEvent ? mealPlanner.calendarFields(e, { recipeRequired: mealByDefault && !eventId }) : ''}
    <fieldset class="wide event-editor-card event-editor-when">
-    <legend>${eventIcons("date")} When</legend>
+    <legend>${eventIcons('date')} When</legend>
     <div class="form-grid">
-     <label ${isMealEvent?'class="wide"':''}>${isMealEvent?'Date':'Start date'}<input name="date" type="date" required value="${esc(e.date)}"></label>
-     ${isMealEvent?'<details class="wide event-editor-organise mp-aux"><summary>Time &amp; end date</summary><div class="form-grid">':''}
-     <label>End date<input name="endDate" type="date" required value="${esc(e.endDate||e.lastDate||e.date)}"></label>
-     <label>Start time <small>Leave blank for all day</small><input name="time" type="time" value="${esc(e.time||'')}"></label>
-     <label>End time<input name="endTime" type="time" value="${esc(e.endTime||'')}"></label>
-     ${isMealEvent?'</div></details>':''}
+     <label ${isMealEvent ? 'class="wide"' : ''}>${isMealEvent ? 'Date' : 'Start date'}<input name="date" type="date" required value="${esc(e.date)}"></label>
+     ${isMealEvent ? '<details class="wide event-editor-organise mp-aux"><summary>Time &amp; end date</summary><div class="form-grid">' : ''}
+     <label>End date<input name="endDate" type="date" required value="${esc(e.endDate || e.lastDate || e.date)}"></label>
+     <label>Start time <small>Leave blank for all day</small><input name="time" type="time" value="${esc(e.time || '')}"></label>
+     <label>End time<input name="endTime" type="time" value="${esc(e.endTime || '')}"></label>
+     ${isMealEvent ? '</div></details>' : ''}
     </div>
    </fieldset>
-   ${isMealEvent?`<details class="wide event-editor-organise mp-aux"><summary>Scheduling &amp; reminders</summary><div class="form-grid"><label class="wide event-editor-title">Calendar title<input name="title" type="text" maxlength="200" value="${esc(e.title)}" placeholder="Uses the recipe name"></label>`:''}
-   ${!isMealEvent?`<fieldset class="wide event-editor-card">
-    <legend>${eventIcons("pin")} Where &amp; what</legend>
+   ${isMealEvent ? `<details class="wide event-editor-organise mp-aux"><summary>Scheduling &amp; reminders</summary><div class="form-grid"><label class="wide event-editor-title">Calendar title<input name="title" type="text" maxlength="200" value="${esc(e.title)}" placeholder="Uses the recipe name"></label>` : ''}
+   ${
+     !isMealEvent
+       ? `<fieldset class="wide event-editor-card">
+    <legend>${eventIcons('pin')} Where &amp; what</legend>
     <div class="form-grid">
      <div class="wide event-editor-location">
-      <label><span class="event-label-icon terracotta">${eventIcons("pin")} Location</span><input name="location" type="text" value="${esc(e.location)}" maxlength="200" placeholder="Place, address or Maps link"></label>
-      <a class="event-editor-link" data-event-map target="_blank" rel="noopener noreferrer" hidden>${eventIcons("pin")} Google Maps</a>
+      <label><span class="event-label-icon terracotta">${eventIcons('pin')} Location</span><input name="location" type="text" value="${esc(e.location)}" maxlength="200" placeholder="Place, address or Maps link"></label>
+      <a class="event-editor-link" data-event-map target="_blank" rel="noopener noreferrer" hidden>${eventIcons('pin')} Google Maps</a>
      </div>
-     <label class="wide"><span class="event-label-icon petrol">${eventIcons("description")} Description</span><textarea name="notes" rows="2" placeholder="Add any useful details">${esc(e.notes)}</textarea></label>
+     <label class="wide"><span class="event-label-icon petrol">${eventIcons('description')} Description</span><textarea name="notes" rows="2" placeholder="Add any useful details">${esc(e.notes)}</textarea></label>
     </div>
-   </fieldset>`: ''}
+   </fieldset>`
+       : ''
+   }
    <fieldset class="wide event-editor-card">
-    <legend>${eventIcons("bell")} Reminders &amp; repetition</legend>
+    <legend>${eventIcons('bell')} Reminders &amp; repetition</legend>
     <div class="form-grid">
-     <label>Save to<select name="destination" ${linked?'disabled':''}><option value="local">This notebook</option>${calendarOptions.map(c=>`<option value="${esc(c.id)}" ${(e.google?.calendar===c.id||!eventId&&!localByDefault&&Google.connected()&&state.settings.defaultCalendar===c.id)?'selected':''}>Google · ${esc(c.summary)}</option>`).join('')}${linked&&!calendarOptions.some(c=>c.id===e.google.calendar)?`<option value="${esc(e.google.calendar)}" selected>Google Calendar</option>`:''}</select></label>
-     <label><span class="event-label-icon sage">${eventIcons("repeat")} Repeat</span><select name="repeat" ${linked?'disabled':''}>${[['none','Does not repeat'],['daily','Every day'],['weekly','Every week'],['monthly','Every month'],['yearly','Every year']].map(([v,t])=>`<option value="${v}" ${e.repeat===v?'selected':''}>${t}</option>`).join('')}</select></label>
-     <label><span class="event-label-icon gold">${eventIcons("bell")} Reminder</span><select name="reminder">
-      ${linked?'<option value="keep" selected>Keep current Google settings</option>':''}
+     <label>Save to<select name="destination" ${linked ? 'disabled' : ''}><option value="local">This notebook</option>${calendarOptions.map((c) => `<option value="${esc(c.id)}" ${e.google?.calendar === c.id || (!eventId && !localByDefault && Google.connected() && state.settings.defaultCalendar === c.id) ? 'selected' : ''}>Google · ${esc(c.summary)}</option>`).join('')}${linked && !calendarOptions.some((c) => c.id === e.google.calendar) ? `<option value="${esc(e.google.calendar)}" selected>Google Calendar</option>` : ''}</select></label>
+     <label><span class="event-label-icon sage">${eventIcons('repeat')} Repeat</span><select name="repeat" ${linked ? 'disabled' : ''}>${[
+       ['none', 'Does not repeat'],
+       ['daily', 'Every day'],
+       ['weekly', 'Every week'],
+       ['monthly', 'Every month'],
+       ['yearly', 'Every year'],
+     ]
+       .map(([v, t]) => `<option value="${v}" ${e.repeat === v ? 'selected' : ''}>${t}</option>`)
+       .join('')}</select></label>
+     <label><span class="event-label-icon gold">${eventIcons('bell')} Reminder</span><select name="reminder">
+      ${linked ? '<option value="keep" selected>Keep current Google settings</option>' : ''}
       <option value="">No reminder</option><option value="off">No reminder</option>
-      ${[...reminderTimes,...extraReminder].map(([v,t])=>`<option value="${v}" ${reminderValue===v?'selected':''}>${t}</option>`).join('')}
+      ${[...reminderTimes, ...extraReminder].map(([v, t]) => `<option value="${v}" ${reminderValue === v ? 'selected' : ''}>${t}</option>`).join('')}
      </select></label>
      <label>Remind me via<select name="reminderChannel"><option value="calendar">Calendar</option><option value="email">Email via Google Calendar</option><option value="both">Calendar and email</option></select></label>
      <p class="wide event-editor-hint" data-event-reminder-hint data-google-reminder-summary="${esc(googleSummary)}"></p>
-     ${!isMealEvent?`<div class="wide event-editor-sharing">
-      <a class="event-editor-link" data-event-whatsapp target="_blank" rel="noopener noreferrer" aria-describedby="event-whatsapp-help" hidden>${eventIcons("share")} Share on WhatsApp</a>
+     ${
+       !isMealEvent
+         ? `<div class="wide event-editor-sharing">
+      <a class="event-editor-link" data-event-whatsapp target="_blank" rel="noopener noreferrer" aria-describedby="event-whatsapp-help" hidden>${eventIcons('share')} Share on WhatsApp</a>
       <small id="event-whatsapp-help" hidden>Opens a draft with the title and time. You choose who to send it to. No scheduled sending.</small>
-     </div>`: ''}
+     </div>`
+         : ''
+     }
     </div>
    </fieldset>
-   ${!isMealEvent?`<details class="wide event-editor-organise"><summary>Category &amp; colour</summary>
+   ${
+     !isMealEvent
+       ? `<details class="wide event-editor-organise"><summary>Category &amp; colour</summary>
     <div class="form-grid">
-     <label>Category<select name="category">${['personal','work','family'].map(c=>`<option value="${c}" ${e.category===c?'selected':''}>${c[0].toUpperCase()+c.slice(1)}</option>`).join('')}</select></label>
-     <label>Colour for matching titles<select name="titleColour"><option value="">Automatic</option>${EVENT_PALETTE.map((c,i)=>`<option value="${c}" ${state.entries[colourKeyForEditor(e.title)]===c?'selected':''}>${['Amber','Blue','Green','Purple','Pink','Teal','Sand','Olive','Lavender','Peach','Sage','Stone'][i]}</option>`).join('')}</select><small>Applies to every entry with this title.</small></label>
+     <label>Category<select name="category">${['personal', 'work', 'family'].map((c) => `<option value="${c}" ${e.category === c ? 'selected' : ''}>${c[0].toUpperCase() + c.slice(1)}</option>`).join('')}</select></label>
+     <label>Colour for matching titles<select name="titleColour"><option value="">Automatic</option>${EVENT_PALETTE.map((c, i) => `<option value="${c}" ${state.entries[colourKeyForEditor(e.title)] === c ? 'selected' : ''}>${['Amber', 'Blue', 'Green', 'Purple', 'Pink', 'Teal', 'Sand', 'Olive', 'Lavender', 'Peach', 'Sage', 'Stone'][i]}</option>`).join('')}</select><small>Applies to every entry with this title.</small></label>
     </div>
-   </details>`: ''}
-   ${isMealEvent?'</div></details>':''}
-   ${!isMealEvent?`<details class="wide event-editor-organise" ${birthday?'open':''}><summary>Birthday${age!==null?` · turns ${age}`:''}</summary>
-    <label>Birth year<input name="birthYear" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="e.g. 1985" value="${birthYear??''}"></label>
+   </details>`
+       : ''
+   }
+   ${isMealEvent ? '</div></details>' : ''}
+   ${
+     !isMealEvent
+       ? `<details class="wide event-editor-organise" ${birthday ? 'open' : ''}><summary>Birthday${age !== null ? ` · turns ${age}` : ''}</summary>
+    <label>Birth year<input name="birthYear" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="e.g. 1985" value="${birthYear ?? ''}"></label>
     <p class="event-editor-hint">Enter it once and Unbound shows the age in each year. Leave it blank if unknown.</p>
-    ${eventId?`<button type="button" class="secondary" data-save-birth-year="${esc(eventId)}" data-birthday-day="${esc(birthdayDay)}">Save birth year</button> <small>Only changes the display in Unbound.</small>`:''}
-   </details>`:''}
+    ${eventId ? `<button type="button" class="secondary" data-save-birth-year="${esc(eventId)}" data-birthday-day="${esc(birthdayDay)}">Save birth year</button> <small>Only changes the display in Unbound.</small>` : ''}
+   </details>`
+       : ''
+   }
   </div>
   <div id="form-error" class="error-text" role="alert"></div>
-  <div class="modal-footer">${eventId?`<button type="button" class="secondary danger" data-delete-event="${esc(eventId)}">Delete</button>`:''}${isMealEvent?'':tools()}<button type="button" class="secondary" data-action="close-modal">${isMealEvent&&eventId?'Close':'Cancel'}</button><button type="submit" class="primary">${isMealEvent?'Save meal':'Save appointment'}</button></div>
- </form>${e.ideaId&&state.notes.some(note=>note.id===e.ideaId&&note.quickCapture)?`<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(e.ideaId)}">View original Quick Note</button>`:''}`);
- const form=document.querySelector('#event-form'), fields=form.elements;
- if(isMealEvent){
-  // Calendar events are single-day meals by default; keep an explicitly chosen range.
-  let start=fields.date.value;
-  fields.date.addEventListener('change',()=>{if(fields.endDate.value===start||fields.endDate.value<fields.date.value)fields.endDate.value=fields.date.value;start=fields.date.value;});
-  mealPlanner.updateCalendarPreview(form);
- }
- const update=()=>{
-  const google=linked||fields.destination.value!=='local', minutes=fields.reminder, channel=fields.reminderChannel;
-  minutes.querySelector('option[value=""]').textContent=google?'Use Google Calendar defaults':'No reminder';
-  minutes.querySelector('option[value="off"]').hidden=!google;
-  if(!google&&minutes.value==='off')minutes.value='';
-  channel.querySelector('option[value="email"]').disabled=!google;
-  channel.querySelector('option[value="both"]').disabled=!google;
-  if(!google)channel.value='calendar';
-  channel.disabled=!/^\d+$/.test(minutes.value);
-  const hint=form.querySelector('[data-event-reminder-hint]');
-  hint.textContent=google
-   ?(minutes.value==='keep'?hint.dataset.googleReminderSummary:'Google Calendar delivers the reminder for your connected account.')
-   :'Notebook alerts appear while Unbound is open and need a start time. To use email reminders, save to Google Calendar.';
-  for(const [selector,href] of [['[data-event-map]',eventMapsUrl(fields.location?.value)],['[data-event-whatsapp]',eventWhatsAppUrl(Object.fromEntries(new FormData(form)))]]){
-   const link=form.querySelector(selector);
-   if(!link)continue;
-   if(href)link.href=href;else link.removeAttribute('href');
-   link.hidden=!href;
-   if(selector==='[data-event-whatsapp]')form.querySelector('#event-whatsapp-help').hidden=!href;
+  <div class="modal-footer">${eventId ? `<button type="button" class="secondary danger" data-delete-event="${esc(eventId)}">Delete</button>` : ''}${isMealEvent ? '' : tools()}<button type="button" class="secondary" data-action="close-modal">${isMealEvent && eventId ? 'Close' : 'Cancel'}</button><button type="submit" class="primary">${isMealEvent ? 'Save meal' : 'Save appointment'}</button></div>
+ </form>${e.ideaId && state.notes.some((note) => note.id === e.ideaId && note.quickCapture) ? `<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(e.ideaId)}">View original Quick Note</button>` : ''}`,
+  );
+  const form = document.querySelector('#event-form'),
+    fields = form.elements;
+  if (isMealEvent) {
+    // Calendar events are single-day meals by default; keep an explicitly chosen range.
+    let start = fields.date.value;
+    fields.date.addEventListener('change', () => {
+      if (fields.endDate.value === start || fields.endDate.value < fields.date.value)
+        fields.endDate.value = fields.date.value;
+      start = fields.date.value;
+    });
+    mealPlanner.updateCalendarPreview(form);
   }
- };
- form.addEventListener('input',update);
- form.addEventListener('change',update);
- update();
+  const update = () => {
+    const google = linked || fields.destination.value !== 'local',
+      minutes = fields.reminder,
+      channel = fields.reminderChannel;
+    minutes.querySelector('option[value=""]').textContent = google
+      ? 'Use Google Calendar defaults'
+      : 'No reminder';
+    minutes.querySelector('option[value="off"]').hidden = !google;
+    if (!google && minutes.value === 'off') minutes.value = '';
+    channel.querySelector('option[value="email"]').disabled = !google;
+    channel.querySelector('option[value="both"]').disabled = !google;
+    if (!google) channel.value = 'calendar';
+    channel.disabled = !/^\d+$/.test(minutes.value);
+    const hint = form.querySelector('[data-event-reminder-hint]');
+    hint.textContent = google
+      ? minutes.value === 'keep'
+        ? hint.dataset.googleReminderSummary
+        : 'Google Calendar delivers the reminder for your connected account.'
+      : 'Notebook alerts appear while Unbound is open and need a start time. To use email reminders, save to Google Calendar.';
+    for (const [selector, href] of [
+      ['[data-event-map]', eventMapsUrl(fields.location?.value)],
+      ['[data-event-whatsapp]', eventWhatsAppUrl(Object.fromEntries(new FormData(form)))],
+    ]) {
+      const link = form.querySelector(selector);
+      if (!link) continue;
+      if (href) link.href = href;
+      else link.removeAttribute('href');
+      link.hidden = !href;
+      if (selector === '[data-event-whatsapp]')
+        form.querySelector('#event-whatsapp-help').hidden = !href;
+    }
+  };
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  update();
 }
-function taskForm(taskId=null,prefill='',{localByDefault=false,calendarDate=''}={}){const t=state.tasks.find(t=>t.id===taskId)||{title:prefill,date:calendarDate,priority:'important',notes:'',goal:'',listId:localByDefault?'local':taskView.selectedList()};openModal(taskId?'Edit task':'New task',`<form id="task-form" data-id="${taskId||''}"${calendarDate?' data-calendar-task':''}><div class="form-grid"><label class="wide">Task<input type="text" name="title" value="${esc(t.title)}" required maxlength="200" autofocus></label><label>Date${calendarDate?'':' · optional'}<input type="date" name="date" value="${esc(t.date||'')}"${calendarDate?' required':''}></label><label>List<select name="listId">${taskLists(state).map(l=>`<option value="${esc(l.id)}" ${(t.listId||'local')===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</select></label><label>Parent task · optional<select name="parentId"><option value="">No parent</option>${state.tasks.filter(p=>!p.deleted&&!p.parentId&&p.id!==taskId&&(p.listId||'local')===(t.listId||'local')).map(p=>`<option value="${esc(p.googleTask?.id||p.id)}" ${(t.parentId||'')===(p.googleTask?.id||p.id)?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label><label>Time · Unbound only<input type="time" name="time" value="${esc(t.time||'')}"></label><label>Priority<select name="priority">${[['urgent','Most important'],['important','Important'],['time','If I have time']].map(([v,l])=>`<option value="${v}" ${(t.priority==='later'?'time':t.priority)===v?'selected':''}>${l}</option>`).join('')}</select></label><label class="wide">Linked goal<input type="text" name="goal" value="${esc(t.goal)}" placeholder="Optional monthly milestone"></label><label class="wide">Notes<textarea name="notes">${esc(t.notes)}</textarea></label></div><div class="modal-footer">${taskId?`<button type="button" class="secondary danger" data-delete-task="${taskId}">Delete</button>`:''}${tools()}<button class="primary" type="submit">Save task</button></div></form>${t.ideaId&&state.notes.some(note=>note.id===t.ideaId&&note.quickCapture)?`<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(t.ideaId)}">View original Quick Note</button>`:''}`);}
-const coverGallery=createCoverGallery({getState:()=>state,names:coverNames,style:coverStyle,material:coverMaterial,openModal,save,render,year:coverYear,escape:esc});
-function gallery(){coverGallery.show(true);}
-function personalize(){openModal('Make it yours',`<form id="personalize-form"><div class="form-grid"><label class="wide">Your name · optional<input name="owner" type="text" value="${esc(state.settings.owner)}" maxlength="80"></label><label class="wide">Cover title · optional<input name="title" type="text" value="${esc(state.settings.title)}" maxlength="80" placeholder="Just the year looks beautiful, too"></label><label>Cover year<input name="coverYear" type="number" min="2000" max="2100" value="${coverYear()}"></label><label>Lettering colour<select name="coverInk"><option value="">Match the cover</option><option value="#e4c18c" ${state.settings.coverInk==='#e4c18c'?'selected':''}>Warm gold</option><option value="#fff9ec" ${state.settings.coverInk==='#fff9ec'?'selected':''}>Ivory</option><option value="#273238" ${state.settings.coverInk==='#273238'?'selected':''}>Charcoal</option></select></label><label>Ink colour<select name="ink">${[['#313a41','Charcoal'],['#263f66','Blue ink'],['#763b43','Burgundy'],['#3f6548','Forest green']].map(([v,n])=>`<option value="${v}" ${state.settings.ink===v?'selected':''}>${n}</option>`).join('')}</select></label></div><div class="modal-footer"><button type="submit" class="primary">Save preferences</button></div></form>`);}
-function howToUse(){openModal('How to Use',`<section class="settings-section"><h3>Writing</h3><p>Type with a keyboard, use Apple Pencil Scribble in any text field, or dictate. Text uses the notebook handwriting font.</p><p>On iPad, enable Settings → Apple Pencil → Scribble. For dictation, use the microphone on the iPad keyboard or the Dictate button. Use the sketch area for original handwriting.</p></section><section class="settings-section"><h3>Your notebook</h3><p>Tap Unbound to return to the cover. Choose cover changes its appearance; Personalise changes its title, owner and ink. Use Day, Week, Month and Year to navigate, and Today to return to the current day. Swipe the bottom tabs on mobile to reach more sections and pinned forms.</p></section><section class="settings-section"><h3>Google & backup</h3><p>Connect Google in Settings for Calendar, Tasks and Drive. Choose the calendars to display and your default writable calendar. Refresh receives changes from elsewhere.</p><p>Writing saves automatically on this device. Connected Drive backup keeps the 20 most recent complete copies, saving after changes at most once a minute while the app is open. Use Backup in Settings to connect a provider, save a copy, export a notebook file or restore saved copies. Export before clearing browser data. Connect the same account on each device; conflicting writing requires review.</p></section><section class="settings-section"><h3>Install on iPad</h3><p>In Safari, tap Share, then Add to Home Screen to open Unbound as its own app. Notebook pages work offline after the first visit.</p></section>`);}
-function birthdayYearsForm(){
- openModal('Birthday ages',`<form id="birthday-years-form"><p>Import confirmed dates of birth to display the age on existing calendar entries. No new events are created.</p><label>Names and dates of birth<textarea name="birthdays" rows="7" placeholder="Name&#9;YYYY-MM-DD" spellcheck="false"></textarea></label><p class="empty-note">One person per line, with a tab before the date (YYYY-MM-DD). Existing birth years will not be overwritten if they differ.</p><div id="form-error" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to settings</button><button type="submit" class="primary">Save birth years</button></div></form>`);
+function taskForm(taskId = null, prefill = '', { localByDefault = false, calendarDate = '' } = {}) {
+  const t = state.tasks.find((t) => t.id === taskId) || {
+    title: prefill,
+    date: calendarDate,
+    priority: 'important',
+    notes: '',
+    goal: '',
+    listId: localByDefault ? 'local' : taskView.selectedList(),
+  };
+  openModal(
+    taskId ? 'Edit task' : 'New task',
+    `<form id="task-form" data-id="${taskId || ''}"${calendarDate ? ' data-calendar-task' : ''}><div class="form-grid"><label class="wide">Task<input type="text" name="title" value="${esc(t.title)}" required maxlength="200" autofocus></label><label>Date${calendarDate ? '' : ' · optional'}<input type="date" name="date" value="${esc(t.date || '')}"${calendarDate ? ' required' : ''}></label><label>List<select name="listId">${taskLists(
+      state,
+    )
+      .map(
+        (l) =>
+          `<option value="${esc(l.id)}" ${(t.listId || 'local') === l.id ? 'selected' : ''}>${esc(l.title)}</option>`,
+      )
+      .join(
+        '',
+      )}</select></label><label>Parent task · optional<select name="parentId"><option value="">No parent</option>${state.tasks
+      .filter(
+        (p) =>
+          !p.deleted &&
+          !p.parentId &&
+          p.id !== taskId &&
+          (p.listId || 'local') === (t.listId || 'local'),
+      )
+      .map(
+        (p) =>
+          `<option value="${esc(p.googleTask?.id || p.id)}" ${(t.parentId || '') === (p.googleTask?.id || p.id) ? 'selected' : ''}>${esc(p.title)}</option>`,
+      )
+      .join(
+        '',
+      )}</select></label><label>Time · Unbound only<input type="time" name="time" value="${esc(t.time || '')}"></label><label>Priority<select name="priority">${[
+      ['urgent', 'Most important'],
+      ['important', 'Important'],
+      ['time', 'If I have time'],
+    ]
+      .map(
+        ([v, l]) =>
+          `<option value="${v}" ${(t.priority === 'later' ? 'time' : t.priority) === v ? 'selected' : ''}>${l}</option>`,
+      )
+      .join(
+        '',
+      )}</select></label><label class="wide">Linked goal<input type="text" name="goal" value="${esc(t.goal)}" placeholder="Optional monthly milestone"></label><label class="wide">Notes<textarea name="notes">${esc(t.notes)}</textarea></label></div><div class="modal-footer">${taskId ? `<button type="button" class="secondary danger" data-delete-task="${taskId}">Delete</button>` : ''}${tools()}<button class="primary" type="submit">Save task</button></div></form>${t.ideaId && state.notes.some((note) => note.id === t.ideaId && note.quickCapture) ? `<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(t.ideaId)}">View original Quick Note</button>` : ''}`,
+  );
 }
-function settings(){openModal('Your notebook settings',`<section class="settings-section"><h3>Birthdays</h3><button class="secondary" data-action="birthday-years">Import birth years</button> ${Accounts.client?`<button class="secondary" data-action="birthday-connect">${Google.birthdayContactsConnected()?'Refresh contact birth years':'Use birth years from Google Contacts'}</button><small>Reads birthday dates only, with your permission. Existing calendar entries stay unchanged.</small>`: ''}</section><section class="settings-section"><h3>My AI</h3><button type="button" class="secondary" data-action="personal-ai">Choose default AI</button></section><section class="settings-section"><button class="secondary" data-action="how-to-use">How to Use</button></section><section class="settings-section"><h3>Tasks</h3><label>Opening view <select data-task-opening><option value="last" ${state.settings.taskView?.opening!=='today'?'selected':''}>Last-used list</option><option value="today" ${state.settings.taskView?.opening==='today'?'selected':''}>Today across all lists</option></select></label><button class="secondary" data-action="tasks-sync">Sync Google Tasks</button> <button type="button" class="secondary" data-task-action="sync-details">Task sync details</button></section><section class="settings-section"><h3>Google Calendar, Tasks & Drive</h3><p>${Google.connected()?'Connected. Google access renews automatically while you are logged in. Tasks and Drive backups synchronise while Unbound is open.':'Sign in with Google once to connect Calendar, Tasks and Drive. Your connection then restores on your devices when you log in.'}</p>${Accounts.client?'':`<label class="scratch-note" for="google-client">Google OAuth client ID</label><input type="text" id="google-client" data-no-writing-tools value="${esc(state.settings.googleClientId)}" placeholder="…apps.googleusercontent.com" autocomplete="off">`}<label class="check-label"><input type="checkbox" id="google-backup" checked> Automatically back up my whole notebook to my Google account</label><p class="scratch-note">Includes notes, tasks, goals, ink and your chosen cover. Backups are saved as complete copies in the visible Unbound folder in your Google Drive. Unbound only requests access to files it creates or that you open with it.</p><div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap"><button class="primary" data-action="google-connect" ${googleBusy?'disabled':''}>${Google.connected()?'Reconnect Google':'Connect Google Calendar, Tasks & Drive'}</button><button class="secondary" data-action="google-refresh" ${!Google.connected()||googleBusy?'disabled':''}>Refresh events</button>${Google.connected()?'<button class="text-action" data-action="google-disconnect">Disconnect & clear cached events</button>':''}</div><details class="sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics()?JSON.stringify(Google.syncDiagnostics(),null,2):'No Google request errors this session.')}</pre></details><div id="google-error" class="error-text" role="alert">${esc(googleRestoreError)}</div>${state.googleCalendars.length?`<div>${state.googleCalendars.map(c=>`<div class="calendar-option"><label><input type="checkbox" data-calendar-toggle="${esc(c.id)}" ${state.settings.selectedCalendars.includes(c.id)?'checked':''}>${esc(c.summary)}</label><small>${c.accessRole==='reader'?'Read only':''}</small></div>`).join('')}</div><label class="check-label">Default calendar <select id="default-calendar">${state.googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)).map(c=>`<option value="${esc(c.id)}" ${state.settings.defaultCalendar===c.id?'selected':''}>${esc(c.summary)}</option>`).join('')}</select></label>`:''}<p class="scratch-note">Google appointments are saved directly to your selected calendar. Refresh receives changes from elsewhere. Offline Google edits need reconnection; notebook appointments remain local until you move them to Google.</p></section><section class="settings-section"><h3>Backup & device continuity</h3><button class="secondary" data-action="backup-setup">Set up backup</button><button class="secondary" data-action="sync-now">Check other devices</button><button class="secondary" data-action="ribbons">Named ribbons</button><p id="backup-status" class="backup-status" role="status">Notebook backup: ${esc(cloudConnected()?cloudStatus:'Disconnected — choose a backup account')}</p>${Accounts.user&&accountManager?`<p id="account-backup-status" class="backup-status" role="status">Account sync: ${esc(accountManager.cloudStatus())}</p>`:''}<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="secondary" data-action="cloud-backup" ${!cloudConnected()?'disabled':''}>Back up now</button><button class="secondary" data-action="cloud-copies" ${!cloudConnected()?'disabled':''}>Cloud saved copies</button><button class="secondary" data-action="export-before-restore">Download pre-restore recovery</button><button class="secondary" data-action="protect-storage">Protect device storage</button><button class="secondary" data-action="export-backup">Export notebook</button><button class="secondary" data-action="import-backup">Restore from file</button><button class="secondary" data-action="snapshots">Recent saved copies</button><button class="secondary" data-action="trash">Recently deleted</button><button class="secondary" data-action="export-ics">Export calendar (.ics)</button></div></section>`);}
-
-
-async function refreshGoogle(){if(googleBusy)return;googleBusy=true;const notebook=state,account=Accounts.user?.id;try{const before={calendars:state.googleCalendars,selected:[...(state.settings.selectedCalendars||[])],defaultCalendar:state.settings.defaultCalendar,events:state.cachedGoogle,year:state.googleFetchedYear};const initial=!state.googleCalendars.length;const calendars=await Google.listCalendars();state.googleCalendars=calendars;state.settings.selectedCalendars=state.settings.selectedCalendars.filter(id=>calendars.some(c=>c.id===id));if(!calendars.some(c=>c.id===state.settings.defaultCalendar))state.settings.defaultCalendar=calendars.find(c=>c.primary)?.id||calendars.find(c=>['owner','writer'].includes(c.accessRole))?.id||'primary';if(!state.settings.selectedCalendars.length){const primary=calendars.find(c=>c.primary)||calendars[0];if(primary){state.settings.selectedCalendars=[primary.id];state.settings.defaultCalendar=primary.id;}}const result=await Promise.all(state.settings.selectedCalendars.map(async c=>(await Google.listEvents(c,year())).map(e=>Google.fromGoogle(e,c))));const previous=new Map(state.cachedGoogle.filter(e=>e.mealPlannerRecipeId).map(e=>[e.id,e]));let imported=result.flat();if(Google.birthdayContactsConnected()){try{imported=await Google.enrichContactBirthYears(imported);}catch{toast('Could not read contact birth years. You can import them in Settings.');}}if(state!==notebook||Accounts.user?.id!==account||accountLocked)return;const years=new Map();for(const event of imported){const k=birthdayPersonKey(event),y=eventBirthYear(event,state.entries);if(k&&y!==null){if(!years.has(k))years.set(k,new Set());years.get(k).add(y);}}state.cachedGoogle=imported.map(e=>{const k=birthdayPersonKey(e),known=years.get(k);if(k&&known?.size===1&&eventBirthYear(e,state.entries)===null)e={...e,birthYear:[...known][0]};const old=previous.get(e.id);if(!e.mealPlannerRecipeId&&old)Object.assign(e,{mealPlannerRecipeId:old.mealPlannerRecipeId,mealPlannerId:old.mealPlannerId,mealPlannerSlot:old.mealPlannerSlot,mealPlannerPortions:old.mealPlannerPortions});return e;});state.googleFetchedYear=year();state.googleUpdatedAt=new Date().toISOString();const after={calendars:state.googleCalendars,selected:state.settings.selectedCalendars,defaultCalendar:state.settings.defaultCalendar,events:state.cachedGoogle,year:state.googleFetchedYear};if(!sameNotebookValue(before,after)){save({skipDriveBackup:true,skipAccountSync:true,skipGoogleTaskSync:true});if(section==='calendar'&&!modal.open&&!document.activeElement?.matches('input,textarea'))render();}}finally{googleBusy=false;}}
-function download(filename,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function setBirthdayYear(item,y){applyNotebookPatch(state.entries,birthdayYearChanges(item,y));}
-function findEvent(eventId){return [...state.events,...state.cachedGoogle].find(e=>e.id===eventId);}
-function removeItem(collection,item){snapshot();state.trash.unshift({id:id(),collection,item:structuredClone(item),time:new Date().toISOString()});state.trash=state.trash.slice(0,50);if(collection==='tasks'&&(item.googleTask||String(item.listId||'').startsWith('gt:'))){item.deleted=true;}else state[collection]=state[collection].filter(t=>t.id!==item.id);save();render();}
-function confirmAction(title,message,action,confirmLabel){openModal(title,`<p>${esc(message)}</p><div class="modal-footer"><button class="secondary" data-action="close-modal">Cancel</button><button class="primary danger" id="confirm-action">${esc(confirmLabel||(title.startsWith('Delete')?'Delete entry':title.startsWith('Clear')?'Clear entry':'Confirm'))}</button></div><p class="confirm-error error-text" role="alert" hidden></p>`);document.querySelector('#modal-content [data-action="close-modal"].secondary')?.focus();document.querySelector('#confirm-action').onclick=async()=>{const b=document.querySelector('#confirm-action');b.disabled=true;try{await action();closeModal();}catch(e){const error=b.closest('.modal-body')?.querySelector('.confirm-error');if(error){error.textContent=e.message;error.hidden=false;}else toast(e.message);b.disabled=false;}};}
-function navigate(n){const d=parseDate(date);if(section==='calendar'&&view==='day')date=addDays(date,n);else if(section==='calendar'&&view==='week')date=addDays(date,n*7);else if(section==='goals'||section==='calendar'&&view==='year'){d.setFullYear(d.getFullYear()+n);date=dateKey(d);}else{d.setDate(1);d.setMonth(d.getMonth()+n);date=dateKey(d);}render();if(Google.connected()&&state.googleFetchedYear!==year())refreshGoogle().catch(e=>toast(e.message));}
-function search(){openModal('Find a page or plan',`<input class="search-input" id="search-input" placeholder="Search your notebook…" aria-label="Search your notebook" autofocus><div id="search-results"><p style="margin-top:15px">Search appointments, tasks, goals and written notes.</p></div>`);document.querySelector('#search-input').oninput=e=>{const q=e.target.value.toLowerCase().trim();if(!q)return;const results=[];[...state.events,...state.cachedGoogle].forEach(e=>{if(`${e.title} ${e.notes} ${e.location}`.toLowerCase().includes(q))results.push({type:'event',id:e.id,label:e.title,date:e.date});});state.tasks.forEach(t=>{if(`${t.title} ${t.notes} ${t.goal}`.toLowerCase().includes(q))results.push({type:'task',id:t.id,label:t.title,date:t.date});});state.notes.forEach(n=>{if(n.title.toLowerCase().includes(q))results.push({type:'note',id:n.id,label:n.title,date:''});});Object.entries(state.entries).forEach(([k,v])=>{if(v.toLowerCase().includes(q))results.push({type:'entry',id:k,label:v.slice(0,100),date:k.split(':')[1]});});document.querySelector('#search-results').innerHTML=results.slice(0,50).map(r=>`<button class="search-result" data-result-type="${r.type}" data-result-id="${esc(r.id)}"><strong>${esc(r.label)}</strong><small>${esc(r.type==='entry'?'Page':r.type)}${r.date&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?' · '+formatDate(r.date,{day:'numeric',month:'short',year:'numeric'}):''}</small></button>`).join('')||'<p style="margin-top:15px">No matches yet.</p>';};}
-const dictation=createDictation({toast,identity:()=>KEY});
-function startDictation(button){dictation.start(focusField,button);}
-const drawingPointers=new Set();document.addEventListener('pointerdown',e=>{if(e.target.matches('canvas'))drawingPointers.add(e.pointerId);},{capture:true});for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>drawingPointers.delete(e.pointerId),{capture:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)drawingPointers.clear();});
-let inkNoteKey=null,inkTool='pen',inkUndo=[],inkRedo=[],inkPaths=[],inkDrawing=null,inkContext=null,inkCanvas=null;
-let ideaInkColour='#313a41',ideaInkSize=3,ideaEraserMode='stroke',ideaSelection=[],ideaLasso=[],ideaDragPoint=null;
-let ideaSizeTimer=null,ideaSizeAbort=null,ideaSizeDragging=false;
-function clearIdeaSizeTimer(){if(typeof clearTimeout==='function')clearTimeout(ideaSizeTimer);ideaSizeTimer=null;}
-let inkCheckpointAt=0,inkCheckpointPending=null;
-function protectInk(key,paths){
- state.ink[key]=paths;
- inkCheckpointPending={key,paths};
- if(Date.now()-inkCheckpointAt<250)return;
- inkCheckpointAt=Date.now();
- try{localStorage.setItem(KEY+'-active-ink',JSON.stringify({key,paths,updatedAt:Date.now()}));}catch{const copy=structuredClone(state);mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(copy,KEY)).catch(()=>{storageError=true;updateSaveStatus();});}
+const coverGallery = createCoverGallery({
+  getState: () => state,
+  names: coverNames,
+  style: coverStyle,
+  material: coverMaterial,
+  openModal,
+  save,
+  render,
+  year: coverYear,
+  escape: esc,
+});
+function gallery() {
+  coverGallery.show(true);
 }
-function saveIdeaInk(live=false){if(live)protectInk(inkNoteKey,inkPaths);else{state.ink[inkNoteKey]=structuredClone(inkPaths);save();inkCheckpointPending=null;if(!storageError)localStorage.removeItem(KEY+'-active-ink');}}
-window.addEventListener('pagehide',()=>{if(inkCheckpointPending){const {key,paths}=inkCheckpointPending;inkCheckpointAt=0;protectInk(key,paths);}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&inkCheckpointPending){const {key,paths}=inkCheckpointPending;inkCheckpointAt=0;protectInk(key,paths);}});
-let inkFrame=0;
-function scheduleInkDraw(){if(!inkFrame)inkFrame=requestAnimationFrame(()=>{inkFrame=0;drawInk();});}
-
-function updateIdeaSelectionStatus(){const status=document.querySelector('.idea-selection-status');if(status)status.textContent=ideaSelection.length?`${ideaSelection.length} ${ideaSelection.length===1?'stroke':'strokes'} selected · drag to move or use − / + to resize`:inkTool==='lasso'?'Draw around handwriting to select it':'';}
-function setupTaskNoteInk(){document.querySelectorAll('[data-task-note-writing]').forEach(surface=>{const id=surface.dataset.taskNoteWriting,canvas=surface.querySelector('canvas');if(!id||!canvas)return;const key=`task:${id}:ink`,paths=(state.ink[key]||[]).map(normaliseStroke);let active=null,enabled=false;const draw=()=>{const dpr=devicePixelRatio||1,width=Math.max(1,surface.clientWidth),height=Math.max(38,surface.querySelector('textarea')?.offsetHeight||38);canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;const pixelWidth=Math.max(1,Math.round(width*dpr)),pixelHeight=Math.max(1,Math.round(height*dpr));if(canvas.width!==pixelWidth)canvas.width=pixelWidth;if(canvas.height!==pixelHeight)canvas.height=pixelHeight;const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);paths.forEach(p=>drawInkStroke(ctx,p,width,height));};const point=e=>{const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),p:e.pressure||.5};};new ResizeObserver(draw).observe(surface);draw();canvas.dataset.taskNoteInkReady='true';canvas.onpointerdown=e=>{if(!enabled||!(e.pointerType==='pen'||e.pointerType==='touch'&&e.buttons===1)||e.button>0||active)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);active=normaliseStroke({tool:'pen',color:state.settings.noteColour||state.settings.ink||'#313a41',size:state.settings.noteSize||3,points:[point(e)]});paths.push(active);state.ink[key]=paths;save();draw();};canvas.onpointermove=e=>{if(!active||!canvas.hasPointerCapture(e.pointerId))return;e.preventDefault();for(const sample of(e.getCoalescedEvents?.()?.length?e.getCoalescedEvents():[e]))active.points.push(point(sample));draw();};canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(!active)return;active=null;if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);state.ink[key]=paths;save();draw();};});}
-function setupInk(){
- inkCanvas=document.querySelector('#ink-canvas');if(!inkCanvas)return;inkNoteKey=noteId;inkPaths=(state.ink[inkNoteKey]||[]).map(normaliseStroke);if(setupInk.key!==KEY+':'+noteId){inkUndo=[];inkRedo=[];setupInk.key=KEY+':'+noteId;}inkTool=state.settings.noteTool||inkTool;const legacyInkSize=Number(state.settings.noteSize)||ideaInkSize;if(!Number.isFinite(Number(state.settings.notePenSize)))state.settings.notePenSize=legacyInkSize;if(!Number.isFinite(Number(state.settings.notePencilSize)))state.settings.notePencilSize=legacyInkSize;ideaInkSize=Number(state.settings[inkTool==='pencil'?'notePencilSize':'notePenSize'])||legacyInkSize;ideaSelection=[];ideaLasso=[];ideaDragPoint=null;ideaInkColour=state.settings.noteColour||state.settings.ink||ideaInkColour;
- const resize=()=>{if(!inkCanvas?.isConnected)return;const bounds=inkCanvas.getBoundingClientRect();if(!bounds.width)return;const scale=devicePixelRatio||1;inkCanvas.width=Math.max(1,Math.round(bounds.width*scale));inkCanvas.height=Math.max(1,Math.round(bounds.height*scale));inkContext=inkCanvas.getContext('2d');inkContext.setTransform(scale,0,0,scale,0,0);drawInk();};
- setupInk.observer?.disconnect();setupInk.observer=new ResizeObserver(resize);setupInk.observer.observe(inkCanvas);resize();
- ideaSizeAbort?.abort();clearIdeaSizeTimer();ideaSizeDragging=false;const sizePopover=document.querySelector('[data-idea-size-popover]'),sizeSlider=sizePopover?.querySelector('[data-ink-size]');if(sizePopover){ideaSizeAbort=new AbortController();const sizeSignal=ideaSizeAbort.signal;document.body.append(sizePopover);
- const updateSizePopover=()=>{if(!sizeSlider||!sizePopover)return;sizeSlider.value=String(ideaInkSize);sizeSlider.setAttribute('aria-label',`${inkTool==='pencil'?'Pencil':'Pen'} stroke thickness`);const label=sizePopover.querySelector('.idea-size-label');if(label)label.textContent=`${inkTool==='pencil'?'Pencil':'Pen'} size · ${ideaInkSize}`;const preview=sizePopover.querySelector('.idea-size-preview i');if(preview){preview.style.height=`${Math.min(16,Math.max(1,ideaInkSize))}px`;preview.style.opacity=inkTool==='pencil'?'.72':'1';}};
- const hideSizePopover=()=>{clearIdeaSizeTimer();ideaSizeDragging=false;if(sizePopover)sizePopover.hidden=true;};
- const scheduleSizeHide=()=>{clearIdeaSizeTimer();if(!ideaSizeDragging)ideaSizeTimer=setTimeout(()=>{if(!ideaSizeDragging&&sizePopover)sizePopover.hidden=true;},1000);};
- const showSizePopover=button=>{if(!sizePopover||!button)return;clearIdeaSizeTimer();updateSizePopover();sizePopover.hidden=false;sizePopover.style.position='fixed';sizePopover.style.zIndex='100';const r=button.getBoundingClientRect(),w=sizePopover.getBoundingClientRect(),pad=10;let left=Math.max(pad,Math.min(innerWidth-w.width-pad,r.left));let top=r.bottom+8;if(top+w.height>innerHeight-pad)top=Math.max(pad,r.top-w.height-8);sizePopover.style.left=`${left}px`;sizePopover.style.top=`${top}px`;};
- document.addEventListener('pointerdown',e=>{if(!sizePopover||sizePopover.hidden)return;if(sizePopover.contains(e.target)||e.target.closest('[data-ink-tool="pen"],[data-ink-tool="pencil"]'))return;hideSizePopover();},{capture:true,signal:sizeSignal});
- sizeSlider?.addEventListener('input',()=>{ideaInkSize=Number(sizeSlider.value);const setting=inkTool==='pencil'?'notePencilSize':'notePenSize';state.settings[setting]=ideaInkSize;state.settings.noteSize=ideaInkSize;save();updateSizePopover();scheduleSizeHide();},{signal:sizeSignal});
- sizeSlider?.addEventListener('pointerdown',()=>{ideaSizeDragging=true;clearIdeaSizeTimer();},{signal:sizeSignal});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])sizeSlider?.addEventListener(type,()=>{ideaSizeDragging=false;scheduleSizeHide();},{signal:sizeSignal});
- sizeSlider?.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key))scheduleSizeHide();},{signal:sizeSignal});
- document.querySelectorAll('[data-ink-tool="pen"],[data-ink-tool="pencil"]').forEach(button=>button.addEventListener('click',()=>setTimeout(()=>showSizePopover(button),0),{signal:sizeSignal}));}
- let activePointer=null,activePointerType=null,redoBeforeStroke=[];
- // Keep the existing palm-rejection preference for finger input, while always
- // allowing a real stylus (including Samsung S Pen) to draw on the canvas.
- const stylusOnly=navigator.maxTouchPoints>1&&!state.settings.fingerDrawing;
- inkCanvas.style.touchAction='none';
- const point=e=>{const r=inkCanvas.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),p:e.pressure||.5};};
- const remember=()=>{inkUndo.push(structuredClone(inkPaths));if(inkUndo.length>50)inkUndo.shift();inkRedo=[];};
- const insideSelection=p=>{const bounds=selectionBounds(inkPaths,ideaSelection);return bounds&&p.x>=bounds.left&&p.x<=bounds.right&&p.y>=bounds.top&&p.y<=bounds.bottom;};
- inkCanvas.onpointerdown=e=>{if(sizePopover&&!sizePopover.hidden)hideSizePopover();const isPenInput=e.pointerType==='pen',isFingerTouch=e.pointerType==='touch';if(e.button>0||(stylusOnly&&isFingerTouch&&!isPenInput))return;
-  if(activePointer!==null){if(!(isPenInput&&activePointerType==='touch'))return;if(inkDrawing&&inkPaths.at(-1)===inkDrawing)inkPaths.pop();else if(inkTool==='eraser'&&inkUndo.length)inkPaths=inkUndo.pop();inkDrawing=null;if(inkCanvas.hasPointerCapture(activePointer))inkCanvas.releasePointerCapture(activePointer);activePointer=null;activePointerType=null;saveIdeaInk();}
-  activePointer=e.pointerId;activePointerType=e.pointerType;redoBeforeStroke=inkRedo.slice();e.preventDefault();inkCanvas.setPointerCapture(e.pointerId);const p=point(e);
-  if(inkTool==='lasso'){if(ideaSelection.length&&insideSelection(p)){remember();ideaDragPoint=p;}else{ideaSelection=[];ideaLasso=[p];ideaDragPoint=null;}drawInk();updateIdeaSelectionStatus();return;}
-  remember();
-  if(inkTool==='eraser'&&ideaEraserMode==='stroke'){inkPaths=eraseWholeStrokes(inkPaths,p,Math.max(.012,ideaInkSize/350));inkDrawing={tool:'stroke-eraser',points:[p]};saveIdeaInk(true);scheduleInkDraw();return;}
-  const opacity=inkTool==='highlighter' ? .3 : inkTool==='pencil' ? .72 : 1,size=inkTool==='highlighter'?Math.max(10,ideaInkSize*1.6):inkTool==='eraser'?Math.max(12,ideaInkSize*2):ideaInkSize;
-  inkDrawing=normaliseStroke({tool:inkTool,color:ideaInkColour,size,opacity,points:[p]});inkPaths.push(inkDrawing);saveIdeaInk(true);scheduleInkDraw();
- };
- inkCanvas.onpointermove=e=>{if(e.pointerId!==activePointer||!inkCanvas.hasPointerCapture(e.pointerId))return;e.preventDefault();const p=point(e);
-  if(inkTool==='lasso'){if(ideaDragPoint&&ideaSelection.length){inkPaths=moveStrokes(inkPaths,ideaSelection,p.x-ideaDragPoint.x,p.y-ideaDragPoint.y);ideaDragPoint=p;}else ideaLasso.push(p);drawInk();return;}
-  if(inkTool==='eraser'&&ideaEraserMode==='stroke'&&inkDrawing){inkPaths=eraseWholeStrokes(inkPaths,p,Math.max(.012,ideaInkSize/350));saveIdeaInk(true);scheduleInkDraw();return;}
-  if(inkDrawing){const samples=e.getCoalescedEvents?.();for(const sample of (samples?.length?samples:[e])){const next=point(sample),last=inkDrawing.points.at(-1);if(!last||Math.hypot((next.x-last.x)*inkCanvas.clientWidth,(next.y-last.y)*inkCanvas.clientHeight)>1)inkDrawing.points.push(next);}saveIdeaInk(true);scheduleInkDraw();}
- };
- inkCanvas.onpointerup=inkCanvas.onpointercancel=inkCanvas.onlostpointercapture=e=>{if(e.pointerId!==activePointer)return;
-  if(e.type==='pointerup'&&inkDrawing){const p=point(e),last=inkDrawing.points.at(-1);if(!last||Math.hypot((p.x-last.x)*inkCanvas.clientWidth,(p.y-last.y)*inkCanvas.clientHeight)>1)inkDrawing.points.push(p);}
-  activePointer=null;activePointerType=null;
-  if(inkCanvas.hasPointerCapture(e.pointerId))inkCanvas.releasePointerCapture(e.pointerId);
-  if(inkTool==='lasso'){if(!ideaDragPoint&&ideaLasso.length>2)ideaSelection=selectedStrokeIndexes(inkPaths,ideaLasso);const moved=!!ideaDragPoint;ideaLasso=[];ideaDragPoint=null;if(moved)saveIdeaInk();drawInk();updateIdeaSelectionStatus();return;}
-  if(inkDrawing){inkDrawing=null;saveIdeaInk();}
- };
- document.querySelectorAll('[data-ink-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.inkTool===inkTool);b.setAttribute('aria-pressed',String(b.dataset.inkTool===inkTool));});updateIdeaSelectionStatus();
+function personalize() {
+  openModal(
+    'Make it yours',
+    `<form id="personalize-form"><div class="form-grid"><label class="wide">Your name · optional<input name="owner" type="text" value="${esc(state.settings.owner)}" maxlength="80"></label><label class="wide">Cover title · optional<input name="title" type="text" value="${esc(state.settings.title)}" maxlength="80" placeholder="Just the year looks beautiful, too"></label><label>Cover year<input name="coverYear" type="number" min="2000" max="2100" value="${coverYear()}"></label><label>Lettering colour<select name="coverInk"><option value="">Match the cover</option><option value="#e4c18c" ${state.settings.coverInk === '#e4c18c' ? 'selected' : ''}>Warm gold</option><option value="#fff9ec" ${state.settings.coverInk === '#fff9ec' ? 'selected' : ''}>Ivory</option><option value="#273238" ${state.settings.coverInk === '#273238' ? 'selected' : ''}>Charcoal</option></select></label><label>Ink colour<select name="ink">${[
+      ['#313a41', 'Charcoal'],
+      ['#263f66', 'Blue ink'],
+      ['#763b43', 'Burgundy'],
+      ['#3f6548', 'Forest green'],
+    ]
+      .map(
+        ([v, n]) =>
+          `<option value="${v}" ${state.settings.ink === v ? 'selected' : ''}>${n}</option>`,
+      )
+      .join(
+        '',
+      )}</select></label></div><div class="modal-footer"><button type="submit" class="primary">Save preferences</button></div></form>`,
+  );
 }
-function drawInk(){
- if(!inkContext||!inkCanvas)return;const {width,height}=inkCanvas.getBoundingClientRect();inkContext.clearRect(0,0,width,height);inkContext.lineCap='round';inkContext.lineJoin='round';
- for(const path of inkPaths)drawInkStroke(inkContext,path,width,height);
- inkContext.globalCompositeOperation='source-over';inkContext.globalAlpha=1;
- if(ideaLasso.length){inkContext.setLineDash([6,5]);inkContext.strokeStyle='#557360';inkContext.lineWidth=1.5;inkContext.beginPath();ideaLasso.forEach((p,i)=>i?inkContext.lineTo(p.x*width,p.y*height):inkContext.moveTo(p.x*width,p.y*height));inkContext.stroke();inkContext.setLineDash([]);}
- const bounds=selectionBounds(inkPaths,ideaSelection);if(bounds){inkContext.setLineDash([5,4]);inkContext.strokeStyle='#3f6f91';inkContext.lineWidth=1.5;inkContext.strokeRect(bounds.left*width-5,bounds.top*height-5,(bounds.right-bounds.left)*width+10,(bounds.bottom-bounds.top)*height+10);inkContext.setLineDash([]);}
+function howToUse() {
+  openModal(
+    'How to Use',
+    `<section class="settings-section"><h3>Writing</h3><p>Type with a keyboard, use Apple Pencil Scribble in any text field, or dictate. Text uses the notebook handwriting font.</p><p>On iPad, enable Settings → Apple Pencil → Scribble. For dictation, use the microphone on the iPad keyboard or the Dictate button. Use the sketch area for original handwriting.</p></section><section class="settings-section"><h3>Your notebook</h3><p>Tap Unbound to return to the cover. Choose cover changes its appearance; Personalise changes its title, owner and ink. Use Day, Week, Month and Year to navigate, and Today to return to the current day. Swipe the bottom tabs on mobile to reach more sections and pinned forms.</p></section><section class="settings-section"><h3>Google & backup</h3><p>Connect Google in Settings for Calendar, Tasks and Drive. Choose the calendars to display and your default writable calendar. Refresh receives changes from elsewhere.</p><p>Writing saves automatically on this device. Connected Drive backup keeps the 20 most recent complete copies, saving after changes at most once a minute while the app is open. Use Backup in Settings to connect a provider, save a copy, export a notebook file or restore saved copies. Export before clearing browser data. Connect the same account on each device; conflicting writing requires review.</p></section><section class="settings-section"><h3>Install on iPad</h3><p>In Safari, tap Share, then Add to Home Screen to open Unbound as its own app. Notebook pages work offline after the first visit.</p></section>`,
+  );
 }
-function convertIdeaToText(){
- const note=state.notes.find(item=>item.id===noteId);if(!note)return;
- openModal('Convert handwriting to text',`<form id="idea-convert-form" data-id="${esc(note.id)}"><p>Review the text that will replace the handwriting canvas. On iPad, write in this box with Apple Pencil Scribble for native handwriting recognition, or use Dictate.</p><textarea name="text" class="idea-conversion-input" rows="12" aria-label="Converted note text" placeholder="Write with Scribble, type, or dictate the clean text here">${esc(entry('note:'+note.id))}</textarea><p class="scratch-note">Your original ink is retained safely and can be restored later.</p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Replace canvas with text</button></div></form>`);
- document.querySelector('#idea-convert-form textarea')?.focus();
+function birthdayYearsForm() {
+  openModal(
+    'Birthday ages',
+    `<form id="birthday-years-form"><p>Import confirmed dates of birth to display the age on existing calendar entries. No new events are created.</p><label>Names and dates of birth<textarea name="birthdays" rows="7" placeholder="Name&#9;YYYY-MM-DD" spellcheck="false"></textarea></label><p class="empty-note">One person per line, with a tab before the date (YYYY-MM-DD). Existing birth years will not be overwritten if they differ.</p><div id="form-error" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to settings</button><button type="submit" class="primary">Save birth years</button></div></form>`,
+  );
+}
+function settings() {
+  openModal(
+    'Your notebook settings',
+    `<section class="settings-section"><h3>Birthdays</h3><button class="secondary" data-action="birthday-years">Import birth years</button> ${Accounts.client ? `<button class="secondary" data-action="birthday-connect">${Google.birthdayContactsConnected() ? 'Refresh contact birth years' : 'Use birth years from Google Contacts'}</button><small>Reads birthday dates only, with your permission. Existing calendar entries stay unchanged.</small>` : ''}</section><section class="settings-section"><h3>My AI</h3><button type="button" class="secondary" data-action="personal-ai">Choose default AI</button></section><section class="settings-section"><button class="secondary" data-action="how-to-use">How to Use</button></section><section class="settings-section"><h3>Tasks</h3><label>Opening view <select data-task-opening><option value="last" ${state.settings.taskView?.opening !== 'today' ? 'selected' : ''}>Last-used list</option><option value="today" ${state.settings.taskView?.opening === 'today' ? 'selected' : ''}>Today across all lists</option></select></label><button class="secondary" data-action="tasks-sync">Sync Google Tasks</button> <button type="button" class="secondary" data-task-action="sync-details">Task sync details</button></section><section class="settings-section"><h3>Google Calendar, Tasks & Drive</h3><p>${Google.connected() ? 'Connected. Google access renews automatically while you are logged in. Tasks and Drive backups synchronise while Unbound is open.' : 'Sign in with Google once to connect Calendar, Tasks and Drive. Your connection then restores on your devices when you log in.'}</p>${Accounts.client ? '' : `<label class="scratch-note" for="google-client">Google OAuth client ID</label><input type="text" id="google-client" data-no-writing-tools value="${esc(state.settings.googleClientId)}" placeholder="…apps.googleusercontent.com" autocomplete="off">`}<label class="check-label"><input type="checkbox" id="google-backup" checked> Automatically back up my whole notebook to my Google account</label><p class="scratch-note">Includes notes, tasks, goals, ink and your chosen cover. Backups are saved as complete copies in the visible Unbound folder in your Google Drive. Unbound only requests access to files it creates or that you open with it.</p><div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap"><button class="primary" data-action="google-connect" ${googleBusy ? 'disabled' : ''}>${Google.connected() ? 'Reconnect Google' : 'Connect Google Calendar, Tasks & Drive'}</button><button class="secondary" data-action="google-refresh" ${!Google.connected() || googleBusy ? 'disabled' : ''}>Refresh events</button>${Google.connected() ? '<button class="text-action" data-action="google-disconnect">Disconnect & clear cached events</button>' : ''}</div><details class="sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre></details><div id="google-error" class="error-text" role="alert">${esc(googleRestoreError)}</div>${
+      state.googleCalendars.length
+        ? `<div>${state.googleCalendars.map((c) => `<div class="calendar-option"><label><input type="checkbox" data-calendar-toggle="${esc(c.id)}" ${state.settings.selectedCalendars.includes(c.id) ? 'checked' : ''}>${esc(c.summary)}</label><small>${c.accessRole === 'reader' ? 'Read only' : ''}</small></div>`).join('')}</div><label class="check-label">Default calendar <select id="default-calendar">${state.googleCalendars
+            .filter((c) => ['owner', 'writer'].includes(c.accessRole))
+            .map(
+              (c) =>
+                `<option value="${esc(c.id)}" ${state.settings.defaultCalendar === c.id ? 'selected' : ''}>${esc(c.summary)}</option>`,
+            )
+            .join('')}</select></label>`
+        : ''
+    }<p class="scratch-note">Google appointments are saved directly to your selected calendar. Refresh receives changes from elsewhere. Offline Google edits need reconnection; notebook appointments remain local until you move them to Google.</p></section><section class="settings-section"><h3>Backup & device continuity</h3><button class="secondary" data-action="backup-setup">Set up backup</button><button class="secondary" data-action="sync-now">Check other devices</button><button class="secondary" data-action="ribbons">Named ribbons</button><p id="backup-status" class="backup-status" role="status">Notebook backup: ${esc(cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account')}</p><p class="backup-status" data-backup-reminder hidden>No connected cloud backup. It has been over two weeks without a recent export. <button type="button" class="text-action" data-action="export-backup">Export backup now</button></p>${Accounts.user && accountManager ? `<p id="account-backup-status" class="backup-status" role="status">Account sync: ${esc(accountManager.cloudStatus())}</p>` : ''}<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="secondary" data-action="cloud-backup" ${!cloudConnected() ? 'disabled' : ''}>Back up now</button><button class="secondary" data-action="cloud-copies" ${!cloudConnected() ? 'disabled' : ''}>Cloud saved copies</button><button class="secondary" data-action="export-before-restore">Download pre-restore recovery</button><button class="secondary" data-action="protect-storage">Protect device storage</button><button class="secondary" data-action="export-backup">Export notebook</button><button class="secondary" data-action="import-backup">Restore from file</button><button class="secondary" data-action="snapshots">Recent saved copies</button><button class="secondary" data-action="trash">Recently deleted</button><button class="secondary" data-action="export-ics">Export calendar (.ics)</button></div></section>`,
+  );
+  updateBackupReminder();
 }
 
-document.addEventListener('focusin',e=>{if(e.target.matches('textarea,input[type=text],input[type=search],input:not([type])')&&!e.target.closest('[inert]')){focusField=e.target;const root=e.target.closest('#modal-content')||app;const select=root.querySelector('.writing-target');if(select)select.value=e.target.dataset.writingKey||'';}});
-
-document.addEventListener('input',e=>{const el=e.target;if((plannerMode==='savings'&&getSavingsFinder().input(el))||coverGallery.input(el)||taskView.input(el)||noteMedia.input(el))return;if(el.hasAttribute('data-ink-colour')){ideaInkColour=el.value;state.settings.noteColour=el.value;save();return;}if(el.hasAttribute('data-ink-size'))return;if((el.dataset.entry||el.dataset.noteTitle)&&!el.hasAttribute('data-preserve-case')&&!e.isComposing&&typeof el.value==='string'){const original=el.value;const clean=original.trimStart().replace(/^([^\p{L}]*)(\p{L})/u,(_,prefix,letter)=>prefix+letter.toLocaleUpperCase('en-GB'));if(clean!==original){const start=el.selectionStart,end=el.selectionEnd,removed=original.length-clean.length;el.value=clean;if(start!==null)el.setSelectionRange(Math.max(0,start-removed),Math.max(0,end-removed));}}if(el.closest('#event-form,#task-form,#habit-form,#personalize-form,#ribbon-form,#idea-capture,#idea-ignite')){formDirty=true;updateSaveStatus();}if(el.dataset.entry){if(/^day:\d{4}-\d{2}-\d{2}:priority:[1-3]$/.test(el.dataset.entry)){const done=el.parentElement?.querySelector('.priority-done');if(done)done.hidden=!el.value.trim()}const match=el.dataset.entry.match(/^form:([^:]+):/);if(match)state.entries[`form:${match[1]}:edited`]=new Date().toISOString();setEntry(el.dataset.entry,el.value);const erase=app.querySelector('.idea-clear-writing');if(erase&&erase.dataset.clearEntry===el.dataset.entry)erase.disabled=!el.value;if(!el.dataset.quickDeleteAttached&&el.value)attachQuickDelete(app);}if(el.dataset.noteTitle){const n=state.notes.find(n=>n.id===el.dataset.noteTitle);n.title=el.value;save();const b=document.querySelector(`[data-note="${n.id}"]`);if(b)b.textContent=n.title||'Untitled page';}});
-
-document.addEventListener('change',async e=>{const el=e.target;if(coverGallery.change(el))return;if(el.id==='travel-attachment-file'){const file=el.files?.[0],form=el.closest('#travel-attachment');try{await getTravelPlanner().upload(file,form.dataset.bookingId,form.querySelector('[name=provider]').value);}catch(err){toast(err.message);}el.value='';return;}if(el.hasAttribute('data-travel-research-status')){await getTravelPlanner().handle({travelResearchStatus:el.dataset.travelResearchStatus,value:el.value});return;}if(el.dataset.travelSection||el.hasAttribute('data-travel-calendar')){await getTravelPlanner().handle({travelSection:el.dataset.travelSection,travelCalendar:el.hasAttribute('data-travel-calendar')?el:null});return;}if(el.id==='note-attachment-file'){try{await noteMedia.upload(el.files?.[0]);}catch(err){toast(err.message);}return;}if((plannerMode==='savings'&&getSavingsFinder().changed(el))||taskWidget.changed(el)||taskView.changed(el))return;if(el.hasAttribute('data-eraser-mode')){ideaEraserMode=el.value;return;}if(el.hasAttribute('data-idea-paper')){if(el.value==='custom'&&!entry(paperEntry(noteId,'custom'))){document.querySelector('#idea-paper-file')?.click();return;}setEntry(paperEntry(noteId),el.value);render();return;}if(el.id==='idea-paper-file'){const file=el.files?.[0];el.value='';if(!file)return;if(file.size>5*1024*1024){toast('Choose a paper image or PDF smaller than 5 MB.');return;}if(!file.type.startsWith('image/')&&file.type!=='application/pdf'){toast('Choose an image or PDF for the paper background.');return;}const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});state.entries[paperEntry(noteId,'custom')]=dataUrl;state.entries[paperEntry(noteId,'custom-type')]=file.type;state.entries[paperEntry(noteId)]='custom';save();render();return;}if(el.id==='year-select'){const d=parseDate(date);d.setDate(1);d.setFullYear(Number(el.value));date=dateKey(d);render();if(Google.connected())try{await refreshGoogle();}catch(err){toast(err.message);}}if(el.dataset.taskCheck){const t=state.tasks.find(t=>t.id===el.dataset.taskCheck);t.done=el.checked;save();render();}if(el.id==='favorites-only'){onlyFavorites=el.checked;gallery();}if(el.dataset.calendarToggle){const c=el.dataset.calendarToggle;state.settings.selectedCalendars=el.checked?[...state.settings.selectedCalendars,c]:state.settings.selectedCalendars.filter(x=>x!==c);save();if(Google.connected())try{await refreshGoogle();settings();}catch(err){toast(err.message);}}if(el.id==='default-calendar'){state.settings.defaultCalendar=el.value;save();}});
-document.addEventListener('input',e=>{if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='household-budget'){const planner=getBudgetPlanner();planner.input(e.target);planner.textInputChanged?.(e.target);}});
-document.addEventListener('input',e=>{if(!e.target.matches('#travel-booking [name=location],#travel-booking [name=departureLocation],#travel-booking [name=arrivalLocation]'))return;const form=e.target.form,value=e.target.value.trim(),link=e.target.matches('[name=location]')?form?.querySelector('[data-travel-map-link]'):form?.querySelector(`[data-travel-map-field=\"${e.target.name}\"]`);if(!link)return;link.hidden=value.length<4;if(value.length>=4)link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(value);});
-document.addEventListener('change',async e=>{
- if(e.target.id==='travel-booking-type'){getTravelPlanner().bookingTypeChanged(e.target.value);return;}
- if(e.target.id!=='travel-booking-document')return;
- const file=e.target.files?.[0],panel=document.querySelector('#travel-extraction-review'),status=document.querySelector('#travel-booking-file-status');
- if(!file)return;
- if(status)status.textContent=`Selected: ${file.name} · ${(file.size/1024/1024).toFixed(file.size>1024*1024?1:2)} MB`;
- if(!panel)return;
- panel.hidden=false;panel.innerHTML='<strong>Document selected</strong><small>Preparing to read it on this device…</small>';
- try{
-  const result=await getTravelPlanner().extractDocument(file,progress=>{
-   const status=panel.querySelector('strong');
-   if(status)status.textContent=progress.phase==='ocr'?`Reading page ${progress.page} of ${progress.pages}…`:`Checking page ${progress.page} of ${progress.pages}…`;
+async function refreshGoogle() {
+  if (googleBusy) return;
+  googleBusy = true;
+  const notebook = state,
+    account = Accounts.user?.id;
+  try {
+    const before = {
+      calendars: state.googleCalendars,
+      selected: [...(state.settings.selectedCalendars || [])],
+      defaultCalendar: state.settings.defaultCalendar,
+      events: state.cachedGoogle,
+      year: state.googleFetchedYear,
+    };
+    const initial = !state.googleCalendars.length;
+    const calendars = await Google.listCalendars();
+    state.googleCalendars = calendars;
+    state.settings.selectedCalendars = state.settings.selectedCalendars.filter((id) =>
+      calendars.some((c) => c.id === id),
+    );
+    if (!calendars.some((c) => c.id === state.settings.defaultCalendar))
+      state.settings.defaultCalendar =
+        calendars.find((c) => c.primary)?.id ||
+        calendars.find((c) => ['owner', 'writer'].includes(c.accessRole))?.id ||
+        'primary';
+    if (!state.settings.selectedCalendars.length) {
+      const primary = calendars.find((c) => c.primary) || calendars[0];
+      if (primary) {
+        state.settings.selectedCalendars = [primary.id];
+        state.settings.defaultCalendar = primary.id;
+      }
+    }
+    const result = await Promise.all(
+      state.settings.selectedCalendars.map(async (c) =>
+        (await Google.listEvents(c, year())).map((e) => Google.fromGoogle(e, c)),
+      ),
+    );
+    const previous = new Map(
+      state.cachedGoogle.filter((e) => e.mealPlannerRecipeId).map((e) => [e.id, e]),
+    );
+    let imported = result.flat();
+    if (Google.birthdayContactsConnected()) {
+      try {
+        imported = await Google.enrichContactBirthYears(imported);
+      } catch {
+        toast('Could not read contact birth years. You can import them in Settings.');
+      }
+    }
+    if (state !== notebook || Accounts.user?.id !== account || accountLocked) return;
+    const years = new Map();
+    for (const event of imported) {
+      const k = birthdayPersonKey(event),
+        y = eventBirthYear(event, state.entries);
+      if (k && y !== null) {
+        if (!years.has(k)) years.set(k, new Set());
+        years.get(k).add(y);
+      }
+    }
+    state.cachedGoogle = imported.map((e) => {
+      const k = birthdayPersonKey(e),
+        known = years.get(k);
+      if (k && known?.size === 1 && eventBirthYear(e, state.entries) === null)
+        e = { ...e, birthYear: [...known][0] };
+      const old = previous.get(e.id);
+      if (!e.mealPlannerRecipeId && old)
+        Object.assign(e, {
+          mealPlannerRecipeId: old.mealPlannerRecipeId,
+          mealPlannerId: old.mealPlannerId,
+          mealPlannerSlot: old.mealPlannerSlot,
+          mealPlannerPortions: old.mealPlannerPortions,
+        });
+      return e;
+    });
+    state.googleFetchedYear = year();
+    state.googleUpdatedAt = new Date().toISOString();
+    const after = {
+      calendars: state.googleCalendars,
+      selected: state.settings.selectedCalendars,
+      defaultCalendar: state.settings.defaultCalendar,
+      events: state.cachedGoogle,
+      year: state.googleFetchedYear,
+    };
+    if (!sameNotebookValue(before, after)) {
+      save({ skipDriveBackup: true, skipAccountSync: true, skipGoogleTaskSync: true });
+      if (
+        section === 'calendar' &&
+        !modal.open &&
+        !document.activeElement?.matches('input,textarea')
+      )
+        render();
+    }
+  } finally {
+    googleBusy = false;
+  }
+}
+function download(filename, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type })),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function setBirthdayYear(item, y) {
+  applyNotebookPatch(state.entries, birthdayYearChanges(item, y));
+}
+function findEvent(eventId) {
+  return [...state.events, ...state.cachedGoogle].find((e) => e.id === eventId);
+}
+function removeItem(collection, item) {
+  snapshot();
+  state.trash.unshift({
+    id: id(),
+    collection,
+    item: structuredClone(item),
+    time: new Date().toISOString(),
   });
-  const fields=result.fields||{};
-  const labels={name:'Name',flightNumber:'Flight / train number',trainNumber:'Train number',departureLocation:'From',arrivalLocation:'To',date:'Date',endDate:'End date',time:'Start time',endTime:'End time',location:'Location',reference:'Reservation reference'};
-  if(fields.trainNumber&&!fields.flightNumber)fields.flightNumber=fields.trainNumber;
-  const rows=Object.entries(fields).filter(([key,value])=>value&&key!=='type'&&key!=='trainNumber').map(([key,value])=>`<div><span>${esc(labels[key]||key)}</span><strong>${esc(value)}</strong></div>`).join('');
-  const expected={Flight:['departureLocation','arrivalLocation','date','time','reference'],Train:['departureLocation','arrivalLocation','date','time','reference'],Accommodation:['name','location','date','endDate','reference'],Restaurant:['name','location','date','time','reference'],Transport:['departureLocation','arrivalLocation','date','time','reference'], 'Car hire':['name','location','date','endDate','reference'],Tour:['name','location','date','time','reference'],Excursion:['name','location','date','time','reference'],Event:['name','location','date','time','reference']};
-  const missing=(expected[result.type]||[]).filter(key=>!fields[key]).map(key=>labels[key]).join(', ');
-  const candidates=(result.candidates||[]).map((candidate,index)=>{const values={...candidate.fields};if(values.trainNumber&&!values.flightNumber)values.flightNumber=values.trainNumber;const names=['name','flightNumber','departureLocation','arrivalLocation','date','endDate','time','endTime','location','reference'];return `<fieldset class="travel-candidate" data-travel-candidate="${index}"><legend>Booking ${index+1}</legend><label>Booking type<select data-travel-field="type">${['Flight','Accommodation','Train','Transport','Car hire','Tour','Excursion','Event','Restaurant','Other'].map(type=>`<option ${type===(candidate.type||'Other')?'selected':''}>${type}</option>`).join('')}</select></label>${names.map(key=>`<label>${esc(labels[key])}<input data-travel-field="${key}" value="${esc(values[key]||'')}"></label>`).join('')}</fieldset>`;}).join('');
-  panel.innerHTML=`<strong>Review extracted details${result.type?' · '+esc(result.type):''}</strong>${rows||'<p>No reliable booking details were found. Fill the fields manually or try a clearer document.</p>'}${missing?`<p>Not found in this document: ${esc(missing)}.</p>`:''}${!result.type?'<p>Booking type not identified. Choose the type manually.</p>':''}${result.multiSegmentHint?'<p>This looks like a multi-segment flight confirmation. Check the route and times carefully before saving.</p>':''}${candidates?`<p>${candidates.length} distinct bookings were found on separate pages. Review and edit each before importing:</p>${candidates}`:''}<small>Nothing is saved until you review and save the booking. Existing values will not be overwritten.</small>${rows?'<button type="button" class="travel-secondary" data-travel-apply-extraction>Fill empty fields</button>':''}${candidates?`<button type="button" class="travel-primary" data-travel-import-segments>Import ${candidates.length} separate bookings</button>`:''}`;
-  if(status)status.textContent=`Ready to review: ${file.name}`;
-  if(result.type){const type=document.querySelector('#travel-booking-type');if(type&&type.value!==result.type&&confirm(`This document looks like a ${result.type.toLowerCase()} booking. Switch the form to ${result.type.toLowerCase()} details?`)){type.value=result.type;getTravelPlanner().bookingTypeChanged(result.type);}}
- }catch(error){if(status)status.textContent=`Selected: ${file.name} · could not read`;panel.innerHTML=`<strong>Could not read ${esc(file.name)}</strong><p>${esc(error.message)}</p><small>You can still enter the booking details manually, or choose another document.</small>`;}
+  state.trash = state.trash.slice(0, 50);
+  if (collection === 'tasks' && (item.googleTask || String(item.listId || '').startsWith('gt:'))) {
+    item.deleted = true;
+  } else state[collection] = state[collection].filter((t) => t.id !== item.id);
+  save();
+  render();
+}
+function confirmAction(title, message, action, confirmLabel) {
+  openModal(
+    title,
+    `<p>${esc(message)}</p><div class="modal-footer"><button class="secondary" data-action="close-modal">Cancel</button><button class="primary danger" id="confirm-action">${esc(confirmLabel || (title.startsWith('Delete') ? 'Delete entry' : title.startsWith('Clear') ? 'Clear entry' : 'Confirm'))}</button></div><p class="confirm-error error-text" role="alert" hidden></p>`,
+  );
+  document.querySelector('#modal-content [data-action="close-modal"].secondary')?.focus();
+  document.querySelector('#confirm-action').onclick = async () => {
+    const b = document.querySelector('#confirm-action');
+    b.disabled = true;
+    try {
+      await action();
+      closeModal();
+    } catch (e) {
+      const error = b.closest('.modal-body')?.querySelector('.confirm-error');
+      if (error) {
+        error.textContent = e.message;
+        error.hidden = false;
+      } else toast(e.message);
+      b.disabled = false;
+    }
+  };
+}
+function navigate(n) {
+  const d = parseDate(date);
+  if (section === 'calendar' && view === 'day') date = addDays(date, n);
+  else if (section === 'calendar' && view === 'week') date = addDays(date, n * 7);
+  else if (section === 'goals' || (section === 'calendar' && view === 'year')) {
+    d.setFullYear(d.getFullYear() + n);
+    date = dateKey(d);
+  } else {
+    d.setDate(1);
+    d.setMonth(d.getMonth() + n);
+    date = dateKey(d);
+  }
+  render();
+  if (Google.connected() && state.googleFetchedYear !== year())
+    refreshGoogle().catch((e) => toast(e.message));
+}
+function search() {
+  openModal(
+    'Find a page or plan',
+    `<input class="search-input" id="search-input" placeholder="Search your notebook…" aria-label="Search your notebook" autofocus><div id="search-results"><p style="margin-top:15px">Search appointments, tasks, goals and written notes.</p></div>`,
+  );
+  document.querySelector('#search-input').oninput = (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    if (!q) return;
+    const results = [];
+    [...state.events, ...state.cachedGoogle].forEach((e) => {
+      if (`${e.title} ${e.notes} ${e.location}`.toLowerCase().includes(q))
+        results.push({ type: 'event', id: e.id, label: e.title, date: e.date });
+    });
+    state.tasks.forEach((t) => {
+      if (`${t.title} ${t.notes} ${t.goal}`.toLowerCase().includes(q))
+        results.push({ type: 'task', id: t.id, label: t.title, date: t.date });
+    });
+    state.notes.forEach((n) => {
+      if (n.title.toLowerCase().includes(q))
+        results.push({ type: 'note', id: n.id, label: n.title, date: '' });
+    });
+    Object.entries(state.entries).forEach(([k, v]) => {
+      if (v.toLowerCase().includes(q))
+        results.push({ type: 'entry', id: k, label: v.slice(0, 100), date: k.split(':')[1] });
+    });
+    document.querySelector('#search-results').innerHTML =
+      results
+        .slice(0, 50)
+        .map(
+          (r) =>
+            `<button class="search-result" data-result-type="${r.type}" data-result-id="${esc(r.id)}"><strong>${esc(r.label)}</strong><small>${esc(r.type === 'entry' ? 'Page' : r.type)}${r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? ' · ' + formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</small></button>`,
+        )
+        .join('') || '<p style="margin-top:15px">No matches yet.</p>';
+  };
+}
+const dictation = createDictation({ toast, identity: () => KEY });
+function startDictation(button) {
+  dictation.start(focusField, button);
+}
+const drawingPointers = new Set();
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (e.target.matches('canvas')) drawingPointers.add(e.pointerId);
+  },
+  { capture: true },
+);
+for (const type of ['pointerup', 'pointercancel'])
+  window.addEventListener(type, (e) => drawingPointers.delete(e.pointerId), { capture: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) drawingPointers.clear();
+});
+let inkNoteKey = null,
+  inkTool = 'pen',
+  inkUndo = [],
+  inkRedo = [],
+  inkPaths = [],
+  inkDrawing = null,
+  inkContext = null,
+  inkCanvas = null;
+let ideaInkColour = '#313a41',
+  ideaInkSize = 3,
+  ideaEraserMode = 'stroke',
+  ideaSelection = [],
+  ideaLasso = [],
+  ideaDragPoint = null;
+let ideaSizeTimer = null,
+  ideaSizeAbort = null,
+  ideaSizeDragging = false;
+function clearIdeaSizeTimer() {
+  if (typeof clearTimeout === 'function') clearTimeout(ideaSizeTimer);
+  ideaSizeTimer = null;
+}
+let inkCheckpointAt = 0,
+  inkCheckpointPending = null;
+function protectInk(key, paths) {
+  state.ink[key] = paths;
+  inkCheckpointPending = { key, paths };
+  if (Date.now() - inkCheckpointAt < 250) return;
+  inkCheckpointAt = Date.now();
+  try {
+    localStorage.setItem(
+      KEY + '-active-ink',
+      JSON.stringify({ key, paths, updatedAt: Date.now() }),
+    );
+  } catch {
+    const copy = structuredClone(state);
+    mirrorQueue = mirrorQueue
+      .catch(() => {})
+      .then(() => writeMirror(copy, KEY))
+      .catch(() => {
+        storageError = true;
+        updateSaveStatus();
+      });
+  }
+}
+function saveIdeaInk(live = false) {
+  if (live) protectInk(inkNoteKey, inkPaths);
+  else {
+    state.ink[inkNoteKey] = structuredClone(inkPaths);
+    save();
+    inkCheckpointPending = null;
+    if (!storageError) localStorage.removeItem(KEY + '-active-ink');
+  }
+}
+window.addEventListener('pagehide', () => {
+  if (inkCheckpointPending) {
+    const { key, paths } = inkCheckpointPending;
+    inkCheckpointAt = 0;
+    protectInk(key, paths);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && inkCheckpointPending) {
+    const { key, paths } = inkCheckpointPending;
+    inkCheckpointAt = 0;
+    protectInk(key, paths);
+  }
+});
+let inkFrame = 0;
+function scheduleInkDraw() {
+  if (!inkFrame)
+    inkFrame = requestAnimationFrame(() => {
+      inkFrame = 0;
+      drawInk();
+    });
+}
+
+function updateIdeaSelectionStatus() {
+  const status = document.querySelector('.idea-selection-status');
+  if (status)
+    status.textContent = ideaSelection.length
+      ? `${ideaSelection.length} ${ideaSelection.length === 1 ? 'stroke' : 'strokes'} selected · drag to move or use − / + to resize`
+      : inkTool === 'lasso'
+        ? 'Draw around handwriting to select it'
+        : '';
+}
+function setupTaskNoteInk() {
+  document.querySelectorAll('[data-task-note-writing]').forEach((surface) => {
+    const id = surface.dataset.taskNoteWriting,
+      canvas = surface.querySelector('canvas');
+    if (!id || !canvas) return;
+    const key = `task:${id}:ink`,
+      paths = (state.ink[key] || []).map(normaliseStroke);
+    let active = null,
+      enabled = false;
+    const draw = () => {
+      const dpr = devicePixelRatio || 1,
+        width = Math.max(1, surface.clientWidth),
+        height = Math.max(38, surface.querySelector('textarea')?.offsetHeight || 38);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      const pixelWidth = Math.max(1, Math.round(width * dpr)),
+        pixelHeight = Math.max(1, Math.round(height * dpr));
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      paths.forEach((p) => drawInkStroke(ctx, p, width, height));
+    };
+    const point = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+        p: e.pressure || 0.5,
+      };
+    };
+    new ResizeObserver(draw).observe(surface);
+    draw();
+    canvas.dataset.taskNoteInkReady = 'true';
+    canvas.onpointerdown = (e) => {
+      if (
+        !enabled ||
+        !(e.pointerType === 'pen' || (e.pointerType === 'touch' && e.buttons === 1)) ||
+        e.button > 0 ||
+        active
+      )
+        return;
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      active = normaliseStroke({
+        tool: 'pen',
+        color: state.settings.noteColour || state.settings.ink || '#313a41',
+        size: state.settings.noteSize || 3,
+        points: [point(e)],
+      });
+      paths.push(active);
+      state.ink[key] = paths;
+      save();
+      draw();
+    };
+    canvas.onpointermove = (e) => {
+      if (!active || !canvas.hasPointerCapture(e.pointerId)) return;
+      e.preventDefault();
+      for (const sample of e.getCoalescedEvents?.()?.length ? e.getCoalescedEvents() : [e])
+        active.points.push(point(sample));
+      draw();
+    };
+    canvas.onpointerup =
+      canvas.onpointercancel =
+      canvas.onlostpointercapture =
+        (e) => {
+          if (!active) return;
+          active = null;
+          if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+          state.ink[key] = paths;
+          save();
+          draw();
+        };
+  });
+}
+function setupInk() {
+  inkCanvas = document.querySelector('#ink-canvas');
+  if (!inkCanvas) return;
+  inkNoteKey = noteId;
+  inkPaths = (state.ink[inkNoteKey] || []).map(normaliseStroke);
+  if (setupInk.key !== KEY + ':' + noteId) {
+    inkUndo = [];
+    inkRedo = [];
+    setupInk.key = KEY + ':' + noteId;
+  }
+  inkTool = state.settings.noteTool || inkTool;
+  const legacyInkSize = Number(state.settings.noteSize) || ideaInkSize;
+  if (!Number.isFinite(Number(state.settings.notePenSize)))
+    state.settings.notePenSize = legacyInkSize;
+  if (!Number.isFinite(Number(state.settings.notePencilSize)))
+    state.settings.notePencilSize = legacyInkSize;
+  ideaInkSize =
+    Number(state.settings[inkTool === 'pencil' ? 'notePencilSize' : 'notePenSize']) ||
+    legacyInkSize;
+  ideaSelection = [];
+  ideaLasso = [];
+  ideaDragPoint = null;
+  ideaInkColour = state.settings.noteColour || state.settings.ink || ideaInkColour;
+  const resize = () => {
+    if (!inkCanvas?.isConnected) return;
+    const bounds = inkCanvas.getBoundingClientRect();
+    if (!bounds.width) return;
+    const scale = devicePixelRatio || 1;
+    inkCanvas.width = Math.max(1, Math.round(bounds.width * scale));
+    inkCanvas.height = Math.max(1, Math.round(bounds.height * scale));
+    inkContext = inkCanvas.getContext('2d');
+    inkContext.setTransform(scale, 0, 0, scale, 0, 0);
+    drawInk();
+  };
+  setupInk.observer?.disconnect();
+  setupInk.observer = new ResizeObserver(resize);
+  setupInk.observer.observe(inkCanvas);
+  resize();
+  ideaSizeAbort?.abort();
+  clearIdeaSizeTimer();
+  ideaSizeDragging = false;
+  const sizePopover = document.querySelector('[data-idea-size-popover]'),
+    sizeSlider = sizePopover?.querySelector('[data-ink-size]');
+  if (sizePopover) {
+    ideaSizeAbort = new AbortController();
+    const sizeSignal = ideaSizeAbort.signal;
+    document.body.append(sizePopover);
+    const updateSizePopover = () => {
+      if (!sizeSlider || !sizePopover) return;
+      sizeSlider.value = String(ideaInkSize);
+      sizeSlider.setAttribute(
+        'aria-label',
+        `${inkTool === 'pencil' ? 'Pencil' : 'Pen'} stroke thickness`,
+      );
+      const label = sizePopover.querySelector('.idea-size-label');
+      if (label)
+        label.textContent = `${inkTool === 'pencil' ? 'Pencil' : 'Pen'} size · ${ideaInkSize}`;
+      const preview = sizePopover.querySelector('.idea-size-preview i');
+      if (preview) {
+        preview.style.height = `${Math.min(16, Math.max(1, ideaInkSize))}px`;
+        preview.style.opacity = inkTool === 'pencil' ? '.72' : '1';
+      }
+    };
+    const hideSizePopover = () => {
+      clearIdeaSizeTimer();
+      ideaSizeDragging = false;
+      if (sizePopover) sizePopover.hidden = true;
+    };
+    const scheduleSizeHide = () => {
+      clearIdeaSizeTimer();
+      if (!ideaSizeDragging)
+        ideaSizeTimer = setTimeout(() => {
+          if (!ideaSizeDragging && sizePopover) sizePopover.hidden = true;
+        }, 1000);
+    };
+    const showSizePopover = (button) => {
+      if (!sizePopover || !button) return;
+      clearIdeaSizeTimer();
+      updateSizePopover();
+      sizePopover.hidden = false;
+      sizePopover.style.position = 'fixed';
+      sizePopover.style.zIndex = '100';
+      const r = button.getBoundingClientRect(),
+        w = sizePopover.getBoundingClientRect(),
+        pad = 10;
+      let left = Math.max(pad, Math.min(innerWidth - w.width - pad, r.left));
+      let top = r.bottom + 8;
+      if (top + w.height > innerHeight - pad) top = Math.max(pad, r.top - w.height - 8);
+      sizePopover.style.left = `${left}px`;
+      sizePopover.style.top = `${top}px`;
+    };
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!sizePopover || sizePopover.hidden) return;
+        if (
+          sizePopover.contains(e.target) ||
+          e.target.closest('[data-ink-tool="pen"],[data-ink-tool="pencil"]')
+        )
+          return;
+        hideSizePopover();
+      },
+      { capture: true, signal: sizeSignal },
+    );
+    sizeSlider?.addEventListener(
+      'input',
+      () => {
+        ideaInkSize = Number(sizeSlider.value);
+        const setting = inkTool === 'pencil' ? 'notePencilSize' : 'notePenSize';
+        state.settings[setting] = ideaInkSize;
+        state.settings.noteSize = ideaInkSize;
+        save();
+        updateSizePopover();
+        scheduleSizeHide();
+      },
+      { signal: sizeSignal },
+    );
+    sizeSlider?.addEventListener(
+      'pointerdown',
+      () => {
+        ideaSizeDragging = true;
+        clearIdeaSizeTimer();
+      },
+      { signal: sizeSignal },
+    );
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      sizeSlider?.addEventListener(
+        type,
+        () => {
+          ideaSizeDragging = false;
+          scheduleSizeHide();
+        },
+        { signal: sizeSignal },
+      );
+    sizeSlider?.addEventListener(
+      'keydown',
+      (e) => {
+        if (
+          [
+            'ArrowLeft',
+            'ArrowRight',
+            'ArrowUp',
+            'ArrowDown',
+            'Home',
+            'End',
+            'PageUp',
+            'PageDown',
+          ].includes(e.key)
+        )
+          scheduleSizeHide();
+      },
+      { signal: sizeSignal },
+    );
+    document.querySelectorAll('[data-ink-tool="pen"],[data-ink-tool="pencil"]').forEach((button) =>
+      button.addEventListener('click', () => setTimeout(() => showSizePopover(button), 0), {
+        signal: sizeSignal,
+      }),
+    );
+  }
+  let activePointer = null,
+    activePointerType = null,
+    redoBeforeStroke = [];
+  // Keep the existing palm-rejection preference for finger input, while always
+  // allowing a real stylus (including Samsung S Pen) to draw on the canvas.
+  const stylusOnly = navigator.maxTouchPoints > 1 && !state.settings.fingerDrawing;
+  inkCanvas.style.touchAction = 'none';
+  const point = (e) => {
+    const r = inkCanvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+      p: e.pressure || 0.5,
+    };
+  };
+  const remember = () => {
+    inkUndo.push(structuredClone(inkPaths));
+    if (inkUndo.length > 50) inkUndo.shift();
+    inkRedo = [];
+  };
+  const insideSelection = (p) => {
+    const bounds = selectionBounds(inkPaths, ideaSelection);
+    return (
+      bounds &&
+      p.x >= bounds.left &&
+      p.x <= bounds.right &&
+      p.y >= bounds.top &&
+      p.y <= bounds.bottom
+    );
+  };
+  inkCanvas.onpointerdown = (e) => {
+    if (sizePopover && !sizePopover.hidden) hideSizePopover();
+    const isPenInput = e.pointerType === 'pen',
+      isFingerTouch = e.pointerType === 'touch';
+    if (e.button > 0 || (stylusOnly && isFingerTouch && !isPenInput)) return;
+    if (activePointer !== null) {
+      if (!(isPenInput && activePointerType === 'touch')) return;
+      if (inkDrawing && inkPaths.at(-1) === inkDrawing) inkPaths.pop();
+      else if (inkTool === 'eraser' && inkUndo.length) inkPaths = inkUndo.pop();
+      inkDrawing = null;
+      if (inkCanvas.hasPointerCapture(activePointer))
+        inkCanvas.releasePointerCapture(activePointer);
+      activePointer = null;
+      activePointerType = null;
+      saveIdeaInk();
+    }
+    activePointer = e.pointerId;
+    activePointerType = e.pointerType;
+    redoBeforeStroke = inkRedo.slice();
+    e.preventDefault();
+    inkCanvas.setPointerCapture(e.pointerId);
+    const p = point(e);
+    if (inkTool === 'lasso') {
+      if (ideaSelection.length && insideSelection(p)) {
+        remember();
+        ideaDragPoint = p;
+      } else {
+        ideaSelection = [];
+        ideaLasso = [p];
+        ideaDragPoint = null;
+      }
+      drawInk();
+      updateIdeaSelectionStatus();
+      return;
+    }
+    remember();
+    if (inkTool === 'eraser' && ideaEraserMode === 'stroke') {
+      inkPaths = eraseWholeStrokes(inkPaths, p, Math.max(0.012, ideaInkSize / 350));
+      inkDrawing = { tool: 'stroke-eraser', points: [p] };
+      saveIdeaInk(true);
+      scheduleInkDraw();
+      return;
+    }
+    const opacity = inkTool === 'highlighter' ? 0.3 : inkTool === 'pencil' ? 0.72 : 1,
+      size =
+        inkTool === 'highlighter'
+          ? Math.max(10, ideaInkSize * 1.6)
+          : inkTool === 'eraser'
+            ? Math.max(12, ideaInkSize * 2)
+            : ideaInkSize;
+    inkDrawing = normaliseStroke({
+      tool: inkTool,
+      color: ideaInkColour,
+      size,
+      opacity,
+      points: [p],
+    });
+    inkPaths.push(inkDrawing);
+    saveIdeaInk(true);
+    scheduleInkDraw();
+  };
+  inkCanvas.onpointermove = (e) => {
+    if (e.pointerId !== activePointer || !inkCanvas.hasPointerCapture(e.pointerId)) return;
+    e.preventDefault();
+    const p = point(e);
+    if (inkTool === 'lasso') {
+      if (ideaDragPoint && ideaSelection.length) {
+        inkPaths = moveStrokes(
+          inkPaths,
+          ideaSelection,
+          p.x - ideaDragPoint.x,
+          p.y - ideaDragPoint.y,
+        );
+        ideaDragPoint = p;
+      } else ideaLasso.push(p);
+      drawInk();
+      return;
+    }
+    if (inkTool === 'eraser' && ideaEraserMode === 'stroke' && inkDrawing) {
+      inkPaths = eraseWholeStrokes(inkPaths, p, Math.max(0.012, ideaInkSize / 350));
+      saveIdeaInk(true);
+      scheduleInkDraw();
+      return;
+    }
+    if (inkDrawing) {
+      const samples = e.getCoalescedEvents?.();
+      for (const sample of samples?.length ? samples : [e]) {
+        const next = point(sample),
+          last = inkDrawing.points.at(-1);
+        if (
+          !last ||
+          Math.hypot(
+            (next.x - last.x) * inkCanvas.clientWidth,
+            (next.y - last.y) * inkCanvas.clientHeight,
+          ) > 1
+        )
+          inkDrawing.points.push(next);
+      }
+      saveIdeaInk(true);
+      scheduleInkDraw();
+    }
+  };
+  inkCanvas.onpointerup =
+    inkCanvas.onpointercancel =
+    inkCanvas.onlostpointercapture =
+      (e) => {
+        if (e.pointerId !== activePointer) return;
+        if (e.type === 'pointerup' && inkDrawing) {
+          const p = point(e),
+            last = inkDrawing.points.at(-1);
+          if (
+            !last ||
+            Math.hypot(
+              (p.x - last.x) * inkCanvas.clientWidth,
+              (p.y - last.y) * inkCanvas.clientHeight,
+            ) > 1
+          )
+            inkDrawing.points.push(p);
+        }
+        activePointer = null;
+        activePointerType = null;
+        if (inkCanvas.hasPointerCapture(e.pointerId)) inkCanvas.releasePointerCapture(e.pointerId);
+        if (inkTool === 'lasso') {
+          if (!ideaDragPoint && ideaLasso.length > 2)
+            ideaSelection = selectedStrokeIndexes(inkPaths, ideaLasso);
+          const moved = !!ideaDragPoint;
+          ideaLasso = [];
+          ideaDragPoint = null;
+          if (moved) saveIdeaInk();
+          drawInk();
+          updateIdeaSelectionStatus();
+          return;
+        }
+        if (inkDrawing) {
+          inkDrawing = null;
+          saveIdeaInk();
+        }
+      };
+  document.querySelectorAll('[data-ink-tool]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.inkTool === inkTool);
+    b.setAttribute('aria-pressed', String(b.dataset.inkTool === inkTool));
+  });
+  updateIdeaSelectionStatus();
+}
+function drawInk() {
+  if (!inkContext || !inkCanvas) return;
+  const { width, height } = inkCanvas.getBoundingClientRect();
+  inkContext.clearRect(0, 0, width, height);
+  inkContext.lineCap = 'round';
+  inkContext.lineJoin = 'round';
+  for (const path of inkPaths) drawInkStroke(inkContext, path, width, height);
+  inkContext.globalCompositeOperation = 'source-over';
+  inkContext.globalAlpha = 1;
+  if (ideaLasso.length) {
+    inkContext.setLineDash([6, 5]);
+    inkContext.strokeStyle = '#557360';
+    inkContext.lineWidth = 1.5;
+    inkContext.beginPath();
+    ideaLasso.forEach((p, i) =>
+      i
+        ? inkContext.lineTo(p.x * width, p.y * height)
+        : inkContext.moveTo(p.x * width, p.y * height),
+    );
+    inkContext.stroke();
+    inkContext.setLineDash([]);
+  }
+  const bounds = selectionBounds(inkPaths, ideaSelection);
+  if (bounds) {
+    inkContext.setLineDash([5, 4]);
+    inkContext.strokeStyle = '#3f6f91';
+    inkContext.lineWidth = 1.5;
+    inkContext.strokeRect(
+      bounds.left * width - 5,
+      bounds.top * height - 5,
+      (bounds.right - bounds.left) * width + 10,
+      (bounds.bottom - bounds.top) * height + 10,
+    );
+    inkContext.setLineDash([]);
+  }
+}
+function convertIdeaToText() {
+  const note = state.notes.find((item) => item.id === noteId);
+  if (!note) return;
+  openModal(
+    'Convert handwriting to text',
+    `<form id="idea-convert-form" data-id="${esc(note.id)}"><p>Review the text that will replace the handwriting canvas. On iPad, write in this box with Apple Pencil Scribble for native handwriting recognition, or use Dictate.</p><textarea name="text" class="idea-conversion-input" rows="12" aria-label="Converted note text" placeholder="Write with Scribble, type, or dictate the clean text here">${esc(entry('note:' + note.id))}</textarea><p class="scratch-note">Your original ink is retained safely and can be restored later.</p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Replace canvas with text</button></div></form>`,
+  );
+  document.querySelector('#idea-convert-form textarea')?.focus();
+}
+
+document.addEventListener('focusin', (e) => {
+  if (
+    e.target.matches('textarea,input[type=text],input[type=search],input:not([type])') &&
+    !e.target.closest('[inert]')
+  ) {
+    focusField = e.target;
+    const root = e.target.closest('#modal-content') || app;
+    const select = root.querySelector('.writing-target');
+    if (select) select.value = e.target.dataset.writingKey || '';
+  }
 });
 
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-day-cell]')){e.preventDefault();date=e.target.dataset.dayCell;view='day';render();}if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();search();}});
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (
+    (plannerMode === 'savings' && getSavingsFinder().input(el)) ||
+    coverGallery.input(el) ||
+    taskView.input(el) ||
+    noteMedia.input(el)
+  )
+    return;
+  if (el.hasAttribute('data-ink-colour')) {
+    ideaInkColour = el.value;
+    state.settings.noteColour = el.value;
+    save();
+    return;
+  }
+  if (el.hasAttribute('data-ink-size')) return;
+  if (
+    (el.dataset.entry || el.dataset.noteTitle) &&
+    !el.hasAttribute('data-preserve-case') &&
+    !e.isComposing &&
+    typeof el.value === 'string'
+  ) {
+    const original = el.value;
+    const clean = original
+      .trimStart()
+      .replace(
+        /^([^\p{L}]*)(\p{L})/u,
+        (_, prefix, letter) => prefix + letter.toLocaleUpperCase('en-GB'),
+      );
+    if (clean !== original) {
+      const start = el.selectionStart,
+        end = el.selectionEnd,
+        removed = original.length - clean.length;
+      el.value = clean;
+      if (start !== null)
+        el.setSelectionRange(Math.max(0, start - removed), Math.max(0, end - removed));
+    }
+  }
+  if (
+    el.closest(
+      '#event-form,#task-form,#habit-form,#personalize-form,#ribbon-form,#idea-capture,#idea-ignite',
+    )
+  ) {
+    formDirty = true;
+    updateSaveStatus();
+  }
+  if (el.dataset.entry) {
+    if (/^day:\d{4}-\d{2}-\d{2}:priority:[1-3]$/.test(el.dataset.entry)) {
+      const done = el.parentElement?.querySelector('.priority-done');
+      if (done) done.hidden = !el.value.trim();
+    }
+    const match = el.dataset.entry.match(/^form:([^:]+):/);
+    if (match) state.entries[`form:${match[1]}:edited`] = new Date().toISOString();
+    setEntry(el.dataset.entry, el.value);
+    const erase = app.querySelector('.idea-clear-writing');
+    if (erase && erase.dataset.clearEntry === el.dataset.entry) erase.disabled = !el.value;
+    if (!el.dataset.quickDeleteAttached && el.value) attachQuickDelete(app);
+  }
+  if (el.dataset.noteTitle) {
+    const n = state.notes.find((n) => n.id === el.dataset.noteTitle);
+    n.title = el.value;
+    save();
+    const b = document.querySelector(`[data-note="${n.id}"]`);
+    if (b) b.textContent = n.title || 'Untitled page';
+  }
+});
+
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  if (coverGallery.change(el)) return;
+  if (el.id === 'travel-attachment-file') {
+    const file = el.files?.[0],
+      form = el.closest('#travel-attachment');
+    try {
+      await getTravelPlanner().upload(
+        file,
+        form.dataset.bookingId,
+        form.querySelector('[name=provider]').value,
+      );
+    } catch (err) {
+      toast(err.message);
+    }
+    el.value = '';
+    return;
+  }
+  if (el.hasAttribute('data-travel-research-status')) {
+    await getTravelPlanner().handle({
+      travelResearchStatus: el.dataset.travelResearchStatus,
+      value: el.value,
+    });
+    return;
+  }
+  if (el.dataset.travelSection || el.hasAttribute('data-travel-calendar')) {
+    await getTravelPlanner().handle({
+      travelSection: el.dataset.travelSection,
+      travelCalendar: el.hasAttribute('data-travel-calendar') ? el : null,
+    });
+    return;
+  }
+  if (el.id === 'note-attachment-file') {
+    try {
+      await noteMedia.upload(el.files?.[0]);
+    } catch (err) {
+      toast(err.message);
+    }
+    return;
+  }
+  if (
+    (plannerMode === 'savings' && getSavingsFinder().changed(el)) ||
+    taskWidget.changed(el) ||
+    taskView.changed(el)
+  )
+    return;
+  if (el.hasAttribute('data-eraser-mode')) {
+    ideaEraserMode = el.value;
+    return;
+  }
+  if (el.hasAttribute('data-idea-paper')) {
+    if (el.value === 'custom' && !entry(paperEntry(noteId, 'custom'))) {
+      document.querySelector('#idea-paper-file')?.click();
+      return;
+    }
+    setEntry(paperEntry(noteId), el.value);
+    render();
+    return;
+  }
+  if (el.id === 'idea-paper-file') {
+    const file = el.files?.[0];
+    el.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast('Choose a paper image or PDF smaller than 5 MB.');
+      return;
+    }
+    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
+      toast('Choose an image or PDF for the paper background.');
+      return;
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    state.entries[paperEntry(noteId, 'custom')] = dataUrl;
+    state.entries[paperEntry(noteId, 'custom-type')] = file.type;
+    state.entries[paperEntry(noteId)] = 'custom';
+    save();
+    render();
+    return;
+  }
+  if (el.id === 'year-select') {
+    const d = parseDate(date);
+    d.setDate(1);
+    d.setFullYear(Number(el.value));
+    date = dateKey(d);
+    render();
+    if (Google.connected())
+      try {
+        await refreshGoogle();
+      } catch (err) {
+        toast(err.message);
+      }
+  }
+  if (el.dataset.taskCheck) {
+    const t = state.tasks.find((t) => t.id === el.dataset.taskCheck);
+    t.done = el.checked;
+    save();
+    render();
+  }
+  if (el.id === 'favorites-only') {
+    onlyFavorites = el.checked;
+    gallery();
+  }
+  if (el.dataset.calendarToggle) {
+    const c = el.dataset.calendarToggle;
+    state.settings.selectedCalendars = el.checked
+      ? [...state.settings.selectedCalendars, c]
+      : state.settings.selectedCalendars.filter((x) => x !== c);
+    save();
+    if (Google.connected())
+      try {
+        await refreshGoogle();
+        settings();
+      } catch (err) {
+        toast(err.message);
+      }
+  }
+  if (el.id === 'default-calendar') {
+    state.settings.defaultCalendar = el.value;
+    save();
+  }
+});
+document.addEventListener('input', (e) => {
+  if (plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'household-budget') {
+    const planner = getBudgetPlanner();
+    planner.input(e.target);
+    planner.textInputChanged?.(e.target);
+  }
+});
+document.addEventListener('input', (e) => {
+  if (
+    !e.target.matches(
+      '#travel-booking [name=location],#travel-booking [name=departureLocation],#travel-booking [name=arrivalLocation]',
+    )
+  )
+    return;
+  const form = e.target.form,
+    value = e.target.value.trim(),
+    link = e.target.matches('[name=location]')
+      ? form?.querySelector('[data-travel-map-link]')
+      : form?.querySelector(`[data-travel-map-field=\"${e.target.name}\"]`);
+  if (!link) return;
+  link.hidden = value.length < 4;
+  if (value.length >= 4)
+    link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(value);
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'travel-booking-type') {
+    getTravelPlanner().bookingTypeChanged(e.target.value);
+    return;
+  }
+  if (e.target.id !== 'travel-booking-document') return;
+  const file = e.target.files?.[0],
+    panel = document.querySelector('#travel-extraction-review'),
+    status = document.querySelector('#travel-booking-file-status');
+  if (!file) return;
+  if (status)
+    status.textContent = `Selected: ${file.name} · ${(file.size / 1024 / 1024).toFixed(file.size > 1024 * 1024 ? 1 : 2)} MB`;
+  if (!panel) return;
+  panel.hidden = false;
+  panel.innerHTML =
+    '<strong>Document selected</strong><small>Preparing to read it on this device…</small>';
+  try {
+    const result = await getTravelPlanner().extractDocument(file, (progress) => {
+      const status = panel.querySelector('strong');
+      if (status)
+        status.textContent =
+          progress.phase === 'ocr'
+            ? `Reading page ${progress.page} of ${progress.pages}…`
+            : `Checking page ${progress.page} of ${progress.pages}…`;
+    });
+    const fields = result.fields || {};
+    const labels = {
+      name: 'Name',
+      flightNumber: 'Flight / train number',
+      trainNumber: 'Train number',
+      departureLocation: 'From',
+      arrivalLocation: 'To',
+      date: 'Date',
+      endDate: 'End date',
+      time: 'Start time',
+      endTime: 'End time',
+      location: 'Location',
+      reference: 'Reservation reference',
+    };
+    if (fields.trainNumber && !fields.flightNumber) fields.flightNumber = fields.trainNumber;
+    const rows = Object.entries(fields)
+      .filter(([key, value]) => value && key !== 'type' && key !== 'trainNumber')
+      .map(
+        ([key, value]) =>
+          `<div><span>${esc(labels[key] || key)}</span><strong>${esc(value)}</strong></div>`,
+      )
+      .join('');
+    const expected = {
+      Flight: ['departureLocation', 'arrivalLocation', 'date', 'time', 'reference'],
+      Train: ['departureLocation', 'arrivalLocation', 'date', 'time', 'reference'],
+      Accommodation: ['name', 'location', 'date', 'endDate', 'reference'],
+      Restaurant: ['name', 'location', 'date', 'time', 'reference'],
+      Transport: ['departureLocation', 'arrivalLocation', 'date', 'time', 'reference'],
+      'Car hire': ['name', 'location', 'date', 'endDate', 'reference'],
+      Tour: ['name', 'location', 'date', 'time', 'reference'],
+      Excursion: ['name', 'location', 'date', 'time', 'reference'],
+      Event: ['name', 'location', 'date', 'time', 'reference'],
+    };
+    const missing = (expected[result.type] || [])
+      .filter((key) => !fields[key])
+      .map((key) => labels[key])
+      .join(', ');
+    const candidates = (result.candidates || [])
+      .map((candidate, index) => {
+        const values = { ...candidate.fields };
+        if (values.trainNumber && !values.flightNumber) values.flightNumber = values.trainNumber;
+        const names = [
+          'name',
+          'flightNumber',
+          'departureLocation',
+          'arrivalLocation',
+          'date',
+          'endDate',
+          'time',
+          'endTime',
+          'location',
+          'reference',
+        ];
+        return `<fieldset class="travel-candidate" data-travel-candidate="${index}"><legend>Booking ${index + 1}</legend><label>Booking type<select data-travel-field="type">${['Flight', 'Accommodation', 'Train', 'Transport', 'Car hire', 'Tour', 'Excursion', 'Event', 'Restaurant', 'Other'].map((type) => `<option ${type === (candidate.type || 'Other') ? 'selected' : ''}>${type}</option>`).join('')}</select></label>${names.map((key) => `<label>${esc(labels[key])}<input data-travel-field="${key}" value="${esc(values[key] || '')}"></label>`).join('')}</fieldset>`;
+      })
+      .join('');
+    panel.innerHTML = `<strong>Review extracted details${result.type ? ' · ' + esc(result.type) : ''}</strong>${rows || '<p>No reliable booking details were found. Fill the fields manually or try a clearer document.</p>'}${missing ? `<p>Not found in this document: ${esc(missing)}.</p>` : ''}${!result.type ? '<p>Booking type not identified. Choose the type manually.</p>' : ''}${result.multiSegmentHint ? '<p>This looks like a multi-segment flight confirmation. Check the route and times carefully before saving.</p>' : ''}${candidates ? `<p>${candidates.length} distinct bookings were found on separate pages. Review and edit each before importing:</p>${candidates}` : ''}<small>Nothing is saved until you review and save the booking. Existing values will not be overwritten.</small>${rows ? '<button type="button" class="travel-secondary" data-travel-apply-extraction>Fill empty fields</button>' : ''}${candidates ? `<button type="button" class="travel-primary" data-travel-import-segments>Import ${candidates.length} separate bookings</button>` : ''}`;
+    if (status) status.textContent = `Ready to review: ${file.name}`;
+    if (result.type) {
+      const type = document.querySelector('#travel-booking-type');
+      if (
+        type &&
+        type.value !== result.type &&
+        confirm(
+          `This document looks like a ${result.type.toLowerCase()} booking. Switch the form to ${result.type.toLowerCase()} details?`,
+        )
+      ) {
+        type.value = result.type;
+        getTravelPlanner().bookingTypeChanged(result.type);
+      }
+    }
+  } catch (error) {
+    if (status) status.textContent = `Selected: ${file.name} · could not read`;
+    panel.innerHTML = `<strong>Could not read ${esc(file.name)}</strong><p>${esc(error.message)}</p><small>You can still enter the booking details manually, or choose another document.</small>`;
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-day-cell]')) {
+    e.preventDefault();
+    date = e.target.dataset.dayCell;
+    view = 'day';
+    render();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    search();
+  }
+});
 // A budget field commits on blur and can rebuild the whole form. Keep the
 // pressed button alive until its click handler has captured the intended action.
-function activeBudgetField(){return document.activeElement?.matches('.budget-planner :is(input,select,textarea)')?document.activeElement:null;}
-document.addEventListener('pointerdown',e=>{
- if(e.button===0&&e.target.closest('.budget-planner [data-budget-action]')&&activeBudgetField())e.preventDefault();
+function activeBudgetField() {
+  return document.activeElement?.matches('.budget-planner :is(input,select,textarea)')
+    ? document.activeElement
+    : null;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (
+    e.button === 0 &&
+    e.target.closest('.budget-planner [data-budget-action]') &&
+    activeBudgetField()
+  )
+    e.preventDefault();
 });
-document.addEventListener('click',async e=>{if(weatherOpen&&!e.target.closest('.weather-popover,.day-weather')){weatherOpen=false;render();}const sizeWidget=document.querySelector('.idea-floating-size');if(sizeWidget&&!e.target.closest('.idea-floating-size')){const p=sizeWidget.querySelector('.idea-size-popover');if(p){p.hidden=true;sizeWidget.querySelector('[data-action="ink-size-toggle"]')?.setAttribute('aria-expanded','false');}}if(e.target.closest('[data-weather-close]')){weatherOpen=false;render();return;}const b=e.target.closest('button,[data-day-cell]');if(!b)return;const data=b.dataset;try{if(b.closest('.budget-planner')&&data.budgetAction){e.preventDefault();activeBudgetField()?.blur();getBudgetPlanner().handle(data);return;}if(plannerMode==='meals'&&b.closest('.meal-planner')&&Object.keys(data).some(key=>key.startsWith('mp'))){await mealPlanner.handle(data);return;}if(data.priorityDone){const key=data.priorityDone;setEntry(key,entry(key)==='true'?'false':'true');render();return;}if(data.weatherMode==='day'||data.weatherMode==='week'){weatherMode=data.weatherMode;render();document.querySelector(`[data-weather-mode="${weatherMode}"]`)?.focus({preventScroll:true});return;}if(data.weatherDay){weatherFocusDate=data.weatherDay;weatherMode='day';render();document.querySelector('[data-weather-mode="day"]')?.focus({preventScroll:true});return;}if(data.action==='weather-toggle'){weatherOpen=!weatherOpen;if(weatherOpen){weatherMode=view==='week'?'week':'day';weatherFocusDate=date;if(!weatherData||Date.now()-weatherData.savedAt>=45*60*1000)loadWeather();}render();return;}if(data.action==='weather-close'||e.target.closest('[data-weather-close]')){weatherOpen=false;render();return;}if(data.action==='weather-locate'){if(!navigator.geolocation){toast('Location is not available in this browser.');return;}navigator.geolocation.getCurrentPosition(p=>loadWeather(p.coords.latitude,p.coords.longitude),()=>{const cityEntry=document.querySelector('.weather-city-entry');if(cityEntry)cityEntry.hidden=false;toast('Location access is blocked. Enter a city to load the forecast.');document.querySelector('[data-weather-city-input]')?.focus();},{timeout:10000,maximumAge:3600000});return;}if(data.action==='weather-city'){const l=document.querySelector('.weather-city-entry');if(l)l.hidden=false;return;}if(data.action==='weather-search'){const input=document.querySelector('[data-weather-city-input]'),city=input?.value.trim();if(!city)return;try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);if(!r.ok)throw Error('Weather service unavailable');const j=await r.json(),place=j.results?.[0];if(!place){toast('City not found. Try another name.');return;}loadWeather(place.latitude,place.longitude,[place.name,place.admin1,place.country].filter(Boolean).join(', '));}catch{toast('Weather service unavailable. Check your connection and try again.');}return;}
-if(shoppingClick(data,b)||coverGallery.click(data)||taskWidget.click(data)||taskView.click(data))return;
-if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='gym'&&gym.handle(data))return;
-if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='pack-go'&&packing.handle(data))return;
-if(typeof plannerMode!=='undefined'&&plannerMode==='travel'&&Object.keys(data).some(key=>key.startsWith('travel'))){await getTravelPlanner().handle(data);return;}
-if(plannerClick(data,b))return;
-if(data.clearDayInk){const key=data.clearDayInk;if(!(state.ink[key]||[]).length)return;confirmAction('Clear handwritten notes?','This day’s handwriting will be removed.',()=>{snapshot();delete state.ink[key];save();render();});return;}
-if(data.clearEntry){const key=data.clearEntry;confirmAction('Clear this entry?',(data.entryLabel||'Writing')+' — this writing will be kept in Recently deleted.',()=>{snapshot();state.trash.unshift({id:id(),collection:'entries',item:{id:key,title:data.entryLabel||'Writing',text:entry(key)},time:new Date().toISOString()});state.trash=state.trash.slice(0,50);delete state.entries[key];save();render();});return;}
-if(data.deleteStep){const task=state.tasks.find(t=>t.id===data.parentTask),step=task?.steps?.find(s=>s.id===data.deleteStep);if(!step)return;confirmAction('Delete anchor step?',step.title,()=>{snapshot();state.trash.unshift({id:id(),collection:'steps',item:{...structuredClone(step),parentTask:task.id,title:step.title},time:new Date().toISOString()});state.trash=state.trash.slice(0,50);task.steps=task.steps.filter(s=>s.id!==step.id);save();render();});return;}
-if(data.igniteIdea){igniteIdea(data.igniteIdea);return;}if(data.parkIdea){const n=state.notes.find(x=>x.id===data.parkIdea);n.ideaStatus='parked';save();render();return;}
-if(data.ribbon){closeModal();const r=state.bookmarks.find(x=>x.id===data.ribbon);if(r){({date,section,view,noteId}=r.page);if(section==='goals')plannerPage=noteId;closed=false;render();}return;}if(data.removeRibbon){state.bookmarks=state.bookmarks.filter(x=>x.id!==data.removeRibbon);save();renderRibbons();ribbonManager();return;}
-if(data.mobileView){closed=false;section='calendar';view=data.mobileView;render();return;}if(data.section==='myforms'){closed=false;section='goals';plannerPinned=true;plannerPage=null;render();return;}if(data.section){if(data.section==='tasks'&&section!=='tasks'){taskView.enter();queueMicrotask(refreshTaskViews);}if(data.section==='goals'){plannerMode=null;plannerPage=null;}plannerPinned=false;closed=false;section=data.section==='notes'?'launchpad':data.section;render();return;}if(data.view){view=data.view;render();return;}if(data.month!==undefined){date=`${year()}-${pad(Number(data.month)+1)}-01`;section='calendar';view='month';closed=false;render();return;}if(data.date){date=data.date;section='calendar';view='day';render();if(data.taskCalendarId){const task=[...document.querySelectorAll('.day-period [data-edit-task]')].find(el=>el.dataset.editTask===data.taskCalendarId);task?.focus();}return;}if(data.week){date=data.week;view='week';render();return;}if(data.dayCell){date=data.dayCell;view='day';render();return;}
-if(data.mealDayShopping){openMealShopping(data.mealDayShopping);return;}if(data.editEvent){eventForm(data.editEvent,{occurrence:data.eventDay});return;}if(data.editTask){if(section==='tasks'&&taskView.selectionMode())return;taskForm(data.editTask);return;}if(data.moveTask){const t=state.tasks.find(t=>t.id===data.moveTask);openModal('Move task',`<p>${esc(t.title)}</p><form id="move-form" data-id="${t.id}"><label class="check-label">New date<input name="date" type="date" value="${addDays(t.date||TODAY,1)}" required></label><div class="modal-footer"><button class="primary" type="submit">Move task</button></div></form>`);return;}
-if(data.goalTask!==undefined){const i=Number(data.goalTask);taskForm(null,entry(`goals:${year()}:${i}`).split('\n')[0]);document.querySelector('[name=goal]').value=`${months[i]} ${year()}`;document.querySelector('#task-form [name=date]').value=`${year()}-${pad(i+1)}-01`;return;}
-if(data.note){noteId=data.note;if(state.notes.find(n=>n.id===noteId)?.idea)section='launchpad';render();return;}if(data.cover!==undefined){state.settings.cover=data.cover==='custom'?'custom':Number(data.cover);save();render();gallery();return;}if(data.fav!==undefined){const i=Number(data.fav);state.settings.favorites=state.settings.favorites.includes(i)?state.settings.favorites.filter(x=>x!==i):[...state.settings.favorites,i];save();gallery();return;}
-if(data.ritualComplete){const day=data.ritualDay||date,h=state.habits.find(h=>h.id===data.ritualComplete);if(h&&validShoppingDate(day)&&toggleCompletion(h,day,new Date().toISOString(),deviceId)){save();render();}return;}if(data.editRitual){const h=state.habits.find(h=>h.id===data.editRitual);if(h)ritualForm(h);return;}if(data.ritualProgress){openRitualProgress('week',date);return;}if(data.ritualTab){openRitualProgress(data.ritualTab,ritualProgressAnchor);return;}if(data.ritualNav){openRitualProgress('week',addDays(ritualProgressAnchor,Number(data.ritualNav)));return;}if(data.ritualMonth){const d=parseDate(ritualProgressAnchor);d.setMonth(d.getMonth()+Number(data.ritualMonth),1);openRitualProgress('month',dateKey(d));return;}if(data.deleteRitual){const h=state.habits.find(h=>h.id===data.deleteRitual);if(h)confirmAction('Delete this Ritual?',`${h.title} and its completion history will be removed from this notebook.`,()=>removeItem('habits',h));return;}
-
-if(await noteMedia.click(data))return;if(data.noteMode){state.entries[paperEntry(noteId,'mode')]=data.noteMode;save();render();return;}if(data.inkTool){clearIdeaSizeTimer();ideaSizeDragging=false;const sizePopover=document.querySelector('[data-idea-size-popover]');if(sizePopover)sizePopover.hidden=true;inkTool=data.inkTool;if(['pen','pencil'].includes(inkTool))ideaInkSize=Number(state.settings[inkTool==='pencil'?'notePencilSize':'notePenSize']||state.settings.noteSize)||ideaInkSize;state.settings.noteTool=inkTool;save();if(inkTool!=='lasso'){ideaSelection=[];ideaLasso=[];drawInk();}document.querySelectorAll('[data-ink-tool]').forEach(x=>{const selected=x.dataset.inkTool===inkTool;x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});updateIdeaSelectionStatus();return;}
-
-if(data.deleteNote){const n=state.notes.find(item=>item.id===data.deleteNote);if(!n)return;if(n.parentIdeaId){confirmAction('Delete this page?', 'This page and its writing will be kept in Recently deleted.',()=>{removeItem('notes',n);});return;}const pages=[n,...state.notes.filter(item=>item.parentIdeaId===n.id)];confirmAction('Delete this idea?', `This idea and ${pages.length} ${pages.length===1?'page':'pages'} will be kept in Recently deleted.`,()=>{snapshot();for(const item of pages)state.trash.unshift({id:id(),collection:'notes',item:structuredClone(item),time:new Date().toISOString()});state.trash=state.trash.slice(0,50);const ids=new Set(pages.map(item=>item.id));if(state.travel?.ideaLinks)state.travel.ideaLinks=state.travel.ideaLinks.filter(link=>!ids.has(link.noteId));state.notes=state.notes.filter(item=>!ids.has(item.id));noteId=state.notes.find(item=>item.idea&&!item.parentIdeaId)?.id||null;save();render();});return;}
-if(data.deleteTask){const t=state.tasks.find(t=>t.id===data.deleteTask);confirmAction('Delete task?',t.title+(t.googleTask?' — deletes this task in Google after synchronisation. A recovery copy stays in Unbound.':'' ),()=>removeItem('tasks',t));return;}
-if(data.deleteHabit){const h=state.habits.find(h=>h.id===data.deleteHabit);confirmAction('Delete habit?',h.title,()=>removeItem('habits',h));return;}
-if(data.saveBirthYear){const item=findEvent(data.saveBirthYear);const form=document.querySelector('#event-form');if(!item||!form)return;const input=form.elements.birthYear;const y=birthYearValue(input?.value);const maxYear=Number((data.birthdayDay||item.date).slice(0,4));if(input.value&&(y===null||y>maxYear||maxYear-y>150)){input.setCustomValidity('Enter a valid birth year for this birthday.');input.reportValidity();input.setCustomValidity('');return;}if(!await saveNotebookPatch(birthdayYearChanges(item,y))){toast('Birth year could not be saved. Try again.');return;}render();closeModal();toast(y===null?'Saved birth year cleared on this device.':'Birth year saved on this device.');return;}
-if(data.deleteEvent){const item=findEvent(data.deleteEvent);confirmAction('Delete appointment?',item.google?item.title+' — this will delete the appointment in Google Calendar. Google deletions cannot be restored here.':item.repeat&&item.repeat!=='none'?item.title+' — this deletes the whole repeating series. You can recover it in Recently deleted.':item.title,async()=>{if(item.google){await Google.deleteEvent(item);state.cachedGoogle=state.cachedGoogle.filter(x=>x.id!==item.id);save();render();}else removeItem('events',item);});return;}
-if(data.restoreTrash){const index=state.trash.findIndex(t=>t.id===data.restoreTrash),t=state.trash[index];if(t.collection==='entries'){if(entry(t.item.id)&&entry(t.item.id)!==t.item.text){toast('This entry has new writing. Copy it somewhere safe before restoring.');return;}state.entries[t.item.id]=t.item.text;}else if(t.collection==='tasks'){restoreTask(state.tasks,t.item,id());}else if(t.collection==='steps'){const parent=state.tasks.find(x=>x.id===t.item.parentTask);if(!parent){toast('Restore the parent task first.');return;}parent.steps??=[];if(!parent.steps.some(x=>x.id===t.item.id))parent.steps.push(t.item);}else if(t.collection==='notes'&&t.item.parentIdeaId){const parentId=t.item.parentIdeaId;if(!state.notes.some(x=>x.id===parentId)){const parentIndex=state.trash.findIndex(record=>record.collection==='notes'&&record.item?.id===parentId);if(parentIndex>=0){const parent=state.trash.splice(parentIndex,1)[0];state.notes.push(parent.item);}else t.item={...t.item,parentIdeaId:null,ideaPage:false};}if(!state.notes.some(x=>x.id===t.item.id))state.notes.push(t.item);}else if(!state[t.collection].some(x=>x.id===t.item.id))state[t.collection].push(t.item);const restoredIndex=state.trash.indexOf(t);if(restoredIndex>=0)state.trash.splice(restoredIndex,1);save();render();showTrash();return;}
-if(data.snapshot!==undefined){const s=notebookSnapshots()[Number(data.snapshot)];if(!s)return;confirmAction('Restore saved copy?',`Replace this notebook with the copy saved ${new Date(s.time).toLocaleString('en-GB')}? Export your current notebook first if you need to keep it.`,async()=>{await keepUnreadableCopy();if(!storageCorrupt)snapshot();state={...emptyState(),...s.data,settings:{...emptyState().settings,...s.data.settings}};storageCorrupt=false;save();render();});return;}
-if(data.resultType){const k=data.resultId;closeModal();closed=false;if(data.resultType==='event'){const event=findEvent(k);date=event.date;section='calendar';view='day';render();eventForm(k);}else if(data.resultType==='task'){section='tasks';render();taskForm(k);}else if(data.resultType==='note'){section=state.notes.find(n=>n.id===k)?.idea?'launchpad':'notes';noteId=k;render();}else{const parts=k.split(':');if(parts[0]==='form'){section='goals';plannerPage=parts[1];}else if(parts[0]==='note'){section=state.notes.find(n=>n.id===parts[1])?.idea?'launchpad':'notes';noteId=parts[1];}else if(parts[0]==='goals'){section='goals';date=`${parts[1]}-${pad((/^\d+$/.test(parts[2]||'')?Number(parts[2]):0)+1)}-01`;}else if(parts[0]==='day'){section='calendar';view='day';date=parts[1];}else if(parts[0]==='week'){section='calendar';view='week';date=parts[1];}else if(parts[0]==='reflection'){section='reflection';date=`${parts[1]}-${pad(Number(parts[2])+1)}-01`;}else if(parts[0]==='habits'){section='habits';date=parts[1]+'-01';}else if(parts[0]==='year'){section='calendar';view='year';date=parts[1]+'-01-01';}else{section='calendar';view='month';date=`${parts[1]}-${pad(Number(parts[2])+1)}-01`;}render();}return;}
-if(data.cloudCopy){const record=data.recoveryCopy?await readBackupValue(await Google.readRecoveryBackup(data.cloudCopy)):await cloudProvider().readBackup(data.cloudCopy);const restored=restorePayload(record);validateBackup(restored);confirmAction('Restore Google notebook?', 'This replaces the current notebook. Export a file first to keep a separate copy. A local recovery copy will also be kept.',async()=>{await applyVerifiedRestore(restored);});return;}
-switch(data.action){case 'birthday-years':birthdayYearsForm();break;case 'birthday-connect':if(Google.birthdayContactsConnected()){await refreshGoogle();settings();}else if(Accounts.client){await Accounts.signInGoogle(true,true);}break;case 'calendar-task-sync-check':await showCalendarTaskSyncCheck();break;case 'notebook-recovery':showNotebookRecovery();break;case 'download-recovery-cloud':await downloadRecoveryCloud();break;case 'retry-notebook-open':location.reload();break;case 'download-unreadable-notebook':if(localCopies.damaged!==null)download('unbound-unreadable-notebook.txt',localCopies.damaged,'text/plain');break;case 'toggle-rituals':state.settings.ritualsCollapsed=!state.settings.ritualsCollapsed;save();render();break;case 'hide-ritual-empty':state.settings.ritualEmptyHidden=true;save();render();break;case 'add-ritual':{const input=document.querySelector('#ritual-quick input[name="title"]');const prefill=input?.value||'';if(input)input.value='';ritualForm(null,prefill);break;}case 'edit-rituals':openModal('Edit Rituals',`${(state.habits||[]).map(h=>`<button class="ritual-edit-list" data-edit-ritual="${esc(h.id)}">🌱 ${esc(h.title)}</button>`).join('')||'<p>No Rituals yet.</p>'}<div class="modal-footer"><button class="secondary" data-action="add-ritual">+ Add Ritual</button><button class="primary" data-action="close-modal">Close</button></div>`);break;case 'delete-custom-cover':confirmAction('Delete uploaded cover?','Remove your uploaded cover from this notebook? Your diary entries will be kept. If this cover is selected, the notebook will use Cognac leather.',()=>{snapshot();delete state.settings.customCover;delete state.settings.coverPosition;if(state.settings.cover==='custom'){state.settings.cover=0;delete state.settings.coverInk;}save();render();});break;case 'capture-idea':captureIdea();break;case 'idea-page':{const n={id:id(),title:'',idea:true,ideaStatus:'parked',createdAt:new Date().toISOString()};state.notes.push(n);noteId=n.id;section='launchpad';closed=false;save();render();document.querySelector('[data-note-title]')?.focus({preventScroll:true});break;}case 'idea-add-page':{const current=state.notes.find(item=>item.id===noteId);if(!current?.idea){toast('Open a saved idea before adding a page.');break;}const parent=current.parentIdeaId?state.notes.find(item=>item.id===current.parentIdeaId)||current:current;const page={id:id(),title:'',idea:true,ideaPage:true,parentIdeaId:parent.id,ideaStatus:parent.ideaStatus,createdAt:new Date().toISOString()};state.notes.push(page);noteId=page.id;section='launchpad';closed=false;save();render();break;}case 'idea-collections':{ideaInboxOpen=!ideaInboxOpen;const drawer=document.querySelector('.idea-collection-popover');if(drawer)drawer.hidden=!ideaInboxOpen;break;}case 'ink-size-toggle':{const widget=document.querySelector('.idea-floating-size'),panel=widget?.querySelector('.idea-size-popover'),button=widget?.querySelector('[data-action="ink-size-toggle"]');if(panel){panel.hidden=!panel.hidden;button?.setAttribute('aria-expanded',String(!panel.hidden));}break;}case 'idea-import-paper':document.querySelector('#idea-paper-file')?.click();break;case 'idea-convert':convertIdeaToText();break;case 'idea-restore-ink':state.entries[paperEntry(noteId,'mode')]='ink';save();render();break;case 'idea-scale-down':if(ideaSelection.length){inkUndo.push(structuredClone(inkPaths));inkRedo=[];inkPaths=scaleStrokes(inkPaths,ideaSelection,.8);saveIdeaInk();drawInk();updateIdeaSelectionStatus();}else toast('Use the lasso to select handwriting first.');break;case 'idea-scale-up':if(ideaSelection.length){inkUndo.push(structuredClone(inkPaths));inkRedo=[];inkPaths=scaleStrokes(inkPaths,ideaSelection,1.2);saveIdeaInk();drawInk();updateIdeaSelectionStatus();}else toast('Use the lasso to select handwriting first.');break;case 'review-ideas':section='launchpad';closed=false;render();break;case 'cloud-backup':await runCloudBackup(true);settings();break;case 'cloud-copies':await cloudCopies();break;case 'export-before-restore':{const copy=await readMirror(KEY+'-before-restore');if(!copy)throw Error('No pre-restore recovery copy is stored on this device.');const {_cloud,...exported}=copy;download('unbound-before-restore.json',JSON.stringify(exported),'application/json');break;}case 'backup-setup':backupSetup();break;case 'backup-later':localStorage.setItem(KEY+'-backup-onboarding','deferred');closeModal();break;case 'backup-choose-google':state.settings.backupProvider='google';save();settings();break;case 'backup-choose-dropbox':state.settings.backupProvider='dropbox';save();await Dropbox.connect();break;case 'sync-now':if(Accounts.user){closeModal();await accountManager.refresh();toast(accountManager.cloudStatus());}else{await pullCloud();toast('Notebook checked for changes from other devices.');}break;case 'ribbons':ribbonManager();break;case 'dropbox-disconnect':Dropbox.disconnect();updateSaveStatus();settings();break;case 'protect-storage':toast(await navigator.storage?.persist?.()?'Device storage protection enabled. Keep Google or file backups too.':'This browser manages storage protection automatically. Keep Google or file backups.');break;case 'open':closed=false;render();break;case 'cover':closed=true;render();break;case 'close-modal':if(launchQuickCapture&&quickCaptureController){document.querySelector('[data-qc-action="cancel"],[data-qc-action="shopping-done"]')?.click();break;}closeModal();break;case 'today':date=TODAY;closed=false;section='calendar';view='day';render();break;case 'prev':navigate(-1);break;case 'next':navigate(1);break;case 'add-event':eventForm();break;case 'add-calendar-meal':eventForm(null,{localByDefault:true,mealByDefault:true});break;case 'add-task':taskForm(null,'',{calendarDate:date});break;case 'gallery':gallery();break;case 'personalize':personalize();break;case 'personal-ai':openPersonalAISettings(render);break;case 'settings':settings();break;case 'how-to-use':howToUse();break;case 'search':search();break;case 'dictate':chooseWritingField(b);startDictation(b);break;case 'keyboard':chooseWritingField(b);document.body.classList.remove('pencil-mode');document.querySelectorAll('[data-action=pencil]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');break;case 'pencil':{const field=chooseWritingField(b);const enabled=!document.body.classList.contains('pencil-mode');document.body.classList.toggle('pencil-mode',enabled);document.querySelectorAll('[data-action=pencil]').forEach(x=>x.setAttribute('aria-pressed',String(enabled)));if(enabled)showMobileWritingKeyboard(field);toast(enabled?'Write in the selected field with your device’s handwriting keyboard. Use the sketch space for freehand pen strokes.':'Pencil mode off.');break;}case 'fullscreen':if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Add to Home Screen in Safari for an app-style full screen.');break;case 'add-note':{const n={id:id(),title:'Untitled page',createdAt:new Date().toISOString()};state.notes.push(n);noteId=n.id;save();render();document.querySelector('[data-note-title]')?.focus();break;}case 'add-habit':ritualForm();break;case 'carry-tasks':{const overdue=state.tasks.filter(t=>t.date&&t.date<TODAY&&!t.done);confirmAction('Move unfinished tasks?',`Move ${overdue.length} tasks to today?`,()=>{overdue.forEach(t=>t.date=TODAY);save();render();});break;}case 'upload-cover':document.querySelector('#cover-file').click();break;case 'create-cover-ai':{const key=KEY,active=()=>b.isConnected&&KEY===key&&!accountLocked&&!storageCorrupt&&!externalChange;openAIPhotoSource({title:'Create your notebook cover',isActive:active,onPhoto:({dataURL})=>showCustomCoverPreview(dataURL)});break;}case 'undo-ink':if(entry(paperEntry(noteId,'mode'))==='text'&&focusField?.isConnected){focusField.focus({preventScroll:true});document.execCommand('undo');break;}if(!inkUndo.length&&noteMedia.undo())break;if(inkUndo.length){inkRedo.push(structuredClone(inkPaths));inkPaths=inkUndo.pop();ideaSelection=[];saveIdeaInk();drawInk();updateIdeaSelectionStatus();}break;case 'redo-ink':if(entry(paperEntry(noteId,'mode'))==='text'&&focusField?.isConnected){focusField.focus({preventScroll:true});document.execCommand('redo');break;}if(!inkRedo.length&&noteMedia.redo())break;if(inkRedo.length){inkUndo.push(structuredClone(inkPaths));inkPaths=inkRedo.pop();ideaSelection=[];saveIdeaInk();drawInk();updateIdeaSelectionStatus();}break;case 'clear-ink':confirmAction('Clear pen strokes?','Typed notes will be kept. Ink can be recovered from a recent saved copy.',()=>{snapshot();inkUndo.push(structuredClone(inkPaths));inkRedo=[];inkPaths=[];ideaSelection=[];saveIdeaInk();drawInk();updateIdeaSelectionStatus();toast('Sketch erased. Use Undo to bring it back.');});break;case 'export-backup':download(`Unbound-Days-${dateKey(new Date())}.json`,JSON.stringify(state,null,2),'application/json');break;case 'import-backup':document.querySelector('#backup-file').click();break;case 'export-ics':download('Unbound-Days.ics',toICS(state.events),'text/calendar');break;case 'snapshots':showSnapshots();break;case 'trash':showTrash();break;case 'google-connect':{if(Accounts.client){await Accounts.signInGoogle(true);break;}const input=document.querySelector('#google-client');state.settings.googleClientId=input.value.trim()||cloudConfig.googleClientId;save();b.disabled=true;try{await Google.connect(state.settings.googleClientId,document.querySelector('#google-backup').checked);await refreshGoogle();if(Google.tasksConnected()){snapshot();await syncTasks();}if(Google.backupConnected()){state.settings.backupProvider='google';cloudFailure=false;await runCloudBackup(true);};settings();}catch(err){document.querySelector('#google-error').textContent=err.message;b.disabled=false;}break;}case 'tasks-sync':try{await syncTasks();}catch(err){toast(err.message);}break;case 'google-refresh':b.disabled=true;try{await refreshGoogle();if(Google.tasksConnected())await syncTasks();settings();}catch(err){document.querySelector('#google-error').textContent=err.message;b.disabled=false;}break;case 'google-disconnect':await Google.disconnectAccount();state.cachedGoogle=[];state.googleCalendars=[];state.settings.selectedCalendars=[];save();render();settings();break;}
-}catch(err){const message=String(err?.message||err);if(/quota.*storage|storage.*quota|exceeded the quota|QuotaExceededError/i.test(message)){cloudFailure=true;cloudStatus=message;updateSaveStatus();}else toast(message);}});
-function ritualForm(h=null,prefill=''){
- const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],frequency=h?.frequency||'daily',start=h?.startDate||h?.checks?.slice().sort()[0]||(section==='calendar'?date:dateKey(new Date()));
- openModal('',`<div class="ritual-dialog-heading"><span>🌱</span><div><h2>${h?'Edit Ritual':'Add a Ritual'}</h2><p>Build a routine and track your progress.</p></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><form id="ritual-form" data-id="${esc(h?.id||'')}"><label>Ritual name<input name="title" value="${esc(h?.title||prefill)}" required maxlength="100" placeholder="Exercise, Read 20 minutes, Practise piano" autofocus></label><fieldset class="ritual-frequency"><legend>Frequency</legend><div class="ritual-frequency-options">${[['daily','Daily'],['weekdays','Weekdays'],['weekends','Weekends'],['custom','Custom']].map(([v,l])=>`<label><input type="radio" name="frequency" value="${v}" ${frequency===v?'checked':''}>${l}</label>`).join('')}</div><div class="ritual-days" ${frequency==='custom'?'':'hidden'}>${days.map((d,i)=>`<label><input type="checkbox" name="day-${i}" ${h?.days?.includes(i)?'checked':''}>${d}</label>`).join('')}</div></fieldset><label>Start date<input name="startDate" type="date" value="${esc(start)}" required></label><p class="scratch-note ritual-calendar-hint">Shows in Calendar on its scheduled days.</p><details class="ritual-more"><summary>More options</summary><div><label>Preferred time<select name="preferredTime"><option value="anytime" ${!h?.preferredTime||h.preferredTime==='anytime'?'selected':''}>Anytime</option><option value="morning" ${h?.preferredTime==='morning'?'selected':''}>Morning</option><option value="afternoon" ${h?.preferredTime==='afternoon'?'selected':''}>Afternoon</option><option value="evening" ${h?.preferredTime==='evening'?'selected':''}>Evening</option></select></label><label>Weekly completion goal (optional)<input name="weeklyGoal" type="number" min="1" max="7" value="${h?.weeklyGoal||''}" placeholder="For example, 4"></label></div></details><div class="modal-footer">${h?`<button type="button" class="secondary danger" data-delete-ritual="${esc(h.id)}">Delete</button>`:''}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">${h?'Save Ritual':'Add Ritual'}</button></div></form>`);
- const modalBody=document.querySelector('#modal-content');modalBody.querySelector('.modal-head')?.remove();document.querySelector('#modal-title')?.remove();modal.classList.add('ritual-modal');
- modalBody.querySelectorAll('[name="frequency"]').forEach(el=>el.addEventListener('change',()=>{const custom=modalBody.querySelector('.ritual-days');custom.hidden=modalBody.querySelector('[name="frequency"]:checked')?.value!=='custom';}));
-}
-function openRitualProgress(tab='week',anchor=TODAY){ritualProgressTab=tab;ritualProgressAnchor=anchor;renderRitualProgress();}
-function renderRitualProgress(){
- const weekStart=monday(ritualProgressAnchor),weekEnd=addDays(weekStart,6),monthStart=`${ritualProgressAnchor.slice(0,7)}-01`,monthEnd=`${ritualProgressAnchor.slice(0,7)}-${pad(new Date(Number(ritualProgressAnchor.slice(0,4)),Number(ritualProgressAnchor.slice(5,7)),0).getDate())}`,rituals=state.habits||[];
- let body='';
- if(ritualProgressTab==='week'){let total=0,done=0;for(const r of rituals){const p=ritualProgress(r,weekStart,weekEnd);total+=p.scheduled;done+=p.completed;}const dates=Array.from({length:7},(_,i)=>addDays(weekStart,i));body=`<div class="ritual-progress-nav"><button data-ritual-nav="-7" aria-label="Previous week">‹</button><strong>${formatDate(weekStart,{day:'numeric',month:'short'})} – ${formatDate(weekEnd,{day:'numeric',month:'short',year:'numeric'})}</strong><button data-ritual-nav="7" aria-label="Next week">›</button></div><div class="ritual-overview"><strong>${total?Math.round(done/total*100):0}%</strong><span>${done} of ${total} scheduled occurrences</span></div><div class="ritual-calendar-grid">${dates.map(d=>{const scheduled=rituals.filter(r=>isScheduled(r,d)),complete=scheduled.filter(r=>isComplete(r,d)).length;return `<div><small>${weekdayLabels[(new Date(`${d}T12:00:00`).getDay()+6)%7]}</small><strong>${d.slice(-2)}</strong><span>${scheduled.length?`${complete}/${scheduled.length}`:'—'}</span></div>`;}).join('')}</div><p class="ritual-streak">Current streaks: ${rituals.map(r=>`${esc(r.title)} ${currentStreak(r,ritualProgressAnchor)}d`).join(' · ')||'No rituals yet'}</p><div class="ritual-progress-bars">${rituals.map(r=>{const p=ritualProgress(r,weekStart,weekEnd);return `<div><span>${esc(r.title)}</span><progress max="${p.scheduled||1}" value="${p.completed}"></progress><small>${p.completed}/${p.scheduled}</small></div>`;}).join('')}</div>`;
- }else if(ritualProgressTab==='month'){const days=rangeDates(monthStart,monthEnd),offset=(new Date(`${monthStart}T12:00:00`).getDay()+6)%7,monthly=rituals.reduce((tot,r)=>{const p=ritualProgress(r,monthStart,monthEnd);tot.completed+=p.completed;tot.scheduled+=p.scheduled;return tot;},{completed:0,scheduled:0});body=`<div class="ritual-progress-nav"><button data-ritual-month="-1" aria-label="Previous month">‹</button><strong>${formatDate(monthStart,{month:'long',year:'numeric'})}</strong><button data-ritual-month="1" aria-label="Next month">›</button></div><p class="ritual-month-total">${monthly.completed} of ${monthly.scheduled} scheduled completions · ${monthly.scheduled?Math.round(monthly.completed/monthly.scheduled*100):0}%</p><div class="ritual-month-grid">${weekdayLabels.map(d=>`<small>${d}</small>`).join('')}${Array.from({length:offset},()=>'<span class="blank"></span>').join('')}${days.map(d=>{const scheduled=rituals.filter(r=>isScheduled(r,d)),complete=scheduled.filter(r=>isComplete(r,d)).length;return `<span class="${scheduled.length&&complete===scheduled.length?'complete':''}" title="${d}: ${complete}/${scheduled.length}">${Number(d.slice(-2))}</span>`;}).join('')}</div>${rituals.map(r=>{const p=ritualProgress(r,monthStart,monthEnd);return `<p class="ritual-month-rate"><strong>${esc(r.title)}</strong><span>${p.completed}/${p.scheduled} · ${p.percent}%</span></p>`;}).join('')}`;
- }else{body=`<div class="ritual-trends">${rituals.map(r=>{const weeks=Array.from({length:8},(_,i)=>{const start=addDays(monday(ritualProgressAnchor),-7*(7-i));return ritualProgress(r,start,addDays(start,6));});return `<section><strong>${esc(r.title)}</strong><div class="ritual-trend-bars">${weeks.map((p,i)=>`<span style="--ritual-rate:${p.percent}%" title="${p.completed}/${p.scheduled} in week ${i+1}"></span>`).join('')}</div><small>Last 8 weeks · ${currentStreak(r,ritualProgressAnchor)} day streak</small></section>`;}).join('')||'<p>No Rituals to show yet.</p>'}</div>`;}
- openModal('',`<div class="ritual-progress-head"><span>🌱</span><div><h2>Ritual Progress</h2><p>Your consistency, one day at a time.</p></div></div><nav class="ritual-progress-tabs">${[['week','This Week'],['month','This Month'],['trends','Trends']].map(([k,v])=>`<button data-ritual-tab="${k}" class="${ritualProgressTab===k?'active':''}">${v}</button>`).join('')}</nav><div class="ritual-progress-body">${body}</div><div class="modal-footer"><button class="secondary" data-action="edit-rituals">Edit Rituals</button><button class="secondary" data-action="add-ritual">+ Add Ritual</button><button class="primary" data-action="close-modal">Close</button></div>`);modal.classList.add('ritual-modal','ritual-progress-modal');
-}
-function showTrash(){openModal('Recently deleted',state.trash.map(t=>`<div class="trash-item"><span>${esc(t.item.title)}</span><button class="secondary" data-restore-trash="${t.id}">Restore</button></div>`).join('')||'<p>No deleted entries.</p>');}
-function showNotebookRecovery(){
- openModal('Notebook recovery','<p>This device could not open a saved notebook copy. It has not been replaced, and syncing is paused to protect your writing.</p><div class="modal-footer">'+
- (localCopies.damaged!==null?'<button class="secondary" data-action="download-unreadable-notebook">Download unreadable copy</button>':'')+
- (Accounts.user?'<button class="secondary" data-action="download-recovery-cloud">Download cloud copy</button>':'')+
- '<button class="secondary" data-action="snapshots">Recent saved copies</button><button class="secondary" data-action="import-backup">Restore from file</button><button class="secondary" data-action="retry-notebook-open">Try opening again</button></div>');
-}
-async function downloadRecoveryCloud(){
- const scope=Accounts.user?.id;
- if(!storageCorrupt||!scope||accountLocked||!Accounts.client||!navigator.onLine)throw Error('Connect to the internet and sign in to download your cloud copy.');
- const rows=await Accounts.result(Accounts.client.from('notebooks').select('data').limit(1));
- if(!storageCorrupt||accountLocked||Accounts.user?.id!==scope||scopeKey(scope)!==KEY)throw Error('The account changed. Reopen your notebook before downloading.');
- if(!rows?.[0]?.data)throw Error('No saved cloud notebook was found for this account.');
- const empty=emptyState(),remote=rows[0].data,copy={...empty,...remote,settings:{...empty.settings,...remote.settings},cachedGoogle:[],googleCalendars:[]};
- validateBackup(copy);
- download('unbound-cloud-recovery.json',JSON.stringify(copy,null,2),'application/json');
-}
-function notebookSnapshots(){
- try{const records=JSON.parse(localStorage.getItem(HISTORY)||'[]');return Array.isArray(records)?records.filter(r=>validNotebook(r?.data)&&Number.isFinite(Date.parse(r.time))):[];}
- catch{return [];}
-}
-function showSnapshots(){const records=notebookSnapshots();openModal('Recent saved copies',`<p>Up to five copies are kept locally. Exported backups are safer if browser data is cleared.</p><div class="backup-list">${records.map((r,i)=>`<button data-snapshot="${i}">${new Date(r.time).toLocaleString('en-GB')} · ${r.data.events.length} events · ${r.data.tasks.length} tasks</button>`).join('')||'<p>No saved copies yet.</p>'}</div>`);}
-document.addEventListener('submit',async e=>{e.preventDefault();const form=e.target,data=Object.fromEntries(new FormData(form)),itemId=form.dataset.id;try{
- if(form.id==='shopping-save-list-form'){
-  if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before saving a list.');
-  const name=data.name.trim().replace(/\s+/gu,' ');
-  if(!name||name.length>80)throw Error('Enter a list name of up to 80 characters.');
-  if(savedShoppingLists(state.entries).length>=30)throw Error('You can keep up to 30 saved lists.');
-  const entries=shoppingItems(state).filter(item=>data.includeBought||!item.done);
-  if(entries.length>250)throw Error('A saved list can contain up to 250 items.');
-  const items=shoppingSnapshotItems(entries);
-  if(!items.length)throw Error('Add some items or include ticked-off items before saving.');
-  const key=`shopping:saved:${id()}`;state.entries[key]=JSON.stringify({name,items});
-  save({skipGoogleTaskSync:true});await mirrorQueue;
-  if(storageError){delete state.entries[key];throw Error('Could not confirm the saved copy. Please try again.');}
-  shoppingFolds.options=false;closeModal();render();toast('Shopping list saved for next time.');return;
- }
- if(form.id==='shopping-date-form'||form.id==='shopping-store-form'){
-  if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before editing Shopping List.');
-  if(form.id==='shopping-date-form'){saveShoppingDate(data.date);return;}
-  const stores=getShoppingStores();
-  if(itemId&&!stores.some(store=>store.id===itemId))throw Error('This shop layout changed. Please reopen it.');
-  const storeId=itemId||id();
-  const [updated]=normaliseShoppingStores([{id:storeId,name:data.name,aisles:Object.fromEntries(Object.keys(shoppingAisles).map(key=>[key,data['aisle-'+key]]))}]);
-  if(!updated)throw Error('Enter a shop or branch name.');
-  state.settings.shoppingStores=stores.some(store=>store.id===storeId)?stores.map(store=>store.id===storeId?updated:store):[...stores,updated];
-  state.settings.shoppingStoreId=storeId;state.settings.shoppingByAisle=true;
-  shoppingFolds.options=false;save();closeModal();render();return;
- }
- if(form.id==='shopping-split-form'){
-  if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before editing Shopping List.');
-  const item=shoppingItems(state).find(item=>item.id===itemId);
-  if(!item||item.title!==form.dataset.original)throw Error('This item changed. Open it again to review the new wording.');
-  const titles=data.items.split(/\r?\n/u).map(line=>line.trim()).filter(Boolean);
-  if(!titles.length||titles.length>50||titles.some(title=>title.length>200))throw Error('Enter 1–50 items, up to 200 characters each.');
-  item.title=titles[0];
-  for(const title of titles.slice(1))state.tasks.push({id:id(),title,listId:item.listId,notes:'',done:item.done,...(item.done&&item.shoppingVoiceChecked===true?{shoppingVoiceChecked:true}:{}),date:'',time:'',priority:'time',...(item.ideaId?{ideaId:item.ideaId}:{})});
-  save();closeModal();render();return;
- }
- if(form.id==='shopping-add'||form.id==='shopping-edit-form'){
-  if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before editing Shopping List.');
-  if(form.id==='shopping-add'){
-   const titles=captureItems(data.items||'','shopping');
-   if(!titles.length||titles.length>50||titles.some(title=>title.length>200))throw Error('Enter 1–50 items, up to 200 characters each.');
-   shoppingFolds.add=true;shoppingDraft={key:KEY,text:''};addToShoppingList(titles);save();render();
-   document.querySelector('#shopping-add textarea')?.focus({preventScroll:true});
-  }else{
-   const item=shoppingItems(state).find(item=>item.id===itemId),title=data.title.trim();
-   if(!item||!title)throw Error('Choose an item and enter a name.');
-   item.title=title;item.shoppingQuantity=data.quantity.trim();
-   item.shoppingAisle=Object.hasOwn(shoppingAisles,data.aisle)?data.aisle:'';
-   save();closeModal();render();
-   [...document.querySelectorAll('[data-shopping-edit]')].find(button=>button.dataset.shoppingEdit===itemId)?.focus({preventScroll:true});
+document.addEventListener('click', async (e) => {
+  if (weatherOpen && !e.target.closest('.weather-popover,.day-weather')) {
+    weatherOpen = false;
+    render();
   }
-  return;
- }
- if(form.id.startsWith('travel-')&&await getTravelPlanner().submit(form,data))return;
-if(form.id==='template-library-form'&&templateLibrary.submit(form,data))return;
-if(taskView.submit(form,data))return;
-if(form.id==='reminder-quick'){const title=data.title.trim();if(!title)throw Error('Enter a reminder.');reminderQuickForm(title);return;}
-if(form.id==='savings-schedule-form'){await submitSavingsSchedule(form,data);return;}
-if(form.id==='task-reminder-form'){
- if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before adding a reminder.');
- const button=form.querySelector('[type=submit]');
- if(button.disabled)return;
- const event=notebookReminder(data.title.trim(),data.date,data.time);button.disabled=true;
- try{
-  state.events.push(event);save({skipGoogleTaskSync:true});await mirrorQueue;
-  if(storageError){state.events=state.events.filter(item=>item.id!==event.id);throw Error('Could not confirm the save. Your reminder draft is still here.');}
-  closeModal();render();toast('Reminder set in Calendar.');
- }finally{button.disabled=false;}
- return;
-}
-if(form.id==='birthday-years-form'){const imported=importBirthdayYears(data.birthdays);if(imported.errors.length)throw Error(imported.errors[0]);if(!imported.count)throw Error('Add at least one date of birth.');const changes={};for(const [key,value] of Object.entries(imported.changes)){if(state.entries[key]&&String(state.entries[key])!==value)throw Error('A saved birth year differs. Review the individual birthday before replacing it.');for(const event of [...state.events,...state.cachedGoogle])if(birthdayPersonKey(event)===key){const known=eventBirthYear(event,state.entries);if(known!==null&&String(known)!==value)throw Error('An existing birthday year differs. Review that entry first.');}changes[key]=value;}if(!await saveNotebookPatch(changes))throw Error('Could not save the birth years. Try again.');closeModal();render();toast(imported.count+' birth years saved on this device.');return;}
-if(form.id==='ritual-quick'){const input=form.querySelector('[name=title]');ritualForm(null,input.value.trim());input.value='';return;}
-if(form.id==='ritual-form'){const title=data.title.trim();if(!title)throw Error('Give this Ritual a name.');const frequency=form.querySelector('[name=frequency]:checked')?.value||'daily';const days=[0,1,2,3,4,5,6].filter(i=>form.querySelector(`[name=day-${i}]`)?.checked);if(frequency==='custom'&&!days.length)throw Error('Choose at least one day.');const existing=state.habits.find(h=>h.id===itemId);const ritual={...existing,id:itemId||id(),title,checks:existing?.checks||[],frequency,days:frequency==='custom'?days:[],startDate:data.startDate||TODAY,preferredTime:data.preferredTime||'anytime',weeklyGoal:data.weeklyGoal?Number(data.weeklyGoal):null};if(existing)Object.assign(existing,ritual);else state.habits.push(ritual);state.settings.ritualEmptyHidden=false;state.settings.ritualsCollapsed=false;save();closeModal();render();toast(existing?'Ritual updated.':'Ritual added. Track it in Daily Rituals on Day View.');return;}
-if(form.id.startsWith('gym-')&&gym.submit(form,data))return;
-if(form.id.startsWith('pack-')&&packing.submit(form,data))return;
-if(form.id==='idea-collection-create'){const name=data.name.trim();if(!name)throw Error('Give the collection a name.');if(state.collections.some(collection=>collection.name.toLocaleLowerCase('en-GB')===name.toLocaleLowerCase('en-GB')))throw Error('A collection with that name already exists.');const collection={id:id(),name,createdAt:new Date().toISOString()};state.collections.push(collection);ideaCollectionFilter=collection.id;ideaInboxOpen=true;save();closeModal();render();return;}
-if(form.id==='idea-collection-rename'){const collection=state.collections.find(item=>item.id===form.dataset.collectionId),name=data.name.trim();if(!collection)throw Error('Collection not found.');if(!name)throw Error('Give the collection a name.');collection.name=name;save();closeModal();render();return;}
-if(form.id==='idea-organise'){const item=state.notes.find(note=>note.id===form.dataset.noteId);if(!item)throw Error('Saved item not found.');let collectionId=data.collectionId;if(collectionId==='new'){const name=data.collectionName.trim();if(!name)throw Error('Type a name for the new collection.');let collection=state.collections.find(item=>item.name.toLocaleLowerCase('en-GB')===name.toLocaleLowerCase('en-GB'));if(!collection){collection={id:id(),name,createdAt:new Date().toISOString()};state.collections.push(collection);}collectionId=collection.id;}if(collectionId==='inbox'){delete item.collectionId;item.quickCapture=true;item.quickCaptureInbox=true;}else{if(!state.collections.some(collection=>collection.id===collectionId))throw Error('Choose an existing collection or create one.');item.collectionId=collectionId;item.quickCapture=true;item.quickCaptureInbox=false;}ideaCollectionFilter=collectionId==='inbox'?'inbox':collectionId;ideaInboxOpen=true;save();closeModal();render();toast(collectionId==='inbox'?'Moved to Quick Notes.':'Saved in collection.');return;}
-if(form.id==='idea-capture'){const title=data.title.trim();if(!title)throw Error('Give your idea a name.');const n={id:id(),title,idea:true,ideaStatus:'parked',createdAt:new Date().toISOString()};state.notes.push(n);state.entries['note:'+n.id]=data.body||'';save();closeModal();render();toast('Idea parked safely in Bright Ideas.');}
-if(form.id==='idea-convert-form'){const note=state.notes.find(item=>item.id===itemId);if(!note)throw Error('Idea not found.');const text=data.text.trim();if(!text)throw Error('Add the converted text before replacing the canvas.');state.entries['note:'+note.id]=text;state.entries[paperEntry(note.id,'mode')]='text';save();closeModal();render();toast('Handwriting canvas replaced with clean text.');}
-if(form.id==='idea-ignite'){const n=state.notes.find(x=>x.id===itemId);if(!n?.idea)throw Error('Idea not found.');if(n.ideaStatus==='ignited')throw Error('This idea has already been ignited.');const title=data.title.trim();if(!title)throw Error('Name the next step.');const targetDate=data.date;if(!/^\d{4}-\d{2}-\d{2}$/.test(targetDate))throw Error('Choose a planning date.');const notes=entry('note:'+n.id);if(data.destination==='matrix'){const t={id:id(),title,date:'',done:false,priority:data.importance==='high'?'important':'time',notes,ideaId:n.id,matrixWeek:monday(targetDate),effort:data.effort,importance:data.importance,steps:[]};t.anchorActive=data.effort==='high'&&data.importance==='high'&&!state.tasks.some(x=>x.matrixWeek===t.matrixWeek&&x.anchorActive&&!x.done&&!x.deleted&&x.effort==='high'&&x.importance==='high');state.tasks.push(t);n.ignitedTask=t.id;}else{if(!data.time||!data.endTime||data.endTime<=data.time)throw Error('Choose an end time after the start time.');const ev={id:id(),title,date:targetDate,endDate:targetDate,lastDate:targetDate,time:data.time,endTime:data.endTime,notes,category:'personal',repeat:'none',ideaId:n.id};state.events.push(ev);n.ignitedEvent=ev.id;}n.ideaStatus='ignited';n.ignitedAt=new Date().toISOString();save();closeModal();date=targetDate;section='calendar';view='week';render();toast('Idea ignited. Your original writing and sketches remain in Bright Ideas.');}
-if(form.id==='ribbon-form'){const name=data.name.trim();if(!name)throw Error('Give your ribbon a name.');state.bookmarks.push({id:id(),name,color:data.color,page:{date,section,view,noteId:section==='goals'?plannerPage:noteId}});save();closeModal();renderRibbons();}
-if(form.id==='event-form'){if(!itemId&&form.dataset.planningSource&&entry(form.dataset.planningSource+':calendar-event'))throw Error('This form already has a linked event. Reopen it from the form.');const titleColour=data.titleColour,birthYearEntered=data.birthYear,birthYear=birthYearValue(birthYearEntered);delete data.titleColour;delete data.birthYear;const mealRecipeId=data.mealRecipeId,mealSlot=data.mealSlot,mealPortions=Number(data.mealPortions)||2;delete data.mealRecipeId;delete data.mealSlot;delete data.mealPortions;const old=findEvent(itemId);if(mealRecipeId&&!data.title.trim())data.title=form.elements.mealRecipeId.selectedOptions[0]?.textContent||'';const destination=old?.google?.calendar||data.destination;const reminder=eventReminderConfig(data.reminder,data.reminderChannel,{google:destination!=='local',linked:!!old?.google,time:data.time});delete data.reminderChannel;delete data.reminder;if(data.endDate<data.date)throw Error('End date must be on or after the start date.');if(data.time&&!data.endTime)throw Error('Add an end time for this appointment.');if(data.time&&new Date(`${data.endDate}T${data.endTime}`)<=new Date(`${data.date}T${data.time}`))throw Error('End time must be after the start time.');const event={...old,...data,...reminder,id:itemId||id(),title:data.title.trim(),lastDate:data.time&&data.endTime==='00:00'?addDays(data.endDate,-1):data.endDate,repeat:old?.google?'none':data.repeat||'none',...(mealRecipeId||old?.mealPlannerRecipeId?{mealPlannerRecipeId:mealRecipeId||old.mealPlannerRecipeId,mealPlannerSlot:mealSlot||old?.mealPlannerSlot||'Dinner',mealPlannerPortions:mealPortions,mealPlannerId:old?.mealPlannerId||id()}:{})};if(!event.title)throw Error('Add an appointment title.');const eventYear=Number(data.date.slice(0,4));if(birthYearEntered&&(birthYear===null||birthYear>eventYear||eventYear-birthYear>150))throw Error('Enter a valid birth year for this birthday.');const submit=form.querySelector('[type=submit]');submit.disabled=true;try{if(mealRecipeId&&!await mealPlanner.saveCalendarRecipe(form,mealRecipeId))throw Error('The recipe could not be saved to My cookbook. Try again.');let calendarEventId=event.id;if(destination!=='local'){const result=await Google.saveEvent(event,destination);const converted=Google.fromGoogle(result,destination);calendarEventId=converted.id;if(form.dataset.planningSource)state.entries[form.dataset.planningSource+':calendar-event']=converted.id;state.cachedGoogle=state.cachedGoogle.filter(x=>x.id!==converted.id);if(event.mealPlannerRecipeId)Object.assign(converted,{mealPlannerId:event.mealPlannerId,mealPlannerRecipeId:event.mealPlannerRecipeId,mealPlannerSlot:event.mealPlannerSlot,mealPlannerPortions:event.mealPlannerPortions});state.cachedGoogle.push(converted);if(birthYearEntered!==undefined&&(birthYear!==null||old&&eventBirthYear(old,state.entries)!==null))setBirthdayYear(converted,birthYear);if(old&&!old.google)state.events=state.events.filter(x=>x.id!==old.id);if(!state.settings.selectedCalendars.includes(destination))state.settings.selectedCalendars.push(destination);}else{const i=state.events.findIndex(x=>x.id===itemId);if(i<0)state.events.push(event);else state.events[i]=event;if(birthYearEntered!==undefined&&(birthYear!==null||old&&eventBirthYear(old,state.entries)!==null))setBirthdayYear(event,birthYear);if(form.dataset.planningSource)state.entries[form.dataset.planningSource+':calendar-event']=event.id;}if(event.mealPlannerRecipeId)mealPlanner.addCalendarMeal({eventId:event.mealPlannerId,calendarEventId,recipeId:event.mealPlannerRecipeId,date:event.date,slot:event.mealPlannerSlot,portions:event.mealPlannerPortions});if(titleColour!==undefined)setEventColour(state.entries,event.title,titleColour||'');save();date=data.date;render();closeModal();toast(event.mealPlannerRecipeId?'Meal saved to calendar.':'Appointment saved.');}finally{submit.disabled=false;}}
-if(form.id==='task-form'){if(!itemId&&form.dataset.planningSource&&entry(form.dataset.planningSource+':task'))throw Error('This form already has a linked task. Reopen it from the form.');const title=data.title.trim();if(!title)throw Error('Add a task title.');const original=form.dataset.duplicate?taskView.duplicate(state.tasks.find(t=>t.id===form.dataset.duplicate),id()):state.tasks.find(t=>t.id===itemId);if(original?.googleTask&&(data.listId!==original.listId||(data.parentId||'')!==(original.parentId||'')))throw Error('Keep the existing Google list and parent; duplicate the task to another list instead.');if(data.parentId&&!state.tasks.some(p=>!p.deleted&&!p.parentId&&(p.id===data.parentId||p.googleTask?.id===data.parentId)&&(p.listId||'local')===data.listId))throw Error('Choose a top-level parent from the same list.');const t={...original,...data,taskOriginDevice:original?.taskOriginDevice||deviceId,id:itemId||original?.id||id(),title,done:state.tasks.find(t=>t.id===itemId)?.done||false};const i=state.tasks.findIndex(t=>t.id===itemId);if(i<0)state.tasks.push(t);else state.tasks[i]=t;if(form.dataset.planningSource)state.entries[form.dataset.planningSource+':task']=t.id;save();if(form.hasAttribute('data-calendar-task')&&section==='calendar'&&view==='day')date=t.date;render();closeModal();}
-if(form.id==='move-form'){state.tasks.find(t=>t.id===itemId).date=data.date;save();render();closeModal();toast('Task moved.');}
-if(form.id==='personalize-form'){const selectedYear=Number(data.coverYear);if(!Number.isInteger(selectedYear)||selectedYear<2000||selectedYear>2100){toast('Choose a cover year between 2000 and 2100.');return;}data.coverYear=selectedYear;Object.assign(state.settings,data);save();render();closeModal();}
+  const sizeWidget = document.querySelector('.idea-floating-size');
+  if (sizeWidget && !e.target.closest('.idea-floating-size')) {
+    const p = sizeWidget.querySelector('.idea-size-popover');
+    if (p) {
+      p.hidden = true;
+      sizeWidget
+        .querySelector('[data-action="ink-size-toggle"]')
+        ?.setAttribute('aria-expanded', 'false');
+    }
+  }
+  if (e.target.closest('[data-weather-close]')) {
+    weatherOpen = false;
+    render();
+    return;
+  }
+  const b = e.target.closest('button,[data-day-cell]');
+  if (!b) return;
+  const data = b.dataset;
+  try {
+    if (b.closest('.budget-planner') && data.budgetAction) {
+      e.preventDefault();
+      activeBudgetField()?.blur();
+      getBudgetPlanner().handle(data);
+      return;
+    }
+    if (
+      plannerMode === 'meals' &&
+      b.closest('.meal-planner') &&
+      Object.keys(data).some((key) => key.startsWith('mp'))
+    ) {
+      await mealPlanner.handle(data);
+      return;
+    }
+    if (data.priorityDone) {
+      const key = data.priorityDone;
+      setEntry(key, entry(key) === 'true' ? 'false' : 'true');
+      render();
+      return;
+    }
+    if (data.weatherMode === 'day' || data.weatherMode === 'week') {
+      weatherMode = data.weatherMode;
+      render();
+      document
+        .querySelector(`[data-weather-mode="${weatherMode}"]`)
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    if (data.weatherDay) {
+      weatherFocusDate = data.weatherDay;
+      weatherMode = 'day';
+      render();
+      document.querySelector('[data-weather-mode="day"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (data.action === 'weather-toggle') {
+      weatherOpen = !weatherOpen;
+      if (weatherOpen) {
+        weatherMode = view === 'week' ? 'week' : 'day';
+        weatherFocusDate = date;
+        if (!weatherData || Date.now() - weatherData.savedAt >= 45 * 60 * 1000) loadWeather();
+      }
+      render();
+      return;
+    }
+    if (data.action === 'weather-close' || e.target.closest('[data-weather-close]')) {
+      weatherOpen = false;
+      render();
+      return;
+    }
+    if (data.action === 'weather-locate') {
+      if (!navigator.geolocation) {
+        toast('Location is not available in this browser.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (p) => loadWeather(p.coords.latitude, p.coords.longitude),
+        () => {
+          const cityEntry = document.querySelector('.weather-city-entry');
+          if (cityEntry) cityEntry.hidden = false;
+          toast('Location access is blocked. Enter a city to load the forecast.');
+          document.querySelector('[data-weather-city-input]')?.focus();
+        },
+        { timeout: 10000, maximumAge: 3600000 },
+      );
+      return;
+    }
+    if (data.action === 'weather-city') {
+      const l = document.querySelector('.weather-city-entry');
+      if (l) l.hidden = false;
+      return;
+    }
+    if (data.action === 'weather-search') {
+      const input = document.querySelector('[data-weather-city-input]'),
+        city = input?.value.trim();
+      if (!city) return;
+      try {
+        const r = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`,
+        );
+        if (!r.ok) throw Error('Weather service unavailable');
+        const j = await r.json(),
+          place = j.results?.[0];
+        if (!place) {
+          toast('City not found. Try another name.');
+          return;
+        }
+        loadWeather(
+          place.latitude,
+          place.longitude,
+          [place.name, place.admin1, place.country].filter(Boolean).join(', '),
+        );
+      } catch {
+        toast('Weather service unavailable. Check your connection and try again.');
+      }
+      return;
+    }
+    if (
+      shoppingClick(data, b) ||
+      coverGallery.click(data) ||
+      taskWidget.click(data) ||
+      taskView.click(data)
+    )
+      return;
+    if (
+      plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'gym' &&
+      gym.handle(data)
+    )
+      return;
+    if (
+      plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'pack-go' &&
+      packing.handle(data)
+    )
+      return;
+    if (
+      typeof plannerMode !== 'undefined' &&
+      plannerMode === 'travel' &&
+      Object.keys(data).some((key) => key.startsWith('travel'))
+    ) {
+      await getTravelPlanner().handle(data);
+      return;
+    }
+    if (plannerClick(data, b)) return;
+    if (data.clearDayInk) {
+      const key = data.clearDayInk;
+      if (!(state.ink[key] || []).length) return;
+      confirmAction('Clear handwritten notes?', 'This day’s handwriting will be removed.', () => {
+        snapshot();
+        delete state.ink[key];
+        save();
+        render();
+      });
+      return;
+    }
+    if (data.clearEntry) {
+      const key = data.clearEntry;
+      confirmAction(
+        'Clear this entry?',
+        (data.entryLabel || 'Writing') + ' — this writing will be kept in Recently deleted.',
+        () => {
+          snapshot();
+          state.trash.unshift({
+            id: id(),
+            collection: 'entries',
+            item: { id: key, title: data.entryLabel || 'Writing', text: entry(key) },
+            time: new Date().toISOString(),
+          });
+          state.trash = state.trash.slice(0, 50);
+          delete state.entries[key];
+          save();
+          render();
+        },
+      );
+      return;
+    }
+    if (data.deleteStep) {
+      const task = state.tasks.find((t) => t.id === data.parentTask),
+        step = task?.steps?.find((s) => s.id === data.deleteStep);
+      if (!step) return;
+      confirmAction('Delete anchor step?', step.title, () => {
+        snapshot();
+        state.trash.unshift({
+          id: id(),
+          collection: 'steps',
+          item: { ...structuredClone(step), parentTask: task.id, title: step.title },
+          time: new Date().toISOString(),
+        });
+        state.trash = state.trash.slice(0, 50);
+        task.steps = task.steps.filter((s) => s.id !== step.id);
+        save();
+        render();
+      });
+      return;
+    }
+    if (data.igniteIdea) {
+      igniteIdea(data.igniteIdea);
+      return;
+    }
+    if (data.parkIdea) {
+      const n = state.notes.find((x) => x.id === data.parkIdea);
+      n.ideaStatus = 'parked';
+      save();
+      render();
+      return;
+    }
+    if (data.ribbon) {
+      closeModal();
+      const r = state.bookmarks.find((x) => x.id === data.ribbon);
+      if (r) {
+        ({ date, section, view, noteId } = r.page);
+        if (section === 'goals') plannerPage = noteId;
+        closed = false;
+        render();
+      }
+      return;
+    }
+    if (data.removeRibbon) {
+      state.bookmarks = state.bookmarks.filter((x) => x.id !== data.removeRibbon);
+      save();
+      renderRibbons();
+      ribbonManager();
+      return;
+    }
+    if (data.mobileView) {
+      closed = false;
+      section = 'calendar';
+      view = data.mobileView;
+      render();
+      return;
+    }
+    if (data.section === 'myforms') {
+      closed = false;
+      section = 'goals';
+      plannerPinned = true;
+      plannerPage = null;
+      render();
+      return;
+    }
+    if (data.section) {
+      if (data.section === 'tasks' && section !== 'tasks') {
+        taskView.enter();
+        queueMicrotask(refreshTaskViews);
+      }
+      if (data.section === 'goals') {
+        plannerMode = null;
+        plannerPage = null;
+      }
+      plannerPinned = false;
+      closed = false;
+      section = data.section === 'notes' ? 'launchpad' : data.section;
+      render();
+      return;
+    }
+    if (data.view) {
+      view = data.view;
+      render();
+      return;
+    }
+    if (data.month !== undefined) {
+      date = `${year()}-${pad(Number(data.month) + 1)}-01`;
+      section = 'calendar';
+      view = 'month';
+      closed = false;
+      render();
+      return;
+    }
+    if (data.date) {
+      date = data.date;
+      section = 'calendar';
+      view = 'day';
+      render();
+      if (data.taskCalendarId) {
+        const task = [...document.querySelectorAll('.day-period [data-edit-task]')].find(
+          (el) => el.dataset.editTask === data.taskCalendarId,
+        );
+        task?.focus();
+      }
+      return;
+    }
+    if (data.week) {
+      date = data.week;
+      view = 'week';
+      render();
+      return;
+    }
+    if (data.dayCell) {
+      date = data.dayCell;
+      view = 'day';
+      render();
+      return;
+    }
+    if (data.mealDayShopping) {
+      openMealShopping(data.mealDayShopping);
+      return;
+    }
+    if (data.editEvent) {
+      eventForm(data.editEvent, { occurrence: data.eventDay });
+      return;
+    }
+    if (data.editTask) {
+      if (section === 'tasks' && taskView.selectionMode()) return;
+      taskForm(data.editTask);
+      return;
+    }
+    if (data.moveTask) {
+      const t = state.tasks.find((t) => t.id === data.moveTask);
+      openModal(
+        'Move task',
+        `<p>${esc(t.title)}</p><form id="move-form" data-id="${t.id}"><label class="check-label">New date<input name="date" type="date" value="${addDays(t.date || TODAY, 1)}" required></label><div class="modal-footer"><button class="primary" type="submit">Move task</button></div></form>`,
+      );
+      return;
+    }
+    if (data.goalTask !== undefined) {
+      const i = Number(data.goalTask);
+      taskForm(null, entry(`goals:${year()}:${i}`).split('\n')[0]);
+      document.querySelector('[name=goal]').value = `${months[i]} ${year()}`;
+      document.querySelector('#task-form [name=date]').value = `${year()}-${pad(i + 1)}-01`;
+      return;
+    }
+    if (data.note) {
+      noteId = data.note;
+      if (state.notes.find((n) => n.id === noteId)?.idea) section = 'launchpad';
+      render();
+      return;
+    }
+    if (data.cover !== undefined) {
+      state.settings.cover = data.cover === 'custom' ? 'custom' : Number(data.cover);
+      save();
+      render();
+      gallery();
+      return;
+    }
+    if (data.fav !== undefined) {
+      const i = Number(data.fav);
+      state.settings.favorites = state.settings.favorites.includes(i)
+        ? state.settings.favorites.filter((x) => x !== i)
+        : [...state.settings.favorites, i];
+      save();
+      gallery();
+      return;
+    }
+    if (data.ritualComplete) {
+      const day = data.ritualDay || date,
+        h = state.habits.find((h) => h.id === data.ritualComplete);
+      if (
+        h &&
+        validShoppingDate(day) &&
+        toggleCompletion(h, day, new Date().toISOString(), deviceId)
+      ) {
+        save();
+        render();
+      }
+      return;
+    }
+    if (data.editRitual) {
+      const h = state.habits.find((h) => h.id === data.editRitual);
+      if (h) ritualForm(h);
+      return;
+    }
+    if (data.ritualProgress) {
+      openRitualProgress('week', date);
+      return;
+    }
+    if (data.ritualTab) {
+      openRitualProgress(data.ritualTab, ritualProgressAnchor);
+      return;
+    }
+    if (data.ritualNav) {
+      openRitualProgress('week', addDays(ritualProgressAnchor, Number(data.ritualNav)));
+      return;
+    }
+    if (data.ritualMonth) {
+      const d = parseDate(ritualProgressAnchor);
+      d.setMonth(d.getMonth() + Number(data.ritualMonth), 1);
+      openRitualProgress('month', dateKey(d));
+      return;
+    }
+    if (data.deleteRitual) {
+      const h = state.habits.find((h) => h.id === data.deleteRitual);
+      if (h)
+        confirmAction(
+          'Delete this Ritual?',
+          `${h.title} and its completion history will be removed from this notebook.`,
+          () => removeItem('habits', h),
+        );
+      return;
+    }
 
-if(form.id==='upload-form'){state.settings.customCover=form.dataset.image;state.settings.cover='custom';state.settings.coverPosition=Number(data.position);state.settings.coverInk=data.coverInk;save();render();closeModal();toast('Your cover is ready.');}
-}catch(err){const error=form.querySelector('#form-error');if(error)error.textContent=err.message;else toast(err.message);}});
-function showCustomCoverPreview(imageUrl){openModal('Your own cover',`<form id="upload-form" data-image="${imageUrl}"><div class="upload-preview" style="background-image:url('${imageUrl}')"></div><label class="check-label">Crop position<input name="position" type="range" min="0" max="100" value="50" aria-label="Cover crop position"></label><label class="check-label">Lettering<select name="coverInk"><option value="#fff9ec">Ivory</option><option value="#273238">Charcoal</option><option value="#e4c18c">Warm gold</option></select></label><div class="modal-footer"><button class="primary" type="submit">Use this cover</button></div></form>`);document.querySelector('[name=position]').oninput=e=>document.querySelector('.upload-preview').style.backgroundPosition=e.target.value+'% center';return true;}
-document.querySelector('#cover-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>8*1024*1024){toast('Choose an image smaller than 8 MB.');return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Choose a JPEG, PNG or WebP image.');return;}try{const image=await createImageBitmap(file);const canvas=document.createElement('canvas'),scale=Math.min(1,1400/image.width);canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);const imageUrl=canvas.toDataURL('image/jpeg',.82);image.close();showCustomCoverPreview(imageUrl);}catch{toast('That image could not be opened. Try a JPEG or PNG.');}});
-document.querySelector('#backup-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const parsed=restorePayload(await readBackupValue(file));validateBackup(parsed);confirmAction('Restore notebook?', 'This replaces the current notebook. A local saved copy will be kept, but export your current notebook first if you need it.',async()=>{await applyVerifiedRestore(parsed);toast('Notebook restored.');});}catch(err){toast('Could not restore: '+err.message);}});
-function validateBackup(data){delete data._cloud;if(data.bookmarks===undefined)data.bookmarks=[];if(data.collections===undefined)data.collections=[];if(!Array.isArray(data.collections)||data.collections.some(collection=>!collection||typeof collection.id!=='string'||!collection.id||typeof collection.name!=='string'||!collection.name.trim()))throw Error('Invalid collections.');if(!Array.isArray(data.bookmarks)||data.bookmarks.some(r=>!r||typeof r.name!=='string'||!/^[-a-zA-Z0-9]+$/.test(r.id)||!/^#[a-f0-9]{6}$/i.test(r.color)||!r.page||!/^\d{4}-\d{2}-\d{2}$/.test(r.page.date)||!['calendar','goals','tasks','notes','habits','reflection','launchpad'].includes(r.page.section)||!['day','week','month','year'].includes(r.page.view)))throw Error('Invalid bookmark ribbons.');if(data.version!==1)throw Error('Unsupported backup format.');for(const key of ['events','tasks','notes','collections','habits','trash','cachedGoogle','googleCalendars'])if(!Array.isArray(data[key]))throw Error(`Missing ${key}.`);if(!data.entries||typeof data.entries!=='object'||Array.isArray(data.entries)||!data.settings||!data.ink)throw Error('Invalid notebook data.');for(const e of [...data.events,...data.cachedGoogle])if(typeof e.id!=='string'||typeof e.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(e.date))throw Error('Invalid appointment.');for(const t of data.tasks)if(typeof t.id!=='string'||typeof t.title!=='string')throw Error('Invalid task.');for(const n of data.notes)if(typeof n.id!=='string'||typeof n.title!=='string')throw Error('Invalid note.');for(const h of data.habits)if(typeof h.title!=='string'||!Array.isArray(h.checks))throw Error('Invalid habit.');data.entries=notebookEntries(data.entries);for(const [key,value] of Object.entries(data.entries))if(!validNotebookEntry(key,value))throw Error('Invalid writing.');if(!Array.isArray(data.settings.favorites)||!Array.isArray(data.settings.selectedCalendars))throw Error('Invalid preferences.');if(data.settings.customCover&&!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(data.settings.customCover))throw Error('Invalid cover image.');if(!/^#[0-9a-fA-F]{6}$/.test(data.settings.ink)||data.settings.coverInk&&!/^#[0-9a-fA-F]{6}$/.test(data.settings.coverInk))throw Error('Invalid ink colour.');if(![...Array(coverNames.length).keys(),'custom'].includes(data.settings.cover))throw Error('Invalid cover.');data.settings.font='Caveat';}
-modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){if(launchQuickCapture&&quickCaptureController)document.querySelector('[data-qc-action="cancel"],[data-qc-action="shopping-done"]')?.click();else closeModal();}}});
-modal.addEventListener('cancel',e=>{if(launchQuickCapture&&quickCaptureController){e.preventDefault();document.querySelector('[data-qc-action="cancel"],[data-qc-action="shopping-done"]')?.click();}});
-const reminded=new Map();
-function checkReminders(){
- if(accountLocked)return;
- const now=new Date(),today=dateKey(now),messages=[];
- for(const {event,date:occurrence} of dueCalendarReminders(state.events,now,reminded,KEY)){
-  const when=occurrence===today?'today':formatDate(occurrence,{weekday:'short',day:'numeric',month:'short'});
-  messages.push(`Reminder: ${birthdayNotificationLabel(event,occurrence,state.entries)} · ${when} at ${event.time}`);
- }
- // All-day birthdays (including imported Google birthdays) have no start time.
- // Show once per person per day when the notebook is open; no external messages.
- if(document.visibilityState!=='visible'){if(messages.length)toast(messages.join(' • '));return;}
- const key=KEY+'-birthday-notices';
- let seen={date:today,names:[]};
- try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved?.date===today&&Array.isArray(saved.names))seen=saved;}catch{}
- const notices=birthdayNoticesForDay(eventsFor(today),today,state.entries).filter(n=>!seen.names.includes(n.key));
- if(notices.length){
-  const labels=notices.map(n=>n.label);
-  messages.push(`Birthday today: ${labels.join(' • ')}`);
-  seen.names.push(...notices.map(n=>n.key));
-  try{localStorage.setItem(key,JSON.stringify(seen));}catch{}
- }
- if(messages.length)toast(messages.join(' • '));
+    if (await noteMedia.click(data)) return;
+    if (data.noteMode) {
+      state.entries[paperEntry(noteId, 'mode')] = data.noteMode;
+      save();
+      render();
+      return;
+    }
+    if (data.inkTool) {
+      clearIdeaSizeTimer();
+      ideaSizeDragging = false;
+      const sizePopover = document.querySelector('[data-idea-size-popover]');
+      if (sizePopover) sizePopover.hidden = true;
+      inkTool = data.inkTool;
+      if (['pen', 'pencil'].includes(inkTool))
+        ideaInkSize =
+          Number(
+            state.settings[inkTool === 'pencil' ? 'notePencilSize' : 'notePenSize'] ||
+              state.settings.noteSize,
+          ) || ideaInkSize;
+      state.settings.noteTool = inkTool;
+      save();
+      if (inkTool !== 'lasso') {
+        ideaSelection = [];
+        ideaLasso = [];
+        drawInk();
+      }
+      document.querySelectorAll('[data-ink-tool]').forEach((x) => {
+        const selected = x.dataset.inkTool === inkTool;
+        x.classList.toggle('active', selected);
+        x.setAttribute('aria-pressed', String(selected));
+      });
+      updateIdeaSelectionStatus();
+      return;
+    }
+
+    if (data.deleteNote) {
+      const n = state.notes.find((item) => item.id === data.deleteNote);
+      if (!n) return;
+      if (n.parentIdeaId) {
+        confirmAction(
+          'Delete this page?',
+          'This page and its writing will be kept in Recently deleted.',
+          () => {
+            removeItem('notes', n);
+          },
+        );
+        return;
+      }
+      const pages = [n, ...state.notes.filter((item) => item.parentIdeaId === n.id)];
+      confirmAction(
+        'Delete this idea?',
+        `This idea and ${pages.length} ${pages.length === 1 ? 'page' : 'pages'} will be kept in Recently deleted.`,
+        () => {
+          snapshot();
+          for (const item of pages)
+            state.trash.unshift({
+              id: id(),
+              collection: 'notes',
+              item: structuredClone(item),
+              time: new Date().toISOString(),
+            });
+          state.trash = state.trash.slice(0, 50);
+          const ids = new Set(pages.map((item) => item.id));
+          if (state.travel?.ideaLinks)
+            state.travel.ideaLinks = state.travel.ideaLinks.filter((link) => !ids.has(link.noteId));
+          state.notes = state.notes.filter((item) => !ids.has(item.id));
+          noteId = state.notes.find((item) => item.idea && !item.parentIdeaId)?.id || null;
+          save();
+          render();
+        },
+      );
+      return;
+    }
+    if (data.deleteTask) {
+      const t = state.tasks.find((t) => t.id === data.deleteTask);
+      confirmAction(
+        'Delete task?',
+        t.title +
+          (t.googleTask
+            ? ' — deletes this task in Google after synchronisation. A recovery copy stays in Unbound.'
+            : ''),
+        () => removeItem('tasks', t),
+      );
+      return;
+    }
+    if (data.deleteHabit) {
+      const h = state.habits.find((h) => h.id === data.deleteHabit);
+      confirmAction('Delete habit?', h.title, () => removeItem('habits', h));
+      return;
+    }
+    if (data.saveBirthYear) {
+      const item = findEvent(data.saveBirthYear);
+      const form = document.querySelector('#event-form');
+      if (!item || !form) return;
+      const input = form.elements.birthYear;
+      const y = birthYearValue(input?.value);
+      const maxYear = Number((data.birthdayDay || item.date).slice(0, 4));
+      if (input.value && (y === null || y > maxYear || maxYear - y > 150)) {
+        input.setCustomValidity('Enter a valid birth year for this birthday.');
+        input.reportValidity();
+        input.setCustomValidity('');
+        return;
+      }
+      if (!(await saveNotebookPatch(birthdayYearChanges(item, y)))) {
+        toast('Birth year could not be saved. Try again.');
+        return;
+      }
+      render();
+      closeModal();
+      toast(
+        y === null
+          ? 'Saved birth year cleared on this device.'
+          : 'Birth year saved on this device.',
+      );
+      return;
+    }
+    if (data.deleteEvent) {
+      const item = findEvent(data.deleteEvent);
+      confirmAction(
+        'Delete appointment?',
+        item.google
+          ? item.title +
+              ' — this will delete the appointment in Google Calendar. Google deletions cannot be restored here.'
+          : item.repeat && item.repeat !== 'none'
+            ? item.title +
+              ' — this deletes the whole repeating series. You can recover it in Recently deleted.'
+            : item.title,
+        async () => {
+          if (item.google) {
+            await Google.deleteEvent(item);
+            state.cachedGoogle = state.cachedGoogle.filter((x) => x.id !== item.id);
+            save();
+            render();
+          } else removeItem('events', item);
+        },
+      );
+      return;
+    }
+    if (data.restoreTrash) {
+      const index = state.trash.findIndex((t) => t.id === data.restoreTrash),
+        t = state.trash[index];
+      if (t.collection === 'entries') {
+        if (entry(t.item.id) && entry(t.item.id) !== t.item.text) {
+          toast('This entry has new writing. Copy it somewhere safe before restoring.');
+          return;
+        }
+        state.entries[t.item.id] = t.item.text;
+      } else if (t.collection === 'tasks') {
+        restoreTask(state.tasks, t.item, id());
+      } else if (t.collection === 'steps') {
+        const parent = state.tasks.find((x) => x.id === t.item.parentTask);
+        if (!parent) {
+          toast('Restore the parent task first.');
+          return;
+        }
+        parent.steps ??= [];
+        if (!parent.steps.some((x) => x.id === t.item.id)) parent.steps.push(t.item);
+      } else if (t.collection === 'notes' && t.item.parentIdeaId) {
+        const parentId = t.item.parentIdeaId;
+        if (!state.notes.some((x) => x.id === parentId)) {
+          const parentIndex = state.trash.findIndex(
+            (record) => record.collection === 'notes' && record.item?.id === parentId,
+          );
+          if (parentIndex >= 0) {
+            const parent = state.trash.splice(parentIndex, 1)[0];
+            state.notes.push(parent.item);
+          } else t.item = { ...t.item, parentIdeaId: null, ideaPage: false };
+        }
+        if (!state.notes.some((x) => x.id === t.item.id)) state.notes.push(t.item);
+      } else if (!state[t.collection].some((x) => x.id === t.item.id))
+        state[t.collection].push(t.item);
+      const restoredIndex = state.trash.indexOf(t);
+      if (restoredIndex >= 0) state.trash.splice(restoredIndex, 1);
+      save();
+      render();
+      showTrash();
+      return;
+    }
+    if (data.snapshot !== undefined) {
+      const s = notebookSnapshots()[Number(data.snapshot)];
+      if (!s) return;
+      confirmAction(
+        'Restore saved copy?',
+        `Replace this notebook with the copy saved ${new Date(s.time).toLocaleString('en-GB')}? Export your current notebook first if you need to keep it.`,
+        async () => {
+          await keepUnreadableCopy();
+          if (!storageCorrupt) snapshot();
+          state = {
+            ...emptyState(),
+            ...s.data,
+            settings: { ...emptyState().settings, ...s.data.settings },
+          };
+          storageCorrupt = false;
+          save();
+          render();
+        },
+      );
+      return;
+    }
+    if (data.resultType) {
+      const k = data.resultId;
+      closeModal();
+      closed = false;
+      if (data.resultType === 'event') {
+        const event = findEvent(k);
+        date = event.date;
+        section = 'calendar';
+        view = 'day';
+        render();
+        eventForm(k);
+      } else if (data.resultType === 'task') {
+        section = 'tasks';
+        render();
+        taskForm(k);
+      } else if (data.resultType === 'note') {
+        section = state.notes.find((n) => n.id === k)?.idea ? 'launchpad' : 'notes';
+        noteId = k;
+        render();
+      } else {
+        const parts = k.split(':');
+        if (parts[0] === 'form') {
+          section = 'goals';
+          plannerPage = parts[1];
+        } else if (parts[0] === 'note') {
+          section = state.notes.find((n) => n.id === parts[1])?.idea ? 'launchpad' : 'notes';
+          noteId = parts[1];
+        } else if (parts[0] === 'goals') {
+          section = 'goals';
+          date = `${parts[1]}-${pad((/^\d+$/.test(parts[2] || '') ? Number(parts[2]) : 0) + 1)}-01`;
+        } else if (parts[0] === 'day') {
+          section = 'calendar';
+          view = 'day';
+          date = parts[1];
+        } else if (parts[0] === 'week') {
+          section = 'calendar';
+          view = 'week';
+          date = parts[1];
+        } else if (parts[0] === 'reflection') {
+          section = 'reflection';
+          date = `${parts[1]}-${pad(Number(parts[2]) + 1)}-01`;
+        } else if (parts[0] === 'habits') {
+          section = 'habits';
+          date = parts[1] + '-01';
+        } else if (parts[0] === 'year') {
+          section = 'calendar';
+          view = 'year';
+          date = parts[1] + '-01-01';
+        } else {
+          section = 'calendar';
+          view = 'month';
+          date = `${parts[1]}-${pad(Number(parts[2]) + 1)}-01`;
+        }
+        render();
+      }
+      return;
+    }
+    if (data.cloudCopy) {
+      const record = data.recoveryCopy
+        ? await readBackupValue(await Google.readRecoveryBackup(data.cloudCopy))
+        : await cloudProvider().readBackup(data.cloudCopy);
+      const restored = restorePayload(record);
+      validateBackup(restored);
+      confirmAction(
+        'Restore Google notebook?',
+        'This replaces the current notebook. Export a file first to keep a separate copy. A local recovery copy will also be kept.',
+        async () => {
+          await applyVerifiedRestore(restored);
+        },
+      );
+      return;
+    }
+    switch (data.action) {
+      case 'birthday-years':
+        birthdayYearsForm();
+        break;
+      case 'birthday-connect':
+        if (Google.birthdayContactsConnected()) {
+          await refreshGoogle();
+          settings();
+        } else if (Accounts.client) {
+          await Accounts.signInGoogle(true, true);
+        }
+        break;
+      case 'calendar-task-sync-check':
+        await showCalendarTaskSyncCheck();
+        break;
+      case 'notebook-recovery':
+        showNotebookRecovery();
+        break;
+      case 'download-recovery-cloud':
+        await downloadRecoveryCloud();
+        break;
+      case 'retry-notebook-open':
+        location.reload();
+        break;
+      case 'download-unreadable-notebook':
+        if (localCopies.damaged !== null)
+          download('unbound-unreadable-notebook.txt', localCopies.damaged, 'text/plain');
+        break;
+      case 'toggle-rituals':
+        state.settings.ritualsCollapsed = !state.settings.ritualsCollapsed;
+        save();
+        render();
+        break;
+      case 'hide-ritual-empty':
+        state.settings.ritualEmptyHidden = true;
+        save();
+        render();
+        break;
+      case 'add-ritual': {
+        const input = document.querySelector('#ritual-quick input[name="title"]');
+        const prefill = input?.value || '';
+        if (input) input.value = '';
+        ritualForm(null, prefill);
+        break;
+      }
+      case 'edit-rituals':
+        openModal(
+          'Edit Rituals',
+          `${(state.habits || []).map((h) => `<button class="ritual-edit-list" data-edit-ritual="${esc(h.id)}">🌱 ${esc(h.title)}</button>`).join('') || '<p>No Rituals yet.</p>'}<div class="modal-footer"><button class="secondary" data-action="add-ritual">+ Add Ritual</button><button class="primary" data-action="close-modal">Close</button></div>`,
+        );
+        break;
+      case 'delete-custom-cover':
+        confirmAction(
+          'Delete uploaded cover?',
+          'Remove your uploaded cover from this notebook? Your diary entries will be kept. If this cover is selected, the notebook will use Cognac leather.',
+          () => {
+            snapshot();
+            delete state.settings.customCover;
+            delete state.settings.coverPosition;
+            if (state.settings.cover === 'custom') {
+              state.settings.cover = 0;
+              delete state.settings.coverInk;
+            }
+            save();
+            render();
+          },
+        );
+        break;
+      case 'capture-idea':
+        captureIdea();
+        break;
+      case 'idea-page': {
+        const n = {
+          id: id(),
+          title: '',
+          idea: true,
+          ideaStatus: 'parked',
+          createdAt: new Date().toISOString(),
+        };
+        state.notes.push(n);
+        noteId = n.id;
+        section = 'launchpad';
+        closed = false;
+        save();
+        render();
+        document.querySelector('[data-note-title]')?.focus({ preventScroll: true });
+        break;
+      }
+      case 'idea-add-page': {
+        const current = state.notes.find((item) => item.id === noteId);
+        if (!current?.idea) {
+          toast('Open a saved idea before adding a page.');
+          break;
+        }
+        const parent = current.parentIdeaId
+          ? state.notes.find((item) => item.id === current.parentIdeaId) || current
+          : current;
+        const page = {
+          id: id(),
+          title: '',
+          idea: true,
+          ideaPage: true,
+          parentIdeaId: parent.id,
+          ideaStatus: parent.ideaStatus,
+          createdAt: new Date().toISOString(),
+        };
+        state.notes.push(page);
+        noteId = page.id;
+        section = 'launchpad';
+        closed = false;
+        save();
+        render();
+        break;
+      }
+      case 'idea-collections': {
+        ideaInboxOpen = !ideaInboxOpen;
+        const drawer = document.querySelector('.idea-collection-popover');
+        if (drawer) drawer.hidden = !ideaInboxOpen;
+        break;
+      }
+      case 'ink-size-toggle': {
+        const widget = document.querySelector('.idea-floating-size'),
+          panel = widget?.querySelector('.idea-size-popover'),
+          button = widget?.querySelector('[data-action="ink-size-toggle"]');
+        if (panel) {
+          panel.hidden = !panel.hidden;
+          button?.setAttribute('aria-expanded', String(!panel.hidden));
+        }
+        break;
+      }
+      case 'idea-import-paper':
+        document.querySelector('#idea-paper-file')?.click();
+        break;
+      case 'idea-convert':
+        convertIdeaToText();
+        break;
+      case 'idea-restore-ink':
+        state.entries[paperEntry(noteId, 'mode')] = 'ink';
+        save();
+        render();
+        break;
+      case 'idea-scale-down':
+        if (ideaSelection.length) {
+          inkUndo.push(structuredClone(inkPaths));
+          inkRedo = [];
+          inkPaths = scaleStrokes(inkPaths, ideaSelection, 0.8);
+          saveIdeaInk();
+          drawInk();
+          updateIdeaSelectionStatus();
+        } else toast('Use the lasso to select handwriting first.');
+        break;
+      case 'idea-scale-up':
+        if (ideaSelection.length) {
+          inkUndo.push(structuredClone(inkPaths));
+          inkRedo = [];
+          inkPaths = scaleStrokes(inkPaths, ideaSelection, 1.2);
+          saveIdeaInk();
+          drawInk();
+          updateIdeaSelectionStatus();
+        } else toast('Use the lasso to select handwriting first.');
+        break;
+      case 'review-ideas':
+        section = 'launchpad';
+        closed = false;
+        render();
+        break;
+      case 'cloud-backup':
+        await runCloudBackup(true);
+        settings();
+        break;
+      case 'cloud-copies':
+        await cloudCopies();
+        break;
+      case 'export-before-restore': {
+        const copy = await readMirror(KEY + '-before-restore');
+        if (!copy) throw Error('No pre-restore recovery copy is stored on this device.');
+        const { _cloud, ...exported } = copy;
+        download('unbound-before-restore.json', JSON.stringify(exported), 'application/json');
+        break;
+      }
+      case 'backup-setup':
+        backupSetup();
+        break;
+      case 'backup-later':
+        localStorage.setItem(KEY + '-backup-onboarding', 'deferred');
+        closeModal();
+        break;
+      case 'backup-choose-google':
+        state.settings.backupProvider = 'google';
+        save();
+        settings();
+        break;
+      case 'backup-choose-dropbox':
+        state.settings.backupProvider = 'dropbox';
+        save();
+        await Dropbox.connect();
+        break;
+      case 'sync-now':
+        if (Accounts.user) {
+          closeModal();
+          await accountManager.refresh();
+          toast(accountManager.cloudStatus());
+        } else {
+          await pullCloud();
+          toast('Notebook checked for changes from other devices.');
+        }
+        break;
+      case 'ribbons':
+        ribbonManager();
+        break;
+      case 'dropbox-disconnect':
+        Dropbox.disconnect();
+        updateSaveStatus();
+        settings();
+        break;
+      case 'protect-storage':
+        toast(
+          (await navigator.storage?.persist?.())
+            ? 'Device storage protection enabled. Keep Google or file backups too.'
+            : 'This browser manages storage protection automatically. Keep Google or file backups.',
+        );
+        break;
+      case 'open':
+        closed = false;
+        render();
+        break;
+      case 'cover':
+        closed = true;
+        render();
+        break;
+      case 'close-modal':
+        if (launchQuickCapture && quickCaptureController) {
+          document
+            .querySelector('[data-qc-action="cancel"],[data-qc-action="shopping-done"]')
+            ?.click();
+          break;
+        }
+        closeModal();
+        break;
+      case 'today':
+        date = TODAY;
+        closed = false;
+        section = 'calendar';
+        view = 'day';
+        render();
+        break;
+      case 'prev':
+        navigate(-1);
+        break;
+      case 'next':
+        navigate(1);
+        break;
+      case 'add-event':
+        eventForm();
+        break;
+      case 'add-calendar-meal':
+        eventForm(null, { localByDefault: true, mealByDefault: true });
+        break;
+      case 'add-task':
+        taskForm(null, '', { calendarDate: date });
+        break;
+      case 'gallery':
+        gallery();
+        break;
+      case 'personalize':
+        personalize();
+        break;
+      case 'personal-ai':
+        openPersonalAISettings(render);
+        break;
+      case 'settings':
+        settings();
+        break;
+      case 'how-to-use':
+        howToUse();
+        break;
+      case 'search':
+        search();
+        break;
+      case 'dictate':
+        chooseWritingField(b);
+        startDictation(b);
+        break;
+      case 'keyboard':
+        chooseWritingField(b);
+        document.body.classList.remove('pencil-mode');
+        document
+          .querySelectorAll('[data-action=pencil]')
+          .forEach((x) => x.setAttribute('aria-pressed', 'false'));
+        b.setAttribute('aria-pressed', 'true');
+        break;
+      case 'pencil': {
+        const field = chooseWritingField(b);
+        const enabled = !document.body.classList.contains('pencil-mode');
+        document.body.classList.toggle('pencil-mode', enabled);
+        document
+          .querySelectorAll('[data-action=pencil]')
+          .forEach((x) => x.setAttribute('aria-pressed', String(enabled)));
+        if (enabled) showMobileWritingKeyboard(field);
+        toast(
+          enabled
+            ? 'Write in the selected field with your device’s handwriting keyboard. Use the sketch space for freehand pen strokes.'
+            : 'Pencil mode off.',
+        );
+        break;
+      }
+      case 'fullscreen':
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (document.documentElement.requestFullscreen)
+          await document.documentElement.requestFullscreen();
+        else toast('Add to Home Screen in Safari for an app-style full screen.');
+        break;
+      case 'add-note': {
+        const n = { id: id(), title: 'Untitled page', createdAt: new Date().toISOString() };
+        state.notes.push(n);
+        noteId = n.id;
+        save();
+        render();
+        document.querySelector('[data-note-title]')?.focus();
+        break;
+      }
+      case 'add-habit':
+        ritualForm();
+        break;
+      case 'carry-tasks': {
+        const overdue = state.tasks.filter((t) => t.date && t.date < TODAY && !t.done);
+        confirmAction('Move unfinished tasks?', `Move ${overdue.length} tasks to today?`, () => {
+          overdue.forEach((t) => (t.date = TODAY));
+          save();
+          render();
+        });
+        break;
+      }
+      case 'upload-cover':
+        document.querySelector('#cover-file').click();
+        break;
+      case 'create-cover-ai': {
+        const key = KEY,
+          active = () =>
+            b.isConnected && KEY === key && !accountLocked && !storageCorrupt && !externalChange;
+        openAIPhotoSource({
+          title: 'Create your notebook cover',
+          isActive: active,
+          onPhoto: ({ dataURL }) => showCustomCoverPreview(dataURL),
+        });
+        break;
+      }
+      case 'undo-ink':
+        if (entry(paperEntry(noteId, 'mode')) === 'text' && focusField?.isConnected) {
+          focusField.focus({ preventScroll: true });
+          document.execCommand('undo');
+          break;
+        }
+        if (!inkUndo.length && noteMedia.undo()) break;
+        if (inkUndo.length) {
+          inkRedo.push(structuredClone(inkPaths));
+          inkPaths = inkUndo.pop();
+          ideaSelection = [];
+          saveIdeaInk();
+          drawInk();
+          updateIdeaSelectionStatus();
+        }
+        break;
+      case 'redo-ink':
+        if (entry(paperEntry(noteId, 'mode')) === 'text' && focusField?.isConnected) {
+          focusField.focus({ preventScroll: true });
+          document.execCommand('redo');
+          break;
+        }
+        if (!inkRedo.length && noteMedia.redo()) break;
+        if (inkRedo.length) {
+          inkUndo.push(structuredClone(inkPaths));
+          inkPaths = inkRedo.pop();
+          ideaSelection = [];
+          saveIdeaInk();
+          drawInk();
+          updateIdeaSelectionStatus();
+        }
+        break;
+      case 'clear-ink':
+        confirmAction(
+          'Clear pen strokes?',
+          'Typed notes will be kept. Ink can be recovered from a recent saved copy.',
+          () => {
+            snapshot();
+            inkUndo.push(structuredClone(inkPaths));
+            inkRedo = [];
+            inkPaths = [];
+            ideaSelection = [];
+            saveIdeaInk();
+            drawInk();
+            updateIdeaSelectionStatus();
+            toast('Sketch erased. Use Undo to bring it back.');
+          },
+        );
+        break;
+      case 'export-backup':
+        download(
+          `Unbound-Days-${dateKey(new Date())}.json`,
+          JSON.stringify(state, null, 2),
+          'application/json',
+        );
+        noteManualBackupExport();
+        break;
+      case 'import-backup':
+        document.querySelector('#backup-file').click();
+        break;
+      case 'export-ics':
+        download('Unbound-Days.ics', toICS(state.events), 'text/calendar');
+        break;
+      case 'snapshots':
+        showSnapshots();
+        break;
+      case 'trash':
+        showTrash();
+        break;
+      case 'google-connect': {
+        if (Accounts.client) {
+          await Accounts.signInGoogle(true);
+          break;
+        }
+        const input = document.querySelector('#google-client');
+        state.settings.googleClientId = input.value.trim() || cloudConfig.googleClientId;
+        save();
+        b.disabled = true;
+        try {
+          await Google.connect(
+            state.settings.googleClientId,
+            document.querySelector('#google-backup').checked,
+          );
+          await refreshGoogle();
+          if (Google.tasksConnected()) {
+            snapshot();
+            await syncTasks();
+          }
+          if (Google.backupConnected()) {
+            state.settings.backupProvider = 'google';
+            cloudFailure = false;
+            await runCloudBackup(true);
+          }
+          settings();
+        } catch (err) {
+          document.querySelector('#google-error').textContent = err.message;
+          b.disabled = false;
+        }
+        break;
+      }
+      case 'tasks-sync':
+        try {
+          await syncTasks();
+        } catch (err) {
+          toast(err.message);
+        }
+        break;
+      case 'google-refresh':
+        b.disabled = true;
+        try {
+          await refreshGoogle();
+          if (Google.tasksConnected()) await syncTasks();
+          settings();
+        } catch (err) {
+          document.querySelector('#google-error').textContent = err.message;
+          b.disabled = false;
+        }
+        break;
+      case 'google-disconnect':
+        await Google.disconnectAccount();
+        state.cachedGoogle = [];
+        state.googleCalendars = [];
+        state.settings.selectedCalendars = [];
+        save();
+        render();
+        settings();
+        break;
+    }
+  } catch (err) {
+    const message = String(err?.message || err);
+    if (/quota.*storage|storage.*quota|exceeded the quota|QuotaExceededError/i.test(message)) {
+      cloudFailure = true;
+      cloudStatus = message;
+      updateSaveStatus();
+    } else toast(message);
+  }
+});
+function ritualForm(h = null, prefill = '') {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    frequency = h?.frequency || 'daily',
+    start =
+      h?.startDate ||
+      h?.checks?.slice().sort()[0] ||
+      (section === 'calendar' ? date : dateKey(new Date()));
+  openModal(
+    '',
+    `<div class="ritual-dialog-heading"><span>🌱</span><div><h2>${h ? 'Edit Ritual' : 'Add a Ritual'}</h2><p>Build a routine and track your progress.</p></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><form id="ritual-form" data-id="${esc(h?.id || '')}"><label>Ritual name<input name="title" value="${esc(h?.title || prefill)}" required maxlength="100" placeholder="Exercise, Read 20 minutes, Practise piano" autofocus></label><fieldset class="ritual-frequency"><legend>Frequency</legend><div class="ritual-frequency-options">${[
+      ['daily', 'Daily'],
+      ['weekdays', 'Weekdays'],
+      ['weekends', 'Weekends'],
+      ['custom', 'Custom'],
+    ]
+      .map(
+        ([v, l]) =>
+          `<label><input type="radio" name="frequency" value="${v}" ${frequency === v ? 'checked' : ''}>${l}</label>`,
+      )
+      .join(
+        '',
+      )}</div><div class="ritual-days" ${frequency === 'custom' ? '' : 'hidden'}>${days.map((d, i) => `<label><input type="checkbox" name="day-${i}" ${h?.days?.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div></fieldset><label>Start date<input name="startDate" type="date" value="${esc(start)}" required></label><p class="scratch-note ritual-calendar-hint">Shows in Calendar on its scheduled days.</p><details class="ritual-more"><summary>More options</summary><div><label>Preferred time<select name="preferredTime"><option value="anytime" ${!h?.preferredTime || h.preferredTime === 'anytime' ? 'selected' : ''}>Anytime</option><option value="morning" ${h?.preferredTime === 'morning' ? 'selected' : ''}>Morning</option><option value="afternoon" ${h?.preferredTime === 'afternoon' ? 'selected' : ''}>Afternoon</option><option value="evening" ${h?.preferredTime === 'evening' ? 'selected' : ''}>Evening</option></select></label><label>Weekly completion goal (optional)<input name="weeklyGoal" type="number" min="1" max="7" value="${h?.weeklyGoal || ''}" placeholder="For example, 4"></label></div></details><div class="modal-footer">${h ? `<button type="button" class="secondary danger" data-delete-ritual="${esc(h.id)}">Delete</button>` : ''}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">${h ? 'Save Ritual' : 'Add Ritual'}</button></div></form>`,
+  );
+  const modalBody = document.querySelector('#modal-content');
+  modalBody.querySelector('.modal-head')?.remove();
+  document.querySelector('#modal-title')?.remove();
+  modal.classList.add('ritual-modal');
+  modalBody.querySelectorAll('[name="frequency"]').forEach((el) =>
+    el.addEventListener('change', () => {
+      const custom = modalBody.querySelector('.ritual-days');
+      custom.hidden = modalBody.querySelector('[name="frequency"]:checked')?.value !== 'custom';
+    }),
+  );
 }
-setInterval(checkReminders,30000);
-window.addEventListener('online',()=>{cloudFailure=false;queueCloudBackup();toast('Back online. Connected notebook backups will resume.');});window.addEventListener('offline',updateSaveStatus);setInterval(()=>{if(document.visibilityState==='visible'&&!modal.open&&!document.activeElement.matches('textarea,input')&&cloudConnected()&&!cloudBusy&&!syncConflict){if(cloudFailure){cloudFailure=false;driveRetryAt=Math.max(driveRetryAt,Date.now()+AUTO_INTERVAL_MS);}if(authenticatedDrive())queueCloudBackup();else pullCloud().then(()=>queueCloudBackup()).catch(()=>{});}updateSaveStatus();},60000);
-window.addEventListener('storage',e=>{if(e.key===KEY){externalChange=true;document.querySelector('#save-status').textContent='Another tab updated this notebook';toast('Another tab updated this notebook. Reload before editing to keep both copies safe.');}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudDirty&&cloudConnected())queueCloudBackup();});
-try{const last=JSON.parse(localStorage.getItem(KEY+'-last-page')||'null');if(last&&/^\d{4}-\d{2}-\d{2}$/.test(last.date)&&['calendar','goals','tasks','notes','habits','reflection','launchpad'].includes(last.section)&&['day','week','month','year'].includes(last.view)){({date,section,noteId}=last);view='day';}}catch{}
-const matrix=createMatrix({getState:()=>state,getDate:()=>date,save,render,esc,id,openModal,closeModal,toast});
-for(const n of state.notes){if(!n.idea){n.idea=true;n.ideaStatus='parked';}}
-closed=true;section='calendar';view='day';date=TODAY;
-Dropbox.finishAuth().then(async purpose=>{if(purpose){if(purpose==='backup'){state.settings.backupProvider='dropbox';save();await runCloudBackup(true);settings();}else toast('Dropbox connected. Reopen the booking attachment picker to upload your file.');}}).catch(e=>toast(e.message));Box.finishAuth().then(done=>{if(done){toast('Box connected. Reopen the booking attachment picker to upload your file.');}}).catch(e=>toast(e.message));
+function openRitualProgress(tab = 'week', anchor = TODAY) {
+  ritualProgressTab = tab;
+  ritualProgressAnchor = anchor;
+  renderRitualProgress();
+}
+function renderRitualProgress() {
+  const weekStart = monday(ritualProgressAnchor),
+    weekEnd = addDays(weekStart, 6),
+    monthStart = `${ritualProgressAnchor.slice(0, 7)}-01`,
+    monthEnd = `${ritualProgressAnchor.slice(0, 7)}-${pad(new Date(Number(ritualProgressAnchor.slice(0, 4)), Number(ritualProgressAnchor.slice(5, 7)), 0).getDate())}`,
+    rituals = state.habits || [];
+  let body = '';
+  if (ritualProgressTab === 'week') {
+    let total = 0,
+      done = 0;
+    for (const r of rituals) {
+      const p = ritualProgress(r, weekStart, weekEnd);
+      total += p.scheduled;
+      done += p.completed;
+    }
+    const dates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+    body = `<div class="ritual-progress-nav"><button data-ritual-nav="-7" aria-label="Previous week">‹</button><strong>${formatDate(weekStart, { day: 'numeric', month: 'short' })} – ${formatDate(weekEnd, { day: 'numeric', month: 'short', year: 'numeric' })}</strong><button data-ritual-nav="7" aria-label="Next week">›</button></div><div class="ritual-overview"><strong>${total ? Math.round((done / total) * 100) : 0}%</strong><span>${done} of ${total} scheduled occurrences</span></div><div class="ritual-calendar-grid">${dates
+      .map((d) => {
+        const scheduled = rituals.filter((r) => isScheduled(r, d)),
+          complete = scheduled.filter((r) => isComplete(r, d)).length;
+        return `<div><small>${weekdayLabels[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]}</small><strong>${d.slice(-2)}</strong><span>${scheduled.length ? `${complete}/${scheduled.length}` : '—'}</span></div>`;
+      })
+      .join(
+        '',
+      )}</div><p class="ritual-streak">Current streaks: ${rituals.map((r) => `${esc(r.title)} ${currentStreak(r, ritualProgressAnchor)}d`).join(' · ') || 'No rituals yet'}</p><div class="ritual-progress-bars">${rituals
+      .map((r) => {
+        const p = ritualProgress(r, weekStart, weekEnd);
+        return `<div><span>${esc(r.title)}</span><progress max="${p.scheduled || 1}" value="${p.completed}"></progress><small>${p.completed}/${p.scheduled}</small></div>`;
+      })
+      .join('')}</div>`;
+  } else if (ritualProgressTab === 'month') {
+    const days = rangeDates(monthStart, monthEnd),
+      offset = (new Date(`${monthStart}T12:00:00`).getDay() + 6) % 7,
+      monthly = rituals.reduce(
+        (tot, r) => {
+          const p = ritualProgress(r, monthStart, monthEnd);
+          tot.completed += p.completed;
+          tot.scheduled += p.scheduled;
+          return tot;
+        },
+        { completed: 0, scheduled: 0 },
+      );
+    body = `<div class="ritual-progress-nav"><button data-ritual-month="-1" aria-label="Previous month">‹</button><strong>${formatDate(monthStart, { month: 'long', year: 'numeric' })}</strong><button data-ritual-month="1" aria-label="Next month">›</button></div><p class="ritual-month-total">${monthly.completed} of ${monthly.scheduled} scheduled completions · ${monthly.scheduled ? Math.round((monthly.completed / monthly.scheduled) * 100) : 0}%</p><div class="ritual-month-grid">${weekdayLabels.map((d) => `<small>${d}</small>`).join('')}${Array.from({ length: offset }, () => '<span class="blank"></span>').join('')}${days
+      .map((d) => {
+        const scheduled = rituals.filter((r) => isScheduled(r, d)),
+          complete = scheduled.filter((r) => isComplete(r, d)).length;
+        return `<span class="${scheduled.length && complete === scheduled.length ? 'complete' : ''}" title="${d}: ${complete}/${scheduled.length}">${Number(d.slice(-2))}</span>`;
+      })
+      .join('')}</div>${rituals
+      .map((r) => {
+        const p = ritualProgress(r, monthStart, monthEnd);
+        return `<p class="ritual-month-rate"><strong>${esc(r.title)}</strong><span>${p.completed}/${p.scheduled} · ${p.percent}%</span></p>`;
+      })
+      .join('')}`;
+  } else {
+    body = `<div class="ritual-trends">${
+      rituals
+        .map((r) => {
+          const weeks = Array.from({ length: 8 }, (_, i) => {
+            const start = addDays(monday(ritualProgressAnchor), -7 * (7 - i));
+            return ritualProgress(r, start, addDays(start, 6));
+          });
+          return `<section><strong>${esc(r.title)}</strong><div class="ritual-trend-bars">${weeks.map((p, i) => `<span style="--ritual-rate:${p.percent}%" title="${p.completed}/${p.scheduled} in week ${i + 1}"></span>`).join('')}</div><small>Last 8 weeks · ${currentStreak(r, ritualProgressAnchor)} day streak</small></section>`;
+        })
+        .join('') || '<p>No Rituals to show yet.</p>'
+    }</div>`;
+  }
+  openModal(
+    '',
+    `<div class="ritual-progress-head"><span>🌱</span><div><h2>Ritual Progress</h2><p>Your consistency, one day at a time.</p></div></div><nav class="ritual-progress-tabs">${[
+      ['week', 'This Week'],
+      ['month', 'This Month'],
+      ['trends', 'Trends'],
+    ]
+      .map(
+        ([k, v]) =>
+          `<button data-ritual-tab="${k}" class="${ritualProgressTab === k ? 'active' : ''}">${v}</button>`,
+      )
+      .join(
+        '',
+      )}</nav><div class="ritual-progress-body">${body}</div><div class="modal-footer"><button class="secondary" data-action="edit-rituals">Edit Rituals</button><button class="secondary" data-action="add-ritual">+ Add Ritual</button><button class="primary" data-action="close-modal">Close</button></div>`,
+  );
+  modal.classList.add('ritual-modal', 'ritual-progress-modal');
+}
+function showTrash() {
+  openModal(
+    'Recently deleted',
+    state.trash
+      .map(
+        (t) =>
+          `<div class="trash-item"><span>${esc(t.item.title)}</span><button class="secondary" data-restore-trash="${t.id}">Restore</button></div>`,
+      )
+      .join('') || '<p>No deleted entries.</p>',
+  );
+}
+function showNotebookRecovery() {
+  openModal(
+    'Notebook recovery',
+    '<p>This device could not open a saved notebook copy. It has not been replaced, and syncing is paused to protect your writing.</p><div class="modal-footer">' +
+      (localCopies.damaged !== null
+        ? '<button class="secondary" data-action="download-unreadable-notebook">Download unreadable copy</button>'
+        : '') +
+      (Accounts.user
+        ? '<button class="secondary" data-action="download-recovery-cloud">Download cloud copy</button>'
+        : '') +
+      '<button class="secondary" data-action="snapshots">Recent saved copies</button><button class="secondary" data-action="import-backup">Restore from file</button><button class="secondary" data-action="retry-notebook-open">Try opening again</button></div>',
+  );
+}
+async function downloadRecoveryCloud() {
+  const scope = Accounts.user?.id;
+  if (!storageCorrupt || !scope || accountLocked || !Accounts.client || !navigator.onLine)
+    throw Error('Connect to the internet and sign in to download your cloud copy.');
+  const rows = await Accounts.result(Accounts.client.from('notebooks').select('data').limit(1));
+  if (!storageCorrupt || accountLocked || Accounts.user?.id !== scope || scopeKey(scope) !== KEY)
+    throw Error('The account changed. Reopen your notebook before downloading.');
+  if (!rows?.[0]?.data) throw Error('No saved cloud notebook was found for this account.');
+  const empty = emptyState(),
+    remote = rows[0].data,
+    copy = {
+      ...empty,
+      ...remote,
+      settings: { ...empty.settings, ...remote.settings },
+      cachedGoogle: [],
+      googleCalendars: [],
+    };
+  validateBackup(copy);
+  download('unbound-cloud-recovery.json', JSON.stringify(copy, null, 2), 'application/json');
+}
+function notebookSnapshots() {
+  try {
+    const records = JSON.parse(localStorage.getItem(HISTORY) || '[]');
+    return Array.isArray(records)
+      ? records.filter((r) => validNotebook(r?.data) && Number.isFinite(Date.parse(r.time)))
+      : [];
+  } catch {
+    return [];
+  }
+}
+function showSnapshots() {
+  const records = notebookSnapshots();
+  openModal(
+    'Recent saved copies',
+    `<p>Up to five copies are kept locally. Exported backups are safer if browser data is cleared.</p><div class="backup-list">${records.map((r, i) => `<button data-snapshot="${i}">${new Date(r.time).toLocaleString('en-GB')} · ${r.data.events.length} events · ${r.data.tasks.length} tasks</button>`).join('') || '<p>No saved copies yet.</p>'}</div>`,
+  );
+}
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target,
+    data = Object.fromEntries(new FormData(form)),
+    itemId = form.dataset.id;
+  try {
+    if (form.id === 'shopping-save-list-form') {
+      if (accountLocked || storageCorrupt || externalChange)
+        throw Error('Reload or recover the notebook before saving a list.');
+      const name = data.name.trim().replace(/\s+/gu, ' ');
+      if (!name || name.length > 80) throw Error('Enter a list name of up to 80 characters.');
+      if (savedShoppingLists(state.entries).length >= 30)
+        throw Error('You can keep up to 30 saved lists.');
+      const entries = shoppingItems(state).filter((item) => data.includeBought || !item.done);
+      if (entries.length > 250) throw Error('A saved list can contain up to 250 items.');
+      const items = shoppingSnapshotItems(entries);
+      if (!items.length) throw Error('Add some items or include ticked-off items before saving.');
+      const key = `shopping:saved:${id()}`;
+      state.entries[key] = JSON.stringify({ name, items });
+      save({ skipGoogleTaskSync: true });
+      await mirrorQueue;
+      if (storageError) {
+        delete state.entries[key];
+        throw Error('Could not confirm the saved copy. Please try again.');
+      }
+      shoppingFolds.options = false;
+      closeModal();
+      render();
+      toast('Shopping list saved for next time.');
+      return;
+    }
+    if (form.id === 'shopping-date-form' || form.id === 'shopping-store-form') {
+      if (accountLocked || storageCorrupt || externalChange)
+        throw Error('Reload or recover the notebook before editing Shopping List.');
+      if (form.id === 'shopping-date-form') {
+        saveShoppingDate(data.date);
+        return;
+      }
+      const stores = getShoppingStores();
+      if (itemId && !stores.some((store) => store.id === itemId))
+        throw Error('This shop layout changed. Please reopen it.');
+      const storeId = itemId || id();
+      const [updated] = normaliseShoppingStores([
+        {
+          id: storeId,
+          name: data.name,
+          aisles: Object.fromEntries(
+            Object.keys(shoppingAisles).map((key) => [key, data['aisle-' + key]]),
+          ),
+        },
+      ]);
+      if (!updated) throw Error('Enter a shop or branch name.');
+      state.settings.shoppingStores = stores.some((store) => store.id === storeId)
+        ? stores.map((store) => (store.id === storeId ? updated : store))
+        : [...stores, updated];
+      state.settings.shoppingStoreId = storeId;
+      state.settings.shoppingByAisle = true;
+      shoppingFolds.options = false;
+      save();
+      closeModal();
+      render();
+      return;
+    }
+    if (form.id === 'shopping-split-form') {
+      if (accountLocked || storageCorrupt || externalChange)
+        throw Error('Reload or recover the notebook before editing Shopping List.');
+      const item = shoppingItems(state).find((item) => item.id === itemId);
+      if (!item || item.title !== form.dataset.original)
+        throw Error('This item changed. Open it again to review the new wording.');
+      const titles = data.items
+        .split(/\r?\n/u)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      if (!titles.length || titles.length > 50 || titles.some((title) => title.length > 200))
+        throw Error('Enter 1–50 items, up to 200 characters each.');
+      item.title = titles[0];
+      for (const title of titles.slice(1))
+        state.tasks.push({
+          id: id(),
+          title,
+          listId: item.listId,
+          notes: '',
+          done: item.done,
+          ...(item.done && item.shoppingVoiceChecked === true
+            ? { shoppingVoiceChecked: true }
+            : {}),
+          date: '',
+          time: '',
+          priority: 'time',
+          ...(item.ideaId ? { ideaId: item.ideaId } : {}),
+        });
+      save();
+      closeModal();
+      render();
+      return;
+    }
+    if (form.id === 'shopping-add' || form.id === 'shopping-edit-form') {
+      if (accountLocked || storageCorrupt || externalChange)
+        throw Error('Reload or recover the notebook before editing Shopping List.');
+      if (form.id === 'shopping-add') {
+        const titles = captureItems(data.items || '', 'shopping');
+        if (!titles.length || titles.length > 50 || titles.some((title) => title.length > 200))
+          throw Error('Enter 1–50 items, up to 200 characters each.');
+        shoppingFolds.add = true;
+        shoppingDraft = { key: KEY, text: '' };
+        addToShoppingList(titles);
+        save();
+        render();
+        document.querySelector('#shopping-add textarea')?.focus({ preventScroll: true });
+      } else {
+        const item = shoppingItems(state).find((item) => item.id === itemId),
+          title = data.title.trim();
+        if (!item || !title) throw Error('Choose an item and enter a name.');
+        item.title = title;
+        item.shoppingQuantity = data.quantity.trim();
+        item.shoppingAisle = Object.hasOwn(shoppingAisles, data.aisle) ? data.aisle : '';
+        save();
+        closeModal();
+        render();
+        [...document.querySelectorAll('[data-shopping-edit]')]
+          .find((button) => button.dataset.shoppingEdit === itemId)
+          ?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (form.id.startsWith('travel-') && (await getTravelPlanner().submit(form, data))) return;
+    if (form.id === 'template-library-form' && templateLibrary.submit(form, data)) return;
+    if (taskView.submit(form, data)) return;
+    if (form.id === 'reminder-quick') {
+      const title = data.title.trim();
+      if (!title) throw Error('Enter a reminder.');
+      reminderQuickForm(title);
+      return;
+    }
+    if (form.id === 'savings-schedule-form') {
+      await submitSavingsSchedule(form, data);
+      return;
+    }
+    if (form.id === 'task-reminder-form') {
+      if (accountLocked || storageCorrupt || externalChange)
+        throw Error('Reload or recover the notebook before adding a reminder.');
+      const button = form.querySelector('[type=submit]');
+      if (button.disabled) return;
+      const event = notebookReminder(data.title.trim(), data.date, data.time);
+      button.disabled = true;
+      try {
+        state.events.push(event);
+        save({ skipGoogleTaskSync: true });
+        await mirrorQueue;
+        if (storageError) {
+          state.events = state.events.filter((item) => item.id !== event.id);
+          throw Error('Could not confirm the save. Your reminder draft is still here.');
+        }
+        closeModal();
+        render();
+        toast('Reminder set in Calendar.');
+      } finally {
+        button.disabled = false;
+      }
+      return;
+    }
+    if (form.id === 'birthday-years-form') {
+      const imported = importBirthdayYears(data.birthdays);
+      if (imported.errors.length) throw Error(imported.errors[0]);
+      if (!imported.count) throw Error('Add at least one date of birth.');
+      const changes = {};
+      for (const [key, value] of Object.entries(imported.changes)) {
+        if (state.entries[key] && String(state.entries[key]) !== value)
+          throw Error(
+            'A saved birth year differs. Review the individual birthday before replacing it.',
+          );
+        for (const event of [...state.events, ...state.cachedGoogle])
+          if (birthdayPersonKey(event) === key) {
+            const known = eventBirthYear(event, state.entries);
+            if (known !== null && String(known) !== value)
+              throw Error('An existing birthday year differs. Review that entry first.');
+          }
+        changes[key] = value;
+      }
+      if (!(await saveNotebookPatch(changes)))
+        throw Error('Could not save the birth years. Try again.');
+      closeModal();
+      render();
+      toast(imported.count + ' birth years saved on this device.');
+      return;
+    }
+    if (form.id === 'ritual-quick') {
+      const input = form.querySelector('[name=title]');
+      ritualForm(null, input.value.trim());
+      input.value = '';
+      return;
+    }
+    if (form.id === 'ritual-form') {
+      const title = data.title.trim();
+      if (!title) throw Error('Give this Ritual a name.');
+      const frequency = form.querySelector('[name=frequency]:checked')?.value || 'daily';
+      const days = [0, 1, 2, 3, 4, 5, 6].filter(
+        (i) => form.querySelector(`[name=day-${i}]`)?.checked,
+      );
+      if (frequency === 'custom' && !days.length) throw Error('Choose at least one day.');
+      const existing = state.habits.find((h) => h.id === itemId);
+      const ritual = {
+        ...existing,
+        id: itemId || id(),
+        title,
+        checks: existing?.checks || [],
+        frequency,
+        days: frequency === 'custom' ? days : [],
+        startDate: data.startDate || TODAY,
+        preferredTime: data.preferredTime || 'anytime',
+        weeklyGoal: data.weeklyGoal ? Number(data.weeklyGoal) : null,
+      };
+      if (existing) Object.assign(existing, ritual);
+      else state.habits.push(ritual);
+      state.settings.ritualEmptyHidden = false;
+      state.settings.ritualsCollapsed = false;
+      save();
+      closeModal();
+      render();
+      toast(existing ? 'Ritual updated.' : 'Ritual added. Track it in Daily Rituals on Day View.');
+      return;
+    }
+    if (form.id.startsWith('gym-') && gym.submit(form, data)) return;
+    if (form.id.startsWith('pack-') && packing.submit(form, data)) return;
+    if (form.id === 'idea-collection-create') {
+      const name = data.name.trim();
+      if (!name) throw Error('Give the collection a name.');
+      if (
+        state.collections.some(
+          (collection) =>
+            collection.name.toLocaleLowerCase('en-GB') === name.toLocaleLowerCase('en-GB'),
+        )
+      )
+        throw Error('A collection with that name already exists.');
+      const collection = { id: id(), name, createdAt: new Date().toISOString() };
+      state.collections.push(collection);
+      ideaCollectionFilter = collection.id;
+      ideaInboxOpen = true;
+      save();
+      closeModal();
+      render();
+      return;
+    }
+    if (form.id === 'idea-collection-rename') {
+      const collection = state.collections.find((item) => item.id === form.dataset.collectionId),
+        name = data.name.trim();
+      if (!collection) throw Error('Collection not found.');
+      if (!name) throw Error('Give the collection a name.');
+      collection.name = name;
+      save();
+      closeModal();
+      render();
+      return;
+    }
+    if (form.id === 'idea-organise') {
+      const item = state.notes.find((note) => note.id === form.dataset.noteId);
+      if (!item) throw Error('Saved item not found.');
+      let collectionId = data.collectionId;
+      if (collectionId === 'new') {
+        const name = data.collectionName.trim();
+        if (!name) throw Error('Type a name for the new collection.');
+        let collection = state.collections.find(
+          (item) => item.name.toLocaleLowerCase('en-GB') === name.toLocaleLowerCase('en-GB'),
+        );
+        if (!collection) {
+          collection = { id: id(), name, createdAt: new Date().toISOString() };
+          state.collections.push(collection);
+        }
+        collectionId = collection.id;
+      }
+      if (collectionId === 'inbox') {
+        delete item.collectionId;
+        item.quickCapture = true;
+        item.quickCaptureInbox = true;
+      } else {
+        if (!state.collections.some((collection) => collection.id === collectionId))
+          throw Error('Choose an existing collection or create one.');
+        item.collectionId = collectionId;
+        item.quickCapture = true;
+        item.quickCaptureInbox = false;
+      }
+      ideaCollectionFilter = collectionId === 'inbox' ? 'inbox' : collectionId;
+      ideaInboxOpen = true;
+      save();
+      closeModal();
+      render();
+      toast(collectionId === 'inbox' ? 'Moved to Quick Notes.' : 'Saved in collection.');
+      return;
+    }
+    if (form.id === 'idea-capture') {
+      const title = data.title.trim();
+      if (!title) throw Error('Give your idea a name.');
+      const n = {
+        id: id(),
+        title,
+        idea: true,
+        ideaStatus: 'parked',
+        createdAt: new Date().toISOString(),
+      };
+      state.notes.push(n);
+      state.entries['note:' + n.id] = data.body || '';
+      save();
+      closeModal();
+      render();
+      toast('Idea parked safely in Bright Ideas.');
+    }
+    if (form.id === 'idea-convert-form') {
+      const note = state.notes.find((item) => item.id === itemId);
+      if (!note) throw Error('Idea not found.');
+      const text = data.text.trim();
+      if (!text) throw Error('Add the converted text before replacing the canvas.');
+      state.entries['note:' + note.id] = text;
+      state.entries[paperEntry(note.id, 'mode')] = 'text';
+      save();
+      closeModal();
+      render();
+      toast('Handwriting canvas replaced with clean text.');
+    }
+    if (form.id === 'idea-ignite') {
+      const n = state.notes.find((x) => x.id === itemId);
+      if (!n?.idea) throw Error('Idea not found.');
+      if (n.ideaStatus === 'ignited') throw Error('This idea has already been ignited.');
+      const title = data.title.trim();
+      if (!title) throw Error('Name the next step.');
+      const targetDate = data.date;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) throw Error('Choose a planning date.');
+      const notes = entry('note:' + n.id);
+      if (data.destination === 'matrix') {
+        const t = {
+          id: id(),
+          title,
+          date: '',
+          done: false,
+          priority: data.importance === 'high' ? 'important' : 'time',
+          notes,
+          ideaId: n.id,
+          matrixWeek: monday(targetDate),
+          effort: data.effort,
+          importance: data.importance,
+          steps: [],
+        };
+        t.anchorActive =
+          data.effort === 'high' &&
+          data.importance === 'high' &&
+          !state.tasks.some(
+            (x) =>
+              x.matrixWeek === t.matrixWeek &&
+              x.anchorActive &&
+              !x.done &&
+              !x.deleted &&
+              x.effort === 'high' &&
+              x.importance === 'high',
+          );
+        state.tasks.push(t);
+        n.ignitedTask = t.id;
+      } else {
+        if (!data.time || !data.endTime || data.endTime <= data.time)
+          throw Error('Choose an end time after the start time.');
+        const ev = {
+          id: id(),
+          title,
+          date: targetDate,
+          endDate: targetDate,
+          lastDate: targetDate,
+          time: data.time,
+          endTime: data.endTime,
+          notes,
+          category: 'personal',
+          repeat: 'none',
+          ideaId: n.id,
+        };
+        state.events.push(ev);
+        n.ignitedEvent = ev.id;
+      }
+      n.ideaStatus = 'ignited';
+      n.ignitedAt = new Date().toISOString();
+      save();
+      closeModal();
+      date = targetDate;
+      section = 'calendar';
+      view = 'week';
+      render();
+      toast('Idea ignited. Your original writing and sketches remain in Bright Ideas.');
+    }
+    if (form.id === 'ribbon-form') {
+      const name = data.name.trim();
+      if (!name) throw Error('Give your ribbon a name.');
+      state.bookmarks.push({
+        id: id(),
+        name,
+        color: data.color,
+        page: { date, section, view, noteId: section === 'goals' ? plannerPage : noteId },
+      });
+      save();
+      closeModal();
+      renderRibbons();
+    }
+    if (form.id === 'event-form') {
+      if (
+        !itemId &&
+        form.dataset.planningSource &&
+        entry(form.dataset.planningSource + ':calendar-event')
+      )
+        throw Error('This form already has a linked event. Reopen it from the form.');
+      const titleColour = data.titleColour,
+        birthYearEntered = data.birthYear,
+        birthYear = birthYearValue(birthYearEntered);
+      delete data.titleColour;
+      delete data.birthYear;
+      const mealRecipeId = data.mealRecipeId,
+        mealSlot = data.mealSlot,
+        mealPortions = Number(data.mealPortions) || 2;
+      delete data.mealRecipeId;
+      delete data.mealSlot;
+      delete data.mealPortions;
+      const old = findEvent(itemId);
+      if (mealRecipeId && !data.title.trim())
+        data.title = form.elements.mealRecipeId.selectedOptions[0]?.textContent || '';
+      const destination = old?.google?.calendar || data.destination;
+      const reminder = eventReminderConfig(data.reminder, data.reminderChannel, {
+        google: destination !== 'local',
+        linked: !!old?.google,
+        time: data.time,
+      });
+      delete data.reminderChannel;
+      delete data.reminder;
+      if (data.endDate < data.date) throw Error('End date must be on or after the start date.');
+      if (data.time && !data.endTime) throw Error('Add an end time for this appointment.');
+      if (
+        data.time &&
+        new Date(`${data.endDate}T${data.endTime}`) <= new Date(`${data.date}T${data.time}`)
+      )
+        throw Error('End time must be after the start time.');
+      const event = {
+        ...old,
+        ...data,
+        ...reminder,
+        id: itemId || id(),
+        title: data.title.trim(),
+        lastDate: data.time && data.endTime === '00:00' ? addDays(data.endDate, -1) : data.endDate,
+        repeat: old?.google ? 'none' : data.repeat || 'none',
+        ...(mealRecipeId || old?.mealPlannerRecipeId
+          ? {
+              mealPlannerRecipeId: mealRecipeId || old.mealPlannerRecipeId,
+              mealPlannerSlot: mealSlot || old?.mealPlannerSlot || 'Dinner',
+              mealPlannerPortions: mealPortions,
+              mealPlannerId: old?.mealPlannerId || id(),
+            }
+          : {}),
+      };
+      if (!event.title) throw Error('Add an appointment title.');
+      const eventYear = Number(data.date.slice(0, 4));
+      if (
+        birthYearEntered &&
+        (birthYear === null || birthYear > eventYear || eventYear - birthYear > 150)
+      )
+        throw Error('Enter a valid birth year for this birthday.');
+      const submit = form.querySelector('[type=submit]');
+      submit.disabled = true;
+      try {
+        if (mealRecipeId && !(await mealPlanner.saveCalendarRecipe(form, mealRecipeId)))
+          throw Error('The recipe could not be saved to My cookbook. Try again.');
+        let calendarEventId = event.id;
+        if (destination !== 'local') {
+          const result = await Google.saveEvent(event, destination);
+          const converted = Google.fromGoogle(result, destination);
+          calendarEventId = converted.id;
+          if (form.dataset.planningSource)
+            state.entries[form.dataset.planningSource + ':calendar-event'] = converted.id;
+          state.cachedGoogle = state.cachedGoogle.filter((x) => x.id !== converted.id);
+          if (event.mealPlannerRecipeId)
+            Object.assign(converted, {
+              mealPlannerId: event.mealPlannerId,
+              mealPlannerRecipeId: event.mealPlannerRecipeId,
+              mealPlannerSlot: event.mealPlannerSlot,
+              mealPlannerPortions: event.mealPlannerPortions,
+            });
+          state.cachedGoogle.push(converted);
+          if (
+            birthYearEntered !== undefined &&
+            (birthYear !== null || (old && eventBirthYear(old, state.entries) !== null))
+          )
+            setBirthdayYear(converted, birthYear);
+          if (old && !old.google) state.events = state.events.filter((x) => x.id !== old.id);
+          if (!state.settings.selectedCalendars.includes(destination))
+            state.settings.selectedCalendars.push(destination);
+        } else {
+          const i = state.events.findIndex((x) => x.id === itemId);
+          if (i < 0) state.events.push(event);
+          else state.events[i] = event;
+          if (
+            birthYearEntered !== undefined &&
+            (birthYear !== null || (old && eventBirthYear(old, state.entries) !== null))
+          )
+            setBirthdayYear(event, birthYear);
+          if (form.dataset.planningSource)
+            state.entries[form.dataset.planningSource + ':calendar-event'] = event.id;
+        }
+        if (event.mealPlannerRecipeId)
+          mealPlanner.addCalendarMeal({
+            eventId: event.mealPlannerId,
+            calendarEventId,
+            recipeId: event.mealPlannerRecipeId,
+            date: event.date,
+            slot: event.mealPlannerSlot,
+            portions: event.mealPlannerPortions,
+          });
+        if (titleColour !== undefined)
+          setEventColour(state.entries, event.title, titleColour || '');
+        save();
+        date = data.date;
+        render();
+        closeModal();
+        toast(event.mealPlannerRecipeId ? 'Meal saved to calendar.' : 'Appointment saved.');
+      } finally {
+        submit.disabled = false;
+      }
+    }
+    if (form.id === 'task-form') {
+      if (!itemId && form.dataset.planningSource && entry(form.dataset.planningSource + ':task'))
+        throw Error('This form already has a linked task. Reopen it from the form.');
+      const title = data.title.trim();
+      if (!title) throw Error('Add a task title.');
+      const original = form.dataset.duplicate
+        ? taskView.duplicate(
+            state.tasks.find((t) => t.id === form.dataset.duplicate),
+            id(),
+          )
+        : state.tasks.find((t) => t.id === itemId);
+      if (
+        original?.googleTask &&
+        (data.listId !== original.listId || (data.parentId || '') !== (original.parentId || ''))
+      )
+        throw Error(
+          'Keep the existing Google list and parent; duplicate the task to another list instead.',
+        );
+      if (
+        data.parentId &&
+        !state.tasks.some(
+          (p) =>
+            !p.deleted &&
+            !p.parentId &&
+            (p.id === data.parentId || p.googleTask?.id === data.parentId) &&
+            (p.listId || 'local') === data.listId,
+        )
+      )
+        throw Error('Choose a top-level parent from the same list.');
+      const t = {
+        ...original,
+        ...data,
+        taskOriginDevice: original?.taskOriginDevice || deviceId,
+        id: itemId || original?.id || id(),
+        title,
+        done: state.tasks.find((t) => t.id === itemId)?.done || false,
+      };
+      const i = state.tasks.findIndex((t) => t.id === itemId);
+      if (i < 0) state.tasks.push(t);
+      else state.tasks[i] = t;
+      if (form.dataset.planningSource) state.entries[form.dataset.planningSource + ':task'] = t.id;
+      save();
+      if (form.hasAttribute('data-calendar-task') && section === 'calendar' && view === 'day')
+        date = t.date;
+      render();
+      closeModal();
+    }
+    if (form.id === 'move-form') {
+      state.tasks.find((t) => t.id === itemId).date = data.date;
+      save();
+      render();
+      closeModal();
+      toast('Task moved.');
+    }
+    if (form.id === 'personalize-form') {
+      const selectedYear = Number(data.coverYear);
+      if (!Number.isInteger(selectedYear) || selectedYear < 2000 || selectedYear > 2100) {
+        toast('Choose a cover year between 2000 and 2100.');
+        return;
+      }
+      data.coverYear = selectedYear;
+      Object.assign(state.settings, data);
+      save();
+      render();
+      closeModal();
+    }
+
+    if (form.id === 'upload-form') {
+      state.settings.customCover = form.dataset.image;
+      state.settings.cover = 'custom';
+      state.settings.coverPosition = Number(data.position);
+      state.settings.coverInk = data.coverInk;
+      save();
+      render();
+      closeModal();
+      toast('Your cover is ready.');
+    }
+  } catch (err) {
+    const error = form.querySelector('#form-error');
+    if (error) error.textContent = err.message;
+    else toast(err.message);
+  }
+});
+function showCustomCoverPreview(imageUrl) {
+  openModal(
+    'Your own cover',
+    `<form id="upload-form" data-image="${imageUrl}"><div class="upload-preview" style="background-image:url('${imageUrl}')"></div><label class="check-label">Crop position<input name="position" type="range" min="0" max="100" value="50" aria-label="Cover crop position"></label><label class="check-label">Lettering<select name="coverInk"><option value="#fff9ec">Ivory</option><option value="#273238">Charcoal</option><option value="#e4c18c">Warm gold</option></select></label><div class="modal-footer"><button class="primary" type="submit">Use this cover</button></div></form>`,
+  );
+  document.querySelector('[name=position]').oninput = (e) =>
+    (document.querySelector('.upload-preview').style.backgroundPosition =
+      e.target.value + '% center');
+  return true;
+}
+document.querySelector('#cover-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 8 * 1024 * 1024) {
+    toast('Choose an image smaller than 8 MB.');
+    return;
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    toast('Choose a JPEG, PNG or WebP image.');
+    return;
+  }
+  try {
+    const image = await createImageBitmap(file);
+    const canvas = document.createElement('canvas'),
+      scale = Math.min(1, 1400 / image.width);
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const imageUrl = canvas.toDataURL('image/jpeg', 0.82);
+    image.close();
+    showCustomCoverPreview(imageUrl);
+  } catch {
+    toast('That image could not be opened. Try a JPEG or PNG.');
+  }
+});
+document.querySelector('#backup-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const parsed = restorePayload(await readBackupValue(file));
+    validateBackup(parsed);
+    confirmAction(
+      'Restore notebook?',
+      'This replaces the current notebook. A local saved copy will be kept, but export your current notebook first if you need it.',
+      async () => {
+        await applyVerifiedRestore(parsed);
+        toast('Notebook restored.');
+      },
+    );
+  } catch (err) {
+    toast('Could not restore: ' + err.message);
+  }
+});
+function validateBackup(data) {
+  delete data._cloud;
+  if (data.bookmarks === undefined) data.bookmarks = [];
+  if (data.collections === undefined) data.collections = [];
+  if (
+    !Array.isArray(data.collections) ||
+    data.collections.some(
+      (collection) =>
+        !collection ||
+        typeof collection.id !== 'string' ||
+        !collection.id ||
+        typeof collection.name !== 'string' ||
+        !collection.name.trim(),
+    )
+  )
+    throw Error('Invalid collections.');
+  if (
+    !Array.isArray(data.bookmarks) ||
+    data.bookmarks.some(
+      (r) =>
+        !r ||
+        typeof r.name !== 'string' ||
+        !/^[-a-zA-Z0-9]+$/.test(r.id) ||
+        !/^#[a-f0-9]{6}$/i.test(r.color) ||
+        !r.page ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(r.page.date) ||
+        !['calendar', 'goals', 'tasks', 'notes', 'habits', 'reflection', 'launchpad'].includes(
+          r.page.section,
+        ) ||
+        !['day', 'week', 'month', 'year'].includes(r.page.view),
+    )
+  )
+    throw Error('Invalid bookmark ribbons.');
+  if (data.version !== 1) throw Error('Unsupported backup format.');
+  for (const key of [
+    'events',
+    'tasks',
+    'notes',
+    'collections',
+    'habits',
+    'trash',
+    'cachedGoogle',
+    'googleCalendars',
+  ])
+    if (!Array.isArray(data[key])) throw Error(`Missing ${key}.`);
+  if (
+    !data.entries ||
+    typeof data.entries !== 'object' ||
+    Array.isArray(data.entries) ||
+    !data.settings ||
+    !data.ink
+  )
+    throw Error('Invalid notebook data.');
+  for (const e of [...data.events, ...data.cachedGoogle])
+    if (
+      typeof e.id !== 'string' ||
+      typeof e.title !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(e.date)
+    )
+      throw Error('Invalid appointment.');
+  for (const t of data.tasks)
+    if (typeof t.id !== 'string' || typeof t.title !== 'string') throw Error('Invalid task.');
+  for (const n of data.notes)
+    if (typeof n.id !== 'string' || typeof n.title !== 'string') throw Error('Invalid note.');
+  for (const h of data.habits)
+    if (typeof h.title !== 'string' || !Array.isArray(h.checks)) throw Error('Invalid habit.');
+  data.entries = notebookEntries(data.entries);
+  for (const [key, value] of Object.entries(data.entries))
+    if (!validNotebookEntry(key, value)) throw Error('Invalid writing.');
+  if (!Array.isArray(data.settings.favorites) || !Array.isArray(data.settings.selectedCalendars))
+    throw Error('Invalid preferences.');
+  if (
+    data.settings.customCover &&
+    !/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(data.settings.customCover)
+  )
+    throw Error('Invalid cover image.');
+  if (
+    !/^#[0-9a-fA-F]{6}$/.test(data.settings.ink) ||
+    (data.settings.coverInk && !/^#[0-9a-fA-F]{6}$/.test(data.settings.coverInk))
+  )
+    throw Error('Invalid ink colour.');
+  if (![...Array(coverNames.length).keys(), 'custom'].includes(data.settings.cover))
+    throw Error('Invalid cover.');
+  data.settings.font = 'Caveat';
+}
+modal.addEventListener('click', (e) => {
+  if (e.target === modal) {
+    const r = modal.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+      if (launchQuickCapture && quickCaptureController)
+        document
+          .querySelector('[data-qc-action="cancel"],[data-qc-action="shopping-done"]')
+          ?.click();
+      else closeModal();
+    }
+  }
+});
+modal.addEventListener('cancel', (e) => {
+  if (launchQuickCapture && quickCaptureController) {
+    e.preventDefault();
+    document.querySelector('[data-qc-action="cancel"],[data-qc-action="shopping-done"]')?.click();
+  }
+});
+const reminded = new Map();
+function checkReminders() {
+  if (accountLocked) return;
+  const now = new Date(),
+    today = dateKey(now),
+    messages = [];
+  for (const { event, date: occurrence } of dueCalendarReminders(
+    state.events,
+    now,
+    reminded,
+    KEY,
+  )) {
+    const when =
+      occurrence === today
+        ? 'today'
+        : formatDate(occurrence, { weekday: 'short', day: 'numeric', month: 'short' });
+    messages.push(
+      `Reminder: ${birthdayNotificationLabel(event, occurrence, state.entries)} · ${when} at ${event.time}`,
+    );
+  }
+  // All-day birthdays (including imported Google birthdays) have no start time.
+  // Show once per person per day when the notebook is open; no external messages.
+  if (document.visibilityState !== 'visible') {
+    if (messages.length) toast(messages.join(' • '));
+    return;
+  }
+  const key = KEY + '-birthday-notices';
+  let seen = { date: today, names: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved?.date === today && Array.isArray(saved.names)) seen = saved;
+  } catch {}
+  const notices = birthdayNoticesForDay(eventsFor(today), today, state.entries).filter(
+    (n) => !seen.names.includes(n.key),
+  );
+  if (notices.length) {
+    const labels = notices.map((n) => n.label);
+    messages.push(`Birthday today: ${labels.join(' • ')}`);
+    seen.names.push(...notices.map((n) => n.key));
+    try {
+      localStorage.setItem(key, JSON.stringify(seen));
+    } catch {}
+  }
+  if (messages.length) toast(messages.join(' • '));
+}
+setInterval(checkReminders, 30000);
+window.addEventListener('online', () => {
+  cloudFailure = false;
+  queueCloudBackup();
+  toast('Back online. Connected notebook backups will resume.');
+});
+window.addEventListener('offline', updateSaveStatus);
+setInterval(() => {
+  if (
+    document.visibilityState === 'visible' &&
+    !modal.open &&
+    !document.activeElement.matches('textarea,input') &&
+    cloudConnected() &&
+    !cloudBusy &&
+    !syncConflict
+  ) {
+    if (cloudFailure) {
+      cloudFailure = false;
+      driveRetryAt = Math.max(driveRetryAt, Date.now() + AUTO_INTERVAL_MS);
+    }
+    if (authenticatedDrive()) queueCloudBackup();
+    else
+      pullCloud()
+        .then(() => queueCloudBackup())
+        .catch(() => {});
+  }
+  updateSaveStatus();
+}, 60000);
+window.addEventListener('storage', (e) => {
+  if (e.key === backupReminderKey(KEY)) updateBackupReminder();
+  if (e.key === KEY) {
+    externalChange = true;
+    document.querySelector('#save-status').textContent = 'Another tab updated this notebook';
+    toast('Another tab updated this notebook. Reload before editing to keep both copies safe.');
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    updateBackupReminder();
+    if (cloudDirty && cloudConnected()) queueCloudBackup();
+  }
+});
+try {
+  const last = JSON.parse(localStorage.getItem(KEY + '-last-page') || 'null');
+  if (
+    last &&
+    /^\d{4}-\d{2}-\d{2}$/.test(last.date) &&
+    ['calendar', 'goals', 'tasks', 'notes', 'habits', 'reflection', 'launchpad'].includes(
+      last.section,
+    ) &&
+    ['day', 'week', 'month', 'year'].includes(last.view)
+  ) {
+    ({ date, section, noteId } = last);
+    view = 'day';
+  }
+} catch {}
+const matrix = createMatrix({
+  getState: () => state,
+  getDate: () => date,
+  save,
+  render,
+  esc,
+  id,
+  openModal,
+  closeModal,
+  toast,
+});
+for (const n of state.notes) {
+  if (!n.idea) {
+    n.idea = true;
+    n.ideaStatus = 'parked';
+  }
+}
+closed = true;
+section = 'calendar';
+view = 'day';
+date = TODAY;
+Dropbox.finishAuth()
+  .then(async (purpose) => {
+    if (purpose) {
+      if (purpose === 'backup') {
+        state.settings.backupProvider = 'dropbox';
+        save();
+        await runCloudBackup(true);
+        settings();
+      } else toast('Dropbox connected. Reopen the booking attachment picker to upload your file.');
+    }
+  })
+  .catch((e) => toast(e.message))
+  .finally(() => {
+    backupReminderDropboxReady = true;
+    updateBackupReminder();
+  });
+Box.finishAuth()
+  .then((done) => {
+    if (done) {
+      toast('Box connected. Reopen the booking attachment picker to upload your file.');
+    }
+  })
+  .catch((e) => toast(e.message));
 // An updated cache can take control without replacing an open notebook.
 // The new app shell is loaded at the next normal open or manual refresh.
-if('serviceWorker' in navigator&&location.protocol!=='file:'){
- navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+function writingFields(root) {
+  return [
+    ...root.querySelectorAll('textarea,input:not([type]),input[type="text"],input[type="search"]'),
+  ].filter(
+    (f) =>
+      !f.disabled &&
+      !f.readOnly &&
+      !f.hasAttribute('data-no-writing-tools') &&
+      !f.closest('[inert]'),
+  );
+}
+let writingToolCleanup = new Map();
+function attachWritingTools(root) {
+  writingToolCleanup.get(root)?.();
+  const controller = new AbortController();
+  writingToolCleanup.set(root, () => controller.abort());
+  const signal = controller.signal;
+  root.querySelectorAll('.write-tools').forEach((t) => {
+    const parent = t.parentElement;
+    t.remove();
+    if (
+      parent?.tagName === 'DIV' &&
+      parent.hasAttribute('style') &&
+      !parent.children.length &&
+      !parent.textContent.trim()
+    )
+      parent.remove();
+  });
+  const fields = writingFields(root);
+  if (!fields.length) return;
+  const holder = document.createElement('div');
+  holder.className = 'write-tools shared-write-tools';
+  holder.innerHTML = tools().replace('<div class="write-tools">', '').replace('</div>', '');
+  fields.forEach((field) => {
+    field.dataset.writingKey = 'writing-' + ++writingSequence;
+    field.setAttribute('autocapitalize', 'sentences');
+  });
+  root.append(holder);
+  holder.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) e.preventDefault();
+  });
+  if (!focusField?.isConnected || !fields.includes(focusField)) focusField = null;
+  holder.hidden = true;
+  const position = () => {
+    if (holder.hidden || !focusField?.isConnected) return;
+    if (document.querySelector('dialog[open]') && !root.closest('dialog[open]')) {
+      holder.hidden = true;
+      return;
+    }
+    const r = focusField.getBoundingClientRect(),
+      v = window.visualViewport,
+      bottom = (v?.offsetTop || 0) + (v?.height || innerHeight),
+      dialogHeader = root.closest('dialog[open]')?.querySelector('.modal-head'),
+      headerBottom = dialogHeader?.getBoundingClientRect().bottom || 0;
+    const top = (v?.offsetTop || 0) + Math.max(8, headerBottom + 6),
+      width = 176,
+      height = 56;
+    const below = r.bottom + 6,
+      above = r.top - height - 6;
+    const quickEntry =
+      innerWidth <= 650 && focusField.closest('#task-quick,#reminder-quick,#ritual-quick');
+    const y =
+      quickEntry && below + height <= bottom
+        ? below
+        : above >= top
+          ? above
+          : Math.min(below, bottom - height - 6);
+    holder.style.setProperty(
+      'left',
+      Math.max(8, Math.min(r.right - width, innerWidth - width)) + 'px',
+      'important',
+    );
+    holder.style.setProperty('top', Math.max(top, y) + 'px', 'important');
+  };
+  fields.forEach((field) => {
+    field.addEventListener(
+      'focus',
+      () => {
+        focusField = field;
+        holder.hidden = false;
+        position();
+      },
+      { signal },
+    );
+    field.addEventListener(
+      'blur',
+      () => {
+        holder.hidden = true;
+      },
+      { signal },
+    );
+  });
+  holder.addEventListener(
+    'click',
+    (e) => {
+      const b = e.target.closest('[data-action]');
+      if (!b) return;
+      holder
+        .querySelectorAll('button')
+        .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (focusField?.matches('[data-task-notes]')) {
+        const surface = focusField.closest('[data-task-note-writing]'),
+          canvas = surface?.querySelector('[data-task-note-canvas]');
+        if (canvas?.dataset.taskNoteInkReady) {
+          const enabled = b.dataset.action === 'pencil';
+          surface.classList.toggle('ink-active', enabled);
+          canvas.style.pointerEvents = enabled ? 'auto' : 'none';
+          canvas.style.touchAction = enabled ? 'none' : 'auto';
+          if (!enabled && b.dataset.action === 'keyboard')
+            focusField.focus({ preventScroll: true });
+        }
+      }
+    },
+    { signal },
+  );
+  root.addEventListener('scroll', position, { passive: true, capture: true, signal });
+  window.visualViewport?.addEventListener('resize', position, { passive: true, signal });
+  window.visualViewport?.addEventListener('scroll', position, { passive: true, signal });
+}
+function chooseWritingField(button) {
+  const root = button.closest('#modal-content') || app;
+  if (!focusField?.isConnected || !root.contains(focusField)) {
+    const fields = writingFields(root).filter((f) => !f.hasAttribute('data-no-writing-tools'));
+    const visible = fields.filter((f) => {
+      const r = f.getBoundingClientRect();
+      return r.width > 0 && r.bottom > 80 && r.top < innerHeight - 80;
+    });
+    focusField =
+      visible.find((f) => f.matches('textarea')) ||
+      visible[0] ||
+      fields.find((f) => f.matches('textarea')) ||
+      fields[0] ||
+      null;
+  }
+  if (focusField) {
+    const select = root.querySelector('.writing-target');
+    if (select) select.value = focusField.dataset.writingKey;
+    focusField.setAttribute('inputmode', 'text');
+    focusField.focus({ preventScroll: true });
+  }
+  return focusField;
+}
+function showMobileWritingKeyboard(field) {
+  if (!field || !/Android/i.test(navigator.userAgent || '')) return;
+  field.setAttribute('inputmode', 'text');
+  try {
+    navigator.virtualKeyboard?.show?.();
+  } catch {}
+}
+function rememberPage() {
+  try {
+    localStorage.setItem(KEY + '-last-page', JSON.stringify({ date, section, view, noteId }));
+  } catch {}
+}
+function renderRibbons() {
+  document.querySelector('.named-ribbons')?.remove();
+  const shell = document.querySelector('.book-shell') || document.querySelector('.cover-book');
+  if (!shell) return;
+  const nav = document.createElement('nav');
+  nav.className = 'named-ribbons';
+  nav.setAttribute('aria-label', 'Bookmarked pages');
+  if (closed) nav.classList.add('cover-bookmarks');
+  nav.innerHTML =
+    (state.bookmarks || [])
+      .map(
+        (r, i) =>
+          `<button data-ribbon="${r.id}" class="fabric-ribbon" aria-label="Open bookmark ${esc(r.name)}" style="--ribbon-colour:${/^#[a-f0-9]{6}$/i.test(r.color) ? r.color : '#725142'};--ribbon-length:${94 + (i % 3) * 12}px;--ribbon-tilt:${[-3, 2, -1, 3][i % 4]}deg" title="${esc(r.name)}"><span class="ribbon-fabric"><span class="ribbon-label">${esc(r.name)}</span></span></button>`,
+      )
+      .join('') +
+    '<button class="ribbon-add" data-action="ribbons" aria-label="Manage named ribbons">+ Ribbon</button>';
+  shell.append(nav);
+}
+function ribbonManager() {
+  openModal(
+    'Your named ribbons',
+    `<p>Keep a ribbon at the page you’re viewing. Your ribbons are included in notebook backups.</p><div class="ribbon-list">${(state.bookmarks || []).map((r) => `<div><button class="secondary" data-ribbon="${r.id}">${esc(r.name)}</button><button type="button" class="text-action" data-remove-ribbon="${r.id}" aria-label="Remove ${esc(r.name)} ribbon">Remove</button></div>`).join('')}</div><form id="ribbon-form"><label>Name for this page<input type="text" name="name" maxlength="40" required placeholder="For example, My ideas"></label><label class="check-label">Ribbon colour<select name="color"><option value="#725142">Cognac</option><option value="#426653">Forest</option><option value="#344e6e">Navy</option><option value="#863f52">Burgundy</option><option value="#9c7329">Antique gold</option><option value="#357e83">Peacock teal</option><option value="#685080">Plum</option><option value="#b15435">Copper</option></select></label><div class="modal-footer"><button class="primary" type="submit">Bookmark this page</button></div></form>`,
+  );
+}
+function backupSetup() {
+  openModal(
+    'Keep your days safe',
+    `<p>Your calendar and notebook save automatically on this device. A cloud copy lets you recover them if your iPad is lost, and continue on another device.</p><div class="backup-providers"><button class="secondary" data-action="backup-choose-google"><strong>Google Drive</strong><span>${state.settings.googleClientId || cloudConfig.googleClientId ? 'Connect your Google account' : 'Connection setup required'}</span></button><button class="secondary" data-action="backup-choose-dropbox" ${cloudConfig.dropboxAppKey ? '' : 'disabled'}><strong>Dropbox</strong><span>${cloudConfig.dropboxAppKey ? 'Connect your Dropbox account' : 'Awaiting application registration'}</span></button><button class="secondary" disabled><strong>Box</strong><span>Secure connection service required</span></button></div><p class="scratch-note">Cloud providers require a registered application and your consent. No connection is claimed until sign-in succeeds. Google Calendar synchronises appointments; notebook backup additionally includes notes, goals, tasks, pen strokes and ribbons.</p><div class="backup-steps"><p><strong>1.</strong> Choose a cloud account and connect it.</p><p><strong>2.</strong> Wait for “Saved · cloud copy” before relying on that backup.</p><p><strong>3.</strong> On another device, open Unbound and connect the same account. Review any conflicts before applying changes.</p></div><button class="secondary" data-action="export-backup">Save complete notebook to Files</button><p class="scratch-note">On iPad, keep this JSON file in Files → On My iPad, or choose your Google Drive, Dropbox or Box folder in Files. To recover, use Settings → Restore from file. This includes your original ink, not just a printed calendar.</p><div class="modal-footer"><button class="secondary" data-action="backup-later">Set up later</button><button class="primary" data-action="protect-storage">Protect device storage</button></div>`,
+  );
+}
 
-function writingFields(root){return [...root.querySelectorAll('textarea,input:not([type]),input[type="text"],input[type="search"]')].filter(f=>!f.disabled&&!f.readOnly&&!f.hasAttribute('data-no-writing-tools')&&!f.closest('[inert]'));}
-let writingToolCleanup=new Map();
-function attachWritingTools(root){
- writingToolCleanup.get(root)?.();const controller=new AbortController();writingToolCleanup.set(root,()=>controller.abort());const signal=controller.signal;
- root.querySelectorAll('.write-tools').forEach(t=>{const parent=t.parentElement;t.remove();if(parent?.tagName==='DIV'&&parent.hasAttribute('style')&&!parent.children.length&&!parent.textContent.trim())parent.remove();});
- const fields=writingFields(root);if(!fields.length)return;
- const holder=document.createElement('div');holder.className='write-tools shared-write-tools';
- holder.innerHTML=tools().replace('<div class="write-tools">','').replace('</div>','');
- fields.forEach(field=>{field.dataset.writingKey='writing-'+(++writingSequence);field.setAttribute('autocapitalize','sentences');});
- root.append(holder);
- holder.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
- if(!focusField?.isConnected||!fields.includes(focusField))focusField=null;
- holder.hidden=true;
- const position=()=>{if(holder.hidden||!focusField?.isConnected)return;if(document.querySelector('dialog[open]')&&!root.closest('dialog[open]')){holder.hidden=true;return;}const r=focusField.getBoundingClientRect(),v=window.visualViewport,bottom=(v?.offsetTop||0)+(v?.height||innerHeight),dialogHeader=root.closest('dialog[open]')?.querySelector('.modal-head'),headerBottom=dialogHeader?.getBoundingClientRect().bottom||0;const top=(v?.offsetTop||0)+Math.max(8,headerBottom+6),width=176,height=56;const below=r.bottom+6,above=r.top-height-6;const quickEntry=innerWidth<=650&&focusField.closest("#task-quick,#reminder-quick,#ritual-quick");const y=quickEntry&&below+height<=bottom?below:(above>=top?above:Math.min(below,bottom-height-6));holder.style.setProperty('left',Math.max(8,Math.min(r.right-width,innerWidth-width))+'px','important');holder.style.setProperty('top',Math.max(top,y)+'px','important');};
- fields.forEach(field=>{field.addEventListener('focus',()=>{focusField=field;holder.hidden=false;position();},{signal});field.addEventListener('blur',()=>{holder.hidden=true;},{signal});});holder.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;holder.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(focusField?.matches('[data-task-notes]')){const surface=focusField.closest('[data-task-note-writing]'),canvas=surface?.querySelector('[data-task-note-canvas]');if(canvas?.dataset.taskNoteInkReady){const enabled=b.dataset.action==='pencil';surface.classList.toggle('ink-active',enabled);canvas.style.pointerEvents=enabled?'auto':'none';canvas.style.touchAction=enabled?'none':'auto';if(!enabled&&b.dataset.action==='keyboard')focusField.focus({preventScroll:true});}}},{signal});
- root.addEventListener('scroll',position,{passive:true,capture:true,signal});
- window.visualViewport?.addEventListener('resize',position,{passive:true,signal});
- window.visualViewport?.addEventListener('scroll',position,{passive:true,signal});
-}
-function chooseWritingField(button){
- const root=button.closest('#modal-content')||app;
- if(!focusField?.isConnected||!root.contains(focusField)){const fields=writingFields(root).filter(f=>!f.hasAttribute('data-no-writing-tools'));const visible=fields.filter(f=>{const r=f.getBoundingClientRect();return r.width>0&&r.bottom>80&&r.top<innerHeight-80;});focusField=visible.find(f=>f.matches('textarea'))||visible[0]||fields.find(f=>f.matches('textarea'))||fields[0]||null;}
- if(focusField){const select=root.querySelector('.writing-target');if(select)select.value=focusField.dataset.writingKey;focusField.setAttribute('inputmode','text');focusField.focus({preventScroll:true});}
- return focusField;
-}
-function showMobileWritingKeyboard(field){
- if(!field||!/Android/i.test(navigator.userAgent||''))return;
- field.setAttribute('inputmode','text');
- try{navigator.virtualKeyboard?.show?.();}catch{}
-}
-function rememberPage(){try{localStorage.setItem(KEY+'-last-page',JSON.stringify({date,section,view,noteId}));}catch{}}
-function renderRibbons(){document.querySelector('.named-ribbons')?.remove();const shell=document.querySelector('.book-shell')||document.querySelector('.cover-book');if(!shell)return;const nav=document.createElement('nav');nav.className='named-ribbons';nav.setAttribute('aria-label','Bookmarked pages');if(closed)nav.classList.add('cover-bookmarks');nav.innerHTML=(state.bookmarks||[]).map((r,i)=>`<button data-ribbon="${r.id}" class="fabric-ribbon" aria-label="Open bookmark ${esc(r.name)}" style="--ribbon-colour:${/^#[a-f0-9]{6}$/i.test(r.color)?r.color:'#725142'};--ribbon-length:${94+(i%3)*12}px;--ribbon-tilt:${[-3,2,-1,3][i%4]}deg" title="${esc(r.name)}"><span class="ribbon-fabric"><span class="ribbon-label">${esc(r.name)}</span></span></button>`).join('')+'<button class="ribbon-add" data-action="ribbons" aria-label="Manage named ribbons">+ Ribbon</button>';shell.append(nav);}
-function ribbonManager(){openModal('Your named ribbons',`<p>Keep a ribbon at the page you’re viewing. Your ribbons are included in notebook backups.</p><div class="ribbon-list">${(state.bookmarks||[]).map(r=>`<div><button class="secondary" data-ribbon="${r.id}">${esc(r.name)}</button><button type="button" class="text-action" data-remove-ribbon="${r.id}" aria-label="Remove ${esc(r.name)} ribbon">Remove</button></div>`).join('')}</div><form id="ribbon-form"><label>Name for this page<input type="text" name="name" maxlength="40" required placeholder="For example, My ideas"></label><label class="check-label">Ribbon colour<select name="color"><option value="#725142">Cognac</option><option value="#426653">Forest</option><option value="#344e6e">Navy</option><option value="#863f52">Burgundy</option><option value="#9c7329">Antique gold</option><option value="#357e83">Peacock teal</option><option value="#685080">Plum</option><option value="#b15435">Copper</option></select></label><div class="modal-footer"><button class="primary" type="submit">Bookmark this page</button></div></form>`);}
-function backupSetup(){openModal('Keep your days safe',`<p>Your calendar and notebook save automatically on this device. A cloud copy lets you recover them if your iPad is lost, and continue on another device.</p><div class="backup-providers"><button class="secondary" data-action="backup-choose-google"><strong>Google Drive</strong><span>${state.settings.googleClientId||cloudConfig.googleClientId?'Connect your Google account':'Connection setup required'}</span></button><button class="secondary" data-action="backup-choose-dropbox" ${cloudConfig.dropboxAppKey?'':'disabled'}><strong>Dropbox</strong><span>${cloudConfig.dropboxAppKey?'Connect your Dropbox account':'Awaiting application registration'}</span></button><button class="secondary" disabled><strong>Box</strong><span>Secure connection service required</span></button></div><p class="scratch-note">Cloud providers require a registered application and your consent. No connection is claimed until sign-in succeeds. Google Calendar synchronises appointments; notebook backup additionally includes notes, goals, tasks, pen strokes and ribbons.</p><div class="backup-steps"><p><strong>1.</strong> Choose a cloud account and connect it.</p><p><strong>2.</strong> Wait for “Saved · cloud copy” before relying on that backup.</p><p><strong>3.</strong> On another device, open Unbound and connect the same account. Review any conflicts before applying changes.</p></div><button class="secondary" data-action="export-backup">Save complete notebook to Files</button><p class="scratch-note">On iPad, keep this JSON file in Files → On My iPad, or choose your Google Drive, Dropbox or Box folder in Files. To recover, use Settings → Restore from file. This includes your original ink, not just a printed calendar.</p><div class="modal-footer"><button class="secondary" data-action="backup-later">Set up later</button><button class="primary" data-action="protect-storage">Protect device storage</button></div>`);}
-
-function attachQuickDelete(root){
- const add=(el,attribute,value,label,extra={})=>{if(el.closest('[inert],.task-widget')||el.dataset.quickDeleteAttached)return;el.dataset.quickDeleteAttached='true';const b=document.createElement('button');b.type='button';b.className='quick-delete';b.setAttribute(attribute,value);for(const [key,v]of Object.entries(extra))b.setAttribute(key,v);b.setAttribute('aria-label','Delete '+label);b.title='Delete '+label;b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg>';el.after(b);};
- root.querySelectorAll('[data-edit-event]').forEach(el=>add(el,'data-delete-event',el.dataset.editEvent,el.textContent.trim()));
- root.querySelectorAll('[data-edit-task]').forEach(el=>add(el,'data-delete-task',el.dataset.editTask,el.textContent.trim()));
- root.querySelectorAll('[data-note]').forEach(el=>add(el,'data-delete-note',el.dataset.note,el.textContent.trim()));
- root.querySelectorAll('[data-edit-habit]').forEach(el=>add(el,'data-delete-habit',el.dataset.editHabit,el.textContent.trim()));
- root.querySelectorAll('[data-matrix-edit]').forEach(el=>{const t=state.tasks.find(t=>t.id===el.dataset.matrixEdit);if(t)add(el,'data-delete-task',t.id,t.title);});
- root.querySelectorAll('[data-matrix-drag][data-matrix-step]').forEach(el=>{if(el.dataset.matrixStep)add(el,'data-delete-step',el.dataset.matrixStep,el.querySelector('label')?.textContent.trim()||'anchor step',{'data-parent-task':el.dataset.matrixDrag});});
- root.querySelectorAll('[data-entry]').forEach(el=>{if(!el.value||el.hasAttribute('data-no-quick-delete'))return;const label=el.getAttribute('aria-label')||'Writing';add(el,'data-clear-entry',el.dataset.entry,label,{'data-entry-label':label});});
+function attachQuickDelete(root) {
+  const add = (el, attribute, value, label, extra = {}) => {
+    if (el.closest('[inert],.task-widget') || el.dataset.quickDeleteAttached) return;
+    el.dataset.quickDeleteAttached = 'true';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quick-delete';
+    b.setAttribute(attribute, value);
+    for (const [key, v] of Object.entries(extra)) b.setAttribute(key, v);
+    b.setAttribute('aria-label', 'Delete ' + label);
+    b.title = 'Delete ' + label;
+    b.innerHTML =
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg>';
+    el.after(b);
+  };
+  root
+    .querySelectorAll('[data-edit-event]')
+    .forEach((el) => add(el, 'data-delete-event', el.dataset.editEvent, el.textContent.trim()));
+  root
+    .querySelectorAll('[data-edit-task]')
+    .forEach((el) => add(el, 'data-delete-task', el.dataset.editTask, el.textContent.trim()));
+  root
+    .querySelectorAll('[data-note]')
+    .forEach((el) => add(el, 'data-delete-note', el.dataset.note, el.textContent.trim()));
+  root
+    .querySelectorAll('[data-edit-habit]')
+    .forEach((el) => add(el, 'data-delete-habit', el.dataset.editHabit, el.textContent.trim()));
+  root.querySelectorAll('[data-matrix-edit]').forEach((el) => {
+    const t = state.tasks.find((t) => t.id === el.dataset.matrixEdit);
+    if (t) add(el, 'data-delete-task', t.id, t.title);
+  });
+  root.querySelectorAll('[data-matrix-drag][data-matrix-step]').forEach((el) => {
+    if (el.dataset.matrixStep)
+      add(
+        el,
+        'data-delete-step',
+        el.dataset.matrixStep,
+        el.querySelector('label')?.textContent.trim() || 'anchor step',
+        { 'data-parent-task': el.dataset.matrixDrag },
+      );
+  });
+  root.querySelectorAll('[data-entry]').forEach((el) => {
+    if (!el.value || el.hasAttribute('data-no-quick-delete')) return;
+    const label = el.getAttribute('aria-label') || 'Writing';
+    add(el, 'data-clear-entry', el.dataset.entry, label, { 'data-entry-label': label });
+  });
 }
 
 /* A single paper leaf follows the finger; scrolling and writing retain native gestures. */
-let daySwipe=null,swipeTurnProgress=0;
-function capturePage(book){if(!book)return null;const copy=book.cloneNode(true);const live=book.querySelectorAll('input,textarea,select');copy.querySelectorAll('input,textarea,select').forEach((f,i)=>{f.value=live[i].value;});const scroll=copy.querySelector('.page-content');if(scroll)scroll.dataset.turnScroll=String(book.querySelector('.page-content').scrollTop);return copy;}
-function pageTransform(progress,backwards){const angle=(backwards?1:-1)*progress*178;return `rotateY(${angle}deg) translateZ(${Math.sin(progress*Math.PI)*18}px)`;}
-function createPageLeaf(book,departing,backwards){
- book.querySelectorAll('.turn-leaf,.turn-shadow').forEach(e=>e.remove());
- const leaf=document.createElement('div');leaf.className='turn-leaf'+(backwards?' backwards':'');leaf.inert=true;leaf.setAttribute('aria-hidden','true');
- const face=document.createElement('div');face.className='leaf-face';
- const width=book.clientWidth,height=book.clientHeight;
- departing.className='departing-page';departing.style.width=width+'px';departing.style.height=height+'px';departing.style.padding=getComputedStyle(book).padding;
- departing.querySelectorAll('.turn-leaf,.turn-shadow').forEach(e=>e.remove());
- departing.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
- // cloneNode does not reliably copy the live value or the inner scrolling position.
- 
- const scroll=departing.querySelector('.page-content');
- face.append(departing);leaf.append(face);book.append(leaf);if(scroll)scroll.scrollTop=Number(scroll.dataset.turnScroll)||0;
- const shadow=document.createElement('div');shadow.className='turn-shadow'+(backwards?' backwards':'');shadow.setAttribute('aria-hidden','true');book.append(shadow);
- return {leaf,shadow,backwards};
+let daySwipe = null,
+  swipeTurnProgress = 0;
+function capturePage(book) {
+  if (!book) return null;
+  const copy = book.cloneNode(true);
+  const live = book.querySelectorAll('input,textarea,select');
+  copy.querySelectorAll('input,textarea,select').forEach((f, i) => {
+    f.value = live[i].value;
+  });
+  const scroll = copy.querySelector('.page-content');
+  if (scroll) scroll.dataset.turnScroll = String(book.querySelector('.page-content').scrollTop);
+  return copy;
 }
-function positionPage(turn,progress){turn.leaf.style.transform=pageTransform(progress,turn.backwards);turn.shadow.style.opacity=String(Math.sin(progress*Math.PI)*.55);turn.shadow.style.transform=`scaleX(${Math.max(.05,1-progress)})`;}
-function animatePageTurn(book,departing,backwards,progress=0){
- const turn=createPageLeaf(book,departing,backwards);positionPage(turn,progress);
- const animation=turn.leaf.animate([{transform:pageTransform(progress,backwards),opacity:1},{transform:pageTransform(1,backwards),opacity:0}],{duration:Math.max(140,340*(1-progress)),easing:'cubic-bezier(.2,.65,.25,1)',fill:'forwards'});
- turn.shadow.animate([{opacity:.4},{opacity:0}],{duration:340,fill:'forwards'});
- const finish=()=>{turn.leaf.remove();turn.shadow.remove();};animation.onfinish=finish;animation.oncancel=finish;
+function pageTransform(progress, backwards) {
+  const angle = (backwards ? 1 : -1) * progress * 178;
+  return `rotateY(${angle}deg) translateZ(${Math.sin(progress * Math.PI) * 18}px)`;
 }
-function cancelDaySwipe(){const s=daySwipe;daySwipe=null;if(!s?.turn)return;const t=s.turn;const animation=t.leaf.animate([{transform:pageTransform(s.progress,t.backwards)},{transform:pageTransform(0,t.backwards)}],{duration:140,easing:'ease-out'});animation.onfinish=()=>{t.leaf.remove();t.shadow.remove();};}
-app.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='touch'||!e.isPrimary||closed||section!=='calendar'||view!=='day'||modal.open)return;
- if(e.target.closest('button,input,textarea,select,a,canvas,[contenteditable],.month-tabs,.section-tabs,.named-ribbons')||window.getSelection()?.toString())return;
- const book=e.target.closest('[data-day-swipe]');if(!book)return;
- daySwipe={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),date,book,progress:0};
+function createPageLeaf(book, departing, backwards) {
+  book.querySelectorAll('.turn-leaf,.turn-shadow').forEach((e) => e.remove());
+  const leaf = document.createElement('div');
+  leaf.className = 'turn-leaf' + (backwards ? ' backwards' : '');
+  leaf.inert = true;
+  leaf.setAttribute('aria-hidden', 'true');
+  const face = document.createElement('div');
+  face.className = 'leaf-face';
+  const width = book.clientWidth,
+    height = book.clientHeight;
+  departing.className = 'departing-page';
+  departing.style.width = width + 'px';
+  departing.style.height = height + 'px';
+  departing.style.padding = getComputedStyle(book).padding;
+  departing.querySelectorAll('.turn-leaf,.turn-shadow').forEach((e) => e.remove());
+  departing.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  // cloneNode does not reliably copy the live value or the inner scrolling position.
+
+  const scroll = departing.querySelector('.page-content');
+  face.append(departing);
+  leaf.append(face);
+  book.append(leaf);
+  if (scroll) scroll.scrollTop = Number(scroll.dataset.turnScroll) || 0;
+  const shadow = document.createElement('div');
+  shadow.className = 'turn-shadow' + (backwards ? ' backwards' : '');
+  shadow.setAttribute('aria-hidden', 'true');
+  book.append(shadow);
+  return { leaf, shadow, backwards };
+}
+function positionPage(turn, progress) {
+  turn.leaf.style.transform = pageTransform(progress, turn.backwards);
+  turn.shadow.style.opacity = String(Math.sin(progress * Math.PI) * 0.55);
+  turn.shadow.style.transform = `scaleX(${Math.max(0.05, 1 - progress)})`;
+}
+function animatePageTurn(book, departing, backwards, progress = 0) {
+  const turn = createPageLeaf(book, departing, backwards);
+  positionPage(turn, progress);
+  const animation = turn.leaf.animate(
+    [
+      { transform: pageTransform(progress, backwards), opacity: 1 },
+      { transform: pageTransform(1, backwards), opacity: 0 },
+    ],
+    {
+      duration: Math.max(140, 340 * (1 - progress)),
+      easing: 'cubic-bezier(.2,.65,.25,1)',
+      fill: 'forwards',
+    },
+  );
+  turn.shadow.animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: 340, fill: 'forwards' });
+  const finish = () => {
+    turn.leaf.remove();
+    turn.shadow.remove();
+  };
+  animation.onfinish = finish;
+  animation.oncancel = finish;
+}
+function cancelDaySwipe() {
+  const s = daySwipe;
+  daySwipe = null;
+  if (!s?.turn) return;
+  const t = s.turn;
+  const animation = t.leaf.animate(
+    [
+      { transform: pageTransform(s.progress, t.backwards) },
+      { transform: pageTransform(0, t.backwards) },
+    ],
+    { duration: 140, easing: 'ease-out' },
+  );
+  animation.onfinish = () => {
+    t.leaf.remove();
+    t.shadow.remove();
+  };
+}
+app.addEventListener('pointerdown', (e) => {
+  if (
+    e.pointerType !== 'touch' ||
+    !e.isPrimary ||
+    closed ||
+    section !== 'calendar' ||
+    view !== 'day' ||
+    modal.open
+  )
+    return;
+  if (
+    e.target.closest(
+      'button,input,textarea,select,a,canvas,[contenteditable],.month-tabs,.section-tabs,.named-ribbons',
+    ) ||
+    window.getSelection()?.toString()
+  )
+    return;
+  const book = e.target.closest('[data-day-swipe]');
+  if (!book) return;
+  daySwipe = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    time: performance.now(),
+    date,
+    book,
+    progress: 0,
+  };
 });
-app.addEventListener('pointermove',e=>{
- const s=daySwipe;if(!s||e.pointerId!==s.id)return;
- const dx=e.clientX-s.x,dy=e.clientY-s.y;
- if(!s.turn){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){cancelDaySwipe();return;}if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;
- s.backwards=dx>0;s.book.setPointerCapture(e.pointerId);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)s.turn=createPageLeaf(s.book,capturePage(s.book),s.backwards);s.horizontal=true;}
- const distance=Math.max(0,(s.backwards?1:-1)*dx);s.progress=Math.min(.8,distance/(s.book.clientWidth*.55));if(s.turn)positionPage(s.turn,s.progress);
+app.addEventListener('pointermove', (e) => {
+  const s = daySwipe;
+  if (!s || e.pointerId !== s.id) return;
+  const dx = e.clientX - s.x,
+    dy = e.clientY - s.y;
+  if (!s.turn) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+      cancelDaySwipe();
+      return;
+    }
+    if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    s.backwards = dx > 0;
+    s.book.setPointerCapture(e.pointerId);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      s.turn = createPageLeaf(s.book, capturePage(s.book), s.backwards);
+    s.horizontal = true;
+  }
+  const distance = Math.max(0, (s.backwards ? 1 : -1) * dx);
+  s.progress = Math.min(0.8, distance / (s.book.clientWidth * 0.55));
+  if (s.turn) positionPage(s.turn, s.progress);
 });
-app.addEventListener('pointercancel',cancelDaySwipe);
-app.addEventListener('pointerup',e=>{
- const s=daySwipe;if(!s||s.id!==e.pointerId)return;
- const dx=e.clientX-s.x,dy=e.clientY-s.y,elapsed=performance.now()-s.time;
- if(closed||section!=='calendar'||view!=='day'||s.date!==date||modal.open||Math.abs(dx)<24||Math.abs(dx)<Math.abs(dy)*1.2||elapsed>2500||window.getSelection()?.toString()){cancelDaySwipe();return;}
- daySwipe=null;s.turn?.leaf.remove();s.turn?.shadow.remove();swipeTurnProgress=s.progress;navigate(dx<0?1:-1);
+app.addEventListener('pointercancel', cancelDaySwipe);
+app.addEventListener('pointerup', (e) => {
+  const s = daySwipe;
+  if (!s || s.id !== e.pointerId) return;
+  const dx = e.clientX - s.x,
+    dy = e.clientY - s.y,
+    elapsed = performance.now() - s.time;
+  if (
+    closed ||
+    section !== 'calendar' ||
+    view !== 'day' ||
+    s.date !== date ||
+    modal.open ||
+    Math.abs(dx) < 24 ||
+    Math.abs(dx) < Math.abs(dy) * 1.2 ||
+    elapsed > 2500 ||
+    window.getSelection()?.toString()
+  ) {
+    cancelDaySwipe();
+    return;
+  }
+  daySwipe = null;
+  s.turn?.leaf.remove();
+  s.turn?.shadow.remove();
+  swipeTurnProgress = s.progress;
+  navigate(dx < 0 ? 1 : -1);
 });
 
-function renderLegacyGoals(){return `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">${tools()}</div><section class="side-section"><h2>The bigger picture</h2>${ruled(`goals:${year()}:year`,'Your goals for the year','style="min-height:100px;height:100px"')}</section><div class="goals-grid">${months.map((m,i)=>`<section class="goal-box"><h2>${m}</h2>${ruled(`goals:${year()}:${i}`,`Goals for ${m}`)}<div class="goal-actions"><button class="text-action" data-goal-task="${i}">Make a task from this goal</button></div></section>`).join('')}</div>`;}
-function budgetLinkSources(){
- return plannerRecords().filter(record=>record.template.id==='household-budget'&&!record.archived);
+function renderLegacyGoals() {
+  return `<div style="display:flex;justify-content:flex-end;margin-bottom:12px">${tools()}</div><section class="side-section"><h2>The bigger picture</h2>${ruled(`goals:${year()}:year`, 'Your goals for the year', 'style="min-height:100px;height:100px"')}</section><div class="goals-grid">${months.map((m, i) => `<section class="goal-box"><h2>${m}</h2>${ruled(`goals:${year()}:${i}`, `Goals for ${m}`)}<div class="goal-actions"><button class="text-action" data-goal-task="${i}">Make a task from this goal</button></div></section>`).join('')}</div>`;
 }
-function resolveBudgetLink(raw){
- let ref;
- try{ref=JSON.parse(raw);}catch{return null;}
- if(!ref||typeof ref.id!=='string'||typeof ref.month!=='string'||typeof ref.planner!=='string'||!budgetLinkSources().some(record=>record.key===ref.planner))return null;
- const row=savedBudgetRows(entry(`budget:${ref.planner}:data`)).find(item=>item.month===ref.month&&item.id===ref.id);
- return row?{...row,planner:ref.planner}:null;
+function budgetLinkSources() {
+  return plannerRecords().filter(
+    (record) => record.template.id === 'household-budget' && !record.archived,
+  );
 }
-function chooseBudgetLink({value,update}){
- const sources=budgetLinkSources().map(record=>({record,rows:savedBudgetRows(entry(`budget:${record.key}:data`))})).filter(source=>source.rows.length);
- if(!sources.length){toast('There are no saved budget entries to link yet.');return;}
- const current=resolveBudgetLink(value);
- const groups=sources.map(({record,rows})=>`<optgroup label="${esc(record.title)}">${rows.map(row=>{
-  const ref=JSON.stringify({planner:record.key,month:row.month,id:row.id});
-  const selected=current?.planner===record.key&&current.month===row.month&&current.id===row.id;
-  return `<option value="${esc(ref)}" ${selected?'selected':''}>${esc([row.month,row.category,row.name].filter(Boolean).join(' · '))}</option>`;
- }).join('')}</optgroup>`).join('');
- openModal('Link a budget entry',`<form id="smart-budget-link-form"><p>The form reads the saved amount. It will not create or change a budget entry.</p><label>Budget entry<select name="budgetEntry" required><option value="">Choose a saved entry</option>${groups}</select></label><div class="form-actions"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
- document.querySelector('#smart-budget-link-form').addEventListener('submit',event=>{
-  event.preventDefault();event.stopPropagation();
-  const selected=event.currentTarget.elements.budgetEntry.value;
-  if(!resolveBudgetLink(selected)){toast('That budget entry is no longer available.');return;}
-  if(update(selected))closeModal();
- });
+function resolveBudgetLink(raw) {
+  let ref;
+  try {
+    ref = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (
+    !ref ||
+    typeof ref.id !== 'string' ||
+    typeof ref.month !== 'string' ||
+    typeof ref.planner !== 'string' ||
+    !budgetLinkSources().some((record) => record.key === ref.planner)
+  )
+    return null;
+  const row = savedBudgetRows(entry(`budget:${ref.planner}:data`)).find(
+    (item) => item.month === ref.month && item.id === ref.id,
+  );
+  return row ? { ...row, planner: ref.planner } : null;
 }
-function reviewBudgetLink({value,amount,isCurrent}){
- if(!isCurrent()||Accounts.user&&accountManager?.cloudChecked()!==true){toast('Wait for the notebook to finish checking the account before reviewing this change.');return;}
- const row=resolveBudgetLink(value);
- if(!row?.canReviewPlanned){toast('This item can only be edited in Budget Planner.');return;}
- const key=`budget:${row.planner}:data`,before=state.entries[key];
- const next=plannedBudgetReview(before,row.month,row.id,amount);
- if(!next){toast('Enter a different, non-negative GBP amount with no more than two decimal places.');return;}
- const display=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}),money=minor=>display.format(minor/100);
- openModal('Review linked budget amount',`<p><strong>${esc(next.name)}</strong> · ${esc(next.month)}</p><p>${esc(next.category)}</p>
+function chooseBudgetLink({ value, update }) {
+  const sources = budgetLinkSources()
+    .map((record) => ({ record, rows: savedBudgetRows(entry(`budget:${record.key}:data`)) }))
+    .filter((source) => source.rows.length);
+  if (!sources.length) {
+    toast('There are no saved budget entries to link yet.');
+    return;
+  }
+  const current = resolveBudgetLink(value);
+  const groups = sources
+    .map(
+      ({ record, rows }) =>
+        `<optgroup label="${esc(record.title)}">${rows
+          .map((row) => {
+            const ref = JSON.stringify({ planner: record.key, month: row.month, id: row.id });
+            const selected =
+              current?.planner === record.key &&
+              current.month === row.month &&
+              current.id === row.id;
+            return `<option value="${esc(ref)}" ${selected ? 'selected' : ''}>${esc([row.month, row.category, row.name].filter(Boolean).join(' · '))}</option>`;
+          })
+          .join('')}</optgroup>`,
+    )
+    .join('');
+  openModal(
+    'Link a budget entry',
+    `<form id="smart-budget-link-form"><p>The form reads the saved amount. It will not create or change a budget entry.</p><label>Budget entry<select name="budgetEntry" required><option value="">Choose a saved entry</option>${groups}</select></label><div class="form-actions"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`,
+  );
+  document.querySelector('#smart-budget-link-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const selected = event.currentTarget.elements.budgetEntry.value;
+    if (!resolveBudgetLink(selected)) {
+      toast('That budget entry is no longer available.');
+      return;
+    }
+    if (update(selected)) closeModal();
+  });
+}
+function reviewBudgetLink({ value, amount, isCurrent }) {
+  if (!isCurrent() || (Accounts.user && accountManager?.cloudChecked() !== true)) {
+    toast('Wait for the notebook to finish checking the account before reviewing this change.');
+    return;
+  }
+  const row = resolveBudgetLink(value);
+  if (!row?.canReviewPlanned) {
+    toast('This item can only be edited in Budget Planner.');
+    return;
+  }
+  const key = `budget:${row.planner}:data`,
+    before = state.entries[key];
+  const next = plannedBudgetReview(before, row.month, row.id, amount);
+  if (!next) {
+    toast('Enter a different, non-negative GBP amount with no more than two decimal places.');
+    return;
+  }
+  const display = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }),
+    money = (minor) => display.format(minor / 100);
+  openModal(
+    'Review linked budget amount',
+    `<p><strong>${esc(next.name)}</strong> · ${esc(next.month)}</p><p>${esc(next.category)}</p>
   <dl><dt>Current planned amount</dt><dd>${money(next.prior)}</dd><dt>Proposed planned amount</dt><dd>${money(next.amount)}</dd></dl>
   <p>Only this one-off planned amount in this budget month changes. No payment is made. Actual spending and other entries stay the same.</p>
-  <p class="error-text" id="review-budget-error" role="alert"></p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" id="review-budget-save">Save planned amount</button></div>`);
- document.querySelector('#review-budget-save').addEventListener('click',()=>{
-  const error=document.querySelector('#review-budget-error'),fresh=resolveBudgetLink(value);
-  if(!isCurrent()||Accounts.user&&accountManager?.cloudChecked()!==true||state.entries[key]!==before||!fresh?.canReviewPlanned){
-   error.textContent='The form amount or budget changed. Close this review and reopen it.';return;
+  <p class="error-text" id="review-budget-error" role="alert"></p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" id="review-budget-save">Save planned amount</button></div>`,
+  );
+  document.querySelector('#review-budget-save').addEventListener('click', () => {
+    const error = document.querySelector('#review-budget-error'),
+      fresh = resolveBudgetLink(value);
+    if (
+      !isCurrent() ||
+      (Accounts.user && accountManager?.cloudChecked() !== true) ||
+      state.entries[key] !== before ||
+      !fresh?.canReviewPlanned
+    ) {
+      error.textContent = 'The form amount or budget changed. Close this review and reopen it.';
+      return;
+    }
+    const data = state.entries;
+    data[key] = next.raw;
+    let saved = false;
+    try {
+      saved = save({ acceptRecoveryMirror: true, skipGoogleTaskSync: true }) !== false;
+    } catch {}
+    if (!saved) {
+      data[key] = before;
+      error.textContent = 'The planned amount could not be saved.';
+      return;
+    }
+    closeModal();
+    render();
+    toast('Planned amount updated in this notebook.');
+  });
+}
+function openBudgetLink(value) {
+  const row = resolveBudgetLink(value);
+  if (!row) {
+    toast('This budget entry is unavailable.');
+    return;
   }
-  const data=state.entries;data[key]=next.raw;let saved=false;
-  try{saved=save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})!==false;}catch{}
-  if(!saved){data[key]=before;error.textContent='The planned amount could not be saved.';return;}
-  closeModal();render();toast('Planned amount updated in this notebook.');
- });
+  plannerPage = row.planner;
+  section = 'goals';
+  closed = false;
+  plannerManagingForms = false;
+  plannerPinned = false;
+  plannerMode = 'forms';
+  render();
+  const input =
+    row.active && document.querySelector(`[data-budget-item-name="${CSS.escape(row.id)}"]`);
+  if (input) {
+    input.focus();
+    input.scrollIntoView({ block: 'nearest' });
+  } else toast(`Linked entry: ${row.name} · ${row.month}`);
 }
-function openBudgetLink(value){
- const row=resolveBudgetLink(value);
- if(!row){toast('This budget entry is unavailable.');return;}
- plannerPage=row.planner;section='goals';closed=false;plannerManagingForms=false;plannerPinned=false;plannerMode='forms';render();
- const input=row.active&&document.querySelector(`[data-budget-item-name="${CSS.escape(row.id)}"]`);
- if(input){input.focus();input.scrollIntoView({block:'nearest'});}
- else toast(`Linked entry: ${row.name} · ${row.month}`);
+function resolveFormReference(destination, raw) {
+  if (typeof raw !== 'string' || !raw) return null;
+  return resolveNumericFormReference(raw, {
+    destination,
+    recordFor: (key) => {
+      const type = state.entries[`form:${key}:type`],
+        title = state.entries[`form:${key}:title`];
+      return type === 'custom'
+        ? {
+            key,
+            title,
+            template: { id: type },
+            archived: state.entries[`form:${key}:archived`] === 'yes',
+            deleted: state.entries[`form:${key}:deleted`] === 'yes',
+          }
+        : null;
+    },
+    definitionFor: (key) => customBuilder.get(key),
+    answerFor: (form, field) => state.entries[`form:${form}:custom:${field}:value`],
+    entryFor: (key) => state.entries[key],
+    resolveBudgetLink,
+  });
 }
-function resolveFormReference(destination,raw){
- if(typeof raw!=='string'||!raw)return null;
- return resolveNumericFormReference(raw,{destination,recordFor:key=>{
-   const type=state.entries[`form:${key}:type`],title=state.entries[`form:${key}:title`];
-   return type==='custom'?{key,title,template:{id:type},archived:state.entries[`form:${key}:archived`]==='yes',deleted:state.entries[`form:${key}:deleted`]==='yes'}:null;
-  },definitionFor:key=>customBuilder.get(key),answerFor:(form,field)=>state.entries[`form:${form}:custom:${field}:value`],entryFor:key=>state.entries[key],resolveBudgetLink});
-}
-function chooseFormReference({form,value,update}){
- const records=plannerRecords().filter(record=>record.key!==form&&record.template.id==='custom'&&!record.archived);
- const current=resolveFormReference(form,value);
- const groups=records.map(record=>{
-  const fields=customBuilder.get(record.key)?.components.filter(isFormReferenceSource)||[];
-  if(!fields.length)return '';
-  return `<optgroup label="${esc(record.title)}">${fields.map(field=>{
-   const ref=JSON.stringify({form:record.key,field:field.id});
-   return `<option value="${esc(ref)}" ${current?.form===record.key&&current.field===field.id?'selected':''}>${esc(field.title||'Untitled field')}</option>`;
-  }).join('')}</optgroup>`;
- }).join('');
- if(!groups){toast('Add a Number, Currency, Percentage or Calculation to another form before linking it.');return;}
- openModal('Link a number from another form',`<form id="smart-reference-form"><p>Read an answer or calculated result from another form without copying or changing it.</p>
+function chooseFormReference({ form, value, update }) {
+  const records = plannerRecords().filter(
+    (record) => record.key !== form && record.template.id === 'custom' && !record.archived,
+  );
+  const current = resolveFormReference(form, value);
+  const groups = records
+    .map((record) => {
+      const fields = customBuilder.get(record.key)?.components.filter(isFormReferenceSource) || [];
+      if (!fields.length) return '';
+      return `<optgroup label="${esc(record.title)}">${fields
+        .map((field) => {
+          const ref = JSON.stringify({ form: record.key, field: field.id });
+          return `<option value="${esc(ref)}" ${current?.form === record.key && current.field === field.id ? 'selected' : ''}>${esc(field.title || 'Untitled field')}</option>`;
+        })
+        .join('')}</optgroup>`;
+    })
+    .join('');
+  if (!groups) {
+    toast('Add a Number, Currency, Percentage or Calculation to another form before linking it.');
+    return;
+  }
+  openModal(
+    'Link a number from another form',
+    `<form id="smart-reference-form"><p>Read an answer or calculated result from another form without copying or changing it.</p>
  <label>Source number<select name="reference" required><option value="">Choose a field</option>${groups}</select></label>
- <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
- document.querySelector('#smart-reference-form').addEventListener('submit',event=>{
-  event.preventDefault();event.stopPropagation();
-  const ref=event.currentTarget.elements.reference.value;
-  if(!resolveFormReference(form,ref)){toast('That field is no longer available.');return;}
-  if(update(ref))closeModal();
- });
+ <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`,
+  );
+  document.querySelector('#smart-reference-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const ref = event.currentTarget.elements.reference.value;
+    if (!resolveFormReference(form, ref)) {
+      toast('That field is no longer available.');
+      return;
+    }
+    if (update(ref)) closeModal();
+  });
 }
-function openFormReference(destination,value){
- const reference=resolveFormReference(destination,value);
- if(!reference){toast('The original field is no longer available.');return;}
- plannerClick({plannerOpen:reference.form});
+function openFormReference(destination, value) {
+  const reference = resolveFormReference(destination, value);
+  if (!reference) {
+    toast('The original field is no longer available.');
+    return;
+  }
+  plannerClick({ plannerOpen: reference.form });
 }
-const resolveNoteLink=value=>resolveFormNoteLink(state.notes,value);
-function chooseNoteLink({value,update}){
- const pages=state.notes.flatMap(note=>{
-  const page=resolveFormNoteLink([note],note.id);
-  return page?[page]:[];
- }).sort((a,b)=>a.title.localeCompare(b.title,'en-GB'));
- if(!pages.length){toast('Add a page in Notes & Ideas first.');return;}
- const groups=['Note','Idea','Idea page'].map(kind=>{
-  const matching=pages.filter(page=>page.kind===kind);
-  return matching.length?`<optgroup label="${kind==='Idea page'?'Idea pages':kind+'s'}">${matching.map(page=>`<option value="${esc(page.id)}" ${page.id===value?'selected':''}>${esc(page.title)}</option>`).join('')}</optgroup>`:'';
- }).join('');
- openModal('Link a notebook page',`<form id="smart-note-link-form"><p>This stores a shortcut, not a copy. Edit the writing in the original page.</p><label>Notebook page<select name="linkedPage" required aria-label="Notebook page"><option value="">Choose a page</option>${groups}</select></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
- document.querySelector('#smart-note-link-form').addEventListener('submit',event=>{
-  event.preventDefault();event.stopPropagation();
-  const selected=event.currentTarget.elements.linkedPage.value;
-  if(!resolveNoteLink(selected)){toast('That notebook page is no longer available.');return;}
-  if(update(selected))closeModal();
- });
+const resolveNoteLink = (value) => resolveFormNoteLink(state.notes, value);
+function chooseNoteLink({ value, update }) {
+  const pages = state.notes
+    .flatMap((note) => {
+      const page = resolveFormNoteLink([note], note.id);
+      return page ? [page] : [];
+    })
+    .sort((a, b) => a.title.localeCompare(b.title, 'en-GB'));
+  if (!pages.length) {
+    toast('Add a page in Notes & Ideas first.');
+    return;
+  }
+  const groups = ['Note', 'Idea', 'Idea page']
+    .map((kind) => {
+      const matching = pages.filter((page) => page.kind === kind);
+      return matching.length
+        ? `<optgroup label="${kind === 'Idea page' ? 'Idea pages' : kind + 's'}">${matching.map((page) => `<option value="${esc(page.id)}" ${page.id === value ? 'selected' : ''}>${esc(page.title)}</option>`).join('')}</optgroup>`
+        : '';
+    })
+    .join('');
+  openModal(
+    'Link a notebook page',
+    `<form id="smart-note-link-form"><p>This stores a shortcut, not a copy. Edit the writing in the original page.</p><label>Notebook page<select name="linkedPage" required aria-label="Notebook page"><option value="">Choose a page</option>${groups}</select></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`,
+  );
+  document.querySelector('#smart-note-link-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const selected = event.currentTarget.elements.linkedPage.value;
+    if (!resolveNoteLink(selected)) {
+      toast('That notebook page is no longer available.');
+      return;
+    }
+    if (update(selected)) closeModal();
+  });
 }
-function openNoteLink(value){
- const linked=resolveNoteLink(value);
- if(!linked){toast('The original notebook page is no longer available.');return;}
- noteId=linked.id;closed=false;section='launchpad';ideaInboxOpen=false;
- rememberPage();render();
+function openNoteLink(value) {
+  const linked = resolveNoteLink(value);
+  if (!linked) {
+    toast('The original notebook page is no longer available.');
+    return;
+  }
+  noteId = linked.id;
+  closed = false;
+  section = 'launchpad';
+  ideaInboxOpen = false;
+  rememberPage();
+  render();
 }
-const noteAttachmentEntry=id=>state.entries[`idea:${id}:attachments`];
-const resolveMediaLink=value=>resolveFormMediaLink(state.notes,noteAttachmentEntry,value);
-function chooseMediaLink({value,update}){
- const selected=resolveMediaLink(value);
- const groups=state.notes.flatMap(note=>{
-  const page=resolveFormNoteLink([note],note?.id);
-  if(!page)return [];
-  const files=readFormMediaAssets(noteAttachmentEntry(page.id));
-  return files.length?[`<optgroup label="${esc(page.title)}">${files.map(file=>`<option value="${esc(JSON.stringify({page:page.id,asset:file.id}))}" ${selected?.page.id===page.id&&selected.asset.id===file.id?'selected':''}>${esc(file.name)}</option>`).join('')}</optgroup>`]:[];
- }).join('');
- if(!groups){toast('Add an image or file to a page in Notes & Ideas first.');return;}
- openModal('Link an attachment',`<form id="smart-media-link-form"><p>Use an image or file you already attached to a notebook page. The file stays where it is; nothing is uploaded or copied.</p><label>Notebook attachment<select name="linkedMedia" required aria-label="Notebook attachment"><option value="">Choose an attachment</option>${groups}</select></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
- document.querySelector('#smart-media-link-form').addEventListener('submit',event=>{
-  event.preventDefault();event.stopPropagation();
-  const ref=event.currentTarget.elements.linkedMedia.value;
-  if(!resolveMediaLink(ref)){toast('That attachment is no longer available.');return;}
-  if(update(ref))closeModal();
- });
+const noteAttachmentEntry = (id) => state.entries[`idea:${id}:attachments`];
+const resolveMediaLink = (value) => resolveFormMediaLink(state.notes, noteAttachmentEntry, value);
+function chooseMediaLink({ value, update }) {
+  const selected = resolveMediaLink(value);
+  const groups = state.notes
+    .flatMap((note) => {
+      const page = resolveFormNoteLink([note], note?.id);
+      if (!page) return [];
+      const files = readFormMediaAssets(noteAttachmentEntry(page.id));
+      return files.length
+        ? [
+            `<optgroup label="${esc(page.title)}">${files.map((file) => `<option value="${esc(JSON.stringify({ page: page.id, asset: file.id }))}" ${selected?.page.id === page.id && selected.asset.id === file.id ? 'selected' : ''}>${esc(file.name)}</option>`).join('')}</optgroup>`,
+          ]
+        : [];
+    })
+    .join('');
+  if (!groups) {
+    toast('Add an image or file to a page in Notes & Ideas first.');
+    return;
+  }
+  openModal(
+    'Link an attachment',
+    `<form id="smart-media-link-form"><p>Use an image or file you already attached to a notebook page. The file stays where it is; nothing is uploaded or copied.</p><label>Notebook attachment<select name="linkedMedia" required aria-label="Notebook attachment"><option value="">Choose an attachment</option>${groups}</select></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`,
+  );
+  document.querySelector('#smart-media-link-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const ref = event.currentTarget.elements.linkedMedia.value;
+    if (!resolveMediaLink(ref)) {
+      toast('That attachment is no longer available.');
+      return;
+    }
+    if (update(ref)) closeModal();
+  });
 }
-function attachMediaLink({update}){
- const pages=state.notes.map(note=>resolveFormNoteLink([note],note?.id)).filter(Boolean).sort((a,b)=>a.title.localeCompare(b.title,'en-GB'));
- if(!pages.length){toast('Create a page in Notes & Ideas to hold the attachment first.');return;}
- const scope=KEY;
- openModal('Attach a file to this form',`<form id="smart-media-attach-form">
+function attachMediaLink({ update }) {
+  const pages = state.notes
+    .map((note) => resolveFormNoteLink([note], note?.id))
+    .filter(Boolean)
+    .sort((a, b) => a.title.localeCompare(b.title, 'en-GB'));
+  if (!pages.length) {
+    toast('Create a page in Notes & Ideas to hold the attachment first.');
+    return;
+  }
+  const scope = KEY;
+  openModal(
+    'Attach a file to this form',
+    `<form id="smart-media-attach-form">
   <p>Choose which Notes &amp; Ideas page will hold the file. This form links to that one copy.</p>
-  <div class="form-grid"><label class="wide">Notebook page<select name="mediaOwner" required><option value="">Choose a page</option>${pages.map(page=>`<option value="${esc(page.id)}">${esc(page.kind+' · '+page.title)}</option>`).join('')}</select></label>
+  <div class="form-grid"><label class="wide">Notebook page<select name="mediaOwner" required><option value="">Choose a page</option>${pages.map((page) => `<option value="${esc(page.id)}">${esc(page.kind + ' · ' + page.title)}</option>`).join('')}</select></label>
   <label class="wide">File (up to 3 MB)<input name="mediaFile" type="file" accept="${esc(noteFormAttachmentAccept)}" required></label><div class="wide">${aiPhotoButton('data-form-photo-ai')}<div class="unbound-ai-photo-staged" data-form-photo-staged hidden><img alt="Generated attachment"><span>Image ready to attach</span><button type="button" class="text-action" data-form-photo-discard>Remove image</button></div></div></div>
   <p class="error-text" data-media-attach-error role="alert"></p>
-  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Attach and link</button></div></form>`);
- const form=document.querySelector('#smart-media-attach-form'),input=form.elements.mediaFile;
- const stage=form.querySelector('[data-form-photo-staged]');
- let aiFile=null;
- const unstage=()=>{aiFile=null;input.required=true;stage.hidden=true;stage.querySelector('img').removeAttribute('src');};
- input.addEventListener('change',()=>{if(input.files.length)unstage();});
- form.querySelector('[data-form-photo-discard]').addEventListener('click',unstage);
- form.querySelector('[data-form-photo-ai]').addEventListener('click',()=>openAIPhotoSource({
-  title:'Create an image for this form',
-  isActive:()=>form.isConnected&&modal.open&&KEY===scope&&!accountLocked&&!externalChange,
-  onPhoto:({file,dataURL})=>{aiFile=file;input.value='';input.required=false;stage.querySelector('img').src=dataURL;stage.hidden=false;return true;}
- }));
- form.addEventListener('submit',async event=>{
-  event.preventDefault();event.stopPropagation();
-  const file=aiFile||form.elements.mediaFile.files[0],pageId=form.elements.mediaOwner.value,error=form.querySelector('[data-media-attach-error]'),button=form.querySelector('[type=submit]');
-  if(button.disabled)return;
-  error.textContent='';button.disabled=true;
-  try{
-   const asset=await prepareFormNoteAttachment(file);
-   if(!modal.open||document.querySelector('#smart-media-attach-form')!==form)return;
-   if(KEY!==scope||accountLocked||externalChange||storageCorrupt||!resolveFormNoteLink(state.notes,pageId))throw Error('The selected notebook page changed. Reopen this form and choose a page.');
-   const data=state.entries,key=`idea:${pageId}:attachments`,before=data[key],staged=stageFormNoteAttachment(before,asset);
-   if(staged.added)data[key]=staged.raw;
-   const ref=JSON.stringify({page:pageId,asset:staged.id});
-   if(!update(ref)){
-    if(staged.added){if(before===undefined)delete data[key];else data[key]=before;}
-    throw Error('The attachment could not be saved. Reopen the form and try again.');
-   }
-   closeModal();toast(staged.added?'Attached to the notebook page and linked here.':'Linked the existing copy from this notebook page.');
-  }catch(reason){if(form.isConnected)error.textContent=reason.message;}
-  finally{button.disabled=false;}
- });
+  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Attach and link</button></div></form>`,
+  );
+  const form = document.querySelector('#smart-media-attach-form'),
+    input = form.elements.mediaFile;
+  const stage = form.querySelector('[data-form-photo-staged]');
+  let aiFile = null;
+  const unstage = () => {
+    aiFile = null;
+    input.required = true;
+    stage.hidden = true;
+    stage.querySelector('img').removeAttribute('src');
+  };
+  input.addEventListener('change', () => {
+    if (input.files.length) unstage();
+  });
+  form.querySelector('[data-form-photo-discard]').addEventListener('click', unstage);
+  form.querySelector('[data-form-photo-ai]').addEventListener('click', () =>
+    openAIPhotoSource({
+      title: 'Create an image for this form',
+      isActive: () =>
+        form.isConnected && modal.open && KEY === scope && !accountLocked && !externalChange,
+      onPhoto: ({ file, dataURL }) => {
+        aiFile = file;
+        input.value = '';
+        input.required = false;
+        stage.querySelector('img').src = dataURL;
+        stage.hidden = false;
+        return true;
+      },
+    }),
+  );
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const file = aiFile || form.elements.mediaFile.files[0],
+      pageId = form.elements.mediaOwner.value,
+      error = form.querySelector('[data-media-attach-error]'),
+      button = form.querySelector('[type=submit]');
+    if (button.disabled) return;
+    error.textContent = '';
+    button.disabled = true;
+    try {
+      const asset = await prepareFormNoteAttachment(file);
+      if (!modal.open || document.querySelector('#smart-media-attach-form') !== form) return;
+      if (
+        KEY !== scope ||
+        accountLocked ||
+        externalChange ||
+        storageCorrupt ||
+        !resolveFormNoteLink(state.notes, pageId)
+      )
+        throw Error('The selected notebook page changed. Reopen this form and choose a page.');
+      const data = state.entries,
+        key = `idea:${pageId}:attachments`,
+        before = data[key],
+        staged = stageFormNoteAttachment(before, asset);
+      if (staged.added) data[key] = staged.raw;
+      const ref = JSON.stringify({ page: pageId, asset: staged.id });
+      if (!update(ref)) {
+        if (staged.added) {
+          if (before === undefined) delete data[key];
+          else data[key] = before;
+        }
+        throw Error('The attachment could not be saved. Reopen the form and try again.');
+      }
+      closeModal();
+      toast(
+        staged.added
+          ? 'Attached to the notebook page and linked here.'
+          : 'Linked the existing copy from this notebook page.',
+      );
+    } catch (reason) {
+      if (form.isConnected) error.textContent = reason.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
-function openMediaLink(value){
- const linked=resolveMediaLink(value);
- if(!linked){toast('The original attachment is no longer available.');return;}
- openNoteLink(linked.page.id);
- requestAnimationFrame(()=>document.querySelector(`[data-note-object="${CSS.escape(linked.asset.id)}"]`)?.scrollIntoView({block:'center'}));
+function openMediaLink(value) {
+  const linked = resolveMediaLink(value);
+  if (!linked) {
+    toast('The original attachment is no longer available.');
+    return;
+  }
+  openNoteLink(linked.page.id);
+  requestAnimationFrame(() =>
+    document
+      .querySelector(`[data-note-object="${CSS.escape(linked.asset.id)}"]`)
+      ?.scrollIntoView({ block: 'center' }),
+  );
 }
-const findLocalFormTask=taskId=>localTaskForFormAction(state.tasks,state.settings.taskLists,taskId);
-const canCompleteLinkedTask=taskId=>!!findLocalFormTask(taskId);
-function completeLinkedFormTask(taskId){
- const task=findLocalFormTask(taskId);
- if(!task||task.done)return null;
- const previous=task.done,had=Object.hasOwn(task,'done');task.done=true;
- return ()=>{if(had)task.done=previous;else delete task.done;};
+const findLocalFormTask = (taskId) =>
+  localTaskForFormAction(state.tasks, state.settings.taskLists, taskId);
+const canCompleteLinkedTask = (taskId) => !!findLocalFormTask(taskId);
+function completeLinkedFormTask(taskId) {
+  const task = findLocalFormTask(taskId);
+  if (!task || task.done) return null;
+  const previous = task.done,
+    had = Object.hasOwn(task, 'done');
+  task.done = true;
+  return () => {
+    if (had) task.done = previous;
+    else delete task.done;
+  };
 }
-function chooseExistingFormRecord(kind,update){
- const label=kind==='calendar-event'?'Calendar event':'To-Do task';
- const records=()=>formExistingRecords(kind,{events:state.events,tasks:state.tasks,lists:state.settings.taskLists||[]});
- const initial=records();
- if(!initial.length){toast(`No existing Unbound ${label.toLowerCase()} is available to link.`);return;}
- openModal(`Link an existing ${label}`,`<form id="form-existing-record">
+function chooseExistingFormRecord(kind, update) {
+  const label = kind === 'calendar-event' ? 'Calendar event' : 'To-Do task';
+  const records = () =>
+    formExistingRecords(kind, {
+      events: state.events,
+      tasks: state.tasks,
+      lists: state.settings.taskLists || [],
+    });
+  const initial = records();
+  if (!initial.length) {
+    toast(`No existing Unbound ${label.toLowerCase()} is available to link.`);
+    return;
+  }
+  openModal(
+    `Link an existing ${label}`,
+    `<form id="form-existing-record">
   <p>This links a record already in this notebook. It won’t make a copy or edit the original.</p>
   <label>Find a record<input type="search" data-existing-record-search placeholder="Search by name or date" autocomplete="off" data-no-writing-tools></label>
   <label>${label}<select name="record" required></select></label><p data-record-count role="status"></p>
   <p class="error-text" data-record-error role="alert"></p><div class="modal-footer">
-  <button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`);
- const picker=document.querySelector('#form-existing-record'),query=picker.querySelector('[data-existing-record-search]'),select=picker.elements.record;
- const renderOptions=()=>{
-  const current=select.value,words=query.value.toLowerCase().trim().split(/\s+/),found=initial.filter(record=>words.every(word=>(record.title+' '+record.date).toLowerCase().includes(word)));
-  select.innerHTML='<option value="">Choose a record</option>'+found.slice(0,80).map(record=>`<option value="${esc(record.id)}">${esc([record.title,record.date,record.done?'Completed':''].filter(Boolean).join(' · '))}</option>`).join('');
-  if(found.slice(0,80).some(record=>record.id===current))select.value=current;
-  picker.querySelector('[data-record-count]').textContent=!found.length?'No matching records.':found.length>80?`Showing 80 of ${found.length}. Search to narrow the list.`:`${found.length} ${found.length===1?'record':'records'}`;
- };
- query.addEventListener('input',renderOptions);renderOptions();
- picker.addEventListener('submit',event=>{
-  event.preventDefault();event.stopPropagation();
-  const error=picker.querySelector('[data-record-error]'),id=select.value;
-  if(!records().some(record=>record.id===id)){error.textContent='That record is no longer available.';return;}
-  if(update(id)){closeModal();return;}
-  error.textContent='The link could not be saved. Reopen the form and try again.';
- });
+  <button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save link</button></div></form>`,
+  );
+  const picker = document.querySelector('#form-existing-record'),
+    query = picker.querySelector('[data-existing-record-search]'),
+    select = picker.elements.record;
+  const renderOptions = () => {
+    const current = select.value,
+      words = query.value.toLowerCase().trim().split(/\s+/),
+      found = initial.filter((record) =>
+        words.every((word) => (record.title + ' ' + record.date).toLowerCase().includes(word)),
+      );
+    select.innerHTML =
+      '<option value="">Choose a record</option>' +
+      found
+        .slice(0, 80)
+        .map(
+          (record) =>
+            `<option value="${esc(record.id)}">${esc([record.title, record.date, record.done ? 'Completed' : ''].filter(Boolean).join(' · '))}</option>`,
+        )
+        .join('');
+    if (found.slice(0, 80).some((record) => record.id === current)) select.value = current;
+    picker.querySelector('[data-record-count]').textContent = !found.length
+      ? 'No matching records.'
+      : found.length > 80
+        ? `Showing 80 of ${found.length}. Search to narrow the list.`
+        : `${found.length} ${found.length === 1 ? 'record' : 'records'}`;
+  };
+  query.addEventListener('input', renderOptions);
+  renderOptions();
+  picker.addEventListener('submit', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const error = picker.querySelector('[data-record-error]'),
+      id = select.value;
+    if (!records().some((record) => record.id === id)) {
+      error.textContent = 'That record is no longer available.';
+      return;
+    }
+    if (update(id)) {
+      closeModal();
+      return;
+    }
+    error.textContent = 'The link could not be saved. Reopen the form and try again.';
+  });
 }
-function calendarDateReview(id,targetDate){
- return linkedLocalDateChange(state.events.find(event=>event.id===id),targetDate);
+function calendarDateReview(id, targetDate) {
+  return linkedLocalDateChange(
+    state.events.find((event) => event.id === id),
+    targetDate,
+  );
 }
-function taskDateReview(id,targetDate){
- return linkedLocalTaskDateChange(findLocalFormTask(id),state.settings.taskLists,targetDate);
+function taskDateReview(id, targetDate) {
+  return linkedLocalTaskDateChange(findLocalFormTask(id), state.settings.taskLists, targetDate);
 }
-const linkedDateFormatter=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
-const linkedDateLabel=date=>date?linkedDateFormatter.format(new Date(date)):'No date set';
-function confirmLinkedFormDate({kind,linkKey,source,id,targetDate,record,changed,previousLabel,nextLabel,detail,records,resolve,success}){
- const before=structuredClone(record),scope=KEY;
- openModal(kind==='task'?'Review task due date':'Review appointment date change',`<p><strong>${esc(record.title)}</strong></p><dl><dt>Current date</dt><dd>${esc(previousLabel)}</dd><dt>Proposed date</dt><dd>${esc(nextLabel)}</dd></dl>
+const linkedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+});
+const linkedDateLabel = (date) =>
+  date ? linkedDateFormatter.format(new Date(date)) : 'No date set';
+function confirmLinkedFormDate({
+  kind,
+  linkKey,
+  source,
+  id,
+  targetDate,
+  record,
+  changed,
+  previousLabel,
+  nextLabel,
+  detail,
+  records,
+  resolve,
+  success,
+}) {
+  const before = structuredClone(record),
+    scope = KEY;
+  openModal(
+    kind === 'task' ? 'Review task due date' : 'Review appointment date change',
+    `<p><strong>${esc(record.title)}</strong></p><dl><dt>Current date</dt><dd>${esc(previousLabel)}</dd><dt>Proposed date</dt><dd>${esc(nextLabel)}</dd></dl>
   <p>${esc(detail)}</p><p id="calendar-date-review-error" class="error-text" role="alert"></p>
-  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" id="calendar-date-review-save">Save date change</button></div>`);
- document.querySelector('#calendar-date-review-save').addEventListener('click',()=>{
-  const error=document.querySelector('#calendar-date-review-error'),all=records(),index=all.findIndex(item=>item.id===id),current=all[index];
-  if(KEY!==scope||accountLocked||externalChange||storageCorrupt||entry(source+':'+linkKey)!==id||entry(source+':value')!==targetDate||!sameNotebookValue(current,before)||!resolve(id,targetDate)){
-   error.textContent=`The ${kind} or form date changed. Close this review and reopen it.`;return;
+  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" id="calendar-date-review-save">Save date change</button></div>`,
+  );
+  document.querySelector('#calendar-date-review-save').addEventListener('click', () => {
+    const error = document.querySelector('#calendar-date-review-error'),
+      all = records(),
+      index = all.findIndex((item) => item.id === id),
+      current = all[index];
+    if (
+      KEY !== scope ||
+      accountLocked ||
+      externalChange ||
+      storageCorrupt ||
+      entry(source + ':' + linkKey) !== id ||
+      entry(source + ':value') !== targetDate ||
+      !sameNotebookValue(current, before) ||
+      !resolve(id, targetDate)
+    ) {
+      error.textContent = `The ${kind} or form date changed. Close this review and reopen it.`;
+      return;
+    }
+    all[index] = { ...current, ...changed };
+    let saved = false;
+    try {
+      saved = save({ acceptRecoveryMirror: true, skipGoogleTaskSync: true }) !== false;
+    } catch {}
+    if (!saved) {
+      all[index] = current;
+      error.textContent = 'The date change could not be saved.';
+      return;
+    }
+    closeModal();
+    render();
+    toast(success);
+  });
+}
+function reviewSmartFormCalendarDate(source, id, targetDate) {
+  const appointment = state.events.find((event) => event.id === id),
+    shifted = linkedLocalDateChange(appointment, targetDate);
+  if (!shifted) {
+    toast('This appointment cannot be moved from the form. Open it in Calendar to review.');
+    return;
   }
-  all[index]={...current,...changed};
-  let saved=false;
-  try{saved=save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})!==false;}catch{}
-  if(!saved){all[index]=current;error.textContent='The date change could not be saved.';return;}
-  closeModal();render();toast(success);
- });
+  const span = (start, end) => {
+    const a = linkedDateLabel(start),
+      b = linkedDateLabel(end);
+    if (appointment.time && appointment.endTime)
+      return a + ' ' + appointment.time + ' to ' + (a === b ? '' : b + ' ') + appointment.endTime;
+    return a === b ? a : a + ' to ' + b;
+  };
+  confirmLinkedFormDate({
+    kind: 'appointment',
+    linkKey: 'calendar-event',
+    source,
+    id,
+    targetDate,
+    record: appointment,
+    changed: shifted,
+    previousLabel: span(
+      appointment.date,
+      appointment.endDate || appointment.lastDate || appointment.date,
+    ),
+    nextLabel: span(shifted.date, shifted.endDate),
+    detail:
+      'This changes only the dates of this notebook appointment. Its times and other details stay the same.',
+    records: () => state.events,
+    resolve: calendarDateReview,
+    success: 'Appointment moved in this notebook.',
+  });
 }
-function reviewSmartFormCalendarDate(source,id,targetDate){
- const appointment=state.events.find(event=>event.id===id),shifted=linkedLocalDateChange(appointment,targetDate);
- if(!shifted){toast('This appointment cannot be moved from the form. Open it in Calendar to review.');return;}
- const span=(start,end)=>{const a=linkedDateLabel(start),b=linkedDateLabel(end);if(appointment.time&&appointment.endTime)return a+' '+appointment.time+' to '+(a===b?'':b+' ')+appointment.endTime;return a===b?a:a+' to '+b;};
- confirmLinkedFormDate({kind:'appointment',linkKey:'calendar-event',source,id,targetDate,record:appointment,changed:shifted,
-  previousLabel:span(appointment.date,appointment.endDate||appointment.lastDate||appointment.date),nextLabel:span(shifted.date,shifted.endDate),
-  detail:'This changes only the dates of this notebook appointment. Its times and other details stay the same.',
-  records:()=>state.events,resolve:calendarDateReview,success:'Appointment moved in this notebook.'});
+function reviewSmartFormTaskDate(source, id, targetDate) {
+  const task = findLocalFormTask(id),
+    changed = linkedLocalTaskDateChange(task, state.settings.taskLists, targetDate);
+  if (!changed) {
+    toast('This task cannot be rescheduled from the form. Open it in To-Do to review.');
+    return;
+  }
+  confirmLinkedFormDate({
+    kind: 'task',
+    linkKey: 'task',
+    source,
+    id,
+    targetDate,
+    record: task,
+    changed,
+    previousLabel: linkedDateLabel(task.date),
+    nextLabel: linkedDateLabel(changed.date),
+    detail:
+      'This changes only the due date of this notebook task. Its time and other details stay the same. Google Tasks is not changed.',
+    records: () => state.tasks,
+    resolve: taskDateReview,
+    success: 'Due date updated in this notebook.',
+  });
 }
-function reviewSmartFormTaskDate(source,id,targetDate){
- const task=findLocalFormTask(id),changed=linkedLocalTaskDateChange(task,state.settings.taskLists,targetDate);
- if(!changed){toast('This task cannot be rescheduled from the form. Open it in To-Do to review.');return;}
- confirmLinkedFormDate({kind:'task',linkKey:'task',source,id,targetDate,record:task,changed,
-  previousLabel:linkedDateLabel(task.date),nextLabel:linkedDateLabel(changed.date),
-  detail:'This changes only the due date of this notebook task. Its time and other details stay the same. Google Tasks is not changed.',
-  records:()=>state.tasks,resolve:taskDateReview,success:'Due date updated in this notebook.'});
-}
-const customBuilder=createPlanningBuilder({canRepeatRows:()=>!Accounts.user||accountManager?.cloudChecked()===true,blocked:()=>accountLocked||externalChange||storageCorrupt,entries:()=>state.entries,ink:()=>state.ink,notebookIdentity:()=>KEY,allowFinger:()=>!!state.settings.fingerDrawing,protectInk,save,render,toast,id,esc,current:()=>plannerPage,chooseExistingFormRecord,resolveBudgetLink,chooseBudgetLink,openBudgetLink,reviewBudgetLink,resolveFormReference,chooseFormReference,openFormReference,resolveNoteLink,chooseNoteLink,openNoteLink,resolveMediaLink,chooseMediaLink,attachMediaLink,openMediaLink,canCompleteLinkedTask,completeLinkedTask:completeLinkedFormTask,
- open:key=>{plannerMode='custom';plannerPage=key;plannerPinned=false;section='goals';closed=false;render();},
- library:()=>{plannerMode='custom';plannerPage=null;plannerPinned=false;section='goals';render();},
- schedule:({title,date:targetDate,time,source,preset})=>{
-  const linked=entry(source+':calendar-event');
-  if(preset==='review-date'){if(linked)reviewSmartFormCalendarDate(source,linked,targetDate);return;}
-  if(linked&&!findEvent(linked)){toast('The linked event is unavailable. Reconnect Calendar or unlink it before creating another.');return;}
-  eventForm(linked||null,{localByDefault:true});
-  const form=document.querySelector('#event-form');form.dataset.planningSource=source;
-  if(linked)return;
-  form.querySelector('[name=title]').value=title||'Planning deadline';
-  form.querySelector('[name=date]').value=targetDate;form.querySelector('[name=endDate]').value=targetDate;
-  if(preset==='yearly')form.elements.repeat.value='yearly';
-  const timing=formCalendarDraftTimes(targetDate,time)||(preset==='reminder'?formCalendarDraftTimes(targetDate,'09:00'):null);
-  if(timing)for(const [name,value] of Object.entries(timing))form.elements[name].value=value;
-  if(preset==='reminder')form.elements.reminder.value='1440';
- },
- linkTask:({title,date:targetDate,source,preset})=>{
-  const linked=entry(source+':task');
-  if(preset==='review-date'){if(linked)reviewSmartFormTaskDate(source,linked,targetDate);return;}
-  if(linked&&!state.tasks.some(t=>t.id===linked&&!t.deleted)){toast('The linked task is unavailable. Reconnect To-Do or unlink it before creating another.');return;}
-  taskForm(linked||null,title||'Planning task',{localByDefault:true});
-  const form=document.querySelector('#task-form');form.dataset.planningSource=source;
-  if(!linked&&targetDate)form.querySelector('[name=date]').value=targetDate;
- }
+const customBuilder = createPlanningBuilder({
+  canRepeatRows: () => !Accounts.user || accountManager?.cloudChecked() === true,
+  blocked: () => accountLocked || externalChange || storageCorrupt,
+  entries: () => state.entries,
+  ink: () => state.ink,
+  notebookIdentity: () => KEY,
+  allowFinger: () => !!state.settings.fingerDrawing,
+  protectInk,
+  save,
+  render,
+  toast,
+  id,
+  esc,
+  current: () => plannerPage,
+  chooseExistingFormRecord,
+  resolveBudgetLink,
+  chooseBudgetLink,
+  openBudgetLink,
+  reviewBudgetLink,
+  resolveFormReference,
+  chooseFormReference,
+  openFormReference,
+  resolveNoteLink,
+  chooseNoteLink,
+  openNoteLink,
+  resolveMediaLink,
+  chooseMediaLink,
+  attachMediaLink,
+  openMediaLink,
+  canCompleteLinkedTask,
+  completeLinkedTask: completeLinkedFormTask,
+  open: (key) => {
+    plannerMode = 'custom';
+    plannerPage = key;
+    plannerPinned = false;
+    section = 'goals';
+    closed = false;
+    render();
+  },
+  library: () => {
+    plannerMode = 'custom';
+    plannerPage = null;
+    plannerPinned = false;
+    section = 'goals';
+    render();
+  },
+  schedule: ({ title, date: targetDate, time, source, preset }) => {
+    const linked = entry(source + ':calendar-event');
+    if (preset === 'review-date') {
+      if (linked) reviewSmartFormCalendarDate(source, linked, targetDate);
+      return;
+    }
+    if (linked && !findEvent(linked)) {
+      toast(
+        'The linked event is unavailable. Reconnect Calendar or unlink it before creating another.',
+      );
+      return;
+    }
+    eventForm(linked || null, { localByDefault: true });
+    const form = document.querySelector('#event-form');
+    form.dataset.planningSource = source;
+    if (linked) return;
+    form.querySelector('[name=title]').value = title || 'Planning deadline';
+    form.querySelector('[name=date]').value = targetDate;
+    form.querySelector('[name=endDate]').value = targetDate;
+    if (preset === 'yearly') form.elements.repeat.value = 'yearly';
+    const timing =
+      formCalendarDraftTimes(targetDate, time) ||
+      (preset === 'reminder' ? formCalendarDraftTimes(targetDate, '09:00') : null);
+    if (timing)
+      for (const [name, value] of Object.entries(timing)) form.elements[name].value = value;
+    if (preset === 'reminder') form.elements.reminder.value = '1440';
+  },
+  linkTask: ({ title, date: targetDate, source, preset }) => {
+    const linked = entry(source + ':task');
+    if (preset === 'review-date') {
+      if (linked) reviewSmartFormTaskDate(source, linked, targetDate);
+      return;
+    }
+    if (linked && !state.tasks.some((t) => t.id === linked && !t.deleted)) {
+      toast(
+        'The linked task is unavailable. Reconnect To-Do or unlink it before creating another.',
+      );
+      return;
+    }
+    taskForm(linked || null, title || 'Planning task', { localByDefault: true });
+    const form = document.querySelector('#task-form');
+    form.dataset.planningSource = source;
+    if (!linked && targetDate) form.querySelector('[name=date]').value = targetDate;
+  },
 });
-const templateLibrary=createTemplateLibrary({entries:()=>state.entries,save,render,id,esc,openModal,closeModal,builder:customBuilder,current:()=>plannerPage,toast,download,notebookIdentity:()=>KEY,blocked:()=>accountLocked||externalChange||storageCorrupt});
-const customTemplate={id:'custom',title:'Custom planning page',summary:'A page assembled from your own reusable components.',sections:[],columns:[],group:'custom'};
-function plannerRecords(){return Object.keys(state.entries).filter(k=>/^form:[a-z0-9-]+:type$/.test(k)).map(k=>{const key=k.split(':')[1],type=entry(k),template=type==='custom'?customTemplate:plannerTemplates.find(t=>t.id===type);return template?{key,template,title:entry(`form:${key}:title`)||template.title,archived:entry(`form:${key}:archived`)==='yes',pinned:entry(`form:${key}:pinned`)==='yes'||!!customNavigationTab(key),tabHidden:customNavigationTab(key)?.hidden===true}:null;}).filter(r=>r&&entry(`form:${r.key}:deleted`)!=='yes');}
+const templateLibrary = createTemplateLibrary({
+  entries: () => state.entries,
+  save,
+  render,
+  id,
+  esc,
+  openModal,
+  closeModal,
+  builder: customBuilder,
+  current: () => plannerPage,
+  toast,
+  download,
+  notebookIdentity: () => KEY,
+  blocked: () => accountLocked || externalChange || storageCorrupt,
+});
+const customTemplate = {
+  id: 'custom',
+  title: 'Custom planning page',
+  summary: 'A page assembled from your own reusable components.',
+  sections: [],
+  columns: [],
+  group: 'custom',
+};
+function plannerRecords() {
+  return Object.keys(state.entries)
+    .filter((k) => /^form:[a-z0-9-]+:type$/.test(k))
+    .map((k) => {
+      const key = k.split(':')[1],
+        type = entry(k),
+        template = type === 'custom' ? customTemplate : plannerTemplates.find((t) => t.id === type);
+      return template
+        ? {
+            key,
+            template,
+            title: entry(`form:${key}:title`) || template.title,
+            archived: entry(`form:${key}:archived`) === 'yes',
+            pinned: entry(`form:${key}:pinned`) === 'yes' || !!customNavigationTab(key),
+            tabHidden: customNavigationTab(key)?.hidden === true,
+          }
+        : null;
+    })
+    .filter((r) => r && entry(`form:${r.key}:deleted`) !== 'yes');
+}
 let emptyPackingBaselines;
-function savedPlanningForms(records){
- const fields=new Map(records.map(r=>[r.key,{}])),inked=new Set(),tabbed=new Set(navigationTabRecords(true).filter(tab=>tab.kind==='form').map(tab=>tab.formKey));
- for(const [key,value] of Object.entries(state.entries)){
-  if(!key.startsWith('form:'))continue;
-  const end=key.indexOf(':',5);if(end>0) {
-   const record=fields.get(key.slice(5,end));
-   if(record)Object.defineProperty(record,key.slice(end+1),{value,enumerable:true});
+function savedPlanningForms(records) {
+  const fields = new Map(records.map((r) => [r.key, {}])),
+    inked = new Set(),
+    tabbed = new Set(
+      navigationTabRecords(true)
+        .filter((tab) => tab.kind === 'form')
+        .map((tab) => tab.formKey),
+    );
+  for (const [key, value] of Object.entries(state.entries)) {
+    if (!key.startsWith('form:')) continue;
+    const end = key.indexOf(':', 5);
+    if (end > 0) {
+      const record = fields.get(key.slice(5, end));
+      if (record) Object.defineProperty(record, key.slice(end + 1), { value, enumerable: true });
+    }
   }
- }
- for(const [key,value] of Object.entries(state.ink||{})){
-  if(!value||(Array.isArray(value)&&!value.length))continue;
-  const match=/^(?:planner|form):([^:]+):/.exec(key);if(match)inked.add(match[1]);
- }
- if(records.some(record=>record.template.id==='pack-go')){
-  emptyPackingBaselines??=[false,true].map(legacyDefaults=>{
-   const draft={};PackGo.initialisePacking(draft,'empty-preview',{legacyDefaults});
-   const pairs=Object.entries(draft).map(([key,value])=>[key.slice('form:empty-preview:'.length),value]);
-   return {pairs,keys:new Set(pairs.map(([key])=>key))};
-  });
-  for(const record of records.filter(record=>record.template.id==='pack-go')){
-   const items=fields.get(record.key);
-   const baseline=emptyPackingBaselines.find(({pairs})=>pairs.every(([key,value])=>items[key]===value));
-   if(baseline)fields.set(record.key,Object.fromEntries(Object.entries(items).filter(([key])=>!baseline.keys.has(key))));
+  for (const [key, value] of Object.entries(state.ink || {})) {
+    if (!value || (Array.isArray(value) && !value.length)) continue;
+    const match = /^(?:planner|form):([^:]+):/.exec(key);
+    if (match) inked.add(match[1]);
   }
- }
- return records.map(record=>({...record,tabbed:tabbed.has(record.key),explicitlySaved:fields.get(record.key)?.['saved-sheet']==='yes'})).filter(record=>formHasSavedWork({
-  record,fields:fields.get(record.key),definition:record.template.id==='custom'?customBuilder.get(record.key):undefined,
-  hasInk:inked.has(record.key),hasExternalData:record.template.id==='household-budget'&&Object.hasOwn(state.entries,`budget:${record.key}:data`)
- }));
-}
-function savePlanningSheet(key){
- const record=plannerRecords().find(item=>item.key===key);
- if(!record||accountLocked||externalChange||storageCorrupt)return;
- const storedKey=`form:${record.key}:saved-sheet`;
- if(!savedPlanningForms([record]).length){toast('Add a component or enter some details before saving this form.');return;}
- const keys=[storedKey,`form:${key}:custom-definition`,`form:${key}:layout-edit`],previous=keys.map(k=>state.entries[k]);
- if(record.template.id==='custom'&&!customBuilder.finish(key)){toast('This layout cannot be changed. Its saved data is intact.');return;}
- state.entries[storedKey]='yes';
- if(save()===false){
-  keys.forEach((k,i)=>{if(previous[i]===undefined)delete state.entries[k];else state.entries[k]=previous[i];});
-  toast('The form could not be saved.');return;
- }
- render();toast('Form saved. Check the notebook status for cloud sync.');
-}
-function plannerBatchState(container){
- const shown=[...container.querySelectorAll('[data-planner-bulk-select]')].filter(field=>!field.closest('[data-planner-record]').hidden);
- return {shown,selected:shown.filter(field=>field.checked)};
-}
-function plannerUpdateBatch(container){
- const {shown,selected}=plannerBatchState(container);
- const all=container.querySelector('[data-planner-batch-all]');
- all.disabled=!shown.length;
- all.textContent=shown.length&&shown.length===selected.length?'Clear shown selection':'Select all shown';
- container.querySelector('[data-planner-batch-apply]:not([data-planner-batch-apply="delete-all"])').disabled=!selected.length;
- container.querySelector('[data-planner-batch-count]').textContent=`${selected.length} selected`;
-}
-function plannerBatchClick(button){
- const container=button.closest('[data-planner-batch]');
- if(!container)return;
- if(button.hasAttribute('data-planner-batch-mode')){
-  const on=button.getAttribute('aria-pressed')!=='true';
-  button.setAttribute('aria-pressed',String(on));button.textContent=on?'Done selecting':'Select forms';
-  container.querySelectorAll('.planner-record-select, [data-planner-batch-all], [data-planner-batch-count], [data-planner-batch-apply]:not([data-planner-batch-apply="delete-all"])').forEach(control=>{control.hidden=!on;});
-  if(!on)container.querySelectorAll('[data-planner-bulk-select]').forEach(field=>{field.checked=false;});
- }else if(button.hasAttribute('data-planner-batch-all')){
-  const {shown,selected}=plannerBatchState(container);
-  shown.forEach(field=>{field.checked=selected.length!==shown.length;});
- }else{
-  const operation=button.dataset.plannerBatchApply;
-  const fields=operation==='delete-all'?Array.from(container.querySelectorAll('[data-planner-bulk-select]')):plannerBatchState(container).selected;
-  const targets=fields.map(field=>field.dataset.plannerBulkSelect);
-  changePlanningArchive(targets,operation==='archive'?'archive':'delete',{all:operation==='delete-all',custom:plannerMode==='custom'});
- }
- plannerUpdateBatch(container);
-}
-function changePlanningArchive(keys,operation,{all=false,custom}={}){
- const failIfChanged=()=>{if(accountLocked||externalChange||storageCorrupt)throw Error('Reload or recover the notebook before changing forms.');};
- try{failIfChanged();}catch(err){toast(err.message);return;}
- const notebook=KEY;
- const list=()=>plannerRecords().filter(record=>custom===undefined||(record.template.id==='custom')===custom);
- const isPinned=record=>record.pinned||(state.settings.customTabs||[]).some(tab=>tab.formKey===record.key);
- const valid=record=>record.archived===(operation!=='archive');
- const selected=new Set(keys);
- const records=list().filter(record=>selected.has(record.key)&&valid(record));
- if(!records.length)return;
- const pinned=new Set(records.filter(isPinned).map(record=>record.key));
- const noun=`${records.length} ${records.length===1?'form':'forms'}`;
- const title=operation==='archive'?`Archive ${noun}`:operation==='delete'?`Delete ${noun} from archive`:'Restore form';
- const pinWarning=pinned.size?` This will remove ${pinned.size} linked notebook ${pinned.size===1?'tab':'tabs'}. To keep the ${pinned.size===1?'tab':'tabs'}, cancel and leave the associated forms unselected.`:'';
- const scope=custom?'Build Your Own':'My Forms';
- const description=operation==='archive'?`Move ${noun} to Archived forms? You can restore archived forms later.`:operation==='delete'?`Remove ${all?'all '+noun+' currently shown in the archive for '+scope:noun+' from Archived forms'}? They can’t be restored from the library. Existing notebook backups may still contain copies. Other forms and templates won’t be changed.`:'';
- const commit=()=>{
-  failIfChanged();if(KEY!==notebook)throw Error('The notebook changed. Reopen and review the forms again.');
-  const latest=list().filter(record=>selected.has(record.key)&&valid(record));
-  if(latest.length!==records.length||latest.some(record=>isPinned(record)!==pinned.has(record.key)))throw Error('The forms changed. Review the selection again.');
-  const before=new Map(),tabs=state.settings.customTabs,order=state.settings.navigationOrder;
-  function write(key,value){if(!before.has(key))before.set(key,state.entries[key]);state.entries[key]=value;}
-  if(operation==='delete')snapshot();
-  for(const record of latest){
-   const prefix=`form:${record.key}:`;
-   if(operation!=='restore'&&pinned.has(record.key)){
-    before.set(prefix+'pinned',state.entries[prefix+'pinned']);
-    removeNavigationTab(record.key,{preserve:false});
-   }
-   if(operation==='delete'){write(prefix+'deleted','yes');write(prefix+'pinned','no');}
-   else {write(prefix+'archived',operation==='archive'?'yes':'no');if(operation==='restore')write(prefix+'saved-sheet','yes');}
+  if (records.some((record) => record.template.id === 'pack-go')) {
+    emptyPackingBaselines ??= [false, true].map((legacyDefaults) => {
+      const draft = {};
+      PackGo.initialisePacking(draft, 'empty-preview', { legacyDefaults });
+      const pairs = Object.entries(draft).map(([key, value]) => [
+        key.slice('form:empty-preview:'.length),
+        value,
+      ]);
+      return { pairs, keys: new Set(pairs.map(([key]) => key)) };
+    });
+    for (const record of records.filter((record) => record.template.id === 'pack-go')) {
+      const items = fields.get(record.key);
+      const baseline = emptyPackingBaselines.find(({ pairs }) =>
+        pairs.every(([key, value]) => items[key] === value),
+      );
+      if (baseline)
+        fields.set(
+          record.key,
+          Object.fromEntries(Object.entries(items).filter(([key]) => !baseline.keys.has(key))),
+        );
+    }
   }
-  if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
-   for(const [key,value] of before){if(value===undefined)delete state.entries[key];else state.entries[key]=value;}
-   if(tabs===undefined)delete state.settings.customTabs;else state.settings.customTabs=tabs;
-   if(order===undefined)delete state.settings.navigationOrder;else state.settings.navigationOrder=order;
-   throw Error('The forms change could not be saved.');
+  return records
+    .map((record) => ({
+      ...record,
+      tabbed: tabbed.has(record.key),
+      explicitlySaved: fields.get(record.key)?.['saved-sheet'] === 'yes',
+    }))
+    .filter((record) =>
+      formHasSavedWork({
+        record,
+        fields: fields.get(record.key),
+        definition: record.template.id === 'custom' ? customBuilder.get(record.key) : undefined,
+        hasInk: inked.has(record.key),
+        hasExternalData:
+          record.template.id === 'household-budget' &&
+          Object.hasOwn(state.entries, `budget:${record.key}:data`),
+      }),
+    );
+}
+function savePlanningSheet(key) {
+  const record = plannerRecords().find((item) => item.key === key);
+  if (!record || accountLocked || externalChange || storageCorrupt) return;
+  const storedKey = `form:${record.key}:saved-sheet`;
+  if (!savedPlanningForms([record]).length) {
+    toast('Add a component or enter some details before saving this form.');
+    return;
   }
-  if(selected.has(plannerPage))plannerPage=null;
+  const keys = [storedKey, `form:${key}:custom-definition`, `form:${key}:layout-edit`],
+    previous = keys.map((k) => state.entries[k]);
+  if (record.template.id === 'custom' && !customBuilder.finish(key)) {
+    toast('This layout cannot be changed. Its saved data is intact.');
+    return;
+  }
+  state.entries[storedKey] = 'yes';
+  if (save() === false) {
+    keys.forEach((k, i) => {
+      if (previous[i] === undefined) delete state.entries[k];
+      else state.entries[k] = previous[i];
+    });
+    toast('The form could not be saved.');
+    return;
+  }
   render();
-  if(operation!=='restore')document.querySelector('[data-planner-archive-list]')?.setAttribute('open','');
-  toast(operation==='archive'?`Archived ${noun}.`:operation==='delete'?`Removed ${noun} from the archive.`:'Form restored.');
- };
- if(operation==='restore'){try{commit();}catch(err){toast(err.message);}return;}
- confirmAction(title+'?',description+pinWarning,commit,title);
+  toast('Form saved. Check the notebook status for cloud sync.');
 }
-function deletePlanningSheet(key){
- const record=plannerRecords().find(item=>item.key===key);
- if(!record){toast('This form is already gone.');render();return;}
- if(accountLocked||externalChange||storageCorrupt){
-  toast(externalChange?'This notebook changed in another tab. Reload before deleting the form.':storageCorrupt?'Recover the notebook before deleting this form.':'Reopen your notebook before deleting this form.');
-  return;
- }
- const notebook=KEY,pinned=navigationTabRecords(true).some(tab=>tab.formKey===record.key)||record.pinned;
- const saved=entry(`form:${key}:saved-sheet`)==='yes';
- const label=pinned?'This form is on a notebook tab. Deleting it will also remove that tab. To keep your form, cancel and remove only the tab. ':saved?'This is a form you explicitly saved. ':'';
- confirmAction('Delete form?',label+`Delete “${record.title}” from your forms? The reusable template and other sheets are not affected.`,()=>{
-  if(!plannerRecords().some(item=>item.key===key))return;
-  if(KEY!==notebook||accountLocked||externalChange||storageCorrupt)throw Error('The notebook changed. Reopen it before deleting this form.');
-  if(!pinned&&navigationTabRecords(true).some(tab=>tab.formKey===key))throw Error('The form was pinned elsewhere. Reopen the confirmation to review its tab.');
-  const deletedKey=`form:${key}:deleted`,pinKey=`form:${key}:pinned`,before=[state.entries[deletedKey],state.entries[pinKey],state.settings.customTabs,state.settings.navigationOrder];
-  snapshot();
-  if(pinned)removeNavigationTab(key,{preserve:false});
-  state.entries[deletedKey]='yes';state.entries[pinKey]='no';
-  if(save({acceptRecoveryMirror:true,skipGoogleTaskSync:true})===false){
-   for(const [object,name,value] of [[state.entries,deletedKey,before[0]],[state.entries,pinKey,before[1]],[state.settings,'customTabs',before[2]],[state.settings,'navigationOrder',before[3]]]){
-    if(value===undefined)delete object[name];else object[name]=value;
-   }
-   throw Error('The deletion could not be saved.');
+function plannerBatchState(container) {
+  const shown = [...container.querySelectorAll('[data-planner-bulk-select]')].filter(
+    (field) => !field.closest('[data-planner-record]').hidden,
+  );
+  return { shown, selected: shown.filter((field) => field.checked) };
+}
+function plannerUpdateBatch(container) {
+  const { shown, selected } = plannerBatchState(container);
+  const all = container.querySelector('[data-planner-batch-all]');
+  all.disabled = !shown.length;
+  all.textContent =
+    shown.length && shown.length === selected.length ? 'Clear shown selection' : 'Select all shown';
+  container.querySelector(
+    '[data-planner-batch-apply]:not([data-planner-batch-apply="delete-all"])',
+  ).disabled = !selected.length;
+  container.querySelector('[data-planner-batch-count]').textContent = `${selected.length} selected`;
+}
+function plannerBatchClick(button) {
+  const container = button.closest('[data-planner-batch]');
+  if (!container) return;
+  if (button.hasAttribute('data-planner-batch-mode')) {
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(on));
+    button.textContent = on ? 'Done selecting' : 'Select forms';
+    container
+      .querySelectorAll(
+        '.planner-record-select, [data-planner-batch-all], [data-planner-batch-count], [data-planner-batch-apply]:not([data-planner-batch-apply="delete-all"])',
+      )
+      .forEach((control) => {
+        control.hidden = !on;
+      });
+    if (!on)
+      container.querySelectorAll('[data-planner-bulk-select]').forEach((field) => {
+        field.checked = false;
+      });
+  } else if (button.hasAttribute('data-planner-batch-all')) {
+    const { shown, selected } = plannerBatchState(container);
+    shown.forEach((field) => {
+      field.checked = selected.length !== shown.length;
+    });
+  } else {
+    const operation = button.dataset.plannerBatchApply;
+    const fields =
+      operation === 'delete-all'
+        ? Array.from(container.querySelectorAll('[data-planner-bulk-select]'))
+        : plannerBatchState(container).selected;
+    const targets = fields.map((field) => field.dataset.plannerBulkSelect);
+    changePlanningArchive(targets, operation === 'archive' ? 'archive' : 'delete', {
+      all: operation === 'delete-all',
+      custom: plannerMode === 'custom',
+    });
   }
-  if(plannerPage===key)plannerPage=null;
-  render();toast('Form removed from My Forms.');
- },'Delete form');
+  plannerUpdateBatch(container);
 }
-const SURVEY_NAV_ID='tool:surveys';
-const PLANNER_TOOL_TABS={
- savings:{label:"Savings Finder",tone:"sage",icon:"budget"},
- diy:{label:'DIY Workshop',tone:'copper',icon:'home'},
- learning:{label:'Flashcard Studio',tone:'ink',icon:'star'},
- travel:{label:'Travel Planner',tone:'ink',icon:'travel'},
- meals:{label:'Meal & Recipe Planner',tone:'sage',icon:'check'},
- shopping:{label:'Shopping List',tone:'sage',icon:'check'},
- 'pack-go':{label:'Packing List',tone:'ink',icon:'check',template:'pack-go'},
- 'moving-planner':{label:'Moving Planner',tone:'copper',icon:'home',template:'moving-planner'},
- gym:{label:'Gym Workout Planner',tone:'slate',icon:'check',template:'gym'},
- 'household-budget':{label:'Budget Planner',tone:'sage',icon:'budget',template:'household-budget'}
-};
-function preferredToolRecord(type,pinnedOnly=false){
- const records=plannerRecords().filter(r=>!r.archived&&r.template.id===type&&(!pinnedOnly||r.pinned));
- const accessed=r=>entry(`form:${r.key}:accessed`)||entry(`form:${r.key}:edited`)||'';
- const populated=r=>type==='household-budget'&&state.entries['budget:'+r.key+':data']!=null;
- return records.sort((a,b)=>Number(populated(b))-Number(populated(a))||Number(b.pinned)-Number(a.pinned)||accessed(b).localeCompare(accessed(a)))[0];
-}
-function isCurrentToolTab(tool){
- const template=PLANNER_TOOL_TABS[tool]?.template;
- return section==='goals'&&(plannerMode===tool||(template&&preferredToolRecord(template)?.key===plannerPage));
-}
-function catalogueToolPin(id,label){
- if(!Object.hasOwn(PLANNER_TOOL_TABS,id))return '';
- const existing=PLANNER_TOOL_TABS[id].template&&!plannerToolTabState(id)&&preferredToolRecord(id,true);
- return existing?pinTabButton({attrs:`data-planner-pin="${esc(existing.key)}"`,pinned:!existing.tabHidden,hidden:existing.tabHidden,label:esc(label)}):toolTabPin(id,true);
-}
-const plannerToolTabState=tool=>state.settings?.plannerToolTabs?.[tool];
-function plannerHeaderPin(){
- if(Object.hasOwn(PLANNER_TOOL_TABS,plannerMode))return toolTabPin(plannerMode);
- const record=plannerRecords().find(item=>item.key===plannerPage&&!item.archived);
- const tool=record?.template.id;
- if(tool&&PLANNER_TOOL_TABS[tool]?.template&&!record.pinned&&plannerToolTabState(tool)&&preferredToolRecord(tool)?.key===record.key)return toolTabPin(tool);
- return record?pinTabButton({attrs:`data-planner-pin="${esc(record.key)}"`,pinned:record.pinned&&!record.tabHidden,hidden:record.tabHidden}):'';
-}
-function toolTabPin(tool,withLabel=false){
- const survey=tool==='surveys',pref=survey?state.settings?.surveyTab:plannerToolTabState(tool),visible=pref==='visible';
- const attrs=survey?`data-survey-tab-pref="${visible?'removed':'visible'}"`:`data-tool-tab-pref="${visible?'removed':'visible'}" data-pin-tool="${tool}"`;
- return pinTabButton({attrs,pinned:visible,hidden:pref==='hidden',label:withLabel?(survey?'Surveys':PLANNER_TOOL_TABS[tool].label):''});
-}
-function revealNotebookTab(id){
- const rail=document.querySelector('.section-tabs');
- const tab=[...rail?.querySelectorAll('[data-nav-tab-id]')||[]].find(button=>button.dataset.navTabId===id);
- if(!rail||!tab)return;
- const frame=rail.getBoundingClientRect(),bounds=tab.getBoundingClientRect();
- const manage=rail.querySelector('.section-tab-manage')?.getBoundingClientRect();
- const right=manage&&manage.left>frame.left&&manage.left<frame.right&&manage.left>=frame.right-manage.width-2?manage.left:frame.right;
- if(bounds.right>right)rail.scrollLeft+=Math.ceil(bounds.right-right+8);
- else if(bounds.left<frame.left)rail.scrollLeft-=Math.ceil(frame.left-bounds.left+8);
-}
-function changedTabOrder(tabId,show){
- const order=navigationOrder();
- if(!show)return order.filter(id=>id!==tabId);
- return order.includes(tabId)?order:[...order,tabId];
-}
-async function saveTabChange(settings,entries={}){
- if(accountLocked||storageCorrupt||externalChange){toast('Your notebook needs attention before this tab can change.');return false;}
- if(pendingNotebookPatch){toast('A notebook change is still saving. Try the tab again in a moment.');return false;}
- const ok=await saveNotebookPatch(entries,settings);
- if(!ok)toast('Could not save the tab. Your notebook content is unchanged.');
- return ok;
-}
-async function updatePlannerToolTab(tool,next){
- if(!Object.hasOwn(PLANNER_TOOL_TABS,tool)||!['visible','hidden','removed'].includes(next))return;
- const prefs={...state.settings.plannerToolTabs};
- if(next==='removed')delete prefs[tool];else prefs[tool]=next;
- if(!await saveTabChange({plannerToolTabs:prefs,navigationOrder:changedTabOrder('tool:'+tool,next!=='removed')}))return;
- const wasOpen=modal.open;render();
- if(wasOpen){manageNavigationTabs();document.querySelector(`[data-pin-tool="${tool}"]`)?.focus({preventScroll:true});}
- else{
-  document.querySelector(`.planner-tool-tile [data-pin-tool="${tool}"],.book-head [data-pin-tool="${tool}"]`)?.focus({preventScroll:true});
-  if(next==='visible')revealNotebookTab('tool:'+tool);
- }
- toast(next==='removed'?'Tab unpinned. Your planner is unchanged.':next==='hidden'?'Tab hidden. Your planner is unchanged.':'Pinned to notebook tabs.');
-}
-const BUILTIN_NAV_TABS=[{id:'calendar',label:'Calendar',kind:'builtin'},{id:'goals',label:'Planning Tools',kind:'builtin'},{id:'tasks',label:'To do',kind:'builtin'},{id:'launchpad',label:'Notes & Ideas',kind:'builtin'}];
-const NAV_TAB_COLOURS={sage:'Sage',ink:'Blue',plum:'Plum',rose:'Rose',copper:'Copper',slate:'Slate'};
-const NAV_TAB_ICONS={
- budget:{label:'Money',glyph:'£'},check:{label:'Checklist',glyph:'✓'},note:{label:'Note',glyph:'✎'},
- calendar:{label:'Calendar',glyph:'▦'},home:{label:'Home',glyph:'⌂'},travel:{label:'Travel',glyph:'✈'},star:{label:'Star',glyph:'★'}
-};
-function pinnedTabCaption(tab){
- return `${Object.hasOwn(NAV_TAB_ICONS,tab.icon)?`<span class="pinned-tab-icon" aria-hidden="true">${NAV_TAB_ICONS[tab.icon].glyph}</span>`:''}<span class="pinned-tab-title">${esc(tab.label)}</span>`;
-}
-function navigationTabRecords(includeHidden=false){
- state.settings??={};
- const records=plannerRecords(),byForm=new Map(records.filter(r=>!r.archived).map(r=>[r.key,r])),custom=Array.isArray(state.settings.customTabs)?state.settings.customTabs:[],seen=new Set(),available=[...BUILTIN_NAV_TABS];
- for(const tab of custom){const record=byForm.get(tab?.formKey);if(!record||seen.has(record.key))continue;const id='form:'+record.key;seen.add(record.key);available.push({id,formKey:record.key,label:String(tab.label||record.title).trim()||record.title,kind:'form',title:record.title,hidden:tab.hidden===true,icon:Object.hasOwn(NAV_TAB_ICONS,tab.icon)?tab.icon:'',tone:Object.hasOwn(NAV_TAB_COLOURS,tab.tone)?tab.tone:''});}
- // Older notebooks represented pinned forms with form:*:pinned entries. Keep
- // those tabs visible and migrate them to the managed representation on the
- // next explicit pin/unpin action, without changing their saved form data.
- for(const record of records.filter(r=>r.pinned&&!r.archived)){if(seen.has(record.key))continue;seen.add(record.key);available.push({id:'form:'+record.key,formKey:record.key,label:record.title,kind:'form',title:record.title,legacy:true});}
- for(const [tool,def] of Object.entries(PLANNER_TOOL_TABS)){
-  const pref=plannerToolTabState(tool);if(['visible','hidden'].includes(pref))available.push({id:'tool:'+tool,kind:'tool',tool,...def,hidden:pref==='hidden'});
- }
- if(['visible','hidden'].includes(state.settings.surveyTab))available.push({id:SURVEY_NAV_ID,label:'Surveys',kind:'survey',hidden:state.settings.surveyTab==='hidden'});
- const order=Array.isArray(state.settings.navigationOrder)?state.settings.navigationOrder:[],byId=new Map(available.map(tab=>[tab.id,tab]));
- return [...order,...available.map(tab=>tab.id)].filter((id,index,list)=>byId.has(id)&&list.indexOf(id)===index).map(id=>byId.get(id)).filter(tab=>includeHidden||!tab.hidden);
-}
-function navigationTabGrip(){
- return '<span class="section-tab-grip" data-notebook-tab-grip aria-hidden="true" title="Drag to move this tab"></span>';
-}
-function navigationOrder(){return navigationTabRecords(true).map(tab=>tab.id);}
-function saveNavigationOrder(order){state.settings.navigationOrder=[...new Set(order.filter(Boolean))];save();}
-function customNavigationTab(formKey){return (Array.isArray(state.settings?.customTabs)?state.settings.customTabs:[]).find(tab=>tab?.formKey===formKey);}
-function addNavigationTab(formKey,label){
- state.settings??={};
- const record=plannerRecords().find(item=>item.key===formKey);if(!record)return;
- state.settings.customTabs=Array.isArray(state.settings.customTabs)?state.settings.customTabs:[];
- const existing=customNavigationTab(formKey),tabId='form:'+formKey;
- if(existing)existing.label=String(label||record.title).trim()||record.title;
- else state.settings.customTabs.push({id:id(),formKey,label:String(label||record.title).trim()||record.title});
- const order=navigationOrder();if(!order.includes(tabId))order.push(tabId);state.settings.navigationOrder=order;state.entries[`form:${formKey}:pinned`]='yes';state.entries[`form:${formKey}:archived`]='no';
-}
-function removeNavigationTab(formKey,{preserve=true}={}){
- state.settings??={};
- state.settings.customTabs=(state.settings.customTabs||[]).filter(tab=>tab.formKey!==formKey);
- state.settings.navigationOrder=navigationOrder().filter(tabId=>tabId!=='form:'+formKey);
- state.entries[`form:${formKey}:pinned`]='no';
- if(preserve)state.entries[`form:${formKey}:saved-sheet`]='yes';
-}
-function moveNavigationTab(tabId,delta){
- const order=navigationOrder(),index=order.indexOf(tabId),target=index+delta;if(index<0||target<0||target>=order.length)return;
- [order[index],order[target]]=[order[target],order[index]];saveNavigationOrder(order);render();
-}
-function setNavigationTabHidden(formKey,hidden){
- const record=plannerRecords().find(item=>item.key===formKey&&item.pinned&&!item.archived);
- if(!record)return;
- if(!customNavigationTab(formKey))addNavigationTab(formKey,record.title);
- const tab=customNavigationTab(formKey);
- if(!tab)return;
- if(hidden)tab.hidden=true;else delete tab.hidden;
- const wasOpen=modal.open;save();render();if(wasOpen)manageNavigationTabs();
- document.querySelector(`[data-nav-hide="${formKey}"]`)?.focus();
- toast(hidden?'Tab hidden. You can restore it in Notebook tabs.':'Tab restored.');
-}
-async function updateSurveyTab(next){
- if(!['visible','hidden','removed'].includes(next))return;
- if(!await saveTabChange({surveyTab:next==='removed'?undefined:next,navigationOrder:changedTabOrder(SURVEY_NAV_ID,next!=='removed')}))return;
- const wasOpen=modal.open;
- render();
- if(wasOpen){manageNavigationTabs();document.querySelector('[data-survey-tab-pref]')?.focus();}
- else if(next==='visible')revealNotebookTab(SURVEY_NAV_ID);
- toast(next==='visible'?'Surveys is available on your notebook tabs.':next==='hidden'?'Surveys tab hidden. Your surveys are unchanged.':'Tab removed. Your surveys are unchanged.');
-}
-const managerIconPaths={calendar:'M4 6h16v14H4zM4 10h16M8 4v4m8-4v4m-7 6h2m2 0h2m-6 3h2',goals:'M12 3v18m-8-9h16m-5-5 3-3m-12 12 3-3m-3-9 3 3m6 6 3 3',tasks:'M4 5h16v14H4zM8 12l2 2 5-5',launchpad:'M5 4h12v16H5zM8 8h6m-6 4h6m-6 4h3',survey:'M5 19V9m5 10V5m5 14v-7m4 7H4',tab:'M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12l-7-4-7 4Z',grip:'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',up:'m6 14 6-6 6 6',down:'m6 10 6 6 6-6',options:'M5 12h.01M12 12h.01M19 12h.01'};
-const managerIcon=(key)=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="${key==='grip'||key==='options'?3.3:1.65}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${managerIconPaths[key]||managerIconPaths.tab}"/></svg>`;
-function manageNavigationTabs(){
- const tabs=navigationTabRecords(true),shown=tabs.filter(tab=>!tab.hidden).length;
- const options=(values,current,blank)=>`<option value="">${blank}</option>${Object.entries(values).map(([key,label])=>`<option value="${key}" ${key===current?'selected':''}>${esc(label)}</option>`).join('')}`;
- const iconLabels=Object.fromEntries(Object.entries(NAV_TAB_ICONS).map(([id,icon])=>[id,`${icon.glyph} ${icon.label}`]));
- const tones={calendar:'ink',goals:'sage',tasks:'copper',launchpad:'plum'};
- const tabFields=tab=>`<div class="navigation-tab-fields">
-  <label>Name<input type="text" data-nav-label="${esc(tab.formKey)}" value="${esc(tab.label)}" maxlength="60"></label>
-  <label>Icon<select aria-label="Icon" data-nav-icon="${esc(tab.formKey)}">${options(iconLabels,tab.icon,'None')}</select></label>
-  <label>Colour<select aria-label="Colour" data-nav-tone="${esc(tab.formKey)}">${options(NAV_TAB_COLOURS,tab.tone,'Automatic')}</select></label></div>`;
- const detailActions=tab=>{
-  const toggle=tab.hidden?'Restore tab':'Hide tab';
-  const hide=tab.kind==='form'?`data-nav-hide="${esc(tab.formKey)}" data-hidden="${tab.hidden===true}"`:tab.kind==='survey'?`data-survey-tab-pref="${tab.hidden?'visible':'hidden'}"`:`data-pin-tool="${esc(tab.tool)}" data-tool-tab-pref="${tab.hidden?'visible':'hidden'}"`;
-  const remove=tab.kind==='form'?`data-nav-remove="${esc(tab.formKey)}"`:tab.kind==='survey'?'data-survey-tab-pref="removed"':`data-pin-tool="${esc(tab.tool)}" data-tool-tab-pref="removed"`;
-  return `<div class="nt-detail-actions"><button type="button" class="secondary" ${hide}>${toggle}</button>${pinTabButton({attrs:remove,pinned:true,label:esc(tab.label)})}</div>`;
- };
- const rows=tabs.map((tab,index)=>{
-  const details=tab.kind!=='builtin',label=esc(tab.label),panel='nt-options-'+index,tone=tab.tone||tones[tab.id]||(tab.kind==='survey'?'copper':'slate');
-  const glyph=NAV_TAB_ICONS[tab.icon]?.glyph;
-  return `<div class="navigation-tab-manager-row" data-nav-manager-id="${esc(tab.id)}" data-manager-tone="${tone}" ${tab.hidden?'data-manager-hidden':''}>
-   <span class="navigation-tab-drag" aria-hidden="true" data-nav-manager-drag="${esc(tab.id)}" title="Drag to reorder">${managerIcon('grip')}</span>
-   <span class="nt-row-icon" aria-hidden="true">${glyph?esc(glyph):managerIcon(tab.kind==='survey'?'survey':tab.id)}</span>
-   <div class="nt-row-title"><strong data-nt-label>${label}</strong>${tab.hidden?'<small class="navigation-tab-hidden-tag">Hidden</small>':''}</div>
-   <div class="nt-row-actions">
-    <button type="button" data-nav-move="-1" data-nav-id="${esc(tab.id)}" ${index===0?'disabled':''} title="Move earlier" aria-label="Move ${label} earlier">${managerIcon('up')}</button>
-    <button type="button" data-nav-move="1" data-nav-id="${esc(tab.id)}" ${index===tabs.length-1?'disabled':''} title="Move later" aria-label="Move ${label} later">${managerIcon('down')}</button>
-    ${details?`<button type="button" data-nt-options aria-controls="${panel}" aria-expanded="false" title="Tab options" aria-label="Options for ${label}">${managerIcon('options')}</button>`:''}
-   </div>
-   ${details?`<div id="${panel}" class="nt-option-panel" hidden>${tab.kind==='form'?tabFields(tab):''}${detailActions(tab)}</div>`:''}
-  </div>`;
- }).join('');
- openModal('Notebook tabs',`<div class="nt-panel"><div class="nt-intro"><span class="nt-hero-icon">${managerIcon('tab')}</span><div><small>UNBOUND NOTEBOOK</small><strong>Your tab order</strong><p>Drag a grip or use the arrows to reorder.</p></div><span class="nt-count">${shown} shown</span></div>
- ${!tabs.some(tab=>tab.kind==='survey')?`<div class="nt-survey"><span class="nt-row-icon" aria-hidden="true">${managerIcon('survey')}</span><span><strong>Survey Studio</strong><small>Add a shortcut to your surveys</small></span>${toolTabPin('surveys',true)}</div>`:''}
- <div class="navigation-tab-manager">${rows}</div>
- <div class="nt-footer"><span>Hiding a tab keeps your work.</span><button type="button" class="primary" data-action="close-modal">Done</button></div></div>`);
-}
-document.addEventListener('click',event=>{
- const button=event.target.closest?.('[data-nt-options]');if(!button)return;
- const panel=document.getElementById(button.getAttribute('aria-controls'));if(!panel)return;
- panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));
-});
-const notebookTabSelector='.section-tabs [data-nav-tab-id]';
-let notebookTabDrag=null,touchNotebookTabDrag=null;
-function clearNotebookTabDrop(drag){
- if(drag?.target)delete drag.target.dataset.tabDrop;
- if(drag)drag.target=null;
-}
-function notebookTabDrop(drag,target,x){
- clearNotebookTabDrop(drag);
- if(!target||target===drag.source||!drag.source.isConnected)return;
- const rect=target.getBoundingClientRect();
- drag.target=target;drag.side=x<rect.left+rect.width/2?'before':'after';
- target.dataset.tabDrop=drag.side;
-}
-function reorderNotebookTab(fromId,toId,side,keyboard=false){
- if(accountLocked||storageCorrupt||externalChange||modal.open)return;
- const order=navigationOrder(),from=order.indexOf(fromId),to=order.indexOf(toId);
- if(from<0||to<0||from===to)return;
- const index=to-Number(from<to)+Number(side==='after');
- if(from===index)return;
- const previous=state.settings.navigationOrder;
- order.splice(from,1);order.splice(index,0,fromId);
- state.settings.navigationOrder=order;
- if(save()===false){
-  if(previous===undefined)delete state.settings.navigationOrder;else state.settings.navigationOrder=previous;
-  return;
- }
- render();
- const moved=document.querySelector(`${notebookTabSelector}[data-nav-tab-id="${CSS.escape(fromId)}"]`);
- if(keyboard)moved?.focus({preventScroll:true});
- moved?.scrollIntoView({block:'nearest',inline:'nearest'});
- if(keyboard)toast('Tab moved.');
-}
-document.addEventListener('dragstart',event=>{
- const tab=event.target.closest?.(notebookTabSelector);
- if(!tab||touchNotebookTabDrag||!event.dataTransfer)return;
- notebookTabDrag={source:tab,target:null};
- event.dataTransfer.setData('text/plain',tab.dataset.navTabId);event.dataTransfer.effectAllowed='move';
-});
-document.addEventListener('dragover',event=>{
- if(!notebookTabDrag)return;
- const tab=event.target.closest?.(notebookTabSelector);
- if(tab){event.preventDefault();event.dataTransfer.dropEffect='move';}
- notebookTabDrop(notebookTabDrag,tab,event.clientX);
-});
-document.addEventListener('drop',event=>{
- const drag=notebookTabDrag;notebookTabDrag=null;
- if(!drag)return;
- const target=event.target.closest?.(notebookTabSelector);
- notebookTabDrop(drag,target,event.clientX);clearNotebookTabDrop(drag);
- if(!target||target===drag.source)return;
- event.preventDefault();reorderNotebookTab(drag.source.dataset.navTabId,target.dataset.navTabId,drag.side);
-});
-document.addEventListener('dragend',()=>{clearNotebookTabDrop(notebookTabDrag);notebookTabDrag=null;});
-document.addEventListener('pointerdown',event=>{
- const grip=event.target.closest?.('[data-notebook-tab-grip]'),source=grip?.closest(notebookTabSelector);
- if(!source||event.pointerType==='mouse'||!event.isPrimary||event.button!==0||touchNotebookTabDrag)return;
- event.preventDefault();grip.setPointerCapture(event.pointerId);
- touchNotebookTabDrag={grip,source,pointer:event.pointerId,x:event.clientX,target:null};
-});
-document.addEventListener('pointermove',event=>{
- const drag=touchNotebookTabDrag;
- if(drag?.pointer!==event.pointerId||(!drag.target&&Math.abs(event.clientX-drag.x)<6))return;
- drag.source.dataset.tabDragging='true';
- const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(notebookTabSelector);
- notebookTabDrop(drag,target,event.clientX);
-});
-function finishNotebookTabDrag(event){
- const drag=touchNotebookTabDrag;if(drag?.pointer!==event.pointerId)return;
- touchNotebookTabDrag=null;
- delete drag.source.dataset.tabDragging;
- const target=drag.target,side=drag.side;clearNotebookTabDrop(drag);
- if(drag.grip.hasPointerCapture(event.pointerId))drag.grip.releasePointerCapture(event.pointerId);
- if(event.type==='pointerup'&&target&&drag.source.isConnected)reorderNotebookTab(drag.source.dataset.navTabId,target.dataset.navTabId,side);
-}
-for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,finishNotebookTabDrag);
-document.addEventListener('click',event=>{
- if(event.target.closest?.('[data-notebook-tab-grip]')){event.preventDefault();event.stopImmediatePropagation();}
-},true);
-document.addEventListener('keydown',event=>{
- const tab=event.target.closest?.(notebookTabSelector);
- if(!tab||!event.altKey||!event.shiftKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
- event.preventDefault();
- const direction=event.key==='ArrowLeft'?-1:1,list=[...tab.parentElement.querySelectorAll('[data-nav-tab-id]')],target=list[list.indexOf(tab)+direction];
- if(target)reorderNotebookTab(tab.dataset.navTabId,target.dataset.navTabId,direction<0?'before':'after',true);
-});
-let tabManagerDrag=null;
-document.addEventListener('pointerdown',event=>{
- const grip=event.target.closest?.('[data-nav-manager-drag]');
- if(!grip||!event.isPrimary||event.button!==0||tabManagerDrag)return;
- tabManagerDrag={grip,pointer:event.pointerId,x:event.clientX,y:event.clientY,target:null,side:null};
- event.preventDefault();grip.setPointerCapture(event.pointerId);
-});
-document.addEventListener('pointermove',event=>{
- const drag=tabManagerDrag;if(drag?.pointer!==event.pointerId)return;
- if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<6&&!drag.target)return;
- if(drag.target)delete drag.target.dataset.navDrop;
- const row=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-nav-manager-id]');
- drag.target=row&&row!==drag.grip.closest('[data-nav-manager-id]')?row:null;
- if(!drag.target)return;
- const rect=row.getBoundingClientRect();drag.side=event.clientY<rect.top+rect.height/2?'before':'after';
- row.dataset.navDrop=drag.side;
-});
-function finishTabManagerDrag(event){
- const drag=tabManagerDrag;if(drag?.pointer!==event.pointerId)return;
- tabManagerDrag=null;
- if(drag.target)delete drag.target.dataset.navDrop;
- if(drag.grip.hasPointerCapture(event.pointerId))drag.grip.releasePointerCapture(event.pointerId);
- if(event.type!=='pointerup'||!drag.target||!drag.grip.isConnected)return;
- const order=navigationOrder(),tabId=drag.grip.dataset.navManagerDrag,from=order.indexOf(tabId),to=order.indexOf(drag.target.dataset.navManagerId);
- if(from<0||to<0)return;
- const index=to-Number(from<to)+Number(drag.side==='after');if(index===from)return;
- order.splice(from,1);order.splice(index,0,tabId);saveNavigationOrder(order);render();manageNavigationTabs();
-}
-for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,finishTabManagerDrag);
-document.addEventListener('change',event=>{
- const field=event.target.closest?.('[data-nav-label], [data-nav-tone], [data-nav-icon]');if(!field)return;
- const formKey=field.dataset.navLabel||field.dataset.navTone||field.dataset.navIcon;
- const record=plannerRecords().find(item=>item.key===formKey&&item.pinned&&!item.archived);if(!record)return;
- if(!customNavigationTab(formKey))addNavigationTab(formKey,record.title);
- const tab=customNavigationTab(formKey);if(!tab)return;
- if(field.dataset.navLabel){tab.label=field.value.trim().slice(0,60)||record.title;field.value=tab.label;const row=field.closest('[data-nav-manager-id]');const label=row?.querySelector('[data-nt-label]');if(label)label.textContent=tab.label;row?.querySelector('[data-nt-options]')?.setAttribute('aria-label','Options for '+tab.label);for(const [i,button] of [...(row?.querySelectorAll('[data-nav-move]')||[])].entries())button.setAttribute('aria-label',`Move ${tab.label} ${i===0?'earlier':'later'}`);}
- else if(field.dataset.navTone){if(Object.hasOwn(NAV_TAB_COLOURS,field.value))tab.tone=field.value;else delete tab.tone;}
- else if(field.dataset.navIcon){if(Object.hasOwn(NAV_TAB_ICONS,field.value))tab.icon=field.value;else delete tab.icon;}
- const manager=field.closest('[data-nav-manager-id]');
- if(manager&&field.dataset.navTone)manager.dataset.managerTone=tab.tone||'slate';
- if(manager&&field.dataset.navIcon){const badge=manager.querySelector('.nt-row-icon');if(badge){const glyph=NAV_TAB_ICONS[tab.icon]?.glyph;if(glyph)badge.textContent=glyph;else badge.innerHTML=managerIcon('tab');}}
- const button=document.querySelector(`.section-tabs [data-nav-tab-id="form:${formKey}"]`);
- if(button){button.innerHTML=pinnedTabCaption(tab)+navigationTabGrip();if(tab.tone)button.dataset.tabTone=tab.tone;else delete button.dataset.tabTone;}
- save();
-});
-document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(button.dataset.action==='open-survey-studio'){event.preventDefault();location.assign('./surveys.html');return;}if(button.dataset.toolTabPref){event.preventDefault();updatePlannerToolTab(button.dataset.pinTool,button.dataset.toolTabPref);return;}if(button.dataset.surveyTabPref){event.preventDefault();updateSurveyTab(button.dataset.surveyTabPref);return;}if(button.dataset.action==='manage-tabs'){event.preventDefault();manageNavigationTabs();return;}if(button.dataset.navMove){event.preventDefault();moveNavigationTab(button.dataset.navId,Number(button.dataset.navMove));manageNavigationTabs();return;}if(button.dataset.navHide){event.preventDefault();setNavigationTabHidden(button.dataset.navHide,button.dataset.hidden!=='true');return;}if(button.dataset.navRemove){event.preventDefault();removeNavigationTab(button.dataset.navRemove);save();closeModal();render();toast('Tab removed. The form and its writing are still saved.');}});
-function deleteFormButton(key){return `<button type="button" class="secondary form-secondary-action" data-planner-save="${esc(key)}">Save form</button><button type="button" class="form-delete" data-planner-delete="${esc(key)}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button>`;}
-function plannerKey(field){return `form:${plannerPage}:${field}`;}
-function plannerTitle(){if(plannerMode==='shopping')return 'Shopping List';if(Object.hasOwn(PLANNER_TOOL_TABS,plannerMode))return PLANNER_TOOL_TABS[plannerMode].label;if(plannerPage==='legacy')return 'Your existing goals';const r=plannerRecords().find(r=>r.key===plannerPage);return r?r.title:plannerPinned?'My forms':plannerMode==='custom'?'Build Your Own':plannerMode==='forms'?'Choose Your Planning Tool':'Planning Tools';}
-function plannerField(field,label,type='text'){const k=plannerKey(field),defaultTitle=field==='title'&&entry(k)==='My Planning Page';return `<label class="planner-label">${esc(label)}<input type="${type}" data-entry="${k}" ${defaultTitle?'data-select-default-title="true"':''} data-no-writing-tools data-no-quick-delete aria-label="${esc(label)}" value="${esc(entry(k))}"></label>`;}
-const gym=Gym.createGymController({entries:()=>state.entries,form:()=>plannerPage,esc,save,render,id,openModal,closeModal,toast,confirmAction,snapshot,download,select:key=>{plannerPage=key;},fileInput:()=>document.querySelector('#gym-routine-file')});
-document.addEventListener('change',async e=>{if(e.target.id==='gym-routine-file'){try{await gym.importFile(e.target.files[0]);}catch(err){toast(err.message);}e.target.value='';}else if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='gym')gym.changed(e.target);});
-const packing=PackGo.createPackingController({entries:()=>state.entries,form:()=>plannerPage,esc,save,render,id,openModal,closeModal,toast,select:key=>{plannerPage=key;}});
-const mealPlanner=MealPlanner.createMealPlanner({getState:()=>state,save,saveEntries:changes=>saveNotebookPatch(changes),render,esc,makeId:id,toast,onShoppingIngredients:titles=>{
- const key=text=>text.trim().replace(/\s+/gu,' ').toLocaleLowerCase('en-GB');
- const seen=new Set(shoppingItems(state).filter(item=>!item.done).map(item=>key(item.title)));
- const fresh=titles.filter(title=>{const normal=key(title);if(!normal||seen.has(normal))return false;seen.add(normal);return true;});
- if(fresh.length){addToShoppingList(fresh);save();}
- return fresh.length;
-},onCalendarMeal:meals=>{if(!meals.length){toast('There are no planned meals this week to add.');return;}const existing=new Set(state.events.filter(e=>e.mealPlannerId).map(e=>e.mealPlannerId));let added=0;for(const meal of meals){if(existing.has(meal.id))continue;const eventId=id();meal.calendarEventId=eventId;state.events.push({id:eventId,title:`${meal.slot}: ${meal.title}`,date:meal.date,endDate:meal.date,lastDate:meal.date,allDay:true,notes:`Meal plan · ${meal.portions} portions`,mealPlannerId:meal.id,mealPlannerRecipeId:meal.recipeId,mealPlannerSlot:meal.slot,mealPlannerPortions:meal.portions,source:'meal-planner'});added++;}mealPlanner.addCalendarMeals(meals);save();section='calendar';view='month';date=meals[0].date;plannerMode=null;render();toast(`${added} meal${added===1?'':'s'} added to Calendar.`);}});
-let travelPlannerInstance;function getTravelPlanner(){return travelPlannerInstance||(travelPlannerInstance=TravelPlanner.create({getState:()=>state,save,render,openModal,closeModal,toast,ideas:()=>state.notes||[],packing,google:Google,cloud:{Google,Dropbox,Box},extractor:TravelDocument.extractBookingDocument}));}
-document.addEventListener('change',e=>{if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='pack-go')packing.changed(e.target);});
-document.addEventListener('change',e=>{if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom')customBuilder.changed(e.target);if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='household-budget')getBudgetPlanner().changed(e.target);});
-function syncBudgetDebtPayoffCalendar({planner,events}){
- const prefix='budget-debt-payoff:'+planner+':',wanted=new Map(events.map(event=>[prefix+event.debtId,event]));let changed=false;
- for(const event of [...state.events])if(event.source==='budget-debt-payoff'&&String(event.sourceId||'').startsWith(prefix)&&!wanted.has(event.sourceId)){state.events=state.events.filter(item=>item.id!==event.id);changed=true;}
- for(const [sourceId,payoff] of wanted){
-  const existing=state.events.find(event=>event.source==='budget-debt-payoff'&&event.sourceId===sourceId),dateValue=payoff.date,title=payoff.name+' paid off',notes=payoff.settled?'Confirmed fully paid off.':'Estimated from the latest recorded balance and regular repayments; actual lender calculations may differ.';
-  if(existing){if(existing.title!==title||existing.date!==dateValue||existing.endDate!==dateValue||existing.notes!==notes){Object.assign(existing,{title,date:dateValue,endDate:dateValue,lastDate:dateValue,notes});changed=true;}}
-  else{state.events.push({id:sourceId,title,date:dateValue,endDate:dateValue,lastDate:dateValue,time:'',endTime:'',allDay:true,repeat:'none',category:'personal',notes,source:'budget-debt-payoff',sourceId});changed=true;}
- }
- return changed;
-}
-let budgetPlannerInstance;function getBudgetPlanner(){if(!budgetPlannerInstance){budgetPlannerInstance=createBudgetPlanner({entries:()=>state.entries,form:()=>plannerPage,save:()=>save({acceptRecoveryMirror:true}),render,esc,toast,openModal,closeModal,canInitialise:()=>!Accounts.user||accountManager?.cloudChecked(),refreshCloud:()=>accountManager?.refresh(),cloudStatus:()=>Accounts.user&&accountManager?accountManager.cloudStatus():null,cloudReady:()=>Accounts.user&&accountManager?accountManager.ready:null,syncDebtPayoffCalendar:syncBudgetDebtPayoffCalendar,schedule:({title,date:targetDate,source})=>{const linked=source&&entry(source+':calendar-event');if(linked){if(findEvent(linked)){eventForm(linked);return;}toast('The linked event is not available. Refresh Calendar before creating another.');return;}eventForm();const f=document.querySelector('#event-form');if(source)f.dataset.planningSource=source;f.querySelector('[name=title]').value=title||'Payment due';f.querySelector('[name=date]').value=targetDate;f.querySelector('[name=endDate]').value=targetDate;f.querySelector('[name=notes]').value='Created from Budget Planner.';}});budgetPlannerInstance.initialise();}return budgetPlannerInstance;}
-let movingPlannerInstance;function getMovingPlanner(){return movingPlannerInstance||(movingPlannerInstance=createMovingPlanner({entries:()=>state.entries,form:()=>plannerPage,save,render,toast,openTask:taskForm,openEvent:eventForm,openBudget:()=>{const record=plannerRecords().find(r=>r.template.id==='household-budget'&&!r.archived);if(record){plannerPage=record.key;section='goals';closed=false;plannerManagingForms=false;plannerMode='forms';render();}else plannerNew('household-budget');}}));}
-function plannerBackButton(action,label){
- return `<button type="button" class="notebook-back" data-${action}>${esc(label)}</button>`;
-}
-function plannerCategoryBack(id,label){
- const category=plannerCategories.find(item=>item.id===id);
- return category?`<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="${esc(id)}">${esc(label||'Back to '+category.title)}</button></div>`:'';
-}
-const plannerReminderMarkup=new WeakMap();
-function refreshPlannerReminders(){
- const container=document.querySelector('[data-planner-reminders]');
- if(container&&document.visibilityState==='visible'){
-  const html=renderFormNotebookReminders({records:plannerRecords(),entry,esc});
-  if(plannerReminderMarkup.get(container)!==html){container.innerHTML=html;plannerReminderMarkup.set(container,html);}
- }
-}
-document.addEventListener('visibilitychange',refreshPlannerReminders);
-let trainerInstance;
-function getLearningTrainer(){return trainerInstance??=createLearningTrainer({entries:()=>state.entries,saveEntries:saveLearningEntries,render,esc,id,toast,scope:()=>KEY,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,onReminder:()=>reminderQuickForm('Study flashcards')});}
-let diyWorkshop;
-function getDiyWorkshop(){return diyWorkshop??=createDiyWorkshop({entries:()=>state.entries,saveEntries:saveNotebookPatch,render,toast,scope:()=>KEY,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,isOpen:()=>!closed&&section==='goals'&&plannerMode==='diy'});}
-let savingsFinder;
-function getSavingsFinder(){return savingsFinder??=createSavingsFinder({onSchedule:openSavingsSchedule,onDictate:(field,button)=>{if(field&&button)dictation.start(field,button);},entries:()=>state.entries,saveEntries:saveNotebookPatch,render,toast,scope:()=>KEY,esc,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt});}
-document.addEventListener('toggle',event=>{if(plannerMode==='savings'&&event.target.isConnected&&event.target.matches?.('.sf-profile'))getSavingsFinder().rememberProfile(event.target);},true);
-function renderPlanner(){
- if(plannerMode==='savings')return plannerCategoryBack('money')+getSavingsFinder().render();
- if(plannerMode==='diy')return plannerCategoryBack('skills')+getDiyWorkshop().render();
- if(plannerMode==='learning'){const studio=getLearningTrainer();return (studio.isHome()?plannerCategoryBack('learning','Back to Category'):'')+studio.render();}
- if(plannerMode==='shopping')return renderShoppingList();
- if(plannerMode==='travel')return plannerCategoryBack('travel')+getTravelPlanner().render();
- if(plannerMode==='meals')return plannerCategoryBack('health')+mealPlanner.render();
- const records=plannerRecords(),record=records.find(r=>r.key===plannerPage);
- if(record?.template.id==='household-budget')return plannerCategoryBack('money')+getBudgetPlanner().render({pinControl:plannerHeaderPin(),formKey:record.key});
- if(record?.template.id==='moving-planner')return plannerCategoryBack('home','Back to Home Folder')+`<div class="planner-toolbar dedicated-planner-tab-action">${deleteFormButton(record.key)}</div>`+getMovingPlanner().render();
- if(plannerPage==='legacy')return `<button type="button" class="notebook-back" data-planner-home>Back to forms</button>${renderLegacyGoals()}`;
- if(record?.template.id==='custom')return renderBuilder({record,definition:customBuilder.get(record.key),entry,esc,undoAvailable:customBuilder.hasUndo(),tableUndo:customBuilder.tableUndo(),editingTemplate:entry(`form:${record.key}:template-edit`),resolveBudgetLink,canCompleteLinkedTask,resolveFormReference,resolveNoteLink,resolveMediaLink,calendarDateReview,taskDateReview});
- if(record?.template.id==='gym')return compactFormToolbar(`<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="health">Back to Health and Fitness</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Routine / session name')}</div>${gym.render()}`);
- if(record?.template.id==='pack-go')return compactFormToolbar(`<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="travel">Back to Holiday and Travel</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Packing list name')}</div>${packing.render()}`);
- if(record){const t=record.template,f=plannerFlows[t.id],count=Math.min(100,Math.max(4,Number(entry(plannerKey('rows')))||4));return compactFormToolbar(`<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-home>Back to ${plannerPinned?'My Forms':'Choose Your Planning Tool'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title','Name this form')}${plannerField('date',t.group==='plan'?'Target date (optional)':'Review date (optional)','date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'),f.contextTitle,'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>`<tr class="${entry(plannerKey('flow-done-'+r))==='yes'?'planner-row-done':''}"><td><button class="habit-check ${entry(plannerKey('flow-done-'+r))==='yes'?'checked':''}" data-planner-done="${r}" aria-label="Mark row ${r+1} done" aria-pressed="${entry(plannerKey('flow-done-'+r))==='yes'}">${entry(plannerKey('flow-done-'+r))==='yes'?'✓':''}</button></td>${f.columns.map((c,i)=>`<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`),`${c}, row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count<100?'<button class="text-action" data-planner-row>Add a row</button>':''}</section><details class="planner-extra" ${entry(plannerKey('flow-note'))?'open':''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'),f.noteTitle,'data-no-quick-delete')}</details>${plannerPrevious(record,count)}<details class="planner-extra" ${entry(plannerKey('next'))?'open':''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'),'Action to schedule','data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`);}
- if(plannerPinned){plannerPage=null;const pinned=records.filter(r=>r.pinned&&!r.archived);return `<div class="planner-toolbar"><button class="secondary" data-planner-library>Browse all forms</button></div><div class="planner-cards">${pinned.map(r=>`<button class="planner-card" data-planner-open="${r.key}">${plannerToolIcon(r.template.id,plannerHomeCategory(r.template)?.id)}<strong>${esc(r.title)}</strong><span>${esc(r.template.title)}</span></button>`).join('')||'<p class="empty-note">Open a saved form and choose “Pin to tabs” to keep it here.</p>'}</div>`;}
-
- if(plannerMode==='custom')return renderCustomLibrary({records:savedPlanningForms(records.filter(r=>r.template.id==='custom')),esc});
- if(!plannerMode)return `${sharedNotesLauncher()}<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose Your Planning Tool</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div><div data-planner-reminders>${renderFormNotebookReminders({records,entry,esc})}</div>`;
-
- plannerPage=null;const templateRecords=savedPlanningForms(records.filter(r=>r.template.id!=='custom')),active=templateRecords.filter(r=>!r.archived).sort((a,b)=>Number(b.pinned)-Number(a.pinned)),archived=templateRecords.filter(r=>r.archived);
- if(plannerManagingForms){
-  const activeCards=`<div class="planner-saved-list">${active.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item',search:true,selectable:true,subtitle:record.template.title+(entry(`form:${record.key}:date`)?' · '+entry(`form:${record.key}:date`):'')})).join('')||'<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p></div>`;
-  const archivedCards=`<div class="planner-saved-list">${archived.map(record=>renderSavedFormCard({record,esc,kind:'planner-saved-item',selectable:true})).join('')}</div>`;
-  return `<div class="planner-hub planner-management"><div class="planner-toolbar">${plannerBackButton('planner-manage-back','Back to Categories')}</div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label>${renderFormBatch({records:active,cards:activeCards})}${archived.length?`<details data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({records:archived,archived:true,cards:archivedCards})}</details>`:''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></section>${templateLibrary.html()}</div>`;
- }
- const recent=active.slice().sort((a,b)=>(entry(`form:${b.key}:accessed`)||entry(`form:${b.key}:edited`)||'').localeCompare(entry(`form:${a.key}:accessed`)||entry(`form:${a.key}:edited`)||'')).slice(0,3);
- return `<div class="planner-hub planner-explore"><div class="planner-toolbar">${plannerCategory?plannerBackButton('planner-categories','Back to Categories'):plannerBackButton('planner-root','Back to Planning Tools')}</div><section class="planner-my-forms"><div class="planner-section-heading"><div><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p></div><button class="text-action" data-planner-manage>${active.length?'View All':'Manage My Forms'}</button></div>${recent.length?`<div class="planner-recent-list">${recent.map(record=>renderSavedFormCard({record,esc,kind:'planner-recent-item',subtitle:plannerEditedLabel(record.key),icon:plannerToolIcon(record.template.id,plannerHomeCategory(record.template)?.id)})).join('')}</div>${active.length>3?'<button class="text-action planner-manage-link" data-planner-manage>View All My Forms</button>':''}`:'<p class="planner-empty">No forms saved yet <small>Forms you start using will appear here.</small></p>'}</section><section class="planner-explore-forms"><h2 id="planner-explore-heading" tabindex="-1">Explore Forms</h2><p class="planner-guide">Ready-made forms for everyday planning.</p><label class="planner-search-label"><span class="sr-only">Search forms</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search forms..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section></div>`;
-
-}
-function plannerHomeCategory(t){return plannerCategories.find(c=>c.templates.includes(t.id));}
-const plannerToolEmojis={"survey-studio":"📊",gym:'🏋️',"pack-go":'🧳',holiday:'🗺️',celebration:'🎉',project:'🧩',move:'📦','moving-planner':'🚚',"home-improvement":'🛠️',"meal-week":'🍲',"learning-plan":'📚',presentation:'🎤',conference:'🎟️',weekend:'🌳',"family-event":'👨‍👩‍👧‍👦',purchase:'🛍️',garden:'🪴',"fitness-project":'🏃',creative:'🎨',"household-budget":'💷',volunteer:'🤝',"job-change":'💼',"busy-period":'📆',season:'🌱',"normal-day":'☀️',morning:'🌅',evening:'🌙',"weekly-reset":'🗓️',"time-audit":'⏱️',energy:'🔋',"task-triage":'✅',desk:'🖥️',digital:'💻',email:'✉️',paperwork:'📑',household:'🏠',"meal-routine":'🥕',"money-admin":'🧾',"learning-log":'✏️',habit:'🔁',procrastination:'🪜',decision:'⚖️',boundaries:'🛡️',"monthly-review":'📖'};
-function plannerToolIcon(id,category){if(id==='shopping-list')return `<span class="planner-choice-icon tool-icon tool-icon-home shopping-tool-icon">${shoppingIcon()}</span>`;return `<span class="planner-choice-icon tool-icon tool-icon-${esc(category||'personal')}" aria-hidden="true">${plannerToolEmojis[id]||'✦'}</span>`;}
-function plannerEditedLabel(key){const value=entry(`form:${key}:edited`);if(!value)return 'Ready to continue';const d=new Date(value);if(!Number.isFinite(d.getTime()))return 'Recently edited';const days=Math.floor((Date.now()-d.getTime())/86400000);return days<1?'Edited today':days===1?'Edited yesterday':`Edited ${days} days ago`;}
-function plannerCategoryIcon(category){
- return `<span class="planner-category-medallion"><svg class="planner-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${plannerIcons[category.id]}</svg></span>`;
-}
-function plannerCatalogue(){
- const query=plannerSearch.toLowerCase().trim(),category=plannerCategories.find(c=>c.id===plannerCategory);
- const style=c=>`--category-ink:${c.ink};--category-tint:${c.tint}`;
- const count=n=>`${n} ${n===1?'tool':'tools'}`;
- if(!query&&!category)return `<div class="planner-category-grid">${plannerCategories.map(c=>`<button type="button" class="planner-category-card category-${c.id}" data-planner-category="${c.id}" style="${style(c)}"><span class="planner-category-heading">${plannerCategoryIcon(c)}<strong>${esc(c.title)}</strong></span><small>${c.templates.length?count(c.templates.length):'Explore category'} <span aria-hidden="true">›</span></small></button>`).join('')}</div>`;
- const cards=(query?plannerCategories:[category]).flatMap(home=>home.templates.map(id=>({id,home,...plannerCatalogueTools[id]}))).filter(tool=>{
-  if(!query)return true;
-  const searchable=[tool.title,tool.summary,tool.search,tool.home.title].join(' ').toLowerCase();
-  return query.split(/\s+/).every(word=>searchable.includes(word));
- });
- const form=tool=>{
-  if(tool.href)return `<div class="planner-tool-tile"><a class="planner-card planner-survey-card" href="${esc(tool.href)}">${plannerCategoryIcon(tool.home)}<strong>${esc(tool.title)}</strong><span>${esc(tool.summary)}</span><small>Open Survey Studio <span aria-hidden="true">→</span></small></a>${toolTabPin('surveys',true)}</div>`;
-  const pin=catalogueToolPin(tool.mode||tool.id,tool.title);
-  const card=`<button type="button" class="planner-card" ${tool.mode?`data-planner-choice="${tool.mode}"`:`data-planner-template="${tool.id}"`}>${plannerToolIcon(tool.icon||tool.id,tool.home.id)}<strong>${esc(tool.title)}</strong><span>${esc(tool.summary)}</span><small>${esc(tool.home.title)}</small></button>`;
-  return pin?`<div class="planner-tool-tile">${card}${pin}</div>`:card;
- };
- const empty=query?'<p class="empty-note">No matching tools. Try “travel”, “packing” or “budget”. Your existing sheets are in My Forms.</p>':`<div class="planner-category-empty" style="${style(category)}">${plannerCategoryIcon(category)}<p>No pre-made tools in this category. You can build a page of your own.</p><button type="button" class="secondary" data-planner-choice="custom">Build Your Own</button></div>`;
- return `<div class="planner-catalogue-heading">${query&&!category?plannerBackButton('planner-categories','Back to Categories'):''}<h2 class="planner-catalogue-title">${query?'Search results':esc(category.title)}</h2><span class="planner-result-count" role="status">${count(cards.length)}${query?' across all sections':''}</span></div>${!query?`<p class="planner-guide">${esc(category.summary)}</p>`:''}${cards.length?`<div class="planner-cards">${cards.map(form).join('')}</div>`:empty}`;
-}
-function plannerFilterSaved(){const query=(plannerManagingForms?plannerSavedSearch:plannerSearch).toLowerCase().trim(),buttons=app.querySelectorAll('[data-saved-match]');let count=0;buttons.forEach(b=>{b.hidden=!b.dataset.savedMatch.includes(query);if(!b.hidden)count++;else{const field=b.querySelector('[data-planner-bulk-select]');if(field)field.checked=false;}});app.querySelectorAll('[data-planner-batch]').forEach(plannerUpdateBatch);const message=document.querySelector('#planner-saved-no-match');if(message)message.hidden=!query||count>0||!buttons.length;}
-function plannerPrevious(record,count){const t=record.template,hasOld=t.sections.some((_,i)=>entry(plannerKey('section-'+i)))||Array.from({length:count},(_,r)=>t.columns.some((_,c)=>entry(plannerKey(`cell-${r}-${c}`)))).some(Boolean);if(!hasOld)return '';return `<details class="planner-extra"><summary>Your previous answers</summary><p class="planner-guide">Your earlier writing is kept here with its original headings. You can still edit it.</p>${t.sections.map((x,i)=>entry(plannerKey('section-'+i))?`<section><h2>${esc(x.title)}</h2>${ruled(plannerKey('section-'+i),x.title,'data-no-quick-delete')}</section>`:'').join('')}<div class="planner-table-scroll"><table class="planner-table"><thead><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,r)=>t.columns.some((_,c)=>entry(plannerKey(`cell-${r}-${c}`)))?`<tr>${t.columns.map((c,i)=>`<td>${ruled(plannerKey(`cell-${r}-${i}`),`${c}, previous row ${r+1}`,'data-no-quick-delete')}</td>`).join('')}</tr>`:'').join('')}</tbody></table></div></details>`;}
-function plannerNew(type){const t=plannerTemplates.find(t=>t.id===type);if(!t)return;if(type==='meal-week'){plannerManagingForms=false;plannerPinned=false;plannerPage=null;plannerMode='meals';section='goals';closed=false;render();return;}plannerManagingForms=false;plannerPage=id();const now=new Date().toISOString();state.entries[plannerKey('type')]=type;state.entries[plannerKey('title')]=t.title;state.entries[plannerKey('rows')]='4';state.entries[plannerKey('edited')]=now;state.entries[plannerKey('accessed')]=now;if(type==='pack-go'){PackGo.initialisePacking(state.entries,plannerPage);packing.setView('setup');}save();plannerMode='forms';section='goals';closed=false;render();}
-document.addEventListener('change',e=>{
- if(e.target.matches('[data-planner-bulk-select]'))plannerUpdateBatch(e.target.closest('[data-planner-batch]'));
-});
-function plannerClick(data,button){
- if(plannerMode==='savings'&&getSavingsFinder().handle(data,button))return true;
- if(plannerMode==='diy'&&getDiyWorkshop().handle(data,button))return true;
- if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='household-budget'&&getBudgetPlanner().handle(data))return true;
- if(plannerRecords().find(r=>r.key===plannerPage)?.template.id==='moving-planner'){
-  if(data.moveSection)return getMovingPlanner().handle('section',data.moveSection);
-  if(Object.keys(data).some(key=>key.startsWith('move')))return getMovingPlanner().handle(data.moveAction,data.moveValue??data.moveId);
- }
- if(plannerMode==='meals'&&Object.keys(data).some(key=>key.startsWith('mp')))return mealPlanner.handle(data).catch(err=>toast(err.message));
- if(typeof plannerMode!=='undefined'&&plannerMode==='travel'&&Object.keys(data).some(key=>key.startsWith('travel')))return getTravelPlanner().handle(data).catch(err=>toast(err.message));
- if('templateSaveSheet'in data||data.plannerSave){savePlanningSheet(data.plannerSave||plannerPage);return true;}
- if(Object.keys(data).some(key=>key.startsWith('template'))){try{return templateLibrary.handle(data);}catch(err){toast(err.message);return true;}}
- if('plannerRoot'in data){plannerMode=null;plannerPinned=false;plannerManagingForms=false;plannerPage=null;plannerCategory=null;plannerSearch='';section='goals';render();return true;}
- if('plannerManage'in data){plannerManagingForms=true;plannerSavedSearch='';plannerCategory=null;plannerSearch='';render();return true;}
- if('plannerManageBack'in data){plannerManagingForms=false;render();document.querySelector('#planner-explore-heading')?.focus();return true;}
- if(data.plannerChoice==='shopping'){openShoppingList();return true;}
- const shortcut=Object.hasOwn(PLANNER_TOOL_TABS,data.plannerChoice)?PLANNER_TOOL_TABS[data.plannerChoice]:null;
- if(shortcut?.template){
-  const record=preferredToolRecord(shortcut.template);
-  if(record)return plannerClick({plannerOpen:record.key},button);
-  plannerNew(shortcut.template);return true;
- }
- if(data.plannerChoice){closed=false;section='goals';templateLibrary.reset();plannerMode=data.plannerChoice==='savings'?'savings':data.plannerChoice==='diy'?'diy':data.plannerChoice==='learning'?'learning':data.plannerChoice==='travel'?'travel':data.plannerChoice==='meals'?'meals':data.plannerChoice==='custom'?'custom':'forms';plannerManagingForms=false;plannerPinned=false;plannerPage=null;if(plannerMode==='meals')mealPlanner.open();if(plannerMode==='forms'&&data.plannerCategory){plannerCategory=data.plannerCategory;plannerSearch='';}render();return true;}
- if(Object.keys(data).some(key=>key.startsWith('custom'))){customBuilder.handle(data).catch(err=>toast(err.message));return true;}
- if('plannerLibrary'in data){plannerMode='forms';plannerPinned=false;plannerPage=null;section='goals';render();return true;}
- if(data.plannerPin){
-  const record=plannerRecords().find(item=>item.key===data.plannerPin&&!item.archived);
-  if(!record)return true;
-  if(accountLocked||storageCorrupt||externalChange||pendingNotebookPatch){toast('Your notebook needs attention or is still saving. Try the tab again shortly.');return true;}
-  const pin=!record.pinned||record.tabHidden;
-  const fromHeader=button?.closest('.book-head,.budget-heading-controls');
-  const tabs=structuredClone((state.settings.customTabs||[]).filter(tab=>tab.formKey!==record.key));
-  const tabId='form:'+record.key,stem='form:'+record.key+':';
-  const flags=pin?{[stem+'pinned']:'yes',[stem+'archived']:'no'}:{[stem+'pinned']:'no',[stem+'saved-sheet']:'yes'};
-  if(pin){
-   if(!record.pinned&&record.template.id==='custom'){
-    const keys=[stem+'custom-definition',stem+'layout-edit'];
-    const prior=Object.fromEntries(keys.map(key=>[key,state.entries[key]]));
-    if(customBuilder.finish(record.key))for(const key of keys)flags[key]=state.entries[key];
-    applyNotebookPatch(state.entries,prior);
-   }
-   const restored=structuredClone(customNavigationTab(record.key)||{id:id(),formKey:record.key,label:record.title});
-   delete restored.hidden;tabs.push(restored);
+function changePlanningArchive(keys, operation, { all = false, custom } = {}) {
+  const failIfChanged = () => {
+    if (accountLocked || externalChange || storageCorrupt)
+      throw Error('Reload or recover the notebook before changing forms.');
+  };
+  try {
+    failIfChanged();
+  } catch (err) {
+    toast(err.message);
+    return;
   }
-  void saveTabChange({customTabs:tabs,navigationOrder:changedTabOrder(tabId,pin)},flags).then(saved=>{
-   if(!saved)return;
-   render();
-   (fromHeader?document.querySelector('.book-head [data-planner-pin],.budget-heading-controls [data-planner-pin]'):[...document.querySelectorAll('.planner-record-footer [data-planner-pin],.planner-tool-tile [data-planner-pin]')].find(item=>item.dataset.plannerPin===record.key))?.focus({preventScroll:true});
-   if(pin)revealNotebookTab(tabId);
-   toast(pin?'Pinned to notebook tabs.':'Tab unpinned. Your form is still in My Forms.');
+  const notebook = KEY;
+  const list = () =>
+    plannerRecords().filter(
+      (record) => custom === undefined || (record.template.id === 'custom') === custom,
+    );
+  const isPinned = (record) =>
+    record.pinned || (state.settings.customTabs || []).some((tab) => tab.formKey === record.key);
+  const valid = (record) => record.archived === (operation !== 'archive');
+  const selected = new Set(keys);
+  const records = list().filter((record) => selected.has(record.key) && valid(record));
+  if (!records.length) return;
+  const pinned = new Set(records.filter(isPinned).map((record) => record.key));
+  const noun = `${records.length} ${records.length === 1 ? 'form' : 'forms'}`;
+  const title =
+    operation === 'archive'
+      ? `Archive ${noun}`
+      : operation === 'delete'
+        ? `Delete ${noun} from archive`
+        : 'Restore form';
+  const pinWarning = pinned.size
+    ? ` This will remove ${pinned.size} linked notebook ${pinned.size === 1 ? 'tab' : 'tabs'}. To keep the ${pinned.size === 1 ? 'tab' : 'tabs'}, cancel and leave the associated forms unselected.`
+    : '';
+  const scope = custom ? 'Build Your Own' : 'My Forms';
+  const description =
+    operation === 'archive'
+      ? `Move ${noun} to Archived forms? You can restore archived forms later.`
+      : operation === 'delete'
+        ? `Remove ${all ? 'all ' + noun + ' currently shown in the archive for ' + scope : noun + ' from Archived forms'}? They can’t be restored from the library. Existing notebook backups may still contain copies. Other forms and templates won’t be changed.`
+        : '';
+  const commit = () => {
+    failIfChanged();
+    if (KEY !== notebook) throw Error('The notebook changed. Reopen and review the forms again.');
+    const latest = list().filter((record) => selected.has(record.key) && valid(record));
+    if (
+      latest.length !== records.length ||
+      latest.some((record) => isPinned(record) !== pinned.has(record.key))
+    )
+      throw Error('The forms changed. Review the selection again.');
+    const before = new Map(),
+      tabs = state.settings.customTabs,
+      order = state.settings.navigationOrder;
+    function write(key, value) {
+      if (!before.has(key)) before.set(key, state.entries[key]);
+      state.entries[key] = value;
+    }
+    if (operation === 'delete') snapshot();
+    for (const record of latest) {
+      const prefix = `form:${record.key}:`;
+      if (operation !== 'restore' && pinned.has(record.key)) {
+        before.set(prefix + 'pinned', state.entries[prefix + 'pinned']);
+        removeNavigationTab(record.key, { preserve: false });
+      }
+      if (operation === 'delete') {
+        write(prefix + 'deleted', 'yes');
+        write(prefix + 'pinned', 'no');
+      } else {
+        write(prefix + 'archived', operation === 'archive' ? 'yes' : 'no');
+        if (operation === 'restore') write(prefix + 'saved-sheet', 'yes');
+      }
+    }
+    if (save({ acceptRecoveryMirror: true, skipGoogleTaskSync: true }) === false) {
+      for (const [key, value] of before) {
+        if (value === undefined) delete state.entries[key];
+        else state.entries[key] = value;
+      }
+      if (tabs === undefined) delete state.settings.customTabs;
+      else state.settings.customTabs = tabs;
+      if (order === undefined) delete state.settings.navigationOrder;
+      else state.settings.navigationOrder = order;
+      throw Error('The forms change could not be saved.');
+    }
+    if (selected.has(plannerPage)) plannerPage = null;
+    render();
+    if (operation !== 'restore')
+      document.querySelector('[data-planner-archive-list]')?.setAttribute('open', '');
+    toast(
+      operation === 'archive'
+        ? `Archived ${noun}.`
+        : operation === 'delete'
+          ? `Removed ${noun} from the archive.`
+          : 'Form restored.',
+    );
+  };
+  if (operation === 'restore') {
+    try {
+      commit();
+    } catch (err) {
+      toast(err.message);
+    }
+    return;
+  }
+  confirmAction(title + '?', description + pinWarning, commit, title);
+}
+function deletePlanningSheet(key) {
+  const record = plannerRecords().find((item) => item.key === key);
+  if (!record) {
+    toast('This form is already gone.');
+    render();
+    return;
+  }
+  if (accountLocked || externalChange || storageCorrupt) {
+    toast(
+      externalChange
+        ? 'This notebook changed in another tab. Reload before deleting the form.'
+        : storageCorrupt
+          ? 'Recover the notebook before deleting this form.'
+          : 'Reopen your notebook before deleting this form.',
+    );
+    return;
+  }
+  const notebook = KEY,
+    pinned = navigationTabRecords(true).some((tab) => tab.formKey === record.key) || record.pinned;
+  const saved = entry(`form:${key}:saved-sheet`) === 'yes';
+  const label = pinned
+    ? 'This form is on a notebook tab. Deleting it will also remove that tab. To keep your form, cancel and remove only the tab. '
+    : saved
+      ? 'This is a form you explicitly saved. '
+      : '';
+  confirmAction(
+    'Delete form?',
+    label +
+      `Delete “${record.title}” from your forms? The reusable template and other sheets are not affected.`,
+    () => {
+      if (!plannerRecords().some((item) => item.key === key)) return;
+      if (KEY !== notebook || accountLocked || externalChange || storageCorrupt)
+        throw Error('The notebook changed. Reopen it before deleting this form.');
+      if (!pinned && navigationTabRecords(true).some((tab) => tab.formKey === key))
+        throw Error('The form was pinned elsewhere. Reopen the confirmation to review its tab.');
+      const deletedKey = `form:${key}:deleted`,
+        pinKey = `form:${key}:pinned`,
+        before = [
+          state.entries[deletedKey],
+          state.entries[pinKey],
+          state.settings.customTabs,
+          state.settings.navigationOrder,
+        ];
+      snapshot();
+      if (pinned) removeNavigationTab(key, { preserve: false });
+      state.entries[deletedKey] = 'yes';
+      state.entries[pinKey] = 'no';
+      if (save({ acceptRecoveryMirror: true, skipGoogleTaskSync: true }) === false) {
+        for (const [object, name, value] of [
+          [state.entries, deletedKey, before[0]],
+          [state.entries, pinKey, before[1]],
+          [state.settings, 'customTabs', before[2]],
+          [state.settings, 'navigationOrder', before[3]],
+        ]) {
+          if (value === undefined) delete object[name];
+          else object[name] = value;
+        }
+        throw Error('The deletion could not be saved.');
+      }
+      if (plannerPage === key) plannerPage = null;
+      render();
+      toast('Form removed from My Forms.');
+    },
+    'Delete form',
+  );
+}
+const SURVEY_NAV_ID = 'tool:surveys';
+const PLANNER_TOOL_TABS = {
+  savings: { label: 'Savings Finder', tone: 'sage', icon: 'budget' },
+  diy: { label: 'DIY Workshop', tone: 'copper', icon: 'home' },
+  learning: { label: 'Flashcard Studio', tone: 'ink', icon: 'star' },
+  travel: { label: 'Travel Planner', tone: 'ink', icon: 'travel' },
+  meals: { label: 'Meal & Recipe Planner', tone: 'sage', icon: 'check' },
+  shopping: { label: 'Shopping List', tone: 'sage', icon: 'check' },
+  'pack-go': { label: 'Packing List', tone: 'ink', icon: 'check', template: 'pack-go' },
+  'moving-planner': {
+    label: 'Moving Planner',
+    tone: 'copper',
+    icon: 'home',
+    template: 'moving-planner',
+  },
+  gym: { label: 'Gym Workout Planner', tone: 'slate', icon: 'check', template: 'gym' },
+  'household-budget': {
+    label: 'Budget Planner',
+    tone: 'sage',
+    icon: 'budget',
+    template: 'household-budget',
+  },
+};
+function preferredToolRecord(type, pinnedOnly = false) {
+  const records = plannerRecords().filter(
+    (r) => !r.archived && r.template.id === type && (!pinnedOnly || r.pinned),
+  );
+  const accessed = (r) => entry(`form:${r.key}:accessed`) || entry(`form:${r.key}:edited`) || '';
+  const populated = (r) =>
+    type === 'household-budget' && state.entries['budget:' + r.key + ':data'] != null;
+  return records.sort(
+    (a, b) =>
+      Number(populated(b)) - Number(populated(a)) ||
+      Number(b.pinned) - Number(a.pinned) ||
+      accessed(b).localeCompare(accessed(a)),
+  )[0];
+}
+function isCurrentToolTab(tool) {
+  const template = PLANNER_TOOL_TABS[tool]?.template;
+  return (
+    section === 'goals' &&
+    (plannerMode === tool || (template && preferredToolRecord(template)?.key === plannerPage))
+  );
+}
+function catalogueToolPin(id, label) {
+  if (!Object.hasOwn(PLANNER_TOOL_TABS, id)) return '';
+  const existing =
+    PLANNER_TOOL_TABS[id].template && !plannerToolTabState(id) && preferredToolRecord(id, true);
+  return existing
+    ? pinTabButton({
+        attrs: `data-planner-pin="${esc(existing.key)}"`,
+        pinned: !existing.tabHidden,
+        hidden: existing.tabHidden,
+        label: esc(label),
+      })
+    : toolTabPin(id, true);
+}
+const plannerToolTabState = (tool) => state.settings?.plannerToolTabs?.[tool];
+function plannerHeaderPin() {
+  if (Object.hasOwn(PLANNER_TOOL_TABS, plannerMode)) return toolTabPin(plannerMode);
+  const record = plannerRecords().find((item) => item.key === plannerPage && !item.archived);
+  const tool = record?.template.id;
+  if (
+    tool &&
+    PLANNER_TOOL_TABS[tool]?.template &&
+    !record.pinned &&
+    plannerToolTabState(tool) &&
+    preferredToolRecord(tool)?.key === record.key
+  )
+    return toolTabPin(tool);
+  return record
+    ? pinTabButton({
+        attrs: `data-planner-pin="${esc(record.key)}"`,
+        pinned: record.pinned && !record.tabHidden,
+        hidden: record.tabHidden,
+      })
+    : '';
+}
+function toolTabPin(tool, withLabel = false) {
+  const survey = tool === 'surveys',
+    pref = survey ? state.settings?.surveyTab : plannerToolTabState(tool),
+    visible = pref === 'visible';
+  const attrs = survey
+    ? `data-survey-tab-pref="${visible ? 'removed' : 'visible'}"`
+    : `data-tool-tab-pref="${visible ? 'removed' : 'visible'}" data-pin-tool="${tool}"`;
+  return pinTabButton({
+    attrs,
+    pinned: visible,
+    hidden: pref === 'hidden',
+    label: withLabel ? (survey ? 'Surveys' : PLANNER_TOOL_TABS[tool].label) : '',
   });
-  return true;
- }
- if('plannerDone'in data){const k=plannerKey('flow-done-'+data.plannerDone);state.entries[k]=entry(k)==='yes'?'no':'yes';save();render();return true;}
-
- if(data.plannerCategory){plannerPinned=false;plannerCategory=data.plannerCategory;plannerSearch='';plannerPage=null;render();return true;}
- if('plannerCategories'in data){plannerCategory=null;plannerSearch='';render();document.querySelector('#planner-explore-heading')?.focus();return true;}
- if('plannerHome'in data){if(!plannerMode)plannerMode='forms';plannerManagingForms=false;plannerPage=null;render();return true;}
- if('plannerLegacy'in data){plannerPage='legacy';render();return true;}
- if(data.plannerTemplate){
-  if(data.plannerTemplate==='household-budget'){
-   // The catalogue and a pinned tab must reach the same saved planner.
-   // Prefer a populated copy; never create a blank replacement on a conflict.
-   const budget=preferredToolRecord('household-budget');
-   if(budget)return plannerClick({plannerOpen:budget.key},button);
-  }
-  plannerNew(data.plannerTemplate);return true;
- }
- if(data.plannerOpen){section='goals';closed=false;plannerPage=data.plannerOpen;state.entries[`form:${plannerPage}:accessed`]=new Date().toISOString();save();plannerMode=plannerRecords().find(r=>r.key===plannerPage)?.template.id==='custom'?'custom':'forms';render();const openedRecord=plannerRecords().find(r=>r.key===data.plannerOpen);if(openedRecord?.template.id==='household-budget'&&Accounts.user&&accountManager){Promise.resolve(accountManager.refresh?.()).then(()=>{if(plannerPage===data.plannerOpen&&!closed&&document.querySelector('.budget-cloud-loading, [data-budget-action=retry-load]'))render();}).catch(()=>{});}return true;}
- if(data.plannerCopy){const record=plannerRecords().find(r=>r.key===data.plannerCopy);if(record&&record.template.id!=='custom'){const title=record.title+' — custom';customBuilder.create(title,definitionFromTemplate(record.template,plannerFlows[record.template.id],title));toast('Copied into Build Your Own.');}return true;}
- if('plannerBatchMode'in data||'plannerBatchAll'in data||data.plannerBatchApply){plannerBatchClick(button);return true;}
- if(data.plannerRestore){changePlanningArchive([data.plannerRestore],'restore');return true;}
- if(data.plannerDelete){const record=plannerRecords().find(item=>item.key===data.plannerDelete);if(record?.archived)changePlanningArchive([record.key],'delete',{custom:record.template.id==='custom'});else deletePlanningSheet(data.plannerDelete);return true;}
- if(data.plannerArchive){const k=`form:${data.plannerArchive}:archived`;state.entries[k]=entry(k)==='yes'?'no':'yes';save();plannerPage=null;render();return true;}
- if('plannerRow'in data){state.entries[plannerKey('rows')]=String(Math.min(100,(Number(entry(plannerKey('rows')))||4)+1));save();render();return true;}
- if('plannerTask'in data&&!entry(plannerKey('next')).trim()||'plannerEvent'in data&&!entry(plannerKey('next')).trim()){toast('Write the action you want to schedule first.');return true;}
- if('plannerTask'in data){taskForm(null,entry(plannerKey('next')).split('\n')[0]||plannerTitle());const f=document.querySelector('#task-form');f.querySelector('[name=notes]').value=`From Planning Tools: ${plannerTitle()}\n${entry(plannerKey('next'))}`;const d=entry(plannerKey('date'));if(d)f.querySelector('[name=date]').value=d;return true;}
- if('plannerEvent'in data){eventForm();const f=document.querySelector('#event-form');f.querySelector('[name=title]').value=entry(plannerKey('next')).split('\n')[0]||plannerTitle();f.querySelector('[name=notes]').value=`From Planning Tools: ${plannerTitle()}\n${entry(plannerKey('next'))}`;const d=entry(plannerKey('date'));if(d){f.querySelector('[name=date]').value=d;f.querySelector('[name=endDate]').value=d;}return true;}
- return false;
 }
-document.addEventListener('input',e=>{if(e.target.id==='planner-search'){plannerSearch=e.target.value;document.querySelector('#planner-catalogue').innerHTML=plannerCatalogue();plannerFilterSaved();}if(e.target.id==='planner-saved-search'){plannerSavedSearch=e.target.value;plannerFilterSaved();}customBuilder.input(e.target);if(e.target.dataset.entry?.startsWith('form:')&&e.target.dataset.entry.endsWith(':title')){const h=app.querySelector('.book-head h1');if(h)h.textContent=e.target.value||'Planning Tools';}});
-document.addEventListener('focusin',e=>{const field=e.target,isDefaultTitle=field.matches('input[data-entry^="form:"][data-entry$=":title"]')&&field.value.trim().toLocaleLowerCase('en-GB')==='my planning page';if(isDefaultTitle)queueMicrotask(()=>{if(document.activeElement===field&&field.value.trim().toLocaleLowerCase('en-GB')==='my planning page')field.select();});});
+function revealNotebookTab(id) {
+  const rail = document.querySelector('.section-tabs');
+  const tab = [...(rail?.querySelectorAll('[data-nav-tab-id]') || [])].find(
+    (button) => button.dataset.navTabId === id,
+  );
+  if (!rail || !tab) return;
+  const frame = rail.getBoundingClientRect(),
+    bounds = tab.getBoundingClientRect();
+  const manage = rail.querySelector('.section-tab-manage')?.getBoundingClientRect();
+  const right =
+    manage &&
+    manage.left > frame.left &&
+    manage.left < frame.right &&
+    manage.left >= frame.right - manage.width - 2
+      ? manage.left
+      : frame.right;
+  if (bounds.right > right) rail.scrollLeft += Math.ceil(bounds.right - right + 8);
+  else if (bounds.left < frame.left) rail.scrollLeft -= Math.ceil(frame.left - bounds.left + 8);
+}
+function changedTabOrder(tabId, show) {
+  const order = navigationOrder();
+  if (!show) return order.filter((id) => id !== tabId);
+  return order.includes(tabId) ? order : [...order, tabId];
+}
+async function saveTabChange(settings, entries = {}) {
+  if (accountLocked || storageCorrupt || externalChange) {
+    toast('Your notebook needs attention before this tab can change.');
+    return false;
+  }
+  if (pendingNotebookPatch) {
+    toast('A notebook change is still saving. Try the tab again in a moment.');
+    return false;
+  }
+  const ok = await saveNotebookPatch(entries, settings);
+  if (!ok) toast('Could not save the tab. Your notebook content is unchanged.');
+  return ok;
+}
+async function updatePlannerToolTab(tool, next) {
+  if (!Object.hasOwn(PLANNER_TOOL_TABS, tool) || !['visible', 'hidden', 'removed'].includes(next))
+    return;
+  const prefs = { ...state.settings.plannerToolTabs };
+  if (next === 'removed') delete prefs[tool];
+  else prefs[tool] = next;
+  if (
+    !(await saveTabChange({
+      plannerToolTabs: prefs,
+      navigationOrder: changedTabOrder('tool:' + tool, next !== 'removed'),
+    }))
+  )
+    return;
+  const wasOpen = modal.open;
+  render();
+  if (wasOpen) {
+    manageNavigationTabs();
+    document.querySelector(`[data-pin-tool="${tool}"]`)?.focus({ preventScroll: true });
+  } else {
+    document
+      .querySelector(
+        `.planner-tool-tile [data-pin-tool="${tool}"],.book-head [data-pin-tool="${tool}"]`,
+      )
+      ?.focus({ preventScroll: true });
+    if (next === 'visible') revealNotebookTab('tool:' + tool);
+  }
+  toast(
+    next === 'removed'
+      ? 'Tab unpinned. Your planner is unchanged.'
+      : next === 'hidden'
+        ? 'Tab hidden. Your planner is unchanged.'
+        : 'Pinned to notebook tabs.',
+  );
+}
+const BUILTIN_NAV_TABS = [
+  { id: 'calendar', label: 'Calendar', kind: 'builtin' },
+  { id: 'goals', label: 'Planning Tools', kind: 'builtin' },
+  { id: 'tasks', label: 'To do', kind: 'builtin' },
+  { id: 'launchpad', label: 'Notes & Ideas', kind: 'builtin' },
+];
+const NAV_TAB_COLOURS = {
+  sage: 'Sage',
+  ink: 'Blue',
+  plum: 'Plum',
+  rose: 'Rose',
+  copper: 'Copper',
+  slate: 'Slate',
+};
+const NAV_TAB_ICONS = {
+  budget: { label: 'Money', glyph: '£' },
+  check: { label: 'Checklist', glyph: '✓' },
+  note: { label: 'Note', glyph: '✎' },
+  calendar: { label: 'Calendar', glyph: '▦' },
+  home: { label: 'Home', glyph: '⌂' },
+  travel: { label: 'Travel', glyph: '✈' },
+  star: { label: 'Star', glyph: '★' },
+};
+function pinnedTabCaption(tab) {
+  return `${Object.hasOwn(NAV_TAB_ICONS, tab.icon) ? `<span class="pinned-tab-icon" aria-hidden="true">${NAV_TAB_ICONS[tab.icon].glyph}</span>` : ''}<span class="pinned-tab-title">${esc(tab.label)}</span>`;
+}
+function navigationTabRecords(includeHidden = false) {
+  state.settings ??= {};
+  const records = plannerRecords(),
+    byForm = new Map(records.filter((r) => !r.archived).map((r) => [r.key, r])),
+    custom = Array.isArray(state.settings.customTabs) ? state.settings.customTabs : [],
+    seen = new Set(),
+    available = [...BUILTIN_NAV_TABS];
+  for (const tab of custom) {
+    const record = byForm.get(tab?.formKey);
+    if (!record || seen.has(record.key)) continue;
+    const id = 'form:' + record.key;
+    seen.add(record.key);
+    available.push({
+      id,
+      formKey: record.key,
+      label: String(tab.label || record.title).trim() || record.title,
+      kind: 'form',
+      title: record.title,
+      hidden: tab.hidden === true,
+      icon: Object.hasOwn(NAV_TAB_ICONS, tab.icon) ? tab.icon : '',
+      tone: Object.hasOwn(NAV_TAB_COLOURS, tab.tone) ? tab.tone : '',
+    });
+  }
+  // Older notebooks represented pinned forms with form:*:pinned entries. Keep
+  // those tabs visible and migrate them to the managed representation on the
+  // next explicit pin/unpin action, without changing their saved form data.
+  for (const record of records.filter((r) => r.pinned && !r.archived)) {
+    if (seen.has(record.key)) continue;
+    seen.add(record.key);
+    available.push({
+      id: 'form:' + record.key,
+      formKey: record.key,
+      label: record.title,
+      kind: 'form',
+      title: record.title,
+      legacy: true,
+    });
+  }
+  for (const [tool, def] of Object.entries(PLANNER_TOOL_TABS)) {
+    const pref = plannerToolTabState(tool);
+    if (['visible', 'hidden'].includes(pref))
+      available.push({ id: 'tool:' + tool, kind: 'tool', tool, ...def, hidden: pref === 'hidden' });
+  }
+  if (['visible', 'hidden'].includes(state.settings.surveyTab))
+    available.push({
+      id: SURVEY_NAV_ID,
+      label: 'Surveys',
+      kind: 'survey',
+      hidden: state.settings.surveyTab === 'hidden',
+    });
+  const order = Array.isArray(state.settings.navigationOrder) ? state.settings.navigationOrder : [],
+    byId = new Map(available.map((tab) => [tab.id, tab]));
+  return [...order, ...available.map((tab) => tab.id)]
+    .filter((id, index, list) => byId.has(id) && list.indexOf(id) === index)
+    .map((id) => byId.get(id))
+    .filter((tab) => includeHidden || !tab.hidden);
+}
+function navigationTabGrip() {
+  return '<span class="section-tab-grip" data-notebook-tab-grip aria-hidden="true" title="Drag to move this tab"></span>';
+}
+function navigationOrder() {
+  return navigationTabRecords(true).map((tab) => tab.id);
+}
+function saveNavigationOrder(order) {
+  state.settings.navigationOrder = [...new Set(order.filter(Boolean))];
+  save();
+}
+function customNavigationTab(formKey) {
+  return (Array.isArray(state.settings?.customTabs) ? state.settings.customTabs : []).find(
+    (tab) => tab?.formKey === formKey,
+  );
+}
+function addNavigationTab(formKey, label) {
+  state.settings ??= {};
+  const record = plannerRecords().find((item) => item.key === formKey);
+  if (!record) return;
+  state.settings.customTabs = Array.isArray(state.settings.customTabs)
+    ? state.settings.customTabs
+    : [];
+  const existing = customNavigationTab(formKey),
+    tabId = 'form:' + formKey;
+  if (existing) existing.label = String(label || record.title).trim() || record.title;
+  else
+    state.settings.customTabs.push({
+      id: id(),
+      formKey,
+      label: String(label || record.title).trim() || record.title,
+    });
+  const order = navigationOrder();
+  if (!order.includes(tabId)) order.push(tabId);
+  state.settings.navigationOrder = order;
+  state.entries[`form:${formKey}:pinned`] = 'yes';
+  state.entries[`form:${formKey}:archived`] = 'no';
+}
+function removeNavigationTab(formKey, { preserve = true } = {}) {
+  state.settings ??= {};
+  state.settings.customTabs = (state.settings.customTabs || []).filter(
+    (tab) => tab.formKey !== formKey,
+  );
+  state.settings.navigationOrder = navigationOrder().filter((tabId) => tabId !== 'form:' + formKey);
+  state.entries[`form:${formKey}:pinned`] = 'no';
+  if (preserve) state.entries[`form:${formKey}:saved-sheet`] = 'yes';
+}
+function moveNavigationTab(tabId, delta) {
+  const order = navigationOrder(),
+    index = order.indexOf(tabId),
+    target = index + delta;
+  if (index < 0 || target < 0 || target >= order.length) return;
+  [order[index], order[target]] = [order[target], order[index]];
+  saveNavigationOrder(order);
+  render();
+}
+function setNavigationTabHidden(formKey, hidden) {
+  const record = plannerRecords().find(
+    (item) => item.key === formKey && item.pinned && !item.archived,
+  );
+  if (!record) return;
+  if (!customNavigationTab(formKey)) addNavigationTab(formKey, record.title);
+  const tab = customNavigationTab(formKey);
+  if (!tab) return;
+  if (hidden) tab.hidden = true;
+  else delete tab.hidden;
+  const wasOpen = modal.open;
+  save();
+  render();
+  if (wasOpen) manageNavigationTabs();
+  document.querySelector(`[data-nav-hide="${formKey}"]`)?.focus();
+  toast(hidden ? 'Tab hidden. You can restore it in Notebook tabs.' : 'Tab restored.');
+}
+async function updateSurveyTab(next) {
+  if (!['visible', 'hidden', 'removed'].includes(next)) return;
+  if (
+    !(await saveTabChange({
+      surveyTab: next === 'removed' ? undefined : next,
+      navigationOrder: changedTabOrder(SURVEY_NAV_ID, next !== 'removed'),
+    }))
+  )
+    return;
+  const wasOpen = modal.open;
+  render();
+  if (wasOpen) {
+    manageNavigationTabs();
+    document.querySelector('[data-survey-tab-pref]')?.focus();
+  } else if (next === 'visible') revealNotebookTab(SURVEY_NAV_ID);
+  toast(
+    next === 'visible'
+      ? 'Surveys is available on your notebook tabs.'
+      : next === 'hidden'
+        ? 'Surveys tab hidden. Your surveys are unchanged.'
+        : 'Tab removed. Your surveys are unchanged.',
+  );
+}
+const managerIconPaths = {
+  calendar: 'M4 6h16v14H4zM4 10h16M8 4v4m8-4v4m-7 6h2m2 0h2m-6 3h2',
+  goals: 'M12 3v18m-8-9h16m-5-5 3-3m-12 12 3-3m-3-9 3 3m6 6 3 3',
+  tasks: 'M4 5h16v14H4zM8 12l2 2 5-5',
+  launchpad: 'M5 4h12v16H5zM8 8h6m-6 4h6m-6 4h3',
+  survey: 'M5 19V9m5 10V5m5 14v-7m4 7H4',
+  tab: 'M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12l-7-4-7 4Z',
+  grip: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
+  up: 'm6 14 6-6 6 6',
+  down: 'm6 10 6 6 6-6',
+  options: 'M5 12h.01M12 12h.01M19 12h.01',
+};
+const managerIcon = (key) =>
+  `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="${key === 'grip' || key === 'options' ? 3.3 : 1.65}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${managerIconPaths[key] || managerIconPaths.tab}"/></svg>`;
+function manageNavigationTabs() {
+  const tabs = navigationTabRecords(true),
+    shown = tabs.filter((tab) => !tab.hidden).length;
+  const options = (values, current, blank) =>
+    `<option value="">${blank}</option>${Object.entries(values)
+      .map(
+        ([key, label]) =>
+          `<option value="${key}" ${key === current ? 'selected' : ''}>${esc(label)}</option>`,
+      )
+      .join('')}`;
+  const iconLabels = Object.fromEntries(
+    Object.entries(NAV_TAB_ICONS).map(([id, icon]) => [id, `${icon.glyph} ${icon.label}`]),
+  );
+  const tones = { calendar: 'ink', goals: 'sage', tasks: 'copper', launchpad: 'plum' };
+  const tabFields = (tab) => `<div class="navigation-tab-fields">
+  <label>Name<input type="text" data-nav-label="${esc(tab.formKey)}" value="${esc(tab.label)}" maxlength="60"></label>
+  <label>Icon<select aria-label="Icon" data-nav-icon="${esc(tab.formKey)}">${options(iconLabels, tab.icon, 'None')}</select></label>
+  <label>Colour<select aria-label="Colour" data-nav-tone="${esc(tab.formKey)}">${options(NAV_TAB_COLOURS, tab.tone, 'Automatic')}</select></label></div>`;
+  const detailActions = (tab) => {
+    const toggle = tab.hidden ? 'Restore tab' : 'Hide tab';
+    const hide =
+      tab.kind === 'form'
+        ? `data-nav-hide="${esc(tab.formKey)}" data-hidden="${tab.hidden === true}"`
+        : tab.kind === 'survey'
+          ? `data-survey-tab-pref="${tab.hidden ? 'visible' : 'hidden'}"`
+          : `data-pin-tool="${esc(tab.tool)}" data-tool-tab-pref="${tab.hidden ? 'visible' : 'hidden'}"`;
+    const remove =
+      tab.kind === 'form'
+        ? `data-nav-remove="${esc(tab.formKey)}"`
+        : tab.kind === 'survey'
+          ? 'data-survey-tab-pref="removed"'
+          : `data-pin-tool="${esc(tab.tool)}" data-tool-tab-pref="removed"`;
+    return `<div class="nt-detail-actions"><button type="button" class="secondary" ${hide}>${toggle}</button>${pinTabButton({ attrs: remove, pinned: true, label: esc(tab.label) })}</div>`;
+  };
+  const rows = tabs
+    .map((tab, index) => {
+      const details = tab.kind !== 'builtin',
+        label = esc(tab.label),
+        panel = 'nt-options-' + index,
+        tone = tab.tone || tones[tab.id] || (tab.kind === 'survey' ? 'copper' : 'slate');
+      const glyph = NAV_TAB_ICONS[tab.icon]?.glyph;
+      return `<div class="navigation-tab-manager-row" data-nav-manager-id="${esc(tab.id)}" data-manager-tone="${tone}" ${tab.hidden ? 'data-manager-hidden' : ''}>
+   <span class="navigation-tab-drag" aria-hidden="true" data-nav-manager-drag="${esc(tab.id)}" title="Drag to reorder">${managerIcon('grip')}</span>
+   <span class="nt-row-icon" aria-hidden="true">${glyph ? esc(glyph) : managerIcon(tab.kind === 'survey' ? 'survey' : tab.id)}</span>
+   <div class="nt-row-title"><strong data-nt-label>${label}</strong>${tab.hidden ? '<small class="navigation-tab-hidden-tag">Hidden</small>' : ''}</div>
+   <div class="nt-row-actions">
+    <button type="button" data-nav-move="-1" data-nav-id="${esc(tab.id)}" ${index === 0 ? 'disabled' : ''} title="Move earlier" aria-label="Move ${label} earlier">${managerIcon('up')}</button>
+    <button type="button" data-nav-move="1" data-nav-id="${esc(tab.id)}" ${index === tabs.length - 1 ? 'disabled' : ''} title="Move later" aria-label="Move ${label} later">${managerIcon('down')}</button>
+    ${details ? `<button type="button" data-nt-options aria-controls="${panel}" aria-expanded="false" title="Tab options" aria-label="Options for ${label}">${managerIcon('options')}</button>` : ''}
+   </div>
+   ${details ? `<div id="${panel}" class="nt-option-panel" hidden>${tab.kind === 'form' ? tabFields(tab) : ''}${detailActions(tab)}</div>` : ''}
+  </div>`;
+    })
+    .join('');
+  openModal(
+    'Notebook tabs',
+    `<div class="nt-panel"><div class="nt-intro"><span class="nt-hero-icon">${managerIcon('tab')}</span><div><small>UNBOUND NOTEBOOK</small><strong>Your tab order</strong><p>Drag a grip or use the arrows to reorder.</p></div><span class="nt-count">${shown} shown</span></div>
+ ${!tabs.some((tab) => tab.kind === 'survey') ? `<div class="nt-survey"><span class="nt-row-icon" aria-hidden="true">${managerIcon('survey')}</span><span><strong>Survey Studio</strong><small>Add a shortcut to your surveys</small></span>${toolTabPin('surveys', true)}</div>` : ''}
+ <div class="navigation-tab-manager">${rows}</div>
+ <div class="nt-footer"><span>Hiding a tab keeps your work.</span><button type="button" class="primary" data-action="close-modal">Done</button></div></div>`,
+  );
+}
+document.addEventListener('click', (event) => {
+  const button = event.target.closest?.('[data-nt-options]');
+  if (!button) return;
+  const panel = document.getElementById(button.getAttribute('aria-controls'));
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  button.setAttribute('aria-expanded', String(!panel.hidden));
+});
+const notebookTabSelector = '.section-tabs [data-nav-tab-id]';
+let notebookTabDrag = null,
+  touchNotebookTabDrag = null;
+function clearNotebookTabDrop(drag) {
+  if (drag?.target) delete drag.target.dataset.tabDrop;
+  if (drag) drag.target = null;
+}
+function notebookTabDrop(drag, target, x) {
+  clearNotebookTabDrop(drag);
+  if (!target || target === drag.source || !drag.source.isConnected) return;
+  const rect = target.getBoundingClientRect();
+  drag.target = target;
+  drag.side = x < rect.left + rect.width / 2 ? 'before' : 'after';
+  target.dataset.tabDrop = drag.side;
+}
+function reorderNotebookTab(fromId, toId, side, keyboard = false) {
+  if (accountLocked || storageCorrupt || externalChange || modal.open) return;
+  const order = navigationOrder(),
+    from = order.indexOf(fromId),
+    to = order.indexOf(toId);
+  if (from < 0 || to < 0 || from === to) return;
+  const index = to - Number(from < to) + Number(side === 'after');
+  if (from === index) return;
+  const previous = state.settings.navigationOrder;
+  order.splice(from, 1);
+  order.splice(index, 0, fromId);
+  state.settings.navigationOrder = order;
+  if (save() === false) {
+    if (previous === undefined) delete state.settings.navigationOrder;
+    else state.settings.navigationOrder = previous;
+    return;
+  }
+  render();
+  const moved = document.querySelector(
+    `${notebookTabSelector}[data-nav-tab-id="${CSS.escape(fromId)}"]`,
+  );
+  if (keyboard) moved?.focus({ preventScroll: true });
+  moved?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (keyboard) toast('Tab moved.');
+}
+document.addEventListener('dragstart', (event) => {
+  const tab = event.target.closest?.(notebookTabSelector);
+  if (!tab || touchNotebookTabDrag || !event.dataTransfer) return;
+  notebookTabDrag = { source: tab, target: null };
+  event.dataTransfer.setData('text/plain', tab.dataset.navTabId);
+  event.dataTransfer.effectAllowed = 'move';
+});
+document.addEventListener('dragover', (event) => {
+  if (!notebookTabDrag) return;
+  const tab = event.target.closest?.(notebookTabSelector);
+  if (tab) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }
+  notebookTabDrop(notebookTabDrag, tab, event.clientX);
+});
+document.addEventListener('drop', (event) => {
+  const drag = notebookTabDrag;
+  notebookTabDrag = null;
+  if (!drag) return;
+  const target = event.target.closest?.(notebookTabSelector);
+  notebookTabDrop(drag, target, event.clientX);
+  clearNotebookTabDrop(drag);
+  if (!target || target === drag.source) return;
+  event.preventDefault();
+  reorderNotebookTab(drag.source.dataset.navTabId, target.dataset.navTabId, drag.side);
+});
+document.addEventListener('dragend', () => {
+  clearNotebookTabDrop(notebookTabDrag);
+  notebookTabDrag = null;
+});
+document.addEventListener('pointerdown', (event) => {
+  const grip = event.target.closest?.('[data-notebook-tab-grip]'),
+    source = grip?.closest(notebookTabSelector);
+  if (
+    !source ||
+    event.pointerType === 'mouse' ||
+    !event.isPrimary ||
+    event.button !== 0 ||
+    touchNotebookTabDrag
+  )
+    return;
+  event.preventDefault();
+  grip.setPointerCapture(event.pointerId);
+  touchNotebookTabDrag = { grip, source, pointer: event.pointerId, x: event.clientX, target: null };
+});
+document.addEventListener('pointermove', (event) => {
+  const drag = touchNotebookTabDrag;
+  if (drag?.pointer !== event.pointerId || (!drag.target && Math.abs(event.clientX - drag.x) < 6))
+    return;
+  drag.source.dataset.tabDragging = 'true';
+  const target = document
+    .elementFromPoint(event.clientX, event.clientY)
+    ?.closest(notebookTabSelector);
+  notebookTabDrop(drag, target, event.clientX);
+});
+function finishNotebookTabDrag(event) {
+  const drag = touchNotebookTabDrag;
+  if (drag?.pointer !== event.pointerId) return;
+  touchNotebookTabDrag = null;
+  delete drag.source.dataset.tabDragging;
+  const target = drag.target,
+    side = drag.side;
+  clearNotebookTabDrop(drag);
+  if (drag.grip.hasPointerCapture(event.pointerId))
+    drag.grip.releasePointerCapture(event.pointerId);
+  if (event.type === 'pointerup' && target && drag.source.isConnected)
+    reorderNotebookTab(drag.source.dataset.navTabId, target.dataset.navTabId, side);
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  document.addEventListener(type, finishNotebookTabDrag);
+document.addEventListener(
+  'click',
+  (event) => {
+    if (event.target.closest?.('[data-notebook-tab-grip]')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  },
+  true,
+);
+document.addEventListener('keydown', (event) => {
+  const tab = event.target.closest?.(notebookTabSelector);
+  if (
+    !tab ||
+    !event.altKey ||
+    !event.shiftKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    !['ArrowLeft', 'ArrowRight'].includes(event.key)
+  )
+    return;
+  event.preventDefault();
+  const direction = event.key === 'ArrowLeft' ? -1 : 1,
+    list = [...tab.parentElement.querySelectorAll('[data-nav-tab-id]')],
+    target = list[list.indexOf(tab) + direction];
+  if (target)
+    reorderNotebookTab(
+      tab.dataset.navTabId,
+      target.dataset.navTabId,
+      direction < 0 ? 'before' : 'after',
+      true,
+    );
+});
+let tabManagerDrag = null;
+document.addEventListener('pointerdown', (event) => {
+  const grip = event.target.closest?.('[data-nav-manager-drag]');
+  if (!grip || !event.isPrimary || event.button !== 0 || tabManagerDrag) return;
+  tabManagerDrag = {
+    grip,
+    pointer: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    target: null,
+    side: null,
+  };
+  event.preventDefault();
+  grip.setPointerCapture(event.pointerId);
+});
+document.addEventListener('pointermove', (event) => {
+  const drag = tabManagerDrag;
+  if (drag?.pointer !== event.pointerId) return;
+  if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6 && !drag.target) return;
+  if (drag.target) delete drag.target.dataset.navDrop;
+  const row = document
+    .elementFromPoint(event.clientX, event.clientY)
+    ?.closest('[data-nav-manager-id]');
+  drag.target = row && row !== drag.grip.closest('[data-nav-manager-id]') ? row : null;
+  if (!drag.target) return;
+  const rect = row.getBoundingClientRect();
+  drag.side = event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+  row.dataset.navDrop = drag.side;
+});
+function finishTabManagerDrag(event) {
+  const drag = tabManagerDrag;
+  if (drag?.pointer !== event.pointerId) return;
+  tabManagerDrag = null;
+  if (drag.target) delete drag.target.dataset.navDrop;
+  if (drag.grip.hasPointerCapture(event.pointerId))
+    drag.grip.releasePointerCapture(event.pointerId);
+  if (event.type !== 'pointerup' || !drag.target || !drag.grip.isConnected) return;
+  const order = navigationOrder(),
+    tabId = drag.grip.dataset.navManagerDrag,
+    from = order.indexOf(tabId),
+    to = order.indexOf(drag.target.dataset.navManagerId);
+  if (from < 0 || to < 0) return;
+  const index = to - Number(from < to) + Number(drag.side === 'after');
+  if (index === from) return;
+  order.splice(from, 1);
+  order.splice(index, 0, tabId);
+  saveNavigationOrder(order);
+  render();
+  manageNavigationTabs();
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  document.addEventListener(type, finishTabManagerDrag);
+document.addEventListener('change', (event) => {
+  const field = event.target.closest?.('[data-nav-label], [data-nav-tone], [data-nav-icon]');
+  if (!field) return;
+  const formKey = field.dataset.navLabel || field.dataset.navTone || field.dataset.navIcon;
+  const record = plannerRecords().find(
+    (item) => item.key === formKey && item.pinned && !item.archived,
+  );
+  if (!record) return;
+  if (!customNavigationTab(formKey)) addNavigationTab(formKey, record.title);
+  const tab = customNavigationTab(formKey);
+  if (!tab) return;
+  if (field.dataset.navLabel) {
+    tab.label = field.value.trim().slice(0, 60) || record.title;
+    field.value = tab.label;
+    const row = field.closest('[data-nav-manager-id]');
+    const label = row?.querySelector('[data-nt-label]');
+    if (label) label.textContent = tab.label;
+    row?.querySelector('[data-nt-options]')?.setAttribute('aria-label', 'Options for ' + tab.label);
+    for (const [i, button] of [...(row?.querySelectorAll('[data-nav-move]') || [])].entries())
+      button.setAttribute('aria-label', `Move ${tab.label} ${i === 0 ? 'earlier' : 'later'}`);
+  } else if (field.dataset.navTone) {
+    if (Object.hasOwn(NAV_TAB_COLOURS, field.value)) tab.tone = field.value;
+    else delete tab.tone;
+  } else if (field.dataset.navIcon) {
+    if (Object.hasOwn(NAV_TAB_ICONS, field.value)) tab.icon = field.value;
+    else delete tab.icon;
+  }
+  const manager = field.closest('[data-nav-manager-id]');
+  if (manager && field.dataset.navTone) manager.dataset.managerTone = tab.tone || 'slate';
+  if (manager && field.dataset.navIcon) {
+    const badge = manager.querySelector('.nt-row-icon');
+    if (badge) {
+      const glyph = NAV_TAB_ICONS[tab.icon]?.glyph;
+      if (glyph) badge.textContent = glyph;
+      else badge.innerHTML = managerIcon('tab');
+    }
+  }
+  const button = document.querySelector(`.section-tabs [data-nav-tab-id="form:${formKey}"]`);
+  if (button) {
+    button.innerHTML = pinnedTabCaption(tab) + navigationTabGrip();
+    if (tab.tone) button.dataset.tabTone = tab.tone;
+    else delete button.dataset.tabTone;
+  }
+  save();
+});
+document.addEventListener('click', (event) => {
+  const button = event.target.closest?.('button');
+  if (!button) return;
+  if (button.dataset.action === 'open-survey-studio') {
+    event.preventDefault();
+    location.assign('./surveys.html');
+    return;
+  }
+  if (button.dataset.toolTabPref) {
+    event.preventDefault();
+    updatePlannerToolTab(button.dataset.pinTool, button.dataset.toolTabPref);
+    return;
+  }
+  if (button.dataset.surveyTabPref) {
+    event.preventDefault();
+    updateSurveyTab(button.dataset.surveyTabPref);
+    return;
+  }
+  if (button.dataset.action === 'manage-tabs') {
+    event.preventDefault();
+    manageNavigationTabs();
+    return;
+  }
+  if (button.dataset.navMove) {
+    event.preventDefault();
+    moveNavigationTab(button.dataset.navId, Number(button.dataset.navMove));
+    manageNavigationTabs();
+    return;
+  }
+  if (button.dataset.navHide) {
+    event.preventDefault();
+    setNavigationTabHidden(button.dataset.navHide, button.dataset.hidden !== 'true');
+    return;
+  }
+  if (button.dataset.navRemove) {
+    event.preventDefault();
+    removeNavigationTab(button.dataset.navRemove);
+    save();
+    closeModal();
+    render();
+    toast('Tab removed. The form and its writing are still saved.');
+  }
+});
+function deleteFormButton(key) {
+  return `<button type="button" class="secondary form-secondary-action" data-planner-save="${esc(key)}">Save form</button><button type="button" class="form-delete" data-planner-delete="${esc(key)}" aria-label="Delete form" title="Delete form"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span class="form-delete-label">Delete</span></button>`;
+}
+function plannerKey(field) {
+  return `form:${plannerPage}:${field}`;
+}
+function plannerTitle() {
+  if (plannerMode === 'shopping') return 'Shopping List';
+  if (Object.hasOwn(PLANNER_TOOL_TABS, plannerMode)) return PLANNER_TOOL_TABS[plannerMode].label;
+  if (plannerPage === 'legacy') return 'Your existing goals';
+  const r = plannerRecords().find((r) => r.key === plannerPage);
+  return r
+    ? r.title
+    : plannerPinned
+      ? 'My forms'
+      : plannerMode === 'custom'
+        ? 'Build Your Own'
+        : plannerMode === 'forms'
+          ? 'Choose Your Planning Tool'
+          : 'Planning Tools';
+}
+function plannerField(field, label, type = 'text') {
+  const k = plannerKey(field),
+    defaultTitle = field === 'title' && entry(k) === 'My Planning Page';
+  return `<label class="planner-label">${esc(label)}<input type="${type}" data-entry="${k}" ${defaultTitle ? 'data-select-default-title="true"' : ''} data-no-writing-tools data-no-quick-delete aria-label="${esc(label)}" value="${esc(entry(k))}"></label>`;
+}
+const gym = Gym.createGymController({
+  entries: () => state.entries,
+  form: () => plannerPage,
+  esc,
+  save,
+  render,
+  id,
+  openModal,
+  closeModal,
+  toast,
+  confirmAction,
+  snapshot,
+  download,
+  select: (key) => {
+    plannerPage = key;
+  },
+  fileInput: () => document.querySelector('#gym-routine-file'),
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'gym-routine-file') {
+    try {
+      await gym.importFile(e.target.files[0]);
+    } catch (err) {
+      toast(err.message);
+    }
+    e.target.value = '';
+  } else if (plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'gym')
+    gym.changed(e.target);
+});
+const packing = PackGo.createPackingController({
+  entries: () => state.entries,
+  form: () => plannerPage,
+  esc,
+  save,
+  render,
+  id,
+  openModal,
+  closeModal,
+  toast,
+  select: (key) => {
+    plannerPage = key;
+  },
+});
+const mealPlanner = MealPlanner.createMealPlanner({
+  getState: () => state,
+  save,
+  saveEntries: (changes) => saveNotebookPatch(changes),
+  render,
+  esc,
+  makeId: id,
+  toast,
+  onShoppingIngredients: (titles) => {
+    const key = (text) => text.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('en-GB');
+    const seen = new Set(
+      shoppingItems(state)
+        .filter((item) => !item.done)
+        .map((item) => key(item.title)),
+    );
+    const fresh = titles.filter((title) => {
+      const normal = key(title);
+      if (!normal || seen.has(normal)) return false;
+      seen.add(normal);
+      return true;
+    });
+    if (fresh.length) {
+      addToShoppingList(fresh);
+      save();
+    }
+    return fresh.length;
+  },
+  onCalendarMeal: (meals) => {
+    if (!meals.length) {
+      toast('There are no planned meals this week to add.');
+      return;
+    }
+    const existing = new Set(
+      state.events.filter((e) => e.mealPlannerId).map((e) => e.mealPlannerId),
+    );
+    let added = 0;
+    for (const meal of meals) {
+      if (existing.has(meal.id)) continue;
+      const eventId = id();
+      meal.calendarEventId = eventId;
+      state.events.push({
+        id: eventId,
+        title: `${meal.slot}: ${meal.title}`,
+        date: meal.date,
+        endDate: meal.date,
+        lastDate: meal.date,
+        allDay: true,
+        notes: `Meal plan · ${meal.portions} portions`,
+        mealPlannerId: meal.id,
+        mealPlannerRecipeId: meal.recipeId,
+        mealPlannerSlot: meal.slot,
+        mealPlannerPortions: meal.portions,
+        source: 'meal-planner',
+      });
+      added++;
+    }
+    mealPlanner.addCalendarMeals(meals);
+    save();
+    section = 'calendar';
+    view = 'month';
+    date = meals[0].date;
+    plannerMode = null;
+    render();
+    toast(`${added} meal${added === 1 ? '' : 's'} added to Calendar.`);
+  },
+});
+let travelPlannerInstance;
+function getTravelPlanner() {
+  return (
+    travelPlannerInstance ||
+    (travelPlannerInstance = TravelPlanner.create({
+      getState: () => state,
+      save,
+      render,
+      openModal,
+      closeModal,
+      toast,
+      ideas: () => state.notes || [],
+      packing,
+      google: Google,
+      cloud: { Google, Dropbox, Box },
+      extractor: TravelDocument.extractBookingDocument,
+    }))
+  );
+}
+document.addEventListener('change', (e) => {
+  if (plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'pack-go')
+    packing.changed(e.target);
+});
+document.addEventListener('change', (e) => {
+  if (plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'custom')
+    customBuilder.changed(e.target);
+  if (plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'household-budget')
+    getBudgetPlanner().changed(e.target);
+});
+function syncBudgetDebtPayoffCalendar({ planner, events }) {
+  const prefix = 'budget-debt-payoff:' + planner + ':',
+    wanted = new Map(events.map((event) => [prefix + event.debtId, event]));
+  let changed = false;
+  for (const event of [...state.events])
+    if (
+      event.source === 'budget-debt-payoff' &&
+      String(event.sourceId || '').startsWith(prefix) &&
+      !wanted.has(event.sourceId)
+    ) {
+      state.events = state.events.filter((item) => item.id !== event.id);
+      changed = true;
+    }
+  for (const [sourceId, payoff] of wanted) {
+    const existing = state.events.find(
+        (event) => event.source === 'budget-debt-payoff' && event.sourceId === sourceId,
+      ),
+      dateValue = payoff.date,
+      title = payoff.name + ' paid off',
+      notes = payoff.settled
+        ? 'Confirmed fully paid off.'
+        : 'Estimated from the latest recorded balance and regular repayments; actual lender calculations may differ.';
+    if (existing) {
+      if (
+        existing.title !== title ||
+        existing.date !== dateValue ||
+        existing.endDate !== dateValue ||
+        existing.notes !== notes
+      ) {
+        Object.assign(existing, {
+          title,
+          date: dateValue,
+          endDate: dateValue,
+          lastDate: dateValue,
+          notes,
+        });
+        changed = true;
+      }
+    } else {
+      state.events.push({
+        id: sourceId,
+        title,
+        date: dateValue,
+        endDate: dateValue,
+        lastDate: dateValue,
+        time: '',
+        endTime: '',
+        allDay: true,
+        repeat: 'none',
+        category: 'personal',
+        notes,
+        source: 'budget-debt-payoff',
+        sourceId,
+      });
+      changed = true;
+    }
+  }
+  return changed;
+}
+let budgetPlannerInstance;
+function getBudgetPlanner() {
+  if (!budgetPlannerInstance) {
+    budgetPlannerInstance = createBudgetPlanner({
+      entries: () => state.entries,
+      form: () => plannerPage,
+      save: () => save({ acceptRecoveryMirror: true }),
+      render,
+      esc,
+      toast,
+      openModal,
+      closeModal,
+      canInitialise: () => !Accounts.user || accountManager?.cloudChecked(),
+      refreshCloud: () => accountManager?.refresh(),
+      cloudStatus: () => (Accounts.user && accountManager ? accountManager.cloudStatus() : null),
+      cloudReady: () => (Accounts.user && accountManager ? accountManager.ready : null),
+      syncDebtPayoffCalendar: syncBudgetDebtPayoffCalendar,
+      schedule: ({ title, date: targetDate, source }) => {
+        const linked = source && entry(source + ':calendar-event');
+        if (linked) {
+          if (findEvent(linked)) {
+            eventForm(linked);
+            return;
+          }
+          toast('The linked event is not available. Refresh Calendar before creating another.');
+          return;
+        }
+        eventForm();
+        const f = document.querySelector('#event-form');
+        if (source) f.dataset.planningSource = source;
+        f.querySelector('[name=title]').value = title || 'Payment due';
+        f.querySelector('[name=date]').value = targetDate;
+        f.querySelector('[name=endDate]').value = targetDate;
+        f.querySelector('[name=notes]').value = 'Created from Budget Planner.';
+      },
+    });
+    budgetPlannerInstance.initialise();
+  }
+  return budgetPlannerInstance;
+}
+let movingPlannerInstance;
+function getMovingPlanner() {
+  return (
+    movingPlannerInstance ||
+    (movingPlannerInstance = createMovingPlanner({
+      entries: () => state.entries,
+      form: () => plannerPage,
+      save,
+      render,
+      toast,
+      openTask: taskForm,
+      openEvent: eventForm,
+      openBudget: () => {
+        const record = plannerRecords().find(
+          (r) => r.template.id === 'household-budget' && !r.archived,
+        );
+        if (record) {
+          plannerPage = record.key;
+          section = 'goals';
+          closed = false;
+          plannerManagingForms = false;
+          plannerMode = 'forms';
+          render();
+        } else plannerNew('household-budget');
+      },
+    }))
+  );
+}
+function plannerBackButton(action, label) {
+  return `<button type="button" class="notebook-back" data-${action}>${esc(label)}</button>`;
+}
+function plannerCategoryBack(id, label) {
+  const category = plannerCategories.find((item) => item.id === id);
+  return category
+    ? `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="${esc(id)}">${esc(label || 'Back to ' + category.title)}</button></div>`
+    : '';
+}
+const plannerReminderMarkup = new WeakMap();
+function refreshPlannerReminders() {
+  const container = document.querySelector('[data-planner-reminders]');
+  if (container && document.visibilityState === 'visible') {
+    const html = renderFormNotebookReminders({ records: plannerRecords(), entry, esc });
+    if (plannerReminderMarkup.get(container) !== html) {
+      container.innerHTML = html;
+      plannerReminderMarkup.set(container, html);
+    }
+  }
+}
+document.addEventListener('visibilitychange', refreshPlannerReminders);
+let trainerInstance;
+function getLearningTrainer() {
+  return (trainerInstance ??= createLearningTrainer({
+    entries: () => state.entries,
+    saveEntries: saveLearningEntries,
+    render,
+    esc,
+    id,
+    toast,
+    scope: () => KEY,
+    canEdit: () => !accountLocked && !externalChange && !storageCorrupt,
+    onReminder: () => reminderQuickForm('Study flashcards'),
+  }));
+}
+let diyWorkshop;
+function getDiyWorkshop() {
+  return (diyWorkshop ??= createDiyWorkshop({
+    entries: () => state.entries,
+    saveEntries: saveNotebookPatch,
+    render,
+    toast,
+    scope: () => KEY,
+    canEdit: () => !accountLocked && !externalChange && !storageCorrupt,
+    isOpen: () => !closed && section === 'goals' && plannerMode === 'diy',
+  }));
+}
+let savingsFinder;
+function getSavingsFinder() {
+  return (savingsFinder ??= createSavingsFinder({
+    onSchedule: openSavingsSchedule,
+    onDictate: (field, button) => {
+      if (field && button) dictation.start(field, button);
+    },
+    entries: () => state.entries,
+    saveEntries: saveNotebookPatch,
+    render,
+    toast,
+    scope: () => KEY,
+    esc,
+    canEdit: () => !accountLocked && !externalChange && !storageCorrupt,
+  }));
+}
+document.addEventListener(
+  'toggle',
+  (event) => {
+    if (
+      plannerMode === 'savings' &&
+      event.target.isConnected &&
+      event.target.matches?.('.sf-profile')
+    )
+      getSavingsFinder().rememberProfile(event.target);
+  },
+  true,
+);
+function renderPlanner() {
+  if (plannerMode === 'savings') return plannerCategoryBack('money') + getSavingsFinder().render();
+  if (plannerMode === 'diy') return plannerCategoryBack('skills') + getDiyWorkshop().render();
+  if (plannerMode === 'learning') {
+    const studio = getLearningTrainer();
+    return (
+      (studio.isHome() ? plannerCategoryBack('learning', 'Back to Category') : '') + studio.render()
+    );
+  }
+  if (plannerMode === 'shopping') return renderShoppingList();
+  if (plannerMode === 'travel') return plannerCategoryBack('travel') + getTravelPlanner().render();
+  if (plannerMode === 'meals') return plannerCategoryBack('health') + mealPlanner.render();
+  const records = plannerRecords(),
+    record = records.find((r) => r.key === plannerPage);
+  if (record?.template.id === 'household-budget')
+    return (
+      plannerCategoryBack('money') +
+      getBudgetPlanner().render({ pinControl: plannerHeaderPin(), formKey: record.key })
+    );
+  if (record?.template.id === 'moving-planner')
+    return (
+      plannerCategoryBack('home', 'Back to Home Folder') +
+      `<div class="planner-toolbar dedicated-planner-tab-action">${deleteFormButton(record.key)}</div>` +
+      getMovingPlanner().render()
+    );
+  if (plannerPage === 'legacy')
+    return `<button type="button" class="notebook-back" data-planner-home>Back to forms</button>${renderLegacyGoals()}`;
+  if (record?.template.id === 'custom')
+    return renderBuilder({
+      record,
+      definition: customBuilder.get(record.key),
+      entry,
+      esc,
+      undoAvailable: customBuilder.hasUndo(),
+      tableUndo: customBuilder.tableUndo(),
+      editingTemplate: entry(`form:${record.key}:template-edit`),
+      resolveBudgetLink,
+      canCompleteLinkedTask,
+      resolveFormReference,
+      resolveNoteLink,
+      resolveMediaLink,
+      calendarDateReview,
+      taskDateReview,
+    });
+  if (record?.template.id === 'gym')
+    return compactFormToolbar(
+      `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="health">Back to Health and Fitness</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Routine / session name')}</div>${gym.render()}`,
+    );
+  if (record?.template.id === 'pack-go')
+    return compactFormToolbar(
+      `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="travel">Back to Holiday and Travel</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Packing list name')}</div>${packing.render()}`,
+    );
+  if (record) {
+    const t = record.template,
+      f = plannerFlows[t.id],
+      count = Math.min(100, Math.max(4, Number(entry(plannerKey('rows'))) || 4));
+    return compactFormToolbar(
+      `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-home>Back to ${plannerPinned ? 'My Forms' : 'Choose Your Planning Tool'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Name this form')}${plannerField('date', t.group === 'plan' ? 'Target date (optional)' : 'Review date (optional)', 'date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'), f.contextTitle, 'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: count }, (_, r) => `<tr class="${entry(plannerKey('flow-done-' + r)) === 'yes' ? 'planner-row-done' : ''}"><td><button class="habit-check ${entry(plannerKey('flow-done-' + r)) === 'yes' ? 'checked' : ''}" data-planner-done="${r}" aria-label="Mark row ${r + 1} done" aria-pressed="${entry(plannerKey('flow-done-' + r)) === 'yes'}">${entry(plannerKey('flow-done-' + r)) === 'yes' ? '✓' : ''}</button></td>${f.columns.map((c, i) => `<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`), `${c}, row ${r + 1}`, 'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count < 100 ? '<button class="text-action" data-planner-row>Add a row</button>' : ''}</section><details class="planner-extra" ${entry(plannerKey('flow-note')) ? 'open' : ''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'), f.noteTitle, 'data-no-quick-delete')}</details>${plannerPrevious(record, count)}<details class="planner-extra" ${entry(plannerKey('next')) ? 'open' : ''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'), 'Action to schedule', 'data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`,
+    );
+  }
+  if (plannerPinned) {
+    plannerPage = null;
+    const pinned = records.filter((r) => r.pinned && !r.archived);
+    return `<div class="planner-toolbar"><button class="secondary" data-planner-library>Browse all forms</button></div><div class="planner-cards">${pinned.map((r) => `<button class="planner-card" data-planner-open="${r.key}">${plannerToolIcon(r.template.id, plannerHomeCategory(r.template)?.id)}<strong>${esc(r.title)}</strong><span>${esc(r.template.title)}</span></button>`).join('') || '<p class="empty-note">Open a saved form and choose “Pin to tabs” to keep it here.</p>'}</div>`;
+  }
 
-document.addEventListener('input',e=>templateLibrary.input(e.target));
+  if (plannerMode === 'custom')
+    return renderCustomLibrary({
+      records: savedPlanningForms(records.filter((r) => r.template.id === 'custom')),
+      esc,
+    });
+  if (!plannerMode)
+    return `${sharedNotesLauncher()}<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose Your Planning Tool</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div><div data-planner-reminders>${renderFormNotebookReminders({ records, entry, esc })}</div>`;
+
+  plannerPage = null;
+  const templateRecords = savedPlanningForms(records.filter((r) => r.template.id !== 'custom')),
+    active = templateRecords
+      .filter((r) => !r.archived)
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned)),
+    archived = templateRecords.filter((r) => r.archived);
+  if (plannerManagingForms) {
+    const activeCards = `<div class="planner-saved-list">${active.map((record) => renderSavedFormCard({ record, esc, kind: 'planner-saved-item', search: true, selectable: true, subtitle: record.template.title + (entry(`form:${record.key}:date`) ? ' · ' + entry(`form:${record.key}:date`) : '') })).join('') || '<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p></div>`;
+    const archivedCards = `<div class="planner-saved-list">${archived.map((record) => renderSavedFormCard({ record, esc, kind: 'planner-saved-item', selectable: true })).join('')}</div>`;
+    return `<div class="planner-hub planner-management"><div class="planner-toolbar">${plannerBackButton('planner-manage-back', 'Back to Categories')}</div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label>${renderFormBatch({ records: active, cards: activeCards })}${archived.length ? `<details data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({ records: archived, archived: true, cards: archivedCards })}</details>` : ''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></section>${templateLibrary.html()}</div>`;
+  }
+  const recent = active
+    .slice()
+    .sort((a, b) =>
+      (entry(`form:${b.key}:accessed`) || entry(`form:${b.key}:edited`) || '').localeCompare(
+        entry(`form:${a.key}:accessed`) || entry(`form:${a.key}:edited`) || '',
+      ),
+    )
+    .slice(0, 3);
+  return `<div class="planner-hub planner-explore"><div class="planner-toolbar">${plannerCategory ? plannerBackButton('planner-categories', 'Back to Categories') : plannerBackButton('planner-root', 'Back to Planning Tools')}</div><section class="planner-my-forms"><div class="planner-section-heading"><div><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p></div><button class="text-action" data-planner-manage>${active.length ? 'View All' : 'Manage My Forms'}</button></div>${recent.length ? `<div class="planner-recent-list">${recent.map((record) => renderSavedFormCard({ record, esc, kind: 'planner-recent-item', subtitle: plannerEditedLabel(record.key), icon: plannerToolIcon(record.template.id, plannerHomeCategory(record.template)?.id) })).join('')}</div>${active.length > 3 ? '<button class="text-action planner-manage-link" data-planner-manage>View All My Forms</button>' : ''}` : '<p class="planner-empty">No forms saved yet <small>Forms you start using will appear here.</small></p>'}</section><section class="planner-explore-forms"><h2 id="planner-explore-heading" tabindex="-1">Explore Forms</h2><p class="planner-guide">Ready-made forms for everyday planning.</p><label class="planner-search-label"><span class="sr-only">Search forms</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search forms..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section></div>`;
+}
+function plannerHomeCategory(t) {
+  return plannerCategories.find((c) => c.templates.includes(t.id));
+}
+const plannerToolEmojis = {
+  'survey-studio': '📊',
+  gym: '🏋️',
+  'pack-go': '🧳',
+  holiday: '🗺️',
+  celebration: '🎉',
+  project: '🧩',
+  move: '📦',
+  'moving-planner': '🚚',
+  'home-improvement': '🛠️',
+  'meal-week': '🍲',
+  'learning-plan': '📚',
+  presentation: '🎤',
+  conference: '🎟️',
+  weekend: '🌳',
+  'family-event': '👨‍👩‍👧‍👦',
+  purchase: '🛍️',
+  garden: '🪴',
+  'fitness-project': '🏃',
+  creative: '🎨',
+  'household-budget': '💷',
+  volunteer: '🤝',
+  'job-change': '💼',
+  'busy-period': '📆',
+  season: '🌱',
+  'normal-day': '☀️',
+  morning: '🌅',
+  evening: '🌙',
+  'weekly-reset': '🗓️',
+  'time-audit': '⏱️',
+  energy: '🔋',
+  'task-triage': '✅',
+  desk: '🖥️',
+  digital: '💻',
+  email: '✉️',
+  paperwork: '📑',
+  household: '🏠',
+  'meal-routine': '🥕',
+  'money-admin': '🧾',
+  'learning-log': '✏️',
+  habit: '🔁',
+  procrastination: '🪜',
+  decision: '⚖️',
+  boundaries: '🛡️',
+  'monthly-review': '📖',
+};
+function plannerToolIcon(id, category) {
+  if (id === 'shopping-list')
+    return `<span class="planner-choice-icon tool-icon tool-icon-home shopping-tool-icon">${shoppingIcon()}</span>`;
+  return `<span class="planner-choice-icon tool-icon tool-icon-${esc(category || 'personal')}" aria-hidden="true">${plannerToolEmojis[id] || '✦'}</span>`;
+}
+function plannerEditedLabel(key) {
+  const value = entry(`form:${key}:edited`);
+  if (!value) return 'Ready to continue';
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return 'Recently edited';
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  return days < 1 ? 'Edited today' : days === 1 ? 'Edited yesterday' : `Edited ${days} days ago`;
+}
+function plannerCategoryIcon(category) {
+  return `<span class="planner-category-medallion"><svg class="planner-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${plannerIcons[category.id]}</svg></span>`;
+}
+function plannerCatalogue() {
+  const query = plannerSearch.toLowerCase().trim(),
+    category = plannerCategories.find((c) => c.id === plannerCategory);
+  const style = (c) => `--category-ink:${c.ink};--category-tint:${c.tint}`;
+  const count = (n) => `${n} ${n === 1 ? 'tool' : 'tools'}`;
+  if (!query && !category)
+    return `<div class="planner-category-grid">${plannerCategories.map((c) => `<button type="button" class="planner-category-card category-${c.id}" data-planner-category="${c.id}" style="${style(c)}"><span class="planner-category-heading">${plannerCategoryIcon(c)}<strong>${esc(c.title)}</strong></span><small>${c.templates.length ? count(c.templates.length) : 'Explore category'} <span aria-hidden="true">›</span></small></button>`).join('')}</div>`;
+  const cards = (query ? plannerCategories : [category])
+    .flatMap((home) => home.templates.map((id) => ({ id, home, ...plannerCatalogueTools[id] })))
+    .filter((tool) => {
+      if (!query) return true;
+      const searchable = [tool.title, tool.summary, tool.search, tool.home.title]
+        .join(' ')
+        .toLowerCase();
+      return query.split(/\s+/).every((word) => searchable.includes(word));
+    });
+  const form = (tool) => {
+    if (tool.href)
+      return `<div class="planner-tool-tile"><a class="planner-card planner-survey-card" href="${esc(tool.href)}">${plannerCategoryIcon(tool.home)}<strong>${esc(tool.title)}</strong><span>${esc(tool.summary)}</span><small>Open Survey Studio <span aria-hidden="true">→</span></small></a>${toolTabPin('surveys', true)}</div>`;
+    const pin = catalogueToolPin(tool.mode || tool.id, tool.title);
+    const card = `<button type="button" class="planner-card" ${tool.mode ? `data-planner-choice="${tool.mode}"` : `data-planner-template="${tool.id}"`}>${plannerToolIcon(tool.icon || tool.id, tool.home.id)}<strong>${esc(tool.title)}</strong><span>${esc(tool.summary)}</span><small>${esc(tool.home.title)}</small></button>`;
+    return pin ? `<div class="planner-tool-tile">${card}${pin}</div>` : card;
+  };
+  const empty = query
+    ? '<p class="empty-note">No matching tools. Try “travel”, “packing” or “budget”. Your existing sheets are in My Forms.</p>'
+    : `<div class="planner-category-empty" style="${style(category)}">${plannerCategoryIcon(category)}<p>No pre-made tools in this category. You can build a page of your own.</p><button type="button" class="secondary" data-planner-choice="custom">Build Your Own</button></div>`;
+  return `<div class="planner-catalogue-heading">${query && !category ? plannerBackButton('planner-categories', 'Back to Categories') : ''}<h2 class="planner-catalogue-title">${query ? 'Search results' : esc(category.title)}</h2><span class="planner-result-count" role="status">${count(cards.length)}${query ? ' across all sections' : ''}</span></div>${!query ? `<p class="planner-guide">${esc(category.summary)}</p>` : ''}${cards.length ? `<div class="planner-cards">${cards.map(form).join('')}</div>` : empty}`;
+}
+function plannerFilterSaved() {
+  const query = (plannerManagingForms ? plannerSavedSearch : plannerSearch).toLowerCase().trim(),
+    buttons = app.querySelectorAll('[data-saved-match]');
+  let count = 0;
+  buttons.forEach((b) => {
+    b.hidden = !b.dataset.savedMatch.includes(query);
+    if (!b.hidden) count++;
+    else {
+      const field = b.querySelector('[data-planner-bulk-select]');
+      if (field) field.checked = false;
+    }
+  });
+  app.querySelectorAll('[data-planner-batch]').forEach(plannerUpdateBatch);
+  const message = document.querySelector('#planner-saved-no-match');
+  if (message) message.hidden = !query || count > 0 || !buttons.length;
+}
+function plannerPrevious(record, count) {
+  const t = record.template,
+    hasOld =
+      t.sections.some((_, i) => entry(plannerKey('section-' + i))) ||
+      Array.from({ length: count }, (_, r) =>
+        t.columns.some((_, c) => entry(plannerKey(`cell-${r}-${c}`))),
+      ).some(Boolean);
+  if (!hasOld) return '';
+  return `<details class="planner-extra"><summary>Your previous answers</summary><p class="planner-guide">Your earlier writing is kept here with its original headings. You can still edit it.</p>${t.sections.map((x, i) => (entry(plannerKey('section-' + i)) ? `<section><h2>${esc(x.title)}</h2>${ruled(plannerKey('section-' + i), x.title, 'data-no-quick-delete')}</section>` : '')).join('')}<div class="planner-table-scroll"><table class="planner-table"><thead><tr>${t.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: count }, (_, r) => (t.columns.some((_, c) => entry(plannerKey(`cell-${r}-${c}`))) ? `<tr>${t.columns.map((c, i) => `<td>${ruled(plannerKey(`cell-${r}-${i}`), `${c}, previous row ${r + 1}`, 'data-no-quick-delete')}</td>`).join('')}</tr>` : '')).join('')}</tbody></table></div></details>`;
+}
+function plannerNew(type) {
+  const t = plannerTemplates.find((t) => t.id === type);
+  if (!t) return;
+  if (type === 'meal-week') {
+    plannerManagingForms = false;
+    plannerPinned = false;
+    plannerPage = null;
+    plannerMode = 'meals';
+    section = 'goals';
+    closed = false;
+    render();
+    return;
+  }
+  plannerManagingForms = false;
+  plannerPage = id();
+  const now = new Date().toISOString();
+  state.entries[plannerKey('type')] = type;
+  state.entries[plannerKey('title')] = t.title;
+  state.entries[plannerKey('rows')] = '4';
+  state.entries[plannerKey('edited')] = now;
+  state.entries[plannerKey('accessed')] = now;
+  if (type === 'pack-go') {
+    PackGo.initialisePacking(state.entries, plannerPage);
+    packing.setView('setup');
+  }
+  save();
+  plannerMode = 'forms';
+  section = 'goals';
+  closed = false;
+  render();
+}
+document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-planner-bulk-select]'))
+    plannerUpdateBatch(e.target.closest('[data-planner-batch]'));
+});
+function plannerClick(data, button) {
+  if (plannerMode === 'savings' && getSavingsFinder().handle(data, button)) return true;
+  if (plannerMode === 'diy' && getDiyWorkshop().handle(data, button)) return true;
+  if (
+    plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'household-budget' &&
+    getBudgetPlanner().handle(data)
+  )
+    return true;
+  if (plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'moving-planner') {
+    if (data.moveSection) return getMovingPlanner().handle('section', data.moveSection);
+    if (Object.keys(data).some((key) => key.startsWith('move')))
+      return getMovingPlanner().handle(data.moveAction, data.moveValue ?? data.moveId);
+  }
+  if (plannerMode === 'meals' && Object.keys(data).some((key) => key.startsWith('mp')))
+    return mealPlanner.handle(data).catch((err) => toast(err.message));
+  if (
+    typeof plannerMode !== 'undefined' &&
+    plannerMode === 'travel' &&
+    Object.keys(data).some((key) => key.startsWith('travel'))
+  )
+    return getTravelPlanner()
+      .handle(data)
+      .catch((err) => toast(err.message));
+  if ('templateSaveSheet' in data || data.plannerSave) {
+    savePlanningSheet(data.plannerSave || plannerPage);
+    return true;
+  }
+  if (Object.keys(data).some((key) => key.startsWith('template'))) {
+    try {
+      return templateLibrary.handle(data);
+    } catch (err) {
+      toast(err.message);
+      return true;
+    }
+  }
+  if ('plannerRoot' in data) {
+    plannerMode = null;
+    plannerPinned = false;
+    plannerManagingForms = false;
+    plannerPage = null;
+    plannerCategory = null;
+    plannerSearch = '';
+    section = 'goals';
+    render();
+    return true;
+  }
+  if ('plannerManage' in data) {
+    plannerManagingForms = true;
+    plannerSavedSearch = '';
+    plannerCategory = null;
+    plannerSearch = '';
+    render();
+    return true;
+  }
+  if ('plannerManageBack' in data) {
+    plannerManagingForms = false;
+    render();
+    document.querySelector('#planner-explore-heading')?.focus();
+    return true;
+  }
+  if (data.plannerChoice === 'shopping') {
+    openShoppingList();
+    return true;
+  }
+  const shortcut = Object.hasOwn(PLANNER_TOOL_TABS, data.plannerChoice)
+    ? PLANNER_TOOL_TABS[data.plannerChoice]
+    : null;
+  if (shortcut?.template) {
+    const record = preferredToolRecord(shortcut.template);
+    if (record) return plannerClick({ plannerOpen: record.key }, button);
+    plannerNew(shortcut.template);
+    return true;
+  }
+  if (data.plannerChoice) {
+    closed = false;
+    section = 'goals';
+    templateLibrary.reset();
+    plannerMode =
+      data.plannerChoice === 'savings'
+        ? 'savings'
+        : data.plannerChoice === 'diy'
+          ? 'diy'
+          : data.plannerChoice === 'learning'
+            ? 'learning'
+            : data.plannerChoice === 'travel'
+              ? 'travel'
+              : data.plannerChoice === 'meals'
+                ? 'meals'
+                : data.plannerChoice === 'custom'
+                  ? 'custom'
+                  : 'forms';
+    plannerManagingForms = false;
+    plannerPinned = false;
+    plannerPage = null;
+    if (plannerMode === 'meals') mealPlanner.open();
+    if (plannerMode === 'forms' && data.plannerCategory) {
+      plannerCategory = data.plannerCategory;
+      plannerSearch = '';
+    }
+    render();
+    return true;
+  }
+  if (Object.keys(data).some((key) => key.startsWith('custom'))) {
+    customBuilder.handle(data).catch((err) => toast(err.message));
+    return true;
+  }
+  if ('plannerLibrary' in data) {
+    plannerMode = 'forms';
+    plannerPinned = false;
+    plannerPage = null;
+    section = 'goals';
+    render();
+    return true;
+  }
+  if (data.plannerPin) {
+    const record = plannerRecords().find((item) => item.key === data.plannerPin && !item.archived);
+    if (!record) return true;
+    if (accountLocked || storageCorrupt || externalChange || pendingNotebookPatch) {
+      toast('Your notebook needs attention or is still saving. Try the tab again shortly.');
+      return true;
+    }
+    const pin = !record.pinned || record.tabHidden;
+    const fromHeader = button?.closest('.book-head,.budget-heading-controls');
+    const tabs = structuredClone(
+      (state.settings.customTabs || []).filter((tab) => tab.formKey !== record.key),
+    );
+    const tabId = 'form:' + record.key,
+      stem = 'form:' + record.key + ':';
+    const flags = pin
+      ? { [stem + 'pinned']: 'yes', [stem + 'archived']: 'no' }
+      : { [stem + 'pinned']: 'no', [stem + 'saved-sheet']: 'yes' };
+    if (pin) {
+      if (!record.pinned && record.template.id === 'custom') {
+        const keys = [stem + 'custom-definition', stem + 'layout-edit'];
+        const prior = Object.fromEntries(keys.map((key) => [key, state.entries[key]]));
+        if (customBuilder.finish(record.key))
+          for (const key of keys) flags[key] = state.entries[key];
+        applyNotebookPatch(state.entries, prior);
+      }
+      const restored = structuredClone(
+        customNavigationTab(record.key) || { id: id(), formKey: record.key, label: record.title },
+      );
+      delete restored.hidden;
+      tabs.push(restored);
+    }
+    void saveTabChange(
+      { customTabs: tabs, navigationOrder: changedTabOrder(tabId, pin) },
+      flags,
+    ).then((saved) => {
+      if (!saved) return;
+      render();
+      (fromHeader
+        ? document.querySelector(
+            '.book-head [data-planner-pin],.budget-heading-controls [data-planner-pin]',
+          )
+        : [
+            ...document.querySelectorAll(
+              '.planner-record-footer [data-planner-pin],.planner-tool-tile [data-planner-pin]',
+            ),
+          ].find((item) => item.dataset.plannerPin === record.key)
+      )?.focus({ preventScroll: true });
+      if (pin) revealNotebookTab(tabId);
+      toast(pin ? 'Pinned to notebook tabs.' : 'Tab unpinned. Your form is still in My Forms.');
+    });
+    return true;
+  }
+  if ('plannerDone' in data) {
+    const k = plannerKey('flow-done-' + data.plannerDone);
+    state.entries[k] = entry(k) === 'yes' ? 'no' : 'yes';
+    save();
+    render();
+    return true;
+  }
+
+  if (data.plannerCategory) {
+    plannerPinned = false;
+    plannerCategory = data.plannerCategory;
+    plannerSearch = '';
+    plannerPage = null;
+    render();
+    return true;
+  }
+  if ('plannerCategories' in data) {
+    plannerCategory = null;
+    plannerSearch = '';
+    render();
+    document.querySelector('#planner-explore-heading')?.focus();
+    return true;
+  }
+  if ('plannerHome' in data) {
+    if (!plannerMode) plannerMode = 'forms';
+    plannerManagingForms = false;
+    plannerPage = null;
+    render();
+    return true;
+  }
+  if ('plannerLegacy' in data) {
+    plannerPage = 'legacy';
+    render();
+    return true;
+  }
+  if (data.plannerTemplate) {
+    if (data.plannerTemplate === 'household-budget') {
+      // The catalogue and a pinned tab must reach the same saved planner.
+      // Prefer a populated copy; never create a blank replacement on a conflict.
+      const budget = preferredToolRecord('household-budget');
+      if (budget) return plannerClick({ plannerOpen: budget.key }, button);
+    }
+    plannerNew(data.plannerTemplate);
+    return true;
+  }
+  if (data.plannerOpen) {
+    section = 'goals';
+    closed = false;
+    plannerPage = data.plannerOpen;
+    state.entries[`form:${plannerPage}:accessed`] = new Date().toISOString();
+    save();
+    plannerMode =
+      plannerRecords().find((r) => r.key === plannerPage)?.template.id === 'custom'
+        ? 'custom'
+        : 'forms';
+    render();
+    const openedRecord = plannerRecords().find((r) => r.key === data.plannerOpen);
+    if (openedRecord?.template.id === 'household-budget' && Accounts.user && accountManager) {
+      Promise.resolve(accountManager.refresh?.())
+        .then(() => {
+          if (
+            plannerPage === data.plannerOpen &&
+            !closed &&
+            document.querySelector('.budget-cloud-loading, [data-budget-action=retry-load]')
+          )
+            render();
+        })
+        .catch(() => {});
+    }
+    return true;
+  }
+  if (data.plannerCopy) {
+    const record = plannerRecords().find((r) => r.key === data.plannerCopy);
+    if (record && record.template.id !== 'custom') {
+      const title = record.title + ' — custom';
+      customBuilder.create(
+        title,
+        definitionFromTemplate(record.template, plannerFlows[record.template.id], title),
+      );
+      toast('Copied into Build Your Own.');
+    }
+    return true;
+  }
+  if ('plannerBatchMode' in data || 'plannerBatchAll' in data || data.plannerBatchApply) {
+    plannerBatchClick(button);
+    return true;
+  }
+  if (data.plannerRestore) {
+    changePlanningArchive([data.plannerRestore], 'restore');
+    return true;
+  }
+  if (data.plannerDelete) {
+    const record = plannerRecords().find((item) => item.key === data.plannerDelete);
+    if (record?.archived)
+      changePlanningArchive([record.key], 'delete', { custom: record.template.id === 'custom' });
+    else deletePlanningSheet(data.plannerDelete);
+    return true;
+  }
+  if (data.plannerArchive) {
+    const k = `form:${data.plannerArchive}:archived`;
+    state.entries[k] = entry(k) === 'yes' ? 'no' : 'yes';
+    save();
+    plannerPage = null;
+    render();
+    return true;
+  }
+  if ('plannerRow' in data) {
+    state.entries[plannerKey('rows')] = String(
+      Math.min(100, (Number(entry(plannerKey('rows'))) || 4) + 1),
+    );
+    save();
+    render();
+    return true;
+  }
+  if (
+    ('plannerTask' in data && !entry(plannerKey('next')).trim()) ||
+    ('plannerEvent' in data && !entry(plannerKey('next')).trim())
+  ) {
+    toast('Write the action you want to schedule first.');
+    return true;
+  }
+  if ('plannerTask' in data) {
+    taskForm(null, entry(plannerKey('next')).split('\n')[0] || plannerTitle());
+    const f = document.querySelector('#task-form');
+    f.querySelector('[name=notes]').value =
+      `From Planning Tools: ${plannerTitle()}\n${entry(plannerKey('next'))}`;
+    const d = entry(plannerKey('date'));
+    if (d) f.querySelector('[name=date]').value = d;
+    return true;
+  }
+  if ('plannerEvent' in data) {
+    eventForm();
+    const f = document.querySelector('#event-form');
+    f.querySelector('[name=title]').value =
+      entry(plannerKey('next')).split('\n')[0] || plannerTitle();
+    f.querySelector('[name=notes]').value =
+      `From Planning Tools: ${plannerTitle()}\n${entry(plannerKey('next'))}`;
+    const d = entry(plannerKey('date'));
+    if (d) {
+      f.querySelector('[name=date]').value = d;
+      f.querySelector('[name=endDate]').value = d;
+    }
+    return true;
+  }
+  return false;
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'planner-search') {
+    plannerSearch = e.target.value;
+    document.querySelector('#planner-catalogue').innerHTML = plannerCatalogue();
+    plannerFilterSaved();
+  }
+  if (e.target.id === 'planner-saved-search') {
+    plannerSavedSearch = e.target.value;
+    plannerFilterSaved();
+  }
+  customBuilder.input(e.target);
+  if (e.target.dataset.entry?.startsWith('form:') && e.target.dataset.entry.endsWith(':title')) {
+    const h = app.querySelector('.book-head h1');
+    if (h) h.textContent = e.target.value || 'Planning Tools';
+  }
+});
+document.addEventListener('focusin', (e) => {
+  const field = e.target,
+    isDefaultTitle =
+      field.matches('input[data-entry^="form:"][data-entry$=":title"]') &&
+      field.value.trim().toLocaleLowerCase('en-GB') === 'my planning page';
+  if (isDefaultTitle)
+    queueMicrotask(() => {
+      if (
+        document.activeElement === field &&
+        field.value.trim().toLocaleLowerCase('en-GB') === 'my planning page'
+      )
+        field.select();
+    });
+});
+
+document.addEventListener('input', (e) => templateLibrary.input(e.target));
 
 // Account foundation: local keys and recovery mirrors are scoped before loading.
-accountManager=mountAccounts({getState:()=>state,empty:emptyState,setCloud:metadata=>{state._cloud=metadata;},
- receiveTasks:tasks=>state.tasks.push(...tasks),
- apply:(content,cloud)=>{applyCloudContent(content);state._cloud=cloud;if(!state.notes.some(n=>n.id===noteId))noteId=state.notes[0]?.id||null;},
- persist:async()=>{if(accountLocked||externalChange||storageCorrupt)throw Error('Local notebook needs reload/recovery');state.savedAt=new Date().toISOString();const copy=structuredClone(state);let localOK=false;try{localStorage.setItem(KEY,JSON.stringify(copy));localOK=true;}catch{}mirrorQueue=mirrorQueue.catch(()=>{}).then(()=>writeMirror(copy,KEY));try{await mirrorQueue;storageError=false;}catch{storageError=!localOK;if(!localOK)throw Error('Local recovery storage unavailable. Export immediately.');}updateSaveStatus();},
- finishLocal:()=>mirrorQueue.catch(()=>{}),
- blocked:()=>externalChange||accountLocked||storageCorrupt||Boolean(pendingNotebookPatch),editing:()=>googleTaskSync.busy||!!inkDrawing||drawingPointers.size>0||modal.open||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),onStatus:accountCloudStatusChanged,render:()=>{if(startupReady)render();},openModal,closeModal,toast,snapshot,
- exportNotebook:()=>{const {_cloud,...copy}=state;download('unbound-account-export.json',JSON.stringify(copy,null,2),'application/json');},
- lock:()=>{dictation.dismiss();customBuilder.cancelRecording();noteMedia.cancel();accountLocked=true;clearTimeout(taskSyncTimer);Google.disconnect();Dropbox.disconnect();document.querySelector('#app').inert=true;document.querySelector('#modal').inert=true;},
- // Cloud snapshots omit device-only preferences and Google caches by design.
- // Validate a hydrated copy without modifying the stored cloud payload.
- validateBackup:(data)=>validateBackup({...emptyState(),...data,
-   settings:{...emptyState().settings,...data.settings},
-   cachedGoogle:[],googleCalendars:[]}),
+accountManager = mountAccounts({
+  getState: () => state,
+  empty: emptyState,
+  setCloud: (metadata) => {
+    state._cloud = metadata;
+  },
+  receiveTasks: (tasks) => state.tasks.push(...tasks),
+  apply: (content, cloud) => {
+    applyCloudContent(content);
+    state._cloud = cloud;
+    if (!state.notes.some((n) => n.id === noteId)) noteId = state.notes[0]?.id || null;
+  },
+  persist: async () => {
+    if (accountLocked || externalChange || storageCorrupt)
+      throw Error('Local notebook needs reload/recovery');
+    state.savedAt = new Date().toISOString();
+    const copy = structuredClone(state);
+    let localOK = false;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(copy));
+      localOK = true;
+    } catch {}
+    mirrorQueue = mirrorQueue.catch(() => {}).then(() => writeMirror(copy, KEY));
+    try {
+      await mirrorQueue;
+      storageError = false;
+    } catch {
+      storageError = !localOK;
+      if (!localOK) throw Error('Local recovery storage unavailable. Export immediately.');
+    }
+    updateSaveStatus();
+  },
+  finishLocal: () => mirrorQueue.catch(() => {}),
+  blocked: () => externalChange || accountLocked || storageCorrupt || Boolean(pendingNotebookPatch),
+  editing: () =>
+    googleTaskSync.busy ||
+    !!inkDrawing ||
+    drawingPointers.size > 0 ||
+    modal.open ||
+    document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),
+  onStatus: accountCloudStatusChanged,
+  render: () => {
+    if (startupReady) render();
+  },
+  openModal,
+  closeModal,
+  toast,
+  snapshot,
+  exportNotebook: () => {
+    const { _cloud, ...copy } = state;
+    download('unbound-account-export.json', JSON.stringify(copy, null, 2), 'application/json');
+    noteManualBackupExport();
+  },
+  lock: () => {
+    dictation.dismiss();
+    customBuilder.cancelRecording();
+    noteMedia.cancel();
+    accountLocked = true;
+    clearTimeout(taskSyncTimer);
+    Google.disconnect();
+    Dropbox.disconnect();
+    document.querySelector('#app').inert = true;
+    document.querySelector('#modal').inert = true;
+  },
+  // Cloud snapshots omit device-only preferences and Google caches by design.
+  // Validate a hydrated copy without modifying the stored cloud payload.
+  validateBackup: (data) =>
+    validateBackup({
+      ...emptyState(),
+      ...data,
+      settings: { ...emptyState().settings, ...data.settings },
+      cachedGoogle: [],
+      googleCalendars: [],
+    }),
 });
 
 // The account-scoped local notebook and recovery copy are ready. Cloud
 // reconciliation started in mountAccounts and can finish after the first paint.
-try{const draft=JSON.parse(localStorage.getItem(KEY+'-active-ink')||'null');if(draft&&Array.isArray(draft.paths)&&(state.notes.some(n=>n.id===draft.key)||draft.key.startsWith('planner:'))&&draft.updatedAt>(Date.parse(state.savedAt)||0)){state.ink[draft.key]=draft.paths;save();}if(!storageError)localStorage.removeItem(KEY+'-active-ink');}catch{}
+try {
+  const draft = JSON.parse(localStorage.getItem(KEY + '-active-ink') || 'null');
+  if (
+    draft &&
+    Array.isArray(draft.paths) &&
+    (state.notes.some((n) => n.id === draft.key) || draft.key.startsWith('planner:')) &&
+    draft.updatedAt > (Date.parse(state.savedAt) || 0)
+  ) {
+    state.ink[draft.key] = draft.paths;
+    save();
+  }
+  if (!storageError) localStorage.removeItem(KEY + '-active-ink');
+} catch {}
 
-startupReady=true;
-if(captureQuery.has('shopping')&&!launchQuickCapture&&!accountLocked){
- history.replaceState(null,'',location.pathname+location.hash);
- openShoppingList();
-}else if(captureQuery.has('quickNotes')&&!launchQuickCapture&&!accountLocked)openQuickNotes();
-else if(captureQuery.get('planning')==='categories'&&!launchQuickCapture&&!accountLocked){
- closed=false;section='goals';plannerMode='forms';plannerCategory=null;render();
-}else render();
+startupReady = true;
+if (captureQuery.has('shopping') && !launchQuickCapture && !accountLocked) {
+  history.replaceState(null, '', location.pathname + location.hash);
+  openShoppingList();
+} else if (captureQuery.has('quickNotes') && !launchQuickCapture && !accountLocked)
+  openQuickNotes();
+else if (captureQuery.get('planning') === 'categories' && !launchQuickCapture && !accountLocked) {
+  closed = false;
+  section = 'goals';
+  plannerMode = 'forms';
+  plannerCategory = null;
+  render();
+} else render();
+// The first cover may render before the service worker controls the page.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.ready
+    .then((registration) => {
+      const url = coverStyle().match(/url\('(assets\/[^']+)'\)/)?.[1];
+      if (url) registration.active?.postMessage({ type: 'CACHE_ACTIVE_COVER', url });
+    })
+    .catch(() => {});
+}
 performance.mark('unbound:app-ready');
-performance.measure('unbound:startup-to-visible',{start:0,end:'unbound:app-ready'});
-document.querySelector('.app-bar').inert=false;
-if(hasSharedInvite())getSharedNotes().openInvite();
-if(launchQuickCapture)queueMicrotask(()=>showQuickCapture(incomingShare));
+performance.measure('unbound:startup-to-visible', { start: 0, end: 'unbound:app-ready' });
+document.querySelector('.app-bar').inert = false;
+if (hasSharedInvite()) getSharedNotes().openInvite();
+if (launchQuickCapture) queueMicrotask(() => showQuickCapture(incomingShare));
 
 // Restore the account-bound grant on every device, reload and foreground return.
-let restoringGoogle=false,googleRestoreError='',googleRestoreNotified=false;
-async function restoreAccountGoogle(){
- if(restoringGoogle||accountLocked||!Accounts.user||!navigator.onLine)return;
- restoringGoogle=true;
- try{
-  if(!await Google.restoreConnection()){googleRestoreError='Google access needs consent. Choose Connect Google Calendar, Tasks & Drive in Settings.';return;}
-  googleRestoreError='';googleRestoreNotified=false;
-  state.settings.backupProvider='google';
-  // A calendar or backup error must not prevent the Tasks refresh.
-  const results=await Promise.allSettled([
-   refreshGoogle(),
-   Google.tasksConnected()?syncTasks():Promise.resolve()
-  ]);
-  if(Google.backupConnected()){if(authenticatedDrive()){await loadRecoveryJournal();accountCloudStatusChanged();queueCloudBackup();}else await runCloudBackup();}
-  const failure=results.find(result=>result.status==='rejected');if(failure)throw failure.reason;
- }catch(e){googleRestoreError=e.message;if(!Google.tasksConnected())taskSyncStatus=e.message;if(!googleRestoreNotified){toast(e.message);googleRestoreNotified=true;}}finally{restoringGoogle=false;updateSaveStatus();const error=document.querySelector('#google-error');if(error)error.textContent=googleRestoreError;}
+let restoringGoogle = false,
+  googleRestoreError = '',
+  googleRestoreNotified = false;
+async function restoreAccountGoogle() {
+  if (restoringGoogle || accountLocked || !Accounts.user || !navigator.onLine) return;
+  restoringGoogle = true;
+  try {
+    if (!(await Google.restoreConnection())) {
+      googleRestoreError =
+        'Google access needs consent. Choose Connect Google Calendar, Tasks & Drive in Settings.';
+      return;
+    }
+    googleRestoreError = '';
+    googleRestoreNotified = false;
+    state.settings.backupProvider = 'google';
+    // A calendar or backup error must not prevent the Tasks refresh.
+    const results = await Promise.allSettled([
+      refreshGoogle(),
+      Google.tasksConnected() ? syncTasks() : Promise.resolve(),
+    ]);
+    if (Google.backupConnected()) {
+      if (authenticatedDrive()) {
+        await loadRecoveryJournal();
+        accountCloudStatusChanged();
+        queueCloudBackup();
+      } else await runCloudBackup();
+    }
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure) throw failure.reason;
+  } catch (e) {
+    googleRestoreError = e.message;
+    if (!Google.tasksConnected()) taskSyncStatus = e.message;
+    if (!googleRestoreNotified) {
+      toast(e.message);
+      googleRestoreNotified = true;
+    }
+  } finally {
+    restoringGoogle = false;
+    backupReminderGoogleReady = true;
+    updateSaveStatus();
+    const error = document.querySelector('#google-error');
+    if (error) error.textContent = googleRestoreError;
+  }
 }
-if(Accounts.client&&Accounts.user){
- Google.configureAccountConnection({
-  enabled:()=>!accountLocked&&!!Accounts.user,
-  credentials:Accounts.googleCredentials,
-  invoke:async body=>{const response=await Accounts.client.functions.invoke('google-connection',{body});if(!response.error&&body.action==='store')Accounts.clearGoogleCredentials();return response;}
- });
- restoreAccountGoogle();
- window.addEventListener('online',restoreAccountGoogle);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')restoreAccountGoogle();});
- setInterval(()=>{if(document.visibilityState==='visible')restoreAccountGoogle();},60000);
+if (Accounts.client && Accounts.user) {
+  Google.configureAccountConnection({
+    enabled: () => !accountLocked && !!Accounts.user,
+    credentials: Accounts.googleCredentials,
+    invoke: async (body) => {
+      const response = await Accounts.client.functions.invoke('google-connection', { body });
+      if (!response.error && body.action === 'store') Accounts.clearGoogleCredentials();
+      return response;
+    },
+  });
+  restoreAccountGoogle();
+  window.addEventListener('online', restoreAccountGoogle);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') restoreAccountGoogle();
+  });
+  setInterval(() => {
+    if (document.visibilityState === 'visible') restoreAccountGoogle();
+  }, 60000);
 }
-
-
 
 /* Hover help follows icon controls across views without adding visible labels. */
 {
- const selector='button,[role="button"],a[data-tooltip]';
- let active=null,help=null,timer=0,restoreTitle=null;
- const owner=e=>e?.closest?.(selector);
- function hide(){
-  clearTimeout(timer); active=null;
-  restoreTitle?.();restoreTitle=null;
-  if(help){if(typeof help.hidePopover==='function'&&help.matches(':popover-open'))help.hidePopover();help.remove();help=null;}
- }
- function label(control){
-  const explicit=control.dataset.tooltip?.trim();
-  if(explicit)return explicit;
-  const native=control.getAttribute('title')?.trim();
-  if(native)return native;
-  const text=control.innerText.trim();
-  return !/[\p{L}\p{N}]/u.test(text)?control.getAttribute('aria-label')?.trim()||'':'';
- }
- function show(control,keyboard){
-  hide();
-  if(!control||control.matches(':disabled,[aria-disabled="true"]'))return;
-  const words=label(control);
-  if(!words)return;
-  active=control;
-  const originalTitle=control.getAttribute('title');
-  if(!keyboard&&originalTitle){
-   // Avoid a second, unstyled browser bubble, without dropping the accessible name.
-   const addedLabel=!control.hasAttribute('aria-label')&&!control.hasAttribute('aria-labelledby')&&!/[\p{L}\p{N}]/u.test(control.innerText.trim());
-   if(addedLabel)control.setAttribute('aria-label',originalTitle);
-   control.setAttribute('title','');
-   restoreTitle=()=>{
-    if(control.getAttribute('title')==='')control.setAttribute('title',originalTitle);
-    if(addedLabel&&control.getAttribute('aria-label')===originalTitle)control.removeAttribute('aria-label');
-   };
+  const selector = 'button,[role="button"],a[data-tooltip]';
+  let active = null,
+    help = null,
+    timer = 0,
+    restoreTitle = null;
+  const owner = (e) => e?.closest?.(selector);
+  function hide() {
+    clearTimeout(timer);
+    active = null;
+    restoreTitle?.();
+    restoreTitle = null;
+    if (help) {
+      if (typeof help.hidePopover === 'function' && help.matches(':popover-open'))
+        help.hidePopover();
+      help.remove();
+      help = null;
+    }
   }
-  const draw=()=>{
-   if(active!==control||!control.isConnected)return hide();
-   help=document.createElement('div');help.className='unbound-control-help';help.textContent=words;help.setAttribute('aria-hidden','true');
-   if(typeof help.showPopover==='function'){help.setAttribute('popover','manual');document.body.append(help);help.showPopover();}
-   else (control.closest('dialog[open]')||document.body).append(help);
-   const box=help.getBoundingClientRect(),anchor=control.getBoundingClientRect(),gap=7;
-   help.style.left=Math.max(8,Math.min(innerWidth-box.width-8,anchor.left+(anchor.width-box.width)/2))+'px';
-   const top=anchor.top-box.height-gap;
-   help.style.top=Math.max(8,Math.min(innerHeight-box.height-8,top>=8?top:anchor.bottom+gap))+'px';
-  };
-  if(keyboard)draw();else timer=setTimeout(draw,380);
- }
- document.addEventListener('pointerover',e=>{const control=owner(e.target);if(e.pointerType!=='touch'&&control&&owner(e.relatedTarget)!==control)show(control,false);});
- document.addEventListener('pointerout',e=>{if(active===owner(e.target)&&active!==owner(e.relatedTarget))hide();});
- document.addEventListener('focusin',e=>{const control=owner(e.target);if(control?.matches(':focus-visible'))show(control,true);});
- document.addEventListener('focusout',e=>{if(active===owner(e.target))hide();});
- document.addEventListener('pointerdown',hide);
- document.addEventListener('scroll',hide,true);
- window.addEventListener('resize',hide);
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&help){hide();e.preventDefault();e.stopImmediatePropagation();}},true);
+  function label(control) {
+    const explicit = control.dataset.tooltip?.trim();
+    if (explicit) return explicit;
+    const native = control.getAttribute('title')?.trim();
+    if (native) return native;
+    const text = control.innerText.trim();
+    return !/[\p{L}\p{N}]/u.test(text) ? control.getAttribute('aria-label')?.trim() || '' : '';
+  }
+  function show(control, keyboard) {
+    hide();
+    if (!control || control.matches(':disabled,[aria-disabled="true"]')) return;
+    const words = label(control);
+    if (!words) return;
+    active = control;
+    const originalTitle = control.getAttribute('title');
+    if (!keyboard && originalTitle) {
+      // Avoid a second, unstyled browser bubble, without dropping the accessible name.
+      const addedLabel =
+        !control.hasAttribute('aria-label') &&
+        !control.hasAttribute('aria-labelledby') &&
+        !/[\p{L}\p{N}]/u.test(control.innerText.trim());
+      if (addedLabel) control.setAttribute('aria-label', originalTitle);
+      control.setAttribute('title', '');
+      restoreTitle = () => {
+        if (control.getAttribute('title') === '') control.setAttribute('title', originalTitle);
+        if (addedLabel && control.getAttribute('aria-label') === originalTitle)
+          control.removeAttribute('aria-label');
+      };
+    }
+    const draw = () => {
+      if (active !== control || !control.isConnected) return hide();
+      help = document.createElement('div');
+      help.className = 'unbound-control-help';
+      help.textContent = words;
+      help.setAttribute('aria-hidden', 'true');
+      if (typeof help.showPopover === 'function') {
+        help.setAttribute('popover', 'manual');
+        document.body.append(help);
+        help.showPopover();
+      } else (control.closest('dialog[open]') || document.body).append(help);
+      const box = help.getBoundingClientRect(),
+        anchor = control.getBoundingClientRect(),
+        gap = 7;
+      help.style.left =
+        Math.max(
+          8,
+          Math.min(innerWidth - box.width - 8, anchor.left + (anchor.width - box.width) / 2),
+        ) + 'px';
+      const top = anchor.top - box.height - gap;
+      help.style.top =
+        Math.max(8, Math.min(innerHeight - box.height - 8, top >= 8 ? top : anchor.bottom + gap)) +
+        'px';
+    };
+    if (keyboard) draw();
+    else timer = setTimeout(draw, 380);
+  }
+  document.addEventListener('pointerover', (e) => {
+    const control = owner(e.target);
+    if (e.pointerType !== 'touch' && control && owner(e.relatedTarget) !== control)
+      show(control, false);
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (active === owner(e.target) && active !== owner(e.relatedTarget)) hide();
+  });
+  document.addEventListener('focusin', (e) => {
+    const control = owner(e.target);
+    if (control?.matches(':focus-visible')) show(control, true);
+  });
+  document.addEventListener('focusout', (e) => {
+    if (active === owner(e.target)) hide();
+  });
+  document.addEventListener('pointerdown', hide);
+  document.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && help) {
+        hide();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
 }

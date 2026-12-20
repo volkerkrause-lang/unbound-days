@@ -14,6 +14,8 @@ npm start
 
 Open `http://localhost:4173`. Use `npm run check` and `npm test` for syntax and calendar logic checks. Serve over HTTPS for installation, dictation permissions and offline support outside localhost. Do not open index.html via file://; ES modules and the service worker require an HTTP server.
 
+For a new release, run `npm run bump -- X.Y.Z` (for example, `npm run bump -- 0.4.286`) and commit the generated source updates. This keeps the package metadata, every browser-module/style URL and the service-worker release cache in step. `npm run check` rejects drift. The build automatically packages the relative module/style graph from all HTML entry points, regenerates the core offline asset list, and verifies every offline URL exists in the output; gallery art remains lazy-loaded.
+
 ## Features
 
 - Landscape notebook layout, warm paper, embossed Unbound wordmark, current planner year and optional cover name/title.
@@ -29,7 +31,7 @@ Open `http://localhost:4173`. Use `npm run check` and `npm test` for syntax and 
 
 ## GitHub Pages
 
-Source and all artwork are stored in the public repository `volkerkrause-lang/unbound-days`. GitHub Pages is configured to use **GitHub Actions**. Every push to `main` validates the JavaScript, runs the tests, packages the web assets, and publishes after those checks pass. You can also run **Check and publish Unbound** manually in Actions.
+Source and all artwork are stored in the public repository `volkerkrause-lang/unbound-days`. GitHub Pages is configured to use **GitHub Actions**. Every push to `main` validates the JavaScript, runs the tests, packages the web assets, and publishes after those checks pass. Pull requests targeting `main` run the same validation without deployment. You can also run **Check and publish Unbound** manually in Actions.
 
 All asset/module paths are relative so deployment works under `/unbound-days/`. The publishing package contains app assets only. Personal planner entries stay in the browser and are never committed to this repository.
 

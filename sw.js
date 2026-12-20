@@ -1,8 +1,367 @@
 
-const CACHE='unbound-days-v1.9.252-safe-recovery';
+const CACHE='unbound-days-v0.4.285';
+const COVER_CACHE='unbound-days-cover-artwork-v1';
+const DEFAULT_COVER='./assets/cover-00-premium-v3.webp';
 
-const ASSETS=['./backup-recovery.js?v=1','./savings-finder.js?v=2','./savings-ai.js?v=1','./savings-finder-extras.js?v=1','./savings-finder-upgrade.css?v=1','./savings-finder-data.js?v=1','./savings-finder.css?v=1','./meal-ai.js?v=1','./personal-ai-photo-source.js?v=1','./personal-ai-photo-source.css?v=1','./shopping-list-controls.css?v=3','./shared-note-gallery.js?v=1','./shared-note-undo.js?v=5','./shared-note-file-controls.js?v=7','./shared-photo-picker.html','./shared-photo-picker.css?v=1','./shared-photo-picker.js?v=2','./shared-page-photos.js?v=2','./shared-notes.js?v=24','./shared-notes.css?v=20','./diy-workshop-finishes.js?v=1','./diy-workshop.js?v=3','./diy-workshop-plumbing.js?v=1','./diy-workshop-services.js?v=1','./diy-workshop-fixings.js?v=1','./diy-workshop-lesson.js?v=2','./diy-workshop-illustrations.js?v=2','./diy-workshop.css?v=4','./notebook-back.css?v=1','./notebook-tabs.css?v=1','./custom-form-finish.css?v=1','./learning-trainer.css?v=13','./learning-trainer.js?v=22','./learning-import.js?v=7','./learning-ai.js?v=4','./personal-ai.js?v=1','./personal-ai-image.js?v=1','./personal-ai-image.js?v=3','./personal-ai.css?v=1','./personal-ai.css?v=4','./learning-scheduler.js?v=1','./learning-media-zip.js?v=1','./calendar-weather.js?v=1','./data/weather-cities.json?v=1','./surveys.html','./surveys.js?v=17','./surveys.css?v=16','./survey-qr.js?v=3','./survey-distribution.js?v=4','./survey-report-pdf.js?v=1','./survey-templates.js?v=2','./assets/survey-invitation-v3.jpg','./survey-summary.js?v=2','./note-media.js?v=0.4.20','./voice-recorder.js?v=0.4.3','./voice-recorder.js?v=0.4.4','./idea-workspace.js?v=0.4.4','./calendar.js?v=0.3.17','./cloud-config.js?v=0.3.2','./quick-capture.js','./shopping-voice.js?v=2','./cover-library.js?v=0.4.17','./cover-gallery.js?v=0.4.19','./storage.js?v=0.4.19','./task-completion.css?v=0.1.4','./meal-planner.js?v=0.1.9','./meal-planner.js?v=0.1.2','./meal-planner.css?v=0.1.7','./budget-planner.js?v=0.4.18.1','./debt-tracker.js','./payday-cycle.js','./payday-cycle.js?v=0.1.1','./payday-cycle.js?v=0.1.2','./budget-planner.css?v=0.4.9','./app.js?v=0.4.284','./planning-builder.js?v=0.4.84','./planning-builder.js?v=0.4.75','./form-rules.js?v=0.1.10','./form-rules.js?v=0.1.8','./form-tables.js?v=0.1.18','./form-inputs.js?v=0.1.4','./form-calculations.js?v=0.1.7','./form-templates.js?v=0.4.64','./moving-planner.js?v=0.1.4','./moving-planner.css?v=0.1.2','./assets/moving-pencil-scene.webp','./desk-background.js?v=43','./rituals.js?v=0.4.0','./travel-planner.js?v=0.1.11','./data/countries.json','./data/destination-stories.json','./travel-extractor.js?v=0.1.2','./pdf.worker.min.mjs','./box.js?v=0.1.0','./pack-go.js?v=0.4.28','./google.js?v=0.4.284','./google.js?v=0.4.18','./dropbox.js?v=0.4.18','./sync.js?v=0.4.21','./cloud-config.js?v=0.4.18','./styles.css?v=0.4.283','./packing-design.css?v=0.1.1',/* COVER_ASSET_LIST_BEGIN */"./assets/collection/cover-40.webp?v=4","./assets/collection/cover-41.webp?v=4","./assets/collection/cover-42.webp?v=4","./assets/collection/cover-43.webp?v=4","./assets/collection/cover-44.webp?v=4","./assets/collection/cover-45.webp?v=4","./assets/collection/cover-46.webp?v=4","./assets/collection/cover-47.webp?v=4","./assets/collection/cover-48.webp?v=4","./assets/collection/cover-49.webp?v=4","./assets/collection/cover-50.webp?v=4","./assets/collection/cover-51.webp?v=4","./assets/collection/cover-52.webp?v=4","./assets/collection/cover-53.webp?v=4","./assets/collection/cover-54.webp?v=4","./assets/collection/cover-55.webp?v=4","./assets/collection/cover-56.webp?v=4","./assets/collection/cover-57.webp?v=4","./assets/collection/cover-58.webp?v=4","./assets/collection/cover-59.webp?v=4","./assets/collection/cover-60.webp?v=4","./assets/collection/cover-61.webp?v=4","./assets/collection/cover-62.webp?v=4","./assets/collection/cover-63.webp?v=4","./assets/collection/cover-64.webp?v=4","./assets/collection/cover-65.webp?v=4","./assets/collection/cover-66.webp?v=4","./assets/collection/cover-67.webp?v=4","./assets/collection/cover-68.webp?v=4","./assets/collection/cover-69.webp?v=4","./assets/collection/cover-70.webp?v=4","./assets/collection/cover-71.webp?v=4","./assets/collection/cover-72.webp?v=4","./assets/collection/cover-73.webp?v=4","./assets/collection/cover-74.webp?v=4","./assets/collection/cover-75.webp?v=4","./assets/collection/cover-76.webp?v=4","./assets/collection/cover-77.webp?v=4","./assets/collection/cover-78.webp?v=4","./assets/collection/cover-79.webp?v=4","./assets/collection/cover-80.webp?v=4","./assets/collection/cover-81.webp?v=4","./assets/collection/cover-82.webp?v=4","./assets/collection/cover-83.webp?v=4","./assets/collection/cover-84.webp?v=4","./assets/collection/cover-85.webp?v=4","./assets/collection/cover-86.webp?v=4","./assets/collection/cover-87.webp?v=4","./assets/collection/cover-88.webp?v=4","./assets/collection/cover-89.webp?v=4","./assets/collection/cover-90.webp?v=4","./assets/collection/cover-91.webp?v=4","./assets/collection/cover-92.webp?v=4","./assets/collection/cover-93.webp?v=4","./assets/collection/cover-94.webp?v=4","./assets/collection/cover-95.webp?v=4","./assets/collection/cover-96.webp?v=4","./assets/collection/cover-97.webp?v=4","./assets/collection/cover-98.webp?v=4","./assets/collection/cover-99.webp?v=4","./assets/collection/cover-100.webp?v=4","./assets/collection/cover-101.webp?v=4","./assets/collection/cover-102.webp?v=4","./assets/collection/cover-103.webp?v=4","./assets/collection/cover-104.webp?v=4","./assets/collection/cover-105.webp?v=4","./assets/collection/cover-106-premium-v4.webp?v=4","./assets/collection/cover-107-premium-v4.webp?v=4","./assets/collection/cover-108-premium-v4.webp?v=4","./assets/collection/cover-109-premium-v4.webp?v=4","./assets/collection/cover-110.webp?v=4","./assets/collection/cover-111-premium-v4.webp?v=4","./assets/collection/cover-112-premium-v4.webp?v=4","./assets/collection/cover-113-premium-v4.webp?v=4","./assets/collection/cover-114-premium-v4.webp?v=4","./assets/collection/cover-115-premium-v4.webp?v=4","./assets/collection/cover-116-premium-v4.webp?v=4","./assets/collection/cover-117-premium-v4.webp?v=4","./assets/collection/cover-118-premium-v4.webp?v=4","./assets/collection/cover-119-premium-v4.webp?v=4","./assets/collection/cover-120-premium-v4.webp?v=4","./assets/collection/cover-121-premium-v4.webp?v=4","./assets/collection/cover-122-premium-v4.webp?v=4","./assets/collection/cover-123-premium-v4.webp?v=4","./assets/collection/cover-124-premium-v4.webp?v=4","./assets/collection/cover-125-premium-v4.webp?v=4","./assets/collection/cover-126-premium-v4.webp?v=4","./assets/collection/cover-127-premium-v4.webp?v=4","./assets/collection/cover-128-premium-v4.webp?v=4","./assets/collection/cover-129-premium-v4.webp?v=4","./assets/collection/cover-130-premium-v4.webp?v=4","./assets/collection/cover-131-premium-v4.webp?v=4","./assets/collection/cover-132-premium-v4.webp?v=4","./assets/collection/cover-133-premium-v4.webp?v=4","./assets/collection/cover-134-premium-v4.webp?v=4","./assets/collection/cover-135-premium-v4.webp?v=4"/* COVER_ASSET_LIST_END */,'./quick-capture.js?v=0.1.16','./link-preview.js?v=0.1.2','./dictation.js?v=0.4.29','./dictation.js?v=0.4.30','./task-widget.js?v=0.4.17','./google-session.js?v=0.4.283','./google-session.js','./google-tasks.js','./google-tasks.js?v=3','./tasks.js','./tasks.js?v=0.4.3','./tasks.js?v=0.4.4','./tasks.js?v=0.4.7','./task-view.js?v=0.1.16','./task-view.js','./supabase-client.js','./accounts.js','./account-config.js','./account-ui.js','./account-ui.js?v=0.4.284','./account-sync.js','./account-sync.js?v=0.4.284',...['gym.js','pack-go.js','styles.css','app.js','idea-workspace.js','planning-builder.js','note-media.js','voice-recorder.js','form-templates.js','event-colours.js','calendar.js','google.js','storage.js','sync.js','dropbox.js','cloud-config.js','matrix.js'].map(x=>'./'+x+'?v=0.4.17'),...Array.from({length:21},(_,i)=>`./assets/cover-${String(i).padStart(2,'0')}-premium-v3.webp`),'./','./index.html','./styles.css','./app.js?v=0.4.88','./app.js','./idea-workspace.js?v=0.4.18','./idea-workspace.js','./planning-builder.js','./calendar.js?v=0.4.283','./calendar.js?v=0.4.18','./calendar.js','./google.js','./storage.js','./sync.js','./dropbox.js','./cloud-config.js','./matrix.js','./pack-go.js','./gym.js','./manifest.webmanifest','./quick-capture.html','./quick-capture.webmanifest','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/caveat.ttf','./assets/cover-atlas-realistic-v2.webp','./assets/cover-atlas-classic-realistic-v2.webp','./assets/leather-saddle.webp','./assets/leather-oxblood.webp','./assets/leather-black.webp','./assets/leather-ivory.webp','./assets/leather-vintage.webp','./assets/steampunk.webp','./assets/rococo.webp','./assets/titanium.webp','./assets/japanese.webp','./assets/marquetry.webp','./assets/moonstone.webp','./assets/velvet.webp','./assets/steampunk-luxe.webp','./assets/gold-filigree-luxe.webp','./assets/navy-leather-luxe.webp','./assets/oxblood-leather-luxe.webp','./assets/clockwork-clasp-v2.webp','./assets/gold-phoenix-v2.webp','./assets/turquoise-filigree-v2.webp','./assets/black-clasp-v2.webp'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...new Set(ASSETS.map(asset=>new URL(asset,self.location.href).href))])).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('unbound-days-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin||['/shared-note.html','/shared-note','/api/shared-note-card'].includes(new URL(event.request.url).pathname))return;const requestUrl=new URL(event.request.url),transientShare=requestUrl.searchParams.has('saveToIdeas');event.respondWith(fetch(event.request).then(response=>{if(response.ok&&!transientShare){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return response;}).catch(async()=>{const cached=await caches.match(event.request);if(cached)return cached;if(event.request.mode==='navigate')return caches.match('./index.html');return Response.error();}));});
+// Exact resource URLs used by the shipped HTML entry points and their
+// relative module graph. Keep distinct version aliases only if a live
+// importer actually requests them. See tests/offline-cache.test.mjs.
+const ASSETS=[
+/* CORE_ASSET_LIST_BEGIN */
+  './',
+  './a_clean_warmly_lit_top_down_angled_overhead_stil.webp',
+  './account-config.js?v=0.4.285',
+  './account-sync.js?v=0.4.285',
+  './account-ui.js?v=0.4.285',
+  './accounts.js?v=0.4.285',
+  './app.js?v=0.4.285',
+  './assets/caveat.ttf',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/icon.svg',
+  './backup-recovery.js?v=0.4.285',
+  './backup-reminder.js?v=0.4.285',
+  './box.js?v=0.4.285',
+  './budget-planner.css?v=0.4.285',
+  './budget-planner.js?v=0.4.285',
+  './calendar-weather.js?v=0.4.285',
+  './calendar.js?v=0.4.285',
+  './cloud-config.js?v=0.4.285',
+  './cover-gallery.js?v=0.4.285',
+  './cover-library.js?v=0.4.285',
+  './custom-form-finish.css?v=0.4.285',
+  './data/countries.json',
+  './data/destination-stories.json',
+  './data/weather-cities.json?v=1',
+  './debt-tracker.js?v=0.4.285',
+  './desk-background.js?v=0.4.285',
+  './dictation.js?v=0.4.285',
+  './diy-workshop-finishes.js?v=0.4.285',
+  './diy-workshop-fixings.js?v=0.4.285',
+  './diy-workshop-illustrations.js?v=0.4.285',
+  './diy-workshop-lesson.js?v=0.4.285',
+  './diy-workshop-plumbing.js?v=0.4.285',
+  './diy-workshop-services.js?v=0.4.285',
+  './diy-workshop.css?v=0.4.285',
+  './diy-workshop.js?v=0.4.285',
+  './dropbox.js?v=0.4.285',
+  './event-colours.js?v=0.4.285',
+  './form-calculations.js?v=0.4.285',
+  './form-inputs.js?v=0.4.285',
+  './form-rules.js?v=0.4.285',
+  './form-tables.js?v=0.4.285',
+  './form-templates.js?v=0.4.285',
+  './google-session.js?v=0.4.285',
+  './google-tasks.js?v=0.4.285',
+  './google.js?v=0.4.285',
+  './gym.js?v=0.4.285',
+  './idea-workspace.js?v=0.4.285',
+  './index.html',
+  './learning-ai.js?v=0.4.285',
+  './learning-import.js?v=0.4.285',
+  './learning-media-zip.js?v=0.4.285',
+  './learning-scheduler.js?v=0.4.285',
+  './learning-trainer.css?v=0.4.285',
+  './learning-trainer.js?v=0.4.285',
+  './link-preview.js?v=0.4.285',
+  './manifest.webmanifest',
+  './matrix.js?v=0.4.285',
+  './meal-ai.js?v=0.4.285',
+  './meal-planner.css?v=0.4.285',
+  './meal-planner.js?v=0.4.285',
+  './moving-planner.css?v=0.4.285',
+  './moving-planner.js?v=0.4.285',
+  './note-media.js?v=0.4.285',
+  './notebook-back.css?v=0.4.285',
+  './notebook-tabs.css?v=0.4.285',
+  './pack-go.js?v=0.4.285',
+  './packing-design.css?v=0.4.285',
+  './payday-cycle.js?v=0.4.285',
+  './pdf.worker.min.mjs',
+  './personal-ai-image.js?v=0.4.285',
+  './personal-ai-photo-source.css?v=0.4.285',
+  './personal-ai-photo-source.js?v=0.4.285',
+  './personal-ai.css?v=0.4.285',
+  './personal-ai.js?v=0.4.285',
+  './planning-builder.js?v=0.4.285',
+  './quick-capture.html',
+  './quick-capture.js?v=0.4.285',
+  './quick-capture.webmanifest',
+  './rituals.js?v=0.4.285',
+  './savings-ai.js?v=0.4.285',
+  './savings-finder-data.js?v=0.4.285',
+  './savings-finder-extras.js?v=0.4.285',
+  './savings-finder-upgrade.css?v=0.4.285',
+  './savings-finder.css?v=0.4.285',
+  './savings-finder.js?v=0.4.285',
+  './shared-note-file-controls.js?v=0.4.285',
+  './shared-note-gallery.js?v=0.4.285',
+  './shared-note-guest.js?v=0.4.285',
+  './shared-note-undo.js?v=0.4.285',
+  './shared-note.html',
+  './shared-notes.css?v=0.4.285',
+  './shared-notes.js?v=0.4.285',
+  './shared-page-photos.js?v=0.4.285',
+  './shared-photo-picker.css?v=0.4.285',
+  './shared-photo-picker.html',
+  './shared-photo-picker.js?v=0.4.285',
+  './shopping-list-controls.css?v=0.4.285',
+  './shopping-voice.js?v=0.4.285',
+  './storage.js?v=0.4.285',
+  './styles.css?v=0.4.285',
+  './supabase-client.js?v=0.4.285',
+  './survey-distribution.js?v=0.4.285',
+  './survey-qr.js?v=0.4.285',
+  './survey-report-pdf.js?v=0.4.285',
+  './survey-summary.js?v=0.4.285',
+  './survey-templates.js?v=0.4.285',
+  './surveys.css?v=0.4.285',
+  './surveys.html',
+  './surveys.js?v=0.4.285',
+  './sync.js?v=0.4.285',
+  './task-completion.css?v=0.4.285',
+  './task-view.js?v=0.4.285',
+  './task-widget.js?v=0.4.285',
+  './tasks.js?v=0.4.285',
+  './templates.js?v=0.4.285',
+  './travel-extractor.js?v=0.4.285',
+  './travel-planner.js?v=0.4.285',
+  './voice-recorder.js?v=0.4.285'
+/* CORE_ASSET_LIST_END */
+];
 
+// Cover gallery assets are registered, not preloaded as a gallery.
+const COVER_ASSETS=[
+/* COVER_ASSET_LIST_BEGIN */"./assets/collection/cover-40.webp?v=4",
+  "./assets/collection/cover-41.webp?v=4",
+  "./assets/collection/cover-42.webp?v=4",
+  "./assets/collection/cover-43.webp?v=4",
+  "./assets/collection/cover-44.webp?v=4",
+  "./assets/collection/cover-45.webp?v=4",
+  "./assets/collection/cover-46.webp?v=4",
+  "./assets/collection/cover-47.webp?v=4",
+  "./assets/collection/cover-48.webp?v=4",
+  "./assets/collection/cover-49.webp?v=4",
+  "./assets/collection/cover-50.webp?v=4",
+  "./assets/collection/cover-51.webp?v=4",
+  "./assets/collection/cover-52.webp?v=4",
+  "./assets/collection/cover-53.webp?v=4",
+  "./assets/collection/cover-54.webp?v=4",
+  "./assets/collection/cover-55.webp?v=4",
+  "./assets/collection/cover-56.webp?v=4",
+  "./assets/collection/cover-57.webp?v=4",
+  "./assets/collection/cover-58.webp?v=4",
+  "./assets/collection/cover-59.webp?v=4",
+  "./assets/collection/cover-60.webp?v=4",
+  "./assets/collection/cover-61.webp?v=4",
+  "./assets/collection/cover-62.webp?v=4",
+  "./assets/collection/cover-63.webp?v=4",
+  "./assets/collection/cover-64.webp?v=4",
+  "./assets/collection/cover-65.webp?v=4",
+  "./assets/collection/cover-66.webp?v=4",
+  "./assets/collection/cover-67.webp?v=4",
+  "./assets/collection/cover-68.webp?v=4",
+  "./assets/collection/cover-69.webp?v=4",
+  "./assets/collection/cover-70.webp?v=4",
+  "./assets/collection/cover-71.webp?v=4",
+  "./assets/collection/cover-72.webp?v=4",
+  "./assets/collection/cover-73.webp?v=4",
+  "./assets/collection/cover-74.webp?v=4",
+  "./assets/collection/cover-75.webp?v=4",
+  "./assets/collection/cover-76.webp?v=4",
+  "./assets/collection/cover-77.webp?v=4",
+  "./assets/collection/cover-78.webp?v=4",
+  "./assets/collection/cover-79.webp?v=4",
+  "./assets/collection/cover-80.webp?v=4",
+  "./assets/collection/cover-81.webp?v=4",
+  "./assets/collection/cover-82.webp?v=4",
+  "./assets/collection/cover-83.webp?v=4",
+  "./assets/collection/cover-84.webp?v=4",
+  "./assets/collection/cover-85.webp?v=4",
+  "./assets/collection/cover-86.webp?v=4",
+  "./assets/collection/cover-87.webp?v=4",
+  "./assets/collection/cover-88.webp?v=4",
+  "./assets/collection/cover-89.webp?v=4",
+  "./assets/collection/cover-90.webp?v=4",
+  "./assets/collection/cover-91.webp?v=4",
+  "./assets/collection/cover-92.webp?v=4",
+  "./assets/collection/cover-93.webp?v=4",
+  "./assets/collection/cover-94.webp?v=4",
+  "./assets/collection/cover-95.webp?v=4",
+  "./assets/collection/cover-96.webp?v=4",
+  "./assets/collection/cover-97.webp?v=4",
+  "./assets/collection/cover-98.webp?v=4",
+  "./assets/collection/cover-99.webp?v=4",
+  "./assets/collection/cover-100.webp?v=4",
+  "./assets/collection/cover-101.webp?v=4",
+  "./assets/collection/cover-102.webp?v=4",
+  "./assets/collection/cover-103.webp?v=4",
+  "./assets/collection/cover-104.webp?v=4",
+  "./assets/collection/cover-105.webp?v=4",
+  "./assets/collection/cover-106-premium-v4.webp?v=4",
+  "./assets/collection/cover-107-premium-v4.webp?v=4",
+  "./assets/collection/cover-108-premium-v4.webp?v=4",
+  "./assets/collection/cover-109-premium-v4.webp?v=4",
+  "./assets/collection/cover-110.webp?v=4",
+  "./assets/collection/cover-111-premium-v4.webp?v=4",
+  "./assets/collection/cover-112-premium-v4.webp?v=4",
+  "./assets/collection/cover-113-premium-v4.webp?v=4",
+  "./assets/collection/cover-114-premium-v4.webp?v=4",
+  "./assets/collection/cover-115-premium-v4.webp?v=4",
+  "./assets/collection/cover-116-premium-v4.webp?v=4",
+  "./assets/collection/cover-117-premium-v4.webp?v=4",
+  "./assets/collection/cover-118-premium-v4.webp?v=4",
+  "./assets/collection/cover-119-premium-v4.webp?v=4",
+  "./assets/collection/cover-120-premium-v4.webp?v=4",
+  "./assets/collection/cover-121-premium-v4.webp?v=4",
+  "./assets/collection/cover-122-premium-v4.webp?v=4",
+  "./assets/collection/cover-123-premium-v4.webp?v=4",
+  "./assets/collection/cover-124-premium-v4.webp?v=4",
+  "./assets/collection/cover-125-premium-v4.webp?v=4",
+  "./assets/collection/cover-126-premium-v4.webp?v=4",
+  "./assets/collection/cover-127-premium-v4.webp?v=4",
+  "./assets/collection/cover-128-premium-v4.webp?v=4",
+  "./assets/collection/cover-129-premium-v4.webp?v=4",
+  "./assets/collection/cover-130-premium-v4.webp?v=4",
+  "./assets/collection/cover-131-premium-v4.webp?v=4",
+  "./assets/collection/cover-132-premium-v4.webp?v=4",
+  "./assets/collection/cover-133-premium-v4.webp?v=4",
+  "./assets/collection/cover-134-premium-v4.webp?v=4",
+  "./assets/collection/cover-135-premium-v4.webp?v=4"/* COVER_ASSET_LIST_END */,
+...Array.from({length:21},(_,i)=>`./assets/cover-${String(i).padStart(2,'0')}-premium-v3.webp`),
+'./assets/cover-atlas-realistic-v2.webp',
+  './assets/cover-atlas-classic-realistic-v2.webp',
+  './assets/leather-saddle.webp',
+  './assets/leather-oxblood.webp',
+  './assets/leather-black.webp',
+  './assets/leather-ivory.webp',
+  './assets/leather-vintage.webp',
+  './assets/steampunk.webp',
+  './assets/rococo.webp',
+  './assets/titanium.webp',
+  './assets/japanese.webp',
+  './assets/marquetry.webp',
+  './assets/moonstone.webp',
+  './assets/velvet.webp',
+  './assets/steampunk-luxe.webp',
+  './assets/gold-filigree-luxe.webp',
+  './assets/navy-leather-luxe.webp',
+  './assets/oxblood-leather-luxe.webp',
+  './assets/clockwork-clasp-v2.webp',
+  './assets/gold-phoenix-v2.webp',
+  './assets/turquoise-filigree-v2.webp',
+  './assets/black-clasp-v2.webp'
+];
+
+const scopeURL=new URL('./',self.location.href);
+const coverURLs=new Set(COVER_ASSETS.map(asset=>new URL(asset,scopeURL).href));
+
+function isCoverURL(url){
+  return coverURLs.has(url.href);
+}
+
+function isImageResponse(response){
+  return response?.ok && /^image\//i.test(response.headers.get('content-type')||'');
+}
+
+// An unseen design may be selected while offline. Do not cache this neutral
+// fallback under the artwork URL: the actual image will load when online.
+function offlineCover(){
+  return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#825237"/><stop offset="1" stop-color="#493021"/></linearGradient></defs><rect width="600" height="900" rx="12" fill="url(#g)"/><rect x="24" y="24" width="552" height="852" rx="8" fill="none" stroke="#b98b61" stroke-opacity=".65" stroke-width="3"/></svg>',{
+    headers:{'Content-Type':'image/svg+xml; charset=utf-8','Cache-Control':'no-store'}
+  });
+}
+
+async function getCover(request,{fallback=true}={}){
+  let coverCache;
+  try{
+    coverCache=await caches.open(COVER_CACHE);
+    const cached=await coverCache.match(request);
+    if(isImageResponse(cached))return cached;
+    // A failed migration (for example, insufficient space to copy) leaves
+    // the older cache intact until the next update can safely retry it.
+    for(const key of await caches.keys()){
+      if(!key.startsWith('unbound-days-')||key===COVER_CACHE||key===CACHE)continue;
+      const oldCache=await caches.open(key);
+      const old=await oldCache.match(request);
+      if(isImageResponse(old))return old;
+    }
+  }catch{/* Cache Storage may be unavailable in private browsing. */}
+  try{
+    const response=await fetch(request);
+    if(isImageResponse(response)){
+      if(coverCache)try{await coverCache.put(request,response.clone());}catch{/* Display the real image even if storage is full. */}
+      return response;
+    }
+  }catch{/* Offline or temporary network error. */}
+  return fallback?offlineCover():null;
+}
+
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const core=await caches.open(CACHE);
+    await core.addAll([...new Set(ASSETS.map(asset=>new URL(asset,scopeURL).href))]);
+    // Download only the default artwork, using a previously cached copy when
+    // available. A temporary artwork failure must not prevent core install.
+    await getCover(new Request(new URL(DEFAULT_COVER,scopeURL).href),{fallback:false});
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const artwork=await caches.open(COVER_CACHE);
+    for(const key of await caches.keys()){
+      if(!key.startsWith('unbound-days-')||key===CACHE||key===COVER_CACHE)continue;
+      const old=await caches.open(key);
+      let preserved=true;
+      // Copy only known cover responses already on disk. No network fetches
+      // or changes to the selected cover ID or notebook records.
+      for(const request of await old.keys()){
+        if(!isCoverURL(new URL(request.url)))continue;
+        try{
+          if(isImageResponse(await artwork.match(request)))continue;
+          const response=await old.match(request);
+          if(isImageResponse(response))await artwork.put(request,response);
+        }catch{preserved=false;}
+      }
+      if(preserved)await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+// Registration can finish after the first cover image has already loaded.
+// Warm only the active, registered artwork after initial render; never trust
+// arbitrary URLs, custom uploaded pictures or data URLs from a message.
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='CACHE_ACTIVE_COVER'||typeof event.data.url!=='string')return;
+  let url;
+  try{url=new URL(event.data.url,scopeURL);}catch{return;}
+  if(!isCoverURL(url))return;
+  event.waitUntil(getCover(new Request(url.href),{fallback:false}));
+});
+
+self.addEventListener('fetch',event=>{
+  const request=event.request,requestUrl=new URL(request.url);
+  if(request.method!=='GET'||requestUrl.origin!==scopeURL.origin)return;
+  if(['shared-note.html','shared-note','api/shared-note-card'].some(path=>
+    requestUrl.pathname===new URL(path,scopeURL).pathname||requestUrl.pathname==='/'+path))return;
+  if(isCoverURL(requestUrl)){
+    event.respondWith(getCover(request));
+    return;
+  }
+  const transientShare=requestUrl.searchParams.has('saveToIdeas');
+  event.respondWith(fetch(request).then(response=>{
+    if(response.ok&&!transientShare){
+      const copy=response.clone();
+      event.waitUntil(caches.open(CACHE).then(cache=>cache.put(request,copy)).catch(()=>{}));
+    }
+    return response;
+  }).catch(async()=>{
+    const cached=await caches.match(request);
+    if(cached)return cached;
+    if(request.mode==='navigate')return caches.match(new URL('index.html',scopeURL).href);
+    return Response.error();
+  }));
+});
