@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {birthdayYearKey, birthdayAge, calendarEventLabel, eventBirthYear, birthdayNotificationLabel, birthdayNoticesForDay} from '../calendar.js';
-import {fromGoogle} from '../google.js';
+import {birthdayYearKey, birthdayAge, calendarEventLabel, eventBirthYear, birthdayNotificationLabel, birthdayNoticesForDay, birthdayPersonKey, birthdayYearChanges, importBirthdayYears} from '../calendar.js';
+import {fromGoogle, matchedContactBirthYear} from '../google.js';
 
 test('annual birthdays display the age reached in the date being viewed',()=>{
  const e={id:'alice',title:'Alex’s birthday',date:'2024-12-14',repeat:'yearly'};
@@ -54,4 +54,26 @@ test('daily notices include all-day native and yearly birthdays, skip unrelated 
  assert.deepEqual(notices.map(n=>n.label),["Alex's birthday · turns 37","Friend's birthday"]);
  assert.equal(birthdayNoticesForDay([e,google],'2027-12-15').length,0);
  assert.equal(birthdayNoticesForDay([{...e,deleted:true}],'2027-12-14').length,0);
+});
+
+test('a verified DOB imported under exact name and day fills existing duplicate entries without another event',()=>{
+ const a={id:'native',title:"Alex's birthday",date:'2026-07-02',eventType:'birthday'};
+ const b={id:'manual',title:'Alex birthday',date:'2027-07-02'};
+ const c={...b,date:'2027-07-03'};
+ const imported=importBirthdayYears('Alex\t1977-07-02');
+ assert.equal(imported.count,1);
+ assert.equal(birthdayPersonKey(a),birthdayPersonKey(b));
+ assert.equal(birthdayAge(a,a.date,imported.changes),49);
+ assert.equal(birthdayAge(b,b.date,imported.changes),50);
+ assert.equal(birthdayAge(c,c.date,imported.changes),null);
+ assert.equal(birthdayAge(b,b.date,birthdayYearChanges(a,1977)),50);
+ assert.equal(importBirthdayYears('Alex\t1977-02-30').errors.length,1);
+ assert.equal(importBirthdayYears('Alex\t1977-07-02\nAlex\t1978-07-02').errors.length,1);
+});
+test('contact birthdays match a complete birth date, not a different day or unknown year',()=>{
+ const e=fromGoogle({id:'g',summary:"Alex's birthday",eventType:'birthday',birthdayProperties:{type:'birthday',contact:'people/c123'},start:{date:'2027-07-02'},end:{date:'2027-07-03'}},'private');
+ assert.equal(e.birthdayContact,'people/c123');
+ assert.equal(matchedContactBirthYear(e,{birthdays:[{date:{year:1977,month:7,day:2}}]}),1977);
+ assert.equal(matchedContactBirthYear(e,{birthdays:[{date:{month:7,day:2}}]}),null);
+ assert.equal(matchedContactBirthYear(e,{birthdays:[{date:{year:1977,month:7,day:3}}]}),null);
 });

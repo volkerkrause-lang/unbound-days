@@ -1,22 +1,22 @@
-import {createGoogleSession} from './google-session.js';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.283';
 let persistent=null,persistentEnabled=false;
 export function configureAccountConnection(options){persistentEnabled=true;persistent=createGoogleSession(options);}
 export async function restoreConnection(force=false){
  if(!persistent)return false;const session=await persistent.restore(force);
- if(!session){accessToken='';expires=0;backupGranted=false;tasksGranted=false;googleAccount='';return false;}
- accessToken=session.accessToken;expires=session.expiresAt;googleAccount=session.account;backupGranted=session.scopes.includes('https://www.googleapis.com/auth/drive.file');tasksGranted=session.scopes.includes('https://www.googleapis.com/auth/tasks');return true;
+ if(!session){accessToken='';expires=0;backupGranted=false;tasksGranted=false;contactsGranted=false;googleAccount='';return false;}
+ accessToken=session.accessToken;expires=session.expiresAt;googleAccount=session.account;backupGranted=session.scopes.includes('https://www.googleapis.com/auth/drive.file');tasksGranted=session.scopes.includes('https://www.googleapis.com/auth/tasks');contactsGranted=session.scopes.includes(birthdayContactsScope);return true;
 }
 export async function disconnectAccount(){disconnect();if(persistent)await persistent.disconnect();}
 async function ensureConnection(){if(persistent&&(!connected()||expires<Date.now()+90000))await restoreConnection();}
-let accessToken='',expires=0,client=null,backupGranted=false,tasksGranted=false,googleAccount='',connectionGeneration=0;
+let accessToken='',expires=0,client=null,backupGranted=false,tasksGranted=false,contactsGranted=false,googleAccount='',connectionGeneration=0;
 export const connected=()=>!!accessToken&&Date.now()<expires;
 export async function connect(clientId,withBackup=false){
-  const generation=++connectionGeneration;accessToken='';googleAccount='';tasksGranted=false;
+  const generation=++connectionGeneration;accessToken='';googleAccount='';tasksGranted=false;contactsGranted=false;
   if(!clientId)throw new Error('Add a Google OAuth client ID in Settings first.');
   if(!window.google?.accounts?.oauth2){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.onload=resolve;script.onerror=()=>reject(new Error('Google sign-in could not load. Check your connection.'));document.head.append(script);});}
   return new Promise((resolve,reject)=>{client=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'openid email https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly'+(withBackup?' https://www.googleapis.com/auth/drive.file':''),callback:async r=>{if(generation!==connectionGeneration)return reject(Error('Google connection cancelled.'));if(r.error)return reject(new Error(r.error_description||r.error));backupGranted=google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file');accessToken=r.access_token;expires=Date.now()+Number(r.expires_in)*1000;tasksGranted=google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/tasks');try{const response=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:`Bearer ${accessToken}`}});if(!response.ok)throw Error('Google identity could not be verified.');const identity=(await response.json()).sub;if(generation!==connectionGeneration)return reject(Error('Google connection cancelled.'));googleAccount=identity;if(!googleAccount)throw Error('Google identity missing.');resolve();}catch(e){if(generation===connectionGeneration){accessToken='';googleAccount='';}reject(e);}},error_callback:e=>reject(new Error(e.type==='popup_closed'?'Sign-in cancelled.':'Google sign-in was blocked. Allow pop-ups and try again.'))});client.requestAccessToken({prompt:'select_account'});});
 }
-export function disconnect(){connectionGeneration++;responses.clear();flights.clear();eventWindows.clear();limits.clear();persistent?.clear();if(!persistentEnabled&&accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,()=>{});accessToken='';expires=0;backupGranted=false;tasksGranted=false;googleAccount='';}
+export function disconnect(){connectionGeneration++;responses.clear();flights.clear();eventWindows.clear();limits.clear();persistent?.clear();if(!persistentEnabled&&accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,()=>{});accessToken='';expires=0;backupGranted=false;tasksGranted=false;contactsGranted=false;googleAccount='';}
 // One request gate per service/account. Never retry a possibly committed mutation.
 const flights=new Map(),responses=new Map(),limits=new Map();let lastFailure=null;
 export const syncDiagnostics=()=>lastFailure?structuredClone(lastFailure):null;
@@ -50,7 +50,7 @@ export async function listEvents(calendar,year){
  catch(e){if(e.status===410&&prior){eventWindows.delete(key);return listEvents(calendar,year);}throw e;}
  eventWindows.set(key,{records:[...records],syncToken:nextSync});return [...records.values()].filter(e=>e.start);
 }
-export function fromGoogle(e,calendar){const start=e.start.dateTime,end=e.end.dateTime;const local=s=>{const d=new Date(s);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};const time=s=>new Date(s).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});const endExclusive=e.end.date;let lastDate;if(endExclusive){const d=new Date(endExclusive+'T12:00:00');d.setDate(d.getDate()-1);lastDate=local(d);}else if(end){const d=new Date(end);d.setMilliseconds(d.getMilliseconds()-1);lastDate=local(d);}return {id:`google:${calendar}:${e.id}`,title:e.summary||'Untitled event',date:e.start.date||local(start),lastDate,time:start?time(start):'',endTime:end?time(end):'',endDate:end?local(end):lastDate,location:e.location||'',notes:e.description||'',category:'personal',repeat:'none',google:{id:e.id,calendar,etag:e.etag,recurring:!!e.recurringEventId,series:e.recurringEventId||null},...(e.reminders?{googleReminders:e.reminders}:{}),...(e.eventType==='birthday'?{eventType:'birthday'}:{}),...(e.extendedProperties?.private?.unboundBirthYear?{birthYear:e.extendedProperties.private.unboundBirthYear}:{}),...readMealLink(e.extendedProperties?.private),reminder:''};}
+export function fromGoogle(e,calendar){const start=e.start.dateTime,end=e.end.dateTime;const local=s=>{const d=new Date(s);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};const time=s=>new Date(s).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});const endExclusive=e.end.date;let lastDate;if(endExclusive){const d=new Date(endExclusive+'T12:00:00');d.setDate(d.getDate()-1);lastDate=local(d);}else if(end){const d=new Date(end);d.setMilliseconds(d.getMilliseconds()-1);lastDate=local(d);}return {id:`google:${calendar}:${e.id}`,title:e.summary||'Untitled event',date:e.start.date||local(start),lastDate,time:start?time(start):'',endTime:end?time(end):'',endDate:end?local(end):lastDate,location:e.location||'',notes:e.description||'',category:'personal',repeat:'none',google:{id:e.id,calendar,etag:e.etag,recurring:!!e.recurringEventId,series:e.recurringEventId||null},...(e.reminders?{googleReminders:e.reminders}:{}),...(e.eventType==='birthday'?{eventType:'birthday',...(e.birthdayProperties?.type?{birthdayType:e.birthdayProperties.type}:{}),...(/^people\/c[0-9]+$/.test(e.birthdayProperties?.contact||'')?{birthdayContact:e.birthdayProperties.contact}:{})}:{}),...(e.extendedProperties?.private?.unboundBirthYear?{birthYear:e.extendedProperties.private.unboundBirthYear}:{}),...readMealLink(e.extendedProperties?.private),reminder:''};}
 function readMealLink(props){
  if(!props?.unboundMealRecipeId)return {};
  return {mealPlannerRecipeId:props.unboundMealRecipeId,mealPlannerId:props.unboundMealId||'',mealPlannerSlot:['Breakfast','Lunch','Dinner','Snack'].includes(props.unboundMealSlot)?props.unboundMealSlot:'Dinner',mealPlannerPortions:Math.min(100,Math.max(1,Number(props.unboundMealPortions)||2))};
@@ -111,3 +111,28 @@ export async function downloadTravelAttachment(fileId){const auth=await ensureCo
 export const tasksConnected=()=>connected()&&tasksGranted&&!!googleAccount;
 export const taskIdentity=()=>tasksConnected()?googleAccount:'';
 export async function tasksApi(path,options={}){await ensureConnection();if(!tasksConnected())throw Error('Reconnect Google and grant Tasks access.');return googleRequest('Tasks','https://www.googleapis.com/tasks/v1/'+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json',...options.headers}});}
+
+export const birthdayContactsConnected=()=>connected()&&contactsGranted;
+export function matchedContactBirthYear(event,person){
+ const date=String(event.date||'');
+ const years=new Set((person?.birthdays||[]).map(b=>b.date).filter(d=>d&&Number.isInteger(d.year)&&d.year>=1000&&d.year<=Number(date.slice(0,4))&&Number(date.slice(0,4))-d.year<=150&&d.month===Number(date.slice(5,7))&&d.day===Number(date.slice(8,10))).map(d=>d.year));
+ return years.size===1?[...years][0]:null;
+}
+export async function enrichContactBirthYears(events){
+ if(!birthdayContactsConnected())return events;
+ const ids=[...new Set(events.filter(e=>e.eventType==='birthday'&&(!e.birthdayType||e.birthdayType==='birthday')).map(e=>e.birthdayContact).filter(id=>/^people\/c[0-9]+$/.test(id||'')))];
+ const people=new Map(),generation=connectionGeneration,account=googleAccount;
+ for(let i=0;i<ids.length;i+=50){
+  await ensureConnection();
+  if(!birthdayContactsConnected()||generation!==connectionGeneration||account!==googleAccount)return events;
+  const params=new URLSearchParams({personFields:'birthdays'});
+  for(const id of ids.slice(i,i+50))params.append('resourceNames',id);
+  const result=await googleRequest('Birthday contacts','https://people.googleapis.com/v1/people:batchGet?'+params,{headers:{Authorization:'Bearer '+accessToken}});
+  for(const response of result.responses||[])if(response.person?.resourceName)people.set(response.person.resourceName,response.person);
+ }
+ if(generation!==connectionGeneration||account!==googleAccount)return events;
+ return events.map(e=>{
+  const birthYear=matchedContactBirthYear(e,people.get(e.birthdayContact));
+  return birthYear===null?e:{...e,birthYear};
+ });
+}
