@@ -307,3 +307,14 @@
 @keyframes ritual-butterfly{from{transform:translate(-3px,-1px)}to{transform:translate(9px,-10px)}}
 @keyframes ritual-smoke{from{transform:translate(0,2px);opacity:.4}to{transform:translate(6px,-6px);opacity:.7}}
 @keyframes ritual-beam{from{opacity:.08}to{opacity:.55}}
+
+/* Daily Rituals sit before the agenda. Old
+   highlighted days retain their original invisible layout footprint so existing
+   date-bound pen coordinates remain in place. */
+.page-content > .daily-rituals {margin:7px 2px 8px}
+.priority-return {flex:0 0 25px;display:grid;place-items:center;width:25px;min-height:30px;padding:2px;border:0;border-radius:5px;background:transparent;color:#6b806d;cursor:pointer}
+.priority-return:hover,.priority-return:focus-visible{background:#d6e4d655;outline:1px solid #8ba98c}
+.priority-input input[readonly],.ritual-priority input[readonly]{cursor:default}
+.ritual-priority input[readonly]{color:#405e49}
+
+.legacy-ritual-geometry{user-select:none}
