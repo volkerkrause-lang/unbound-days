@@ -95,3 +95,18 @@ test('sync verifies the Google default list by ID without moving notebook tasks'
  await refreshed.sync();assert.equal(defaultGoogleListId(state,account),key);
  assert.deepEqual(writes,[]);
 });
+
+test('Google completion date is notebook metadata; no write merely to record the completed day',async()=>{
+ const r=remote({status:'completed',completed:'2026-12-19T12:00:00Z'});
+ const f=fixture({records:[r]});await f.sync.sync();
+ assert.equal(f.state.tasks[0].completedOn,'2026-12-19');
+ assert.equal(f.calls.filter(c=>c.method).length,0);
+ assert.equal(fields(f.state.tasks[0]).completedOn,undefined);
+ assert.equal(body(f.state.tasks[0]).completedOn,undefined);
+});
+test('Google reopening clears local completion date and preserves locally stamped pending completion',async()=>{
+ const f=fixture({tasks:[linked(remote({status:'completed'}),{completedOn:'2026-12-19'})],records:[remote()]});
+ await f.sync.sync();assert.equal(f.state.tasks[0].done,false);assert.equal(f.state.tasks[0].completedOn,undefined);
+ const g=fixture({tasks:[linked(remote(),{done:true,completedOn:'2026-12-18'})],records:[remote()]});
+ await g.sync.sync();assert.equal(g.state.tasks[0].completedOn,'2026-12-18');
+});

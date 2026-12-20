@@ -1,7 +1,10 @@
+import {dateKey} from './calendar.js?v=0.4.299';
 // Google fields and Unbound metadata deliberately have separate representations.
 export const fields=t=>({title:t.title||'',notes:t.notes||'',date:t.date||'',done:!!t.done,parentId:t.parentId||'',deleted:!!t.deleted});
 export const remoteFields=t=>({title:t.title||'',notes:t.notes||'',date:t.due?.slice(0,10)||'',done:t.status==='completed',parentId:t.parent||'',deleted:!!t.deleted});
 export const body=t=>({title:t.title,notes:t.notes||'',due:t.date?`${t.date}T00:00:00.000Z`:null,status:t.done?'completed':'needsAction',...(!t.done?{completed:null}:{})});
+const googleCompletedOn=r=>r?.status==='completed'&&typeof r.completed==='string'&&Number.isFinite(Date.parse(r.completed))?dateKey(new Date(r.completed)):undefined;
+const reconcileCompletion=(task,remote,wasDone)=>{if(!task.done)delete task.completedOn;else{const day=googleCompletedOn(remote);if(day&&(!wasDone||!task.completedOn))task.completedOn=day;else if(!wasDone)delete task.completedOn;}};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function mergeFields(base,local,remote){const merged={...local},conflicts=[];for(const key of Object.keys(remote)){if(same(local[key],remote[key])||same(base[key],remote[key]))continue;if(same(base[key],local[key]))merged[key]=remote[key];else conflicts.push(key);}return {merged,conflicts};}
 export const listKey=(account,id)=>`gt:${account}:${id}`;
@@ -68,7 +71,7 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
     const key=listKey(account,list.id),path=`lists/${encodeURIComponent(list.id)}/tasks`;
     const records=await pages(taskFeed(list.id));if(!valid())return;
     const byId=new Map(records.map(t=>[t.id,t]));
-    for(const remote of records){let task=state.tasks.find(t=>t.googleTask?.account===account&&t.googleTask.list===list.id&&t.googleTask.id===remote.id);if(!task){if(remote.deleted)continue;task={id:taskKey(account,list.id,remote.id),listId:key,...remoteFields(remote),googleTask:{account,list:list.id,id:remote.id,etag:remote.etag,base:remoteFields(remote)}};state.tasks.push(task);}}
+    for(const remote of records){let task=state.tasks.find(t=>t.googleTask?.account===account&&t.googleTask.list===list.id&&t.googleTask.id===remote.id);if(!task){if(remote.deleted)continue;task={id:taskKey(account,list.id,remote.id),listId:key,...remoteFields(remote),googleTask:{account,list:list.id,id:remote.id,etag:remote.etag,base:remoteFields(remote)}};reconcileCompletion(task,remote,false);state.tasks.push(task);}}
     const tasks=state.tasks.filter(t=>t.listId===key||t.googleTask?.account===account&&t.googleTask.list===list.id);
     // Parents must be created before children. Imported child records use Google's parent ID.
     tasks.sort((a,b)=>Number(!!a.parentId)-Number(!!b.parentId));
@@ -87,10 +90,10 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
       const {merged,conflicts}=mergeFields(base,sent,theirs);
       // A deletion conflicts with any independently changed remote/local writing.
       if((sent.deleted!==base.deleted&&!same(theirs,base))||(theirs.deleted!==base.deleted&&!same(sent,base)))conflicts.push('deleted');
-      if(conflicts.length){task.taskConflict={reason:'changed',fields:[...new Set(conflicts)],local:sent,remote:theirs,etag:remote.etag};continue;}
-      if(task.taskConflict){task.taskConflict={...task.taskConflict,local:sent,remote:theirs,etag:remote.etag};continue;} // Explicit review is required.
+      if(conflicts.length){task.taskConflict={reason:'changed',fields:[...new Set(conflicts)],local:sent,remote:theirs,etag:remote.etag,completedOn:googleCompletedOn(remote)};continue;}
+      if(task.taskConflict){task.taskConflict={...task.taskConflict,local:sent,remote:theirs,etag:remote.etag,completedOn:googleCompletedOn(remote)};continue;} // Explicit review is required.
       if(theirs.deleted){task.deleted=true;task.googleTask.etag=remote.etag;task.googleTask.base={...base,deleted:true};delete task.taskSyncError;continue;}
-      Object.assign(task,merged);task.googleTask.etag=remote.etag;task.googleTask.base=theirs;
+      Object.assign(task,merged);reconcileCompletion(task,remote,sent.done);task.googleTask.etag=remote.etag;task.googleTask.base=theirs;
       if(same(merged,theirs))continue;
       if(merged.parentId!==theirs.parentId){task.taskSyncError='Changing an existing subtask parent requires review; original parent retained.';continue;}
       // Parents with subtasks are never deleted implicitly by the API.
@@ -99,7 +102,7 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
       await checkpoint();
       try{
        const result=await api(path+'/'+encodeURIComponent(remote.id),{method:merged.deleted?'DELETE':'PATCH',headers:{'If-Match':remote.etag},...(merged.deleted?{}:{body:JSON.stringify(body(merged))})});if(!valid())return;
-       task.googleTask.base=merged.deleted?merged:remoteFields(result);task.googleTask.etag=result?.etag||remote.etag;delete task.taskSyncError;
+       if(!merged.deleted)reconcileCompletion(task,result,!!task.done);task.googleTask.base=merged.deleted?merged:remoteFields(result);task.googleTask.etag=result?.etag||remote.etag;delete task.taskSyncError;
       }catch(e){if(e.status===412)task.taskConflict={reason:'changed-during-save',local:fields(task)};else task.taskSyncError=e.message;}
      }else if(!task.deleted){
       if(task.parentId){const parent=state.tasks.find(p=>p.id===task.parentId||p.googleTask?.id===task.parentId&&p.listId===key);if(!parent?.googleTask||parent.parentId||parent.deleted){task.taskSyncError='Sync a top-level parent in this list first.';continue;}task.parentId=parent.googleTask.id;sent.parentId=task.parentId;}
@@ -107,7 +110,7 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
       // blindly retry after a lost response, reload, or account switch.
       task.taskSyncUncertain={kind:'create',time:new Date().toISOString()};await checkpoint();
       try{const result=await api(path+(task.parentId?'?parent='+encodeURIComponent(task.parentId):''),{method:'POST',body:JSON.stringify(body(sent))});if(!valid())return;
-       task.googleTask={account,list:list.id,id:result.id,etag:result.etag,base:remoteFields(result)};delete task.taskSyncUncertain;delete task.taskSyncError;
+       reconcileCompletion(task,result,!!task.done);task.googleTask={account,list:list.id,id:result.id,etag:result.etag,base:remoteFields(result)};delete task.taskSyncUncertain;delete task.taskSyncError;
       }catch(e){if(e.status&&e.status<500&&![408].includes(e.status))delete task.taskSyncUncertain;task.taskSyncError=e.message;}
      }
      await checkpoint();
@@ -147,12 +150,12 @@ export function createTaskSync({api,identity,getState,persist,active=()=>true,st
      if(settleConfirmedHidden(next,remote))report.confirmed++;
      else if(remote&&remote.deleted!==true){
       report.available++;
-      next.taskConflict={reason:'confirmed-active',local:fields(before),remote:remoteFields(remote),etag:remote.etag};
+      next.taskConflict={reason:'confirmed-active',local:fields(before),remote:remoteFields(remote),etag:remote.etag,completedOn:googleCompletedOn(remote)};
      }else{
       report.unverified++;
       next.taskConflict={...(before.taskConflict?.reason==='changed'?before.taskConflict:{}),
        reason:before.taskConflict?.reason==='changed'?'changed':remote?'reported-deleted':'missing',
-       local:fields(before),...(remote?{remote:remoteFields(remote),etag:remote.etag}:{remote:undefined,etag:undefined})};
+       local:fields(before),...(remote?{remote:remoteFields(remote),etag:remote.etag,completedOn:googleCompletedOn(remote)}:{remote:undefined,etag:undefined})};
      }
      if(!same(before,next))staged.push({task,before,next});
     }
