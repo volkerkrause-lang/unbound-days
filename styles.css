@@ -21194,3 +21194,34 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .event-duration-options button[aria-pressed="true"]{border-color:#4f785c;background:#dcebd9;color:#294b35;font-weight:700}
 .event-duration-options button:disabled{opacity:.45}
 @media(max-width:600px){.event-quick-time{padding:7px}.event-time-fields{gap:6px}.event-quick-time-heading small{font-size:10px}.event-duration-line{display:block}.event-duration-line>span{display:block;margin-bottom:3px}.event-duration-options button,.event-all-day{min-height:44px}.event-time-fields input{min-height:48px}.event-duration-options button{padding:4px 2px}}
+
+/* The cover ribbon remains tucked into the pages visually, but its actual
+   touch target is above the decorative layers rather than at negative z-index. */
+.cover-book > button.ribbon[data-action='today'] {
+  z-index: 6;
+  left: calc(10% - 10px) !important;
+  bottom: -68px !important;
+  width: 44px !important;
+  height: 68px !important;
+  padding: 0;
+  clip-path: none !important;
+  filter: none;
+  box-shadow: none !important;
+  background: transparent !important;
+  isolation: isolate;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.cover-book > button.ribbon[data-action='today']::before {
+  content: '';
+  position: absolute;
+  inset: 0 10px;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
+  background: linear-gradient(180deg,#0009,transparent 32%,#fff2 70%,#0002),
+    linear-gradient(90deg,#3e070c,#a82231 12%,#78121f 48%,#b82939 82%,#38050a);
+  box-shadow: inset 2px 0 #fff3,inset -2px 0 #0003;
+}
+.cover-book > button.ribbon[data-action='today'] span { pointer-events: none; }
+.cover-book > button.ribbon[data-action='today']:focus-visible {outline: 2px solid #e2c480;outline-offset: 2px;}
