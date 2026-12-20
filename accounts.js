@@ -1,5 +1,5 @@
 import {accountConfig} from './account-config.js';
-import {authStorage,googleLoginOptions} from './google-session.js';
+import {authStorage,googleLoginOptions} from './google-session.js?v=0.4.283';
 let providerCredentials=null;
 export const googleCredentials=()=>providerCredentials;
 export const clearGoogleCredentials=()=>{providerCredentials=null;};
@@ -28,4 +28,4 @@ export const redirectURL=()=>new URL('./',location.href).href;
 export const result=async promise=>{const r=await promise;if(r.error)throw r.error;return r.data;};
 export async function role(){if(!client||!user)return 'user';const data=await result(client.from('profiles').select('role').eq('id',user.id).single());return data.role;}
 
-export async function signInGoogle(consent=false){return result(client.auth.signInWithOAuth(googleLoginOptions(redirectURL(),user?.email,consent)));}
+export async function signInGoogle(consent=false,birthdayContacts=false){return result(client.auth.signInWithOAuth(googleLoginOptions(redirectURL(),user?.email,consent,birthdayContacts)));}

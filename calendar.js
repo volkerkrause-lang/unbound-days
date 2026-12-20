@@ -84,7 +84,7 @@ export function birthYearValue(value){
  return /^\d{4}$/.test(s)&&Number(s)>=1000?Number(s):null;
 }
 export function isBirthdayEvent(event){
- return !!event&&(event.eventType==='birthday'||event.birthday===true||
+ return !!event&&((event.eventType==='birthday'&&(!event.birthdayType||['birthday','self'].includes(event.birthdayType)))||event.birthday===true||
   /\b(?:birthdays?|geburtstag)\b/i.test(String(event.title??'')));
 }
 export function birthdayYearKey(event){
@@ -95,11 +95,38 @@ export function birthdayYearKey(event){
  const series=g.series||(g.recurring&&g.id?.replace(/_\d{8}(?:T\d{6}Z)?$/,''))||g.id||event.id;
  return 'birthday:year:'+JSON.stringify(['google',g.calendar,series]);
 }
+export function birthdayPersonKey(event){
+ if(!isBirthdayEvent(event)||!/^\d{4}-\d{2}-\d{2}$/.test(event.date||''))return '';
+ const name=String(event.title||'').normalize('NFKC').toLowerCase().trim()
+  .replace(/(?:[’']s)?\s+(?:birthday|geburtstag)\s*$/i,'').replace(/\s+/g,' ');
+ if(!name||name==='birthday'||name==='happy birthday!'||/\b(?:party|dinner|celebration|weekend|with)\b/.test(name))return '';
+ return 'birthday:person:'+JSON.stringify([name,event.date.slice(5)]);
+}
+export function birthdayYearChanges(event,year){
+ const key=birthdayYearKey(event),person=birthdayPersonKey(event);
+ return Object.fromEntries([key,person].filter(Boolean).map(k=>[k,year===null?undefined:String(year)]));
+}
+export function importBirthdayYears(text){
+ const changes={},errors=[];let count=0;
+ for(const [i,line] of String(text||'').trim().split(/\r?\n/).entries()){
+  if(!line.trim()||/^name\tdate of birth$/i.test(line))continue;
+  const parts=line.split('\t'),[name,date]=parts.map(x=>x.trim());
+  if(parts.length!==2||!name||!/^\d{4}-\d{2}-\d{2}$/.test(date||'')){errors.push('Line '+(i+1)+': use name, a tab, and YYYY-MM-DD.');continue;}
+  const y=Number(date.slice(0,4)),d=parseDate(date),key=birthdayPersonKey({title:name+' birthday',date});
+  if(!key||dateKey(d)!==date||y<1000||y>new Date().getFullYear()||new Date().getFullYear()-y>150){errors.push('Line '+(i+1)+': invalid name or birth date.');continue;}
+  if(changes[key]&&changes[key]!==String(y)){errors.push('Line '+(i+1)+': conflicting birth year.');continue;}
+  if(!changes[key])count++;
+  changes[key]=String(y);
+ }
+ return {changes,count,errors};
+}
 export function eventBirthYear(event,entries={}){
  if(!event)return null;
  const saved=birthYearValue(entries?.[birthdayYearKey(event)]);
  if(saved!==null)return saved;
  if(!isBirthdayEvent(event))return null;
+ const person=birthYearValue(entries?.[birthdayPersonKey(event)]);
+ if(person!==null)return person;
  const source=birthYearValue(event.birthYear);
  if(source!==null)return source;
  const notes=String(event.notes??'');

@@ -2793,3 +2793,11 @@ body.quick-capture-launch .quick-capture-closed a{display:inline-flex;align-item
 .week-ritual-row .ritual-check{width:36px;height:36px;flex:none}
 .week-ritual-row .ritual-title{text-align:left;min-width:0;overflow-wrap:anywhere}
 .ritual-calendar-hint{margin:4px 0 8px}
+
+/* A compact, warm birthday mark and legible numeral on notebook calendar pages. */
+.birthday-entry{display:inline;white-space:normal;overflow-wrap:anywhere}
+.birthday-cake{width:1.15em;height:1.15em;vertical-align:-.16em;margin-inline-end:.22em;display:inline-block;flex:none;transform-origin:50% 80%;animation:unbound-birthday-wiggle .65s ease-in-out 2}
+.birthday-age{display:inline-flex;align-items:center;justify-content:center;min-width:1.65em;padding:.02em .28em;margin-inline-end:.3em;border-radius:1em;background:#faf0d8;color:#725236;border:1px solid #b99163;font:600 .79em/1.25 system-ui,sans-serif;vertical-align:.08em;white-space:nowrap}
+.mini-month button .birthday-cake{width:.75em;height:.75em;margin-inline:0 .1em;vertical-align:0}
+@keyframes unbound-birthday-wiggle{0%,100%{transform:rotate(0)}35%{transform:rotate(-9deg)}70%{transform:rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){.birthday-cake{animation:none}}
