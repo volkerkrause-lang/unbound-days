@@ -1,30 +1,30 @@
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon } from './day-rituals.js?v=0.4.292';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.292';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.292';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.292';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon } from './day-rituals.js?v=0.4.293';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.293';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.293';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.293';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.292';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.292';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.292';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.292';
+} from './templates.js?v=0.4.293';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.293';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.293';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.293';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.292';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.292';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.292';
+} from './shared-notes.js?v=0.4.293';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.293';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.293';
 import {
   weatherLocationName,
   weatherWeekDays,
   weatherPeriodHeading,
-} from './calendar-weather.js?v=0.4.292';
+} from './calendar-weather.js?v=0.4.293';
 import {
   newCovers,
   coverById,
@@ -32,22 +32,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.292';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.292';
+} from './cover-library.js?v=0.4.293';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.293';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.292';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.292';
+} from './note-media.js?v=0.4.293';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.293';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.292';
-import { createTaskSync } from './google-tasks.js?v=0.4.292';
+} from './event-colours.js?v=0.4.293';
+import { createTaskSync } from './google-tasks.js?v=0.4.293';
 import {
   lists as taskLists,
   restoreTask,
@@ -60,18 +60,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.292';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.292';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.292';
-import { createTaskView } from './task-view.js?v=0.4.292';
-import { createTaskWidget } from './task-widget.js?v=0.4.292';
-import { createDictation } from './dictation.js?v=0.4.292';
-import * as Accounts from './accounts.js?v=0.4.292';
-import { mountAccounts } from './account-ui.js?v=0.4.292';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.292';
-import * as Gym from './gym.js?v=0.4.292';
-import * as PackGo from './pack-go.js?v=0.4.292';
-import { createMatrix } from './matrix.js?v=0.4.292';
+} from './tasks.js?v=0.4.293';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.293';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.293';
+import { createTaskView } from './task-view.js?v=0.4.293';
+import { createTaskWidget } from './task-widget.js?v=0.4.293';
+import { createDictation } from './dictation.js?v=0.4.293';
+import * as Accounts from './accounts.js?v=0.4.293';
+import { mountAccounts } from './account-ui.js?v=0.4.293';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.293';
+import * as Gym from './gym.js?v=0.4.293';
+import * as PackGo from './pack-go.js?v=0.4.293';
+import { createMatrix } from './matrix.js?v=0.4.293';
 import {
   dateKey,
   parseDate,
@@ -87,6 +87,9 @@ import {
   eventMapsUrl,
   eventWhatsAppUrl,
   eventReminderConfig,
+  normalizeAppointmentTime,
+  validAppointmentTime,
+  appointmentEndForDuration,
   isBirthdayEvent,
   birthYearValue,
   birthdayYearKey,
@@ -98,8 +101,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.292';
-import * as Google from './google.js?v=0.4.292';
+} from './calendar.js?v=0.4.293';
+import * as Google from './google.js?v=0.4.293';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -109,23 +112,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.292';
+} from './backup-recovery.js?v=0.4.293';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.292';
-import * as Dropbox from './dropbox.js?v=0.4.292';
-import * as Box from './box.js?v=0.4.292';
-import { cloudConfig } from './cloud-config.js?v=0.4.292';
+} from './backup-reminder.js?v=0.4.293';
+import * as Dropbox from './dropbox.js?v=0.4.293';
+import * as Box from './box.js?v=0.4.293';
+import { cloudConfig } from './cloud-config.js?v=0.4.293';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.292';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.292';
+} from './sync.js?v=0.4.293';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.293';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -147,7 +150,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.292';
+} from './planning-builder.js?v=0.4.293';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -160,7 +163,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.292';
+} from './idea-workspace.js?v=0.4.293';
 import {
   isScheduled,
   isComplete,
@@ -169,24 +172,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.292';
+} from './rituals.js?v=0.4.293';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.292';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.292';
-import * as TravelPlanner from './travel-planner.js?v=0.4.292';
-import * as TravelDocument from './travel-extractor.js?v=0.4.292';
-import * as MealPlanner from './meal-planner.js?v=0.4.292';
+} from './quick-capture.js?v=0.4.293';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.293';
+import * as TravelPlanner from './travel-planner.js?v=0.4.293';
+import * as TravelDocument from './travel-extractor.js?v=0.4.293';
+import * as MealPlanner from './meal-planner.js?v=0.4.293';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.292';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.292';
+} from './budget-planner.js?v=0.4.293';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.293';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -4093,8 +4096,15 @@ function eventForm(
      <label ${isMealEvent ? 'class="wide"' : ''}>${isMealEvent ? 'Date' : 'Start date'}<input name="date" type="date" required value="${esc(e.date)}"></label>
      ${isMealEvent ? '<details class="wide event-editor-organise mp-aux"><summary>Time &amp; end date</summary><div class="form-grid">' : ''}
      <label>End date<input name="endDate" type="date" required value="${esc(e.endDate || e.lastDate || e.date)}"></label>
-     <label>Start time <small>Leave blank for all day</small><input name="time" type="time" value="${esc(e.time || '')}"></label>
-     <label>End time<input name="endTime" type="time" value="${esc(e.endTime || '')}"></label>
+     <div class="wide event-quick-time">
+      <div class="event-quick-time-heading"><span>Time <small>24-hour · type 4 digits</small></span><button type="button" class="event-all-day" data-event-all-day aria-pressed="${!e.time}">All day</button></div>
+      <div class="event-time-fields">
+       <label>Start time<input name="time" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="8" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?" title="Type four digits, for example 0830 for 08:30" placeholder="HH:MM" data-no-writing-tools data-no-quick-delete value="${esc(e.time || '')}"></label>
+       <span aria-hidden="true" class="event-time-arrow">→</span>
+       <label>End time<input name="endTime" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="8" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?" title="Type four digits, for example 0930 for 09:30" placeholder="HH:MM" data-no-writing-tools data-no-quick-delete value="${esc(e.endTime || '')}"></label>
+      </div>
+      <div class="event-duration-line"><span>Duration</span><div class="event-duration-options" role="group" aria-label="Set appointment duration">${[[15,'15 min'],[30,'30 min'],[60,'1 hr'],[90,'1½ hr'],[120,'2 hr']].map(([minutes,label])=>`<button type="button" data-event-duration="${minutes}">${label}</button>`).join('')}</div></div>
+     </div>
      ${isMealEvent ? '</div></details>' : ''}
     </div>
    </fieldset>
@@ -4170,6 +4180,37 @@ function eventForm(
   );
   const form = document.querySelector('#event-form'),
     fields = form.elements;
+  const timeFields=[fields.time,fields.endTime],allDay=form.querySelector('[data-event-all-day]'),durations=[...form.querySelectorAll('[data-event-duration]')];
+  const updateTimeControls=()=>{
+    allDay.setAttribute('aria-pressed',String(!fields.time.value&&!fields.endTime.value));
+    for(const button of durations){
+      const target=appointmentEndForDuration(fields.date.value,fields.time.value,Number(button.dataset.eventDuration));
+      button.disabled=!target;
+      button.setAttribute('aria-pressed',String(!!target&&target.endDate===fields.endDate.value&&target.endTime===fields.endTime.value));
+    }
+  };
+  for(const field of timeFields) {
+    field.addEventListener('input',()=>{
+      const normalized=normalizeAppointmentTime(field.value);
+      if(normalized!==field.value)field.value=normalized;
+      field.setCustomValidity(field.value&&!validAppointmentTime(field.value)?'Enter a 24-hour time, for example 0830 or 08:30.':'');
+      updateTimeControls();
+    });
+    field.addEventListener('focus',()=>field.select());
+  }
+  fields.time.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&validAppointmentTime(fields.time.value)){event.preventDefault();fields.endTime.focus();}
+  });
+  const timeChanged=()=>{for(const field of timeFields)field.setCustomValidity('');form.dispatchEvent(new Event('input',{bubbles:true}));form.dispatchEvent(new Event('change',{bubbles:true}));};
+  allDay.addEventListener('click',()=>{fields.time.value='';fields.endTime.value='';timeChanged();});
+  for(const button of durations)button.addEventListener('click',()=>{
+    const target=appointmentEndForDuration(fields.date.value,fields.time.value,Number(button.dataset.eventDuration));
+    if(!target)return;
+    fields.endDate.value=target.endDate;fields.endTime.value=target.endTime;timeChanged();
+  });
+  form.addEventListener('change',updateTimeControls);
+  form.addEventListener('input',updateTimeControls);
+  updateTimeControls();
   if (isMealEvent) {
     // Calendar events are single-day meals by default; keep an explicitly chosen range.
     let start = fields.date.value;
@@ -7279,6 +7320,8 @@ document.addEventListener('submit', async (e) => {
       });
       delete data.reminderChannel;
       delete data.reminder;
+      if ((data.time&&!validAppointmentTime(data.time))||(data.endTime&&!validAppointmentTime(data.endTime))) throw Error('Enter valid 24-hour times, for example 08:30.');
+      if (!data.time&&data.endTime) throw Error('Add a start time or choose All day.');
       if (data.endDate < data.date) throw Error('End date must be on or after the start date.');
       if (data.time && !data.endTime) throw Error('Add an end time for this appointment.');
       if (

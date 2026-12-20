@@ -167,3 +167,18 @@ export function birthdayNoticesForDay(events,date,entries={}){
  }
  return [...notices.values()];
 }
+
+// Direct 24-hour time entry avoids a native scrolling wheel on narrow screens.
+export function normalizeAppointmentTime(value){
+ const text=String(value??'').trim();
+ if(/^\d{1,2}:\d{2}$/.test(text))return text.padStart(5,'0');
+ if(/^\d{2}:$/.test(text))return text.slice(0,2);
+ if(/^\d{3,4}$/.test(text))return text.slice(0,2)+':'+text.slice(2);
+ return text;
+}
+export const validAppointmentTime=value=>/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value||'');
+export function appointmentEndForDuration(date,time,minutes){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validAppointmentTime(time)||!Number.isInteger(minutes)||minutes<1||minutes>1440)return null;
+ const [h,m,seconds]=time.split(':').map(Number),total=h*60+m+minutes;
+ return {endDate:addDays(date,Math.floor(total/1440)),endTime:pad(Math.floor(total%1440/60))+':'+pad(total%60)+(seconds?':'+pad(seconds):'')};
+}
