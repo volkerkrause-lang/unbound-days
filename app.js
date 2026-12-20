@@ -23,7 +23,7 @@ import {scopeKey,notebookEntries,validNotebookEntry} from './account-sync.js?v=0
 import * as Gym from './gym.js?v=0.4.17';
 import * as PackGo from './pack-go.js?v=0.4.28';
 import {createMatrix} from './matrix.js?v=0.4.17';
-import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,formatDate,pad,toICS,eventMapsUrl,eventWhatsAppUrl,eventReminderConfig,isBirthdayEvent,birthYearValue,birthdayYearKey,eventBirthYear,birthdayAge,calendarEventLabel} from './calendar.js?v=0.4.244';
+import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,formatDate,pad,toICS,eventMapsUrl,eventWhatsAppUrl,eventReminderConfig,isBirthdayEvent,birthYearValue,birthdayYearKey,eventBirthYear,birthdayAge,calendarEventLabel,birthdayNotificationLabel,birthdayNoticesForDay} from './calendar.js?v=0.4.282';
 import * as Google from './google.js?v=0.4.245';
 import * as Dropbox from './dropbox.js?v=0.4.18';
 import * as Box from './box.js?v=0.1.0';
@@ -1614,11 +1614,25 @@ modal.addEventListener('cancel',e=>{if(launchQuickCapture&&quickCaptureControlle
 const reminded=new Map();
 function checkReminders(){
  if(accountLocked)return;
- const now=new Date(),today=dateKey(now);
+ const now=new Date(),today=dateKey(now),messages=[];
  for(const {event,date:occurrence} of dueCalendarReminders(state.events,now,reminded,KEY)){
   const when=occurrence===today?'today':formatDate(occurrence,{weekday:'short',day:'numeric',month:'short'});
-  toast(`Reminder: ${event.title} · ${when} at ${event.time}`);
+  messages.push(`Reminder: ${birthdayNotificationLabel(event,occurrence,state.entries)} · ${when} at ${event.time}`);
  }
+ // All-day birthdays (including imported Google birthdays) have no start time.
+ // Show once per person per day when the notebook is open; no external messages.
+ if(document.visibilityState!=='visible'){if(messages.length)toast(messages.join(' • '));return;}
+ const key=KEY+'-birthday-notices';
+ let seen={date:today,names:[]};
+ try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved?.date===today&&Array.isArray(saved.names))seen=saved;}catch{}
+ const notices=birthdayNoticesForDay(eventsFor(today),today,state.entries).filter(n=>!seen.names.includes(n.key));
+ if(notices.length){
+  const labels=notices.map(n=>n.label);
+  messages.push(`Birthday today: ${labels.join(' • ')}`);
+  seen.names.push(...notices.map(n=>n.key));
+  try{localStorage.setItem(key,JSON.stringify(seen));}catch{}
+ }
+ if(messages.length)toast(messages.join(' • '));
 }
 setInterval(checkReminders,30000);
 window.addEventListener('online',()=>{cloudFailure=false;queueCloudBackup();toast('Back online. Connected notebook backups will resume.');});window.addEventListener('offline',updateSaveStatus);setInterval(()=>{if(document.visibilityState==='visible'&&!modal.open&&!document.activeElement.matches('textarea,input')&&cloudConnected()&&!cloudBusy&&!syncConflict)pullCloud().then(()=>runCloudBackup()).catch(()=>{});updateSaveStatus();},60000);
