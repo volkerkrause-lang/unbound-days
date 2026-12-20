@@ -39,6 +39,29 @@ try{
    const sizes=await sheet.evaluate(el=>{const h=el.querySelector('.ritual-paper-cover').getBoundingClientRect(),a=el.querySelector('.ritual-hero-art').getBoundingClientRect();return {h:h.width,a:a.width,overflow:el.scrollWidth>el.clientWidth+2}});
    assert.ok(sizes.a>=sizes.h-3&&!sizes.overflow);
    assert.notEqual(await art.evaluate(e=>getComputedStyle(e).animationName),'none');
+   const transition=await sheet.evaluate(el=>{
+    const sample=(selector,start,end,property)=>{
+      const node=el.querySelector(selector),animation=node.getAnimations()[0];
+      animation.pause();animation.currentTime=start;const before=getComputedStyle(node)[property];
+      animation.currentTime=end;const after=getComputedStyle(node)[property];
+      animation.currentTime=0;animation.play();return {before,after};
+    };
+    if(el.classList.contains('morning-sheet'))return {
+      near:sample('.ritual-cloud-near',0,3000,'transform'),
+      far:sample('.ritual-cloud-far',0,3000,'transform')
+    };
+    return {
+      cloud:sample('.ritual-night-cloud',0,10000,'transform'),
+      first:sample('.ritual-window-first',0,5000,'opacity'),
+      second:sample('.ritual-window-second',0,9000,'opacity'),
+      third:sample('.ritual-window-third',0,13000,'opacity')
+    };
+   });
+   for(const [key,value] of Object.entries(transition)){
+    assert.notEqual(value.before,value.after,key+' visibly changes');
+    if(['first','second','third'].includes(key))assert.equal(value.after,'0',key+' window goes dark');
+   }
+
    await sheet.locator('.ritual-customise summary').click();
    await sheet.locator('[data-ritual-motion]').uncheck();
    assert.equal(await art.evaluate(e=>getComputedStyle(e).animationPlayState),'paused');
