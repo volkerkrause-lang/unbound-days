@@ -1,4 +1,4 @@
-import {lists} from './tasks.js?v=0.4.297';
+import {lists} from './tasks.js?v=0.4.298';
 export function createTaskWidget({getState,save,render,esc,today,openTasks}){
  let expanded=false;
  const mode=()=>getState().settings.taskView?.widgetList||'today';

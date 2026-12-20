@@ -257,18 +257,25 @@
 .evening-sheet .ritual-footer .ritual-back{background:#faf8ff;color:#36496e}
 .ritual-sun-rays{transform-origin:136px 59px;animation:ritual-rays 24s linear infinite}
 .ritual-sun-glow{transform-origin:136px 59px;animation:ritual-glow 8s ease-in-out infinite alternate}
-.ritual-cloud-near{animation:ritual-cloud 19s ease-in-out infinite alternate}
-.ritual-cloud-far{animation:ritual-cloud 27s ease-in-out -7s infinite alternate-reverse}
+.ritual-cloud-near{animation:ritual-cloud-near 9s linear infinite alternate}
+.ritual-cloud-far{animation:ritual-cloud-far 12s linear -3s infinite alternate}
 .ritual-birds{animation:ritual-birds 13s ease-in-out infinite alternate}
 .ritual-moon-glow{transform-origin:151px 51px;animation:ritual-glow 12s ease-in-out infinite alternate}
 .ritual-stars > *{animation:ritual-twinkle 4.5s ease-in-out infinite alternate}
 .ritual-stars > :nth-child(2n){animation-delay:-1.8s;animation-duration:6s}
 .ritual-stars > :nth-child(3n){animation-delay:-3.6s;animation-duration:7s}
 .ritual-water-shimmer{animation:ritual-shimmer 7s ease-in-out infinite alternate}
-.ritual-night-cloud{animation:ritual-cloud 32s ease-in-out infinite alternate}
+.ritual-night-cloud{animation:ritual-cloud-reveal 14s linear both}
+.ritual-window{animation:ritual-window-out 1.7s ease-in-out both}
+.ritual-window-first{animation-delay:3s}
+.ritual-window-second{animation-delay:7s}
+.ritual-window-third{animation-delay:11s}
 @keyframes ritual-rays{to{transform:rotate(360deg)}}
 @keyframes ritual-glow{from{opacity:.12;transform:scale(.92)}to{opacity:.34;transform:scale(1.12)}}
-@keyframes ritual-cloud{from{transform:translateX(-7px)}to{transform:translateX(24px)}}
+@keyframes ritual-cloud-near{from{transform:translateX(-26px)}to{transform:translateX(39px)}}
+@keyframes ritual-cloud-far{from{transform:translateX(-24px)}to{transform:translateX(15px)}}
+@keyframes ritual-cloud-reveal{from{transform:translateX(-4px);opacity:.9}to{transform:translateX(61px);opacity:.75}}
+@keyframes ritual-window-out{from{opacity:1}to{opacity:0}}
 @keyframes ritual-birds{from{transform:translate(0,0)}to{transform:translate(23px,-6px)}}
 @keyframes ritual-twinkle{from{opacity:.4}to{opacity:1}}
 @keyframes ritual-shimmer{from{opacity:.35}to{opacity:.78}}
