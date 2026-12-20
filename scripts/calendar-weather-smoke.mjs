@@ -5,14 +5,15 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 const dates=Array.from({length:16},(_,i)=>new Date(Date.UTC(2026,11,5+i)).toISOString().slice(0,10));
 const forecast={daily:{time:dates,weather_code:dates.map((_,i)=>i?3:0),temperature_2m_max:dates.map((_,i)=>11+i),temperature_2m_min:dates.map((_,i)=>2+i),precipitation_probability_max:dates.map((_,i)=>i*2)},hourly:{time:dates.flatMap(d=>[8,14,19].map(hour=>d+'T'+String(hour).padStart(2,'0')+':00')),temperature_2m:dates.flatMap((_,i)=>[3+i,10+i,7+i]),weather_code:dates.flatMap(()=>[3,0,3])}};
 try{
- for(const [width,height] of [[390,844],[820,1180],[1440,900]]){
+ for(const [width,height] of [[390,844],[820,1180],[1194,834],[1440,900]]){
+  if(process.env.UNBOUND_TEST_WIDTH&&Number(process.env.UNBOUND_TEST_WIDTH)!==width)continue;
   const page=await browser.newPage({viewport:{width,height},geolocation:{latitude:51.50,longitude:0.08},permissions:['geolocation'],hasTouch:width<1000,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy,timezoneId:'Europe/London',reducedMotion:'reduce'});
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
-  const outgoing=[];
-  await page.route('**/*',r=>{
+  const outgoing=[];let delayForecast=false,releaseForecast;
+  await page.route('**/*',async r=>{
    const u=new URL(r.request().url());
    if(u.origin===url.origin)return r.continue();
-   if(u.host==='api.open-meteo.com'){outgoing.push(u);return r.fulfill({json:forecast});}
+   if(u.host==='api.open-meteo.com'){outgoing.push(u);if(delayForecast)await new Promise(resolve=>{releaseForecast=resolve;});return r.fulfill({json:forecast});}
    if(u.host==='geocoding-api.open-meteo.com')return r.fulfill({json:{results:[{name:'Vienna',country:'Austria',latitude:48.21,longitude:16.37}]}});
    return r.abort();
   });
@@ -24,9 +25,20 @@ try{
   await page.goto(url.href);
   await page.locator('.cover-tab[data-section=calendar]').click();
   const pop=page.getByRole('dialog',{name:'Weather forecast'}),badge=page.locator('.book .day-weather');
+  for(let n=1;n<=3;n++)await page.locator('.priorities').getByLabel('Priority '+n,{exact:true}).fill('Synthetic priority '+n);
+  const priorityLayout=await page.locator('.priorities .priority-input').evaluateAll(nodes=>nodes.map(row=>({border:getComputedStyle(row).borderLeftWidth,colour:getComputedStyle(row).borderLeftColor,x:row.querySelector('input').getBoundingClientRect().left,n:row.querySelector('span').getBoundingClientRect().left,done:row.querySelector('.priority-done').getBoundingClientRect().left})));
+  assert.equal(new Set(priorityLayout.map(r=>r.colour)).size,3);
+  assert.ok(priorityLayout.every(r=>r.border==='3px'));
+  for(const k of ['x','n','done'])assert.ok(Math.max(...priorityLayout.map(r=>r[k]))-Math.min(...priorityLayout.map(r=>r[k]))<=1);
+  for(let n=1;n<=3;n++)await page.locator('.priorities').getByLabel('Priority '+n,{exact:true}).fill('');
   const heading=()=>pop.locator('.weather-period-heading').textContent();
   const mode=name=>pop.getByRole('button',{name,exact:true});
   const dismiss=()=>pop.getByRole('button',{name:'Close forecast'}).click();
+  await page.getByRole('button',{name:/Open the day/}).click();
+  await page.locator('[data-ritual-weather]').getByText(/London/).waitFor();
+  assert.match(await page.locator('[data-ritual-weather]').innerText(),/2°–11°C/);
+  assert.equal(outgoing.length,0,'fresh weather appears automatically from cache');
+  await page.getByRole('button',{name:'Back to calendar'}).click();
   await badge.click();
   await pop.getByText('London',{exact:true}).waitFor();
   assert.equal(await heading(),'Saturday, 5 December 2026');
@@ -68,6 +80,27 @@ try{
   assert.equal(await heading(),'28 Dec 2026–3 Jan 2027');
   assert.match(await pop.getByRole('status').innerText(),/unavailable/);
   assert.equal(await pop.locator('.weather-range').count(),0);
+  await dismiss();
+  await page.evaluate(()=>{
+    const key='unbound-weather-cache-v1',old=JSON.parse(localStorage.getItem(key));
+    old.savedAt=Date.now()-46*60000;localStorage.setItem(key,JSON.stringify(old));
+  });
+  delayForecast=true;const before=outgoing.length;
+  await page.reload();
+  const todayButton=page.locator('.bookmark-today'),calendarCover=page.locator('.cover-tab[data-section=calendar]');
+  await todayButton.or(calendarCover).first().waitFor();
+  if(await calendarCover.isVisible())await calendarCover.click();
+  await todayButton.click();
+  await page.getByRole('button',{name:/Open the day/}).click();
+  const horizon=page.locator('[data-ritual-weather]');
+  await horizon.getByText(/Updating/).waitFor();
+  await page.getByRole('dialog',{name:'Open the day'}).getByRole('textbox',{name:'Priority 1'}).fill('Synthetic priority while forecast loads');
+  for(let n=0;n<100&&!releaseForecast;n++)await new Promise(resolve=>setTimeout(resolve,25));
+  assert.equal(typeof releaseForecast,'function');delayForecast=false;releaseForecast();
+  await page.waitForFunction(()=>!document.querySelector('[data-ritual-weather]')?.textContent.includes('Updating'));
+  assert.match(await horizon.innerText(),/2°–11°C/);
+  assert.equal(await page.getByRole('dialog',{name:'Open the day'}).getByRole('textbox',{name:'Priority 1'}).inputValue(),'Synthetic priority while forecast loads');
+  assert.equal(outgoing.length,before+1,'stale weather automatically refreshes exactly once');
   console.log(`${width}×${height}: selected dates, Day/Week defaults, dated rows, GPS and manual city, and forecast limits passed`);
   await page.close();
  }

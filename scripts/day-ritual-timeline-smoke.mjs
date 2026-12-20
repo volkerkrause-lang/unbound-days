@@ -78,6 +78,19 @@ try {
   assert.equal((await saved()).entries['day:'+today+':ritual-opened'],'true');
   assert.equal(await page.locator('.day-spread').getByLabel('Priority 1',{exact:true}).inputValue(),'A quiet morning');
   assert.equal((await saved()).entries['day:'+today+':intention'],'Make some space');
+  const third=page.locator('.day-spread').getByLabel('Priority 3',{exact:true});
+  await third.fill('Synthetic third priority');
+  // The header must not count as a numbered row in the coloured alignment.
+  const rows=await page.locator('.priorities .priority-input').evaluateAll(nodes=>nodes.map(row=>({
+    border:getComputedStyle(row).borderLeftWidth,colour:getComputedStyle(row).borderLeftColor,
+    number:row.querySelector('span').getBoundingClientRect().left,
+    text:row.querySelector('input').getBoundingClientRect().left,
+    done:row.querySelector('.priority-done').getBoundingClientRect().left
+  })));
+  assert.equal(rows.length,3);assert.ok(rows.every(r=>r.border==='3px'));
+  assert.equal(new Set(rows.map(r=>r.colour)).size,3);
+  for(const key of ['number','text','done'])assert.ok(Math.max(...rows.map(r=>r[key]))-Math.min(...rows.map(r=>r[key]))<=1,'Priority '+key+' columns align');
+  await third.fill('');
   assert.equal(await central.locator('.day-ritual-state').count(),1);
   await clickAction('close-day-ritual');await sheet.waitFor();
   await sheet.getByText('Today already ticked',{exact:false}).waitFor();
