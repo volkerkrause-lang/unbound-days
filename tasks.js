@@ -13,7 +13,7 @@ export function taskInNotebookList(task,list,googleDefaultId){
  return list==='all'||key===list||list==='local'&&key===googleDefaultId;
 }
 export function filterTasks(tasks,{list='all',filter='all',today}){return tasks.filter(t=>!t.deleted&&(list==='all'||(t.listId||'local')===list)&&(filter==='completed'?t.done:!t.done)&&(filter==='today'?t.date===today:filter==='upcoming'?t.date>today:filter==='overdue'?t.date&&t.date<today:true));}
-export function duplicateTask(task,newId){const {id,google,googleTask,sync,syncHistory,completed,completedAt,deleted,updated,updatedAt,taskSyncUncertain,taskSyncError,taskConflict,taskOriginDevice,...copy}=structuredClone(task);return {...copy,id:newId,done:false,steps:copy.steps?.map(s=>({...s,id:crypto.randomUUID(),done:false}))};}
+export function duplicateTask(task,newId){const {id,google,googleTask,sync,syncHistory,completed,completedAt,completedOn,deleted,updated,updatedAt,taskSyncUncertain,taskSyncError,taskConflict,taskOriginDevice,...copy}=structuredClone(task);return {...copy,id:newId,done:false,steps:copy.steps?.map(s=>({...s,id:crypto.randomUUID(),done:false}))};}
 export function moveList(order,list,direction){const next=[...order],i=next.indexOf(list),j=i+direction;if(i>=0&&j>=0&&j<next.length)[next[i],next[j]]=[next[j],next[i]];return next;}
 export function reschedule(tasks,ids,date){return tasks.map(t=>ids.includes(t.id)?{...t,date}:t);}
 
@@ -180,4 +180,14 @@ export function restoreShoppingList(state,snapshot,makeId=()=>crypto.randomUUID(
   if(item.shoppingAisle)state.tasks[first+i].shoppingAisle=item.shoppingAisle;
  });
  return items.length;
+}
+
+// Day of the actual tick, independent of the planned due date. Undo restores
+// exactly the prior fields, including their absence in a legacy notebook.
+export function setTaskDone(task,done,day){
+ const hadDone=Object.hasOwn(task,'done'),beforeDone=task.done,hadDay=Object.hasOwn(task,'completedOn'),beforeDay=task.completedOn;
+ task.done=!!done;
+ if(!task.done)delete task.completedOn;
+ else if(!beforeDone&&/^\d{4}-\d{2}-\d{2}$/.test(day||''))task.completedOn=day;
+ return ()=>{if(hadDone)task.done=beforeDone;else delete task.done;if(hadDay)task.completedOn=beforeDay;else delete task.completedOn;};
 }

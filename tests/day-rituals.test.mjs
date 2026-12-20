@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs } from '../day-rituals.js';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs, ritualSceneFor, ritualScenes } from '../day-rituals.js';
 
 test('daily pages use exact scheduled dates and exclude archived/deleted items, without mutating tasks',()=>{
  const day='2026-12-20', tasks=[
@@ -75,4 +75,52 @@ test('optional strips have separate morning and evening defaults and hide rather
  assert.deepEqual(ritualStripPrefs('open',prefs),{weather:false,meal:true,habits:true,weekly:true});
  assert.deepEqual(ritualStripPrefs('close',prefs),{meal:true,habits:true,tomorrow:false,reflection:false});
  assert.equal(prefs.open.weather,false);
+});
+
+test('52 seasonal pairs are unique, deterministic and stable during each ISO week',()=>{
+ const seen=new Set(),art=new Set();
+ for(let i=0;i<52;i++){
+  const monday=new Date(Date.UTC(2026,0,5)+i*7*86400000);
+  // 2026 has 53 ISO weeks; use week 1's actual Monday below instead.
+  monday.setUTCDate(monday.getUTCDate()-7);
+  const day=monday.toISOString().slice(0,10),scene=ritualSceneFor(day);
+  assert.equal(scene.week,i+1);seen.add(scene.name);
+  for(let offset=1;offset<7;offset++){
+   const other=new Date(monday.getTime()+offset*86400000).toISOString().slice(0,10);
+   assert.deepEqual(ritualSceneFor(other),scene);
+  }
+  for(const mode of ['open','close']){
+   const svg=dayRitualArt(mode,day);art.add(svg);
+   assert.match(svg,/^<svg/);assert.match(svg,/aria-hidden="true"/);
+   assert.match(svg,new RegExp('data-ritual-scene="'+i+'"'));
+   assert.doesNotMatch(svg,/https?:|<script|<image|href=/i);
+  }
+ }
+ assert.equal(ritualScenes.length,52);assert.equal(seen.size,52);assert.equal(art.size,104);
+ assert.notEqual(ritualSceneFor('2026-12-21').name,ritualSceneFor('2026-12-28').name);
+ assert.notEqual(ritualSceneFor('2026-12-28').name,ritualSceneFor('2027-01-04').name);
+});
+
+test('actual completion day includes overdue, undated and archived ticks; excludes deleted and other dates',()=>{
+ const day='2026-12-20',tasks=[
+  {id:'legacy',date:day,done:true},
+  {id:'overdue',date:'2026-12-19',done:true,completedOn:day},
+  {id:'undated',done:true,completedOn:day},
+  {id:'archived',date:'2026-12-19',done:true,completedOn:day,archived:true},
+  {id:'deleted',date:day,done:true,completedOn:day,deleted:true},
+  {id:'early',date:day,done:true,completedOn:'2026-12-19'},
+  {id:'undone',date:day,done:false,completedOn:day},
+ ];
+ assert.deepEqual(dayRitualTasks(tasks,day).completed.map(t=>t.id),['legacy','overdue','undated','archived']);
+ assert.deepEqual(dayRitualTasks(tasks,'2026-12-19').completed.map(t=>t.id),['early']);
+});
+
+test('completion helper records the actual day, reopening clears it and undo preserves original fields',async()=>{
+ const {setTaskDone,duplicateTask}=await import('../tasks.js');
+ const task={id:'x',date:'2026-12-19'},before=structuredClone(task);
+ const undo=setTaskDone(task,true,'2026-12-20');assert.equal(task.completedOn,'2026-12-20');assert.equal(task.done,true);
+ assert.equal(duplicateTask(task,'copy').completedOn,undefined);
+ const undoOpen=setTaskDone(task,false,'2026-12-21');assert.equal(task.completedOn,undefined);
+ undoOpen();assert.equal(task.completedOn,'2026-12-20');
+ undo();assert.deepEqual(task,before);
 });

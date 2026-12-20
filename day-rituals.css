@@ -285,3 +285,25 @@
 }
 .day-ritual-sheet:has([data-ritual-motion]:not(:checked)) .ritual-landscape * {animation-play-state:paused!important}
 .ritual-motion-option{color:inherit}
+
+/* Each week's tiny illustrated world has its own terrain, seasonal details
+   and motion. All movement is decorative and obeys the existing pause/reduce
+   settings; the selected date determines the scene entirely offline. */
+.ritual-weekly-rays{transform-origin:0 0;animation:ritual-rays 24s linear infinite}
+.ritual-seasonal-landscape .ritual-sun-glow,.ritual-seasonal-landscape .ritual-moon-glow{transform-box:fill-box;transform-origin:center}
+.ritual-foliage{animation:ritual-sway 6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom center}
+.ritual-mill{animation:ritual-rays 18s linear infinite;transform-origin:0 0}
+.ritual-sailing{animation:ritual-bob 7s ease-in-out infinite alternate;transform-origin:0 0}
+.ritual-particle{animation:ritual-particle-drift 8s linear var(--particle-delay,0s) infinite}
+.ritual-particles[data-motion=rain] .ritual-particle{animation:ritual-rain 2.8s linear var(--particle-delay,0s) infinite}
+.ritual-particles[data-motion=butterflies] .ritual-particle{animation:ritual-butterfly 5s ease-in-out var(--particle-delay,0s) infinite alternate}
+.ritual-fireflies .ritual-particle{animation:ritual-twinkle 4s ease-in-out var(--particle-delay,0s) infinite alternate}
+.ritual-chimney-smoke{animation:ritual-smoke 9s ease-in-out infinite alternate}
+.ritual-lighthouse-beam{animation:ritual-beam 10s ease-in-out infinite alternate}
+@keyframes ritual-sway{from{transform:rotate(-2deg)}to{transform:rotate(3deg)}}
+@keyframes ritual-bob{from{transform:translate(-7px,0) rotate(-2deg)}to{transform:translate(9px,-2px) rotate(2deg)}}
+@keyframes ritual-particle-drift{0%{transform:translate(0,-10px);opacity:0}20%{opacity:.85}75%{opacity:.8}100%{transform:translate(16px,23px);opacity:0}}
+@keyframes ritual-rain{0%{transform:translate(0,-7px);opacity:0}25%{opacity:.65}100%{transform:translate(-7px,23px);opacity:0}}
+@keyframes ritual-butterfly{from{transform:translate(-3px,-1px)}to{transform:translate(9px,-10px)}}
+@keyframes ritual-smoke{from{transform:translate(0,2px);opacity:.4}to{transform:translate(6px,-6px);opacity:.7}}
+@keyframes ritual-beam{from{opacity:.08}to{opacity:.55}}
