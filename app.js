@@ -1,30 +1,30 @@
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys } from './day-rituals.js?v=0.4.287';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.287';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.287';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.287';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys } from './day-rituals.js?v=0.4.288';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.288';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.288';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.288';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.287';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.287';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.287';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.287';
+} from './templates.js?v=0.4.288';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.288';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.288';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.288';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.287';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.287';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.287';
+} from './shared-notes.js?v=0.4.288';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.288';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.288';
 import {
   weatherLocationName,
   weatherWeekDays,
   weatherPeriodHeading,
-} from './calendar-weather.js?v=0.4.287';
+} from './calendar-weather.js?v=0.4.288';
 import {
   newCovers,
   coverById,
@@ -32,22 +32,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.287';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.287';
+} from './cover-library.js?v=0.4.288';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.288';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.287';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.287';
+} from './note-media.js?v=0.4.288';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.288';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.287';
-import { createTaskSync } from './google-tasks.js?v=0.4.287';
+} from './event-colours.js?v=0.4.288';
+import { createTaskSync } from './google-tasks.js?v=0.4.288';
 import {
   lists as taskLists,
   restoreTask,
@@ -60,18 +60,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.287';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.287';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.287';
-import { createTaskView } from './task-view.js?v=0.4.287';
-import { createTaskWidget } from './task-widget.js?v=0.4.287';
-import { createDictation } from './dictation.js?v=0.4.287';
-import * as Accounts from './accounts.js?v=0.4.287';
-import { mountAccounts } from './account-ui.js?v=0.4.287';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.287';
-import * as Gym from './gym.js?v=0.4.287';
-import * as PackGo from './pack-go.js?v=0.4.287';
-import { createMatrix } from './matrix.js?v=0.4.287';
+} from './tasks.js?v=0.4.288';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.288';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.288';
+import { createTaskView } from './task-view.js?v=0.4.288';
+import { createTaskWidget } from './task-widget.js?v=0.4.288';
+import { createDictation } from './dictation.js?v=0.4.288';
+import * as Accounts from './accounts.js?v=0.4.288';
+import { mountAccounts } from './account-ui.js?v=0.4.288';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.288';
+import * as Gym from './gym.js?v=0.4.288';
+import * as PackGo from './pack-go.js?v=0.4.288';
+import { createMatrix } from './matrix.js?v=0.4.288';
 import {
   dateKey,
   parseDate,
@@ -98,8 +98,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.287';
-import * as Google from './google.js?v=0.4.287';
+} from './calendar.js?v=0.4.288';
+import * as Google from './google.js?v=0.4.288';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -109,23 +109,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.287';
+} from './backup-recovery.js?v=0.4.288';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.287';
-import * as Dropbox from './dropbox.js?v=0.4.287';
-import * as Box from './box.js?v=0.4.287';
-import { cloudConfig } from './cloud-config.js?v=0.4.287';
+} from './backup-reminder.js?v=0.4.288';
+import * as Dropbox from './dropbox.js?v=0.4.288';
+import * as Box from './box.js?v=0.4.288';
+import { cloudConfig } from './cloud-config.js?v=0.4.288';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.287';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.287';
+} from './sync.js?v=0.4.288';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.288';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -147,7 +147,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.287';
+} from './planning-builder.js?v=0.4.288';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -160,7 +160,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.287';
+} from './idea-workspace.js?v=0.4.288';
 import {
   isScheduled,
   isComplete,
@@ -169,24 +169,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.287';
+} from './rituals.js?v=0.4.288';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.287';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.287';
-import * as TravelPlanner from './travel-planner.js?v=0.4.287';
-import * as TravelDocument from './travel-extractor.js?v=0.4.287';
-import * as MealPlanner from './meal-planner.js?v=0.4.287';
+} from './quick-capture.js?v=0.4.288';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.288';
+import * as TravelPlanner from './travel-planner.js?v=0.4.288';
+import * as TravelDocument from './travel-extractor.js?v=0.4.288';
+import * as MealPlanner from './meal-planner.js?v=0.4.288';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.287';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.287';
+} from './budget-planner.js?v=0.4.288';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.288';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -4033,8 +4033,9 @@ function eventForm(
           ? 'Appointment'
           : 'New appointment',
     `
- <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}">
-  ${linked ? `<div class="event-editor-source">${eventIcons('date')}<span>Google Calendar${e.google.recurring ? ' · Changes apply to this occurrence only.' : '.'} ${!Google.connected() ? 'Reconnect in Settings before saving changes.' : ''}</span></div>` : ''}
+ <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}" data-google-etag="${esc(e.google?.etag || '')}">
+  ${linked ? `<div class="event-editor-source">${eventIcons('date')}<span>Google Calendar${e.google.recurring ? ' · Changes apply to this occurrence only.' : '.'}</span></div>` : ''}
+  <div class="event-editor-source event-connection-recovery" data-event-connection hidden><span data-event-connection-status role="status">Google Calendar needs to reconnect before you can save.</span><button type="button" class="secondary" data-event-reconnect>Reconnect Google Calendar</button></div>
   <div class="form-grid event-editor-grid">
    ${!isMealEvent ? `<label class="wide event-editor-title">Title<input name="title" type="text" required maxlength="200" value="${esc(e.title)}" placeholder="What’s happening?" autofocus></label>` : ''}
    ${isMealEvent ? mealPlanner.calendarFields(e, { recipeRequired: mealByDefault && !eventId }) : ''}
@@ -4165,8 +4166,93 @@ function eventForm(
   };
   form.addEventListener('input', update);
   form.addEventListener('change', update);
+  form.querySelector('[data-event-reconnect]').addEventListener('click', () => reconnectEventEditor(form));
+  form.addEventListener('change', () => showEventConnection(form));
   update();
+  showEventConnection(form);
 }
+const eventReconnectFields = ['title','date','endDate','time','endTime','location','notes','destination','repeat','reminder','reminderChannel','category','titleColour','birthYear','mealRecipeId','mealSlot','mealPortions'];
+const eventReconnectDraftKey = KEY + '-event-reconnect-draft';
+function showEventConnection(form, force = false, message = '') {
+  const panel = form.querySelector('[data-event-connection]');
+  if (!panel) return;
+  const google = form.dataset.googleLinked === 'true' || form.elements.destination?.value !== 'local';
+  panel.hidden = !google || (!force && Google.connected());
+  if (message) panel.querySelector('[data-event-connection-status]').textContent = message;
+}
+async function reconnectEventEditor(form) {
+  if (!form.isConnected || accountLocked || storageCorrupt || externalChange) return;
+  const button = form.querySelector('[data-event-reconnect]'), status = form.querySelector('[data-event-connection-status]');
+  if (button.disabled) return;
+  button.disabled = true;
+  status.textContent = 'Checking your Google connection…';
+  try {
+    if (!navigator.onLine) throw Error('You are offline. Connect to the internet and try again; your edits are still here.');
+    if (Accounts.user && Accounts.client) {
+      if (await Google.restoreConnection(true)) {
+        if (form.isConnected) {
+          status.textContent = 'Google Calendar is connected. Choose Save appointment to save your changes.';
+          button.hidden = true;
+          form.querySelector('#form-error').textContent = '';
+        }
+        return;
+      }
+      if (!form.isConnected || accountLocked || externalChange) return;
+      // OAuth navigation must not discard the appointment. Keep only form
+      // values in the same tab, scoped to this notebook account, never tokens.
+      const values = Object.fromEntries(eventReconnectFields.filter(k => form.elements[k] && !form.elements[k].disabled).map(k => [k,String(form.elements[k].value)]));
+      const draft = {account:Accounts.user.id,at:Date.now(),id:form.dataset.id || '',etag:form.dataset.googleEtag || '',values,planningSource:form.dataset.planningSource || '',meal:!!form.elements.mealRecipeId};
+      try { sessionStorage.setItem(eventReconnectDraftKey,JSON.stringify(draft)); }
+      catch { throw Error('Could not protect this draft before sign-in. Keep this editor open and try again.'); }
+      status.textContent = 'Your draft is protected in this tab. Reconnect to Google, then review and save it.';
+      try { await Accounts.signInGoogle(true); }
+      catch (error) { sessionStorage.removeItem(eventReconnectDraftKey); throw error; }
+    } else if (!Accounts.client) {
+      await Google.connect(state.settings.googleClientId || cloudConfig.googleClientId, state.settings.backupProvider === 'google');
+      status.textContent = 'Google Calendar is connected. Choose Save appointment to save your changes.';
+      button.hidden = true;
+      form.querySelector('#form-error').textContent = '';
+    } else {
+      throw Error('Sign in to your Unbound account first. Your current edits have not been saved.');
+    }
+  } catch (error) {
+    status.textContent = error.message;
+    button.hidden = false;
+  } finally { button.disabled = false; }
+}
+function recoverEventAfterGoogleReconnect() {
+  if (!Accounts.user || accountLocked || storageCorrupt || externalChange || modal.open) return;
+  let draft;
+  try {
+    draft = JSON.parse(sessionStorage.getItem(eventReconnectDraftKey) || 'null');
+    if (!draft || draft.account !== Accounts.user.id || !Number.isFinite(draft.at) || Date.now()-draft.at > 30*60000 || !draft.values || typeof draft.values !== 'object') {
+      if(draft)sessionStorage.removeItem(eventReconnectDraftKey);
+      return;
+    }
+  } catch { return; }
+  const old = draft.id ? findEvent(draft.id) : null;
+  // Never recreate a Google appointment as a new local event if the source
+  // is missing; leave the protected draft for the post-refresh recovery.
+  if (draft.id && !old) return;
+  if (draft.values.date && /^\d{4}-\d{2}-\d{2}$/.test(draft.values.date)) date = draft.values.date;
+  closed = false; section = 'calendar'; view = 'day'; render();
+  eventForm(draft.id || null,{mealByDefault:!!draft.meal});
+  const form = document.querySelector('#event-form');
+  if (!form) return;
+  if(draft.planningSource) form.dataset.planningSource = draft.planningSource;
+  for(const name of eventReconnectFields) {
+    const field=form.elements[name], value=draft.values[name];
+    if(field && !field.disabled && typeof value==='string') field.value=value;
+  }
+  form.dispatchEvent(new Event('change',{bubbles:true}));
+  formDirty=true; updateSaveStatus();
+  showEventConnection(form,!Google.connected());
+  form.querySelector('#form-error').textContent = old?.google?.etag && draft.etag && old.google.etag!==draft.etag
+    ? 'The original appointment changed in Google. Review the recovered draft carefully before saving.'
+    : 'Your appointment draft has been recovered. Review the times and choose Save appointment.';
+  try { sessionStorage.removeItem(eventReconnectDraftKey); } catch {}
+}
+
 function taskForm(taskId = null, prefill = '', { localByDefault = false, calendarDate = '' } = {}) {
   const t = state.tasks.find((t) => t.id === taskId) || {
     title: prefill,
@@ -7122,6 +7208,10 @@ document.addEventListener('submit', async (e) => {
       delete data.mealSlot;
       delete data.mealPortions;
       const old = findEvent(itemId);
+      if (form.dataset.googleLinked === 'true' && !old?.google)
+        throw Error('The Google appointment is no longer in this notebook. Refresh Google Calendar before editing it.');
+      if (old?.google && form.dataset.googleEtag && old.google.etag !== form.dataset.googleEtag)
+        throw Error('This appointment changed in Google while you were editing. Cancel and reopen it to review the current version.');
       if (mealRecipeId && !data.title.trim())
         data.title = form.elements.mealRecipeId.selectedOptions[0]?.textContent || '';
       const destination = old?.google?.calendar || data.destination;
@@ -7305,6 +7395,11 @@ document.addEventListener('submit', async (e) => {
     const error = form.querySelector('#form-error');
     if (error) error.textContent = err.message;
     else toast(err.message);
+    if (form.id === 'event-form' && (err.code === 'GOOGLE_RECONNECT' || /could not be restored/i.test(err.message))) {
+      const button=form.querySelector('[data-event-reconnect]');
+      if(button)button.hidden=false;
+      showEventConnection(form,true,'Reconnect Google Calendar. Your appointment edits are still here.');
+    }
   }
 });
 function showCustomCoverPreview(imageUrl) {
@@ -10936,7 +11031,8 @@ if (Accounts.client && Accounts.user) {
       return response;
     },
   });
-  restoreAccountGoogle();
+  recoverEventAfterGoogleReconnect();
+  restoreAccountGoogle().finally(recoverEventAfterGoogleReconnect);
   window.addEventListener('online', restoreAccountGoogle);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') restoreAccountGoogle();

@@ -1,4 +1,4 @@
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.287';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.288';
 let persistent=null,persistentEnabled=false;
 export function configureAccountConnection(options){persistentEnabled=true;persistent=createGoogleSession(options);}
 export async function restoreConnection(force=false){
@@ -7,7 +7,7 @@ export async function restoreConnection(force=false){
  accessToken=session.accessToken;expires=session.expiresAt;googleAccount=session.account;backupGranted=session.scopes.includes('https://www.googleapis.com/auth/drive.file');tasksGranted=session.scopes.includes('https://www.googleapis.com/auth/tasks');contactsGranted=session.scopes.includes(birthdayContactsScope);return true;
 }
 export async function disconnectAccount(){disconnect();if(persistent)await persistent.disconnect();}
-async function ensureConnection(){if(persistent&&(!connected()||expires<Date.now()+90000))await restoreConnection();}
+async function ensureConnection(){if(persistent&&(!connected()||expires<Date.now()+90000))await restoreConnection(!connected());}
 let accessToken='',expires=0,client=null,backupGranted=false,tasksGranted=false,contactsGranted=false,googleAccount='',connectionGeneration=0;
 export const connected=()=>!!accessToken&&Date.now()<expires;
 export async function connect(clientId,withBackup=false){
@@ -34,14 +34,14 @@ export async function googleRequest(service,url,options={},fetcher=fetch){
  const e=Error(details?.message||'Google '+service+' request failed.');e.status=r.status;e.service=service;e.endpoint=new URL(url).pathname;lastFailure={service,endpoint:e.endpoint,status:r.status,reason:details?.errors?.map(x=>x.reason).join(', ')||details?.status||details?.message||'Request failed',time:new Date().toISOString()};
  if(rate){const attempt=(limit?.attempt||0)+1,retry=r.headers.get('Retry-After'),seconds=Number(retry),specified=retry?(Number.isFinite(seconds)?seconds*1000:Date.parse(retry)-Date.now()):0;
  const until=Date.now()+Math.max(specified||0,Math.min(3600000,60000*2**Math.min(attempt-1,6))+Math.random()*1000);limits.set(scope,{attempt,until});e.retryAt=until;lastFailure.retryAt=new Date(until).toISOString();e.message='Google '+service+' quota pause · changes kept locally';}
- if(r.status===401){accessToken='';googleAccount='';e.message='Google session expired. Reconnect in Settings.';}if(r.status===412&&service==='Calendar')e.message='This event changed in Google. Refresh the calendar before editing it again.';throw e;}
+ if(r.status===401){const sent=requestOptions.headers?.Authorization;if(!sent||sent===`Bearer ${accessToken}`){accessToken='';expires=0;googleAccount='';persistent?.clear();}e.code='GOOGLE_RECONNECT';e.message='Google session expired. Your changes have not been saved. Reconnect and try again.';}if(r.status===412&&service==='Calendar')e.message='This event changed in Google. Refresh the calendar before editing it again.';throw e;}
  limits.delete(scope);const value=r.status===204?null:responseMode==='blob'?await r.blob():responseMode==='metadata'?{...await r.json(),etag:r.headers.get('ETag')||null}:await r.json();
  if(read&&!fresh&&responseMode==='json')responses.set(key,{value:structuredClone(value),until:Date.now()+60000});else if(!read)for(const k of responses.keys())if(k.startsWith(scope+':'))responses.delete(k);
  return value;
  };
  if(!read||fresh||responseMode!=='json')return run();const promise=run();flights.set(key,promise);try{return structuredClone(await promise);}finally{flights.delete(key);}
 }
-export async function api(path,options={}){await ensureConnection();if(!connected())throw Error('Reconnect Google Calendar to continue.');return googleRequest('Calendar','https://www.googleapis.com/calendar/v3/'+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json',...options.headers}});}
+export async function api(path,options={}){await ensureConnection();if(!connected()){const e=Error('Google Calendar is disconnected. Your changes have not been saved. Reconnect and try again.');e.code='GOOGLE_RECONNECT';throw e;}return googleRequest('Calendar','https://www.googleapis.com/calendar/v3/'+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json',...options.headers}});}
 export async function listCalendars(){let result=[],pageToken='';do{const r=await api('users/me/calendarList?maxResults=250'+(pageToken?'&pageToken='+encodeURIComponent(pageToken):''));result.push(...r.items);pageToken=r.nextPageToken;}while(pageToken);return result;}
 const eventWindows=new Map();
 export async function listEvents(calendar,year){

@@ -21161,3 +21161,7 @@ body.quick-capture-launch .qc-one-page .quick-capture-writing textarea {
 .day-ink-toggle { right: 46px; }
 .day-ink-toggle[aria-pressed='true'] { background: #dce9da; color: #345c43; border-color: #779479; opacity:1; }
 canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
+
+.event-connection-recovery { flex-wrap: wrap; justify-content: space-between; }
+.event-connection-recovery[hidden] { display: none; }
+.event-connection-recovery button { font-size: 12px; }
