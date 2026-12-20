@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {nearbyWeatherName,weatherPeriodHeading,weatherWeekDays,weatherForecastDay,weatherHasDay,weatherNeedsUpdate} from '../calendar-weather.js';
+import {nearbyWeatherName,weatherPeriodHeading,weatherWeekDays,weatherForecastDay,weatherHasDay,weatherNeedsUpdate,weatherCityPreference,weatherMatchesCity} from '../calendar-weather.js';
 
 test('London is named from a coarse city index without sending coordinates away',async()=>{
  const cities=JSON.parse(await readFile(new URL('../data/weather-cities.json',import.meta.url),'utf8'));
@@ -30,4 +30,13 @@ test('auto weather refresh is date-specific, bounded and honours a fresh cached 
  assert.equal(weatherForecastDay('2027-01-04',today),true);
  assert.equal(weatherForecastDay('2027-01-05',today),false);
  assert.equal(weatherForecastDay('2026-12-19',today),false);
+});
+
+test('only a chosen coarse city is valid as a portable fallback; a different cached place is not reused',()=>{
+ const city=weatherCityPreference({location:'London, UK',lat:51.5074,lon:-0.1278});
+ assert.deepEqual(city,{location:'London, UK',lat:51.51,lon:-0.13});
+ assert.equal(weatherMatchesCity(city,city),true);
+ assert.equal(weatherMatchesCity({location:'Paris',lat:48.86,lon:2.35},city),false);
+ assert.equal(weatherCityPreference({location:'',lat:51.5,lon:0}),null);
+ assert.equal(weatherCityPreference({location:'invalid',lat:100,lon:0}),null);
 });
