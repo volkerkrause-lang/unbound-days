@@ -222,3 +222,59 @@
 .ritual-friday-note{background:#e7eaf680;border:1px solid #c5c9e0;border-radius:8px;padding:6px 8px!important;color:#4e5d92!important;font:12px/1.4 var(--ui)!important}
 .ritual-task-actions .ritual-monday-action{background:#e2e7f3!important;border-color:#b7c4db!important;color:#43577d!important}
 @media(max-width:600px){.ritual-customise summary,.ritual-week-glance summary{min-height:36px}.ritual-customise-choices label{min-height:40px}.ritual-task-actions .ritual-monday-action{min-height:36px}}
+
+/* Immersive sky across the ritual sheet, with readable, opaque writing cards.
+   Decorative layers use only transform/opacity and cannot intercept taps. */
+#modal.day-ritual-modal:has(.morning-sheet) {
+  background: linear-gradient(165deg,#fff2c5 0%,#fddfbe 26%,#e2f1dc 66%,#f7f4e9 100%);
+}
+#modal.day-ritual-modal:has(.evening-sheet) {
+  background: linear-gradient(165deg,#243659 0%,#46567d 26%,#8b91bb 65%,#e9e7f3 100%);
+}
+.day-ritual-sheet .ritual-paper-cover {
+  position:relative;isolation:isolate;overflow:hidden;min-height:195px;
+  display:flex;flex-direction:column;justify-content:center;
+}
+.day-ritual-sheet .ritual-hero-top {display:block;max-width:73%;position:relative}
+.day-ritual-sheet .ritual-hero-art {
+  position:absolute;inset:0;z-index:-2;display:block;border-radius:inherit;
+  pointer-events:none;
+}
+.day-ritual-sheet .ritual-hero-art .ritual-landscape {width:100%;height:100%;object-fit:cover}
+.day-ritual-sheet .ritual-paper-cover::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+}
+.morning-sheet .ritual-paper-cover::before {
+  background:linear-gradient(90deg,#fff1cf 0%,#fff1cfe8 39%,#ffeed3a5 61%,transparent 94%);
+}
+.evening-sheet .ritual-paper-cover::before {
+  background:linear-gradient(90deg,#1d2c4e 0%,#263858f2 39%,#2e416ad1 61%,#34446b10 95%);
+}
+.day-ritual-sheet .ritual-paper-cover .ritual-intro{max-width:72%}
+.evening-sheet .ritual-customise {color:#fff9eb}
+.evening-sheet .ritual-customise[open] .ritual-customise-choices{color:#38465f}
+.evening-sheet .ritual-customise small{color:#fff9eb}
+.evening-sheet .ritual-footer .ritual-back{background:#faf8ff;color:#36496e}
+.ritual-sun-rays{transform-origin:136px 59px;animation:ritual-rays 24s linear infinite}
+.ritual-sun-glow{transform-origin:136px 59px;animation:ritual-glow 8s ease-in-out infinite alternate}
+.ritual-cloud-near{animation:ritual-cloud 19s ease-in-out infinite alternate}
+.ritual-cloud-far{animation:ritual-cloud 27s ease-in-out -7s infinite alternate-reverse}
+.ritual-birds{animation:ritual-birds 13s ease-in-out infinite alternate}
+.ritual-moon-glow{transform-origin:151px 51px;animation:ritual-glow 12s ease-in-out infinite alternate}
+.ritual-stars > *{animation:ritual-twinkle 4.5s ease-in-out infinite alternate}
+.ritual-stars > :nth-child(2n){animation-delay:-1.8s;animation-duration:6s}
+.ritual-stars > :nth-child(3n){animation-delay:-3.6s;animation-duration:7s}
+.ritual-water-shimmer{animation:ritual-shimmer 7s ease-in-out infinite alternate}
+.ritual-night-cloud{animation:ritual-cloud 32s ease-in-out infinite alternate}
+@keyframes ritual-rays{to{transform:rotate(360deg)}}
+@keyframes ritual-glow{from{opacity:.12;transform:scale(.92)}to{opacity:.34;transform:scale(1.12)}}
+@keyframes ritual-cloud{from{transform:translateX(-7px)}to{transform:translateX(24px)}}
+@keyframes ritual-birds{from{transform:translate(0,0)}to{transform:translate(23px,-6px)}}
+@keyframes ritual-twinkle{from{opacity:.4}to{opacity:1}}
+@keyframes ritual-shimmer{from{opacity:.35}to{opacity:.78}}
+@media(max-width:600px){.day-ritual-sheet .ritual-paper-cover{min-height:180px}.day-ritual-sheet .ritual-hero-top,.day-ritual-sheet .ritual-paper-cover .ritual-intro{max-width:83%}}
+@media(prefers-reduced-motion:reduce){
+  .ritual-landscape *{animation:none!important}
+}
+.day-ritual-sheet:has([data-ritual-motion]:not(:checked)) .ritual-landscape * {animation-play-state:paused!important}
+.ritual-motion-option{color:inherit}
