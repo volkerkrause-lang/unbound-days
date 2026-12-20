@@ -1,4 +1,4 @@
-import {addDays,formatDate,monday} from './calendar.js?v=0.4.294';
+import {addDays,formatDate,monday} from './calendar.js?v=0.4.295';
 
 // Natural Earth 1:50m populated places, v5.1.2 (public domain).
 // Approximate display names only. GPS coordinates never go to a geocoder.
@@ -43,4 +43,14 @@ export function weatherHasDay(data,day){
 }
 export function weatherNeedsUpdate(data,day,now=Date.now()){
  return !weatherHasDay(data,day)||!Number.isFinite(data?.savedAt)||now-data.savedAt>=45*60*1000||!data.location||['Current location','Local forecast','Selected location'].includes(data.location);
+}
+
+
+// Only explicitly chosen city centres travel with the notebook, not GPS fixes.
+export function weatherCityPreference(value){
+ if(!value||typeof value.location!=='string'||!value.location.trim()||value.location.length>160||!Number.isFinite(value.lat)||!Number.isFinite(value.lon)||Math.abs(value.lat)>90||Math.abs(value.lon)>180)return null;
+ return {location:value.location.trim(),lat:Math.round(value.lat*100)/100,lon:Math.round(value.lon*100)/100};
+}
+export function weatherMatchesCity(data,city){
+ return !!data&&!!city&&Number.isFinite(data.lat)&&Number.isFinite(data.lon)&&Math.abs(data.lat-city.lat)<.011&&Math.abs(data.lon-city.lon)<.011&&data.location===city.location;
 }
