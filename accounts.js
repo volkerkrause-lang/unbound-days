@@ -1,5 +1,5 @@
-import {accountConfig} from './account-config.js?v=0.4.290';
-import {authStorage,googleLoginOptions} from './google-session.js?v=0.4.290';
+import {accountConfig} from './account-config.js?v=0.4.291';
+import {authStorage,googleLoginOptions} from './google-session.js?v=0.4.291';
 let providerCredentials=null;
 export const googleCredentials=()=>providerCredentials;
 export const clearGoogleCredentials=()=>{providerCredentials=null;};
@@ -8,7 +8,7 @@ export let client=null,user=null,verified=false,recovery=false;
 let sdkError='';
 if(configured){
  try{
- const {createClient}=await import('./supabase-client.js?v=0.4.290');
+ const {createClient}=await import('./supabase-client.js?v=0.4.291');
  client=createClient(accountConfig.supabaseUrl,accountConfig.supabasePublishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage(localStorage)}});
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;if(session?.provider_token)providerCredentials={accessToken:session.provider_token,refreshToken:session.provider_refresh_token||''};if(event==='SIGNED_OUT')providerCredentials=null;});
  const {data,error}=await client.auth.getSession();if(error)throw error;user=data.session?.user||null;
