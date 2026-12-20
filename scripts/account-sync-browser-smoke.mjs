@@ -96,8 +96,11 @@ try{
   console.log('Account browser: checking, repeated failed retry, preserved local writing, successful retry passed');
  }});
 
- const base=blank();base.entries={'synthetic-note':'base writing'};
- const local=seed(writing,base),remote=blank();remote.entries={'synthetic-note':'remote writing'};
+ // This scenario tests a conflict in existing writing, not a new dated task.
+ // The independent-task sync path deliberately permits additions even during a
+ // writing conflict; keep the same existing task on all three copies here.
+ const base=blank();base.entries={'synthetic-note':'base writing'};base.tasks=seed().tasks;
+ const local=seed(writing,base),remote=blank();remote.entries={'synthetic-note':'remote writing'};remote.tasks=structuredClone(base.tasks);
  await scenario({name:'explicit conflict review',initialState:local,read:async()=>({status:200,contentType:'application/json',body:JSON.stringify(remoteRows(remote))}),run:async({page,counts})=>{
   const status=page.locator('#account-sync-state');
   await page.getByRole('button',{name:'Review Changes'}).waitFor();
