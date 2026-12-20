@@ -113,3 +113,30 @@ test('highlights multiply over dark ink without reordering erasers, then restore
  assert.deepEqual(seen,[['source-over',1],['multiply',.3],['destination-out',1],['source-over',.72]]);
  assert.equal(ctx.globalCompositeOperation,'source-over');assert.equal(ctx.globalAlpha,1);
 });
+
+test('a failed early hold rearms after a small continuation and snaps on the same stroke',()=>{
+ const c=clock(),stroke={tool:'pen',points:points([[30,80]])};
+ const controller=createHoldStraightener({stroke,getSize:()=>({width,height}),setTimer:c.setTimer,clearTimer:c.clearTimer});
+ const short=points([[54,80]])[0];stroke.points.push(short);controller.update(short);
+ c.advance(500);assert.equal(controller.snapped,null);
+ const end=points([[61,80.6]])[0];stroke.points.push(end);controller.update(end);
+ c.advance(450);assert.equal(controller.snapped,'line');assert.equal(stroke.points.length,2);
+ controller.cancel();
+});
+
+test('a real resize cancels only the pending fit; continued drawing can hold again',()=>{
+ const c=clock(),stroke={tool:'pen',points:points([[40,80],[130,82]])};let size={width,height};
+ const controller=createHoldStraightener({stroke,getSize:()=>size,setTimer:c.setTimer,clearTimer:c.clearTimer});
+ size={width:width+25,height};c.advance(500);assert.equal(controller.snapped,null);
+ const next=points([[135,81]])[0];stroke.points.push(next);controller.update(next);
+ c.advance(450);assert.equal(controller.snapped,'line');controller.cancel();
+});
+
+test('hand-drawn wobbly underlines and approximate rectangles still fit but handwriting is not flattened',()=>{
+ const underline=points([[30,100],[45,102],[60,96],[80,103],[100,98],[122,104],[140,100],[150,102]]);
+ assert.equal(recogniseInkShape(underline,width,height)?.kind,'line');
+ const box=points([[100,80],[140,83],[182,77],[220,80],[222,112],[218,152],[220,180],[180,182],[140,178],[100,181],[97,145],[102,111],[101,90]]);
+ assert.equal(recogniseInkShape(box,width,height)?.kind,'rectangle');
+ const letter=points([[30,100],[45,78],[55,102],[66,77],[82,105],[92,80]]);
+ assert.equal(recogniseInkShape(letter,width,height),null);
+});

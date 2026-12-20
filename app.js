@@ -1,30 +1,30 @@
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys } from './day-rituals.js?v=0.4.288';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.288';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.288';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.288';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys } from './day-rituals.js?v=0.4.289';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.289';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.289';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.289';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.288';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.288';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.288';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.288';
+} from './templates.js?v=0.4.289';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.289';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.289';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.289';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.288';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.288';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.288';
+} from './shared-notes.js?v=0.4.289';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.289';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.289';
 import {
   weatherLocationName,
   weatherWeekDays,
   weatherPeriodHeading,
-} from './calendar-weather.js?v=0.4.288';
+} from './calendar-weather.js?v=0.4.289';
 import {
   newCovers,
   coverById,
@@ -32,22 +32,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.288';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.288';
+} from './cover-library.js?v=0.4.289';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.289';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.288';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.288';
+} from './note-media.js?v=0.4.289';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.289';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.288';
-import { createTaskSync } from './google-tasks.js?v=0.4.288';
+} from './event-colours.js?v=0.4.289';
+import { createTaskSync } from './google-tasks.js?v=0.4.289';
 import {
   lists as taskLists,
   restoreTask,
@@ -60,18 +60,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.288';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.288';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.288';
-import { createTaskView } from './task-view.js?v=0.4.288';
-import { createTaskWidget } from './task-widget.js?v=0.4.288';
-import { createDictation } from './dictation.js?v=0.4.288';
-import * as Accounts from './accounts.js?v=0.4.288';
-import { mountAccounts } from './account-ui.js?v=0.4.288';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.288';
-import * as Gym from './gym.js?v=0.4.288';
-import * as PackGo from './pack-go.js?v=0.4.288';
-import { createMatrix } from './matrix.js?v=0.4.288';
+} from './tasks.js?v=0.4.289';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.289';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.289';
+import { createTaskView } from './task-view.js?v=0.4.289';
+import { createTaskWidget } from './task-widget.js?v=0.4.289';
+import { createDictation } from './dictation.js?v=0.4.289';
+import * as Accounts from './accounts.js?v=0.4.289';
+import { mountAccounts } from './account-ui.js?v=0.4.289';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.289';
+import * as Gym from './gym.js?v=0.4.289';
+import * as PackGo from './pack-go.js?v=0.4.289';
+import { createMatrix } from './matrix.js?v=0.4.289';
 import {
   dateKey,
   parseDate,
@@ -98,8 +98,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.288';
-import * as Google from './google.js?v=0.4.288';
+} from './calendar.js?v=0.4.289';
+import * as Google from './google.js?v=0.4.289';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -109,23 +109,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.288';
+} from './backup-recovery.js?v=0.4.289';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.288';
-import * as Dropbox from './dropbox.js?v=0.4.288';
-import * as Box from './box.js?v=0.4.288';
-import { cloudConfig } from './cloud-config.js?v=0.4.288';
+} from './backup-reminder.js?v=0.4.289';
+import * as Dropbox from './dropbox.js?v=0.4.289';
+import * as Box from './box.js?v=0.4.289';
+import { cloudConfig } from './cloud-config.js?v=0.4.289';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.288';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.288';
+} from './sync.js?v=0.4.289';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.289';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -147,7 +147,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.288';
+} from './planning-builder.js?v=0.4.289';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -160,7 +160,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.288';
+} from './idea-workspace.js?v=0.4.289';
 import {
   isScheduled,
   isComplete,
@@ -169,24 +169,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.288';
+} from './rituals.js?v=0.4.289';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.288';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.288';
-import * as TravelPlanner from './travel-planner.js?v=0.4.288';
-import * as TravelDocument from './travel-extractor.js?v=0.4.288';
-import * as MealPlanner from './meal-planner.js?v=0.4.288';
+} from './quick-capture.js?v=0.4.289';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.289';
+import * as TravelPlanner from './travel-planner.js?v=0.4.289';
+import * as TravelDocument from './travel-extractor.js?v=0.4.289';
+import * as MealPlanner from './meal-planner.js?v=0.4.289';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.288';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.288';
+} from './budget-planner.js?v=0.4.289';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.289';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2726,7 +2726,7 @@ function applyTheme() {
   );
 }
 let calendarTasksPainted = null,
-  calendarTaskRepaintPending = false;
+  calendarTaskRepaintPending = false, calendarEventRepaintPending = false, taskInkRepaintPending = false;
 function render() {
   document
     .querySelectorAll('body > .weather-scrim,body > .weather-popover')
@@ -2743,6 +2743,7 @@ function render() {
   const openingCalendar = !closed && section === 'calendar' && calendarTasksPainted === null;
   calendarTasksPainted = !closed && section === 'calendar' ? calendarTaskSignature() : null;
   calendarTaskRepaintPending = false;
+  calendarEventRepaintPending = false;taskInkRepaintPending = false;
   if (openingCalendar) queueMicrotask(refreshTaskViews);
   window.dispatchEvent(
     new CustomEvent('unbound:desk-state', { detail: state.settings.deskBackground || null }),
@@ -2960,7 +2961,6 @@ function mountSimpleInk({canvas,surface,key,getPaths,enabled,newStroke,drawPath=
   const resize = () => {
     const size=getSize(), width=Math.max(1,size.width), height=Math.max(1,size.height), dpr=devicePixelRatio||1;
     const w=Math.max(1,Math.round(width*dpr)), h=Math.max(1,Math.round(height*dpr));
-    if (canvas.width!==w || canvas.height!==h) {straightener?.cancel();}
     if (canvas.width!==w) canvas.width=w;
     if (canvas.height!==h) canvas.height=h;
     metrics={width,height,dpr};
@@ -3002,7 +3002,7 @@ function mountSimpleInk({canvas,surface,key,getPaths,enabled,newStroke,drawPath=
     getPaths().push(active);checkpoint();schedule();
     if(hold){
       const startStroke=active;
-      straightener=createHoldStraightener({stroke:startStroke,getSize:()=>metrics,isCurrent:()=>!disposed&&canvas.isConnected&&active===startStroke,onChange:()=>{checkpoint();schedule();},onSnap});
+      straightener=createHoldStraightener({stroke:startStroke,getSize:()=>metrics,isCurrent:()=>!disposed&&canvas.isConnected&&active===startStroke&&enabled()&&!accountLocked&&!externalChange&&!storageCorrupt,onChange:()=>{checkpoint();schedule();},onSnap});
       straightener.update(active.points[0]);
     }
   };
@@ -3131,7 +3131,7 @@ function setupDayInk() {
   const enabled=()=>document.body.classList.contains('day-pencil-mode');
   const drawing=mountSimpleInk({canvas,surface,key,getPaths:()=>paths,enabled,
     newStroke:p=>normaliseStroke({tool:'pen',color:state.settings.noteColour||state.settings.ink||'#313a41',size:state.settings.noteSize||3,points:[p]}),
-    onDraw:()=>{if(clearButton)clearButton.disabled=!paths.length;}
+    onDraw:()=>{if(clearButton)clearButton.disabled=!paths.length;},hold:true
   });
   const update=()=>{
     const active=enabled();if(!active)drawing.finish();
@@ -3408,7 +3408,7 @@ function repaintCalendarTasks() {
   if (
     !startupReady ||
     closed ||
-    section !== 'calendar' ||
+    !['calendar','tasks'].includes(section) ||
     accountLocked ||
     externalChange ||
     storageCorrupt ||
@@ -3420,18 +3420,21 @@ function repaintCalendarTasks() {
     )
   )
     return;
-  calendarTaskRepaintPending = false;
-  if (calendarTasksPainted !== calendarTaskSignature()) render();
+  if(section==='tasks'){if(taskInkRepaintPending){taskInkRepaintPending=false;render();}return;}
+  const needsEvents=calendarEventRepaintPending;
+  calendarTaskRepaintPending = false;calendarEventRepaintPending = false;
+  if (needsEvents || calendarTasksPainted !== calendarTaskSignature()) render();
 }
 let calendarTaskPaintTimer;
 function queueCalendarTaskRepaint() {
-  if (!calendarTaskRepaintPending) return;
+  if (!calendarTaskRepaintPending&&!calendarEventRepaintPending&&!taskInkRepaintPending) return;
   clearTimeout(calendarTaskPaintTimer);
   calendarTaskPaintTimer = setTimeout(repaintCalendarTasks, 0);
 }
 document.addEventListener('focusout', queueCalendarTaskRepaint);
 document.addEventListener('pointerup', queueCalendarTaskRepaint);
 document.addEventListener('pointercancel', queueCalendarTaskRepaint);
+document.addEventListener('lostpointercapture', queueCalendarTaskRepaint);
 modal.addEventListener('close', queueCalendarTaskRepaint);
 async function syncTasks() {
   if (googleTaskSync.busy) return;
@@ -3451,8 +3454,10 @@ async function syncTasks() {
     !modal.open &&
     !document.activeElement?.matches('input,textarea,select,[contenteditable=true]') &&
     !document.querySelector('.task-ribbon-scroll:active')
-  )
-    render();
+  ) {
+    if(drawingPointers.size){taskInkRepaintPending=true;queueCalendarTaskRepaint();}
+    else render();
+  }
 }
 function refreshTaskViews() {
   if (!navigator.onLine || accountLocked) return;
@@ -4446,12 +4451,10 @@ async function refreshGoogle() {
     };
     if (!sameNotebookValue(before, after)) {
       save({ skipDriveBackup: true, skipAccountSync: true, skipGoogleTaskSync: true });
-      if (
-        section === 'calendar' &&
-        !modal.open &&
-        !document.activeElement?.matches('input,textarea')
-      )
-        render();
+      if (section === 'calendar') {
+        calendarEventRepaintPending=true;
+        queueCalendarTaskRepaint();
+      }
     }
   } finally {
     googleBusy = false;
@@ -4680,7 +4683,7 @@ function setupTaskNoteInk() {
         const width=Math.max(1,surface.clientWidth),height=Math.max(38,surface.querySelector('textarea')?.offsetHeight||38);
         canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;return {width,height};
       },
-      newStroke:p=>normaliseStroke({tool:'pen',color:state.settings.noteColour||state.settings.ink||'#313a41',size:state.settings.noteSize||3,points:[p]})
+      newStroke:p=>normaliseStroke({tool:'pen',color:state.settings.noteColour||state.settings.ink||'#313a41',size:state.settings.noteSize||3,points:[p]}),hold:true
     });
     canvas.dataset.taskNoteInkReady='true';
     canvas.finishDrawing=drawing.finish;
@@ -4717,7 +4720,6 @@ function setupInk() {
     if (!bounds.width) return;
     const scale = devicePixelRatio || 1;
     const pixelWidth=Math.max(1,Math.round(bounds.width*scale)), pixelHeight=Math.max(1,Math.round(bounds.height*scale));
-    if(inkCanvas.width!==pixelWidth||inkCanvas.height!==pixelHeight){inkHold?.cancel();}
     if(inkCanvas.width!==pixelWidth)inkCanvas.width=pixelWidth;
     if(inkCanvas.height!==pixelHeight)inkCanvas.height=pixelHeight;
     inkContext = inkCanvas.getContext('2d');
@@ -4941,8 +4943,9 @@ function setupInk() {
     });
     inkPaths.push(inkDrawing);
     if(['pen','pencil','highlighter'].includes(inkTool)){
-      inkHold=createHoldStraightener({stroke:inkDrawing,getSize:()=>({width:inkCanvas.clientWidth,height:inkCanvas.clientHeight}),
-        isCurrent:()=>inkCanvas?.isConnected&&activePointer!==null,
+      const stroke=inkDrawing,canvas=inkCanvas;
+      inkHold=createHoldStraightener({stroke,getSize:()=>canvas.getBoundingClientRect(),
+        isCurrent:()=>canvas.isConnected&&inkCanvas===canvas&&inkDrawing===stroke&&activePointer!==null&&!accountLocked&&!externalChange&&!storageCorrupt,
         onChange:()=>{saveIdeaInk(true);scheduleInkDraw();},
         onSnap:kind=>{inkCanvas.dataset.inkSnapped=kind;toast(kind==='line'?'Line straightened · drag to adjust':'Shape straightened');}});
       inkHold.update(p);
