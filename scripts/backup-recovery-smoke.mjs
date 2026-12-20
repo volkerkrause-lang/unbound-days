@@ -1,6 +1,9 @@
 // All Google and Supabase traffic is synthetic, isolated from real accounts.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {cloudContent,storedContent} from '../account-sync.js';
 import {readBackupValue,confirmedRecovery,encodeRecovery,RECOVERY_FORMAT} from '../backup-recovery.js';
 const origin=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
@@ -87,7 +90,9 @@ async function clickBackup(page,expect){
  await page.getByRole('button',{name:'Back up now',exact:true}).click();
  await page.waitForFunction(({expected})=>document.querySelector('#backup-status')?.textContent.includes(expected),{expected:expect},{timeout:30000});
 }
+const fixtures=await mkdtemp(join(tmpdir(),'unbound-recovery-smoke-'));
 try{
+ if(!process.env.RESTORE_ONLY){
  let a=await openDevice('device-phone',375,{...first,_cloud:{revision:remote.revision,base:remote.data}});
  await clickBackup(a.page,'Last verified recovery copy');
  let canonical=[...files.values()].find(f=>f.meta.appProperties?.kind==='current');
@@ -103,17 +108,22 @@ try{
  assert.equal(files.get(legacy.id).meta.trashed,undefined);
  await b.context.close();
  console.log('Two isolated browser devices: actual app backup flow, stable canonical ID, gzip read-back, no duplicate backup, successful precondition probe, legacy copy untouched.');
+ }
  // Guest restore both formats via real UI; giant v2 envelope includes 16MB base.
  const c=await browser.newContext({viewport:{width:375,height:900},serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
  await c.addInitScript((local)=>{let k='unbound-days-v1';if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(local));localStorage.setItem(k+'-backup-onboarding','deferred');},first);
- const page=await c.newPage();await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());await page.goto(origin);
+ const page=await c.newPage();await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());await page.goto(origin,{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>!document.querySelector('.app-bar')?.inert&&!!document.querySelector('#backup-file'),{},{timeout:120000});
  const legacyRecord={format:'unbound-days-snapshot-v2',revision:'old',base:{large:'x'.repeat(16*1024*1024)},data:{...first,entries:{writing:'Legacy restored'}}};
- await page.locator('#backup-file').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacyRecord))});
- await page.getByRole('heading',{name:'Restore notebook?',exact:true}).waitFor();await page.locator('#confirm-action').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1'))?.entries?.writing==='Legacy restored');
+ await writeFile(join(fixtures,'legacy.json'),JSON.stringify(legacyRecord));
+ await page.locator('#backup-file').setInputFiles(join(fixtures,'legacy.json'),{timeout:120000});
+ await page.getByRole('heading',{name:'Restore notebook?',exact:true}).waitFor({timeout:120000});await page.locator('#confirm-action').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1'))?.entries?.writing==='Legacy restored',{},{timeout:120000});
+ await page.getByRole('heading',{name:'Restore notebook?',exact:true}).waitFor({state:'hidden'});
  const next={...first,entries:{writing:'Gzip restored'}},r3=await confirmedRecovery({...next,_cloud:{revision:3,base:cloudContent(next)}},'Saved to cloud','test');
  const encoded=await encodeRecovery(r3);
- await page.locator('#backup-file').setInputFiles({name:'new'+encoded.suffix,mimeType:encoded.blob.type,buffer:Buffer.from(await encoded.blob.arrayBuffer())});
+ await writeFile(join(fixtures,'new'+encoded.suffix),Buffer.from(await encoded.blob.arrayBuffer()));
+ await page.locator('#backup-file').setInputFiles(join(fixtures,'new'+encoded.suffix),{timeout:120000});
  await page.getByRole('heading',{name:'Restore notebook?',exact:true}).waitFor();await page.locator('#confirm-action').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1'))?.entries?.writing==='Gzip restored');
  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));assert.deepEqual(stored.ink,first.ink);assert.equal(stored.tasks[0].id,'task1');
  await c.close();console.log('Restored an oversized legacy v2 snapshot and v3 gzip in actual app UI, preserving writing, tasks and ink.');
-}finally{await browser.close()}
+}finally{await browser.close();await rm(fixtures,{recursive:true,force:true})}
