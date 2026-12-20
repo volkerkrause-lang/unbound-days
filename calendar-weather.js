@@ -1,4 +1,4 @@
-import {addDays,formatDate,monday} from './calendar.js?v=0.4.293';
+import {addDays,formatDate,monday} from './calendar.js?v=0.4.294';
 
 // Natural Earth 1:50m populated places, v5.1.2 (public domain).
 // Approximate display names only. GPS coordinates never go to a geocoder.
@@ -32,4 +32,15 @@ export function weatherPeriodHeading(date,mode){
  const sameYear=start.slice(0,4)===end.slice(0,4),sameMonth=start.slice(0,7)===end.slice(0,7);
  const first=formatDate(start,{day:'numeric',...(sameMonth?{}:{month:'short'}),...(sameYear?{}:{year:'numeric'})});
  return first+'–'+formatDate(end,{day:'numeric',month:'short',year:'numeric'});
+}
+
+
+// Forecasts look ahead only; stale cache stays visible while a refresh runs.
+export const weatherForecastDay=(day,today)=>day>=today&&day<=addDays(today,15);
+export function weatherHasDay(data,day){
+ const i=data?.dates?.indexOf(day)??-1;
+ return i>=0&&Number.isFinite(data?.min?.[i])&&Number.isFinite(data?.max?.[i]);
+}
+export function weatherNeedsUpdate(data,day,now=Date.now()){
+ return !weatherHasDay(data,day)||!Number.isFinite(data?.savedAt)||now-data.savedAt>=45*60*1000||!data.location||['Current location','Local forecast','Selected location'].includes(data.location);
 }

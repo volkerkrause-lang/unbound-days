@@ -1,4 +1,4 @@
-import { addDays } from './calendar.js?v=0.4.293';
+import { addDays } from './calendar.js?v=0.4.294';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
