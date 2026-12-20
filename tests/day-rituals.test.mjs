@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon } from '../day-rituals.js';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs } from '../day-rituals.js';
 
 test('daily pages use exact scheduled dates and exclude archived/deleted items, without mutating tasks',()=>{
  const day='2026-12-20', tasks=[
@@ -51,4 +51,28 @@ test('morning and evening illustrations are distinct, decorative inline vectors'
   assert.match(art,/^<svg/);assert.match(art,/aria-hidden="true"/);assert.doesNotMatch(art,/https?:|<script|<image|href=/i);
  }
  assert.notEqual(dayRitualStepIcon('open',1),dayRitualStepIcon('close',1));
+});
+
+test('Monday glance deduplicates spanning events and skips reminders and meal plans',()=>{
+ const mon='2026-12-21',shared={id:'holiday',title:'Family visit'};
+ const items={ [mon]:[shared,{id:'meal',title:'Dinner',mealPlannerRecipeId:'recipe'}], '2026-12-22':[shared,{id:'work',title:'Meeting',time:'09:00'},{id:'reminder',title:'Reminder',source:'notebook-reminder'}] };
+ const result=ritualWeekGlance(mon,day=>items[day]||[]);
+ assert.equal(result.count,2);
+ assert.deepEqual(result.highlights.map(e=>[e.title,e.date]),[['Family visit',mon],['Meeting','2026-12-22']]);
+ assert.equal(ritualWeekGlance('2026-12-22',()=>[]),null);
+});
+test('Friday carry is explicit, only moves an unfinished task to Monday, and crosses years correctly',()=>{
+ const fri='2027-12-31',task={id:'report',date:fri,listId:'work',title:'Report'};
+ assert.equal(ritualWeekday(fri),5);
+ assert.equal(ritualTaskDate(task,fri,'close'),'2028-01-01');
+ assert.equal(ritualTaskDate(task,fri,'close','monday'),'2028-01-03');
+ assert.equal(ritualTaskDate({...task,done:true},fri,'close','monday'),null);
+ assert.equal(ritualTaskDate({...task,date:'2027-12-30'},'2027-12-30','close','monday'),null);
+ assert.equal(task.date,fri);
+});
+test('optional strips have separate morning and evening defaults and hide rather than delete',()=>{
+ const prefs={open:{weather:false},close:{reflection:false,tomorrow:false}};
+ assert.deepEqual(ritualStripPrefs('open',prefs),{weather:false,meal:true,habits:true,weekly:true});
+ assert.deepEqual(ritualStripPrefs('close',prefs),{meal:true,habits:true,tomorrow:false,reflection:false});
+ assert.equal(prefs.open.weather,false);
 });

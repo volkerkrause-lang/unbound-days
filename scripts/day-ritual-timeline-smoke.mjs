@@ -12,12 +12,16 @@ const fixtures = [
   {id:'carry',title:'Yesterday unfinished',date:yesterday,done:false,listId:'local'},
   {id:'next',title:'Today unfinished',date:today,done:false,listId:'local'},
   {id:'done',title:'Today already ticked',date:today,done:true,listId:'local'},
+  {id:'friday',title:'Friday work report',date:'2026-12-18',done:false,listId:'local'},
 ];
 const events = [
   {id:'allDay',title:'Family day',date:today,lastDate:today,category:'personal',time:''},
   {id:'first',title:'Morning meeting',date:today,lastDate:today,category:'work',time:'09:00',endTime:'10:30'},
   {id:'second',title:'Concurrent appointment',date:today,lastDate:today,category:'work',time:'09:30',endTime:'10:00'},
-  {id:'third',title:'Afternoon plan',date:today,lastDate:today,category:'work',time:'14:00',endTime:'15:00'}
+  {id:'third',title:'Afternoon plan',date:today,lastDate:today,category:'work',time:'14:00',endTime:'15:00'},
+  {id:'monday',title:'Monday planning meeting',date:tomorrow,lastDate:tomorrow,category:'work',time:'10:00',endTime:'10:30'},
+  {id:'wednesday',title:'Midweek review',date:'2026-12-23',lastDate:'2026-12-23',category:'work',time:'11:00',endTime:'11:30'},
+  {id:'dinner',title:'Synthetic pasta',date:tomorrow,lastDate:tomorrow,category:'personal',time:'18:00',endTime:'19:00',mealPlannerRecipeId:'synthetic-recipe',mealPlannerSlot:'Dinner'}
 ];
 try {
  for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-landscape',1194,834,true],['ipad-portrait',834,1194,true],['mobile',390,844,true]]) {
@@ -29,7 +33,7 @@ try {
   await page.addInitScript(({fixtures,events,today})=>{
     localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
     if(localStorage.getItem('unbound-days-v1'))return;
-    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:fixtures,events,notes:[],habits:[],entries:{},
+    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:fixtures,events,notes:[],habits:[{id:'habit',title:'Synthetic habit',startDate:'2026-12-21',frequency:'daily',checks:[]}],entries:{},
       ink:{['calendar-highlight:day:'+today]:[{color:'#91a58f',points:[{x:.1,y:.1,p:.5},{x:.2,y:.1,p:.5}]}]},
       settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   },{fixtures,events,today});
@@ -59,6 +63,13 @@ try {
   await clickAction('open-day-ritual');await sheet.waitFor();
   await sheet.getByText('Yesterday unfinished',{exact:true}).waitFor();
   await sheet.locator('.ritual-landscape').waitFor();
+  await sheet.locator('.ritual-customise summary').click();
+  const weatherToggle=sheet.locator('[data-ritual-strip-toggle="weather"]');
+  await weatherToggle.uncheck();
+  await sheet.locator('[data-ritual-strip="weather"]').waitFor({state:'hidden'});
+  await weatherToggle.check();
+  await sheet.locator('[data-ritual-strip="weather"]').waitFor();
+  await sheet.locator('.ritual-customise summary').click();
   const morningColours=await sheet.evaluate(el=>({hero:getComputedStyle(el.querySelector('.ritual-paper-cover')).backgroundImage,steps:Array.from(el.querySelectorAll('.ritual-step-head'),x=>getComputedStyle(x).backgroundImage),width:el.clientWidth,scrollWidth:el.scrollWidth}));
   assert.equal(new Set(morningColours.steps).size,3);assert.ok(morningColours.scrollWidth<=morningColours.width+2);
   await page.screenshot({path:'/tmp/ritual-colour-morning-'+name+'.png'});
@@ -102,6 +113,15 @@ try {
   await row.getByRole('button',{name:'Move to tomorrow'}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='next')?.date==='2026-12-21');
   await sheet.getByLabel('What went well? What will you take from today?').fill('The meeting went well');
+  await sheet.locator('.ritual-customise summary').click();
+  const reflectionToggle=sheet.locator('[data-ritual-strip-toggle="reflection"]');
+  await reflectionToggle.uncheck();
+  await sheet.locator('[data-ritual-strip="reflection"]').waitFor({state:'hidden'});
+  assert.equal((await saved()).entries['day:'+today+':evening-note'],'The meeting went well');
+  await reflectionToggle.check();
+  await sheet.locator('[data-ritual-strip="reflection"]').waitFor();
+  assert.equal(await sheet.getByLabel('What went well? What will you take from today?').inputValue(),'The meeting went well');
+  await sheet.locator('.ritual-customise summary').click();
   await sheet.getByRole('button',{name:'Finish my day'}).click();
   await sheet.waitFor({state:'hidden'});
   assert.equal((await saved()).entries['day:'+today+':ritual-closed'],'true');
@@ -165,6 +185,46 @@ try {
   assert.equal(await page.locator('.agenda-item').count(),4);
   assert.deepEqual((await saved()).ink[listKey],stroke);
   assert.deepEqual((await saved()).ink[timelineKey],ink[timelineKey]);
+  // The separate evening action saves and returns to the same leather cover.
+  await clickAction('close-day-ritual');await sheet.waitFor();
+  const animated=['desktop','mobile'].includes(name);if(animated)await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+    window.coverCloseAnimations=0;
+    const animate=Element.prototype.animate;
+    Element.prototype.animate=function(...args){if(this.classList.contains('ritual-closing-cover'))window.coverCloseAnimations++;return animate.apply(this,args);};
+  });
+  await sheet.getByRole('button',{name:/Close the book/}).click();
+  const cover=page.locator('.cover-book');
+  await cover.waitFor();
+  assert.equal(await page.locator('#modal').evaluate(el=>el.open),false);
+  assert.equal((await saved()).entries['day:'+today+':ritual-closed'],'true');
+  assert.equal((await saved()).entries['day:'+today+':evening-note'],'The meeting went well');
+  assert.equal(await page.evaluate(()=>window.coverCloseAnimations),animated?1:0);
+  await page.waitForFunction(()=>!document.querySelector('.ritual-closing-paper'));
+  assert.ok(await cover.isVisible());
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await enterDay();
+  await clickAction('prev');await clickAction('prev');
+  await clickAction('close-day-ritual');await sheet.waitFor();
+  await sheet.getByText(/Park work for Monday/).waitFor();
+  await sheet.getByRole('button',{name:'Move Friday work report to Monday'}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='friday')?.date==='2026-12-21');
+  assert.equal((await saved()).tasks.length,fixtures.length);
+  await sheet.getByRole('button',{name:'Back to calendar'}).click();
+  await clickAction('next');await clickAction('next');await clickAction('next');
+  await clickAction('open-day-ritual');await sheet.waitFor();
+  await sheet.locator('.ritual-week-glance').getByText('This week · 2 appointments').waitFor();
+  await sheet.locator('.ritual-week-glance summary').click();
+  await sheet.locator('.ritual-week-glance li').getByText('Midweek review',{exact:false}).waitFor();
+  await sheet.locator('[data-ritual-strip="meal"]').getByText('Synthetic pasta').waitFor();
+  await sheet.locator('[data-ritual-strip="habits"]').getByText('0 of 1 complete').waitFor();
+  await sheet.locator('.ritual-customise summary').click();
+  const mealToggle=sheet.locator('[data-ritual-strip-toggle="meal"]');
+  await mealToggle.uncheck();await sheet.locator('[data-ritual-strip="meal"]').waitFor({state:'hidden'});
+  assert.ok((await saved()).events.some(e=>e.id==='dinner'));
+  await sheet.getByRole('button',{name:'Back to calendar'}).click();
+  await clickAction('open-day-ritual');await sheet.waitFor();
+  await sheet.locator('[data-ritual-strip="meal"]').waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
   console.log(name+': ritual moves, shared priority/intention/reflection persistence, List/Timeline/Now/overlap, event edit, separate highlights and responsive containment passed');
   await page.close();

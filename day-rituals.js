@@ -1,4 +1,4 @@
-import { addDays } from './calendar.js?v=0.4.295';
+import { addDays } from './calendar.js?v=0.4.296';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -17,10 +17,13 @@ export function dayRitualTasks(tasks, day) {
   };
 }
 
-export function ritualTaskDate(task, day, mode) {
+export function ritualTaskDate(task, day, mode, destination='next') {
   if (!validDate(day) || !liveTask(task) || task.done) return null;
-  if (mode==='open' && task.date===addDays(day,-1)) return day;
-  if (mode==='close' && task.date===day) return addDays(day,1);
+  if (mode==='open' && task.date===addDays(day,-1)&&destination==='next') return day;
+  if (mode==='close' && task.date===day) {
+    if(destination==='monday')return ritualWeekday(day)===5?addDays(day,3):null;
+    if(destination==='next')return addDays(day,1);
+  }
   return null; // stale, already moved or not part of this page
 }
 
@@ -105,3 +108,19 @@ export function dayRitualStepIcon(mode,step){
  ];
  const path=paths[step-1];return path?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`:'';
 }
+
+
+export const ritualWeekday=day=>validDate(day)?new Date(day+'T12:00:00Z').getUTCDay():-1;
+export function ritualWeekGlance(day,eventsOn){
+ if(ritualWeekday(day)!==1||typeof eventsOn!=='function')return null;
+ const seen=new Set(),items=[];
+ for(let n=0;n<7;n++){const date=addDays(day,n);for(const e of eventsOn(date)||[]){
+  if(!e?.id||seen.has(e.id)||e.deleted||e.source==='notebook-reminder'||e.mealPlannerRecipeId)continue;
+  const title=String(e.title||'').trim();if(!title)continue;
+  seen.add(e.id);items.push({id:e.id,date,title,time:e.time||''});
+ }}
+ return {count:items.length,highlights:items.slice(0,3)};
+}
+const choices={open:{weather:'Weather',meal:'Meal tonight',habits:'Habits',weekly:'Weekly glance'},close:{meal:'Meal tonight',habits:'Habits',tomorrow:'Tomorrow peek',reflection:'Reflection line'}};
+export function ritualStripChoices(mode){return choices[mode]||{};}
+export function ritualStripPrefs(mode,value){return Object.fromEntries(Object.keys(ritualStripChoices(mode)).map(key=>[key,value?.[mode]?.[key]!==false]));}
