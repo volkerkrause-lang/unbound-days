@@ -22,23 +22,24 @@ const flights=new Map(),responses=new Map(),limits=new Map();let lastFailure=nul
 export const syncDiagnostics=()=>lastFailure?structuredClone(lastFailure):null;
 export function syncStatus(){const paused=[...limits.entries()].filter(([,v])=>v.until>Date.now());return paused.length?'Google '+paused.map(([k])=>k.split(':')[1]).join(', ')+' paused · changes kept locally':'';}
 export async function googleRequest(service,url,options={},fetcher=fetch){
+ const {responseMode='json',fresh=false,...requestOptions}=options;
  const scope=googleAccount+':'+service,method=options.method||'GET',key=scope+':'+url,read=method==='GET',now=Date.now(),limit=limits.get(scope);
  if(limit?.until>now){const e=Error('Google '+service+' quota pause; changes remain on this device.');e.status=429;e.retryAt=limit.until;throw e;}
- if(read&&responses.get(key)?.until>now)return structuredClone(responses.get(key).value);
- if(read&&flights.has(key))return structuredClone(await flights.get(key));
+ if(read&&!fresh&&responseMode==='json'&&responses.get(key)?.until>now)return structuredClone(responses.get(key).value);
+ if(read&&!fresh&&responseMode==='json'&&flights.has(key))return structuredClone(await flights.get(key));
  const run=async()=>{
- const r=await fetcher(url,options);
+ const r=await fetcher(url,requestOptions);
  if(!r.ok){let data={};try{data=await r.json();}catch{}
  const details=data.error,rate=r.status===429||(r.status===403&&/quota|rateLimit|userRateLimit|RESOURCE_EXHAUSTED/i.test(JSON.stringify(details)));
  const e=Error(details?.message||'Google '+service+' request failed.');e.status=r.status;e.service=service;e.endpoint=new URL(url).pathname;lastFailure={service,endpoint:e.endpoint,status:r.status,reason:details?.errors?.map(x=>x.reason).join(', ')||details?.status||details?.message||'Request failed',time:new Date().toISOString()};
  if(rate){const attempt=(limit?.attempt||0)+1,retry=r.headers.get('Retry-After'),seconds=Number(retry),specified=retry?(Number.isFinite(seconds)?seconds*1000:Date.parse(retry)-Date.now()):0;
  const until=Date.now()+Math.max(specified||0,Math.min(3600000,60000*2**Math.min(attempt-1,6))+Math.random()*1000);limits.set(scope,{attempt,until});e.retryAt=until;lastFailure.retryAt=new Date(until).toISOString();e.message='Google '+service+' quota pause · changes kept locally';}
  if(r.status===401){accessToken='';googleAccount='';e.message='Google session expired. Reconnect in Settings.';}if(r.status===412&&service==='Calendar')e.message='This event changed in Google. Refresh the calendar before editing it again.';throw e;}
- limits.delete(scope);const value=r.status===204?null:await r.json();
- if(read)responses.set(key,{value:structuredClone(value),until:Date.now()+60000});else for(const k of responses.keys())if(k.startsWith(scope+':'))responses.delete(k);
+ limits.delete(scope);const value=r.status===204?null:responseMode==='blob'?await r.blob():responseMode==='metadata'?{...await r.json(),etag:r.headers.get('ETag')||null}:await r.json();
+ if(read&&!fresh&&responseMode==='json')responses.set(key,{value:structuredClone(value),until:Date.now()+60000});else if(!read)for(const k of responses.keys())if(k.startsWith(scope+':'))responses.delete(k);
  return value;
  };
- if(!read)return run();const promise=run();flights.set(key,promise);try{return structuredClone(await promise);}finally{flights.delete(key);}
+ if(!read||fresh||responseMode!=='json')return run();const promise=run();flights.set(key,promise);try{return structuredClone(await promise);}finally{flights.delete(key);}
 }
 export async function api(path,options={}){await ensureConnection();if(!connected())throw Error('Reconnect Google Calendar to continue.');return googleRequest('Calendar','https://www.googleapis.com/calendar/v3/'+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json',...options.headers}});}
 export async function listCalendars(){let result=[],pageToken='';do{const r=await api('users/me/calendarList?maxResults=250'+(pageToken?'&pageToken='+encodeURIComponent(pageToken):''));result.push(...r.items);pageToken=r.nextPageToken;}while(pageToken);return result;}
@@ -90,14 +91,11 @@ export async function backupNotebook(state,device){
   const metadata={name:`unbound-days-${time}-${device}.json`,parents:[folder],mimeType:'application/json',description:`Unbound notebook saved ${time}`};
   const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(state)}\r\n--${boundary}--`;
   const saved=await drive('upload/drive/v3/files?uploadType=multipart&fields=id,createdTime',{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${boundary}`},body});
-  // Keep automatic Drive snapshots bounded. The newest 20 complete copies remain available.
-  try{
-    const copies=await listBackups();
-    for(const old of copies.slice(20))await drive('drive/v3/files/'+encodeURIComponent(old.id),{method:'DELETE'});
-  }catch{}
+  // Legacy snapshots are preserved during migration. Only the new explicitly
+  // tagged recovery namespace has a separate rolling retention policy.
   return saved;
 }
-export async function readBackup(id){return drive('drive/v3/files/'+encodeURIComponent(id)+'?alt=media');}
+export async function readBackup(id){return drive('drive/v3/files/'+encodeURIComponent(id)+'?alt=media',{fresh:true});}
 // Trip files live in the user's Drive via the existing drive.file grant. Only
 // attachment metadata is stored in the Unbound notebook.
 export async function uploadTravelAttachment(file,tripId,bookingId){
@@ -135,4 +133,82 @@ export async function enrichContactBirthYears(events){
   const birthYear=matchedContactBirthYear(e,people.get(e.birthdayContact));
   return birthYear===null?e:{...e,birthYear};
  });
+}
+
+const recoveryFields='id,name,createdTime,modifiedTime,version,headRevisionId,size,mimeType,appProperties,trashed';
+const recoveryQuery=(key,value)=>`appProperties has { key='${key}' and value='${value}' }`;
+const validRecoveryAccount=account=>{if(!/^[a-f0-9]{64}$/.test(account))throw Error('Invalid recovery account.');return account;};
+async function recoveryFiles(q){
+ let result=[],token='';do{
+  const params=new URLSearchParams({q,pageSize:'100',fields:'nextPageToken,files('+recoveryFields+')'});
+  if(token)params.set('pageToken',token);
+  const data=await drive('drive/v3/files?'+params,{fresh:true});
+  result.push(...(data.files||[]));token=data.nextPageToken||'';
+ }while(token);
+ return result;
+}
+async function recoveryFolder(account){
+ validRecoveryAccount(account);
+ const q="trashed = false and mimeType = 'application/vnd.google-apps.folder' and "+recoveryQuery('unboundRecoveryFolder','3')+' and '+recoveryQuery('account',account);
+ const found=await recoveryFiles(q);
+ if(found.length)return found.sort((a,b)=>String(a.createdTime).localeCompare(String(b.createdTime))||String(a.id).localeCompare(String(b.id)))[0].id;
+ return (await drive('drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Unbound Recovery',mimeType:'application/vnd.google-apps.folder',appProperties:{unboundRecoveryFolder:'3',account}})})).id;
+}
+async function recoveryList(folder,account){
+ validRecoveryAccount(account);
+ // Query across all tagged folders as first creation can race across devices.
+ return recoveryFiles('trashed = false and '+recoveryQuery('unboundRecovery','3')+' and '+recoveryQuery('account',account));
+}
+export async function readRecoveryBackup(id){
+ return drive('drive/v3/files/'+encodeURIComponent(id)+'?alt=media',{responseMode:'blob',fresh:true});
+}
+async function recoveryMeta(id){
+ return drive('drive/v3/files/'+encodeURIComponent(id)+'?fields='+encodeURIComponent(recoveryFields),{responseMode:'metadata',fresh:true});
+}
+async function recoveryUpload(id,folder,name,appProperties,blob,etag){
+ const boundary='unbound-recovery-'+crypto.randomUUID();
+ const metadata={name,mimeType:blob.type||'application/octet-stream',appProperties,...(!id?{parents:[folder]}:{})};
+ const body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${metadata.mimeType}\r\n\r\n`,blob,`\r\n--${boundary}--`]);
+ return drive('upload/drive/v3/files'+(id?'/'+encodeURIComponent(id):'')+'?uploadType=multipart&fields='+encodeURIComponent(recoveryFields),{method:id?'PATCH':'POST',headers:{'Content-Type':`multipart/related; boundary=${boundary}`,...(etag?{'If-Match':etag}:{})},body});
+}
+async function recoveryMarkVerified(id){
+ const meta=await recoveryMeta(id);
+ if(meta.appProperties?.unboundRecovery!=='3'||meta.appProperties.kind!=='rolling')throw Error('Not a rolling recovery file.');
+ return drive('drive/v3/files/'+encodeURIComponent(id)+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties:{...meta.appProperties,verified:'yes'}})});
+}
+async function recoveryTrash(id,account){
+ const meta=await recoveryMeta(id);
+ if(meta.appProperties?.unboundRecovery!=='3'||meta.appProperties.account!==account||!['rolling','probe'].includes(meta.appProperties.kind))throw Error('Refusing to change a non-recovery file.');
+ return drive('drive/v3/files/'+encodeURIComponent(id)+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
+}
+const conditionalCapabilities=new Map();
+async function recoveryConditionalProbe(folder,account){
+ validRecoveryAccount(account);
+ const cached=conditionalCapabilities.get(account);if(cached!==undefined)return cached;
+ // Provider support is tested against only a new harmless file. An unsupported
+ // precondition must never be tried on a notebook recovery copy.
+ const marker={unboundRecovery:'3',account,kind:'probe'},blob=new Blob(['{}'],{type:'application/json'});
+ let probe;
+ try{
+  probe=await recoveryUpload(null,folder,'conditional-write-test.json',marker,blob);
+  const meta=await recoveryMeta(probe.id);
+  if(!meta.etag)return false;
+  let denied=false;
+  try{await recoveryUpload(probe.id,null,'conditional-write-test.json',marker,blob,'"unbound-invalid-'+crypto.randomUUID()+'"');}
+  catch(e){if(e.status===412)denied=true;else if(e.status===400||e.status===403)return false;else throw e;}
+  if(!denied)return false;
+  try{await recoveryUpload(probe.id,null,'conditional-write-test.json',marker,blob,meta.etag);}
+  catch(e){if(e.status===412||e.status===400||e.status===403)return false;throw e;}
+  return (await (await readRecoveryBackup(probe.id)).text())==='{}';
+ }finally{if(probe)try{await recoveryTrash(probe.id,account);}catch{/* Never fail a notebook backup because a tiny probe could not be trashed. */}}
+}
+export function recoveryProvider(account){
+ validRecoveryAccount(account);
+ return {folder:recoveryFolder,list:recoveryList,meta:recoveryMeta,read:readRecoveryBackup,
+  create:(folder,name,props,blob)=>recoveryUpload(null,folder,name,props,blob),
+  update:(id,name,props,blob,etag)=>{if(!etag)throw Error('Missing Drive write precondition.');return recoveryUpload(id,null,name,props,blob,etag);},
+  markVerified:recoveryMarkVerified,trash:id=>recoveryTrash(id,account),supportsConditional:async(folder,account)=>{const result=await recoveryConditionalProbe(folder,account);conditionalCapabilities.set(account,result);return result;}};
+}
+export async function listRecoveryBackups(account){
+ return (await recoveryList(null,account)).filter(f=>['current','rolling'].includes(f.appProperties?.kind)).map(f=>({...f,createdTime:f.modifiedTime||f.createdTime,recovery:true}));
 }
