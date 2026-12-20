@@ -1,6 +1,7 @@
 import * as Accounts from './accounts.js';
 import {accountConfig} from './account-config.js';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.9';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.284';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=1';
 import {resolveConflict} from './sync.js?v=0.4.21';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
@@ -126,7 +127,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  // Empty accounts are not uploaded automatically before the owner has a chance
  // to import their legacy data. Explicit Sync Now can create an empty notebook.
  const ready=sync?sync.sync({force:true}):Promise.resolve();
- if(sync){const check=()=>sync.sync({force:true});
+ if(sync){const check=()=>sync.sync();
   document.addEventListener('visibilitychange',check);
   window.addEventListener('online',check);
   window.addEventListener('pageshow',event=>{if(event.persisted)check();});
@@ -147,8 +148,8 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   document.querySelector('#modal').addEventListener('close',afterEditor);
   timer=setInterval(()=>{if(document.visibilityState==='visible')check();},20000);}
  if(Accounts.recovery)setTimeout(recoveryForm,0);
- const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;document.body.append(file);
- file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;if(f.size>15*1024*1024)throw Error('Backup is too large.');await importData(JSON.parse(await f.text()));file.value='';});
+ const file=document.createElement('input');file.type='file';file.accept='.json,.json.gz,.gz,application/json,application/gzip';file.hidden=true;document.body.append(file);
+ file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const record=await readBackupValue(f);const data=backupData(record);await importData(record?.format===RECOVERY_FORMAT?validationNotebook(data,empty()):data);file.value='';});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
  return {ready,refresh:()=>sync?.sync({force:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
