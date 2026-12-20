@@ -117,3 +117,26 @@ export function calendarEventLabel(event,occurrence,entries={}){
  const age=birthdayAge(event,occurrence,entries);
  return age===null?event.title:`${age} · ${event.title}`;
 }
+
+// Notifications use the occurrence date, not the date the notice is delivered.
+export function birthdayNotificationLabel(event,occurrence,entries={}){
+ const age=birthdayAge(event,occurrence,entries);
+ return age===null?event.title:`${event.title} · turns ${age}`;
+}
+export function birthdayNoticesForDay(events,date,entries={}){
+ const notices=new Map();
+ for(const event of events){
+  if(!isBirthdayEvent(event)||event.time||!eventOnDate(event,date)||event.date>date)continue;
+  if((!event.repeat||event.repeat==='none')&&event.date!==date)continue;
+  const birthYear=eventBirthYear(event,entries);
+  // A party, dinner or other one-off event is not a person's birthday reminder.
+  if(event.eventType!=='birthday'&&event.birthday!==true&&birthYear===null&&event.repeat!=='yearly'&&!event.google?.recurring)continue;
+  if(event.eventType!=='birthday'&&event.birthday!==true&&birthYear===null&&/\b(?:party|dinner|celebration|weekend|with)\b/i.test(event.title||''))continue;
+  const name=String(event.title||'').trim().toLowerCase().replace(/[’']s\s+birthdays?$/,' birthday').replace(/\s+/g,' ');
+  if(!name)continue;
+  const age=birthdayAge(event,date,entries);
+  const previous=notices.get(name);
+  if(!previous||previous.age===null&&age!==null)notices.set(name,{key:name,event,age,label:birthdayNotificationLabel(event,date,entries)});
+ }
+ return [...notices.values()];
+}

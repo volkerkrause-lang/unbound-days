@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {birthdayYearKey, birthdayAge, calendarEventLabel, eventBirthYear} from '../calendar.js';
+import {birthdayYearKey, birthdayAge, calendarEventLabel, eventBirthYear, birthdayNotificationLabel, birthdayNoticesForDay} from '../calendar.js';
 import {fromGoogle} from '../google.js';
 
 test('annual birthdays display the age reached in the date being viewed',()=>{
@@ -36,4 +36,22 @@ test('a Google birthday override follows the series, without rewriting Google',(
  assert.equal(birthdayAge(a,a.date,entries),25);
  assert.equal(birthdayAge(b,b.date,entries),26);
  assert.equal(calendarEventLabel(a,a.date),a.title);
+});
+
+test('birthday notifications use the age reached on the occurrence, even before the birthday',()=>{
+ const event={id:'birthday',title:"Alex's birthday",date:'2026-12-14',repeat:'yearly',birthYear:1990};
+ assert.equal(birthdayNotificationLabel(event,'2027-12-14'),"Alex's birthday · turns 37");
+ assert.equal(birthdayNotificationLabel({...event,birthYear:null},'2027-12-14'),"Alex's birthday");
+ assert.equal(birthdayNotificationLabel({id:'appointment',title:'Dentist'},'2027-12-14'),'Dentist');
+});
+test('daily notices include all-day native and yearly birthdays, skip unrelated events and deduplicate',()=>{
+ const e={id:'local',title:"Alex's birthday",date:'2026-12-14',repeat:'yearly',birthYear:1990};
+ const google=fromGoogle({id:'series_20271214',summary:'Alex birthday',eventType:'birthday',recurringEventId:'series',start:{date:'2027-12-14'},end:{date:'2027-12-15'}},'private');
+ const another={id:'friend',title:"Friend's birthday",date:'2027-12-14',repeat:'yearly'};
+ const party={id:'party',title:'Birthday party',date:'2027-12-14',repeat:'none'};
+ const unrelated={id:'other',title:'Review',date:'2027-12-14',repeat:'yearly'};
+ const notices=birthdayNoticesForDay([google,e,another,party,unrelated],'2027-12-14');
+ assert.deepEqual(notices.map(n=>n.label),["Alex's birthday · turns 37","Friend's birthday"]);
+ assert.equal(birthdayNoticesForDay([e,google],'2027-12-15').length,0);
+ assert.equal(birthdayNoticesForDay([{...e,deleted:true}],'2027-12-14').length,0);
 });
