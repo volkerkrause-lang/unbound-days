@@ -1,0 +1,42 @@
+/* A pair of quiet page rituals, not another dashboard or wizard. */
+.day-ritual-strip{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.35rem 0 .7rem;padding: .15rem 0 .55rem;border-bottom:1px solid color-mix(in srgb,var(--ink) 13%,transparent)}
+.day-ritual-strip button{display:inline-flex;align-items:center;gap:.45rem;min-height:34px;padding:.35rem .55rem;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font:600 .78rem var(--ui);letter-spacing:.015em}
+.day-ritual-strip button:hover,.day-ritual-strip button:focus-visible{background:#c4ad7f16;border-color:#c4ad7f55}
+.day-ritual-strip svg{width:18px;height:18px;stroke-width:1.5}
+.day-ritual-strip .morning{color:#8b6d36}.day-ritual-strip .evening{color:#596875}
+.day-ritual-strip .day-ritual-divider{flex:1;height:1px;background:linear-gradient(90deg,transparent,#ae9b7640,transparent)}
+.day-agenda-header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap}
+.day-agenda-mode{display:inline-flex;align-items:center;padding:2px;border:1px solid #af9d7c55;border-radius:7px;background:#ad977713}
+.day-agenda-mode button{min-height:28px;padding:.18rem .45rem;border:0;border-radius:5px;background:transparent;color:var(--ink);font:600 .72rem var(--ui)}
+.day-agenda-mode button[aria-pressed=true]{background:#e8e0cd;color:#443d32;box-shadow:0 1px 2px #33251a16}
+.day-ritual-sheet{padding:.25rem .1rem .55rem;color:var(--ink);max-width:620px;margin:auto}
+.day-ritual-sheet .ritual-date{font:1.28rem var(--serif);margin:0 .1rem .1rem}
+.day-ritual-sheet .ritual-kicker{font:600 .65rem var(--ui);letter-spacing:.18em;text-transform:uppercase;color:#90764e;margin-bottom:.25rem}
+.day-ritual-sheet .ritual-intro{color:var(--muted);font:.88rem var(--ui);line-height:1.45;margin:0 0 1rem}
+.day-ritual-sheet .ritual-horizon{display:flex;gap:.55rem;align-items:center;border:1px solid #ac98772d;border-radius:9px;padding:.5rem .65rem;background:#ad97770a;font:.78rem var(--ui);line-height:1.4}
+.day-ritual-sheet .ritual-horizon svg{width:24px;height:24px;flex:none}
+.day-ritual-sheet section{margin-top:.85rem;padding-top:.8rem;border-top:1px solid #ae9b7640}
+.day-ritual-sheet h3{font:600 1rem var(--serif);margin:0 0 .45rem;color:var(--ink)}
+.ritual-agenda-line{display:flex;gap:.55rem;align-items:flex-start;padding:.35rem .15rem;border-bottom:1px solid #ae9b761f;font:.82rem var(--ui)}
+.ritual-agenda-line time{color:var(--muted);flex:0 0 4.3rem;font-variant-numeric:tabular-nums}
+.ritual-agenda-line span{overflow-wrap:anywhere}
+.ritual-task-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem .6rem;padding:.45rem .05rem;border-bottom:1px solid #ae9b762f;font:.84rem var(--ui)}
+.ritual-task-line>span{overflow-wrap:anywhere}
+.ritual-task-actions{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;justify-content:flex-end}
+.ritual-task-actions button{padding:.3rem .4rem;font:.7rem var(--ui);min-height:32px;border:1px solid #b5a88966;border-radius:6px;background:#b7c5a51e;color:var(--ink)}
+.ritual-task-actions button:last-child{background:transparent;color:var(--muted);border-color:transparent}
+.ritual-task-actions button:disabled{opacity:.55}
+.ritual-priority{display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem}
+.ritual-priority>span{font:600 .78rem var(--serif);color:#a88651}
+.ritual-priority input{flex:1;min-width:0;border:0;border-bottom:1px solid #b29b7555;background:transparent;padding:.35rem .25rem;color:var(--ink)}
+.day-ritual-sheet textarea{width:100%;min-height:65px}
+.day-ritual-sheet .ritual-footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+.day-ritual-sheet .ritual-complete{font-size:.82rem;line-height:1.45;color:var(--muted);padding:.2rem 0}
+@media(max-width:600px){.day-ritual-strip{margin:.15rem 0 .45rem;padding-bottom:.3rem}.day-ritual-strip button{min-height:32px;padding:.2rem .3rem;gap:.28rem;font-size:.72rem}.day-ritual-strip svg{width:15px;height:15px}.day-ritual-sheet .ritual-date{font-size:1.12rem}.ritual-task-line{grid-template-columns:1fr}.ritual-task-actions{justify-content:flex-start}.day-agenda-mode button{min-height:27px}}
+
+/* Share the existing calendar action rail rather than adding another banner. */
+.calendar-highlight-tools .day-ritual-strip{flex:1;margin:0;padding:0;border:0;justify-content:flex-end;min-width:0;gap:.3rem}
+.calendar-highlight-tools .day-ritual-strip button{background:transparent;border:1px solid transparent;padding:.22rem .4rem;min-height:30px;white-space:nowrap}
+.calendar-highlight-tools .day-ritual-strip button:hover,.calendar-highlight-tools .day-ritual-strip button:focus-visible{border-color:#c4ad7f55;background:#c4ad7f16}
+.calendar-highlight-tools .day-ritual-divider{display:none}
+@media(max-width:400px){.calendar-highlight-tools .day-ritual-strip button{padding:.18rem .22rem;font-size:.70rem;gap:.2rem}.calendar-highlight-tools .day-ritual-strip svg{width:14px;height:14px}}
