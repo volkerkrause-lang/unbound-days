@@ -2,11 +2,13 @@ name: Check and publish Unbound Days
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: false
 jobs:
   check:
@@ -32,7 +34,7 @@ jobs:
   deploy:
     name: Publish to GitHub Pages
     needs: check
-    if: github.event.repository.private == false || vars.PAGES_ENABLED == 'true'
+    if: (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && (github.event.repository.private == false || vars.PAGES_ENABLED == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: read
