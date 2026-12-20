@@ -182,7 +182,7 @@ function rectangleFit(points,box,length){
  const side=Math.min(box.w,box.h),perimeter=2*(box.w+box.h);
  if(length<perimeter*.86||length>perimeter*1.14)return null;
  const edgeErrors=box.rotated.map(p=>Math.min(Math.abs(p.x-box.l),Math.abs(p.x-box.r),Math.abs(p.y-box.t),Math.abs(p.y-box.b)));
- if(mean(edgeErrors)>Math.max(1.8,side*.035)||Math.max(...edgeErrors)>Math.max(4,side*.11))return null;
+ if(mean(edgeErrors)>Math.max(2.5,side*.05)||Math.max(...edgeErrors)>Math.max(6,side*.13))return null;
  let cs=corners(box);
  if(cs.some(c=>Math.min(...box.rotated.map(p=>distance(c,p)))>Math.max(5,side*.13)))return null;
  const direction=winding(box.rotated,box.cx,box.cy);if(!direction)return null;
@@ -203,7 +203,7 @@ function ellipseFit(points,box,length){
  const rx=box.w/2,ry=box.h/2,normal=box.rotated.map(p=>({x:(p.x-box.cx)/rx,y:(p.y-box.cy)/ry}));
  const radialErrors=normal.map(p=>Math.abs(Math.hypot(p.x,p.y)-1));
  const error=mean(radialErrors);
- if(error>.065||Math.max(...radialErrors)>.19)return null;
+ if(error>.085||Math.max(...radialErrors)>.23)return null;
  const perimeter=Math.PI*(3*(rx+ry)-Math.sqrt((3*rx+ry)*(rx+3*ry)));
  if(length<perimeter*.84||length>perimeter*1.15)return null;
  const direction=winding(normal,0,0);if(!direction)return null;
@@ -224,15 +224,15 @@ export function recogniseInkShape(points,width,height){
  if(length<30)return null;
  // Check all original points for a line so tiny hooks and reversals are not
  // accidentally lost by resampling. Very small handwriting marks are ignored.
- if(chord>=30&&chord/length>=.94){
-  const tolerance=Math.max(2.2,Math.min(6,chord*.036));
+ if(chord>=30&&chord/length>=.90){
+  const tolerance=Math.max(3.2,Math.min(9,chord*.05));
   let sum=0,max=0,previous=0,backtrack=0;
   for(const p of pixels){const error=pointToLine(p,first,last),position=segmentProjection(p,first,last);sum+=error;max=Math.max(max,error);backtrack+=Math.max(0,previous-position);previous=position;}
-  if(sum/pixels.length<=tolerance*.5&&max<=tolerance&&backtrack<.025){
+  if(sum/pixels.length<=tolerance*.5&&max<=tolerance&&backtrack<.04){
    return {kind:'line',points:straightenInkLine(points[0],points.at(-1),width,height)};
   }
  }
- if(pixels.length<4||length<65||chord>Math.max(8,Math.min(14,length*.07)))return null;
+ if(pixels.length<4||length<65||chord>Math.max(8,Math.min(20,length*.085)))return null;
  const uniform=resample(pixels,Math.max(48,Math.min(96,Math.ceil(length/3))),length),box=minimumBox(uniform),p=mean(pixels.map(pressure));
  const rectangle=rectangleFit(uniform,box,length);
  if(rectangle)return {kind:'rectangle',points:toNormal(rectangle,width,height,p)};
@@ -244,16 +244,23 @@ export function recogniseInkShape(points,width,height){
 /** One hold controller per active stroke. The caller owns pointer capture,
  * persistence and undo. Only the active stroke is ever changed here. */
 export function createHoldStraightener({stroke,getSize,onChange=()=>{},onSnap=()=>{},isCurrent=()=>true,delay=450,radius=8,setTimer=setTimeout,clearTimer=clearTimeout}={}){
- let timer=null,anchor=stroke?.points?.at(-1),snapped=null,cancelled=false;
+ let timer=null,anchor=stroke?.points?.at(-1),snapped=null,cancelled=false,attemptedCount=-1;
  const clear=()=>{if(timer!==null){clearTimer(timer);timer=null;}};
- const armedSize=getSize?.();
- function currentSize(){const size=getSize?.();return size&&finiteSize(size.width,size.height)?size:null;}
+ function currentSize(){const size=getSize?.();return size&&finiteSize(size.width,size.height)?{width:size.width,height:size.height}:null;}
+ let geometry=currentSize();
+ // CSS fractional rounding and backing-bitmap/device-pixel-ratio changes are
+ // not a different physical gesture. A real layout resize invalidates only
+ // the pending attempt, not the controller for the rest of that stroke.
+ const sameSize=(a,b)=>a&&b&&Math.abs(a.width-b.width)<.5&&Math.abs(a.height-b.height)<.5;
  function arm(){
   clear();if(cancelled||snapped||!validPoint(anchor)||!['pen','pencil','highlighter'].includes(stroke?.tool))return;
   const expected=currentSize();if(!expected)return;
+  geometry=expected;
   timer=setTimer(()=>{
    timer=null;if(cancelled||snapped||!isCurrent())return;
-   const size=currentSize();if(!size||size.width!==expected.width||size.height!==expected.height)return;
+   const size=currentSize();
+   if(!sameSize(size,expected)){geometry=size;attemptedCount=-1;return;}
+   attemptedCount=stroke.points.length;
    const recognised=recogniseInkShape(stroke.points,size.width,size.height);
    if(!recognised)return;
    snapped=recognised.kind;stroke.points=recognised.points;onChange();onSnap(snapped);
@@ -264,14 +271,21 @@ export function createHoldStraightener({stroke,getSize,onChange=()=>{},onSnap=()
   get snapped(){return snapped;},
   update(point){
    if(cancelled||!isCurrent()||!validPoint(point))return false;
-   const size=currentSize();if(!size||size.width!==armedSize?.width||size.height!==armedSize?.height){clear();cancelled=true;return false;}
+   const size=currentSize();if(!size){clear();geometry=null;attemptedCount=-1;return false;}
+   if(!sameSize(size,geometry)){clear();geometry=size;anchor=normalPoint(point);attemptedCount=-1;}
    if(snapped==='line'){
     const fresh=straightenInkLine(stroke.points[0],point,size.width,size.height),last=stroke.points.at(-1);
     if(!fresh||pixelDistance(fresh.at(-1),last,size.width,size.height)<.1)return false;
     stroke.points=fresh;onChange();return true;
    }
    if(snapped)return false;
-   if(!validPoint(anchor)||pixelDistance(anchor,point,size.width,size.height)>radius){anchor=normalPoint(point);arm();}
+   if(!validPoint(anchor)||pixelDistance(anchor,point,size.width,size.height)>radius){
+    anchor=normalPoint(point);arm();
+   }else if(timer===null&&stroke.points.length!==attemptedCount){
+    // A previous pause may have occurred before the stroke became long or
+    // closed enough. A small but real continuation must get a fresh hold.
+    anchor=normalPoint(point);arm();
+   }
    return false;
   },
   cancel(){cancelled=true;clear();},

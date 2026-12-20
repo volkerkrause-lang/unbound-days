@@ -1,9 +1,9 @@
-import {drawInkStroke,eventToInkPoint,appendPointerSamples} from './idea-workspace.js?v=0.4.288';
-import {createVoiceRecorder} from './voice-recorder.js?v=0.4.288';
-import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.4.288';
-import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.4.288';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.4.288';
-import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.4.288';
+import {drawInkStroke,eventToInkPoint,appendPointerSamples,createHoldStraightener} from './idea-workspace.js?v=0.4.289';
+import {createVoiceRecorder} from './voice-recorder.js?v=0.4.289';
+import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.4.289';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.4.289';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.4.289';
+import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.4.289';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -2226,7 +2226,7 @@ export function mountPlanningCanvas(canvas,key,history,options){
  const {undo,redo}=history;
  let paths=clone(options.ink()[key]||[]),active=null,activePointerId=null,activePointerType=null;
  let tool='pen',colour='#313a41',size=3,ctx,width=0,height=0,dpr=0,frame=null;
- let redoBeforeStroke=[],lastCheckpoint=0,disposed=false;
+ let redoBeforeStroke=[],lastCheckpoint=0,disposed=false,straightener=null;
  canvas.style.touchAction='none';
 
  const draw=()=>{
@@ -2280,8 +2280,13 @@ export function mountPlanningCanvas(canvas,key,history,options){
  const finish=e=>{
   if(activePointerId===null||e&&e.pointerId!==activePointerId)return;
   const id=activePointerId;
-  if(e?.type==='pointerup'&&active&&canWrite())
-   appendPointerSamples(active.points,e,canvas.getBoundingClientRect());
+  if(e?.type==='pointerup'&&active&&canWrite()){
+   const rect=canvas.getBoundingClientRect();
+   if(straightener?.snapped)straightener.update(eventToInkPoint(e,rect));
+   else appendPointerSamples(active.points,e,rect);
+  }
+  straightener?.cancel();straightener=null;
+  if(canvas.dataset)delete canvas.dataset.inkSnapped;
   activePointerId=null;activePointerType=null;
   if(active){active=null;commit();}
   release(id);
@@ -2291,6 +2296,7 @@ export function mountPlanningCanvas(canvas,key,history,options){
   // A real pen takes over a palm-first contact, even if finger drawing is
   // enabled. Restore the pre-contact drawing and history before starting it.
   const id=activePointerId;
+  straightener?.cancel();straightener=null;if(canvas.dataset)delete canvas.dataset.inkSnapped;
   activePointerId=null;activePointerType=null;active=null;
   paths=undo.pop()||paths;
   redo.splice(0,redo.length,...redoBeforeStroke);
@@ -2315,14 +2321,25 @@ export function mountPlanningCanvas(canvas,key,history,options){
   undo.push(clone(paths));redoBeforeStroke=redo.slice();redo.length=0;
   active={tool,color:colour,size:tool==='eraser'?size*3:size,points:[p]};
   paths.push(active);
+  if(['pen','pencil','highlighter'].includes(tool)){
+   const stroke=active;
+   straightener=createHoldStraightener({stroke,getSize:()=>canvas.getBoundingClientRect(),
+    isCurrent:()=>!disposed&&canvas.isConnected&&canWrite()&&active===stroke&&activePointerId!==null,
+    onChange:()=>{checkpoint(true);requestDraw();},
+    onSnap:kind=>{if(canvas.dataset)canvas.dataset.inkSnapped=kind;options.toast?.(kind==='line'?'Line straightened · drag to adjust':'Shape straightened');}});
+  }
   checkpoint(true);requestDraw();
  };
  canvas.onpointermove=e=>{
   if(disposed||!active||e.pointerId!==activePointerId||!canWrite())return;
   e.preventDefault();
-  const count=active.points.length;
-  appendPointerSamples(active.points,e,canvas.getBoundingClientRect());
-  if(active.points.length!==count){checkpoint();requestDraw();}
+  const count=active.points.length,rect=canvas.getBoundingClientRect();
+  if(straightener?.snapped)straightener.update(eventToInkPoint(e,rect));
+  else {
+   const last=appendPointerSamples(active.points,e,rect);
+   straightener?.update(last);
+   if(active.points.length!==count){checkpoint();requestDraw();}
+  }
  };
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
  // iOS may also emit TouchEvents for an active Pencil contact. Do not let

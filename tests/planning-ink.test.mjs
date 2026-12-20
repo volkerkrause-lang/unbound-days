@@ -137,3 +137,18 @@ test('legacy save fallback persists a completed stroke; blocked or replaced note
   n2.event('pointerdown');n2.event('pointerup');assert.equal(n2.commits.length,0);
  }finally{n2.cleanup();}
 });
+
+test('form canvas can hold to straighten successive strokes with one save per gesture',async()=>{
+ const n=fixture();try{
+  for(let i=0;i<2;i++){
+   n.event('pointerdown',{x:30,y:50+i*30});
+   n.event('pointermove',{x:70,y:52+i*30});
+   n.event('pointermove',{x:150,y:50+i*30});
+   await new Promise(resolve=>setTimeout(resolve,550));
+   n.event('pointerup',{x:155,y:50+i*30});
+   assert.equal(n.commits.length,i+1);
+   assert.equal(n.store[key][i].points.length,2);
+   assert.equal(n.store[key][i].points[0].y,n.store[key][i].points[1].y);
+  }
+ }finally{n.cleanup();}
+});
