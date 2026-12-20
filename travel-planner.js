@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=1';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.285';
 const sections=[['bookings','✈️','Bookings','#dce8f4'],['itinerary','🧭','Itinerary','#dbe9df'],['packing','🧳','Packing List','#f6e8c9'],['ideas','✦','Saved ideas','#f2dce0'],['budget','◉','Budget','#e9e0f3']];
 const bookingTypes=['Flight','Accommodation','Train','Transport','Car hire','Tour','Excursion','Event','Restaurant','Other'];
 const bookingFieldConfig={
