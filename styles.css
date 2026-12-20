@@ -7357,6 +7357,7 @@ body:has(dialog[open]) #app .shared-write-tools {
   position: relative;
 }
 #calendar-highlight-canvas {
+  mix-blend-mode: multiply;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -21155,3 +21156,8 @@ body.quick-capture-launch .qc-one-page .quick-capture-writing textarea {
     display: none !important;
   }
 }
+
+/* Explicit freehand mode keeps iPad Scribble available in the text field. */
+.day-ink-toggle { right: 46px; }
+.day-ink-toggle[aria-pressed='true'] { background: #dce9da; color: #345c43; border-color: #779479; opacity:1; }
+canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
