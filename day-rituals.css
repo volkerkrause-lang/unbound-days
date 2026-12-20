@@ -183,3 +183,42 @@
 .ritual-weather-controls button{min-height:40px;white-space:nowrap;padding:6px 9px;font-size:12px}
 .ritual-weather-location small{display:block;color:#60725f;font-size:11px}
 @media(max-width:600px){.ritual-weather-controls button,.ritual-weather-controls input{min-height:44px}.ritual-weather-location summary{min-height:36px}}
+
+
+/* A quiet end-of-day close, using the selected cover and existing book scene. */
+.evening-sheet .ritual-footer .ritual-close-book{
+ display:flex;align-items:center;justify-content:center;gap:8px;flex:1 0 100%;min-height:48px;margin-top:5px;border-radius:10px;
+ background:linear-gradient(115deg,#4a5985,#6674a0);border:1px solid #64739b;color:#fffdf9;font:600 14px var(--ui)
+}
+.ritual-close-book svg{width:23px;height:23px;flex:none}
+.ritual-close-book small{font:400 11px var(--ui);opacity:.87}
+.ritual-closing-cover{z-index:1;will-change:rotate,opacity}
+.ritual-closing-paper{position:absolute;z-index:0;border-radius:5px 14px 14px 5px;pointer-events:none;
+ background:repeating-linear-gradient(0deg,#fcf7eb 0px,#fcf7eb 5px,#e0d9c8 6px,#fcf7eb 7px);
+ box-shadow:2px 4px 12px #2b1d1644;border:1px solid #c8bcaa}
+@media(max-width:600px){.ritual-close-book small{font-size:10px}.evening-sheet .ritual-footer .ritual-close-book{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.ritual-closing-paper{display:none}.ritual-closing-cover{will-change:auto}}
+
+
+/* Optional summaries stay out of the way until needed. */
+.day-ritual-sheet [data-ritual-strip][hidden]{display:none!important}
+.ritual-customise{margin:6px 0 4px;font:12px/1.4 var(--ui);color:var(--muted)}
+.ritual-customise summary{cursor:pointer;text-align:right;padding:5px 2px;min-height:30px}
+.ritual-customise-choices{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px;background:#f4f2eb;border:1px solid #ddd8ca;border-radius:8px}
+.ritual-customise-choices label{display:flex;gap:5px;align-items:center;min-height:32px;font-size:12px;white-space:nowrap}
+.ritual-customise-choices input{accent-color:#557e61;width:17px;height:17px}
+.ritual-customise small{display:block;font-size:11px;margin-top:4px}
+.ritual-extra-strip{display:flex;min-width:0;align-items:center;gap:6px;border:1px solid var(--step-rule,#d4dccb);border-radius:7px;padding:6px 8px;margin:5px 0;font:12px/1.4 var(--ui);background:#fffdfb90;color:var(--ink)}
+.ritual-extra-strip strong{flex:none;color:var(--step-accent,#54705f)}
+.ritual-extra-strip>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ritual-week-glance{margin:5px 0;border:1px solid var(--step-rule,#c8dcca);border-radius:7px;background:#fffdfb90;font:12px/1.4 var(--ui);color:#426b59}
+.ritual-week-glance summary{padding:7px 8px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none;min-width:0;min-height:32px}
+.ritual-week-glance summary:after{content:'›';margin-left:auto}
+.ritual-week-glance[open] summary:after{content:'⌄'}
+.ritual-week-count{font-weight:700;flex:none}
+.ritual-week-glance-label{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.ritual-week-glance ul{padding:2px 12px 8px 22px;margin:0;color:var(--ink);overflow-wrap:anywhere}
+.ritual-week-glance li{padding:2px 0}
+.ritual-friday-note{background:#e7eaf680;border:1px solid #c5c9e0;border-radius:8px;padding:6px 8px!important;color:#4e5d92!important;font:12px/1.4 var(--ui)!important}
+.ritual-task-actions .ritual-monday-action{background:#e2e7f3!important;border-color:#b7c4db!important;color:#43577d!important}
+@media(max-width:600px){.ritual-customise summary,.ritual-week-glance summary{min-height:36px}.ritual-customise-choices label{min-height:40px}.ritual-task-actions .ritual-monday-action{min-height:36px}}
