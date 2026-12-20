@@ -4,23 +4,23 @@ import {
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.285';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.285';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.285';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.285';
+} from './templates.js?v=0.4.286';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.286';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.286';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.286';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.285';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.285';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.285';
+} from './shared-notes.js?v=0.4.286';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.286';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.286';
 import {
   weatherLocationName,
   weatherWeekDays,
   weatherPeriodHeading,
-} from './calendar-weather.js?v=0.4.285';
+} from './calendar-weather.js?v=0.4.286';
 import {
   newCovers,
   coverById,
@@ -28,22 +28,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.285';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.285';
+} from './cover-library.js?v=0.4.286';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.286';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.285';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.285';
+} from './note-media.js?v=0.4.286';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.286';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.285';
-import { createTaskSync } from './google-tasks.js?v=0.4.285';
+} from './event-colours.js?v=0.4.286';
+import { createTaskSync } from './google-tasks.js?v=0.4.286';
 import {
   lists as taskLists,
   restoreTask,
@@ -56,18 +56,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.285';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.285';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.285';
-import { createTaskView } from './task-view.js?v=0.4.285';
-import { createTaskWidget } from './task-widget.js?v=0.4.285';
-import { createDictation } from './dictation.js?v=0.4.285';
-import * as Accounts from './accounts.js?v=0.4.285';
-import { mountAccounts } from './account-ui.js?v=0.4.285';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.285';
-import * as Gym from './gym.js?v=0.4.285';
-import * as PackGo from './pack-go.js?v=0.4.285';
-import { createMatrix } from './matrix.js?v=0.4.285';
+} from './tasks.js?v=0.4.286';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.286';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.286';
+import { createTaskView } from './task-view.js?v=0.4.286';
+import { createTaskWidget } from './task-widget.js?v=0.4.286';
+import { createDictation } from './dictation.js?v=0.4.286';
+import * as Accounts from './accounts.js?v=0.4.286';
+import { mountAccounts } from './account-ui.js?v=0.4.286';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.286';
+import * as Gym from './gym.js?v=0.4.286';
+import * as PackGo from './pack-go.js?v=0.4.286';
+import { createMatrix } from './matrix.js?v=0.4.286';
 import {
   dateKey,
   parseDate,
@@ -94,8 +94,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.285';
-import * as Google from './google.js?v=0.4.285';
+} from './calendar.js?v=0.4.286';
+import * as Google from './google.js?v=0.4.286';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -105,23 +105,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.285';
+} from './backup-recovery.js?v=0.4.286';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.285';
-import * as Dropbox from './dropbox.js?v=0.4.285';
-import * as Box from './box.js?v=0.4.285';
-import { cloudConfig } from './cloud-config.js?v=0.4.285';
+} from './backup-reminder.js?v=0.4.286';
+import * as Dropbox from './dropbox.js?v=0.4.286';
+import * as Box from './box.js?v=0.4.286';
+import { cloudConfig } from './cloud-config.js?v=0.4.286';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.285';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.285';
+} from './sync.js?v=0.4.286';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.286';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -143,9 +143,12 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.285';
+} from './planning-builder.js?v=0.4.286';
 import {
   drawInkStroke,
+  eventToInkPoint,
+  appendPointerSamples,
+  createHoldStraightener,
   normaliseStroke,
   selectedStrokeIndexes,
   selectionBounds,
@@ -153,7 +156,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.285';
+} from './idea-workspace.js?v=0.4.286';
 import {
   isScheduled,
   isComplete,
@@ -162,24 +165,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.285';
+} from './rituals.js?v=0.4.286';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.285';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.285';
-import * as TravelPlanner from './travel-planner.js?v=0.4.285';
-import * as TravelDocument from './travel-extractor.js?v=0.4.285';
-import * as MealPlanner from './meal-planner.js?v=0.4.285';
+} from './quick-capture.js?v=0.4.286';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.286';
+import * as TravelPlanner from './travel-planner.js?v=0.4.286';
+import * as TravelDocument from './travel-extractor.js?v=0.4.286';
+import * as MealPlanner from './meal-planner.js?v=0.4.286';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.285';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.285';
+} from './budget-planner.js?v=0.4.286';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.286';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2748,10 +2751,15 @@ function render() {
   // Quick Notes field. Keep its recording attached to that same modal.
   if (!modal.open || !modal.querySelector('[data-qc-text]')) dictation.dismiss();
   taskView.capture();
+  setupInk.finish?.();
+  inkHold?.cancel();
+  inkHold = null;
   if (inkDrawing) {
     saveIdeaInk();
     inkDrawing = null;
   }
+  customBuilder.finishDrawing?.();
+  for (const finish of simpleInkCleanups.splice(0)) finish();
   const oldPage = document.querySelector('.page-content'),
     oldScroll = oldPage?.scrollTop || 0,
     oldWindow = window.scrollY;
@@ -2906,7 +2914,102 @@ function calendarHighlightMarkup() {
     )
     .join(
       '',
-    )}</div><div class="highlight-picker-actions"><label>Custom colour <input type="color" data-highlight-colour value="${calendarHighlightColour}" aria-label="Highlight colour"></label><button type="button" data-action="highlight-undo">Undo</button><button type="button" data-action="highlight-clear">Erase highlights</button></div></div></div>`;
+    )}</div><div class="highlight-picker-actions"><label>Custom colour <input type="color" data-highlight-colour value="${calendarHighlightColour}" aria-label="Highlight colour"></label><button type="button" data-action="highlight-undo">Undo</button><button type="button" data-action="highlight-redo">Redo</button><button type="button" data-action="highlight-clear">Erase highlights</button></div></div></div>`;
+}
+
+
+const simpleInkCleanups = [];
+let inkHold = null;
+// Drawing modes are explicit; do not suppress touch or Scribble on text fields.
+function inkTouchGuard(canvas, enabled) {
+  const guard = event => { if (enabled() && event.cancelable) event.preventDefault(); };
+  canvas.addEventListener?.('touchstart', guard, {passive:false});
+  canvas.addEventListener?.('touchmove', guard, {passive:false});
+}
+function fingerDrawingAllowed() {
+  if(typeof state.settings.fingerDrawing==='boolean')return state.settings.fingerDrawing;
+  // Phones retain their finger-input workflow; tablets default to palm rejection.
+  return navigator.maxTouchPoints<=1 || (typeof innerWidth==='number'&&typeof innerHeight==='number'&&Math.min(innerWidth,innerHeight)<600);
+}
+function acceptsInkPointer(event) {
+  if (event.button > 0 || accountLocked || externalChange || storageCorrupt) return false;
+  if (event.pointerType === 'pen' || event.pointerType === 'mouse') return true;
+  // Explicitly enabled finger drawing remains available; pen-only mode ignores palms.
+  return event.pointerType === 'touch' && fingerDrawingAllowed();
+}
+function mountSimpleInk({canvas,surface,key,getPaths,enabled,newStroke,drawPath=drawInkStroke,getSize=()=>surface.getBoundingClientRect(),onDraw=()=>{},hold=false}) {
+  let pointer = null, pointerType=null, active = null, straightener = null, frame = 0, disposed = false;
+  let metrics = {width:1,height:1,dpr:1};
+  const draw = () => {
+    if (disposed || !canvas.isConnected) return;
+    const {width,height,dpr} = metrics, ctx=canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,width,height);
+    getPaths().forEach(path=>drawPath(ctx,path,width,height));
+    onDraw();
+  };
+  const schedule = () => { if (!frame) frame=requestAnimationFrame(()=>{frame=0;draw();}); };
+  const resize = () => {
+    const size=getSize(), width=Math.max(1,size.width), height=Math.max(1,size.height), dpr=devicePixelRatio||1;
+    const w=Math.max(1,Math.round(width*dpr)), h=Math.max(1,Math.round(height*dpr));
+    if (canvas.width!==w || canvas.height!==h) {straightener?.cancel();}
+    if (canvas.width!==w) canvas.width=w;
+    if (canvas.height!==h) canvas.height=h;
+    metrics={width,height,dpr};
+    schedule();
+  };
+  const checkpoint=()=>protectInk(key,getPaths());
+  const onSnap=kind=>{canvas.dataset.inkSnapped=kind;toast(kind==='line'?'Line straightened · drag to adjust':'Shape straightened');};
+  const samples = e => {
+    const rect=canvas.getBoundingClientRect();
+    if(straightener?.snapped) straightener.update(eventToInkPoint(e,rect));
+    else straightener?.update(appendPointerSamples(active.points,e,rect));
+    if(!straightener)appendPointerSamples(active.points,e,rect);
+  };
+  const finish = (event) => {
+    if (pointer===null || (event && event.pointerId!==pointer)) return;
+    if (event?.type==='pointerup' && active) samples(event);
+    straightener?.cancel();straightener=null;delete canvas.dataset.inkSnapped;
+    const id=pointer;pointer=null;pointerType=null;active=null;drawingPointers.delete(id);
+    if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    commitProtectedInk(key,getPaths());schedule();
+  };
+  const observer=new ResizeObserver(resize);
+  observer.observe(surface);resize();
+  inkTouchGuard(canvas,enabled);
+  canvas.onpointerdown = e => {
+    if (!enabled() || !acceptsInkPointer(e)) return;
+    const point=eventToInkPoint(e,canvas.getBoundingClientRect());if(!point)return;
+    if(pointer!==null){
+      // A real pen wins over a tentative finger/palm contact on the same surface.
+      if(e.pointerType!=='pen'||pointerType!=='touch')return;
+      straightener?.cancel();straightener=null;
+      if(getPaths().at(-1)===active)getPaths().pop();
+      const previous=pointer;pointer=null;active=null;drawingPointers.delete(previous);
+      if(canvas.hasPointerCapture(previous))canvas.releasePointerCapture(previous);
+    }
+    e.preventDefault();e.stopPropagation();
+    pointer=e.pointerId;pointerType=e.pointerType;canvas.setPointerCapture(pointer);
+    active=newStroke(point);
+    getPaths().push(active);checkpoint();schedule();
+    if(hold){
+      const startStroke=active;
+      straightener=createHoldStraightener({stroke:startStroke,getSize:()=>metrics,isCurrent:()=>!disposed&&canvas.isConnected&&active===startStroke,onChange:()=>{checkpoint();schedule();},onSnap});
+      straightener.update(active.points[0]);
+    }
+  };
+  canvas.onpointermove = e => {
+    if (pointer!==e.pointerId || !active || !canvas.hasPointerCapture(e.pointerId)) return;
+    e.preventDefault();samples(e);checkpoint();schedule();
+  };
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
+  const cleanup=()=>{
+    finish();disposed=true;observer.disconnect();
+    if(frame)cancelAnimationFrame(frame);frame=0;
+    canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
+  };
+  return {draw:schedule,finish,cleanup};
 }
 
 function setupCalendarHighlight() {
@@ -2925,67 +3028,18 @@ function setupCalendarHighlight() {
         : view === 'week'
           ? monday(date)
           : date);
-  let strokes = structuredClone(state.ink[key] || []),
-    active = null;
-  const draw = () => {
-    const rect = page.getBoundingClientRect(),
-      dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(rect.width * dpr));
-    canvas.height = Math.max(1, Math.round(rect.height * dpr));
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.34;
-    ctx.lineWidth = 17;
-    for (const stroke of strokes) {
-      ctx.strokeStyle = stroke.color;
-      ctx.beginPath();
-      stroke.points.forEach((p, i) =>
-        i
-          ? ctx.lineTo(p.x * rect.width, p.y * rect.height)
-          : ctx.moveTo(p.x * rect.width, p.y * rect.height),
-      );
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  };
-  const resize = new ResizeObserver(draw),
-    listeners = new AbortController();
-  resize.observe(page);
-  calendarHighlightCleanup = () => {
-    resize.disconnect();
-    listeners.abort();
-  };
-  draw();
-  const point = (e) => {
-    const r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
-  };
+  let strokes = structuredClone(state.ink[key] || []), redo = [];
+  const listeners = new AbortController();
+  const drawing=mountSimpleInk({
+    canvas,surface:page,key,getPaths:()=>strokes,enabled:()=>calendarHighlightEnabled,
+    newStroke:p=>{redo=[];return {tool:'highlighter',color:calendarHighlightColour,size:17,opacity:.34,points:[p]};},
+    // Adapt older calendar {color,points} strokes for display without changing saved records.
+    drawPath:(ctx,stroke,width,height)=>drawInkStroke(ctx,{...stroke,tool:'highlighter',opacity:.34,size:17},width,height),
+    hold:true
+  });
+  calendarHighlightCleanup=()=>{drawing.cleanup();listeners.abort();};
   canvas.style.pointerEvents = calendarHighlightEnabled ? 'auto' : 'none';
   canvas.style.touchAction = calendarHighlightEnabled ? 'none' : 'auto';
-  canvas.onpointerdown = (e) => {
-    if (!calendarHighlightEnabled || active || e.button > 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    canvas.setPointerCapture(e.pointerId);
-    active = { color: calendarHighlightColour, points: [point(e)] };
-    strokes.push(active);
-    draw();
-  };
-  canvas.onpointermove = (e) => {
-    if (active && canvas.hasPointerCapture(e.pointerId)) {
-      active.points.push(point(e));
-      draw();
-    }
-  };
-  canvas.onpointerup = canvas.onpointercancel = (e) => {
-    if (active && canvas.hasPointerCapture(e.pointerId)) {
-      active = null;
-      state.ink[key] = strokes;
-      save();
-    }
-  };
   const toolbar = page.parentElement.querySelector('.calendar-highlight-tools'),
     toggle = toolbar.querySelector('[data-action="highlight-toggle"]'),
     picker = toolbar.querySelector('#calendar-highlight-picker');
@@ -2994,6 +3048,8 @@ function setupCalendarHighlight() {
     toggle.setAttribute('aria-expanded', 'false');
   };
   const setEnabled = (enabled) => {
+    if (enabled && document.body.classList.contains('day-pencil-mode')) {document.body.classList.remove('day-pencil-mode');setupDayInk.update?.();}
+    if (!enabled) drawing.finish();
     calendarHighlightEnabled = enabled;
     canvas.style.pointerEvents = enabled ? 'auto' : 'none';
     canvas.style.touchAction = enabled ? 'none' : 'auto';
@@ -3001,18 +3057,21 @@ function setupCalendarHighlight() {
     toggle.textContent = enabled ? '✓ Done' : '✎ Highlight';
     closePicker();
   };
+  setupCalendarHighlight.setEnabled=setEnabled;
   toolbar.querySelector('[data-action="highlight-undo"]').addEventListener('click', () => {
-    strokes.pop();
-    state.ink[key] = strokes;
-    save();
-    draw();
-  });
+    drawing.finish();if(!strokes.length)return;
+    redo.push(strokes.pop());commitProtectedInk(key,strokes);drawing.draw();
+  }, {signal:listeners.signal});
+  toolbar.querySelector('[data-action="highlight-redo"]').addEventListener('click', () => {
+    drawing.finish();if(!redo.length)return;
+    strokes.push(redo.pop());commitProtectedInk(key,strokes);drawing.draw();
+  }, {signal:listeners.signal});
   toolbar.querySelector('[data-action="highlight-clear"]').addEventListener('click', () => {
-    strokes = [];
-    state.ink[key] = [];
-    save();
-    draw();
-  });
+    drawing.finish();if(!strokes.length)return;
+    confirmAction('Clear highlights?', 'Remove the highlights on this calendar page? Your calendar entries and notes will be kept.', ()=>{
+      snapshot();strokes=[];redo=[];commitProtectedInk(key,strokes);drawing.draw();
+    });
+  }, {signal:listeners.signal});
   const chooseColour = (colour) => {
     calendarHighlightColour = colour;
     toolbar.querySelector('[data-highlight-colour]').value = colour;
@@ -3059,72 +3118,29 @@ function setupDayInk() {
   const canvas = document.querySelector('#day-ink-canvas'),
     surface = canvas?.parentElement;
   if (!canvas || !surface) return;
-  const key = `day:${date}:ink`,
-    paths = (state.ink[key] || []).map(normaliseStroke),
-    clearButton = surface.querySelector('[data-clear-day-ink]');
-  let active = null;
-  const draw = () => {
-    const r = surface.getBoundingClientRect(),
-      dpr = devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(r.width * dpr));
-    canvas.height = Math.max(1, Math.round(r.height * dpr));
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, r.width, r.height);
-    paths.forEach((p) => drawInkStroke(ctx, p, r.width, r.height));
-    if (clearButton) clearButton.disabled = !paths.length;
+  const key = `day:${date}:ink`, paths=(state.ink[key]||[]).map(normaliseStroke);
+  const clearButton=surface.querySelector('[data-clear-day-ink]');
+  const toggleButton=surface.querySelector('[data-toggle-day-ink]');
+  const enabled=()=>document.body.classList.contains('day-pencil-mode');
+  const drawing=mountSimpleInk({canvas,surface,key,getPaths:()=>paths,enabled,
+    newStroke:p=>normaliseStroke({tool:'pen',color:state.settings.noteColour||state.settings.ink||'#313a41',size:state.settings.noteSize||3,points:[p]}),
+    onDraw:()=>{if(clearButton)clearButton.disabled=!paths.length;}
+  });
+  const update=()=>{
+    const active=enabled();if(!active)drawing.finish();
+    canvas.style.pointerEvents=active?'auto':'none';
+    canvas.style.touchAction=active?'none':'auto';
+    toggleButton?.setAttribute('aria-pressed',String(active));
   };
-  const point = (e) => {
-    const r = canvas.getBoundingClientRect();
-    return {
-      x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-      y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
-      p: e.pressure || 0.5,
-    };
-  };
-  const update = () => {
-    const enabled = document.body.classList.contains('day-pencil-mode');
-    canvas.style.pointerEvents = enabled ? 'auto' : 'none';
-    canvas.style.touchAction = enabled ? 'none' : 'auto';
-  };
-  new ResizeObserver(draw).observe(surface);
-  draw();
-  update();
-  canvas.onpointerdown = (e) => {
-    const isPenInput = e.pointerType === 'pen' || (e.pointerType === 'touch' && e.buttons === 1);
-    if (canvas.style.pointerEvents !== 'auto' || !isPenInput || e.button > 0 || active) return;
-    e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
-    active = normaliseStroke({
-      tool: 'pen',
-      color: state.settings.noteColour || state.settings.ink || '#313a41',
-      size: state.settings.noteSize || 3,
-      points: [point(e)],
-    });
-    paths.push(active);
-    state.ink[key] = paths;
-    save();
-    draw();
-  };
-  canvas.onpointermove = (e) => {
-    if (!active || !canvas.hasPointerCapture(e.pointerId)) return;
-    e.preventDefault();
-    for (const sample of e.getCoalescedEvents?.()?.length ? e.getCoalescedEvents() : [e])
-      active.points.push(point(sample));
-    draw();
-  };
-  canvas.onpointerup =
-    canvas.onpointercancel =
-    canvas.onlostpointercapture =
-      (e) => {
-        if (!active) return;
-        active = null;
-        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-        state.ink[key] = paths;
-        save();
-        draw();
-      };
-  setupDayInk.update = update;
+  toggleButton?.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    document.body.classList.toggle('day-pencil-mode');
+    if(enabled() && calendarHighlightEnabled)setupCalendarHighlight.setEnabled?.(false);
+    update();
+    toast(enabled()?'Draw directly on this notes page. Tap the pen again to type.':'Freehand drawing off.');
+  });
+  simpleInkCleanups.push(drawing.cleanup);update();setupDayInk.update=update;
+
 }
 
 document.addEventListener(
@@ -3141,6 +3157,7 @@ document.addEventListener(
     e.preventDefault();
     e.stopImmediatePropagation();
     document.body.classList.toggle('day-pencil-mode');
+    if(document.body.classList.contains('day-pencil-mode') && calendarHighlightEnabled)setupCalendarHighlight.setEnabled?.(false);
     setupDayInk.update?.();
     document
       .querySelectorAll('[data-action="pencil"]')
@@ -3622,7 +3639,7 @@ function renderDay() {
     })
     .join(
       '',
-    )}</section><section>${heading('On the agenda', 'calendar', 'blue', 'M3 5h18M6 3v4m12-4v4M4 9h16v12H4z')}${events.map((e) => `<div class="agenda-item title-coloured ${isNotebookReminder(e) ? 'calendar-reminder-row' : ''}" style="${eventColourStyle(e)}"><span class="agenda-time">${e.time || 'All day'}</span><div><button data-edit-event="${e.id}" data-event-day="${date}" title="${isNotebookReminder(e) ? 'Reminder: ' : ''}${esc(calendarEventLabel(e, date, state.entries))}">${isNotebookReminder(e) ? eventIcons('bell') : ''}${birthdayEntryMarkup(e, date)}</button>${e.location && !e.mealPlannerRecipeId ? `<a class="agenda-meta agenda-location" href="${esc(eventMapsUrl(e.location))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(e.location)} in Google Maps">${eventIcons('pin')}${esc(e.location)}</a>` : ''}</div></div>`).join('') || '<div class="empty-note">A day with room to breathe.</div>'}<div class="calendar-agenda-actions"><button class="text-action" data-action="add-event">Add an appointment</button><div class="event-meal-actions"><button type="button" class="event-meal-launch" data-action="add-calendar-meal">${mealPlanner.calendarIcon()}<span>Plan a meal</span></button>${mealShoppingButton(date, events)}</div></div></section>${ritualSectionMarkup()}</div><div><section class="side-section"><div style="display:flex;justify-content:space-between;align-items:start">${heading('Things to do', 'tasks', 'indigo', 'M4 5h16v16H4zM8 12l2.5 2.5L16 9')}<span><button class="text-action" data-action="calendar-task-sync-check">Sync check</button> <button class="text-action" data-action="add-task">+ Task</button></span></div>${tasksFor(date).map(taskRow).join('') || '<div class="empty-note">What would you like to get done?</div>'}</section><section class="side-section day-ink-section">${heading('Notes', 'notes', 'ochre', 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')}<div class="day-ink-surface"><canvas id="day-ink-canvas" aria-label="Handwriting canvas for today"></canvas><button class="day-ink-clear" type="button" data-clear-day-ink="day:${date}:ink" aria-label="Clear handwritten notes" title="Clear handwriting" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button>${ruled(`day:${date}:notes`, 'Notes for today', 'style="min-height:240px"')}</div></section></div></div></section>`;
+    )}</section><section>${heading('On the agenda', 'calendar', 'blue', 'M3 5h18M6 3v4m12-4v4M4 9h16v12H4z')}${events.map((e) => `<div class="agenda-item title-coloured ${isNotebookReminder(e) ? 'calendar-reminder-row' : ''}" style="${eventColourStyle(e)}"><span class="agenda-time">${e.time || 'All day'}</span><div><button data-edit-event="${e.id}" data-event-day="${date}" title="${isNotebookReminder(e) ? 'Reminder: ' : ''}${esc(calendarEventLabel(e, date, state.entries))}">${isNotebookReminder(e) ? eventIcons('bell') : ''}${birthdayEntryMarkup(e, date)}</button>${e.location && !e.mealPlannerRecipeId ? `<a class="agenda-meta agenda-location" href="${esc(eventMapsUrl(e.location))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(e.location)} in Google Maps">${eventIcons('pin')}${esc(e.location)}</a>` : ''}</div></div>`).join('') || '<div class="empty-note">A day with room to breathe.</div>'}<div class="calendar-agenda-actions"><button class="text-action" data-action="add-event">Add an appointment</button><div class="event-meal-actions"><button type="button" class="event-meal-launch" data-action="add-calendar-meal">${mealPlanner.calendarIcon()}<span>Plan a meal</span></button>${mealShoppingButton(date, events)}</div></div></section>${ritualSectionMarkup()}</div><div><section class="side-section"><div style="display:flex;justify-content:space-between;align-items:start">${heading('Things to do', 'tasks', 'indigo', 'M4 5h16v16H4zM8 12l2.5 2.5L16 9')}<span><button class="text-action" data-action="calendar-task-sync-check">Sync check</button> <button class="text-action" data-action="add-task">+ Task</button></span></div>${tasksFor(date).map(taskRow).join('') || '<div class="empty-note">What would you like to get done?</div>'}</section><section class="side-section day-ink-section">${heading('Notes', 'notes', 'ochre', 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')}<div class="day-ink-surface"><canvas id="day-ink-canvas" aria-label="Handwriting canvas for today"></canvas><button class="day-ink-clear day-ink-toggle" type="button" data-toggle-day-ink aria-label="Toggle freehand drawing" aria-pressed="false" title="Freehand drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l4-1 12-12-3-3L5 16l-1 4zM14 7l3 3"/></svg></button><button class="day-ink-clear" type="button" data-clear-day-ink="day:${date}:ink" aria-label="Clear handwritten notes" title="Clear handwriting" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button>${ruled(`day:${date}:notes`, 'Notes for today', 'style="min-height:240px"')}</div></section></div></div></section>`;
 }
 
 function captureIdea() {
@@ -4183,7 +4200,7 @@ function birthdayYearsForm() {
 function settings() {
   openModal(
     'Your notebook settings',
-    `<section class="settings-section"><h3>Birthdays</h3><button class="secondary" data-action="birthday-years">Import birth years</button> ${Accounts.client ? `<button class="secondary" data-action="birthday-connect">${Google.birthdayContactsConnected() ? 'Refresh contact birth years' : 'Use birth years from Google Contacts'}</button><small>Reads birthday dates only, with your permission. Existing calendar entries stay unchanged.</small>` : ''}</section><section class="settings-section"><h3>My AI</h3><button type="button" class="secondary" data-action="personal-ai">Choose default AI</button></section><section class="settings-section"><button class="secondary" data-action="how-to-use">How to Use</button></section><section class="settings-section"><h3>Tasks</h3><label>Opening view <select data-task-opening><option value="last" ${state.settings.taskView?.opening !== 'today' ? 'selected' : ''}>Last-used list</option><option value="today" ${state.settings.taskView?.opening === 'today' ? 'selected' : ''}>Today across all lists</option></select></label><button class="secondary" data-action="tasks-sync">Sync Google Tasks</button> <button type="button" class="secondary" data-task-action="sync-details">Task sync details</button></section><section class="settings-section"><h3>Google Calendar, Tasks & Drive</h3><p>${Google.connected() ? 'Connected. Google access renews automatically while you are logged in. Tasks and Drive backups synchronise while Unbound is open.' : 'Sign in with Google once to connect Calendar, Tasks and Drive. Your connection then restores on your devices when you log in.'}</p>${Accounts.client ? '' : `<label class="scratch-note" for="google-client">Google OAuth client ID</label><input type="text" id="google-client" data-no-writing-tools value="${esc(state.settings.googleClientId)}" placeholder="…apps.googleusercontent.com" autocomplete="off">`}<label class="check-label"><input type="checkbox" id="google-backup" checked> Automatically back up my whole notebook to my Google account</label><p class="scratch-note">Includes notes, tasks, goals, ink and your chosen cover. Backups are saved as complete copies in the visible Unbound folder in your Google Drive. Unbound only requests access to files it creates or that you open with it.</p><div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap"><button class="primary" data-action="google-connect" ${googleBusy ? 'disabled' : ''}>${Google.connected() ? 'Reconnect Google' : 'Connect Google Calendar, Tasks & Drive'}</button><button class="secondary" data-action="google-refresh" ${!Google.connected() || googleBusy ? 'disabled' : ''}>Refresh events</button>${Google.connected() ? '<button class="text-action" data-action="google-disconnect">Disconnect & clear cached events</button>' : ''}</div><details class="sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre></details><div id="google-error" class="error-text" role="alert">${esc(googleRestoreError)}</div>${
+    `<section class="settings-section"><h3>Handwriting</h3><button type="button" class="secondary" data-action="toggle-finger-drawing" aria-pressed="${fingerDrawingAllowed()}">${fingerDrawingAllowed()?'✓ Finger drawing on':'Allow finger drawing'}</button><p class="scratch-note">Leave off for Apple Pencil or S Pen palm rejection. Turn on to draw with your finger too.</p></section><section class="settings-section"><h3>Birthdays</h3><button class="secondary" data-action="birthday-years">Import birth years</button> ${Accounts.client ? `<button class="secondary" data-action="birthday-connect">${Google.birthdayContactsConnected() ? 'Refresh contact birth years' : 'Use birth years from Google Contacts'}</button><small>Reads birthday dates only, with your permission. Existing calendar entries stay unchanged.</small>` : ''}</section><section class="settings-section"><h3>My AI</h3><button type="button" class="secondary" data-action="personal-ai">Choose default AI</button></section><section class="settings-section"><button class="secondary" data-action="how-to-use">How to Use</button></section><section class="settings-section"><h3>Tasks</h3><label>Opening view <select data-task-opening><option value="last" ${state.settings.taskView?.opening !== 'today' ? 'selected' : ''}>Last-used list</option><option value="today" ${state.settings.taskView?.opening === 'today' ? 'selected' : ''}>Today across all lists</option></select></label><button class="secondary" data-action="tasks-sync">Sync Google Tasks</button> <button type="button" class="secondary" data-task-action="sync-details">Task sync details</button></section><section class="settings-section"><h3>Google Calendar, Tasks & Drive</h3><p>${Google.connected() ? 'Connected. Google access renews automatically while you are logged in. Tasks and Drive backups synchronise while Unbound is open.' : 'Sign in with Google once to connect Calendar, Tasks and Drive. Your connection then restores on your devices when you log in.'}</p>${Accounts.client ? '' : `<label class="scratch-note" for="google-client">Google OAuth client ID</label><input type="text" id="google-client" data-no-writing-tools value="${esc(state.settings.googleClientId)}" placeholder="…apps.googleusercontent.com" autocomplete="off">`}<label class="check-label"><input type="checkbox" id="google-backup" checked> Automatically back up my whole notebook to my Google account</label><p class="scratch-note">Includes notes, tasks, goals, ink and your chosen cover. Backups are saved as complete copies in the visible Unbound folder in your Google Drive. Unbound only requests access to files it creates or that you open with it.</p><div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap"><button class="primary" data-action="google-connect" ${googleBusy ? 'disabled' : ''}>${Google.connected() ? 'Reconnect Google' : 'Connect Google Calendar, Tasks & Drive'}</button><button class="secondary" data-action="google-refresh" ${!Google.connected() || googleBusy ? 'disabled' : ''}>Refresh events</button>${Google.connected() ? '<button class="text-action" data-action="google-disconnect">Disconnect & clear cached events</button>' : ''}</div><details class="sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre></details><div id="google-error" class="error-text" role="alert">${esc(googleRestoreError)}</div>${
       state.googleCalendars.length
         ? `<div>${state.googleCalendars.map((c) => `<div class="calendar-option"><label><input type="checkbox" data-calendar-toggle="${esc(c.id)}" ${state.settings.selectedCalendars.includes(c.id) ? 'checked' : ''}>${esc(c.summary)}</label><small>${c.accessRole === 'reader' ? 'Read only' : ''}</small></div>`).join('')}</div><label class="check-label">Default calendar <select id="default-calendar">${state.googleCalendars
             .filter((c) => ['owner', 'writer'].includes(c.accessRole))
@@ -4406,7 +4423,7 @@ document.addEventListener(
   },
   { capture: true },
 );
-for (const type of ['pointerup', 'pointercancel'])
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
   window.addEventListener(type, (e) => drawingPointers.delete(e.pointerId), { capture: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) drawingPointers.clear();
@@ -4436,8 +4453,9 @@ let inkCheckpointAt = 0,
   inkCheckpointPending = null;
 function protectInk(key, paths) {
   state.ink[key] = paths;
+  const changedSurface = inkCheckpointPending?.key !== key;
   inkCheckpointPending = { key, paths };
-  if (Date.now() - inkCheckpointAt < 250) return;
+  if (!changedSurface && Date.now() - inkCheckpointAt < 600) return;
   inkCheckpointAt = Date.now();
   try {
     localStorage.setItem(
@@ -4455,14 +4473,20 @@ function protectInk(key, paths) {
       });
   }
 }
+function commitProtectedInk(key, paths) {
+  if (accountLocked || externalChange || storageCorrupt) return;
+  state.ink[key] = structuredClone(paths);
+  const saved = save();
+  if (inkCheckpointPending?.key === key) {
+    inkCheckpointPending = null;
+    if (saved && !storageError) {
+      try { localStorage.removeItem(KEY + '-active-ink'); } catch {}
+    }
+  }
+}
 function saveIdeaInk(live = false) {
   if (live) protectInk(inkNoteKey, inkPaths);
-  else {
-    state.ink[inkNoteKey] = structuredClone(inkPaths);
-    save();
-    inkCheckpointPending = null;
-    if (!storageError) localStorage.removeItem(KEY + '-active-ink');
-  }
+  else commitProtectedInk(inkNoteKey, inkPaths);
 }
 window.addEventListener('pagehide', () => {
   if (inkCheckpointPending) {
@@ -4501,75 +4525,19 @@ function setupTaskNoteInk() {
     const id = surface.dataset.taskNoteWriting,
       canvas = surface.querySelector('canvas');
     if (!id || !canvas) return;
-    const key = `task:${id}:ink`,
-      paths = (state.ink[key] || []).map(normaliseStroke);
-    let active = null,
-      enabled = false;
-    const draw = () => {
-      const dpr = devicePixelRatio || 1,
-        width = Math.max(1, surface.clientWidth),
-        height = Math.max(38, surface.querySelector('textarea')?.offsetHeight || 38);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      const pixelWidth = Math.max(1, Math.round(width * dpr)),
-        pixelHeight = Math.max(1, Math.round(height * dpr));
-      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-      paths.forEach((p) => drawInkStroke(ctx, p, width, height));
-    };
-    const point = (e) => {
-      const r = canvas.getBoundingClientRect();
-      return {
-        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
-        p: e.pressure || 0.5,
-      };
-    };
-    new ResizeObserver(draw).observe(surface);
-    draw();
-    canvas.dataset.taskNoteInkReady = 'true';
-    canvas.onpointerdown = (e) => {
-      if (
-        !enabled ||
-        !(e.pointerType === 'pen' || (e.pointerType === 'touch' && e.buttons === 1)) ||
-        e.button > 0 ||
-        active
-      )
-        return;
-      e.preventDefault();
-      canvas.setPointerCapture(e.pointerId);
-      active = normaliseStroke({
-        tool: 'pen',
-        color: state.settings.noteColour || state.settings.ink || '#313a41',
-        size: state.settings.noteSize || 3,
-        points: [point(e)],
-      });
-      paths.push(active);
-      state.ink[key] = paths;
-      save();
-      draw();
-    };
-    canvas.onpointermove = (e) => {
-      if (!active || !canvas.hasPointerCapture(e.pointerId)) return;
-      e.preventDefault();
-      for (const sample of e.getCoalescedEvents?.()?.length ? e.getCoalescedEvents() : [e])
-        active.points.push(point(sample));
-      draw();
-    };
-    canvas.onpointerup =
-      canvas.onpointercancel =
-      canvas.onlostpointercapture =
-        (e) => {
-          if (!active) return;
-          active = null;
-          if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-          state.ink[key] = paths;
-          save();
-          draw();
-        };
+    const key=`task:${id}:ink`, paths=(state.ink[key]||[]).map(normaliseStroke);
+    const enabled=()=>surface.classList.contains('ink-active');
+    const drawing=mountSimpleInk({canvas,surface,key,getPaths:()=>paths,enabled,
+      getSize:()=>{
+        const width=Math.max(1,surface.clientWidth),height=Math.max(38,surface.querySelector('textarea')?.offsetHeight||38);
+        canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;return {width,height};
+      },
+      newStroke:p=>normaliseStroke({tool:'pen',color:state.settings.noteColour||state.settings.ink||'#313a41',size:state.settings.noteSize||3,points:[p]})
+    });
+    canvas.dataset.taskNoteInkReady='true';
+    canvas.finishDrawing=drawing.finish;
+    simpleInkCleanups.push(drawing.cleanup);
+
   });
 }
 function setupInk() {
@@ -4600,8 +4568,10 @@ function setupInk() {
     const bounds = inkCanvas.getBoundingClientRect();
     if (!bounds.width) return;
     const scale = devicePixelRatio || 1;
-    inkCanvas.width = Math.max(1, Math.round(bounds.width * scale));
-    inkCanvas.height = Math.max(1, Math.round(bounds.height * scale));
+    const pixelWidth=Math.max(1,Math.round(bounds.width*scale)), pixelHeight=Math.max(1,Math.round(bounds.height*scale));
+    if(inkCanvas.width!==pixelWidth||inkCanvas.height!==pixelHeight){inkHold?.cancel();}
+    if(inkCanvas.width!==pixelWidth)inkCanvas.width=pixelWidth;
+    if(inkCanvas.height!==pixelHeight)inkCanvas.height=pixelHeight;
     inkContext = inkCanvas.getContext('2d');
     inkContext.setTransform(scale, 0, 0, scale, 0, 0);
     drawInk();
@@ -4736,8 +4706,9 @@ function setupInk() {
     redoBeforeStroke = [];
   // Keep the existing palm-rejection preference for finger input, while always
   // allowing a real stylus (including Samsung S Pen) to draw on the canvas.
-  const stylusOnly = navigator.maxTouchPoints > 1 && !state.settings.fingerDrawing;
+  const stylusOnly = !fingerDrawingAllowed();
   inkCanvas.style.touchAction = 'none';
+  inkTouchGuard(inkCanvas,()=>inkCanvas?.isConnected);
   const point = (e) => {
     const r = inkCanvas.getBoundingClientRect();
     return {
@@ -4765,15 +4736,17 @@ function setupInk() {
     if (sizePopover && !sizePopover.hidden) hideSizePopover();
     const isPenInput = e.pointerType === 'pen',
       isFingerTouch = e.pointerType === 'touch';
-    if (e.button > 0 || (stylusOnly && isFingerTouch && !isPenInput)) return;
+    if (e.button > 0 || accountLocked || externalChange || storageCorrupt || (stylusOnly && isFingerTouch && !isPenInput)) return;
     if (activePointer !== null) {
       if (!(isPenInput && activePointerType === 'touch')) return;
+      inkHold?.cancel();inkHold=null;
       if (inkDrawing && inkPaths.at(-1) === inkDrawing) inkPaths.pop();
       else if (inkTool === 'eraser' && inkUndo.length) inkPaths = inkUndo.pop();
       inkDrawing = null;
-      if (inkCanvas.hasPointerCapture(activePointer))
-        inkCanvas.releasePointerCapture(activePointer);
-      activePointer = null;
+      const previousPointer=activePointer;activePointer=null;
+      drawingPointers.delete(previousPointer);
+      if (inkCanvas.hasPointerCapture(previousPointer))
+        inkCanvas.releasePointerCapture(previousPointer);
       activePointerType = null;
       saveIdeaInk();
     }
@@ -4819,6 +4792,13 @@ function setupInk() {
       points: [p],
     });
     inkPaths.push(inkDrawing);
+    if(['pen','pencil','highlighter'].includes(inkTool)){
+      inkHold=createHoldStraightener({stroke:inkDrawing,getSize:()=>({width:inkCanvas.clientWidth,height:inkCanvas.clientHeight}),
+        isCurrent:()=>inkCanvas?.isConnected&&activePointer!==null,
+        onChange:()=>{saveIdeaInk(true);scheduleInkDraw();},
+        onSnap:kind=>{inkCanvas.dataset.inkSnapped=kind;toast(kind==='line'?'Line straightened · drag to adjust':'Shape straightened');}});
+      inkHold.update(p);
+    }
     saveIdeaInk(true);
     scheduleInkDraw();
   };
@@ -4846,18 +4826,11 @@ function setupInk() {
       return;
     }
     if (inkDrawing) {
-      const samples = e.getCoalescedEvents?.();
-      for (const sample of samples?.length ? samples : [e]) {
-        const next = point(sample),
-          last = inkDrawing.points.at(-1);
-        if (
-          !last ||
-          Math.hypot(
-            (next.x - last.x) * inkCanvas.clientWidth,
-            (next.y - last.y) * inkCanvas.clientHeight,
-          ) > 1
-        )
-          inkDrawing.points.push(next);
+      const rect=inkCanvas.getBoundingClientRect();
+      if(inkHold?.snapped) inkHold.update(eventToInkPoint(e,rect));
+      else {
+        const last=appendPointerSamples(inkDrawing.points,e,rect);
+        inkHold?.update(last);
       }
       saveIdeaInk(true);
       scheduleInkDraw();
@@ -4868,18 +4841,13 @@ function setupInk() {
     inkCanvas.onlostpointercapture =
       (e) => {
         if (e.pointerId !== activePointer) return;
-        if (e.type === 'pointerup' && inkDrawing) {
-          const p = point(e),
-            last = inkDrawing.points.at(-1);
-          if (
-            !last ||
-            Math.hypot(
-              (p.x - last.x) * inkCanvas.clientWidth,
-              (p.y - last.y) * inkCanvas.clientHeight,
-            ) > 1
-          )
-            inkDrawing.points.push(p);
+        if (e.type === 'pointerup' && inkDrawing && inkDrawing.tool!=='stroke-eraser') {
+          const rect=inkCanvas.getBoundingClientRect();
+          if(inkHold?.snapped)inkHold.update(eventToInkPoint(e,rect));
+          else appendPointerSamples(inkDrawing.points,e,rect);
         }
+        inkHold?.cancel();inkHold=null;delete inkCanvas.dataset.inkSnapped;
+        drawingPointers.delete(e.pointerId);
         activePointer = null;
         activePointerType = null;
         if (inkCanvas.hasPointerCapture(e.pointerId)) inkCanvas.releasePointerCapture(e.pointerId);
@@ -4897,8 +4865,10 @@ function setupInk() {
         if (inkDrawing) {
           inkDrawing = null;
           saveIdeaInk();
+          scheduleInkDraw();
         }
       };
+  setupInk.finish=()=>{if(activePointer!==null)inkCanvas.onpointercancel({type:'pointercancel',pointerId:activePointer});};
   document.querySelectorAll('[data-ink-tool]').forEach((b) => {
     b.classList.toggle('active', b.dataset.inkTool === inkTool);
     b.setAttribute('aria-pressed', String(b.dataset.inkTool === inkTool));
@@ -6244,6 +6214,10 @@ document.addEventListener('click', async (e) => {
         break;
       case 'settings':
         settings();
+        break;
+      case 'toggle-finger-drawing':
+        state.settings.fingerDrawing=!fingerDrawingAllowed();
+        save();render();settings();
         break;
       case 'how-to-use':
         howToUse();
@@ -7655,6 +7629,7 @@ function attachWritingTools(root) {
           canvas = surface?.querySelector('[data-task-note-canvas]');
         if (canvas?.dataset.taskNoteInkReady) {
           const enabled = b.dataset.action === 'pencil';
+          if(!enabled)canvas.finishDrawing?.();
           surface.classList.toggle('ink-active', enabled);
           canvas.style.pointerEvents = enabled ? 'auto' : 'none';
           canvas.style.touchAction = enabled ? 'none' : 'auto';
@@ -8567,8 +8542,9 @@ const customBuilder = createPlanningBuilder({
   entries: () => state.entries,
   ink: () => state.ink,
   notebookIdentity: () => KEY,
-  allowFinger: () => !!state.settings.fingerDrawing,
+  allowFinger: fingerDrawingAllowed,
   protectInk,
+  commitInk: commitProtectedInk,
   save,
   render,
   toast,
@@ -10760,7 +10736,11 @@ try {
   if (
     draft &&
     Array.isArray(draft.paths) &&
-    (state.notes.some((n) => n.id === draft.key) || draft.key.startsWith('planner:')) &&
+    (state.notes.some((n) => n.id === draft.key) ||
+      /^planner:/.test(draft.key) ||
+      /^day:\d{4}-\d{2}-\d{2}:ink$/.test(draft.key) ||
+      /^calendar-highlight:(?:day|week|month|year):\d{4}(?:-\d{2}){0,2}$/.test(draft.key) ||
+      state.tasks.some(t => !t.deleted && draft.key === `task:${t.id}:ink`)) &&
     draft.updatedAt > (Date.parse(state.savedAt) || 0)
   ) {
     state.ink[draft.key] = draft.paths;

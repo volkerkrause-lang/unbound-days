@@ -56,8 +56,11 @@ export function paperEntry(noteId, suffix = 'paper') {
 // One solid centreline for both Notes and planning drawings; no offset nib edges.
 export function drawInkStroke(ctx,path,width,height){
  const ps=path.points||[];if(!ps.length)return;
- ctx.globalCompositeOperation=path.tool==='eraser'?'destination-out':'source-over';
- ctx.globalAlpha=Number.isFinite(path.opacity)?path.opacity:path.tool==='pencil'?.72:1;
+ // Multiply translucent markers instead of reordering historical strokes. A
+ // highlighter laid over dark ink can only darken it; legacy erasers keep
+ // their chronological destination-out semantics.
+ ctx.globalCompositeOperation=path.tool==='eraser'?'destination-out':path.tool==='highlighter'?'multiply':'source-over';
+ ctx.globalAlpha=Number.isFinite(path.opacity)?path.opacity:path.tool==='pencil'?.72:path.tool==='highlighter'?.3:1;
  ctx.strokeStyle=path.color||'#313a41';ctx.lineWidth=path.size||3;
  ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
  const first=ps[0];
@@ -69,4 +72,208 @@ export function drawInkStroke(ctx,path,width,height){
  }
  ctx.stroke();
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+}
+
+// Normalised ink coordinates remain the only persisted shape format. CSS-pixel
+// distances keep input filtering and hold thresholds consistent on every DPR.
+const finiteSize=(width,height)=>Number.isFinite(width)&&Number.isFinite(height)&&width>0&&height>0;
+const validPoint=point=>point&&Number.isFinite(point.x)&&Number.isFinite(point.y);
+const pressure=point=>Number.isFinite(point?.p)&&point.p>0?Math.min(1,point.p):.5;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const pixelDistance=(a,b,width,height)=>Math.hypot((a.x-b.x)*width,(a.y-b.y)*height);
+const normalPoint=point=>({x:clamp(point.x),y:clamp(point.y),p:pressure(point)});
+
+export function eventToInkPoint(event,rect){
+ if(!event||!rect||!finiteSize(rect.width,rect.height)||!Number.isFinite(rect.left)||!Number.isFinite(rect.top)||!Number.isFinite(event.clientX)||!Number.isFinite(event.clientY))return null;
+ return {x:clamp((event.clientX-rect.left)/rect.width),y:clamp((event.clientY-rect.top)/rect.height),p:Number.isFinite(event.pressure)&&event.pressure>0?Math.min(1,event.pressure):.5};
+}
+
+export function appendDistinctPoint(points,point,width,height,minDistance=.35){
+ if(!Array.isArray(points)||!validPoint(point)||!finiteSize(width,height))return false;
+ const clean=normalPoint(point),last=points.at(-1);
+ if(last&&validPoint(last)&&pixelDistance(last,clean,width,height)<=Math.max(0,minDistance))return false;
+ points.push(clean);return true;
+}
+
+export function appendPointerSamples(points,event,rect){
+ if(!event||!rect||!finiteSize(rect.width,rect.height))return null;
+ let samples=[];
+ try{if(typeof event.getCoalescedEvents==='function')samples=event.getCoalescedEvents()||[];}catch{/* Safari may not supply coalesced events. */}
+ // A dispatched pointermove can repeat the last coalesced sample, or even
+ // contain an older coordinate. Avoid creating a backwards segment. Pointerup
+ // is different: the terminal position must be included if distinct.
+ const source=Array.from(samples).filter(sample=>sample&&
+   (sample.pointerId===undefined||event.pointerId===undefined||sample.pointerId===event.pointerId));
+ if(!source.length||event.type==='pointerup')source.push(event);
+ let last=null;
+ for(const sample of source){const point=eventToInkPoint(sample,rect);if(!point)continue;
+  appendDistinctPoint(points,point,rect.width,rect.height);last=point;
+ }
+ return last;
+}
+
+const angleSnap=7*Math.PI/180;
+export function straightenInkLine(start,end,width,height){
+ if(!validPoint(start)||!validPoint(end)||!finiteSize(width,height))return null;
+ let dx=(end.x-start.x)*width,dy=(end.y-start.y)*height;
+ if(Math.abs(dy)<=Math.abs(dx)*Math.tan(angleSnap))dy=0;
+ else if(Math.abs(dx)<=Math.abs(dy)*Math.tan(angleSnap))dx=0;
+ return [normalPoint(start),normalPoint({...end,x:start.x+dx/width,y:start.y+dy/height})];
+}
+
+const pathLength=points=>points.reduce((sum,p,i)=>i?sum+distance(p,points[i-1]):0,0);
+const mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
+const toPixels=(points,width,height)=>points.map(point=>({x:point.x*width,y:point.y*height,p:pressure(point)}));
+const toNormal=(points,width,height,p)=>points.map(point=>normalPoint({x:point.x/width,y:point.y/height,p}));
+const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+const pointToLine=(p,a,b)=>Math.abs(cross(a,b,p))/distance(a,b);
+const segmentProjection=(p,a,b)=>((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/(distance(a,b)**2);
+
+// Uniform arc-length samples avoid bias from the slow/stationary end of a
+// stroke. Limiting the fit to 96 samples also keeps a hold gesture cheap.
+function resample(points,count,length){
+ const result=[points[0]];let i=1,along=0;
+ for(let step=1;step<count-1;step++){
+  const target=length*step/(count-1);
+  while(i<points.length-1&&along+distance(points[i-1],points[i])<target){along+=distance(points[i-1],points[i]);i++;}
+  const a=points[i-1],b=points[i],span=distance(a,b),t=span?Math.max(0,Math.min(1,(target-along)/span)):0;
+  result.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+ }
+ result.push(points.at(-1));return result;
+}
+function convexHull(points){
+ const sorted=[...points].sort((a,b)=>a.x-b.x||a.y-b.y),lower=[],upper=[];
+ for(const point of sorted){while(lower.length>=2&&cross(lower.at(-2),lower.at(-1),point)<=0)lower.pop();lower.push(point);}
+ for(const point of sorted.reverse()){while(upper.length>=2&&cross(upper.at(-2),upper.at(-1),point)<=0)upper.pop();upper.push(point);}
+ return lower.slice(0,-1).concat(upper.slice(0,-1));
+}
+function boxAt(points,angle){
+ const cos=Math.cos(angle),sin=Math.sin(angle),rotate=p=>({x:p.x*cos+p.y*sin,y:-p.x*sin+p.y*cos}),unrotate=p=>({x:p.x*cos-p.y*sin,y:p.x*sin+p.y*cos});
+ const rotated=points.map(rotate),xs=rotated.map(p=>p.x),ys=rotated.map(p=>p.y);
+ const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys),w=r-l,h=b-t;
+ return {angle,l,r,t,b,w,h,rotated,rotate,unrotate,area:w*h,cx:(l+r)/2,cy:(t+b)/2};
+}
+function minimumBox(points){
+ const hull=convexHull(points);let best=null;
+ for(let i=0;i<hull.length;i++){
+  const a=hull[i],b=hull[(i+1)%hull.length],angle=Math.atan2(b.y-a.y,b.x-a.x),box=boxAt(points,angle);
+  if(!best||box.area<best.area)best=box;
+ }
+ return best;
+}
+function principalAngle(points){
+ const cx=mean(points.map(p=>p.x)),cy=mean(points.map(p=>p.y));let xx=0,yy=0,xy=0;
+ for(const p of points){const x=p.x-cx,y=p.y-cy;xx+=x*x;yy+=y*y;xy+=x*y;}
+ return .5*Math.atan2(2*xy,xx-yy);
+}
+function winding(points,cx,cy){
+ const angles=points.map(p=>Math.atan2(p.y-cy,p.x-cx));let turn=0,total=0;
+ for(let i=1;i<angles.length;i++){
+  let delta=angles[i]-angles[i-1];while(delta>Math.PI)delta-=2*Math.PI;while(delta< -Math.PI)delta+=2*Math.PI;
+  turn+=delta;total+=Math.abs(delta);
+ }
+ return Math.abs(turn)>=1.75*Math.PI&&Math.abs(turn)<=2.25*Math.PI&&total-Math.abs(turn)<.55?Math.sign(turn):0;
+}
+function corners(box){return [{x:box.l,y:box.t},{x:box.r,y:box.t},{x:box.r,y:box.b},{x:box.l,y:box.b}];}
+function rectangleFit(points,box,length){
+ if(!box||Math.min(box.w,box.h)<18||Math.max(box.w,box.h)/Math.min(box.w,box.h)>7)return null;
+ const snapAngle=Math.round(box.angle/(Math.PI/2))*Math.PI/2;
+ if(Math.abs(box.angle-snapAngle)<=angleSnap)box=boxAt(points,snapAngle);
+ const side=Math.min(box.w,box.h),perimeter=2*(box.w+box.h);
+ if(length<perimeter*.86||length>perimeter*1.14)return null;
+ const edgeErrors=box.rotated.map(p=>Math.min(Math.abs(p.x-box.l),Math.abs(p.x-box.r),Math.abs(p.y-box.t),Math.abs(p.y-box.b)));
+ if(mean(edgeErrors)>Math.max(1.8,side*.035)||Math.max(...edgeErrors)>Math.max(4,side*.11))return null;
+ let cs=corners(box);
+ if(cs.some(c=>Math.min(...box.rotated.map(p=>distance(c,p)))>Math.max(5,side*.13)))return null;
+ const direction=winding(box.rotated,box.cx,box.cy);if(!direction)return null;
+ if(direction<0)cs=cs.reverse();
+ const first=box.rotated[0];let start=0;for(let i=1;i<cs.length;i++)if(distance(first,cs[i])<distance(first,cs[start]))start=i;
+ cs=cs.slice(start).concat(cs.slice(0,start));
+ const geometry=[];
+ for(let i=0;i<4;i++){
+  const a=cs[i],b=cs[(i+1)%4],sideLength=distance(a,b);
+  // Keep the standard quadratic renderer's midpoint rounding below half a
+  // CSS pixel. Points near each corner make the shape visually crisp.
+  for(const offset of [0,.7,sideLength-.7])geometry.push(box.unrotate({x:a.x+(b.x-a.x)*offset/sideLength,y:a.y+(b.y-a.y)*offset/sideLength}));
+ }
+ geometry.push(geometry[0]);return geometry;
+}
+function ellipseFit(points,box,length){
+ if(!box||Math.min(box.w,box.h)<22||Math.max(box.w,box.h)/Math.min(box.w,box.h)>5)return null;
+ const rx=box.w/2,ry=box.h/2,normal=box.rotated.map(p=>({x:(p.x-box.cx)/rx,y:(p.y-box.cy)/ry}));
+ const radialErrors=normal.map(p=>Math.abs(Math.hypot(p.x,p.y)-1));
+ const error=mean(radialErrors);
+ if(error>.065||Math.max(...radialErrors)>.19)return null;
+ const perimeter=Math.PI*(3*(rx+ry)-Math.sqrt((3*rx+ry)*(rx+3*ry)));
+ if(length<perimeter*.84||length>perimeter*1.15)return null;
+ const direction=winding(normal,0,0);if(!direction)return null;
+ const theta=Math.atan2(normal[0].y,normal[0].x),count=Math.max(48,Math.min(128,Math.ceil(perimeter/5)));
+ const geometry=Array.from({length:count+1},(_,i)=>{
+  const a=theta+direction*i/count*Math.PI*2;return box.unrotate({x:box.cx+rx*Math.cos(a),y:box.cy+ry*Math.sin(a)});
+ });
+ return {geometry,error};
+}
+
+/** Recognise a deliberately held gesture. Reject small loops, partial shapes,
+ * retracing and open curves. The returned points use exactly the legacy format. */
+export function recogniseInkShape(points,width,height){
+ if(!finiteSize(width,height)||!Array.isArray(points)||points.length<2||points.some(p=>!validPoint(p)))return null;
+ const pixels=toPixels(points,width,height).filter((p,i,a)=>!i||distance(p,a[i-1])>.15);
+ if(pixels.length<2)return null;
+ const length=pathLength(pixels),first=pixels[0],last=pixels.at(-1),chord=distance(first,last);
+ if(length<30)return null;
+ // Check all original points for a line so tiny hooks and reversals are not
+ // accidentally lost by resampling. Very small handwriting marks are ignored.
+ if(chord>=30&&chord/length>=.94){
+  const tolerance=Math.max(2.2,Math.min(6,chord*.036));
+  let sum=0,max=0,previous=0,backtrack=0;
+  for(const p of pixels){const error=pointToLine(p,first,last),position=segmentProjection(p,first,last);sum+=error;max=Math.max(max,error);backtrack+=Math.max(0,previous-position);previous=position;}
+  if(sum/pixels.length<=tolerance*.5&&max<=tolerance&&backtrack<.025){
+   return {kind:'line',points:straightenInkLine(points[0],points.at(-1),width,height)};
+  }
+ }
+ if(pixels.length<4||length<65||chord>Math.max(8,Math.min(14,length*.07)))return null;
+ const uniform=resample(pixels,Math.max(48,Math.min(96,Math.ceil(length/3))),length),box=minimumBox(uniform),p=mean(pixels.map(pressure));
+ const rectangle=rectangleFit(uniform,box,length);
+ if(rectangle)return {kind:'rectangle',points:toNormal(rectangle,width,height,p)};
+ const ellipses=[box,boxAt(uniform,principalAngle(uniform))].map(candidate=>ellipseFit(uniform,candidate,length)).filter(Boolean).sort((a,b)=>a.error-b.error);
+ if(ellipses.length)return {kind:'ellipse',points:toNormal(ellipses[0].geometry,width,height,p)};
+ return null;
+}
+
+/** One hold controller per active stroke. The caller owns pointer capture,
+ * persistence and undo. Only the active stroke is ever changed here. */
+export function createHoldStraightener({stroke,getSize,onChange=()=>{},onSnap=()=>{},isCurrent=()=>true,delay=450,radius=8,setTimer=setTimeout,clearTimer=clearTimeout}={}){
+ let timer=null,anchor=stroke?.points?.at(-1),snapped=null,cancelled=false;
+ const clear=()=>{if(timer!==null){clearTimer(timer);timer=null;}};
+ const armedSize=getSize?.();
+ function currentSize(){const size=getSize?.();return size&&finiteSize(size.width,size.height)?size:null;}
+ function arm(){
+  clear();if(cancelled||snapped||!validPoint(anchor)||!['pen','pencil','highlighter'].includes(stroke?.tool))return;
+  const expected=currentSize();if(!expected)return;
+  timer=setTimer(()=>{
+   timer=null;if(cancelled||snapped||!isCurrent())return;
+   const size=currentSize();if(!size||size.width!==expected.width||size.height!==expected.height)return;
+   const recognised=recogniseInkShape(stroke.points,size.width,size.height);
+   if(!recognised)return;
+   snapped=recognised.kind;stroke.points=recognised.points;onChange();onSnap(snapped);
+  },delay);
+ }
+ arm();
+ return {
+  get snapped(){return snapped;},
+  update(point){
+   if(cancelled||!isCurrent()||!validPoint(point))return false;
+   const size=currentSize();if(!size||size.width!==armedSize?.width||size.height!==armedSize?.height){clear();cancelled=true;return false;}
+   if(snapped==='line'){
+    const fresh=straightenInkLine(stroke.points[0],point,size.width,size.height),last=stroke.points.at(-1);
+    if(!fresh||pixelDistance(fresh.at(-1),last,size.width,size.height)<.1)return false;
+    stroke.points=fresh;onChange();return true;
+   }
+   if(snapped)return false;
+   if(!validPoint(anchor)||pixelDistance(anchor,point,size.width,size.height)>radius){anchor=normalPoint(point);arm();}
+   return false;
+  },
+  cancel(){cancelled=true;clear();},
+ };
 }

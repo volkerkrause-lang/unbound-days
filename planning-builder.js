@@ -1,9 +1,9 @@
-import {drawInkStroke} from './idea-workspace.js?v=0.4.285';
-import {createVoiceRecorder} from './voice-recorder.js?v=0.4.285';
-import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.4.285';
-import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.4.285';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.4.285';
-import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.4.285';
+import {drawInkStroke,eventToInkPoint,appendPointerSamples} from './idea-workspace.js?v=0.4.286';
+import {createVoiceRecorder} from './voice-recorder.js?v=0.4.286';
+import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.4.286';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.4.286';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.4.286';
+import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.4.286';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){
@@ -2069,7 +2069,7 @@ export function createPlanningBuilder(options){
   }else render();
  };
  const mount=()=>{
-  observers.forEach(o=>o.disconnect());observers.length=0;updateVoiceControls();
+  finishDrawing();updateVoiceControls();
   timers.forEach(clearInterval);timers=[];
   document.querySelectorAll('[data-stopwatch][data-running="true"]').forEach(output=>{const tick=()=>output.textContent=formatTime(Number(output.dataset.elapsed||0)+Date.now()-Number(output.dataset.started||Date.now()));tick();timers.push(setInterval(tick,1000));});
   stopReorder?.();
@@ -2202,23 +2202,176 @@ export function createPlanningBuilder(options){
   handle.addEventListener('pointercancel',e=>end(e));
   handle.addEventListener('lostpointercapture',e=>end(e));
  }
- const canvasHistory=new Map(),observers=[];
+ const canvasHistory=new Map(),canvasMounts=[];
  function mountCanvas(canvas,form){
-  const componentId=canvas.dataset.customCanvas,key=`planner:${form}:${componentId}`,toolbar=canvas.previousElementSibling;let paths=clone(ink()[key]||[]),history=canvasHistory.get(key)||{undo:[],redo:[]},active=null,tool='pen',colour='#313a41',size=3,ctx,pointer=null;canvasHistory.set(key,history);let undo=history.undo,redo=history.redo;const stylusOnly=navigator.maxTouchPoints>1&&!options.allowFinger?.();canvas.style.touchAction='none';const persistInk=(live=false)=>{ink()[key]=live?paths:clone(paths);if(live&&options.protectInk)options.protectInk(key,paths);else save();};
-  const draw=()=>{const rect=canvas.getBoundingClientRect(),scale=devicePixelRatio||1;canvas.width=Math.max(1,Math.round(rect.width*scale));canvas.height=Math.max(1,Math.round(rect.height*scale));ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.lineCap='round';ctx.lineJoin='round';ctx.clearRect(0,0,rect.width,rect.height);for(const path of paths)drawInkStroke(ctx,path,rect.width,rect.height);ctx.globalCompositeOperation='source-over';};
-  let frame=0;const requestDraw=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(canvas.isConnected)draw();});};
-  const point=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,p:e.pressure||.5};};const observer=new ResizeObserver(draw);observer.observe(canvas);observers.push(observer);draw();
-  canvas.onpointerdown=e=>{if(e.button>0||pointer!==null||(stylusOnly&&e.pointerType==='touch'))return;pointer=e.pointerId;paths=clone(ink()[key]||[]);e.preventDefault();canvas.setPointerCapture(e.pointerId);undo.push(clone(paths));redo.length=0;active={tool,color:colour,size:tool==='eraser'?size*3:size,points:[point(e)]};paths.push(active);persistInk(true);requestDraw();};canvas.onpointermove=e=>{if(active&&e.pointerId===pointer){for(const sample of (e.getCoalescedEvents?.()?.length?e.getCoalescedEvents():[e]))active.points.push(point(sample));persistInk(true);requestDraw();}};canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId!==pointer)return;pointer=null;if(active){active=null;persistInk();}if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);};
-  toolbar?.querySelectorAll('[data-custom-ink-tool]').forEach(button=>button.onclick=()=>{tool=button.dataset.customInkTool;toolbar.querySelectorAll('[data-custom-ink-tool]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));});
-  canvas.addEventListener('notebook-content-updated',()=>{if(!active){paths=clone(ink()[key]||[]);draw();}});
-  const sizePicker=toolbar?.querySelector('[data-custom-ink-size]');if(sizePicker)sizePicker.oninput=e=>{size=Number(e.target.value);toolbar.querySelectorAll('.custom-size-picker output').forEach(o=>o.textContent=size);};
-  toolbar?.querySelectorAll('.custom-size-picker').forEach(p=>p.addEventListener('toggle',()=>{if(p.open)toolbar.querySelectorAll('.custom-size-picker').forEach(other=>{if(other!==p)other.open=false;});}));
-  const picker=toolbar?.querySelector('[data-custom-ink-colour]');if(picker)picker.oninput=e=>colour=e.target.value;
-  const undoButton=toolbar?.querySelector('[data-custom-ink-undo]');if(undoButton)undoButton.onclick=()=>{if(undo.length){redo.push(clone(paths));paths=undo.pop();ink()[key]=paths;save();draw();}};
-  const redoButton=toolbar?.querySelector('[data-custom-ink-redo]');if(redoButton)redoButton.onclick=()=>{if(redo.length){undo.push(clone(paths));paths=redo.pop();ink()[key]=paths;save();draw();}};
-  const clearButton=toolbar?.querySelector('[data-custom-ink-clear]');if(clearButton)clearButton.onclick=()=>{undo.push(clone(paths));redo.length=0;paths=[];ink()[key]=paths;save();draw();};
+  const key=`planner:${form}:${canvas.dataset.customCanvas}`;
+  const historyKey=(options.notebookIdentity?.()||'')+':'+key;
+  const history=canvasHistory.get(historyKey)||{undo:[],redo:[]};
+  canvasHistory.set(historyKey,history);
+  canvasMounts.push(mountPlanningCanvas(canvas,key,history,options));
  }
- return {create,get,set,finish,requireDefinition,handle,input,changed,mount,tableUndo:()=>removedRow?.form===current()&&removedRow?.notebook===(options.notebookIdentity?.()||entries())?removedRow.table:'',hasUndo:()=>!!removed?.component&&removed.form===current()&&removed.notebook===(options.notebookIdentity?.()||entries()),definitionFromTemplate,cancelRecording:()=>voice.cancel()};
+ const finishDrawing=()=>{canvasMounts.forEach(mount=>mount.dispose());canvasMounts.length=0;};
+
+ return {create,get,set,finish,requireDefinition,handle,input,changed,mount,tableUndo:()=>removedRow?.form===current()&&removedRow?.notebook===(options.notebookIdentity?.()||entries())?removedRow.table:'',hasUndo:()=>!!removed?.component&&removed.form===current()&&removed.notebook===(options.notebookIdentity?.()||entries()),definitionFromTemplate,finishDrawing,cancelRecording:()=>voice.cancel()};
+}
+
+
+// A form drawing keeps the same normalized stroke records as Notes. The active
+// path lives in memory, with a recovery checkpoint and one completed save.
+export function mountPlanningCanvas(canvas,key,history,options){
+ const toolbar=canvas.previousElementSibling;
+ const notebook=options.notebookIdentity?.();
+ const sameNotebook=()=>!options.notebookIdentity||options.notebookIdentity()===notebook;
+ const canWrite=()=>sameNotebook()&&!options.blocked?.();
+ const {undo,redo}=history;
+ let paths=clone(options.ink()[key]||[]),active=null,activePointerId=null,activePointerType=null;
+ let tool='pen',colour='#313a41',size=3,ctx,width=0,height=0,dpr=0,frame=null;
+ let redoBeforeStroke=[],lastCheckpoint=0,disposed=false;
+ canvas.style.touchAction='none';
+
+ const draw=()=>{
+  if(!ctx||!width||!height)return;
+  ctx.clearRect(0,0,width,height);
+  for(const path of paths)drawInkStroke(ctx,path,width,height);
+  ctx.globalCompositeOperation='source-over';
+ };
+ const resize=()=>{
+  if(disposed||!canvas.isConnected)return;
+  const r=canvas.getBoundingClientRect(),scale=globalThis.devicePixelRatio||1;
+  if(r.width<=0||r.height<=0)return;
+  const pixelsWide=Math.max(1,Math.round(r.width*scale));
+  const pixelsHigh=Math.max(1,Math.round(r.height*scale));
+  // Reallocating either dimension clears the canvas. Do it only on an
+  // actual change; painting an active stroke should never reset the bitmap.
+  if(canvas.width!==pixelsWide)canvas.width=pixelsWide;
+  if(canvas.height!==pixelsHigh)canvas.height=pixelsHigh;
+  width=r.width;height=r.height;dpr=scale;
+  ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+ };
+ const requestDraw=()=>{
+  if(frame!==null)return;
+  frame=requestAnimationFrame(()=>{
+   frame=null;
+   if(disposed||!canvas.isConnected)return;
+   if((globalThis.devicePixelRatio||1)!==dpr)resize();
+   else draw();
+  });
+ };
+ const checkpoint=(force=false)=>{
+  if(!canWrite())return;
+  const now=Date.now();
+  options.ink()[key]=paths;
+  // Keep the active path recoverable on long strokes without serialising
+  // the notebook on each pointer sample.
+  if(options.protectInk&&(force||now-lastCheckpoint>=250)){
+   lastCheckpoint=now;options.protectInk(key,paths);
+  }
+ };
+ const commit=()=>{
+  if(!canWrite())return;
+  if(options.commitInk)options.commitInk(key,paths);
+  else{options.ink()[key]=clone(paths);options.save();}
+ };
+ const release=id=>{
+  try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch{}
+ };
+ const finish=e=>{
+  if(activePointerId===null||e&&e.pointerId!==activePointerId)return;
+  const id=activePointerId;
+  if(e?.type==='pointerup'&&active&&canWrite())
+   appendPointerSamples(active.points,e,canvas.getBoundingClientRect());
+  activePointerId=null;activePointerType=null;
+  if(active){active=null;commit();}
+  release(id);
+  requestDraw();
+ };
+ const abortFinger=()=>{
+  // A real pen takes over a palm-first contact, even if finger drawing is
+  // enabled. Restore the pre-contact drawing and history before starting it.
+  const id=activePointerId;
+  activePointerId=null;activePointerType=null;active=null;
+  paths=undo.pop()||paths;
+  redo.splice(0,redo.length,...redoBeforeStroke);
+  release(id);
+ };
+ canvas.onpointerdown=e=>{
+  if(disposed||!canWrite()||e.button>0)return;
+  if(e.pointerType==='touch'&&!options.allowFinger?.()&&navigator.maxTouchPoints>1)return;
+  const p=eventToInkPoint(e,canvas.getBoundingClientRect());
+  if(!p)return;
+  const takingOver=activePointerId!==null;
+  if(takingOver){
+   if(e.pointerType!=='pen'||activePointerType!=='touch')return;
+   abortFinger();
+  }else paths=clone(options.ink()[key]||[]);
+  e.preventDefault();
+  activePointerId=e.pointerId;activePointerType=e.pointerType;
+  try{canvas.setPointerCapture(e.pointerId);}catch{
+   // The browser may have cancelled the contact before capture.
+   activePointerId=null;activePointerType=null;if(takingOver)commit();requestDraw();return;
+  }
+  undo.push(clone(paths));redoBeforeStroke=redo.slice();redo.length=0;
+  active={tool,color:colour,size:tool==='eraser'?size*3:size,points:[p]};
+  paths.push(active);
+  checkpoint(true);requestDraw();
+ };
+ canvas.onpointermove=e=>{
+  if(disposed||!active||e.pointerId!==activePointerId||!canWrite())return;
+  e.preventDefault();
+  const count=active.points.length;
+  appendPointerSamples(active.points,e,canvas.getBoundingClientRect());
+  if(active.points.length!==count){checkpoint();requestDraw();}
+ };
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
+ // iOS may also emit TouchEvents for an active Pencil contact. Do not let
+ // those compete with PointerEvents, and do not intercept other UI gestures.
+ const guard=e=>{
+  if(canWrite()&&(activePointerId!==null||Array.from(e.changedTouches||[]).some(t=>t.touchType==='stylus')))
+   e.preventDefault();
+ };
+ canvas.addEventListener('touchstart',guard,{passive:false});
+ canvas.addEventListener('touchmove',guard,{passive:false});
+ const updated=()=>{
+  if(!active&&sameNotebook()){paths=clone(options.ink()[key]||[]);requestDraw();}
+ };
+ canvas.addEventListener('notebook-content-updated',updated);
+ const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
+ const action=(button,change)=>{if(button)button.onclick=()=>{
+  if(!canWrite()||disposed)return;
+  finish();if(change()){commit();requestDraw();}
+ };};
+ toolbar?.querySelectorAll('[data-custom-ink-tool]').forEach(button=>button.onclick=()=>{
+  if(!canWrite()||disposed)return;
+  finish();
+  tool=button.dataset.customInkTool;
+  toolbar.querySelectorAll('[data-custom-ink-tool]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));
+ });
+ const sizePicker=toolbar?.querySelector('[data-custom-ink-size]');
+ if(sizePicker)sizePicker.oninput=e=>{size=Number(e.target.value);toolbar.querySelectorAll('.custom-size-picker output').forEach(o=>o.textContent=size);};
+ toolbar?.querySelectorAll('.custom-size-picker').forEach(p=>p.addEventListener('toggle',()=>{if(p.open)toolbar.querySelectorAll('.custom-size-picker').forEach(other=>{if(other!==p)other.open=false;});}));
+ const picker=toolbar?.querySelector('[data-custom-ink-colour]');
+ if(picker)picker.oninput=e=>colour=e.target.value;
+ const undoButton=toolbar?.querySelector('[data-custom-ink-undo]');
+ action(undoButton,()=>{if(!undo.length)return false;redo.push(clone(paths));paths=undo.pop();return true;});
+ const redoButton=toolbar?.querySelector('[data-custom-ink-redo]');
+ action(redoButton,()=>{if(!redo.length)return false;undo.push(clone(paths));paths=redo.pop();return true;});
+ action(toolbar?.querySelector('[data-custom-ink-clear]'),()=>{if(!paths.length)return false;undo.push(clone(paths));redo.length=0;paths=[];return true;});
+ return {
+  finish:()=>finish(),
+  dispose:()=>{
+   if(disposed)return;
+   finish();disposed=true;
+   observer.disconnect();
+   if(frame!==null)cancelAnimationFrame(frame);
+   frame=null;
+   canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
+   canvas.removeEventListener('touchstart',guard);
+   canvas.removeEventListener('touchmove',guard);
+   canvas.removeEventListener('notebook-content-updated',updated);
+  }
+ };
 }
 
 export {COMPONENTS};
