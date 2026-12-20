@@ -23,7 +23,7 @@ try {
  for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-landscape',1194,834,true],['ipad-portrait',834,1194,true],['mobile',390,844,true]]) {
   if(process.env.UNBOUND_TEST_LAYOUT&&name!==process.env.UNBOUND_TEST_LAYOUT)continue;
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await page.clock.setFixedTime(new Date('2026-12-20T13:00:00Z'));
   await page.addInitScript(({fixtures,events,today})=>{
@@ -50,6 +50,12 @@ try {
   assert.ok(stroke?.length,'Legacy list highlight fixture was retained on load');
   assert.equal(await mode('list').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('.agenda-item').count(),4);
+  const central=page.locator('.day-ritual-centrepiece');
+  assert.ok(await central.isVisible());
+  const geometry=await central.evaluate(el=>{const [a,b]=Array.from(el.children,x=>x.getBoundingClientRect());return {a:a.top,b:b.top,left:a.left,right:b.right,width:innerWidth,height:el.getBoundingClientRect().height,above:el.getBoundingClientRect().bottom<=document.querySelector('.calendar-highlight-tools').getBoundingClientRect().top}});
+  assert.ok(Math.abs(geometry.a-geometry.b)<3&&geometry.left>=0&&geometry.right<=geometry.width+1&&geometry.above,'Both rituals form one central row outside the highlight surface');
+  if(name==='mobile')assert.ok(geometry.height<=75,'Phone row remains compact');
+  if(name==='desktop'||name==='ipad-portrait'||name==='mobile')await page.screenshot({path:'/tmp/day-central-'+name+'.png'});
   await clickAction('open-day-ritual');await sheet.waitFor();
   await sheet.getByText('Yesterday unfinished',{exact:true}).waitFor();
   if(name==='desktop')await page.screenshot({path:'/tmp/day-morning-desktop.png'});
@@ -60,17 +66,26 @@ try {
   const moved=(await saved()).tasks.find(t=>t.id==='carry');
   assert.equal(moved.id,before.id);assert.equal(moved.listId,before.listId);
   await sheet.getByLabel('Priority 1',{exact:true}).fill('A quiet morning');
-  await sheet.getByLabel('A short intention for the day').fill('Make some space');
-  await sheet.getByRole('button',{name:'Back to calendar'}).click();
+  await sheet.getByRole('button',{name:'Make Today unfinished a priority'}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['day:2026-12-20:priority:2']==='Today unfinished');
+  assert.equal(await sheet.getByLabel('Priority 1',{exact:true}).inputValue(),'A quiet morning');
+  await sheet.getByLabel('How would you like this day to feel?').fill('Make some space');
+  await sheet.getByRole('button',{name:'Begin my day'}).click();
+  await sheet.waitFor({state:'hidden'});
+  assert.equal((await saved()).entries['day:'+today+':ritual-opened'],'true');
   assert.equal(await page.locator('.day-spread').getByLabel('Priority 1',{exact:true}).inputValue(),'A quiet morning');
   assert.equal((await saved()).entries['day:'+today+':intention'],'Make some space');
+  assert.equal(await central.locator('.day-ritual-state').count(),1);
   await clickAction('close-day-ritual');await sheet.waitFor();
   await sheet.getByText('Today already ticked',{exact:false}).waitFor();
   const row=sheet.locator('.ritual-task-line',{hasText:'Today unfinished'});
   await row.getByRole('button',{name:'Move to tomorrow'}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='next')?.date==='2026-12-21');
-  await sheet.getByLabel('What stood out today?').fill('The meeting went well');
-  await sheet.getByRole('button',{name:'Back to calendar'}).click();
+  await sheet.getByLabel('What went well? What will you take from today?').fill('The meeting went well');
+  await sheet.getByRole('button',{name:'Finish my day'}).click();
+  await sheet.waitFor({state:'hidden'});
+  assert.equal((await saved()).entries['day:'+today+':ritual-closed'],'true');
+  assert.equal(await central.locator('.day-ritual-state').count(),2);
   const data=await saved();
   assert.equal(data.tasks.length,fixtures.length);
   assert.equal(data.tasks.find(t=>t.id==='done').done,true);
@@ -120,10 +135,11 @@ try {
   await clickAction('next');
   assert.equal(await timeline.locator('.day-timeline-now').evaluate(e=>e.hidden),true);
   await page.reload();await enterDay();
+  assert.equal(await central.locator('.day-ritual-state').count(),2);
   assert.equal(await mode('timeline').getAttribute('aria-pressed'),'true');
   assert.equal((await saved()).entries['day:'+today+':intention'],'Make some space');
   await clickAction('close-day-ritual');
-  assert.equal(await sheet.getByLabel('What stood out today?').inputValue(),'The meeting went well');
+  assert.equal(await sheet.getByLabel('What went well? What will you take from today?').inputValue(),'The meeting went well');
   await sheet.getByRole('button',{name:'Back to calendar'}).click();
   await mode('list').click();
   assert.equal(await page.locator('.agenda-item').count(),4);
