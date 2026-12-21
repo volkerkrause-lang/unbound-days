@@ -79,6 +79,7 @@ test('calendar recipe displays the image, scaled ingredients and cooking method'
   assert.match(view,/2 onion/);
   assert.match(view,/Simmer for 20 minutes/);
   assert.match(view,/data-meal-shopping="rice"/);
+  assert.match(view,/data-meal-share="rice"/);
   assert.match(view,/Change recipe/);
  }finally{globalThis.document=originalDocument;}
 });

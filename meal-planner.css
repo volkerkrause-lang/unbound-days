@@ -98,3 +98,11 @@
 .mp-web-recipe label{display:grid;gap:5px;margin-bottom:8px}
 .mp-web-recipe input{min-width:0;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #cbd6c7;background:#fffdf8}
 .mp-web-recipe [data-meal-ai-status]:empty{display:none}
+
+/* Equal-size primary actions on every device; secondary controls sit below. */
+.meal-planner .mp-detail-actions .mp-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;flex:0 0 100%;width:100%;max-width:560px}
+.meal-planner .mp-detail-actions .mp-primary-actions.mp-single-action{grid-template-columns:1fr}
+.meal-planner .mp-primary-actions .mp-button{width:100%;min-width:0;min-height:54px;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;padding:10px 12px;white-space:normal}
+.meal-planner .mp-detail-actions>.mp-text-button,.meal-planner .mp-detail-actions>.mp-aux{flex:0 1 auto}
+.mp-calendar-shopping-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+@media(max-width:540px){.meal-planner .mp-primary-actions .mp-button{font-size:.9rem;line-height:1.25;padding:10px 8px}}

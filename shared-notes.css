@@ -338,3 +338,9 @@
 .shared-workspace .shared-checklist-tools:has(.shared-check-progress:empty) :is(.shared-check-reset,.shared-check-clear){display:none}
 .shared-workspace .shared-checklist-tools .shared-check-clear:disabled{opacity:.35}
 .shared-workspace .shared-checklist-tools .shared-check-add::before{font-size:1.1rem}
+
+/* Review the private copy before creating a shared shopping note. */
+.shared-copy-preview{max-height:220px;overflow:auto;list-style:none;margin:12px 0;padding:0;border:1px solid #ddd9cd;border-radius:9px;background:#fffdf8}
+.shared-copy-preview li{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-bottom:1px solid #eee9dc;overflow-wrap:anywhere}
+.shared-copy-preview li:last-child{border-bottom:0}
+.shared-copy-preview li::before{content:"";flex:0 0 15px;width:15px;height:15px;border:1px solid #879d85;border-radius:3px;margin-top:3px}
