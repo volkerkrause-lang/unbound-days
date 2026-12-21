@@ -63,7 +63,7 @@ async function addCard(sheet,question){
 }
 try{
  await db.exec("create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;");
- for(const f of ['202610140001_accounts.sql','202612210001_learning_incremental_sync.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ for(const f of ['202610140001_accounts.sql','202612210001_learning_incremental_sync.sql','202612210002_extend_private_entry_sync.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
  await db.query('insert into auth.users values($1)',[uid]);await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid]);
  const original={version:1,events:[],tasks:[],notes:[],habits:[],entries:{unrelated:'x'.repeat(1_000_000),'learning:deck:deck':{id:'deck',title:'Pilot deck',created:1},'learning:card:initial':{id:'initial',deck:'deck',sides:['Initial question','Initial answer'],created:1}},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}};
  await db.query('select public.save_notebook($1,0,$2,null)',[JSON.stringify(original),crypto.randomUUID()]);
@@ -82,6 +82,33 @@ try{
  await desktop.evaluate(()=>window.dispatchEvent(new Event('focus')));await waitEntry(desktop,'Offline mobile card');
  assert.equal((await cloud()).data.entries.unrelated,original.entries.unrelated);
  assert.deepEqual(errors,[]);
+ // New contexts, actual DIY module: a small completion flag traverses
+ // the shared incremental protocol, without downloading the unrelated notebook.
+ const diyDesktop=await device({width:1366,height:900},'diyDesktop'),diyPhone=await device({width:390,height:844},'diyPhone');
+ async function openDiy(p){
+  const open=p.locator('[data-action="open"]:visible').first();if(await open.count())await open.click();
+  await p.locator('[data-section="goals"]:visible').first().click();
+  await p.locator('[data-planner-choice="forms"]:visible').first().click();
+  await p.locator('[data-planner-category="skills"]:visible').first().click();
+  await p.locator('#planner-catalogue [data-planner-choice=diy]').click();
+  await p.locator('.diy-index-chapter[data-diy-open=measure]').click();
+  return p.locator('.diy-workshop');
+ }
+ const dbook=await openDiy(diyDesktop),pbook=await openDiy(diyPhone);
+ metrics.length=0;
+ const mark='diy-workshop:measure:read';
+ await dbook.locator('[data-diy-mark=read]').click();
+ await dbook.locator('[data-diy-mark=read][aria-pressed=true]').waitFor();
+ await waitCloud(d=>d.entries[mark]==='yes');
+ await diyPhone.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await diyPhone.waitForFunction(({key,mark})=>JSON.parse(localStorage.getItem(key)||'{}')?.entries?.[mark]==='yes',{key:notebookKey,mark});
+ await pbook.locator('[data-diy-mark=read][aria-pressed=true]').waitFor();
+ assert(metrics.some(m=>m.endpoint.endsWith('/patch_learning_records')&&m.name==='diyDesktop'&&m.outBytes<1000));
+ assert(metrics.some(m=>m.endpoint.endsWith('/read_learning_changes')&&m.name==='diyPhone'&&m.inBytes<1000));
+ assert(!metrics.some(m=>m.columns==='data,revision'&&['diyPhone','diyDesktop'].includes(m.name)));
+ assert.equal((await cloud()).data.entries.unrelated,original.entries.unrelated);
+ assert.deepEqual(errors,[]);
+ console.log('Actual DIY Workshop: progress synced desktop to mobile, no full snapshot read or write.');
  console.log('Actual Flashcard Studio: incremental edit from desktop to phone, offline mobile reload/reconnection back to desktop, and unchanged 1 MB record preserved.');
  console.log(JSON.stringify(metrics.filter(m=>/patch_learning_records|read_learning_changes/.test(m.endpoint)),null,2));
 }finally{await browser.close();await db.close();}
