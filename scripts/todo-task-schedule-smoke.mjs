@@ -20,6 +20,7 @@ try{
   await page.goto(url);await page.locator('[data-action="open"]').click();
   await page.locator('.section-tabs [data-section="tasks"]').click();
   const form=page.locator('#task-quick'),date=form.locator('[name="date"]'),schedule=form.getByLabel('Schedule task');
+  assert.match(await schedule.evaluate(el=>getComputedStyle(el).fontFamily),/^Caveat/);
   const list=id=>page.locator(`.task-ribbon[data-tlist="${id}"]`).click();
   const cases=[
    ['local','No calendar date','',''],
@@ -34,6 +35,7 @@ try{
    if(mode)await schedule.selectOption(mode);
    if(mode==='custom'){
     assert.equal(await date.isVisible(),true);
+    assert.match(await date.evaluate(el=>getComputedStyle(el).fontFamily),/^Caveat/);
     await form.getByRole('button',{name:'Add task'}).click();
     assert.equal(await date.evaluate(input=>input.validity.valueMissing),true);
     assert.equal(await page.getByRole('button',{name:'Edit '+title,exact:true}).count(),0);
