@@ -1,6 +1,6 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.317';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.317';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe} from './meal-ai.js?v=0.4.317';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.318';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.318';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe} from './meal-ai.js?v=0.4.318';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 const SOURCES = [

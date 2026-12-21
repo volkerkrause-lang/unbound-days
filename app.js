@@ -1,27 +1,27 @@
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.317';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.317';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.317';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.317';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.317';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.317';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.318';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.318';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.318';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.318';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.318';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.318';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.317';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.317';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.317';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.317';
+} from './templates.js?v=0.4.318';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.318';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.318';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.318';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.317';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.317';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.317';
+} from './shared-notes.js?v=0.4.318';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.318';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.318';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -31,7 +31,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.317';
+} from './calendar-weather.js?v=0.4.318';
 import {
   newCovers,
   coverById,
@@ -39,22 +39,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.317';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.317';
+} from './cover-library.js?v=0.4.318';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.318';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.317';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.317';
+} from './note-media.js?v=0.4.318';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.318';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.317';
-import { createTaskSync } from './google-tasks.js?v=0.4.317';
+} from './event-colours.js?v=0.4.318';
+import { createTaskSync } from './google-tasks.js?v=0.4.318';
 import {
   lists as taskLists,
   setTaskDone,
@@ -70,18 +70,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.317';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.317';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.317';
-import { createTaskView } from './task-view.js?v=0.4.317';
-import { createTaskWidget } from './task-widget.js?v=0.4.317';
-import { createDictation } from './dictation.js?v=0.4.317';
-import * as Accounts from './accounts.js?v=0.4.317';
-import { mountAccounts } from './account-ui.js?v=0.4.317';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.317';
-import * as Gym from './gym.js?v=0.4.317';
-import * as PackGo from './pack-go.js?v=0.4.317';
-import { createMatrix } from './matrix.js?v=0.4.317';
+} from './tasks.js?v=0.4.318';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.318';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.318';
+import { createTaskView } from './task-view.js?v=0.4.318';
+import { createTaskWidget } from './task-widget.js?v=0.4.318';
+import { createDictation } from './dictation.js?v=0.4.318';
+import * as Accounts from './accounts.js?v=0.4.318';
+import { mountAccounts } from './account-ui.js?v=0.4.318';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.318';
+import * as Gym from './gym.js?v=0.4.318';
+import * as PackGo from './pack-go.js?v=0.4.318';
+import { createMatrix } from './matrix.js?v=0.4.318';
 import {
   dateKey,
   parseDate,
@@ -111,8 +111,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.317';
-import * as Google from './google.js?v=0.4.317';
+} from './calendar.js?v=0.4.318';
+import * as Google from './google.js?v=0.4.318';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -122,23 +122,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.317';
+} from './backup-recovery.js?v=0.4.318';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.317';
-import * as Dropbox from './dropbox.js?v=0.4.317';
-import * as Box from './box.js?v=0.4.317';
-import { cloudConfig } from './cloud-config.js?v=0.4.317';
+} from './backup-reminder.js?v=0.4.318';
+import * as Dropbox from './dropbox.js?v=0.4.318';
+import * as Box from './box.js?v=0.4.318';
+import { cloudConfig } from './cloud-config.js?v=0.4.318';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.317';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.317';
+} from './sync.js?v=0.4.318';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.318';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -160,12 +160,13 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.317';
+} from './planning-builder.js?v=0.4.318';
 import {
   drawInkStroke,
   eventToInkPoint,
   appendPointerSamples,
   createHoldStraightener,
+  createInkLayerCache,
   normaliseStroke,
   selectedStrokeIndexes,
   selectionBounds,
@@ -173,7 +174,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.317';
+} from './idea-workspace.js?v=0.4.318';
 import {
   isScheduled,
   isComplete,
@@ -182,24 +183,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.317';
+} from './rituals.js?v=0.4.318';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.317';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.317';
-import * as TravelPlanner from './travel-planner.js?v=0.4.317';
-import * as TravelDocument from './travel-extractor.js?v=0.4.317';
-import * as MealPlanner from './meal-planner.js?v=0.4.317';
+} from './quick-capture.js?v=0.4.318';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.318';
+import * as TravelPlanner from './travel-planner.js?v=0.4.318';
+import * as TravelDocument from './travel-extractor.js?v=0.4.318';
+import * as MealPlanner from './meal-planner.js?v=0.4.318';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.317';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.317';
+} from './budget-planner.js?v=0.4.318';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.318';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -1260,7 +1261,7 @@ async function saveJournal() {
   } catch {}
 }
 async function pullCloud() {
-  if (inkDrawing) return;
+  if (inkDrawing || pendingIdeaSave) return;
   if (storageCorrupt || Accounts.user) return; // Drive is recovery only for authenticated cloud notebooks.
   if (!cloudConnected()) throw Error('Reconnect your backup account first.');
   if (syncConflict) return;
@@ -1361,7 +1362,7 @@ function applyCloudContent(content) {
     const note = state.notes.find((n) => n.id === el.dataset.noteTitle);
     if (note && el !== document.activeElement) el.value = note.title || '';
   });
-  if (!inkDrawing && inkNoteKey && inkCanvas?.isConnected) {
+  if (!inkDrawing && !pendingIdeaSave && inkNoteKey && inkCanvas?.isConnected) {
     inkPaths = (state.ink[inkNoteKey] || []).map(normaliseStroke);
     drawInk();
   }
@@ -2910,6 +2911,9 @@ function render() {
   if (!modal.open || !modal.querySelector('[data-qc-text]')) dictation.dismiss();
   taskView.capture();
   setupInk.finish?.();
+  setupInk.pointerAbort?.abort();
+  flushIdeaSave();
+  ideaLayerCache.reset();
   inkHold?.cancel();
   inkHold = null;
   if (inkDrawing) {
@@ -3130,6 +3134,7 @@ function mountSimpleInk({canvas,surface,key,getPaths,enabled,newStroke,drawPath=
   };
   const finish = (event) => {
     if (pointer===null || (event && event.pointerId!==pointer)) return;
+    if(event?.type==='lostpointercapture'&&canvas.hasPointerCapture(pointer))return;
     if (event?.type==='pointerup' && active) samples(event);
     straightener?.cancel();straightener=null;delete canvas.dataset.inkSnapped;
     const id=pointer;pointer=null;pointerType=null;active=null;drawingPointers.delete(id);
@@ -3142,6 +3147,7 @@ function mountSimpleInk({canvas,surface,key,getPaths,enabled,newStroke,drawPath=
   canvas.onpointerdown = e => {
     if (!enabled() || !acceptsInkPointer(e)) return;
     const point=eventToInkPoint(e,canvas.getBoundingClientRect());if(!point)return;
+    if(pointer!==null&&e.pointerType==='pen'&&pointerType==='pen'&&(e.pointerId===pointer||!canvas.hasPointerCapture(pointer)))finish({type:'pointercancel',pointerId:pointer});
     if(pointer!==null){
       // A real pen wins over a tentative finger/palm contact on the same surface.
       if(e.pointerType!=='pen'||pointerType!=='touch')return;
@@ -3151,7 +3157,7 @@ function mountSimpleInk({canvas,surface,key,getPaths,enabled,newStroke,drawPath=
       if(canvas.hasPointerCapture(previous))canvas.releasePointerCapture(previous);
     }
     e.preventDefault();e.stopPropagation();
-    pointer=e.pointerId;pointerType=e.pointerType;canvas.setPointerCapture(pointer);
+    pointer=e.pointerId;pointerType=e.pointerType;try{canvas.setPointerCapture(pointer);}catch{}
     active=newStroke(point);
     getPaths().push(active);checkpoint();schedule();
     if(hold){
@@ -3161,7 +3167,7 @@ function mountSimpleInk({canvas,surface,key,getPaths,enabled,newStroke,drawPath=
     }
   };
   canvas.onpointermove = e => {
-    if (pointer!==e.pointerId || !active || !canvas.hasPointerCapture(e.pointerId)) return;
+    if (pointer!==e.pointerId || !active) return;
     e.preventDefault();samples(e);checkpoint();schedule();
   };
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
@@ -4247,7 +4253,7 @@ function renderLaunchpad() {
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="pen" aria-label="Pen"><span>${noteIcon('pen')}</span><small>Pen</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="pencil" aria-label="Pencil"><span>${noteIcon('pencil')}</span><small>Pencil</small></button>
   <label class="idea-tool-control idea-colour" title="Choose Colour">${noteIcon('colour')}<span class="idea-tool-caption">Colour</span><input type="color" data-ink-colour value="${esc(state.settings.noteColour || ideaInkColour)}" aria-label="Choose colour"></label>
-  <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="eraser" aria-label="Eraser"><span>${noteIcon('eraser')}</span><small>Eraser</small></button>
+  <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="eraser" aria-label="Eraser" title="Tap again to return to the previous drawing tool"><span>${noteIcon('eraser')}</span><small>Eraser</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-note-attach aria-label="Add attachment"><span>${noteIcon('attach')}</span><small>Attach</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-action="undo-ink" aria-label="Undo"><span>${noteIcon('undo')}</span><small>Undo</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-action="redo-ink" aria-label="Redo"><span>${noteIcon('redo')}</span><small>Redo</small></button>
@@ -5029,6 +5035,8 @@ let inkNoteKey = null,
   inkDrawing = null,
   inkContext = null,
   inkCanvas = null;
+const ideaLayerCache=createInkLayerCache();
+let pendingIdeaSave=null,ideaSaveTimer=null,lastIdeaDrawingTool='pen';
 let ideaInkColour = '#313a41',
   ideaInkSize = 3,
   ideaEraserMode = 'stroke',
@@ -5077,11 +5085,33 @@ function commitProtectedInk(key, paths) {
     }
   }
 }
+// Checkpoint each finished stroke immediately, but do not stringify an
+// entire large notebook between two quick Pencil strokes. The short idle
+// commit is flushed on navigation or page hide, and the existing recovery
+// checkpoint covers abrupt interruption.
+function flushIdeaSave(){
+  if(ideaSaveTimer!==null){clearTimeout(ideaSaveTimer);ideaSaveTimer=null;}
+  const pending=pendingIdeaSave;pendingIdeaSave=null;
+  if(pending&&pending.notebook===state&&pending.scope===KEY)commitProtectedInk(pending.key,pending.paths);
+}
+function queueIdeaInkSave(){
+  if(!inkNoteKey||accountLocked||externalChange||storageCorrupt)return;
+  inkCheckpointAt=0;protectInk(inkNoteKey,inkPaths);
+  pendingIdeaSave={notebook:state,scope:KEY,key:inkNoteKey,paths:inkPaths};
+  if(ideaSaveTimer!==null)clearTimeout(ideaSaveTimer);
+  const idle=()=>{if(inkDrawing){ideaSaveTimer=setTimeout(idle,200);return;}flushIdeaSave();};
+  ideaSaveTimer=setTimeout(idle,220);
+}
 function saveIdeaInk(live = false) {
   if (live) protectInk(inkNoteKey, inkPaths);
-  else commitProtectedInk(inkNoteKey, inkPaths);
+  else {
+    if(pendingIdeaSave?.key===inkNoteKey&&pendingIdeaSave.scope===KEY){clearTimeout(ideaSaveTimer);ideaSaveTimer=null;pendingIdeaSave=null;}
+    else flushIdeaSave();
+    commitProtectedInk(inkNoteKey, inkPaths);
+  }
 }
 window.addEventListener('pagehide', () => {
+  if(!inkDrawing)flushIdeaSave();
   if (inkCheckpointPending) {
     const { key, paths } = inkCheckpointPending;
     inkCheckpointAt = 0;
@@ -5089,6 +5119,7 @@ window.addEventListener('pagehide', () => {
   }
 });
 document.addEventListener('visibilitychange', () => {
+  if(document.hidden&&!inkDrawing)flushIdeaSave();
   if (document.hidden && inkCheckpointPending) {
     const { key, paths } = inkCheckpointPending;
     inkCheckpointAt = 0;
@@ -5135,6 +5166,7 @@ function setupTaskNoteInk() {
 }
 function setupInk() {
   inkCanvas = document.querySelector('#ink-canvas');
+  ideaLayerCache.reset();
   if (!inkCanvas) return;
   inkNoteKey = noteId;
   inkPaths = (state.ink[inkNoteKey] || []).map(normaliseStroke);
@@ -5144,6 +5176,7 @@ function setupInk() {
     setupInk.key = KEY + ':' + noteId;
   }
   inkTool = state.settings.noteTool || inkTool;
+  lastIdeaDrawingTool=['pen','pencil','highlighter'].includes(inkTool)?inkTool:['pen','pencil','highlighter'].includes(state.settings.previousNoteTool)?state.settings.previousNoteTool:'pen';
   const legacyInkSize = Number(state.settings.noteSize) || ideaInkSize;
   if (!Number.isFinite(Number(state.settings.notePenSize)))
     state.settings.notePenSize = legacyInkSize;
@@ -5310,7 +5343,7 @@ function setupInk() {
     };
   };
   const remember = () => {
-    inkUndo.push(structuredClone(inkPaths));
+    inkUndo.push(inkPaths.slice());
     if (inkUndo.length > 50) inkUndo.shift();
     inkRedo = [];
   };
@@ -5329,6 +5362,12 @@ function setupInk() {
     const isPenInput = e.pointerType === 'pen',
       isFingerTouch = e.pointerType === 'touch';
     if (e.button > 0 || accountLocked || externalChange || storageCorrupt || (stylusOnly && isFingerTouch && !isPenInput)) return;
+    if (activePointer !== null && isPenInput && activePointerType === 'pen' &&
+        (activePointer===e.pointerId || !inkCanvas.hasPointerCapture(activePointer))) {
+      // WebKit can reuse a pen pointer ID after a lost/cancelled stream.
+      // Finalise that prior stroke and start a new independent hold.
+      inkCanvas.onpointercancel({type:'pointercancel',pointerId:activePointer});
+    }
     if (activePointer !== null) {
       if (!(isPenInput && activePointerType === 'touch')) return;
       inkHold?.cancel();inkHold=null;
@@ -5346,7 +5385,7 @@ function setupInk() {
     activePointerType = e.pointerType;
     redoBeforeStroke = inkRedo.slice();
     e.preventDefault();
-    inkCanvas.setPointerCapture(e.pointerId);
+    try{inkCanvas.setPointerCapture(e.pointerId);}catch{/* retain the active ID if WebKit refuses capture */}
     const p = point(e);
     if (inkTool === 'lasso') {
       if (ideaSelection.length && insideSelection(p)) {
@@ -5396,7 +5435,7 @@ function setupInk() {
     scheduleInkDraw();
   };
   inkCanvas.onpointermove = (e) => {
-    if (e.pointerId !== activePointer || !inkCanvas.hasPointerCapture(e.pointerId)) return;
+    if (e.pointerId !== activePointer) return;
     e.preventDefault();
     const p = point(e);
     if (inkTool === 'lasso') {
@@ -5434,6 +5473,7 @@ function setupInk() {
     inkCanvas.onlostpointercapture =
       (e) => {
         if (e.pointerId !== activePointer) return;
+        if(e.type==='lostpointercapture'&&inkCanvas.hasPointerCapture(e.pointerId))return;
         if (e.type === 'pointerup' && inkDrawing && inkDrawing.tool!=='stroke-eraser') {
           const rect=inkCanvas.getBoundingClientRect();
           if(inkHold?.snapped)inkHold.update(eventToInkPoint(e,rect));
@@ -5457,11 +5497,16 @@ function setupInk() {
         }
         if (inkDrawing) {
           inkDrawing = null;
-          saveIdeaInk();
+          queueIdeaInkSave();
           scheduleInkDraw();
         }
       };
   setupInk.finish=()=>{if(activePointer!==null)inkCanvas.onpointercancel({type:'pointercancel',pointerId:activePointer});};
+  // Fallback for a pointer that leaves the canvas when Safari refuses capture.
+  setupInk.pointerAbort?.abort();setupInk.pointerAbort=new AbortController();
+  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
+    if(activePointer===e.pointerId&&e.target!==inkCanvas)inkCanvas.onpointerup(e);
+  },{capture:true,signal:setupInk.pointerAbort.signal});
   document.querySelectorAll('[data-ink-tool]').forEach((b) => {
     b.classList.toggle('active', b.dataset.inkTool === inkTool);
     b.setAttribute('aria-pressed', String(b.dataset.inkTool === inkTool));
@@ -5474,7 +5519,7 @@ function drawInk() {
   inkContext.clearRect(0, 0, width, height);
   inkContext.lineCap = 'round';
   inkContext.lineJoin = 'round';
-  for (const path of inkPaths) drawInkStroke(inkContext, path, width, height);
+  ideaLayerCache.draw(inkContext,inkPaths,inkDrawing,width,height,inkCanvas.width,inkCanvas.height);
   inkContext.globalCompositeOperation = 'source-over';
   inkContext.globalAlpha = 1;
   if (ideaLasso.length) {
@@ -6272,7 +6317,13 @@ document.addEventListener('click', async (e) => {
       ideaSizeDragging = false;
       const sizePopover = document.querySelector('[data-idea-size-popover]');
       if (sizePopover) sizePopover.hidden = true;
-      inkTool = data.inkTool;
+      if(data.inkTool==='eraser'&&inkTool==='eraser')inkTool=lastIdeaDrawingTool;
+      else{
+        if(['pen','pencil','highlighter'].includes(inkTool))lastIdeaDrawingTool=inkTool;
+        inkTool=data.inkTool;
+        if(['pen','pencil','highlighter'].includes(inkTool))lastIdeaDrawingTool=inkTool;
+      }
+      state.settings.previousNoteTool=lastIdeaDrawingTool;
       if (['pen', 'pencil'].includes(inkTool))
         ideaInkSize =
           Number(
@@ -11367,6 +11418,7 @@ accountManager = mountAccounts({
   editing: () =>
     googleTaskSync.busy ||
     !!inkDrawing ||
+    !!pendingIdeaSave ||
     drawingPointers.size > 0 ||
     modal.open ||
     document.activeElement?.matches('input,textarea,select,[contenteditable=true]'),

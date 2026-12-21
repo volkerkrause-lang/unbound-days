@@ -182,7 +182,7 @@ function rectangleFit(points,box,length){
  const side=Math.min(box.w,box.h),perimeter=2*(box.w+box.h);
  if(length<perimeter*.86||length>perimeter*1.14)return null;
  const edgeErrors=box.rotated.map(p=>Math.min(Math.abs(p.x-box.l),Math.abs(p.x-box.r),Math.abs(p.y-box.t),Math.abs(p.y-box.b)));
- if(mean(edgeErrors)>Math.max(2.5,side*.05)||Math.max(...edgeErrors)>Math.max(6,side*.13))return null;
+ if(mean(edgeErrors)>Math.max(3,side*.065)||Math.max(...edgeErrors)>Math.max(7,side*.16))return null;
  let cs=corners(box);
  if(cs.some(c=>Math.min(...box.rotated.map(p=>distance(c,p)))>Math.max(5,side*.13)))return null;
  const direction=winding(box.rotated,box.cx,box.cy);if(!direction)return null;
@@ -203,7 +203,7 @@ function ellipseFit(points,box,length){
  const rx=box.w/2,ry=box.h/2,normal=box.rotated.map(p=>({x:(p.x-box.cx)/rx,y:(p.y-box.cy)/ry}));
  const radialErrors=normal.map(p=>Math.abs(Math.hypot(p.x,p.y)-1));
  const error=mean(radialErrors);
- if(error>.085||Math.max(...radialErrors)>.23)return null;
+ if(error>.11||Math.max(...radialErrors)>.27)return null;
  const perimeter=Math.PI*(3*(rx+ry)-Math.sqrt((3*rx+ry)*(rx+3*ry)));
  if(length<perimeter*.84||length>perimeter*1.15)return null;
  const direction=winding(normal,0,0);if(!direction)return null;
@@ -232,7 +232,7 @@ export function recogniseInkShape(points,width,height){
    return {kind:'line',points:straightenInkLine(points[0],points.at(-1),width,height)};
   }
  }
- if(pixels.length<4||length<65||chord>Math.max(8,Math.min(20,length*.085)))return null;
+ if(pixels.length<4||length<65||chord>Math.max(10,Math.min(28,length*.095)))return null;
  const uniform=resample(pixels,Math.max(48,Math.min(96,Math.ceil(length/3))),length),box=minimumBox(uniform),p=mean(pixels.map(pressure));
  const rectangle=rectangleFit(uniform,box,length);
  if(rectangle)return {kind:'rectangle',points:toNormal(rectangle,width,height,p)};
@@ -259,9 +259,18 @@ export function createHoldStraightener({stroke,getSize,onChange=()=>{},onSnap=()
   timer=setTimer(()=>{
    timer=null;if(cancelled||snapped||!isCurrent())return;
    const size=currentSize();
-   if(!sameSize(size,expected)){geometry=size;attemptedCount=-1;return;}
+   if(!sameSize(size,expected)){geometry=size;attemptedCount=-1;if(size)arm();return;}
    attemptedCount=stroke.points.length;
-   const recognised=recogniseInkShape(stroke.points,size.width,size.height);
+   let recognised=recogniseInkShape(stroke.points,size.width,size.height);
+   // Pencil jitter while resting can add a tiny hooked tail at the closing
+   // point. Try the deliberate stroke before that stationary tail; never
+   // remove meaningful motion or modify a rejected drawing.
+   if(!recognised&&stroke.points.length>5){
+    const tail=stroke.points.at(-1),samples=stroke.points.slice();
+    let i=samples.length-1;
+    while(i>2&&pixelDistance(samples[i-1],tail,size.width,size.height)<=radius)i--;
+    if(i<samples.length-2)recognised=recogniseInkShape(samples.slice(0,i+1),size.width,size.height);
+   }
    if(!recognised)return;
    snapped=recognised.kind;stroke.points=recognised.points;onChange();onSnap(snapped);
   },delay);
@@ -290,4 +299,25 @@ export function createHoldStraightener({stroke,getSize,onChange=()=>{},onSnap=()
   },
   cancel(){cancelled=true;clear();},
  };
+}
+
+// Reuse completed ink between drawing frames. Only the current stroke needs
+// a fresh curve; the historical bitmap is disposable and never stored.
+export function createInkLayerCache({createCanvas=()=>document.createElement('canvas'),drawPath=drawInkStroke}={}){
+ let layer=null,history=[],w=0,h=0,cssW=0,cssH=0;
+ return {draw(ctx,paths,active,width,height,pixelWidth,pixelHeight){
+  if(!ctx?.drawImage||!finiteSize(width,height)||!finiteSize(pixelWidth,pixelHeight)){for(const p of paths)drawPath(ctx,p,width,height);return;}
+  const drawing=active&&paths.at(-1)===active?active:null,committed=drawing?paths.slice(0,-1):paths;
+  const sameSize=layer&&w===pixelWidth&&h===pixelHeight&&cssW===width&&cssH===height;
+  const appendOnly=sameSize&&history.length<=committed.length&&history.every((path,i)=>path===committed[i]);
+  if(!appendOnly){layer=createCanvas();layer.width=pixelWidth;layer.height=pixelHeight;history=[];w=pixelWidth;h=pixelHeight;cssW=width;cssH=height;}
+  const cached=layer.getContext('2d');
+  if(!cached){for(const p of paths)drawPath(ctx,p,width,height);return;}
+  cached.setTransform(pixelWidth/width,0,0,pixelHeight/height,0,0);
+  for(let i=history.length;i<committed.length;i++)drawPath(cached,committed[i],width,height);
+  history=committed.slice();
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  ctx.drawImage(layer,0,0,width,height);
+  if(drawing)drawPath(ctx,drawing,width,height);
+ },reset(){layer=null;history=[];}};
 }
