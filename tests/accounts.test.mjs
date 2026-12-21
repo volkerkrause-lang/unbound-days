@@ -292,3 +292,25 @@ test('cloud save coalescing waits three seconds and caps continuous editing at t
  assert.equal(cloudSaveDelay(100,10100),0);
  assert.equal(cloudSaveDelay(100,11100),0);
 });
+
+test('new undated shopping items sync between devices even during an unrelated notebook conflict',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  const list={id:'shop',title:'Shopping List'}, base={...empty(),settings:{taskLists:[list]},entries:{note:'original'}};
+  const shop=(id,extra={})=>({id,title:id,listId:'shop',date:'',done:false,...extra});
+  const item=shop('new rice');
+  let cloud={...structuredClone(base),entries:{note:'cloud edit'}},revision=2;
+  const local={...structuredClone(base),entries:{note:'phone edit'},tasks:[item,shop('google',{googleTask:{id:'g'}}),shop('removed',{deleted:true}),shop('generic',{listId:'local'}),shop('unavailable',{listId:'missing'}),shop('duplicate'),shop('duplicate')],_cloud:{revision:1,base:structuredClone(base)}};
+  let writes=0;
+  const client={from:()=>({select:()=>({limit:async()=>({data:[{data:structuredClone(cloud),revision}]})})}),rpc:async(_,p)=>{writes++;assert.equal(p.p_expected_revision,revision);cloud=structuredClone(p.p_data);return {data:{revision:++revision}};}};
+  const engine=createSync({client,getState:()=>local,empty,setCloud:meta=>local._cloud=meta,apply:()=>assert.fail('do not resolve conflicts automatically'),persist:async()=>{},status(){},conflict(){}});
+  await engine.sync();await engine.sync();
+  assert.deepEqual(cloud.tasks,[item]);assert.equal(writes,1);
+  assert.equal(cloud.entries.note,'cloud edit');
+  assert.equal(local.entries.note,'phone edit');
+  const tablet={...structuredClone(base),entries:{note:'iPad edit'},_cloud:{revision:1,base:structuredClone(base)}};
+  const receiver=createSync({client,getState:()=>tablet,empty,setCloud:meta=>tablet._cloud=meta,receiveTasks:items=>tablet.tasks.push(...items),apply:()=>assert.fail('do not overwrite tablet'),persist:async()=>{},status(){},conflict(){}});
+  await receiver.sync();await receiver.sync();
+  assert.deepEqual(tablet.tasks,[item]);assert.equal(tablet.entries.note,'iPad edit');assert.equal(writes,1);
+ }finally{delete globalThis.navigator;}
+});

@@ -48,7 +48,14 @@ try{
   await form.locator('[name="title"]').fill('Stew for lunch');
   await form.locator('[name="repeat"]').selectOption('weekly');
   await form.locator('[name="reminder"]').selectOption('10');
-  await form.locator('[name=mealRecipeId]').selectOption('lentils');
+  await form.locator('[data-meal-picker-disclosure] summary').click();
+  const rows=form.locator('[data-meal-pick-recipe]');
+  assert.equal(await rows.count(),2);
+  await rows.filter({hasText:'Lentil stew'}).click();
+  assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
+  assert.equal(await form.locator('[data-meal-picker-title]').textContent(),'Lentil stew');
+  await form.locator('[data-meal-calendar-photo-file]').setInputFiles({name:'recipe.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJJ0AAAAASUVORK5CYII=','base64')});
+  await form.locator('.mp-calendar-photo').waitFor();
   await fields.getByLabel('Meal type').selectOption('Lunch');
   await fields.getByLabel('Meal portions').fill('4');
   await form.getByRole('button',{name:'Save meal',exact:true}).click();
@@ -77,6 +84,7 @@ try{
   await modal.getByRole('button',{name:'Close',exact:true}).click();
   assert.ok(linked.mealPlannerId);
   assert.equal(JSON.parse(before.entries['meal-planner:data']).meals.length,1);
+  assert.match(JSON.parse(before.entries['meal-planner:data']).recipes.find(r=>r.id==='lentils').image,/^data:image\/jpeg;base64,/);
   await page.reload();await openDay();await page.locator('[data-action="next"]').click();
   await shop.click();
   assert.ok(await lentils.isChecked(),'the shopping tick persists after reload');
@@ -93,6 +101,12 @@ try{
   await page.getByRole('button',{name:'Stew for lunch',exact:true}).click();
   assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
   await form.getByRole('heading',{name:'Lentil stew',exact:true}).waitFor();
+  await form.locator('.mp-calendar-photo').waitFor();
+  await form.locator('.mp-change-recipe > summary').click();
+  await form.locator('[data-meal-picker-disclosure] summary').click();
+  await form.locator('[data-meal-pick-recipe=lentils] img').waitFor();
+  await form.locator('[data-meal-picker-disclosure] summary').click();
+  await form.locator('.mp-change-recipe > summary').click();
   await form.getByRole('heading',{name:'Ingredients & shopping list',exact:true}).waitFor();
   await form.getByRole('heading',{name:'Method',exact:true}).waitFor();
   assert.equal(await fields.getByLabel('Meal type').inputValue(),'Lunch');

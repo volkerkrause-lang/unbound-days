@@ -1,6 +1,7 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.322';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.322';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe} from './meal-ai.js?v=0.4.322';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.323';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.323';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe} from './meal-ai.js?v=0.4.323';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.323';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 const SOURCES = [
@@ -120,7 +121,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
   const recipePreview=(recipe,portions=recipe?.yield,batchId='')=>{
     if(!recipe)return '';
     const lines=shoppingLines(recipe,portions,[],batchId),needed=shoppingLines(recipe,portions,data().pantry,batchId);
-    return `<article class="mp-calendar-recipe">${recipe.image?`<img class="mp-calendar-photo" src="${esc(recipe.image)}" alt="" referrerpolicy="no-referrer">`:''}<div class="mp-calendar-recipe-title"><h3>${esc(recipe.title)}</h3><p>${recipe.prepTime?`Prep ${recipe.prepTime} min · `:''}${recipe.cookTime?`Cook ${recipe.cookTime} min · `:''}Serves ${esc(portions)}</p></div>
+    return `<article class="mp-calendar-recipe">${recipe.image?`<img class="mp-calendar-photo" src="${esc(recipe.image)}" alt="" referrerpolicy="no-referrer">`:''}<div class="mp-calendar-recipe-title"><h3>${esc(recipe.title)}</h3><p>${recipe.prepTime?`Prep ${recipe.prepTime} min · `:''}${recipe.cookTime?`Cook ${recipe.cookTime} min · `:''}Serves ${esc(portions)}</p><div class="mp-calendar-photo-actions"><label class="mp-recipe-photo-file">${recipe.image?'Change photo':'Add photo'}<input type="file" accept="image/*" aria-label="Choose recipe photo" data-meal-calendar-photo-file="${esc(recipe.id)}"></label>${aiPhotoButton('data-meal-calendar-photo-ai','Create image with AI')}</div></div>
       <section><h4>Ingredients &amp; shopping list</h4>${batchId?'<p>Prepared portions — no additional ingredients needed.</p>':lines.length?`<ul class="mp-calendar-ingredients">${lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>No ingredients saved.</p>'}
       ${needed.length?`<div class="mp-calendar-shopping-actions"><button type="button" class="mp-button mp-calendar-shopping" data-meal-shopping="${esc(recipe.id)}" data-meal-portions="${esc(portions)}"><span aria-hidden="true">＋</span> Add ingredients to Shopping List</button><button type="button" class="mp-text-button" data-meal-share="${esc(recipe.id)}" data-meal-portions="${esc(portions)}">Share as checklist</button></div>`:''}${needed.length<lines.length?'<p class="mp-muted">Items already in My kitchen will not be added.</p>':''}</section>
       <section><h4>Method</h4>${recipe.instructions?.length?`<ol>${recipe.instructions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p>No cooking steps saved.</p>'}</section>${recipe.notes?`<details><summary>Recipe notes</summary><p>${esc(recipe.notes)}</p></details>`:''}</article>`;
@@ -136,8 +137,43 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     }
     form.dataset.previousMealTitle=recipe?.title||'';
     target.innerHTML=recipe&&recipe!==draft?recipePreview(recipe,Math.max(1,Number(fields.mealPortions.value)||recipe.yield||1)):'';
+    updateRecipePicker(form,recipe,draft);
   };
   const recipeOptions=(selected='',recipes=data().recipes)=>recipes.filter(r=>!r.removedFromCookbook||r.id===selected).map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.title)}</option>`).join('');
+  const recipePickerRows=(recipes,selected)=>recipes.filter(r=>!r.removedFromCookbook||selected===r.id).map(r=>`<button type="button" class="mp-picker-row" data-meal-pick-recipe="${esc(r.id)}" aria-pressed="${r.id===selected}">${r.image?`<img src="${esc(r.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="mp-picker-placeholder" aria-hidden="true">✦</span>'}<span><span class="mp-picker-title">${esc(r.title)}</span><small>${r.yield?'Serves '+esc(r.yield):'Saved recipe'}${Number(r.prepTime||0)+Number(r.cookTime||0)?' · '+(Number(r.prepTime||0)+Number(r.cookTime||0))+' min':''}</small></span><span class="mp-picker-selected" aria-hidden="true">${r.id===selected?'✓':'›'}</span></button>`).join('')||'<p class="mp-muted">Your saved recipes will appear here.</p>';
+  function updateRecipePicker(form,recipe,draft){
+    const picker=form.querySelector('[data-meal-picker]');
+    if(!picker)return;
+    const list=data().recipes;
+    if(draft&&!list.some(r=>r.id===draft.id))list.push(draft);
+    picker.querySelector('[data-meal-picker-title]').textContent=recipe?.title||'Choose a saved recipe';
+    picker.querySelector('[data-meal-picker-count]').textContent=visibleRecipes(data()).length+' saved recipe'+(visibleRecipes(data()).length===1?'':'s');
+    picker.querySelector('[data-meal-picker-rows]').innerHTML=recipePickerRows(list,recipe?.id);
+    picker.querySelector('[data-meal-picker-message]').textContent='';
+  }
+  function recipePicker(recipes,recipe,recipeId,required){
+    const count=recipes.filter(r=>!r.removedFromCookbook).length;
+    return `<div class="wide mp-cookbook-choice" data-meal-picker><div class="mp-cookbook-heading"><span>My cookbook</span><small data-meal-picker-count>${count} saved recipe${count===1?'':'s'}</small></div>
+      <select name="mealRecipeId" ${required?'required':''} class="mp-native-recipe" aria-hidden="true" tabindex="-1"><option value="">Choose a saved recipe</option>${recipeOptions(recipeId,recipes)}</select>
+      <details data-meal-picker-disclosure><summary><span data-meal-picker-title>${esc(recipe?.title||'Choose a saved recipe')}</span><span aria-hidden="true">⌄</span></summary><div class="mp-picker-rows" data-meal-picker-rows>${recipePickerRows(recipes,recipeId)}</div></details>
+      <p class="mp-picker-message" data-meal-picker-message role="status"></p></div>`;
+  }
+  document.addEventListener('invalid',event=>{
+    if(!event.target.matches?.('#event-form [name=mealRecipeId]'))return;
+    event.preventDefault();const picker=event.target.closest('[data-meal-picker]');
+    const details=picker.querySelector('details');details.open=true;details.querySelector('summary').focus();
+    picker.querySelector('[data-meal-picker-message]').textContent='Choose a recipe or create a new one first.';
+  },true);
+  document.addEventListener('click',event=>{
+    const row=event.target.closest?.('[data-meal-pick-recipe]');if(!row)return;
+    const form=row.closest('form'),select=form?.elements.mealRecipeId;
+    if(!select||![...select.options].some(o=>o.value===row.dataset.mealPickRecipe))return;
+    select.value=row.dataset.mealPickRecipe;
+    const disclosure=row.closest('details');
+    select.dispatchEvent(new Event('input',{bubbles:true}));
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    disclosure.open=false;disclosure.querySelector('summary').focus({preventScroll:true});
+  });
   const calendarIcon=()=>'<svg class="event-meal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18m11 0V3c-3 0-4 4-4 7v3h4"/></svg>';
   function aiPanel(calendar=false){
     const provider=getPersonalAIProvider();
@@ -317,8 +353,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
   function calendarFields(event={}, {recipeRequired=false}={}){
     const recipes=data().recipes, recipeId=event.mealPlannerRecipeId||'',recipe=recipes.find(r=>r.id===recipeId);
     const slot=event.mealPlannerSlot||'Dinner',portions=event.mealPlannerPortions||recipe?.yield||2;
-    const count=visibleRecipes(data()).length;
-    const choices=`<label class="wide mp-cookbook-choice">My cookbook <small>${count?count+' saved recipe'+(count===1?'':'s'):'Your saved recipes will appear here'}</small><select name="mealRecipeId" ${recipeRequired?'required':''}><option value="">Choose a saved recipe</option>${recipeOptions(recipeId,recipes)}</select></label>${aiPanel(true)}${webPanel(true)}`;
+    const choices=`${recipePicker(recipes,recipe,recipeId,recipeRequired)}${aiPanel(true)}${webPanel(true)}`;
     return `<fieldset class="wide event-meal-details"><legend>${calendarIcon()} Recipe</legend>
       ${recipe?'<details class="mp-change-recipe"><summary>Change recipe</summary>'+choices+'</details>':choices}
       ${recipeId&&!recipe?'<p class="mp-error">The linked recipe is not available in this notebook. Choose a saved recipe or create it again.</p>':''}
@@ -330,6 +365,36 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
       <div data-meal-calendar-preview>${recipePreview(recipe,portions)}</div>
     </fieldset>`;
   }
+  function calendarPhotoContext(target){
+    const form=target.closest('#event-form'),state=getState(),id=form?.elements.mealRecipeId?.value;
+    const recipe=data().recipes.find(r=>r.id===id);
+    if(!form||!recipe)return null;
+    const active=()=>form.isConnected&&getState()===state&&form.elements.mealRecipeId.value===id;
+    const store=async dataURL=>{
+      if(!active()||!isRecipeIllustration(dataURL))return false;
+      const d=data(),latest=d.recipes.find(r=>r.id===id);
+      if(!latest||latest.image!==recipe.image){toast('This recipe photo changed. Reopen the meal to try again.');return false;}
+      latest.image=dataURL;
+      if(!await persistRecipe(d)){toast('Recipe photo was not saved. Try again.');return false;}
+      if(active())updateCalendarPreview(form);
+      toast('Photo saved to My cookbook.');return true;
+    };
+    return {active,store};
+  }
+  document.addEventListener('change',async event=>{
+    const input=event.target;if(!input.matches?.('[data-meal-calendar-photo-file]'))return;
+    const context=calendarPhotoContext(input),file=input.files?.[0];input.value='';
+    if(!context||!file)return;
+    input.disabled=true;
+    try{await context.store('data:image/jpeg;base64,'+await compactSharedPhoto(file));}
+    catch(err){if(context.active())toast(err.message||'Could not save the photo.');}
+    finally{input.disabled=false;}
+  });
+  document.addEventListener('click',event=>{
+    const b=event.target.closest?.('[data-meal-calendar-photo-ai]');if(!b)return;
+    const context=calendarPhotoContext(b);if(!context)return;
+    openAIPhotoSource({title:'Create a recipe illustration',isActive:context.active,onPhoto:({dataURL})=>context.store(dataURL)});
+  });
   document.addEventListener('change',event=>{
     if(event.target.matches('#event-form [name=mealRecipeId]'))updateCalendarPreview(event.target.form,{autoTitle:true});
     else if(event.target.matches('#event-form [name=mealPortions]'))updateCalendarPreview(event.target.form);

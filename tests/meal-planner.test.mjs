@@ -51,7 +51,7 @@ test('the dedicated calendar meal editor preserves recipe, slot and portion choi
     const planner=createMealPlanner({getState:()=>state,save(){},render(){},esc:String,makeId:()=>'',toast(){}});
     const blank=planner.calendarFields({}, {recipeRequired:true});
     assert.match(blank,/type="number" min="1" max="100" value="2"/u);
-    assert.match(blank,/<select name="mealRecipeId" required>/u);
+    assert.match(blank,/<select name="mealRecipeId" required class="mp-native-recipe"/u);
     const saved=planner.calendarFields({mealPlannerRecipeId:'stew',mealPlannerSlot:'Lunch',mealPlannerPortions:4});
     assert.match(saved,/<option value="stew" selected>Lentil stew/u);
     assert.match(saved,/<option selected>Lunch/u);
@@ -80,6 +80,8 @@ test('calendar recipe displays the image, scaled ingredients and cooking method'
   assert.match(view,/Simmer for 20 minutes/);
   assert.match(view,/data-meal-shopping="rice"/);
   assert.match(view,/data-meal-share="rice"/);
+  assert.match(view,/data-meal-calendar-photo-file="rice"/);
+  assert.match(view,/data-meal-calendar-photo-ai/);
   assert.match(view,/Change recipe/);
  }finally{globalThis.document=originalDocument;}
 });
@@ -92,11 +94,11 @@ test('Calendar uses the complete current cookbook, with archived recipes availab
   put();
   const planner=createMealPlanner({getState:()=>state,save(){},render(){},esc:String,makeId:()=>'',toast(){}});
   let html=planner.calendarFields({}, {recipeRequired:true});
-  assert.match(html,/My cookbook <small>2 saved recipes/);
+  assert.match(html,/data-meal-picker-count>2 saved recipes/);
   assert.ok(html.indexOf('name="mealRecipeId"')<html.indexOf('Create recipe with AI'));
   assert.match(html,/Thai paste/);assert.match(html,/Paella/);assert.doesNotMatch(html,/Old soup/);
   recipes.push({id:'d',title:'New recipe'});put();
-  html=planner.calendarFields();assert.match(html,/My cookbook <small>3 saved recipes/);assert.match(html,/New recipe/);
+  html=planner.calendarFields();assert.match(html,/data-meal-picker-count>3 saved recipes/);assert.match(html,/New recipe/);
   assert.match(planner.calendarFields({mealPlannerRecipeId:'c'}),/value="c" selected>Old soup/);
  }finally{globalThis.document=originalDocument;}
 });
