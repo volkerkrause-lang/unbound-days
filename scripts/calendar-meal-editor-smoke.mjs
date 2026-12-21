@@ -12,7 +12,7 @@ try{
   await page.addInitScript(()=>{
    const key='unbound-days-v1';
    localStorage.setItem(key+'-backup-onboarding','deferred');
-   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'},{raw:'1 onion'},{raw:'1 tsp salt'}],instructions:['Simmer.']}],meals:[],pantry:['salt']})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'},{raw:'1 onion'},{raw:'1 tsp salt'}],instructions:['Simmer.']},{id:'paste',title:'Thai red curry paste',yield:3,ingredients:[{raw:'2 shallots'}],instructions:['Pound.']}],meals:[],pantry:['salt']})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   });
   const openDay=async()=>{await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();};
   await page.goto(url,{waitUntil:'domcontentloaded'});await openDay();
@@ -35,6 +35,8 @@ try{
   const tomorrow=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
   assert.equal(await form.locator('[name="date"]').inputValue(),tomorrow);
   assert.equal(await form.locator('[name=mealRecipeId]').getAttribute('required'),'');
+  assert.deepEqual(await form.locator('[name=mealRecipeId] option').allTextContents(),['Choose a saved recipe','Lentil stew','Thai red curry paste']);
+  assert.ok(await form.locator('.mp-cookbook-choice').isVisible());
   assert.ok(await fields.getByLabel('Meal type').isVisible());
   assert.equal(await fields.getByLabel('Meal portions').inputValue(),'2');
   assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'modal has no horizontal overflow');
@@ -78,6 +80,8 @@ try{
   await page.reload();await openDay();await page.locator('[data-action="next"]').click();
   await shop.click();
   assert.ok(await lentils.isChecked(),'the shopping tick persists after reload');
+  await modal.getByRole('button',{name:'Share shopping list',exact:true}).click();
+  await modal.getByText('Sign in to Unbound first to create a shared checklist.').waitFor();
   await modal.getByRole('button',{name:'Close',exact:true}).click();
   await page.locator('[data-action="next"]').click();
   assert.equal(await shop.count(),0,'no list on a date without meals');
