@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.321';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.321';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.321';
-import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=0.4.321';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.322';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.322';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.322';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.322';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -174,7 +174,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const link=new URL('./',location.href);if(code)link.hash='wish-invite='+code;
   openModal(esc(n.title),wrapper(`<div class="shared-top shared-compact-top">${backToNotes()}<div>${n.owner?`<button type="button" class="shared-quiet shared-cover-action" data-s-note="coverPanel" aria-expanded="false">${cameraIcon}<span>${coverArt?.id===n.id&&coverArt.src?'Change cover photo':'Add cover photo'}</span></button><button type="button" class="shared-quiet shared-share-action" data-s-note="sharePanel">${shareIcon}<span>Share</span></button>`:''}<button type="button" class="shared-quiet shared-icon-action" data-s-note="optionsPanel" aria-label="Note options" title="Note options">⋯</button>${historyButtons('data-s-note')}</div></div>
    ${n.owner?`<section class="shared-inline-cover" data-shared-cover-panel aria-label="Cover photo" hidden><form data-shared-form="cover:set" class="shared-form">${coverInput()}<button type="submit" data-cover-retry hidden>Save cover</button></form><button type="button" class="shared-quiet" data-s-note="cover:remove" ${coverArt?.id===n.id&&coverArt.src?'':'hidden'}>Remove cover</button></section>`:''}
-   <img class="shared-note-cover" data-owner-cover alt="Cover photo for this shared note" ${coverArt?.id===n.id&&coverArt.src?`src="${esc(coverArt.src)}"`:'hidden'}>
+   ${coverDisplayMarkup(`<img class="shared-note-cover" data-owner-cover alt="Cover photo for this shared note" ${coverArt?.id===n.id&&coverArt.src?`src="${esc(coverArt.src)}"`:'hidden'}>`,'shared')}
    ${n.subtitle?`<p class="shared-note-subtitle">${esc(n.subtitle)}</p>`:''}
    ${checklistTools(n)}<ul class="shared-entries ${n.mode==='wish'?'shared-wish-grid':''}" data-shared-rows>${rows(n)}</ul>
    <details class="shared-add-drawer" ${n.entries.length?'':'open'}><summary>＋ Add to note</summary>

@@ -1,4 +1,4 @@
-.shopping-cover-image{display:block;width:100%;height:clamp(70px,15vw,144px);margin-block:8px 2px;object-fit:cover;object-position:center;border-radius:8px;border:1px solid #d9c9ae}
+.shopping-cover-image{display:block;width:100%;height:auto;margin-block:8px 2px;object-fit:contain;object-position:center;border-radius:8px;border:1px solid #d9c9ae}
 .shopping-header-controls{display:flex;align-items:center;justify-content:space-between;gap:0 10px;flex-wrap:wrap}
 .shopping-header-controls .shopping-progress-line{margin:0;flex:1 1 130px;justify-content:flex-start}
 .shopping-quick-options{display:flex;align-items:center;min-width:0;gap:2px 8px;flex-wrap:wrap}
@@ -22,7 +22,7 @@
 .shopping-photo-choices input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .shopping-photo-choices label:focus-within{outline:2px solid #486d56;outline-offset:2px}
 .shopping-photo-choices svg{width:18px;height:18px;flex:none}
-.shopping-cover-preview{display:block;max-width:100%;max-height:140px;object-fit:contain;border-radius:8px;margin-bottom:9px}
+.shopping-cover-preview{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;border-radius:8px;margin-bottom:9px}
 .shopping-cover-status:empty{display:none}
 @media(max-width:760px){
  .shopping-sheet .shopping-sheet-head{padding-block:4px;margin-bottom:4px}

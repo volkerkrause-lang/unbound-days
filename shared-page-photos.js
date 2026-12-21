@@ -1,4 +1,4 @@
-import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.321';
+import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.322';
 async function jpegData(blob){
  const data=(await readImageData(blob)).split(',')[1];
  if(!data?.startsWith('/9j/')||data.length>245760)throw Error('This photo is too large. Try a smaller one.');
@@ -27,3 +27,30 @@ export async function compactSharedWebPhoto(raw){
   return await jpegData(await optimiseDecodedImage(image,imageProfiles.shared));
  }finally{image.src='';}
 }
+
+
+// Cover presentation is a display-only preference on this browser.
+// Never rewrite the JPEG, change the share link, or send extra cloud requests.
+const coverDisplayMemory=new Map();
+const coverScope=scope=>scope==='shopping'?'shopping':'shared';
+const coverDisplayKey=scope=>'unbound-cover-display:'+coverScope(scope);
+export function normaliseCoverDisplay(value){return value==='banner'?'banner':'full';}
+export function coverDisplayPreference(scope){
+ const key=coverDisplayKey(scope);
+ if(coverDisplayMemory.has(key))return coverDisplayMemory.get(key);
+ try{return normaliseCoverDisplay(globalThis.localStorage?.getItem(key));}catch{return 'full';}
+}
+export function coverDisplayMarkup(imageMarkup,scope){
+ const kind=coverScope(scope),mode=coverDisplayPreference(kind);
+ return `<div class="list-cover-display" data-cover-display-scope="${kind}" data-cover-display-mode="${mode}">${imageMarkup}<label class="list-cover-choice">Cover display <select data-cover-display-select aria-label="Cover display"><option value="full" ${mode==='full'?'selected':''}>Full image</option><option value="banner" ${mode==='banner'?'selected':''}>Cropped banner</option></select></label></div>`;
+}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('change',event=>{
+ const select=event.target;
+ if(!select.matches?.('[data-cover-display-select]'))return;
+ const frame=select.closest('[data-cover-display-scope]');
+ if(!frame)return;
+ const mode=normaliseCoverDisplay(select.value),scope=coverScope(frame.dataset.coverDisplayScope),key=coverDisplayKey(scope);
+ coverDisplayMemory.set(key,mode);
+ try{globalThis.localStorage?.setItem(key,mode);}catch{}
+ frame.dataset.coverDisplayMode=mode;
+});
