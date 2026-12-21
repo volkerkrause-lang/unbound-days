@@ -1,6 +1,7 @@
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.313';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.313';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.313';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.314';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.314';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.314';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.314';
 let persistent=null,persistentEnabled=false,calendarScope=()=>'';
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
@@ -162,6 +163,72 @@ export function matchedContactBirthYear(event,person){
  const date=String(event.date||'');
  const years=new Set((person?.birthdays||[]).map(b=>b.date).filter(d=>d&&Number.isInteger(d.year)&&d.year>=1000&&d.year<=Number(date.slice(0,4))&&Number(date.slice(0,4))-d.year<=150&&d.month===Number(date.slice(5,7))&&d.day===Number(date.slice(8,10))).map(d=>d.year));
  return years.size===1?[...years][0]:null;
+}
+// Match a linked contact ID first; otherwise require an exact name and month/day.
+export function contactBirthdayChanges(events,people,entries={}){
+ const contactById=new Map(),byName=new Map();
+ for(const person of people||[]){
+  if(person?.resourceName)contactById.set(person.resourceName,person);
+  for(const name of person?.names||[]){
+   const value=String(name.displayName||'').normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
+   if(!value)continue;
+   if(!byName.has(value))byName.set(value,new Set());byName.get(value).add(person);
+  }
+ }
+ const groups=new Map();
+ for(const event of events){
+  if(!isBirthdayEvent(event)||event.time||event.deleted||event.archived)continue;
+  const personKey=birthdayPersonKey(event),seriesKey=birthdayYearKey(event);
+  if(!personKey&&!seriesKey)continue;
+  const name=personKey?JSON.parse(personKey.slice('birthday:person:'.length))[0]:'';
+  const linked=contactById.get(event.birthdayContact);
+  const matches=linked?[linked]:Array.from(byName.get(name)||[]);
+  const candidates=new Set(matches.map(p=>matchedContactBirthYear(event,p)).filter(y=>y!==null));
+  const key=personKey||seriesKey;
+  if(!groups.has(key))groups.set(key,{events:[],years:new Set(),known:new Set()});
+  const group=groups.get(key);group.events.push(event);for(const y of candidates)group.years.add(y);
+  const known=eventBirthYear(event,entries);if(known!==null)group.known.add(known);
+ }
+ const changes={};let matched=0,alreadyKnown=0,unmatched=0,conflicts=0;
+ for(const group of groups.values()){
+  if(group.known.size>1||group.years.size>1||(group.known.size&&group.years.size&&[...group.known][0]!==[...group.years][0])){conflicts++;continue;}
+  if(!group.years.size){if(group.known.size)alreadyKnown++;else unmatched++;continue;}
+  const y=[...group.years][0];
+  if(group.known.size)alreadyKnown++;else matched++;
+  for(const event of group.events){
+   for(const [k,value] of Object.entries(birthdayYearChanges(event,y))){
+    if(entries[k]===undefined||entries[k]===null||entries[k]==='')changes[k]=value;
+   }
+  }
+ }
+ return {changes,matched,alreadyKnown,unmatched,conflicts};
+}
+export function birthdayContactError(error){
+ const message=String(error?.message||'');
+ if(/SERVICE_DISABLED|accessNotConfigured|has not been used|API.*disabled|enable it/i.test(message))return 'Google People API is not enabled for this app. Existing birth years are kept. Use Import birth years while access is being restored.';
+ if(error?.status===429||error?.retryAt)return 'Google temporarily limited contact requests. Your saved birth years are kept. Try again later or use Import birth years.';
+ if(error?.status===401||error?.status===403||error?.code==='GOOGLE_RECONNECT')return 'Google refused contact access. Reconnect and grant read-only Contacts permission, or use Import birth years. Existing birth years are kept.';
+ return 'Google Contacts could not be read. Existing birth years are kept. Try again or use Import birth years.';
+}
+// Only invoked by explicit user consent. Read names and birth dates, not emails or phones.
+export async function readBirthdayContacts(){
+ await ensureConnection();
+ if(!birthdayContactsConnected()){const e=Error('Google contact access needs consent.');e.status=403;throw e;}
+ const account=googleAccount,generation=connectionGeneration;
+ const same=()=>account===googleAccount&&generation===connectionGeneration&&birthdayContactsConnected();
+ const people=[];let pageToken='';
+ do{
+  if(!same())throw Error('Google account changed during contact import.');
+  const params=new URLSearchParams({personFields:'names,birthdays',pageSize:'1000',sources:'READ_SOURCE_TYPE_CONTACT'});
+  if(pageToken)params.set('pageToken',pageToken);
+  const send=()=>googleRequest('Birthday contacts','https://people.googleapis.com/v1/people/me/connections?'+params,{fresh:true,headers:{Authorization:'Bearer '+accessToken}});
+  let result;
+  try{result=await send();}
+  catch(error){if(error.status!==401||!persistent||generation!==connectionGeneration)throw error;await ensureConnection();if(!same())throw error;result=await send();}
+  if(!same())throw Error('Google account changed during contact import.');
+  people.push(...(result.connections||[]));pageToken=result.nextPageToken||'';
+ }while(pageToken);
+ return people;
 }
 export async function enrichContactBirthYears(events){
  if(!birthdayContactsConnected())return events;

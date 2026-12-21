@@ -21496,36 +21496,16 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
  .section-calendar.view-day .day-spread :is(.day-writing-head,.day-task-heading,.day-agenda-header) .small-heading,.section-calendar.view-day .day-spread .day-agenda-header .day-heading-help{gap:4px}
 }
 
-/* The open calendar uses all usable space; desk photography is for the cover. */
-body:has(#app .book.section-calendar){
-  background:var(--paper,#fffdf6)!important;
-  background-image:none!important;
-}
-body:has(#app .book.section-calendar)::before{display:none!important}
-#app:has(>.book-shell>.book.section-calendar){
-  padding-inline:0!important;
-  background:var(--paper,#fffdf6);
-  max-width:none;
-}
-#app>.book-shell:has(>.book.section-calendar){
-  width:100%;max-width:none;margin-inline:0;
-}
-#app>.book-shell>.book.section-calendar{
-  border-left:0;border-right:0;border-radius:0;box-shadow:none;
-}
-@media(min-width:768px){
-  #app:has(>.book-shell>.book.section-calendar){padding-bottom:env(safe-area-inset-bottom)}
-}
-@media(max-width:767px){
-  #app>.book-shell:has(>.book.section-calendar){padding-inline:0}
-  #app>.book-shell>.book.section-calendar{padding-inline:10px}
-  #app>.book-shell:has(>.book.section-calendar)>.section-tabs{padding-inline:5px!important}
-}
-@media(min-width:768px){
-  #app>.book-shell:has(>.book.section-calendar){padding-right:43px}
-}
-/* The cover-style header uses light lettering; keep its contrast on the open paper. */
-body:has(#app .book.section-calendar) .app-bar{
-  background:#3b3128!important;
-  color:#fffaf2;
+/* Phone notebook pages use all available paper; tablets and desktops retain the desk. */
+@media(max-width:600px), (max-width:950px) and (max-height:480px) and (pointer:coarse){
+  body:has(#app>.book-shell>.book){
+    background:var(--paper,#fffdf6)!important;
+    background-image:none!important;
+  }
+  body:has(#app>.book-shell>.book)::before{display:none!important}
+  body:has(#app>.book-shell>.book) .app-bar{background:#3b3128!important;color:#fffaf2}
+  #app:has(>.book-shell>.book){padding-inline:0!important;background:var(--paper,#fffdf6);max-width:none}
+  #app>.book-shell:has(>.book){width:100%;max-width:none;margin-inline:0;padding-inline:0}
+  #app>.book-shell>.book{padding-inline:10px;border-left:0;border-right:0;border-radius:0;box-shadow:none}
+  #app>.book-shell:has(>.book)>.section-tabs{padding-inline:5px!important}
 }

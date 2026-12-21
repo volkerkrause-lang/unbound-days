@@ -18,8 +18,8 @@ try{
   await page.getByRole('button',{name:'Open today',exact:true}).click();
   const fullWidth=async()=>{
    const rect=await page.locator('.book.section-calendar').evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,width:innerWidth,rail:document.querySelector('.month-tabs')?.getBoundingClientRect().width||0,bg:getComputedStyle(document.body).backgroundImage}));
-   assert.ok(rect.left<=1&&rect.width-rect.right<=rect.rail+2,JSON.stringify(rect));
-   assert.equal(rect.bg,'none');
+   if(width<=600){assert.ok(rect.left<=1&&rect.width-rect.right<=2,JSON.stringify(rect));assert.equal(rect.bg,'none');}
+   else {assert.ok(rect.left>0&&rect.width-rect.right>rect.rail,JSON.stringify(rect));assert.notEqual(rect.bg,'none');}
   };
   await fullWidth();
   await page.locator('[data-day-ritual-sheet]').count();

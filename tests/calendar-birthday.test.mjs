@@ -77,3 +77,42 @@ test('contact birthdays match a complete birth date, not a different day or unkn
  assert.equal(matchedContactBirthYear(e,{birthdays:[{date:{month:7,day:2}}]}),null);
  assert.equal(matchedContactBirthYear(e,{birthdays:[{date:{year:1977,month:7,day:3}}]}),null);
 });
+
+test('manual and native birthday entries match confirmed Google contacts and persist a notebook birth year',async()=>{
+ const {contactBirthdayChanges}=await import('../google.js');
+ const manual={id:'manual',title:"Avery's birthday",date:'2026-01-15',repeat:'yearly'};
+ const native={id:'native',title:'Avery',date:'2026-01-15',eventType:'birthday',birthdayContact:'people/c123'};
+ const other={id:'wrong',title:"Avery's birthday",date:'2026-01-16'};
+ const party={id:'party',title:'Avery birthday party',date:'2026-01-15'};
+ const person={resourceName:'people/c123',names:[{displayName:'Avery'}],birthdays:[{date:{year:1940,month:1,day:15}}]};
+ const x=contactBirthdayChanges([manual,native,other,party],[person]);
+ assert.equal(x.matched,1);
+ assert.equal(birthdayAge(manual,manual.date,x.changes),86);
+ assert.equal(birthdayAge(native,'2027-01-15',x.changes),87);
+ assert.equal(birthdayAge(other,other.date,x.changes),null);
+ assert.equal(birthdayAge(party,party.date,x.changes),null);
+ const existing={[birthdayPersonKey(manual)]:'1941'};
+ const y=contactBirthdayChanges([manual,native],[person],existing);
+ assert.equal(y.conflicts,1);assert.deepEqual(y.changes,{});
+ const ambiguous=contactBirthdayChanges([manual],[person,{...person,resourceName:'people/c456',birthdays:[{date:{year:1941,month:1,day:15}}]}]);
+ assert.equal(ambiguous.conflicts,1);assert.deepEqual(ambiguous.changes,{});
+});
+
+test('contact import reports permission, service and quota failures without losing saved years',async()=>{
+ const {birthdayContactError}=await import('../google.js');
+ assert.match(birthdayContactError({status:403,message:'API has not been used in project or is disabled'}),/People API is not enabled/);
+ assert.match(birthdayContactError({status:403,message:'Permission denied'}),/grant read-only Contacts/);
+ assert.match(birthdayContactError({status:429}),/temporarily limited/);
+});
+
+test('Google Contacts import reads only names and birth dates with paging',async()=>{
+ const Google=await import('../google.js');
+ const {birthdayContactsScope}=await import('../google-session.js');
+ Google.configureAccountConnection({invoke:async()=>({data:{accessToken:'synthetic',account:'test-account',expiresIn:3600,scopes:[birthdayContactsScope]}})});
+ const original=globalThis.fetch;const calls=[];
+ globalThis.fetch=async url=>{
+  const u=new URL(url);calls.push(u);return new Response(JSON.stringify(calls.length===1?{connections:[{resourceName:'people/c1'}],nextPageToken:'next'}:{connections:[{resourceName:'people/c2'}]}),{status:200,headers:{'Content-Type':'application/json'}});
+ };
+ try{assert.equal((await Google.readBirthdayContacts()).length,2);assert.equal(calls[0].pathname,'/v1/people/me/connections');assert.equal(calls[0].searchParams.get('personFields'),'names,birthdays');assert.equal(calls[1].searchParams.get('pageToken'),'next');}
+ finally{globalThis.fetch=original;await Google.disconnect();}
+});
