@@ -1,13 +1,16 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.323';
-import {shoppingListName} from './tasks.js?v=0.4.323';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.324';
+import {shoppingListName} from './tasks.js?v=0.4.324';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
+// Keep the on-disk meal JSON string unchanged; decode validated records only for a three-way merge.
+const mealKey='meal-planner:data';
+const mealRecord=value=>value&&typeof value==='object'&&!Array.isArray(value)&&['recipes','meals'].every(k=>Array.isArray(value[k])&&value[k].every(r=>r&&typeof r.id==='string'&&r.id)&&new Set(value[k].map(r=>r.id)).size===value[k].length);
 export const cloudContent=state=>{
  const content=structuredClone(notebookContent(state));
  // Budgets used to be nested as opaque JSON strings inside entries. Decode
  // them for cloud reconciliation so item edits, ordering and deletion are
  // merged by stable IDs instead of replacing the entire monthly planner.
- for(const [key,value] of Object.entries(content.entries||{}))if(/^budget:.+:data$/.test(key)&&typeof value==='string'){
-  try{const parsed=JSON.parse(value);if(parsed?.version===1&&parsed.months&&typeof parsed.months==='object')content.entries[key]=parsed;}catch{/* Preserve malformed legacy bytes for validation/recovery. */}
+ for(const [key,value] of Object.entries(content.entries||{}))if((/^budget:.+:data$/.test(key)||key===mealKey)&&typeof value==='string'){
+  try{const parsed=JSON.parse(value);if(key===mealKey?mealRecord(parsed):parsed?.version===1&&parsed.months&&typeof parsed.months==='object')content.entries[key]=parsed;}catch{/* Preserve malformed legacy bytes for validation/recovery. */}
  }
  return content;
 };
@@ -18,7 +21,7 @@ export function notebookEntries(entries){
  if(!entries||typeof entries!=='object'||Array.isArray(entries))return entries;
  const result={...entries};
  for(const [key,value] of Object.entries(result)){
-  if(/^budget:.+:data$/.test(key)&&value?.version===1&&value.months&&typeof value.months==='object')
+  if((key===mealKey&&mealRecord(value))||(/^budget:.+:data$/.test(key)&&value?.version===1&&value.months&&typeof value.months==='object'))
    result[key]=JSON.stringify(value);
  }
  return result;
@@ -84,6 +87,7 @@ export function reconcile(state,remote,empty){
  // The rest of the old base must stay unchanged until the conflict is reviewed.
  for(const task of state._cloud?.partialTaskBase||[])if(!base.tasks.some(t=>t.id===task.id))base.tasks.push(structuredClone(task));
  const theirs=cloudContent(remote?.data||empty);
+ if(base.entries?.[mealKey]===undefined&&mealRecord(local.entries?.[mealKey])&&mealRecord(theirs.entries?.[mealKey]))base.entries[mealKey]={recipes:[],meals:[]};
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
@@ -105,8 +109,9 @@ function entryPatch(base,content,accept){
  const changed={};
  for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
   if(sameNotebookValue(before[key],after[key]))continue;
-  if(!accept(key,after[key]))return null;
-  changed[key]=structuredClone(after[key]);
+  const value=key===mealKey?notebookEntries({[key]:after[key]})[key]:after[key];
+  if(!accept(key,value))return null;
+  changed[key]=structuredClone(value);
  }
  const count=Object.keys(changed).length;
  if(!count||count>1000)return null;
@@ -135,8 +140,9 @@ export function notebookSectionPatch(base,content){
  const changes={};
  for(const key of new Set([...Object.keys(base.entries),...Object.keys(content.entries)])){
   if(sameNotebookValue(base.entries[key],content.entries[key]))continue;
-  if(!incrementalRecord(key,content.entries[key]))return null;
-  changes[key]=structuredClone(content.entries[key]);
+  const value=key===mealKey?notebookEntries({[key]:content.entries[key]})[key]:content.entries[key];
+  if(!incrementalRecord(key,value))return null;
+  changes[key]=structuredClone(value);
  }
  for(const name of new Set([...Object.keys(base),...Object.keys(content)])){
   if(name==='entries'||sameNotebookValue(base[name],content[name]))continue;

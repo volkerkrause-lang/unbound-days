@@ -1,4 +1,4 @@
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.323';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.324';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -18,6 +18,11 @@ export function mergeNotebook(base,local,remote){
  function merge(b,l,r,path){
   if(same(l,r)||same(b,r))return copy(l);
   if(same(b,l))return copy(r);
+  // Navigation within the cookbook is not a competing recipe edit. Retain
+  // the local view on simultaneous navigation; actual content still merges
+  // by stable ID and conflicting same-field edits remain reviewable.
+  if(path.length===3&&path[0]==='entries'&&path[1]==='meal-planner:data'&&
+   ['view','week','selectedRecipe','editingRecipe','previewRecipe','addMeal','selectedToPlan','recipeSearch','cookingRecipe'].includes(path[2]))return copy(l);
   // A deleted/restored flashcard is not silently combined with a concurrent edit.
   if(path.length===2&&path[0]==='entries'&&/^learning:(deck|card|review):[A-Za-z0-9_-]{1,100}$/.test(path[1])&&
     (Boolean(b?.deleted)!==Boolean(l?.deleted)||Boolean(b?.deleted)!==Boolean(r?.deleted))){

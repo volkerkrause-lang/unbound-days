@@ -314,3 +314,28 @@ test('new undated shopping items sync between devices even during an unrelated n
   assert.deepEqual(tablet.tasks,[item]);assert.equal(tablet.entries.note,'iPad edit');assert.equal(writes,1);
  }finally{delete globalThis.navigator;}
 });
+
+test('meal cookbook merges independent additions and keeps the original JSON format and navigation harmless',async()=>{
+ const {storedContent,notebookSectionPatch,notebookEntryPatch,reconstructNotebookSectionDelta}=await import('../account-sync.js');
+ const key='meal-planner:data',recipe=(id,title)=>({id,title,ingredients:[],instructions:[],yield:2});
+ const original={recipes:[recipe('first','Original')],meals:[],view:'cookbook',selectedRecipe:''};
+ const left={...original,recipes:[...original.recipes,recipe('phone','From phone')],view:'week'};
+ const right={...original,recipes:[...original.recipes,recipe('ipad','From iPad')],view:'shopping'};
+ const base={...empty(),entries:{[key]:JSON.stringify(original)}};
+ const state={...empty(),entries:{[key]:JSON.stringify(left)},_cloud:{revision:1,base}};
+ const cloud={...empty(),entries:{[key]:JSON.stringify(right)}};
+ const result=reconcile(state,{data:cloud,revision:2},empty());
+ assert.deepEqual(result.conflicts,[]);
+ assert.deepEqual(result.data.entries[key].recipes.map(r=>r.id),['first','phone','ipad']);
+ assert.equal(result.data.entries[key].view,'week');
+ const stored=storedContent(result.data);assert.equal(typeof stored.entries[key],'string');
+ assert.deepEqual(JSON.parse(stored.entries[key]).recipes,result.data.entries[key].recipes);
+ const patch=notebookSectionPatch(result.base,result.data);
+ assert.equal(typeof patch[key],'string');assert.equal(typeof notebookEntryPatch(result.base,result.data)[key],'string');
+ const read=reconstructNotebookSectionDelta(result.base,2,3,{base_revision:2,revision:3,changes:patch});assert.deepEqual(read.data.entries[key],stored.entries[key]);
+ const changed={...left,recipes:[recipe('first','Local title')]},other={...right,recipes:[recipe('first','Remote title')]};
+ const conflicting=reconcile({...state,entries:{[key]:JSON.stringify(changed)}},{data:{...cloud,entries:{[key]:JSON.stringify(other)}},revision:2},empty());
+ assert.ok(conflicting.conflicts.some(c=>c.path.join('/')==='entries/meal-planner:data/recipes/first/title'));
+ const newMerge=reconcile({...state,_cloud:{revision:1,base:empty()},entries:{[key]:JSON.stringify({recipes:[recipe('phone','Phone')],meals:[]})}},{data:{...cloud,entries:{[key]:JSON.stringify({recipes:[recipe('ipad','iPad')],meals:[]})}},revision:2},empty());
+ assert.deepEqual(newMerge.conflicts,[]);assert.equal(newMerge.data.entries[key].recipes.length,2);
+});

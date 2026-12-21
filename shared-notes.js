@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.323';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.323';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.323';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.323';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.324';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.324';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.324';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg} from './shared-page-photos.js?v=0.4.324';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -207,9 +207,10 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    ${active?`<p>Active: <strong>${g.access==='edit'?'Can edit':'Can view'}</strong> · Expires ${esc(new Date(g.expires).toLocaleDateString('en-GB'))}</p>`:''}
    ${g?.token?`<section class="shared-invitation" aria-label="Guest invitation">
      <figure><img src="${esc(picture)}" data-invitation-picture width="800" height="420" alt="${esc(title)} · Unbound Shared Notes" referrerpolicy="no-referrer"></figure>
+     <p class="shared-invite-help">Use Share photo + link and choose WhatsApp or Mail. On devices without photo sharing, save the picture and attach it alongside the copied link.</p>
      <label class="shared-invite-url">Guest link<input data-guest-url readonly value="${esc(url.href)}"></label>
-     <div class="shared-invite-actions">${typeof navigator.share==='function'&&typeof navigator.canShare==='function'?'<button type="button" data-s-note="guestPictureShare" disabled hidden>Share picture + link</button>':''}<a href="${esc(picture)}" download="unbound-invitation.png">Save picture</a><button type="button" data-s-note="guestCopy">Copy link</button><a href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="${esc(email)}">Email</a></div>
-     ${navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'?'<details class="shared-invite-extras"><summary>More sharing options</summary><div class="shared-invite-actions"><button type="button" data-s-note="guestEmailCard">Copy email card</button></div></details>':''}
+     <div class="shared-invite-actions">${typeof navigator.share==='function'&&typeof navigator.canShare==='function'?'<button type="button" data-s-note="guestPictureShare" disabled hidden>Share photo + link</button>':''}<a href="${esc(picture)}" download="unbound-invitation.png">Save picture</a><button type="button" data-s-note="guestCopy">Copy link</button><a href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp · link only</a><a href="${esc(email)}">Email · link only</a></div>
+     ${navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'?'<div class="shared-invite-actions"><button type="button" data-s-note="guestEmailCard">Copy photo + link for email</button></div>':''}
    </section>`:''}
    <form data-shared-form="guest:create" class="shared-form"><label>Anyone with the link<select name="access"><option value="edit">Can edit</option><option value="view">Can view</option></select></label><button type="submit">${active?'Replace link':'Create guest link'}</button></form>
    ${active?'<button type="button" class="shared-quiet" data-s-note="guest:revoke">Turn off guest link</button>':''}`;
@@ -252,9 +253,10 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const d=art.getContext('2d',{alpha:false});if(!d)return null;
   d.fillStyle='#244436';d.fillRect(0,0,800,420);
   const x=24,y=24,w=752,h=260;
-  const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
-  const iw=w/scale,ih=h/scale;
-  d.drawImage(img,(img.naturalWidth-iw)/2,(img.naturalHeight-ih)/2,iw,ih,x,y,w,h);
+  const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+  const iw=img.naturalWidth*scale,ih=img.naturalHeight*scale;
+  d.fillStyle='#f7f0df';d.fillRect(x,y,w,h);
+  d.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
   d.fillStyle='#f7f0df';d.fillRect(24,284,752,112);
   d.fillStyle='#755738';d.textAlign='center';d.font='600 12px system-ui';d.fillText('UNBOUND   /   SHARED NOTES',400,310);
   d.fillStyle='#234536';d.font='bold 44px Georgia, serif';
@@ -291,17 +293,18 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(id){current=data;detailView(data);void loadCover(id,turn);}else{cache=data;last=Date.now();listView();paintPins();}
   }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
  }
- function openChecklist(title,items){
+ function openChecklist(title,items,{coverPhoto=''}={}){
   const signedIn=scope(),turn=++request;
   current=null;screen='checklist-copy';panel='';mode='check';
   if(!signedIn){openModal('Share shopping list',wrapper('<p>Sign in to Unbound first to create a shared checklist.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
   let draft;
   try{draft=sharedChecklistDraft(title,items);}catch(e){openModal('Share shopping list',wrapper('<p>'+esc(e.message)+'</p>'));return;}
   openModal('Share shopping list',wrapper(`<p>Create a shared tick list for WhatsApp or email. Everyone with an edit link can tick or add items in the same shared list. Your original shopping list stays private and unchanged.</p>
+   ${coverPhoto?`<img class="shared-checklist-cover-preview" src="${esc(coverPhoto)}" alt="Shopping list cover" referrerpolicy="no-referrer"><label class="shared-include-cover"><input type="checkbox" data-shared-include-cover checked> Include this meal photo</label>`: ''}
    <label>Note title<input data-shared-checklist-title maxlength="120" value="${esc(draft.title)}"></label>
    <ul class="shared-copy-preview">${draft.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
    <div class="shared-invite-actions"><button type="button" data-shared-checklist-create>Create shared checklist</button><button type="button" data-s-note="done" class="shared-quiet">Cancel</button><button type="button" data-shared-checklist-open class="shared-quiet" hidden>Open saved note</button></div>`));
-  let noteId=null,creating=false;
+  let noteId=null,creating=false,creationAttempted=false;
   const button=root().querySelector('[data-shared-checklist-create]'),openButton=root().querySelector('[data-shared-checklist-open]'),titleField=root().querySelector('[data-shared-checklist-title]');
   const active=()=>turn===request&&Accounts.user?.id===signedIn&&modal.open&&root()?.contains(button);
   openButton.onclick=()=>{if(noteId&&active()){panel='share';void open(noteId);}};
@@ -311,10 +314,22 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    busy=true;creating=true;button.disabled=true;openButton.disabled=true;
    try{
     if(!noteId){
-     notice('Creating the shared note…');
-     noteId=(await api('create',{title:titleField.value.trim().slice(0,120)}))?.id;
+     let jpeg='';
+     if(coverPhoto&&root()?.querySelector('[data-shared-include-cover]')?.checked){
+      notice('Preparing the meal photo…');
+      try{jpeg=await checklistCoverJpeg(coverPhoto);}catch(err){if(active()){notice('Could not copy the recipe photo. Try again, or untick Include this meal photo to create the list without it.');button.disabled=false;}return;}
+      if(!active())return;
+     }
+     notice('Creating the shared note…');creationAttempted=true;
+     noteId=(await api(jpeg?'cover:create':'create',{title:titleField.value.trim().slice(0,120),...(jpeg?{jpeg}:{})}))?.id;
      if(!noteId)throw Error('The server did not confirm creation.');
      if(!active())return;
+     if(jpeg){
+      const src='data:image/jpeg;base64,'+jpeg;
+      let invite=null;try{invite=await coverInvitation(src,titleField.value.trim().slice(0,120));}catch{}
+      if(!active())return;
+      coverArt={id:noteId,src,invite};
+     }
      titleField.disabled=true;openButton.hidden=false;
     }
     const finished=await fillSharedChecklist(noteId,draft.items,readPage,p=>api('add',p),active,(done,total)=>notice(`Adding items… ${done} of ${total}`));
@@ -325,7 +340,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
      if(noteId){notice('The note was created, but not all items could be confirmed. Retry to fill missing items, or open the saved note.');button.textContent='Retry missing items';}
      else notice('Creation could not be confirmed. Check Shared Notes before trying again, to avoid creating a duplicate.');
     }
-   }finally{busy=false;creating=false;if(active()){button.disabled=!noteId;openButton.disabled=false;}void refreshPins(true);}
+   }finally{busy=false;creating=false;if(active()){button.disabled=creationAttempted&&!noteId;openButton.disabled=false;}void refreshPins(true);}
   };
  }
  async function poll(){

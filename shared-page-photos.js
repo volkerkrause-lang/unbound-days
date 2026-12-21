@@ -1,4 +1,4 @@
-import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.323';
+import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.324';
 async function jpegData(blob){
  const data=(await readImageData(blob)).split(',')[1];
  if(!data?.startsWith('/9j/')||data.length>245760)throw Error('This photo is too large. Try a smaller one.');
@@ -29,6 +29,18 @@ export async function compactSharedWebPhoto(raw){
 }
 
 
+// Reuse the existing compressed JPEG exactly; web recipe images are copied
+// only after the owner explicitly chooses to create a shared checklist.
+export function existingCoverJpeg(photo){
+ const match=typeof photo==='string'&&photo.match(/^data:image\/jpeg;base64,(\/9j\/[A-Za-z0-9+/]*={0,2})$/u);
+ return match&&match[1].length>=16&&match[1].length<=245760&&match[1].length%4===0?match[1]:'';
+}
+export async function checklistCoverJpeg(photo){
+ if(!photo)return '';
+ const jpeg=existingCoverJpeg(photo);
+ return jpeg||await compactSharedWebPhoto(photo);
+}
+
 // Cover presentation is a display-only preference on this browser.
 // Never rewrite the JPEG, change the share link, or send extra cloud requests.
 const coverDisplayMemory=new Map();
@@ -41,8 +53,8 @@ export function coverDisplayPreference(scope){
  try{return normaliseCoverDisplay(globalThis.localStorage?.getItem(key));}catch{return 'full';}
 }
 export function coverDisplayMarkup(imageMarkup,scope){
- const kind=coverScope(scope),mode=coverDisplayPreference(kind);
- return `<div class="list-cover-display" data-cover-display-scope="${kind}" data-cover-display-mode="${mode}">${imageMarkup}<label class="list-cover-choice">Cover display <select data-cover-display-select aria-label="Cover display"><option value="full" ${mode==='full'?'selected':''}>Full image</option><option value="banner" ${mode==='banner'?'selected':''}>Cropped banner</option></select></label></div>`;
+ const kind=coverScope(scope),mode=kind==='shopping'?'full':coverDisplayPreference(kind);
+ return `<div class="list-cover-display" data-cover-display-scope="${kind}" data-cover-display-mode="${mode}">${imageMarkup}${kind==='shopping'?'':`<label class="list-cover-choice">Cover display <select data-cover-display-select aria-label="Cover display"><option value="full" ${mode==='full'?'selected':''}>Full image</option><option value="banner" ${mode==='banner'?'selected':''}>Cropped banner</option></select></label>`} </div>`;
 }
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('change',event=>{
  const select=event.target;

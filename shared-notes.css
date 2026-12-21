@@ -353,3 +353,8 @@
 .list-cover-choice select{width:auto;max-width:100%;min-height:44px;padding:4px 8px;border:1px solid #c9d2be;border-radius:7px;background:#fffdf7;color:#36513d;font:inherit}
 .list-cover-choice select:focus-visible{outline:2px solid #486956;outline-offset:2px}
 @media(max-width:600px){.list-cover-choice select{font-size:16px}}
+
+.shared-checklist-cover-preview{display:block;width:100%;height:auto;object-fit:contain;border-radius:10px;margin:.5rem 0}
+.shared-include-cover{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.shared-include-cover input{width:18px;height:18px;flex:none}
+.shared-invite-help{font-size:.82rem;line-height:1.45;color:#52604b}
