@@ -10,6 +10,9 @@ try{for(const [width,height] of [[390,844],[834,1194],[1366,900]]){
  await page.addInitScript(data=>{if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify(data));localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');},seed);
  await page.goto(origin);await page.locator('[data-action=open]').click();await page.locator('[data-section=launchpad]:visible').first().click();
  const drawer=page.locator('.idea-collection-popover');assert.equal(await drawer.isVisible(),false);
+ await page.getByRole('button',{name:'Clear idea title'}).click();await page.getByRole('button',{name:'Clear title',exact:true}).click();await page.locator('#modal').waitFor({state:'hidden'});
+ assert.equal(await page.getByRole('textbox',{name:'Idea title'}).inputValue(),'');assert.equal(await page.locator('#ink-canvas').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).notes.length),4);
+
  assert.equal(await page.getByText('Attach privately to Google Drive').count(),0);assert.equal(await page.locator('.idea-editor-head [data-action=idea-organise],.idea-editor-head [data-ignite-idea],.idea-editor-head [data-action=quick-capture]').count(),0);
  await page.getByRole('button',{name:'Paper library'}).click();await page.locator('[data-paper-choice=grid]').click();await page.locator('.idea-page-surface.idea-paper-grid').waitFor();
  await page.getByRole('button',{name:'Paper library'}).click();await page.getByRole('button',{name:'Create paper with AI'}).click();await page.locator('[data-ai-have]').click();
