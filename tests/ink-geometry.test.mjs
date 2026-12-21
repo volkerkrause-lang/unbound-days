@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
  appendDistinctPoint,appendPointerSamples,eventToInkPoint,recogniseInkShape,
- straightenInkLine,createHoldStraightener,drawInkStroke,
+ straightenInkLine,createHoldStraightener,drawInkStroke,createInkLayerCache,
 } from '../idea-workspace.js';
 
 const width=600,height=400,rect={left:32,top:24,width,height};
@@ -98,7 +98,7 @@ test('hold timer restarts on real movement, snaps once and allows endpoint adjus
 });
 
 test('hold cancellation, stale canvas, resizing and disallowed tools never snap stored strokes',()=>{
- for(const mode of ['cancel','stale','resize','eraser']){
+ for(const mode of ['cancel','stale','eraser']){
   const c=clock(),stroke={tool:mode==='eraser'?'eraser':'pen',points:points([[40,40],[170,40]])},old=structuredClone(stroke);let size={width,height},current=true,snaps=0;
   const shape=createHoldStraightener({stroke,getSize:()=>size,isCurrent:()=>current,onSnap:()=>snaps++,setTimer:c.setTimer,clearTimer:c.clearTimer});
   if(mode==='cancel')shape.cancel();if(mode==='stale')current=false;if(mode==='resize')size={width:width+1,height};
@@ -124,11 +124,10 @@ test('a failed early hold rearms after a small continuation and snaps on the sam
  controller.cancel();
 });
 
-test('a real resize cancels only the pending fit; continued drawing can hold again',()=>{
+test('a real resize delays the fit; a steady hold can snap after layout stabilises',()=>{
  const c=clock(),stroke={tool:'pen',points:points([[40,80],[130,82]])};let size={width,height};
  const controller=createHoldStraightener({stroke,getSize:()=>size,setTimer:c.setTimer,clearTimer:c.clearTimer});
  size={width:width+25,height};c.advance(500);assert.equal(controller.snapped,null);
- const next=points([[135,81]])[0];stroke.points.push(next);controller.update(next);
  c.advance(450);assert.equal(controller.snapped,'line');controller.cancel();
 });
 
@@ -139,4 +138,34 @@ test('hand-drawn wobbly underlines and approximate rectangles still fit but hand
  assert.equal(recogniseInkShape(box,width,height)?.kind,'rectangle');
  const letter=points([[30,100],[45,78],[55,102],[66,77],[82,105],[92,80]]);
  assert.equal(recogniseInkShape(letter,width,height),null);
+});
+
+test('successive held shapes recover from tiny layout shifts and stationary Pencil jitter',()=>{
+ const c=clock();let size={width,height};const snaps=[];
+ const shapes=[
+  Array.from({length:65},(_,i)=>[250+70*Math.cos(i/64*2*Math.PI)+2*Math.cos(i/64*2*Math.PI*4),160+62*Math.sin(i/64*2*Math.PI)]),
+  [[80,80],[110,81],[150,78],[205,83],[209,115],[204,145],[207,185],[170,189],[122,181],[81,185],[77,145],[80,110],[82,83]]
+ ];
+ for(const coords of shapes){
+  const stroke={tool:'pencil',points:[points([coords[0]])[0]]};
+  const controller=createHoldStraightener({stroke,getSize:()=>size,onSnap:k=>snaps.push(k),setTimer:c.setTimer,clearTimer:c.clearTimer});
+  for(const p of points(coords.slice(1))){stroke.points.push(p);controller.update(p);c.advance(8);}
+  const last=stroke.points.at(-1);for(let i=0;i<3;i++){const jitter={...last,x:last.x+(i%2?1:-1)/width};stroke.points.push(jitter);controller.update(jitter);}
+  size={width:size.width+1,height};
+  c.advance(950);assert.ok(controller.snapped);controller.cancel();
+ }
+ assert.deepEqual(snaps,['ellipse','rectangle']);
+});
+test('ink history layer draws completed curves only once and redraws after undo or resize',()=>{
+ const painted=[];let buffers=0; const ctx={drawImage(){},globalCompositeOperation:'',globalAlpha:0};
+ const cache=createInkLayerCache({createCanvas:()=>({getContext(){return {setTransform(){}}},id:++buffers}),drawPath:(target,path)=>painted.push(path.id)});
+ const first={id:1},second={id:2},active={id:3};
+ cache.draw(ctx,[first,second,active],active,width,height,1200,800);
+ cache.draw(ctx,[first,second,active],active,width,height,1200,800);
+ assert.deepEqual(painted,[1,2,3,3]);assert.equal(buffers,1);
+ cache.draw(ctx,[first,second,active],null,width,height,1200,800);
+ assert.deepEqual(painted,[1,2,3,3,3]);assert.equal(buffers,1);
+ cache.draw(ctx,[first],null,width,height,1200,800);
+ assert.equal(painted.at(-1),1);assert.equal(buffers,2);
+ cache.draw(ctx,[first],null,width,height,1800,1200);assert.equal(buffers,3);
 });

@@ -12,6 +12,7 @@ try{for(const [name,width,height] of [['desktop',1366,1024],['ipad-landscape',11
  const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:r.x+40,y:r.y+50,pointerType:'pen'});await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',x:r.x+40,y:r.y+50,button:'left',clickCount:1,pointerType:'pen',force:.6});
  for(let i=1;i<=20;i++)await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:r.x+40+i*3,y:r.y+50+i,pointerType:'pen',button:'left',buttons:1,force:.8});
  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:r.x+100,y:r.y+70,button:'left',clickCount:1,pointerType:'pen'});
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).ink['note-test']?.length);
  let ink=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).ink['note-test']);assert.ok(ink?.length,'stroke saved');
  if(name.startsWith('ipad')){const count=ink.length;await canvas.dispatchEvent('pointerdown',{pointerType:'touch',pointerId:99,clientX:r.x+10,clientY:r.y+10,button:0});await canvas.dispatchEvent('pointerup',{pointerType:'touch',pointerId:99});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).ink['note-test'].length),count);}
  const points=ink.reduce((n,s)=>n+s.points.length,0);assert.ok(points>2);

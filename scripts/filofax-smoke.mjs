@@ -38,6 +38,7 @@ try{
   await page.locator('[data-action=idea-paper-library]').click();await page.locator('[data-paper-choice=grid]').click();await page.locator('.idea-page-surface.idea-paper-grid').waitFor();
   const ideaRect=await ideaCanvas.boundingBox();assert.ok(ideaRect?.width>100&&ideaRect?.height>100);
   await page.mouse.move(ideaRect.x+40,ideaRect.y+50);await page.mouse.down();await page.mouse.move(ideaRect.x+140,ideaRect.y+100,{steps:8});await page.mouse.up();
+  await page.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('unbound-days-v1')).ink||{}).some(paths=>Array.isArray(paths)&&paths.some(s=>s.tool==='pen')));
   const ideaInk=await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('unbound-days-v1'));return Object.values(d.ink||{}).filter(x=>Array.isArray(x)&&x.some(s=>s.tool==='pen'));});
   assert.ok(ideaInk.length>0,'Idea ink persisted');
   await page.locator('[data-note-mode="text"]').click();

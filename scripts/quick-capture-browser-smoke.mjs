@@ -61,7 +61,7 @@ try{
  await page.locator('[data-action="open"]').click();
  await page.locator('.section-tabs [data-section="launchpad"]').click();
  await page.locator('.launchpad-layout').waitFor();
- await page.locator('.idea-collection-popover').waitFor();
+ await page.locator('.idea-collection-popover').waitFor({state:'attached'});
  assert.equal(await page.locator('.idea-collection-popover').isVisible(),false,'the collection drawer opens only on request');
  await page.getByRole('button',{name:'Open Quick Notes & Collections',exact:true}).click();
  assert.equal(await page.locator('.idea-collection-popover').getByText('A thought captured on mobile.').count(),1,'the saved capture appears in the Inbox');
