@@ -12,7 +12,11 @@ try{const page=await browser.newPage({viewport:{width,height},reducedMotion:'red
  }
  assert.equal(await page.locator('.library-intro,.library-inventory,.library-collections,.library-result-heading').count(),0);
  assert.ok(await page.getByRole('button',{name:'Upload your own cover',exact:true}).isVisible());
- const controlsHeight=await page.locator('.library-toolbar').evaluate(el=>el.getBoundingClientRect().height);assert.ok(controlsHeight<=40,'Search and upload must fit one compact row');
+ const controls=await page.locator('.library-toolbar').evaluate(el=>{
+  const toolbar=el.getBoundingClientRect(),nodes=[el.querySelector('.library-search'),el.querySelector('.library-upload'),el.querySelector('[data-action="create-cover-ai"]')].map(n=>n.getBoundingClientRect());
+  return {height:toolbar.height,overflow:el.scrollWidth>el.clientWidth+1,inside:nodes.every(n=>n.left>=toolbar.left-1&&n.right<=toolbar.right+1&&n.top>=toolbar.top-1&&n.bottom<=toolbar.bottom+1),searchWidth:nodes[0].width,aiHeight:nodes[2].height,overlap:nodes.some((a,i)=>nodes.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
+ });
+ assert.equal(controls.overflow,false,'All three cover controls must fit without scrolling');assert.equal(controls.inside,true);assert.equal(controls.overlap,false);assert.ok(controls.searchWidth>=120,'Search stays usable');assert.ok(controls.aiHeight>=44,'AI remains a usable tap target');assert.ok(controls.height<=(device==='mobile'?100:50),'Cover controls use one desktop or two compact mobile rows');
  await mkdir('test-results',{recursive:true});await page.screenshot({path:`test-results/cover-library-inventory-${device}.png`,fullPage:true});
  for(const category of ['leather','metal','glass','gems','wood','fabric','stone','historic','fantasy','nature','modern','books']){if(device==='mobile')await page.locator('#cover-library-category').selectOption(category);else await page.locator(`[data-cover-category="${category}"]`).click();assert.ok(await page.locator('[data-cover-preview]').count()>=8,category+' must include all eight new designs');}
  if(device==='mobile')await page.locator('#cover-library-category').selectOption('all');else await page.locator('[data-cover-category="all"]').click();

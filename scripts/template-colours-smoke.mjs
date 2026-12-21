@@ -29,7 +29,7 @@ try{
  if(process.env.UNBOUND_SCREENSHOTS)await page.screenshot({path:`/tmp/unbound-${name}-month.png`,fullPage:true,timeout:30000});
  const colours=await chips.evaluateAll(ns=>ns.map(n=>getComputedStyle(n).backgroundColor));assert.equal(colours[0],colours[1]);
  const overflow=await chips.evaluateAll(ns=>ns.some(n=>{const a=n.getBoundingClientRect(),b=n.closest('td').getBoundingClientRect();return a.right>b.right+1||a.left<b.left-1;}));assert.equal(overflow,false);
- await chips.first().click();await page.locator('#event-form [name="titleColour"]').selectOption('#d6ecec');await page.locator('#event-form [type="submit"]').click();
+ await chips.first().click();await page.locator('#event-form').getByText('Category & colour',{exact:true}).click();await page.locator('#event-form [name="titleColour"]').selectOption('#d6ecec');await page.locator('#event-form [type="submit"]').click();
  await page.reload({waitUntil:'domcontentloaded'});assert.ok(Object.values(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries)).includes('#d6ecec'));
  assert.deepEqual(errors,[]);console.log(name+' template, folder, colour, containment and persistence passed');
 }finally{await Promise.race([browser.close(),new Promise(resolve=>setTimeout(resolve,2000))]);}
