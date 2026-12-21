@@ -358,3 +358,23 @@
 .shared-include-cover{display:flex;align-items:center;gap:8px;font-size:.85rem}
 .shared-include-cover input{width:18px;height:18px;flex:none}
 .shared-invite-help{font-size:.82rem;line-height:1.45;color:#52604b}
+
+/* Sharing a checklist is a single clear photo-and-link invitation. */
+.shared-native-invitation{display:grid;gap:5px;margin:8px 0}
+.shared-native-invitation button{min-height:46px;background:#365e47;border:1px solid #365e47;color:#fffdf7;font-weight:700}
+.shared-native-invitation small{color:#596c57;font-size:.8rem}
+.shared-invitation-fallback{padding:9px;border:1px solid #dfd0bb;border-radius:9px;background:#fff7e7}
+.shared-invitation [hidden]{display:none!important}
+.shared-invite-extras{margin-top:10px;border-top:1px solid #e2d9cb;padding-top:7px}
+.shared-invite-extras summary{cursor:pointer;font-weight:600;font-size:.85rem;color:#50624a}
+.shared-shopping-header{border:1px solid #d6dfcc;border-radius:10px;background:linear-gradient(120deg,#e4eedc,#f6e4cc);padding:9px 11px}
+.shared-shopping-header p{margin:0;color:#40543b;line-height:1.4}
+.shared-workspace .shared-checklist-cover-preview{max-height:190px;object-fit:contain;background:#f6efe3}
+.shared-cover-options{margin:7px 0;padding:7px;border:1px solid #e3d8c5;border-radius:8px;background:#fffaf2}
+.shared-cover-options summary{cursor:pointer;font-size:.83rem;color:#526747}
+.shared-cover-options .shared-include-cover{margin-top:6px}
+.shared-checklist-file{display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;min-height:44px;padding:6px 9px;border:1px solid #a5a698;border-radius:8px;background:#edf2e6;color:#36583c;cursor:pointer}
+.shared-checklist-file input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.shared-calendar-pin{display:flex;align-items:center;gap:4px}
+.shared-calendar-pin>[data-shared-open]{flex:1;min-width:0}
+.shared-calendar-pin .shared-unpin{flex:none;min-width:32px;width:32px;min-height:36px;padding:0;border-radius:7px;color:#7c5b49;background:#f5eee4;border:1px solid #e5d9c8;font-size:1.1rem}

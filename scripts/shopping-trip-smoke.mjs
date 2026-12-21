@@ -132,6 +132,8 @@ try{
  assert.equal((await state()).settings.shoppingCalendarHidden,true);
  await page.goto(new URL('?shopping=1',url).href);
  await shop.getByRole('checkbox',{name:'Milk',exact:true}).waitFor();
+ await shop.locator('.shopping-add-panel summary').click();await shop.getByLabel('What do you need?').fill('Rice');await by('Add to list').click();
+ assert.equal((await state()).settings.shoppingCalendarHidden,true,'adding to an existing list must not resurrect its removed calendar pin');
  await options.click();
  await by('Schedule a day').click();
  await by('Follow Today instead').click();

@@ -26,11 +26,12 @@ const accounts={user:{id:'fixture'},client:{async rpc(name,{a,p}){
  return {data:{}};
 }}};
 const shared=createSharedNotes({accounts,modal,openModal(title,body){modal.innerHTML='<h2>'+title+'</h2>'+body;if(!modal.open)modal.showModal()}});
+window.fixture.openDefault=()=>shared.openChecklist('Shopping List',['Rice'],{day:'2026-12-21'});
 const canvas=document.createElement('canvas');canvas.width=240;canvas.height=120;const ctx=canvas.getContext('2d');ctx.fillStyle='#d6ac52';ctx.fillRect(0,0,240,120);
 const recipe={id:'curry',title:'Thai red curry',image:canvas.toDataURL('image/jpeg'),yield:2,ingredients:['400 g chicken','1 tbsp oil','2 tomatoes'].map(parseRecipeIngredient),instructions:['Cook'],prepTime:10};
 const state={entries:{'meal-planner:data':JSON.stringify({recipes:[recipe],pantry:[],meals:[{recipeId:'curry',portions:4}],shoppingChecked:{'oil|tbsp':true},manualShopping:['Milk'],view:'cookbook',selectedRecipe:'curry'})}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const planner=createMealPlanner({getState:()=>state,save(){},render(){document.querySelector('#app').innerHTML=planner.render()},esc,makeId:()=>crypto.randomUUID(),toast(){},onShoppingIngredients:()=>3,onShareIngredients:(title,items,options)=>shared.openChecklist(title,items,{...options,day:"2026-12-21"})});
+const planner=createMealPlanner({getState:()=>state,save(){},render(){document.querySelector('#app').innerHTML=planner.render()},esc,makeId:()=>crypto.randomUUID(),toast(){},onShoppingIngredients:()=>new Promise(resolve=>setTimeout(()=>resolve(3),800)),onShareIngredients:(title,items,options)=>shared.openChecklist(title,items,{...options,day:"2026-12-21"})});
 document.querySelector('#app').innerHTML=planner.render();
 document.querySelector('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&Object.keys(b.dataset).some(k=>k.startsWith('mp')))void planner.handle(b.dataset)});
 </script>`;
@@ -39,15 +40,16 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  await page.route('https://unbound.example/**',async route=>{
   const path=new URL(route.request().url()).pathname;
   if(path==='/')return route.fulfill({contentType:'text/html',body:source});
-  try{return route.fulfill({body:readFileSync('.'+path),contentType:path.endsWith('.css')?'text/css':'text/javascript'});}catch{return route.fulfill({status:404,body:'Not found'});}
+  try{return route.fulfill({body:readFileSync('.'+path),contentType:path.endsWith('.css')?'text/css':path.endsWith('.webp')?'image/webp':'text/javascript'});}catch{return route.fulfill({status:404,body:'Not found'});}
  });await page.route('**/*',r=>new URL(r.request().url()).hostname==='unbound.example'?r.fallback():r.abort());
- await page.goto('https://unbound.example/');const actions=page.locator('.mp-primary-actions button');await actions.first().waitFor();
+ await page.goto('https://unbound.example/');const actions=page.locator('.mp-primary-actions button[data-mp-plan], .mp-primary-actions button[data-meal-shopping]');await actions.first().waitFor();
  const rects=await actions.evaluateAll(bs=>bs.map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height})));
  assert.equal(rects.length,2);assert.ok(Math.abs(rects[0].w-rects[1].w)<1&&Math.abs(rects[0].h-rects[1].h)<1,JSON.stringify(rects));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- await page.getByRole('button',{name:'Add ingredients to Shopping List'}).click();
- await page.getByRole('button',{name:'✓ Added to Shopping List'}).waitFor();
- await page.getByRole('button',{name:'Create meal shopping list'}).click();
+ await page.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
+ await page.getByRole('button',{name:'Save pending',exact:true}).waitFor();
+ await page.getByRole('button',{name:'✓ Saved to Shopping List'}).waitFor();
+ await page.getByRole('button',{name:'Share meal shopping list',exact:true}).click();
  assert.equal(await page.locator('.shared-copy-preview li').count(),3);assert.ok(await page.locator('.shared-checklist-cover-preview').isVisible());assert.equal(await page.evaluate(()=>window.fixture.notes.size),0);
  await page.getByRole('button',{name:'Create shared checklist'}).click();
  await page.locator('.shared-check-card').first().waitFor();assert.equal(await page.locator('.shared-check-card').count(),3);
@@ -56,19 +58,23 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  assert.equal(created.notes.length,1);assert.equal(created.notes[0].mode,'date');assert.equal(created.notes[0].day,'2026-12-21');await page.locator('[data-shared-day] [data-shared-open]').waitFor({state:'attached'});assert.equal(created.notes[0].title,'Thai red curry · shopping list');assert.match(created.notes[0].jpeg,/^\/9j\//);assert.ok(created.calls.some(x=>x.name==='unbound_shared_cover'&&x.a==='create'));
  assert.deepEqual(created.notes[0].entries.map(x=>x.body),['400 g chicken','1 tbsp oil','2 tomatoes']);assert.ok(created.notes[0].entries.every(x=>x.kind==='check'&&!x.done));assert.ok(!created.calls.some(x=>x.name==='unbound_shared_guest_link'&&x.a==='create'));
  await page.getByRole('button',{name:'Create guest link',exact:true}).click();
- const guest=page.locator('[data-guest-url]');await guest.waitFor();
+ const guest=page.locator('[data-guest-url]');await guest.waitFor({state:'attached'});
  const link=await guest.inputValue();
  assert.equal(new URL(link).hash,'#'+'a'.repeat(64));
  const wa=page.getByRole('link',{name:'WhatsApp · link only',exact:true}),email=page.getByRole('link',{name:'Email · link only',exact:true});
- assert.ok(await wa.isVisible()&&await email.isVisible());
+ assert.equal(await wa.isVisible(),false);assert.equal(await email.isVisible(),false);
+ await page.getByText('Other sharing options',{exact:true}).click();assert.ok(await wa.isVisible()&&await email.isVisible());
  assert.equal(new URL(await wa.getAttribute('href')).searchParams.get('text'),link);
  assert.equal(new URL(await email.getAttribute('href')).searchParams.get('body'),link);
+ await page.getByText('Other sharing options',{exact:true}).click();
  assert.equal(await page.evaluate(()=>window.fixture.calls.find(x=>x.name==='unbound_shared_guest_link'&&x.a==='create').p.access),'edit');
  await page.locator('[data-owner-cover]').waitFor();
  await page.locator('[data-invitation-picture][src^="data:image/png"]').waitFor();
  await page.getByRole('button',{name:'Share photo + link',exact:true}).click();
  const sent=await page.evaluate(()=>window.fixture.shared);assert.equal(sent.text,link);assert.equal(sent.files[0].type,'image/png');assert.ok(sent.files[0].size>100);
  await page.evaluate(()=>document.querySelector('#modal').close());
+ await page.locator('[data-shared-unpin]').click();await page.locator('[data-shared-day]').waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>window.fixture.notes.get('note1').mode),'none');assert.equal(await page.evaluate(()=>window.fixture.notes.get('note1').entries.length),3);
  await page.locator('[data-mp-recipe-category]').selectOption('Dinner');
  await page.getByRole('button',{name:'Back to Meal Planner'}).click();
  await page.locator('[data-mp-category=dinner]').click();assert.equal(await page.locator('.mp-recipe-card:visible').count(),1);
@@ -84,5 +90,15 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  await page.getByRole('button',{name:'Create shared checklist',exact:true}).click();
  await page.locator('.shared-check-card').first().waitFor();
  assert.equal(await page.locator('.shared-check-card').count(),3);
+ await page.evaluate(()=>document.querySelector('#modal').close());
+ await page.evaluate(()=>window.fixture.openDefault());
+ assert.match(await page.locator('[data-shared-checklist-preview]').getAttribute('src'),/assets\/planner-art\/shopping-list\.webp$/);
+ await page.getByRole('button',{name:'Create shared checklist'}).click();await page.locator('.shared-check-card').first().waitFor();
+ assert.match(await page.evaluate(()=>window.fixture.notes.get('note3').jpeg),/^\/9j\//);
+ assert.equal(await page.evaluate(()=>window.fixture.notes.get('note3').mode),'date');
+ await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true}));
+ await page.getByRole('button',{name:'Create guest link',exact:true}).click();
+ await page.locator('[data-native-share-fallback]').waitFor();
+ assert.equal(await page.getByRole('link',{name:'WhatsApp · link only',exact:true}).isVisible(),false);
  assert.deepEqual(errors,[]);console.log(width+'px recipe and planner shopping copies, edit link, WhatsApp/email passed');await page.close();
 }}finally{await browser.close()}
