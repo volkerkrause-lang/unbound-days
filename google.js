@@ -1,5 +1,6 @@
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.306';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.306';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.307';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.307';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.307';
 let persistent=null,persistentEnabled=false,calendarScope=()=>'';
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
@@ -134,6 +135,23 @@ export async function uploadTravelAttachment(file,tripId,bookingId){
  return drive('upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,webViewLink',{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${boundary}`},body});
 }
 export async function downloadTravelAttachment(fileId){const auth=await ensureConnection();if(!backupConnected())throw Error('Reconnect Google Drive to open this attachment.');const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?alt=media',{headers:{Authorization:`Bearer ${accessToken}`}});if(!r.ok)throw Error('Google Drive could not open this attachment.');return r.blob();}
+
+// Capture the authenticated identity and notebook scope for the entire
+// private media operation. Unlike generic backup calls, never silently switch
+// credentials or notebook accounts between upload, verification and download.
+async function privateDriveSession(isActive){
+ await ensureConnection();
+ if(!backupConnected()||!googleAccount||!isActive())throw Error('Connect Google with Drive access in Settings first.');
+ const identity=googleAccount,generation=connectionGeneration,scope=calendarScope();
+ const active=()=>isActive()&&backupConnected()&&identity===googleAccount&&generation===connectionGeneration&&scope===calendarScope();
+ const request=(path,options={})=>{
+  if(!active())throw Error('Google or notebook account changed.');
+  return googleRequest('Drive','https://www.googleapis.com/'+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,...options.headers}});
+ };
+ return {identity,active,request};
+}
+export async function uploadPrivateNoteAttachment(file,isActive,existing=[]){return uploadPrivateMedia(file,{...await privateDriveSession(isActive),existing});}
+export async function downloadPrivateNoteAttachment(ref,isActive){return downloadPrivateMedia(ref,await privateDriveSession(isActive));}
 
 export const tasksConnected=()=>connected()&&tasksGranted&&!!googleAccount;
 export const taskIdentity=()=>tasksConnected()?googleAccount:'';

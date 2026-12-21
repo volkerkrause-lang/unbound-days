@@ -21225,3 +21225,12 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 }
 .cover-book > button.ribbon[data-action='today'] span { pointer-events: none; }
 .cover-book > button.ribbon[data-action='today']:focus-visible {outline: 2px solid #e2c480;outline-offset: 2px;}
+
+/* Optional private Drive links: compact and responsive, without an image fetch. */
+.note-private-media {margin:8px 0;min-width:0;max-width:100%;font:13px var(--ui);}
+.note-private-media details {border-top:1px solid #d5c7ad;padding:8px 0;}
+.note-private-media summary {cursor:pointer;color:inherit;font-weight:600;}
+.note-private-media .scratch-note {line-height:1.5;max-width:60ch;}
+.note-drive-file {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid #d5c7ad;}
+.note-drive-file>span {flex:1 1 150px;min-width:0;overflow-wrap:anywhere;}
+.note-drive-file small {display:block;opacity:.75;font-size:11px;}
