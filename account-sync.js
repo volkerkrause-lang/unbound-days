@@ -1,4 +1,4 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.303';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.304';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 export const cloudContent=state=>{
  const content=structuredClone(notebookContent(state));
@@ -73,31 +73,42 @@ export function reconcile(state,remote,empty){
 const learningRecordKey=key=>/^learning:(deck|card|review):[A-Za-z0-9_-]{1,100}$/.test(key);
 const structuredLearningRecord=(key,value)=>learningRecordKey(key)&&value&&typeof value==='object'&&!Array.isArray(value)&&
  validNotebookEntry(key,value)&&(!Object.hasOwn(value,'deleted')||typeof value.deleted==='boolean');
-export function learningPatch(base,content){
+// Only namespace families whose existing on-disk values are strings are
+// eligible. Preserve the same whole-record merge unit for opaque JSON strings.
+// Physical deletes, other top-level collections and unknown shapes still use
+// the legacy snapshot path. No new state format or storage key.
+const privateStringKey=key=>/^(?:(?:day|week|month|year|note|idea|form|shopping|savings|diy-workshop):[A-Za-z0-9_.:-]{1,250}|meal-planner:data)$/.test(key);
+const incrementalKey=key=>learningRecordKey(key)||privateStringKey(key);
+const incrementalRecord=(key,value)=>structuredLearningRecord(key,value)||(privateStringKey(key)&&typeof value==='string');
+function entryPatch(base,content,accept){
  const {entries:before,...oldRest}=base||{}, {entries:after,...newRest}=content||{};
  if(!before||!after||!sameNotebookValue(oldRest,newRest))return null;
  const changed={};
  for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
   if(sameNotebookValue(before[key],after[key]))continue;
-  if(!structuredLearningRecord(key,after[key]))return null;
+  if(!accept(key,after[key]))return null;
   changed[key]=structuredClone(after[key]);
  }
  const count=Object.keys(changed).length;
  if(!count||count>1000)return null;
  return changed;
 }
-export function reconstructLearningDelta(base,revision,minRevision,value){
+export const learningPatch=(base,content)=>entryPatch(base,content,structuredLearningRecord);
+export const notebookEntryPatch=(base,content)=>entryPatch(base,content,incrementalRecord);
+function reconstructDelta(base,revision,minRevision,value,accept){
  if(!value||Number(value.base_revision)!==Number(revision)||!Number.isSafeInteger(Number(value.revision))||
     Number(value.revision)<=Number(revision)||Number(value.revision)<Number(minRevision)||
     !value.changes||typeof value.changes!=='object'||Array.isArray(value.changes))return null;
  const keys=Object.keys(value.changes);
- if(!keys.length||!keys.every(key=>structuredLearningRecord(key,value.changes[key])))return null;
+ if(!keys.length||!keys.every(key=>accept(key,value.changes[key])))return null;
  return {revision:Number(value.revision),data:{...storedContent(structuredClone(base)),entries:{...notebookEntries(base.entries),...structuredClone(value.changes)}}};
 }
+export const reconstructLearningDelta=(base,revision,minRevision,value)=>reconstructDelta(base,revision,minRevision,value,structuredLearningRecord);
+export const reconstructNotebookEntryDelta=(base,revision,minRevision,value)=>reconstructDelta(base,revision,minRevision,value,incrementalRecord);
 const missingLearningRPC=error=>['PGRST202','42883'].includes(error?.code);
 export const cloudSaveDelay=(first,now)=>Math.max(0,Math.min(3000,10000-(now-first)));
 export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true;
+ let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true,expandedEntries=true;
  // Counts and estimated uncompressed JSON bytes only; never retain payloads or send analytics.
  const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,downloadBytes:0,uploadBytes:0};
  const bytes=value=>{try{return new TextEncoder().encode(JSON.stringify(value)??'').byteLength;}catch{return 0;}};
@@ -144,7 +155,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
    // A fresh device or old format always loads a complete notebook. A retained
    // acknowledged base can use a contiguous journal; old clients create gaps.
    if(learningProtocol&&Number(meta.revision)>Number(cached.revision)&&!cached.partialTaskBase?.length&&
-      Object.keys(cached.base.entries||{}).some(learningRecordKey)){
+      Object.keys(cached.base.entries||{}).some(expandedEntries?incrementalKey:learningRecordKey)){
     let delta;
     try{
      usage.learningReads++;
@@ -153,7 +164,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
      usage.downloadBytes+=bytes(delta.data);
      if(missingLearningRPC(delta.error))learningProtocol=false;
      if(!delta.error){
-      const reconstructed=reconstructLearningDelta(cached.base,cached.revision,meta.revision,delta.data);
+      const reconstructed=reconstructNotebookEntryDelta(cached.base,cached.revision,meta.revision,delta.data);
       if(reconstructed)return reconstructed;
      }
     }catch{/* Read-only capability probe failed. Full read is always safe. */}
@@ -245,7 +256,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     lastStage='save notebook';
     const requestId=crypto.randomUUID();
     const whole={p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null};
-    const patch=learningProtocol&&remote?learningPatch(result.base,content):null;
+    const patch=learningProtocol&&remote?(expandedEntries?notebookEntryPatch(result.base,content):learningPatch(result.base,content)):null;
     const delta=patch?{p_changes:patch,p_expected_revision:result.revision,p_request_id:requestId}:null;
     let outcome;
     if(delta&&bytes(delta)<bytes(whole)){
@@ -253,6 +264,12 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
      // Only definitive "function absent" permits a fallback write; ambiguous
      // responses are reconciled on the next sync without retransmitting blindly.
      if(missingLearningRPC(outcome.error)){learningProtocol=false;outcome=await writeNotebook(whole);}
+     // A pre-extension server rejects non-learning keys before taking its
+     // write lock. PostgreSQL rolls back this exact validation exception.
+     // Preserve old-client compatibility without replaying uncertain writes.
+     else if(expandedEntries&&Object.keys(patch).some(privateStringKey)&&outcome.error?.code==='P0001'&&outcome.error?.message==='invalid_learning_patch'){
+      expandedEntries=false;outcome=await writeNotebook(whole);
+     }
     }else outcome=await writeNotebook(whole);
     const {data:written,error:writeError}=outcome;
     if(writeError){if(writeError.message?.includes('revision_conflict')){status('Another device changed this notebook · retrying');again=true;continue;}throw writeError;}
