@@ -1,4 +1,4 @@
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.300';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.301';
 let persistent=null,persistentEnabled=false;
 export function configureAccountConnection(options){persistentEnabled=true;persistent=createGoogleSession(options);}
 export async function restoreConnection(force=false){

@@ -1,4 +1,4 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.300';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.301';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 export const cloudContent=state=>{
  const content=structuredClone(notebookContent(state));
@@ -68,8 +68,40 @@ export function reconcile(state,remote,empty){
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
+export const cloudSaveDelay=(first,now)=>Math.max(0,Math.min(3000,10000-(now-first)));
 export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked';
+ let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked';
+ // Counts and estimated uncompressed JSON bytes only; never retain payloads or send analytics.
+ const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,downloadBytes:0,uploadBytes:0};
+ const bytes=value=>{try{return new TextEncoder().encode(JSON.stringify(value)??'').byteLength;}catch{return 0;}};
+ async function selectNotebook(columns,kind){
+  usage[kind]++;
+  const result=await client.from('notebooks').select(columns).limit(1);
+  usage.downloadBytes+=bytes(result.data);
+  return result;
+ }
+ async function writeNotebook(args){
+  usage.writes++;usage.uploadBytes+=bytes(args);
+  const result=await client.rpc('save_notebook',args);
+  usage.downloadBytes+=bytes(result.data);
+  return result;
+ }
+ // The existing save_notebook RPC atomically stores p_data, revision and last_request.
+ // Verify that exact server-owned receipt, not merely a successful HTTP response.
+ // Fall back to the old full comparison on missing/unsupported/stale receipts.
+ async function verifySave(revision,requestId,content){
+  let receipt;
+  try{receipt=await selectNotebook('revision,last_request','receiptChecks');}catch{}
+  const row=receipt?.data?.[0];
+  if(!receipt?.error&&row&&Number(row.revision)===revision&&row.last_request===requestId&&
+   (!Object.hasOwn(row,'data')||sameNotebookValue(row.data,storedContent(content)))){
+   usage.receiptConfirmed++;return;
+  }
+  if(!active()||blocked())throw Error('cloud_write_not_confirmed');
+  // Some older adapters return full rows even for a projection.
+  const actual=!receipt?.error&&row&&Object.hasOwn(row,'data')?receipt:await selectNotebook('data,revision','notebookReads');
+  if(actual.error||!actual.data?.[0]||Number(actual.data[0].revision)!==revision||!sameNotebookValue(actual.data[0].data,storedContent(content)))throw Error('cloud_write_not_confirmed');
+ }
  function flushRender(){
   if(!pendingRender||!active()||blocked()||editing())return;
   pendingRender=false;
@@ -78,18 +110,19 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
  async function readRemote(force=false){
   const cached=getState()._cloud;
   if(!force&&!requireFullRead&&cached?.revision&&cached.base){
-   const {data:metaRows,error:metaError}=await client.from('notebooks').select('revision').limit(1);if(metaError)throw metaError;
+   const {data:metaRows,error:metaError}=await selectNotebook('revision','metadataReads');if(metaError)throw metaError;
    const meta=metaRows?.[0]||null;
    if(!meta)return null;
    if(cached.revision===meta.revision)return {data:cached.base,revision:meta.revision};
   }
-  const {data:rows,error}=await client.from('notebooks').select('data,revision').limit(1);if(error)throw error;
+  const {data:rows,error}=await selectNotebook('data,revision','notebookReads');if(error)throw error;
   requireFullRead=false;
   return rows?.[0]||null;
  }
  async function sync(options={}){
   if(!active()||blocked())return;
   flushRender();if(!globalThis.navigator?.onLine)return;
+  clearTimeout(timer);queuedAt=null;
   if(busy){again=true;return;}busy=true;status('Checking cloud…');
   let rounds=0;
   try{
@@ -111,7 +144,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
       const data={...remote.data,tasks:[...remote.data.tasks,...additions]};
       try{
        lastStage='save independent tasks';
-       const {data:written,error}=await client.rpc('save_notebook',{
+       const {data:written,error}=await writeNotebook({
         p_data:data,p_expected_revision:remote.revision,p_request_id:crypto.randomUUID(),p_import_hash:null
        });
        if(!active()||blocked())return;
@@ -167,18 +200,18 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(sameNotebookValue(content,result.base)&&remote){lastStage='verified';status('Saved to cloud');continue;}
     lastStage='save notebook';
     const requestId=crypto.randomUUID();
-    const {data:written,error:writeError}=await client.rpc('save_notebook',{
+    const {data:written,error:writeError}=await writeNotebook({
      p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null
     });
     if(writeError){if(writeError.message?.includes('revision_conflict')){status('Another device changed this notebook · retrying');again=true;continue;}throw writeError;}
     if(!active())return;
     if(blocked())return;
-    if(!Number.isInteger(Number(written?.revision)))throw Error('cloud_write_not_confirmed');
+    if(!Number.isSafeInteger(Number(written?.revision))||Number(written.revision)!==Number(result.revision)+1)throw Error('cloud_write_not_confirmed');
     lastStage='verify cloud save';
-    const {data:verifiedRows,error:verifyError}=await client.from('notebooks').select('data,revision').limit(1);
-    if(verifyError||!verifiedRows?.[0]||Number(verifiedRows[0].revision)!==Number(written.revision)||!sameNotebookValue(verifiedRows[0].data,storedContent(content)))throw Error('cloud_write_not_confirmed');
+    await verifySave(Number(written.revision),requestId,content);
+    if(!active()||blocked())return;
     // Preserve any writing made while this request was in flight.
-    const confirmed={revision:written.revision,base:content};
+    const confirmed={revision:Number(written.revision),base:content};
     if(setCloud)setCloud(confirmed);
     else apply(storedContent(cloudContent(getState())),confirmed);
     lastStage='record cloud save on device';
@@ -190,8 +223,13 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   }catch(e){status('Saving failed – retry required');return {error:e};}
   finally{busy=false;}
  }
- function queue(){status(globalThis.navigator?.onLine===false?'Offline – changes pending':'Saving…');clearTimeout(timer);timer=setTimeout(sync,1500);}
- return {sync,queue,flushRender,stop(){clearTimeout(timer);pendingRender=false;},get busy(){return busy;},get checked(){return checked;},get stage(){return lastStage;}};
+ function queue(){
+  status(globalThis.navigator?.onLine===false?'Offline – changes pending':'Saving…');
+  const now=performance.now();queuedAt??=now;clearTimeout(timer);
+  // Writes are already local. Coalesce bursts but never postpone cloud work indefinitely.
+  timer=setTimeout(sync,cloudSaveDelay(queuedAt,now));
+ }
+ return {sync,queue,flushRender,stop(){clearTimeout(timer);queuedAt=null;pendingRender=false;},get usage(){return {...usage};},get busy(){return busy;},get checked(){return checked;},get stage(){return lastStage;}};
 }
 
 // Restore device-only defaults before validating a cloud snapshot.

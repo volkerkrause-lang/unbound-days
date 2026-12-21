@@ -13,7 +13,7 @@ const session={access_token:'synthetic.access.token',refresh_token:'synthetic-re
 const blank=()=>({version:1,events:[],tasks:[],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{favorites:[],selectedCalendars:[],ink:'#313a41'}});
 const writing='Synthetic writing must survive failed sync';
 const seed=(entry=writing,base=null)=>({...blank(),tasks:[{id:'synthetic-task',title:writing,date:'2026-10-28',done:false}],entries:{'synthetic-note':entry},...(base?{_cloud:{revision:2,base}}:{})});
-const chromiumArgs=process.env.CHROMIUM_EXECUTABLE_PATH?['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--use-gl=angle','--use-angle=swiftshader','--disable-gpu-sandbox','--in-process-gpu']:[];
+const chromiumArgs=process.env.CHROMIUM_EXECUTABLE_PATH?['--no-sandbox','--disable-dev-shm-usage']:[];
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:chromiumArgs});
 const remoteRows=data=>[{data,revision:3}];
 const waitForServer=async()=>{for(let i=0;i<40;i++){try{const r=await fetch(origin);if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,250));}throw Error(`Preview server did not become ready at ${origin}`);};
@@ -42,13 +42,17 @@ async function scenario({name,initialState,read,holdFirstRead=false,holdSecondRe
    reads++;
    if((holdFirstRead&&reads===1)||(holdSecondRead&&reads===2))await firstGate;
    const response=await read({reads});
-   if(remoteBackup&&response.status===200)return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(remoteBackup)});
+   if(remoteBackup&&response.status===200){
+    const columns=u.searchParams.get('select');
+    const rows=columns==='revision,last_request'?remoteBackup.map(({revision,last_request})=>({revision,last_request})):columns==='revision'?remoteBackup.map(({revision})=>({revision})):remoteBackup;
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(rows)});
+   }
    return route.fulfill(response);
   }
   if(u.pathname==='/rest/v1/rpc/save_notebook'){
    rpcs++;
-   const request=route.request().postDataJSON();remoteBackup=[{data:request.p_data,revision:3}];
-   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({revision:3})});
+   const request=route.request().postDataJSON(),revision=Number(request.p_expected_revision)+1;remoteBackup=[{data:request.p_data,revision,last_request:request.p_request_id}];
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({revision})});
   }
   blockedExternal.push(u.origin+u.pathname);return route.abort();
  });
@@ -91,6 +95,8 @@ try{
   await page.getByRole('button',{name:'Try Again'}).click();
   await page.getByText('Everything is up to date',{exact:false}).waitFor();
   assert.equal(counts().reads,4,'the confirmed write includes a read-back verification');assert.equal(counts().rpcs,1);
+  await page.locator('#account-sync-usage summary').click();
+  await page.waitForFunction(()=>document.querySelector('#account-sync-usage-text')?.textContent.includes('1/1 verified by small receipts'));
   assert.match(await status.innerText(),/Everything is up to date/);
   const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);assert.equal(saved.entries['synthetic-note'],writing);
   console.log('Account browser: checking, repeated failed retry, preserved local writing, successful retry passed');
