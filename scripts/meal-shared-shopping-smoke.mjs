@@ -75,6 +75,9 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  await page.locator('[data-mp-category=desserts]').click();assert.equal(await page.locator('.mp-recipe-card:visible').count(),0);
  assert.ok(await page.locator('[data-mp-filter-empty]').isVisible());
  await page.getByRole('button',{name:'Shopping list',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Copy list text'}).count(),0);
+ const groups=page.locator('.mp-shop-group[data-shop-category]');assert.ok(await groups.count()>0);
+ await page.screenshot({path:'/tmp/meal331-shopping-'+width+'.png'});
  await page.getByRole('img',{name:'Meal shopping list cover',exact:true}).waitFor();
  await page.getByRole('button',{name:'Share list',exact:true}).click();
  assert.deepEqual(await page.locator('.shared-copy-preview li').allTextContents(),['800 g chicken','4 tomatoes','Milk']);

@@ -29,7 +29,9 @@ try {for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
  await mp.locator('[data-mp-view=week]').click();
  assert.equal(await mp.locator('.mp-slot[data-slot=breakfast]').count(),7);
  await mp.locator('[data-mp-view=shopping]').click();
- assert.ok(await mp.getByRole('button',{name:'Copy list text'}).isVisible());
+ assert.equal(await mp.getByRole('button',{name:'Copy list text'}).count(),0);
+ assert.equal(await mp.getByText(/Share a tickable list of the remaining ingredients/).count(),0);
+ assert.ok(await mp.locator('.mp-shop-group[data-shop-category]').count()>0);
  await mp.getByRole('button',{name:'Share list',exact:true}).click();
  // Signed out: sign-in prompt, not a JavaScript error for a missing calendar form.
  await page.getByText('Sign in to Unbound first to create a shared checklist.').waitFor();
