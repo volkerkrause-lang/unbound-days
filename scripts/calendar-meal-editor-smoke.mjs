@@ -93,7 +93,7 @@ try{
   assert.equal(String(linked.reminder),'10');
   const shop=page.getByRole('button',{name:'Meal shopping list',exact:true});
   assert.equal(await shop.count(),1);
-  assert.ok(await shop.evaluate(el=>el.previousElementSibling?.textContent.trim()==='Plan a meal'));
+  assert.ok(await shop.evaluate(el=>!!el.closest('.daily-shopping-hub')));
   await shop.click();
   await modal.getByRole('img',{name:'Meal shopping list cover',exact:true}).waitFor();
   const lentils=modal.getByRole('checkbox',{name:'400 g lentils',exact:true});
@@ -127,7 +127,10 @@ try{
   await form.locator('[data-meal-picker-disclosure] summary').click();
   await form.locator('.mp-change-recipe > summary').click();
   await form.getByRole('heading',{name:'Ingredients & shopping list',exact:true}).waitFor();
-  await form.getByRole('heading',{name:'Method',exact:true}).waitFor();
+  await form.locator('.mp-recipe-method > summary').waitFor();
+  assert.equal(await form.locator('.mp-recipe-method').getAttribute('open'),null);
+  await form.locator('.mp-recipe-method > summary').click();
+  assert.ok(await form.locator('.mp-recipe-method ol').isVisible());
   assert.equal(await fields.getByLabel('Meal type').inputValue(),'Lunch');
   assert.equal(await fields.getByLabel('Meal portions').inputValue(),'4');
   await fields.getByLabel('Meal portions').fill('3');

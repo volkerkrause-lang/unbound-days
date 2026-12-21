@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {readFileSync} from 'node:fs';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
-const source=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/meal-planner.css"><link rel="stylesheet" href="/shared-notes.css"><main id="app"></main><div data-shared-day="2026-12-21" hidden></div><dialog id="modal"></dialog>
+const source=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/meal-planner.css"><link rel="stylesheet" href="/shared-notes.css"><main id="app"></main><section data-shopping-day-hub="2026-12-21" data-local-shopping="false" hidden><div data-shared-shopping-day="2026-12-21"></div></section><div data-shared-day="2026-12-21" hidden></div><dialog id="modal"></dialog>
 <script type="module">
 import {createMealPlanner,parseRecipeIngredient} from '/meal-planner.js';
 import {createSharedNotes} from '/shared-notes.js';
@@ -21,6 +21,7 @@ const accounts={user:{id:'fixture'},client:{async rpc(name,{a,p}){
  if(a==='pin'){n.mode=p.mode;n.day=p.day;return {data:{id:p.id}};}
  if(a==='details')return {data:{mode:'note',blocks:{},parents:{}}};
  if(a==='add'){n.entries.push({id:'item'+(n.entries.length+1),kind:p.kind,body:p.body,done:false,version:1});return {data:{id:p.id}};}
+ if(a==='tick'){const e=n.entries.find(x=>x.id===p.entry);if(e.version!==p.version)return {error:{message:'conflict'}};e.done=p.done;e.version++;return {data:{id:p.id}};}
  if(a==='status')return {data:{}};
  if(name==='unbound_shared_cover')return {data:{jpeg:null}};
  return {data:{}};
@@ -51,12 +52,13 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  await page.getByRole('button',{name:'✓ Saved to Shopping List'}).waitFor();
  await page.getByRole('button',{name:'Share meal shopping list',exact:true}).click();
  assert.equal(await page.locator('.shared-copy-preview li').count(),3);assert.ok(await page.locator('.shared-checklist-cover-preview').isVisible());assert.equal(await page.evaluate(()=>window.fixture.notes.size),0);
+ await page.locator('[data-shared-include-recipe]').check();
  await page.getByRole('button',{name:'Create shared checklist'}).click();
  await page.locator('.shared-check-card').first().waitFor();assert.equal(await page.locator('.shared-check-card').count(),3);
  assert.equal(await page.locator('[data-shared-panel=share]').getAttribute('open'),'');
  const created=await page.evaluate(()=>({notes:[...window.fixture.notes.values()],calls:window.fixture.calls}));
- assert.equal(created.notes.length,1);assert.equal(created.notes[0].mode,'date');assert.equal(created.notes[0].day,'2026-12-21');await page.locator('[data-shared-day] [data-shared-open]').waitFor({state:'attached'});assert.equal(created.notes[0].title,'Thai red curry · shopping list');assert.match(created.notes[0].jpeg,/^\/9j\//);assert.ok(created.calls.some(x=>x.name==='unbound_shared_cover'&&x.a==='create'));
- assert.deepEqual(created.notes[0].entries.map(x=>x.body),['400 g chicken','1 tbsp oil','2 tomatoes']);assert.ok(created.notes[0].entries.every(x=>x.kind==='check'&&!x.done));assert.ok(!created.calls.some(x=>x.name==='unbound_shared_guest_link'&&x.a==='create'));
+ assert.equal(created.notes.length,1);assert.equal(created.notes[0].mode,'date');assert.equal(created.notes[0].day,'2026-12-21');await page.locator('[data-shared-shopping-day] [data-shopping-pin-details]').waitFor({state:'attached'});assert.equal(created.notes[0].title,'Thai red curry · shopping list');assert.match(created.notes[0].jpeg,/^\/9j\//);assert.ok(created.calls.some(x=>x.name==='unbound_shared_cover'&&x.a==='create'));
+ assert.deepEqual(created.notes[0].entries.filter(x=>x.kind==='check').map(x=>x.body),['400 g chicken','1 tbsp oil','2 tomatoes']);assert.ok(created.notes[0].entries.filter(x=>x.kind==='check').every(x=>!x.done));assert.ok(!created.calls.some(x=>x.name==='unbound_shared_guest_link'&&x.a==='create'));
  await page.getByRole('button',{name:'Create guest link',exact:true}).click();
  const guest=page.locator('[data-guest-url]');await guest.waitFor({state:'attached'});
  const link=await guest.inputValue();
@@ -73,8 +75,14 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  await page.getByRole('button',{name:'Share photo + link',exact:true}).click();
  const sent=await page.evaluate(()=>window.fixture.shared);assert.equal(sent.text,link);assert.equal(sent.files[0].type,'image/png');assert.ok(sent.files[0].size>100);
  await page.evaluate(()=>document.querySelector('#modal').close());
- await page.locator('[data-shared-unpin]').click();await page.locator('[data-shared-day]').waitFor({state:'hidden'});
- assert.equal(await page.evaluate(()=>window.fixture.notes.get('note1').mode),'none');assert.equal(await page.evaluate(()=>window.fixture.notes.get('note1').entries.length),3);
+ await page.locator('[data-shopping-pin-details] > summary').click();
+ await page.locator('[data-shared-shopping-tick]').first().check();
+ await page.waitForFunction(()=>window.fixture.notes.get('note1').entries[0].done===true);
+ await page.locator('.daily-shared-recipe > summary').click();
+ assert.ok(await page.locator('.daily-shared-recipe img').isVisible());
+ assert.ok(await page.locator('.daily-shared-recipe').textContent().then(t=>t.includes('Recipe: Thai red curry')));
+ await page.locator('[data-shared-unpin]').click();await page.locator('[data-shopping-day-hub]').waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>window.fixture.notes.get('note1').mode),'none');assert.equal(await page.evaluate(()=>window.fixture.notes.get('note1').entries.filter(x=>x.kind==='check').length),3);
  await page.locator('[data-mp-recipe-category]').selectOption('Dinner');
  await page.getByRole('button',{name:'Back to Meal Planner'}).click();
  await page.locator('[data-mp-category=dinner]').click();assert.equal(await page.locator('.mp-recipe-card:visible').count(),1);

@@ -1,0 +1,44 @@
+/* Guided cooking follows the paper and warm botanical palette. */
+.cg-guide{border:1px solid #cfbd9c!important;background:#fbf5e9!important;border-radius:18px!important;margin:12px 0;overflow:hidden;color:#302c25}
+.cg-guide>summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 16px!important;list-style:none;background:linear-gradient(135deg,#f0dcba,#faf2e0);color:#68472c}
+.cg-guide>summary::-webkit-details-marker{display:none}
+.cg-guide>summary:after{content:"›";margin-left:auto;font-size:1.5rem;transition:transform .15s}
+.cg-guide[open]>summary:after{transform:rotate(90deg)}
+.cg-guide>summary strong,.cg-guide>summary small{display:block}
+.cg-guide>summary small{font-weight:400;font-size:.8rem;margin-top:3px}
+.cg-pot-icon{width:42px;height:44px;flex:0 0 42px;color:#885438}
+.cg-body{padding:14px;display:grid;gap:12px}
+.cg-guide [hidden]{display:none!important}
+.cg-overview{display:flex;flex-wrap:wrap;gap:6px}
+.cg-overview span{background:#fff;border:1px solid #e6d9c4;padding:5px 9px;border-radius:16px;font-size:.8rem}
+.cg-equipment,.cg-prep,.cg-process{padding:13px;border-radius:13px;border:1px solid #e3d8c7}
+.cg-equipment{background:#edf2e8}.cg-prep{background:#f7eedb}.cg-process{background:#fffdfa}
+.cg-guide h4{font-size:1rem;margin:0 0 8px;color:#464536}
+.cg-guide p{font-size:.92rem;line-height:1.45;margin:8px 0;color:#534d44}
+.cg-check{display:flex;align-items:center;gap:10px;min-height:38px;font-size:.93rem;cursor:pointer}
+.cg-check input{accent-color:#597052;flex:none;width:18px;height:18px}
+.cg-check:has(input:checked) span{text-decoration:line-through;color:#696d64}
+.cg-switch,.cg-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cg-guide button{font:inherit;min-height:40px;border:1px solid #d4c6af;border-radius:10px;padding:7px 11px;background:#fffaf0;color:#68472c;cursor:pointer}
+.cg-switch button[aria-pressed=true],.cg-timer-button[aria-pressed=true]{background:#765332;color:#fff;border-color:#765332}
+.cg-guide button:disabled{opacity:.5;cursor:default}
+.cg-guide button:focus-visible,.cg-guide summary:focus-visible{outline:2px solid #765332;outline-offset:2px}
+.cg-step-list{display:grid;gap:10px;margin:12px 0}
+.cg-cook-step{background:#fcf7ed;border:1px solid #e6d8bf;padding:12px;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.cg-step-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cg-number{border-radius:50%;background:#8a6245;color:white;display:grid;place-items:center;font-weight:700;width:29px;height:29px}
+.cg-meta{display:flex;gap:5px;flex-wrap:wrap}
+.cg-temp{font-size:.8rem;border-radius:14px;background:#efdcce;padding:4px 7px;color:#824b2b}
+.cg-timer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cg-timer output{font-variant-numeric:tabular-nums;font-weight:700;color:#80492d}
+.cg-nav{justify-content:space-between}
+.cg-nav span{font-size:.8rem;color:#6b6255}
+.cg-alarm:not(:empty){margin-top:12px;padding:8px;border-radius:8px;background:#f5dfc5;color:#623819;font-weight:600}
+.cg-guide .cg-timing-note{font-size:.8rem}
+@media(max-width:420px){.cg-body{padding:9px}.cg-guide>summary{padding:11px!important}.cg-equipment,.cg-prep,.cg-process{padding:10px}.cg-nav button{padding:7px 8px}.cg-guide p{font-size:.88rem}}
+@media(prefers-reduced-motion:reduce){.cg-guide>summary:after{transition:none}}
+.cg-guide[data-cg-view=timeline] .cg-step-list{position:relative;padding-left:17px;border-left:2px dashed #c7aa80;margin-left:7px}
+.cg-guide[data-cg-view=timeline] .cg-cook-step{position:relative}
+.cg-guide[data-cg-view=timeline] .cg-cook-step:before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:#8a6245;left:-23px;top:24px;box-shadow:0 0 0 3px #fffdfa}
+.cg-running-timers{font-size:.8rem;font-variant-numeric:tabular-nums;padding:9px;margin-top:10px;background:#f3e4c9;border-radius:8px;color:#654325;font-weight:600}
+.cg-guide.mp-cook-mode{padding:0!important}
