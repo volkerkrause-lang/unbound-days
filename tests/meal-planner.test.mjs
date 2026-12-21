@@ -117,3 +117,27 @@ test('Meal planner sends remaining scaled and manual shopping items to the share
 });
 
  test("recipe category is optional, bounded and backwards compatible",()=>{assert.equal(recipeCategory(undefined),"Uncategorised");assert.equal(recipeCategory("Dinner"),"Dinner");assert.equal(recipeCategory("<script>"),"Uncategorised");});
+
+test('pantry AI asks meal type and suggests five choices before returning one recipe',async()=>{
+ const {pantryMealPrompt,mealAILaunch}=await import('../meal-ai.js');
+ const prompt=pantryMealPrompt(['eggs','rice','spinach']);
+ assert.match(prompt,/breakfast, lunch or dinner/);
+ assert.match(prompt,/five distinct/);
+ assert.match(prompt,/Only when I choose/);
+ assert.match(prompt,/\["eggs","rice","spinach"\]/);
+ assert.equal(new URL(mealAILaunch('chatgpt',prompt).url).searchParams.get('q'),prompt);
+});
+test('cookbook renders a real category glyph and never replaces personal imagery',async()=>{
+ const {recipeImage}=await import('../meal-planner.js');
+ const originalDocument=globalThis.document;globalThis.document={addEventListener(){}};
+ try{
+  const recipes=[{id:'a',title:'Toast',category:'Breakfast',yield:2,ingredients:[],instructions:[]},{id:'b',title:'Homemade Thai Red Curry Paste',yield:2,ingredients:[],instructions:[]}];
+  const state={entries:{'meal-planner:data':JSON.stringify({recipes,meals:[]})}};
+  const planner=createMealPlanner({getState:()=>state,save(){},render(){},esc:String,makeId:()=>'',toast(){}});
+  const html=planner.render();assert.match(html,/mp-food-art" aria-hidden="true">☀</u);
+  assert.doesNotMatch(html,/\$\{categorySymbol/);
+  assert.match(html,/recipe-thai-red-curry-paste\.jpg/);
+  assert.equal(recipeImage({...recipes[1],image:'https://example.com/my-photo.jpg'}),'https://example.com/my-photo.jpg');
+  assert.equal(recipes[1].image,undefined);
+ }finally{globalThis.document=originalDocument;}
+});
