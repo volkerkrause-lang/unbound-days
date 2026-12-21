@@ -1,4 +1,5 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.322';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.323';
+import {shoppingListName} from './tasks.js?v=0.4.323';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 export const cloudContent=state=>{
  const content=structuredClone(notebookContent(state));
@@ -44,7 +45,8 @@ export async function reusableAcknowledgedBase(identity,cached){
 }
 // A local revision/base travels atomically with the durable draft. Failed writes
 // leave it unchanged, so a reload can safely retry or merge with newer cloud data.
-// A notebook-level conflict need not hold up independent new dated tasks.
+// A notebook-level conflict need not hold up independent new dated tasks
+// or newly added items in an existing notebook shopping list.
 // Never edit, move or restore an existing task through this narrower path.
 export function independentDatedTasks(state,remote){
  const prior=state._cloud;
@@ -52,10 +54,12 @@ export function independentDatedTasks(state,remote){
  const seen=new Set([...prior.base.tasks,...(prior.partialTaskBase||[]),...remote.data.tasks].map(t=>t?.id));
  for(const item of [...(prior.base.trash||[]),...(remote.data.trash||[]),...(state.trash||[])])if(item?.collection==='tasks')seen.add(item.item?.id);
  const lists=new Set(['local',...(remote.data.settings?.taskLists||[]).filter(l=>!l.googleList&&!l.unavailable&&!String(l.id).startsWith('gt:')).map(l=>l.id)]);
+ const shoppingIds=notebook=>new Set((notebook.settings?.taskLists||[]).filter(l=>l.id&&!l.googleList&&!l.unavailable&&!String(l.id).startsWith('gt:')&&shoppingListName(l.title)).map(l=>l.id));
+ const sourceShopping=shoppingIds(state),destinationShopping=shoppingIds(remote.data);
  const counts=new Map();
  for(const task of state.tasks)counts.set(task.id,(counts.get(task.id)||0)+1);
  return state.tasks.filter(t=>typeof t.id==='string'&&t.id&&counts.get(t.id)===1&&!seen.has(t.id)&&
-  typeof t.title==='string'&&t.title.trim()&&typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&
+  typeof t.title==='string'&&t.title.trim()&&((typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date))||((t.date===''||t.date==null)&&sourceShopping.has(t.listId)&&destinationShopping.has(t.listId)))&&
   // Calendar's task form stamps taskOriginDevice even on notebook-only tasks.
   // Google destinations and linked/uncertain tasks are already excluded.
   !t.deleted&&!t.archived&&!t.google&&!t.googleTask&&!t.taskSyncUncertain&&!t.taskConflict&&!t.taskSyncError&&

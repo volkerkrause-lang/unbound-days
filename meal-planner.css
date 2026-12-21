@@ -53,7 +53,7 @@
 .mp-saved-notice{color:#365a40;font-size:.85rem;background:#eaf1e6;padding:9px 11px;border-radius:6px;margin:10px 0}
 .mp-saved-notice[hidden]{display:none}
 .mp-calendar-recipe{border-top:1px solid #e5ded0;margin-top:14px;padding-top:12px;min-width:0;overflow-wrap:anywhere}
-.mp-calendar-photo{display:block;width:100%;max-height:205px;aspect-ratio:2/1;object-fit:cover;border-radius:9px}
+.mp-calendar-photo{display:block;width:100%;height:auto;object-fit:contain;border-radius:9px}
 .mp-calendar-recipe-title h3{font:600 1.35rem Georgia,serif;margin:12px 0 3px;color:#304a3a}
 .mp-calendar-recipe-title p{font-size:.82rem;color:#657567;margin:0 0 15px}
 .mp-calendar-recipe section{padding:10px 0;border-top:1px solid #e7e1d7}
@@ -67,7 +67,7 @@
 .mp-calendar-shopping{min-height:42px;background:#486956;color:white;border:0;border-radius:7px;padding:8px 12px;font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
 .mp-calendar-recipe details>summary{cursor:pointer}
 .mp-detail-actions .mp-aux{align-self:center;min-width:110px}
-@media(max-width:540px){.mp-calendar-ingredients{columns:1}.event-meal-details{padding:8px 10px 12px}.mp-calendar-recipe .mp-button{width:100%}.mp-calendar-photo{max-height:170px}.mp-ai-content .mp-actions{display:grid;grid-template-columns:1fr}.mp-ai-content .mp-actions button{width:100%;white-space:normal}}
+@media(max-width:540px){.mp-calendar-ingredients{columns:1}.event-meal-details{padding:8px 10px 12px}.mp-calendar-recipe .mp-button{width:100%}.mp-ai-content .mp-actions{display:grid;grid-template-columns:1fr}.mp-ai-content .mp-actions button{width:100%;white-space:normal}}
 
 /* Keep the meal controls together when the wider toolbar wraps. */
 .event-meal-actions {display:inline-flex;gap:8px;align-items:center}
@@ -108,8 +108,32 @@
 @media(max-width:540px){.meal-planner .mp-primary-actions .mp-button{font-size:.9rem;line-height:1.25;padding:10px 8px}}
 
 /* Cookbook is the first, clearly labelled option in Plan a meal. */
-.event-meal-details .mp-cookbook-choice{display:grid;gap:5px;padding:10px 12px;margin:0 0 12px;background:#f1f5eb;border:1px solid #c9d8ca;border-radius:10px;font-weight:700}
+.event-meal-details .mp-cookbook-choice{position:relative;display:grid;gap:5px;padding:10px 12px;margin:0 0 12px;background:#f1f5eb;border:1px solid #c9d8ca;border-radius:10px}
 .mp-cookbook-choice small{font-size:.78rem;font-weight:400;color:#526753}
 .mp-cookbook-choice select{min-height:44px;min-width:0;width:100%;font-size:1rem}
 .mp-day-share{display:block;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:8px;background:#486956;color:white;font:inherit;font-weight:650}
 .mp-day-share:disabled{opacity:.6}
+
+
+/* The same compact visual recipe picker for desktop, iPad and phone. */
+.mp-cookbook-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mp-cookbook-heading>span{font-weight:650;color:#405a42}
+.mp-cookbook-choice .mp-native-recipe{position:absolute;opacity:0;width:1px;height:1px;min-height:1px;padding:0;pointer-events:none}
+.mp-cookbook-choice details{border:1px solid #cbd7c7;background:#fffdf8;border-radius:8px;min-width:0}
+.mp-cookbook-choice summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;min-height:44px;color:#38463c;cursor:pointer;font:400 1rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+.mp-cookbook-choice summary::-webkit-details-marker{display:none}
+.mp-picker-rows{display:grid;max-height:min(42vh,23rem);overflow-y:auto;padding:3px 7px 7px;gap:4px}
+.mp-picker-row{display:grid;grid-template-columns:52px minmax(0,1fr) 20px;align-items:center;gap:10px;text-align:left;border:1px solid #e8e1d5;border-radius:8px;background:#fffdf8;color:#38463c;padding:5px 8px;min-height:62px;width:100%;cursor:pointer;font:inherit}
+.mp-picker-row[aria-pressed=true]{background:#e5eee2;border-color:#8fa98c}
+.mp-picker-row img,.mp-picker-placeholder{display:block;width:52px;height:52px;object-fit:contain;background:#eee5d7;border-radius:6px}
+.mp-picker-placeholder{display:grid;place-items:center;color:#906b45;font-size:1.4rem}
+.mp-picker-title{display:block;font-weight:500;overflow-wrap:anywhere;line-height:1.25}
+.mp-picker-row small{display:block;margin-top:3px}
+.mp-picker-selected{text-align:center;color:#486956}
+.mp-picker-row:focus-visible,.mp-cookbook-choice summary:focus-visible{outline:2px solid #486956;outline-offset:2px}
+.mp-picker-message{font-size:.85rem;color:#8a3d2d;margin:2px 0}
+.mp-picker-message:empty{display:none}
+.mp-calendar-photo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+.mp-recipe-photo-file{position:relative;display:inline-flex;align-items:center;min-height:44px;border:1px solid #bcccba;background:#edf2e7;color:#284938;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:.86rem}
+.mp-recipe-photo-file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.mp-recipe-photo-file:focus-within{outline:2px solid #486956}
