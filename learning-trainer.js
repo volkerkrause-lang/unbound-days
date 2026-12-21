@@ -1,9 +1,10 @@
-import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.302';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.302';
-import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=0.4.302';
-import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=0.4.302';
-import {learningAIProviders,learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=0.4.302';
-import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=0.4.302';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.303';
+import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.303';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.303';
+import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=0.4.303';
+import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=0.4.303';
+import {learningAIProviders,learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=0.4.303';
+import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=0.4.303';
 
 const prefix='learning:';
 const attachmentBudget=1_900_000;
@@ -427,12 +428,16 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
    return;
   }
   if(e.target.dataset.learningMedia&&file&&draft){
-   if(file.size>409600){setNotice('That attachment is over 400 kB. Choose a smaller file.');return;}
    const [i,k]=e.target.dataset.learningMedia.split(':'),same=draft,old=scope();
-   const reader=new FileReader();
-   reader.onload=()=>{if(scope()!==old||draft!==same||view!=='editor')return;if(!validMedia(reader.result)||!reader.result.startsWith('data:'+k+'/')){setNotice('Choose a supported '+k+' file.');return;}
-    draft.media[i]??={};draft.media[i][k]=reader.result;refresh();setNotice('Attached to this draft. Save card to keep it.');};
-   reader.onerror=()=>setNotice('This attachment could not be read.');reader.readAsDataURL(file);
+   if(k!=='image'&&file.size>409600){setNotice('That attachment is over 400 kB. Choose a smaller file.');return;}
+   const active=()=>scope()===old&&draft===same&&view==='editor';
+   try{
+    const media=k==='image'?await optimiseImage(file,imageProfiles.illustration):file;
+    const value=await readImageData(media);
+    if(!active())return;
+    if(!validMedia(value)||!value.startsWith('data:'+k+'/')){setNotice('Choose a supported '+k+' file.');return;}
+    draft.media[i]??={};draft.media[i][k]=value;refresh();setNotice('Attached to this draft. Save card to keep it.');
+   }catch(error){if(active())setNotice(error.message||'This attachment could not be read.');}
   }
  });
  document.addEventListener('submit',async e=>{

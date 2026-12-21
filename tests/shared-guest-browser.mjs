@@ -24,7 +24,7 @@ const modules=new Map([
  ['/shared-note.html','text/html'],['/shared-notes.css','text/css'],['/shared-note-guest.js','text/javascript'],
  ['/shared-note-gallery.js','text/javascript'],['/shared-note-undo.js','text/javascript'],['/shared-photo-picker.html','text/html'],['/shared-photo-picker.css','text/css'],['/shared-photo-picker.js','text/javascript'],
  ['/dictation.js','text/javascript'],['/personal-ai-photo-source.js','text/javascript'],['/personal-ai.css','text/css'],['/personal-ai.js','text/javascript'],['/personal-ai-image.js','text/javascript'],
- ['/shared-note-file-controls.js','text/javascript'],['/shared-page-photos.js','text/javascript'],['/account-config.js','text/javascript']
+ ['/shared-note-file-controls.js','text/javascript'],['/shared-page-photos.js','text/javascript'],['/image-optimisation.js','text/javascript'],['/account-config.js','text/javascript']
 ]);
 const photoUrl='https://upload.wikimedia.org/test/photo.png';
 await unsigned.route('**/*',async r=>{

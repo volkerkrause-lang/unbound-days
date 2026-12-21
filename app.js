@@ -1,25 +1,26 @@
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.302';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.302';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.302';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.302';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.303';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.303';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.303';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.303';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.303';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.302';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.302';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.302';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.302';
+} from './templates.js?v=0.4.303';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.303';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.303';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.303';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.302';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.302';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.302';
+} from './shared-notes.js?v=0.4.303';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.303';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.303';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -29,7 +30,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.302';
+} from './calendar-weather.js?v=0.4.303';
 import {
   newCovers,
   coverById,
@@ -37,22 +38,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.302';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.302';
+} from './cover-library.js?v=0.4.303';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.303';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.302';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.302';
+} from './note-media.js?v=0.4.303';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.303';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.302';
-import { createTaskSync } from './google-tasks.js?v=0.4.302';
+} from './event-colours.js?v=0.4.303';
+import { createTaskSync } from './google-tasks.js?v=0.4.303';
 import {
   lists as taskLists,
   setTaskDone,
@@ -68,18 +69,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.302';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.302';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.302';
-import { createTaskView } from './task-view.js?v=0.4.302';
-import { createTaskWidget } from './task-widget.js?v=0.4.302';
-import { createDictation } from './dictation.js?v=0.4.302';
-import * as Accounts from './accounts.js?v=0.4.302';
-import { mountAccounts } from './account-ui.js?v=0.4.302';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.302';
-import * as Gym from './gym.js?v=0.4.302';
-import * as PackGo from './pack-go.js?v=0.4.302';
-import { createMatrix } from './matrix.js?v=0.4.302';
+} from './tasks.js?v=0.4.303';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.303';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.303';
+import { createTaskView } from './task-view.js?v=0.4.303';
+import { createTaskWidget } from './task-widget.js?v=0.4.303';
+import { createDictation } from './dictation.js?v=0.4.303';
+import * as Accounts from './accounts.js?v=0.4.303';
+import { mountAccounts } from './account-ui.js?v=0.4.303';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.303';
+import * as Gym from './gym.js?v=0.4.303';
+import * as PackGo from './pack-go.js?v=0.4.303';
+import { createMatrix } from './matrix.js?v=0.4.303';
 import {
   dateKey,
   parseDate,
@@ -109,8 +110,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.302';
-import * as Google from './google.js?v=0.4.302';
+} from './calendar.js?v=0.4.303';
+import * as Google from './google.js?v=0.4.303';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -120,23 +121,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.302';
+} from './backup-recovery.js?v=0.4.303';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.302';
-import * as Dropbox from './dropbox.js?v=0.4.302';
-import * as Box from './box.js?v=0.4.302';
-import { cloudConfig } from './cloud-config.js?v=0.4.302';
+} from './backup-reminder.js?v=0.4.303';
+import * as Dropbox from './dropbox.js?v=0.4.303';
+import * as Box from './box.js?v=0.4.303';
+import { cloudConfig } from './cloud-config.js?v=0.4.303';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.302';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.302';
+} from './sync.js?v=0.4.303';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.303';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -158,7 +159,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.302';
+} from './planning-builder.js?v=0.4.303';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -171,7 +172,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.302';
+} from './idea-workspace.js?v=0.4.303';
 import {
   isScheduled,
   isComplete,
@@ -180,24 +181,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.302';
+} from './rituals.js?v=0.4.303';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.302';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.302';
-import * as TravelPlanner from './travel-planner.js?v=0.4.302';
-import * as TravelDocument from './travel-extractor.js?v=0.4.302';
-import * as MealPlanner from './meal-planner.js?v=0.4.302';
+} from './quick-capture.js?v=0.4.303';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.303';
+import * as TravelPlanner from './travel-planner.js?v=0.4.303';
+import * as TravelDocument from './travel-extractor.js?v=0.4.303';
+import * as MealPlanner from './meal-planner.js?v=0.4.303';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.302';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.302';
+} from './budget-planner.js?v=0.4.303';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.303';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -7740,14 +7741,7 @@ document.querySelector('#cover-file').addEventListener('change', async (e) => {
     return;
   }
   try {
-    const image = await createImageBitmap(file);
-    const canvas = document.createElement('canvas'),
-      scale = Math.min(1, 1400 / image.width);
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    const imageUrl = canvas.toDataURL('image/jpeg', 0.82);
-    image.close();
+    const imageUrl = await readImageData(await optimiseImage(file,imageProfiles.cover));
     showCustomCoverPreview(imageUrl);
   } catch {
     toast('That image could not be opened. Try a JPEG or PNG.');
