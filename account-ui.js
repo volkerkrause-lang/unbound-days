@@ -1,9 +1,9 @@
-import {settingsHeading} from './feature-help.js?v=0.4.328';
-import * as Accounts from './accounts.js?v=0.4.328';
-import {accountConfig} from './account-config.js?v=0.4.328';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.328';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.328';
-import {resolveConflict} from './sync.js?v=0.4.328';
+import {settingsHeading} from './feature-help.js?v=0.4.329';
+import * as Accounts from './accounts.js?v=0.4.329';
+import {accountConfig} from './account-config.js?v=0.4.329';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.329';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.329';
+import {resolveConflict} from './sync.js?v=0.4.329';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -104,7 +104,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.328');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.329');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){

@@ -1,9 +1,9 @@
-import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.328';
-import {featureHelpIcon} from './feature-help.js?v=0.4.328';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.328';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.328';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.328';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.328';
+import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.329';
+import {featureHelpIcon} from './feature-help.js?v=0.4.329';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.329';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.329';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.329';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.329';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 export const recipeCategories=['Breakfast','Lunch','Dinner','Snacks','Desserts','Uncategorised'];

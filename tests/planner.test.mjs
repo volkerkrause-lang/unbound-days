@@ -49,3 +49,14 @@ test('catalogue search reaches integrated tools and empty categories send users 
  vm.runInContext("plannerSearch='';plannerCategory='relationship'",c);
  assert.match(vm.runInContext('plannerCatalogue()',c),/No pre-made tools[\s\S]*data-planner-choice="custom"/);
 });
+
+test('illustrated catalogue has eleven distinct local compressed images without changing tool identity',()=>{
+ const c=harness();c.shoppingIcon=()=>'<svg></svg>';
+ const expected={learning:['learning-trainer'],health:['gym'],cooking:['meal-week','shopping-list'],home:['moving-planner'],money:['household-budget','savings-finder'],travel:['travel-planner','pack-go'],skills:['diy-workshop'],surveys:['survey-studio']};
+ for(const [category,ids] of Object.entries(expected)){
+  vm.runInContext(`plannerCategory=${JSON.stringify(category)};plannerSearch=''`,c);
+  const html=vm.runInContext('plannerCatalogue()',c);
+  for(const id of ids){assert.ok(html.includes('assets/planner-art/'+id+'.webp'));const bytes=fs.readFileSync(new URL('../assets/planner-art/'+id+'.webp',import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.ok(bytes.length<80000);}
+  assert.equal((html.match(/data-illustrated/g)||[]).length,ids.length);
+ }
+});
