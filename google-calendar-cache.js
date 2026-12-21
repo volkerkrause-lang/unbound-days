@@ -82,7 +82,7 @@ export function createCalendarWindows({storage=calendarCacheStorage,now=Date.now
     const incremental=!!prior;
     const params=incremental?new URLSearchParams({syncToken:prior.syncToken}):new URLSearchParams({timeMin:new Date(year,0,1).toISOString(),timeMax:new Date(year+1,0,1).toISOString()});
     params.set('singleEvents','true');params.set('maxResults','2500');params.set('fields',calendarFields);
-    const records=new Map(incremental?prior.records.map(e=>[e.id,e]):[]),seen=new Set();
+    const records=new Map(incremental?prior.records.map(e=>[e.id,e]):[]),seen=new Set(),cancelled=new Set();
     let token='',nextSync='';
     do{
      check();
@@ -91,13 +91,16 @@ export function createCalendarWindows({storage=calendarCacheStorage,now=Date.now
      if(!response||response.items!==undefined&&!Array.isArray(response.items))throw Error('Invalid Google Calendar response.');
      for(const event of response.items||[]){
       if(!event?.id)throw Error('Invalid Google Calendar event.');
-      if(event.status==='cancelled')records.delete(event.id);
+      if(event.status==='cancelled'){cancelled.add(event.id);records.delete(event.id);}
       else if(validEvent(event))records.set(event.id,project(event));
       else throw Error('Incomplete Google Calendar event. Refresh events again.');
      }
      token=response.nextPageToken||'';nextSync=response.nextSyncToken||'';
      if(token){if(seen.has(token))throw Error('Google Calendar pagination repeated. Refresh events again.');seen.add(token);}
     }while(token);
+    // A provider can cancel a recurring parent without returning every expanded occurrence.
+    // Cancel by exact provider ID (never title); an instance cancellation alone preserves siblings.
+    for(const [id,event] of records)if(cancelled.has(id)||cancelled.has(event.recurringEventId))records.delete(id);
     return {key,scope,startedAt,syncToken:nextSync,records:[...records.values()]};
    };
    let result;

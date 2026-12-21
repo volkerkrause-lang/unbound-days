@@ -35,7 +35,7 @@ try{
   const ideaCanvas=page.locator('#ink-canvas');await ideaCanvas.waitFor();
   const handwritingTools=page.getByRole('toolbar',{name:'Handwriting tools',exact:true});
   for(const tool of ['Pen','Pencil','Eraser','Add attachment','Undo','Redo','Voice memo'])assert.equal(await handwritingTools.getByRole('button',{name:tool,exact:true}).count(),1,`Handwriting tool ${tool} is present`);
-  await page.locator('[data-action=idea-paper-library]').click();await page.locator('[data-paper-choice=grid]').click();await page.locator('.idea-paper-grid').waitFor();
+  await page.locator('[data-action=idea-paper-library]').click();await page.locator('[data-paper-choice=grid]').click();await page.locator('.idea-page-surface.idea-paper-grid').waitFor();
   const ideaRect=await ideaCanvas.boundingBox();assert.ok(ideaRect?.width>100&&ideaRect?.height>100);
   await page.mouse.move(ideaRect.x+40,ideaRect.y+50);await page.mouse.down();await page.mouse.move(ideaRect.x+140,ideaRect.y+100,{steps:8});await page.mouse.up();
   const ideaInk=await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('unbound-days-v1'));return Object.values(d.ink||{}).filter(x=>Array.isArray(x)&&x.some(s=>s.tool==='pen'));});

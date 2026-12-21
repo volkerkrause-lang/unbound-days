@@ -1,7 +1,7 @@
-import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.315';
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.315';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.315';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.315';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.316';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.316';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.316';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.316';
 let persistent=null,persistentEnabled=false,calendarScope=()=>'';
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
@@ -119,7 +119,11 @@ export async function deleteEvent(e,scope='occurrence',expectedAccount=''){
   let etag=target.etag;
   if(scope==='series'&&e.google.series){const master=await api(path,{fresh:true});if(master?.id!==target.id)throw Error('The original recurring series could not be verified.');etag=master.etag;}
   if(calendarIdentity()!==identity)throw Error('The Google Calendar account changed. Nothing was deleted.');
-  return await api(path,{method:'DELETE',headers:etag?{'If-Match':etag}:{}});
+  const result=await api(path,{method:'DELETE',headers:etag?{'If-Match':etag}:{}});
+  // A whole series can span several cached years. Discard only this account's
+  // derived provider cache after confirmed deletion, not notebook content.
+  await eventWindows.clear(calendarScope());
+  return result;
  }catch(error){
   if(e.eventType==='birthday'&&scope==='occurrence'&&e.google.recurring&&/birthday|not valid for this event type/i.test(error.message)){
    throw Error('Google does not allow deleting this individual birthday occurrence. Nothing was deleted. Choose the entire series if you want to remove every birthday occurrence from Google Calendar.');

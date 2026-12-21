@@ -21544,3 +21544,46 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .event-delete-options label{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid #cbd9cd;border-radius:9px;background:#eef5ec;color:#294b3b}
 .event-delete-options label:has([value="series"]){background:#fbefe8;border-color:#e7c9ba;color:#875040}
 .event-delete-options input{width:19px;height:19px;flex:0 0 auto}
+
+/* Keep the compact task actions aligned even when icon glyph metrics differ. */
+.todo-view .task-management{align-items:stretch}
+
+/* The daily view is a quiet stationery page; coloured agenda entries and the
+   morning/evening ritual gateways supply the stronger accents. */
+.section-calendar.view-day .day-spread :is(.priorities,.daily-rituals,.day-task-section,.day-agenda-section){
+  background:#f7f5ee;border-color:#dedbce;
+}
+.section-calendar.view-day .day-ritual-card.morning{
+  --ritual-paper:linear-gradient(115deg,#f6d394,#ffe9bd 55%,#fcf3dd);
+  --ritual-ink:#60400e;--ritual-border:#cfa45a;--ritual-accent:#bd8627;--ritual-medallion:#fff4d99c;
+  box-shadow:0 2px 8px #af7e2427;
+}
+.section-calendar.view-day .day-ritual-card.evening{
+  --ritual-paper:linear-gradient(115deg,#334e72,#415a7d 60%,#566986);
+  --ritual-ink:#fff8e6;--ritual-border:#374e71;--ritual-accent:#b9c5e2;--ritual-medallion:#ffffff1f;
+  box-shadow:0 2px 8px #2436503b;
+}
+#app .section-calendar.view-day .day-ritual-card-wrap:has(.day-ritual-card.evening)>.feature-help-trigger{color:#fff8e6;background:#ffffff15;border-color:#ffffff55}
+#app .section-calendar.view-day .day-ritual-card-wrap:has(.day-ritual-card.morning)>.feature-help-trigger{color:#60400e}
+.section-calendar.view-day .day-ritual-card-copy small{opacity:1}
+
+/* Soft, slow movement draws the eye without shifting the page or its text. */
+.section-calendar.view-day .day-ritual-card::after{
+  content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background-repeat:no-repeat;opacity:.42;
+}
+.section-calendar.view-day .day-ritual-card.morning::after{
+  background-image:radial-gradient(ellipse at 20% 0%,#fff9d9b3 0%,transparent 58%);
+  animation:unbound-gateway-sun 9s ease-in-out infinite;
+}
+.section-calendar.view-day .day-ritual-card.evening::after{
+  background-image:radial-gradient(circle at 83% 16%,#f5e8bdae 0 1px,transparent 3px),radial-gradient(circle at 95% 66%,#e0e8ffb3 0 1px,transparent 3px),radial-gradient(ellipse at 88% 4%,#d2dfff35 0%,transparent 58%);
+  animation:unbound-gateway-moon 11s ease-in-out infinite;
+}
+@keyframes unbound-gateway-sun{0%,100%{opacity:.22;transform:translateX(-5%)}50%{opacity:.62;transform:translateX(7%)}}
+@keyframes unbound-gateway-moon{0%,100%{opacity:.32}50%{opacity:.75}}
+@media(prefers-reduced-motion:reduce){
+  .section-calendar.view-day .day-ritual-card::after{animation:none;opacity:.35;transform:none}
+}
+
+.section-calendar.view-day .day-ritual-card :is(.day-ritual-emblem,.day-ritual-card-copy){position:relative;z-index:1}

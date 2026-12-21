@@ -27,10 +27,12 @@ try{
   const appearance=await page.evaluate(()=>{
     const task=document.querySelector('.day-task-section'), ritual=document.querySelector('.daily-rituals');
     const headings=[...document.querySelectorAll('.day-spread .small-heading,.daily-rituals header strong,.daily-rituals.empty-rituals strong')].filter(el=>el.getBoundingClientRect().width>0);
-    return {taskColor:getComputedStyle(task).backgroundColor,ritualColor:getComputedStyle(ritual).backgroundColor,fonts:headings.map(el=>getComputedStyle(el).fontSize)};
+    return {taskColor:getComputedStyle(task).backgroundColor,ritualColor:getComputedStyle(ritual).backgroundColor,panelColors:[...document.querySelectorAll('.day-spread .priorities,.day-spread .daily-rituals,.day-spread .day-task-section,.day-spread .day-agenda-section')].map(el=>getComputedStyle(el).backgroundColor),morning:getComputedStyle(document.querySelector('.day-ritual-card.morning')).backgroundImage,evening:getComputedStyle(document.querySelector('.day-ritual-card.evening')).backgroundImage,fonts:headings.map(el=>getComputedStyle(el).fontSize)};
   });
-  assert.equal(appearance.taskColor,'rgb(239, 244, 248)');
-  assert.notEqual(appearance.taskColor,appearance.ritualColor);
+  assert.equal(appearance.taskColor,'rgb(247, 245, 238)');
+  assert.equal(new Set(appearance.panelColors).size,1);
+  assert.notEqual(appearance.morning,appearance.evening);
+  assert.match(appearance.morning,/gradient/);assert.match(appearance.evening,/gradient/);
   assert.equal(await task.locator('.day-heading-icon').isVisible(),true);
   assert.equal(new Set(appearance.fonts).size,1);
   const aligned=await page.evaluate(()=>{

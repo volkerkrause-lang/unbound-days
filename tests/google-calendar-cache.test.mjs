@@ -66,3 +66,19 @@ test('a local Google mutation invalidates a calendar request already in flight',
  finish({items:[event('stale')],nextSyncToken:'stale'});await assert.rejects(pending,/connection changed/);
  assert.deepEqual(fresh.map(e=>e.id),['newer']);assert.equal([...rows.values()][0].syncToken,'newer');
 });
+
+test('parent-only cancellation removes cached occurrences across different years, without removing unrelated events or siblings of individually cancelled instances',async()=>{
+ const {storage,rows}=setup();let cache=createCalendarWindows({storage});
+ const recurring=(id,year)=>({...event(id),start:{date:year+'-12-21'},end:{date:year+'-12-22'},recurringEventId:'series'});
+ for(const year of [2026,2027])await cache.read({...options,year,api:async()=>({items:[recurring('a'+year,year),recurring('b'+year,year),event('other'+year)],nextSyncToken:'s'+year})});
+ const one=await cache.read({...options,api:async()=>({items:[{id:'a2026',status:'cancelled',recurringEventId:'series'}],nextSyncToken:'s2'})});
+ assert.deepEqual(one.map(e=>e.id),['b2026','other2026']);
+ cache=createCalendarWindows({storage});
+ for(const year of [2026,2027]){
+  const result=await cache.read({...options,year,api:async path=>{assert(params(path).has('syncToken'));return {items:[{id:'series',status:'cancelled'}],nextSyncToken:'new'+year};}});
+  assert.deepEqual(result.map(e=>e.id),['other'+year]);
+ }
+ assert.equal(rows.size,2);
+ cache=createCalendarWindows({storage});
+ assert.deepEqual((await cache.read({...options,year:2027,api:async()=>({items:[],nextSyncToken:'newer'})})).map(e=>e.id),['other2027']);
+});
