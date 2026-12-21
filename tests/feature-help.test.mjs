@@ -34,3 +34,5 @@ test('unavailable speech does not remove written help or throw',()=>{
 test('settings help has static copy and accessible grouped headings',()=>{for(const [id,item] of Object.entries(settingsHelp)){assert.ok(item.text.length>30);assert.match(settingsHeading(id,item.title,'guide'),new RegExp('data-feature-help="'+id+'"'));assert.match(featureHelpIcon(id),/aria-label="Help: /);}});
 
 test('task and flashcard help uses accessible separate controls',()=>{for(const key of ['todo-task','todo-reminder','todo-ritual','flashcards-ai']){assert.ok(plannerFeatureHelp[key].text.length>50);assert.match(featureHelpIcon(key),/aria-haspopup="dialog"/);}});
+
+test("recipe instructions describe both copy-and-paste workflows without exposing data",()=>{for(const id of ["recipe-ai","recipe-web"]){assert.match(featureHelpIcon(id), /aria-haspopup="dialog"/);assert.match(plannerFeatureHelp[id].text,/return to Unbound/i);}assert.match(plannerFeatureHelp["recipe-ai"].text,/Copy recipe prompt & open AI/);assert.match(plannerFeatureHelp["recipe-web"].text,/Paste link & import/);});

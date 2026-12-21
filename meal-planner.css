@@ -160,3 +160,8 @@
 .mp-category-editor select{width:auto;max-width:100%;min-height:40px;border:1px solid #d8d9c7;border-radius:8px;padding:6px 12px;color:#35463c;background:#fff}
 .mp-button.mp-added-confirmation{background:#e2efde;color:#285a36;border-color:#77a484}
 @media(max-width:560px){.mp-discovery-pair{grid-template-columns:1fr;gap:0}.mp-discovery-pair .mp-ai-recipe{margin:5px 0}.mp-header-art{font-size:2rem}.mp-category-chip{min-height:39px;padding:6px 9px}}
+
+/* Contextual help shares the notebook's existing narrated guide. */
+.mp-ai-recipe>summary{position:relative;padding-right:48px}
+#app .mp-ai-recipe>summary .mp-recipe-help,.mp-ai-recipe>summary .mp-recipe-help{position:absolute;right:8px;top:8px;min-width:32px;min-height:32px;width:32px;height:32px;color:#47614b}
+.mp-web-recipe>summary .mp-recipe-help{color:#77583e}
