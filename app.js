@@ -1,26 +1,26 @@
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.307';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.307';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.307';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.307';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.307';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.308';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.308';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.308';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.308';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.308';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.307';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.307';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.307';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.307';
+} from './templates.js?v=0.4.308';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.308';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.308';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.308';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.307';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.307';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.307';
+} from './shared-notes.js?v=0.4.308';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.308';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.308';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -30,7 +30,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.307';
+} from './calendar-weather.js?v=0.4.308';
 import {
   newCovers,
   coverById,
@@ -38,22 +38,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.307';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.307';
+} from './cover-library.js?v=0.4.308';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.308';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.307';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.307';
+} from './note-media.js?v=0.4.308';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.308';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.307';
-import { createTaskSync } from './google-tasks.js?v=0.4.307';
+} from './event-colours.js?v=0.4.308';
+import { createTaskSync } from './google-tasks.js?v=0.4.308';
 import {
   lists as taskLists,
   setTaskDone,
@@ -69,18 +69,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.307';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.307';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.307';
-import { createTaskView } from './task-view.js?v=0.4.307';
-import { createTaskWidget } from './task-widget.js?v=0.4.307';
-import { createDictation } from './dictation.js?v=0.4.307';
-import * as Accounts from './accounts.js?v=0.4.307';
-import { mountAccounts } from './account-ui.js?v=0.4.307';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.307';
-import * as Gym from './gym.js?v=0.4.307';
-import * as PackGo from './pack-go.js?v=0.4.307';
-import { createMatrix } from './matrix.js?v=0.4.307';
+} from './tasks.js?v=0.4.308';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.308';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.308';
+import { createTaskView } from './task-view.js?v=0.4.308';
+import { createTaskWidget } from './task-widget.js?v=0.4.308';
+import { createDictation } from './dictation.js?v=0.4.308';
+import * as Accounts from './accounts.js?v=0.4.308';
+import { mountAccounts } from './account-ui.js?v=0.4.308';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.308';
+import * as Gym from './gym.js?v=0.4.308';
+import * as PackGo from './pack-go.js?v=0.4.308';
+import { createMatrix } from './matrix.js?v=0.4.308';
 import {
   dateKey,
   parseDate,
@@ -110,8 +110,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.307';
-import * as Google from './google.js?v=0.4.307';
+} from './calendar.js?v=0.4.308';
+import * as Google from './google.js?v=0.4.308';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -121,23 +121,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.307';
+} from './backup-recovery.js?v=0.4.308';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.307';
-import * as Dropbox from './dropbox.js?v=0.4.307';
-import * as Box from './box.js?v=0.4.307';
-import { cloudConfig } from './cloud-config.js?v=0.4.307';
+} from './backup-reminder.js?v=0.4.308';
+import * as Dropbox from './dropbox.js?v=0.4.308';
+import * as Box from './box.js?v=0.4.308';
+import { cloudConfig } from './cloud-config.js?v=0.4.308';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.307';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.307';
+} from './sync.js?v=0.4.308';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.308';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -159,7 +159,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.307';
+} from './planning-builder.js?v=0.4.308';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -172,7 +172,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.307';
+} from './idea-workspace.js?v=0.4.308';
 import {
   isScheduled,
   isComplete,
@@ -181,24 +181,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.307';
+} from './rituals.js?v=0.4.308';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.307';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.307';
-import * as TravelPlanner from './travel-planner.js?v=0.4.307';
-import * as TravelDocument from './travel-extractor.js?v=0.4.307';
-import * as MealPlanner from './meal-planner.js?v=0.4.307';
+} from './quick-capture.js?v=0.4.308';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.308';
+import * as TravelPlanner from './travel-planner.js?v=0.4.308';
+import * as TravelDocument from './travel-extractor.js?v=0.4.308';
+import * as MealPlanner from './meal-planner.js?v=0.4.308';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.307';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.307';
+} from './budget-planner.js?v=0.4.308';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.308';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -8075,20 +8075,30 @@ function attachWritingTools(root) {
   });
   if (!focusField?.isConnected || !fields.includes(focusField)) focusField = null;
   holder.hidden = true;
+  const hostDialog = root.closest('dialog');
   const position = () => {
     if (holder.hidden || !focusField?.isConnected) return;
-    if (document.querySelector('dialog[open]') && !root.closest('dialog[open]')) {
+    if (document.querySelector('dialog[open]') && !hostDialog?.open) {
       holder.hidden = true;
       return;
     }
     const r = focusField.getBoundingClientRect(),
       v = window.visualViewport,
-      bottom = (v?.offsetTop || 0) + (v?.height || innerHeight),
-      dialogHeader = root.closest('dialog[open]')?.querySelector('.modal-head'),
-      headerBottom = dialogHeader?.getBoundingClientRect().bottom || 0;
-    const top = (v?.offsetTop || 0) + Math.max(8, headerBottom + 6),
-      width = 176,
-      height = 56;
+      viewportTop = v?.offsetTop || 0,
+      viewportBottom = viewportTop + (v?.height || innerHeight),
+      dialogHeader = hostDialog?.querySelector('.modal-head'),
+      headerBottom = dialogHeader?.getBoundingClientRect().bottom || 0,
+      dialogBounds = hostDialog?.getBoundingClientRect();
+    const bottom = Math.min(viewportBottom, dialogBounds?.bottom ?? viewportBottom);
+    const top = Math.max(viewportTop + 8, headerBottom + 6, (dialogBounds?.top ?? 0) + 8),
+      width = holder.offsetWidth || 176,
+      height = holder.offsetHeight || 56;
+    // The focused input can scroll behind the sticky dialog header while
+    // retaining focus. Keep the writing controls out of the header and
+    // restore them when their input returns to the visible scroll area.
+    const obscured = !!hostDialog && (r.bottom <= top || r.top >= bottom || bottom - top < height + 6);
+    holder.style.visibility = obscured ? 'hidden' : '';
+    if (obscured) return;
     const below = r.bottom + 6,
       above = r.top - height - 6;
     const quickEntry =
@@ -8149,6 +8159,8 @@ function attachWritingTools(root) {
     { signal },
   );
   root.addEventListener('scroll', position, { passive: true, capture: true, signal });
+  // A dialog scroll is on the ancestor, not the body content root.
+  hostDialog?.addEventListener('scroll', position, { passive: true, signal });
   window.visualViewport?.addEventListener('resize', position, { passive: true, signal });
   window.visualViewport?.addEventListener('scroll', position, { passive: true, signal });
 }

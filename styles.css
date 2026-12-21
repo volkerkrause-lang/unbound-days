@@ -1059,7 +1059,8 @@ dialog::backdrop {
   position: sticky;
   top: 0;
   background: #fffdf6;
-  z-index: 5;
+  /* The sticky title and Close button must remain above floating writing tools. */
+  z-index: 100;
 }
 .modal-head h2 {
   font-size: 25px;

@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const url=process.env.UNBOUND_TEST_URL||'http://localhost:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
-const browser=await chromium.launch({headless:true,...(proxy?{proxy:{server:proxy}}:{})});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try {
  for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-landscape',1194,834,true],['ipad-portrait',834,1194,true],['mobile',390,844,true]]){
   if(process.env.UNBOUND_TEST_LAYOUT&&name!==process.env.UNBOUND_TEST_LAYOUT)continue;
@@ -31,7 +31,17 @@ try {
   await page.locator('[data-action="open"]').click();
   await page.locator('.bookmark-today').click();
   assert.equal(await page.getByLabel('Priority 1',{exact:true}).inputValue(),'Responsive writing');
-  assert.ok(await page.locator('#calendar-highlight-canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).some((v,i)=>i%4===3&&v>0)));
+  // Ink reload is painted on requestAnimationFrame after the canvas is sized.
+  // Wait for the actual pixels (not a fixed sleep); still fail if ink never returns.
+  await page.waitForFunction(()=>{
+   const c=document.querySelector('#calendar-highlight-canvas');
+   if(!c?.width||!c?.height)return false;
+   const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   for(let i=3;i<pixels.length;i+=4)if(pixels[i]>0)return true;
+   return false;
+  },undefined,{timeout:5000});
+  const restored=await page.evaluate(k=>JSON.parse(localStorage.getItem('unbound-days-v1')).ink[k],key);
+  assert.deepEqual(restored,saved.ink[key],'Reload preserves the original saved stroke');
   // Populate the isolated notebook through its existing storage schema.
   await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('unbound-days-v1')),d=new Date(),date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;s.events=Array.from({length:5},(_,i)=>({id:'responsive-'+i,date,title:i?'Long appointment '+ 'Unbroken'.repeat(60):'Short',category:'work',time:'10:00'}));localStorage.setItem('unbound-days-v1',JSON.stringify(s));});
   await page.reload();await page.locator('[data-action="open"]').click();
