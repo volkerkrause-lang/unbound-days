@@ -21612,3 +21612,66 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .bright-ideas-enhanced .idea-title-field input[data-note-title]{box-sizing:border-box;width:100%;padding-inline-end:42px}
 .bright-ideas-enhanced .idea-title-clear{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:7px;color:#8b8171;background:transparent}
 .bright-ideas-enhanced .idea-title-clear:hover,.bright-ideas-enhanced .idea-title-clear:focus-visible{background:#f6ebdf;color:#8c5542}
+
+/* Illustrated catalogue cards: the same warm paper aesthetic on every device.
+   Artwork is lazy-loaded by the browser when a category is opened. */
+.planner-cards .planner-card[data-illustrated]{
+  padding:12px 12px 16px;
+  border:1px solid #d8d2c5;
+  border-radius:15px;
+  background:#fffdf7;
+  box-shadow:0 3px 10px #46391f0b;
+  gap:0;
+  min-width:0;
+  overflow:hidden;
+}
+.planner-cards .planner-card[data-illustrated]:hover{
+  border-color:#9aa88e;
+  background:#fffcf5;
+}
+.planner-cards .planner-card[data-illustrated]:focus-visible{
+  outline:2px solid #658264;
+  outline-offset:2px;
+}
+.planner-cards .planner-tool-art{
+  position:relative;
+  display:grid;
+  place-items:center;
+  align-self:stretch;
+  width:100%;
+  height:clamp(205px,26vw,275px);
+  flex:none;
+  overflow:hidden;
+  margin:0 0 13px;
+  border-radius:11px;
+  background:#f7f1e7;
+}
+.planner-cards .planner-tool-art .planner-choice-icon{
+  margin:0;
+  box-shadow:none;
+}
+.planner-tool-art-fallback{
+  position:absolute;
+  display:grid;
+  place-items:center;
+  inset:0;
+}
+.planner-tool-art-picture{
+  position:absolute;
+  inset:0;
+  background-image:var(--planner-art);
+  background-size:contain;
+  background-repeat:no-repeat;
+  background-position:center;
+}
+.planner-cards .planner-card[data-illustrated] strong{
+  font-size:1.35rem;
+  line-height:1.2;
+  margin:0 0 6px;
+}
+.planner-cards .planner-card[data-illustrated] small{padding-top:10px}
+.planner-cards:has([data-illustrated]){gap:14px 16px}
+@media(max-width:650px){
+  .planner-cards .planner-card[data-illustrated]{padding:10px 12px 14px}
+  .planner-cards .planner-tool-art{height:195px;margin-bottom:10px}
+}
