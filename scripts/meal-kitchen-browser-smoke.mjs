@@ -8,6 +8,10 @@ try {for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
  await page.addInitScript(()=>{
   window.open=url=>sessionStorage.setItem('openedKitchenAI',url);
+  class SpeechMock{constructor(){window.pantrySpeech=this;}start(){this.onstart?.();}stop(){}abort(){}}
+  Object.defineProperty(window,'SpeechRecognition',{value:SpeechMock,configurable:true});
+  Object.defineProperty(navigator,'platform',{value:'MacIntel',configurable:true});
+  Object.defineProperty(navigator,'maxTouchPoints',{value:5,configurable:true});
   localStorage.setItem('unbound-learning-ai-provider-v1','chatgpt');
   localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
   localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{keep:'test writing','meal-planner:data':JSON.stringify({recipes:[{id:'toast',title:'Toast',category:'Breakfast',yield:2,ingredients:[{raw:'2 slices bread'}],instructions:['Toast.']},{id:'paste',title:'Homemade Thai Red Curry Paste',yield:2,ingredients:[{raw:'2 chillies'}],instructions:['Pound.']}],meals:[{id:'m',recipeId:'toast',date:'2026-12-21',slot:'Breakfast',portions:2}],pantry:['eggs','rice']})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
@@ -38,13 +42,25 @@ try {for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
  await page.locator('#modal .modal-head [data-action=close-modal]').click();
  await mp.locator('[data-mp-view=kitchen]').click();
  assert.ok(await mp.getByText('Food already cooked',{exact:true}).isVisible());
+ const mic=mp.locator('[data-mp-pantry-dictate]');
+ await mic.click();
+ await page.waitForFunction(()=>!!window.pantrySpeech?.onresult);
+ assert.equal(await page.evaluate(()=>window.pantrySpeech.continuous),false);
+ await page.evaluate(()=>{const r=window.pantrySpeech;r.onresult({results:[Object.assign([{transcript:'pepper salt'}],{isFinal:true})]});window.firstPantrySpeech=r;r.onend();});
+ await page.waitForFunction(()=>window.pantrySpeech!==window.firstPantrySpeech);
+ await page.evaluate(()=>window.pantrySpeech.onresult({results:[Object.assign([{transcript:'turmeric paprika sugar olive oil'}],{isFinal:true})]}));
+ await mic.click();
+ await page.waitForFunction(()=>/pepper · salt · turmeric · paprika · sugar · olive oil/i.test(document.querySelector('[data-mp-pantry-preview]')?.textContent));
+ await mp.getByRole('button',{name:'Add ingredients',exact:true}).click();
+ await page.waitForFunction(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['meal-planner:data']).pantry.length===8);
+ assert.equal(await mp.locator('.mp-pantry-list li').count(),8);
  await mp.getByRole('button',{name:/Find recipes with these ingredients using AI/}).click();
  const ai=mp.locator('[data-meal-ai-pantry]');await ai.waitFor();assert.equal(await ai.getAttribute('open'),'');
  assert.equal(await mp.locator('[data-mp-search]').count(),0);
  assert.ok(await mp.getByRole('link',{name:/BBC Good Food/}).isVisible());
  await ai.getByRole('button',{name:'Copy recipe prompt & open AI',exact:true}).click();
- const prompt=new URL(await page.evaluate(()=>sessionStorage.getItem('openedKitchenAI'))).searchParams.get('q');
- assert.match(prompt,/breakfast, lunch or dinner/);assert.match(prompt,/five distinct/);assert.match(prompt,/generate and display an actual appetising photograph-style image/);assert.match(prompt,/\["eggs","rice"\]/);
+ const prompt=await page.evaluate(()=>navigator.clipboard.readText());
+ assert.match(prompt,/breakfast, lunch or dinner/);assert.match(prompt,/five distinct/);assert.match(prompt,/generate and display an actual appetising photograph-style image/);assert.match(prompt,/\["eggs","rice","Pepper","salt","turmeric","paprika","sugar","olive oil"\]/);
  await page.evaluate(()=>navigator.clipboard.writeText(JSON.stringify({title:'Egg fried rice',yield:2,ingredients:['2 eggs','150 g rice'],instructions:['Cook rice and fry with eggs.']})));
  await ai.getByRole('button',{name:'Paste recipe',exact:true}).click();
  const pastePhoto=ai.getByRole('button',{name:'Paste meal photo',exact:true});
