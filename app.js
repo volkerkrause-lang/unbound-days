@@ -1,27 +1,27 @@
-import {featureHelpIcon,installFeatureHelp} from './feature-help.js?v=0.4.312';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.312';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.312';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.312';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.312';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.312';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.313';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.313';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.313';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.313';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.313';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.313';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.312';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.312';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.312';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.312';
+} from './templates.js?v=0.4.313';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.313';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.313';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.313';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.312';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.312';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.312';
+} from './shared-notes.js?v=0.4.313';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.313';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.313';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -31,7 +31,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.312';
+} from './calendar-weather.js?v=0.4.313';
 import {
   newCovers,
   coverById,
@@ -39,22 +39,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.312';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.312';
+} from './cover-library.js?v=0.4.313';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.313';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.312';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.312';
+} from './note-media.js?v=0.4.313';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.313';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.312';
-import { createTaskSync } from './google-tasks.js?v=0.4.312';
+} from './event-colours.js?v=0.4.313';
+import { createTaskSync } from './google-tasks.js?v=0.4.313';
 import {
   lists as taskLists,
   setTaskDone,
@@ -70,18 +70,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.312';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.312';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.312';
-import { createTaskView } from './task-view.js?v=0.4.312';
-import { createTaskWidget } from './task-widget.js?v=0.4.312';
-import { createDictation } from './dictation.js?v=0.4.312';
-import * as Accounts from './accounts.js?v=0.4.312';
-import { mountAccounts } from './account-ui.js?v=0.4.312';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.312';
-import * as Gym from './gym.js?v=0.4.312';
-import * as PackGo from './pack-go.js?v=0.4.312';
-import { createMatrix } from './matrix.js?v=0.4.312';
+} from './tasks.js?v=0.4.313';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.313';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.313';
+import { createTaskView } from './task-view.js?v=0.4.313';
+import { createTaskWidget } from './task-widget.js?v=0.4.313';
+import { createDictation } from './dictation.js?v=0.4.313';
+import * as Accounts from './accounts.js?v=0.4.313';
+import { mountAccounts } from './account-ui.js?v=0.4.313';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.313';
+import * as Gym from './gym.js?v=0.4.313';
+import * as PackGo from './pack-go.js?v=0.4.313';
+import { createMatrix } from './matrix.js?v=0.4.313';
 import {
   dateKey,
   parseDate,
@@ -111,8 +111,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.312';
-import * as Google from './google.js?v=0.4.312';
+} from './calendar.js?v=0.4.313';
+import * as Google from './google.js?v=0.4.313';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -122,23 +122,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.312';
+} from './backup-recovery.js?v=0.4.313';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.312';
-import * as Dropbox from './dropbox.js?v=0.4.312';
-import * as Box from './box.js?v=0.4.312';
-import { cloudConfig } from './cloud-config.js?v=0.4.312';
+} from './backup-reminder.js?v=0.4.313';
+import * as Dropbox from './dropbox.js?v=0.4.313';
+import * as Box from './box.js?v=0.4.313';
+import { cloudConfig } from './cloud-config.js?v=0.4.313';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.312';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.312';
+} from './sync.js?v=0.4.313';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.313';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -160,7 +160,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.312';
+} from './planning-builder.js?v=0.4.313';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -173,7 +173,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.312';
+} from './idea-workspace.js?v=0.4.313';
 import {
   isScheduled,
   isComplete,
@@ -182,24 +182,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.312';
+} from './rituals.js?v=0.4.313';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.312';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.312';
-import * as TravelPlanner from './travel-planner.js?v=0.4.312';
-import * as TravelDocument from './travel-extractor.js?v=0.4.312';
-import * as MealPlanner from './meal-planner.js?v=0.4.312';
+} from './quick-capture.js?v=0.4.313';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.313';
+import * as TravelPlanner from './travel-planner.js?v=0.4.313';
+import * as TravelDocument from './travel-extractor.js?v=0.4.313';
+import * as MealPlanner from './meal-planner.js?v=0.4.313';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.312';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.312';
+} from './budget-planner.js?v=0.4.313';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.313';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -1524,6 +1524,7 @@ async function cloudCopies() {
   );
 }
 function openModal(title, body) {
+  dayFeatureHelp.close();
   stopShoppingVoice();
   modal.classList.remove('ritual-modal', 'ritual-progress-modal','day-ritual-modal');
   formDirty = false;
@@ -1533,6 +1534,7 @@ function openModal(title, body) {
   if (!modal.open) modal.showModal();
 }
 function closeModal() {
+  dayFeatureHelp.close();
   const wasDayRitual=modal.classList.contains('day-ritual-modal');
   quickCaptureController?.destroy();
   quickCaptureController = null;
@@ -2874,7 +2876,7 @@ function compactWeekTitle(day) {
 }
 const dayFeatureHelp=installFeatureHelp();
 function render() {
-  dayFeatureHelp.close();
+  dayFeatureHelp.closePage();
   document
     .querySelectorAll('body > .weather-scrim,body > .weather-popover')
     .forEach((el) => el.remove());
@@ -3059,7 +3061,7 @@ let calendarHighlightEnabled = false,
   calendarHighlightColour = '#f4d36c',
   calendarHighlightCleanup = () => {};
 function calendarHighlightMarkup() {
-  return `<div class="calendar-highlight-tools"><button type="button" data-action="highlight-toggle" aria-pressed="${calendarHighlightEnabled}" aria-expanded="false" aria-controls="calendar-highlight-picker">${calendarHighlightEnabled ? '✓ Done' : '✎ Highlight'}</button>${view==='day'?'<span class="day-sync-tools"><button type="button" data-action="calendar-task-sync-check" aria-label="Sync check" title="Task sync check">↻ <span>Sync</span></button></span>':''}<div id="calendar-highlight-picker" class="calendar-highlight-picker" role="group" aria-label="Highlight options" hidden><div class="highlight-colours">${[
+  return `<div class="calendar-highlight-tools"><button type="button" data-action="highlight-toggle" aria-pressed="${calendarHighlightEnabled}" aria-expanded="false" aria-controls="calendar-highlight-picker">${calendarHighlightEnabled ? '✓ Done' : '✎ Highlight'}</button><div id="calendar-highlight-picker" class="calendar-highlight-picker" role="group" aria-label="Highlight options" hidden><div class="highlight-colours">${[
     ['Gold', '#f4d36c'],
     ['Sage', '#91a58f'],
     ['Blue', '#9bb3c9'],
@@ -3413,7 +3415,7 @@ async function showCalendarTaskSyncCheck() {
   };
   openModal(
     'Calendar task sync check',
-    `<p class="scratch-note">Read-only check for ${esc(formatDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}. The report contains counts, not task names, notes or email addresses.</p><textarea id="calendar-task-sync-report" rows="9" readonly data-no-writing-tools aria-label="Calendar task sync report"></textarea><p id="calendar-task-sync-copy-status" role="status"></p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Close</button><button type="button" class="primary" id="calendar-task-sync-copy" disabled>Copy report</button></div>`,
+    `<p class="scratch-note">Read-only check for ${esc(formatDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}. The report contains counts, not task names, notes or email addresses.</p><textarea id="calendar-task-sync-report" rows="9" readonly data-no-writing-tools aria-label="Calendar task sync report"></textarea><p id="calendar-task-sync-copy-status" role="status"></p><div class="modal-footer"><button type="button" class="secondary" data-action="open-account-settings">Back to My Account</button><button type="button" class="secondary" data-action="close-modal">Close</button><button type="button" class="primary" id="calendar-task-sync-copy" disabled>Copy report</button></div>`,
   );
   const report = document.querySelector('#calendar-task-sync-report'),
     copy = document.querySelector('#calendar-task-sync-copy'),
@@ -4013,7 +4015,7 @@ function renderDay() {
     })
     .join(
       '',
-     )}</div></section>${legacyDayHighlightLayout()?'':ritualSectionMarkup()}${legacyDayTasksLayout()?'':taskSection}<section><div class="day-agenda-header"><div class="day-heading-help">${heading('On the agenda', 'calendar', 'blue', 'M3 5h18M6 3v4m12-4v4M4 9h16v12H4z')}</div>${dayAgendaModeControl()}</div><small class="scratch-note" data-calendar-freshness ${calendarFreshness().startsWith('Cached')?'':'hidden'}>${esc(calendarFreshness())}</small>${state.settings.dayScheduleMode==='timeline'?renderDayTimeline(events,date,{eventLabel:birthdayEntryMarkup,eventStyle:eventColourStyle,eventAttributes:calendarEventAction}):events.map((e) => `<div class="agenda-item title-coloured ${isNotebookReminder(e) ? 'calendar-reminder-row' : ''}" style="${eventColourStyle(e)}"><span class="agenda-time">${e.time || 'All day'}</span><div><button ${calendarEventAction(e,date)} title="${isNotebookReminder(e) ? 'Reminder: ' : ''}${esc(calendarEventLabel(e, date, state.entries))}">${isNotebookReminder(e) ? eventIcons('bell') : ''}${birthdayEntryMarkup(e, date)}</button>${e.location && !e.mealPlannerRecipeId ? `<a class="agenda-meta agenda-location" href="${esc(eventMapsUrl(e.location))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(e.location)} in Google Maps">${eventIcons('pin')}${esc(e.location)}</a>` : ''}</div></div>`).join('') || '<div class="empty-note">A day with room to breathe.</div>'}<div class="calendar-agenda-actions"><button class="text-action" data-action="add-event">Add an appointment</button><div class="event-meal-actions"><button type="button" class="event-meal-launch" data-action="add-calendar-meal">${mealPlanner.calendarIcon()}<span>Plan a meal</span></button>${mealShoppingButton(date, events)}${featureHelpIcon('meal')}</div></div></section>${legacyRitualGeometry()}</div><div>${legacyDayTasksLayout()?taskSection:''}<section class="side-section day-ink-section"><div class="day-heading-help">${heading('Notes', 'notes', 'ochre', 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')}</div><div class="day-ink-surface"><canvas id="day-ink-canvas" aria-label="Handwriting canvas for today"></canvas><button class="day-ink-clear day-ink-toggle" type="button" data-toggle-day-ink aria-label="Toggle freehand drawing" aria-pressed="false" title="Freehand drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l4-1 12-12-3-3L5 16l-1 4zM14 7l3 3"/></svg></button><button class="day-ink-clear" type="button" data-clear-day-ink="day:${date}:ink" aria-label="Clear handwritten notes" title="Clear handwriting" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button>${ruled(`day:${date}:notes`, 'Notes for today', 'style="min-height:240px"')}</div></section></div></div></section>`;
+     )}</div></section>${legacyDayHighlightLayout()?'':ritualSectionMarkup()}${legacyDayTasksLayout()?'':taskSection}<section class="day-agenda-section"><div class="day-agenda-header"><div class="day-heading-help">${heading('On the agenda', 'calendar', 'blue', 'M3 5h18M6 3v4m12-4v4M4 9h16v12H4z')}</div>${dayAgendaModeControl()}</div><small class="scratch-note" data-calendar-freshness ${calendarFreshness().startsWith('Cached')?'':'hidden'}>${esc(calendarFreshness())}</small>${state.settings.dayScheduleMode==='timeline'?renderDayTimeline(events,date,{eventLabel:birthdayEntryMarkup,eventStyle:eventColourStyle,eventAttributes:calendarEventAction}):events.map((e) => `<div class="agenda-item title-coloured ${isNotebookReminder(e) ? 'calendar-reminder-row' : ''}" style="${eventColourStyle(e)}"><span class="agenda-time">${e.time || 'All day'}</span><div><button ${calendarEventAction(e,date)} title="${isNotebookReminder(e) ? 'Reminder: ' : ''}${esc(calendarEventLabel(e, date, state.entries))}">${isNotebookReminder(e) ? eventIcons('bell') : ''}${birthdayEntryMarkup(e, date)}</button>${e.location && !e.mealPlannerRecipeId ? `<a class="agenda-meta agenda-location" href="${esc(eventMapsUrl(e.location))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(e.location)} in Google Maps">${eventIcons('pin')}${esc(e.location)}</a>` : ''}</div></div>`).join('') || '<div class="empty-note">A day with room to breathe.</div>'}<div class="calendar-agenda-actions"><button class="text-action" data-action="add-event">Add an appointment</button><div class="event-meal-actions"><button type="button" class="event-meal-launch" data-action="add-calendar-meal">${mealPlanner.calendarIcon()}<span>Plan a meal</span></button>${mealShoppingButton(date, events)}${featureHelpIcon('meal')}</div></div></section>${legacyRitualGeometry()}</div><div>${legacyDayTasksLayout()?taskSection:''}<section class="side-section day-ink-section"><div class="day-heading-help">${heading('Notes', 'notes', 'ochre', 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')}</div><div class="day-ink-surface"><canvas id="day-ink-canvas" aria-label="Handwriting canvas for today"></canvas><button class="day-ink-clear day-ink-toggle" type="button" data-toggle-day-ink aria-label="Toggle freehand drawing" aria-pressed="false" title="Freehand drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l4-1 12-12-3-3L5 16l-1 4zM14 7l3 3"/></svg></button><button class="day-ink-clear" type="button" data-clear-day-ink="day:${date}:ink" aria-label="Clear handwritten notes" title="Clear handwriting" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button>${ruled(`day:${date}:notes`, 'Notes for today', 'style="min-height:240px"')}</div></section></div></div></section>`;
 }
 
 function captureIdea() {
@@ -4708,19 +4710,47 @@ function birthdayYearsForm() {
   );
 }
 function settings() {
+  const notifications=renderBackgroundReminderSettings(state.settings,esc)
+    .replace('<section class="settings-section"','<section class="hub-card hub-slate"')
+    .replace('<h3>Background notifications</h3>',settingsHeading('settings-notifications','Notifications','bell'));
   openModal(
     'Your notebook settings',
-    `<section class="settings-section"><h3>Handwriting</h3><button type="button" class="secondary" data-action="toggle-finger-drawing" aria-pressed="${fingerDrawingAllowed()}">${fingerDrawingAllowed()?'✓ Finger drawing on':'Allow finger drawing'}</button><p class="scratch-note">Leave off for Apple Pencil or S Pen palm rejection. Turn on to draw with your finger too.</p></section><section class="settings-section"><h3>Birthdays</h3><button class="secondary" data-action="birthday-years">Import birth years</button> ${Accounts.client ? `<button class="secondary" data-action="birthday-connect">${Google.birthdayContactsConnected() ? 'Refresh contact birth years' : 'Use birth years from Google Contacts'}</button><small>Reads birthday dates only, with your permission. Existing calendar entries stay unchanged.</small>` : ''}</section><section class="settings-section"><h3>My AI</h3><button type="button" class="secondary" data-action="personal-ai">Choose default AI</button></section><section class="settings-section"><button class="secondary" data-action="how-to-use">How to Use</button></section><section class="settings-section"><h3>Tasks</h3><label>Opening view <select data-task-opening><option value="last" ${state.settings.taskView?.opening !== 'today' ? 'selected' : ''}>Last-used list</option><option value="today" ${state.settings.taskView?.opening === 'today' ? 'selected' : ''}>Today across all lists</option></select></label><button class="secondary" data-action="tasks-sync">Sync Google Tasks</button> <button type="button" class="secondary" data-task-action="sync-details">Task sync details</button></section><section class="settings-section"><h3>Google Calendar, Tasks & Drive</h3><p>${Google.connected() ? 'Connected. Google access renews automatically while you are logged in. Tasks and Drive backups synchronise while Unbound is open.' : 'Sign in with Google once to connect Calendar, Tasks and Drive. Your connection then restores on your devices when you log in.'}</p>${Accounts.client ? '' : `<label class="scratch-note" for="google-client">Google OAuth client ID</label><input type="text" id="google-client" data-no-writing-tools value="${esc(state.settings.googleClientId)}" placeholder="…apps.googleusercontent.com" autocomplete="off">`}<label class="check-label"><input type="checkbox" id="google-backup" checked> Automatically back up my whole notebook to my Google account</label><p class="scratch-note">Includes notes, tasks, goals, ink and your chosen cover. Backups are saved as complete copies in the visible Unbound folder in your Google Drive. Unbound only requests access to files it creates or that you open with it.</p><div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap"><button class="primary" data-action="google-connect" ${googleBusy ? 'disabled' : ''}>${Google.connected() ? 'Reconnect Google' : 'Connect Google Calendar, Tasks & Drive'}</button><button class="secondary" data-action="google-refresh" ${!Google.connected() || googleBusy ? 'disabled' : ''}>Refresh events</button>${Google.connected() ? '<button class="text-action" data-action="google-disconnect">Disconnect & clear cached events</button>' : ''}</div><details class="sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre></details><div id="google-error" class="error-text" role="alert">${esc(googleRestoreError)}</div>${
-      state.googleCalendars.length
-        ? `<div>${state.googleCalendars.map((c) => `<div class="calendar-option"><label><input type="checkbox" data-calendar-toggle="${esc(c.id)}" ${state.settings.selectedCalendars.includes(c.id) ? 'checked' : ''}>${esc(c.summary)}</label><small>${c.accessRole === 'reader' ? 'Read only' : ''}</small></div>`).join('')}</div><label class="check-label">Default calendar <select id="default-calendar">${state.googleCalendars
-            .filter((c) => ['owner', 'writer'].includes(c.accessRole))
-            .map(
-              (c) =>
-                `<option value="${esc(c.id)}" ${state.settings.defaultCalendar === c.id ? 'selected' : ''}>${esc(c.summary)}</option>`,
-            )
-            .join('')}</select></label>`
-        : ''
-    }<p class="scratch-note">Google appointments are saved directly to your selected calendar. Refresh receives changes from elsewhere. Offline Google edits need reconnection; notebook appointments remain local until you move them to Google.</p></section>${renderBackgroundReminderSettings(state.settings,esc)}<section class="settings-section"><h3>Backup & device continuity</h3><button class="secondary" data-action="backup-setup">Set up backup</button><button class="secondary" data-action="sync-now">Check other devices</button><button class="secondary" data-action="ribbons">Named ribbons</button><p id="backup-status" class="backup-status" role="status">Notebook backup: ${esc(cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account')}</p><p class="backup-status" data-backup-reminder hidden>No connected cloud backup. It has been over two weeks without a recent export. <button type="button" class="text-action" data-action="export-backup">Export backup now</button></p>${Accounts.user && accountManager ? `<p id="account-backup-status" class="backup-status" role="status">Account sync: ${esc(accountManager.cloudStatus())}</p>` : ''}<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="secondary" data-action="cloud-backup" ${!cloudConnected() ? 'disabled' : ''}>Back up now</button><button class="secondary" data-action="cloud-copies" ${!cloudConnected() ? 'disabled' : ''}>Cloud saved copies</button><button class="secondary" data-action="export-before-restore">Download pre-restore recovery</button><button class="secondary" data-action="protect-storage">Protect device storage</button><button class="secondary" data-action="export-backup">Export notebook</button><button class="secondary" data-action="import-backup">Restore from file</button><button class="secondary" data-action="snapshots">Recent saved copies</button><button class="secondary" data-action="trash">Recently deleted</button><button class="secondary" data-action="export-ics">Export calendar (.ics)</button></div></section>`,
+    `<div class="settings-hub notebook-settings-hub">
+    <section class="hub-card hub-green">${settingsHeading('settings-handwriting','Handwriting','pen')}
+      <div class="hub-actions"><button type="button" class="secondary" data-action="toggle-finger-drawing" aria-pressed="${fingerDrawingAllowed()}">${fingerDrawingAllowed()?'✓ Finger drawing on':'Allow finger drawing'}</button></div>
+      <p class="hub-hint">Turn off for stylus palm rejection.</p>
+    </section>
+    <section class="hub-card hub-violet">${settingsHeading('settings-ai','My AI','ai')}
+      <div class="hub-actions"><button type="button" class="secondary" data-action="personal-ai">Choose default AI</button></div>
+    </section>
+    <section class="hub-card hub-teal">${settingsHeading('settings-tasks','Tasks','tasks')}
+      <label class="hub-select">Opening view <select data-task-opening><option value="last" ${state.settings.taskView?.opening !== 'today' ? 'selected' : ''}>Last-used list</option><option value="today" ${state.settings.taskView?.opening === 'today' ? 'selected' : ''}>Today across all lists</option></select></label>
+      <div class="hub-actions"><button class="secondary" data-action="tasks-sync">Sync Google Tasks</button><button type="button" class="secondary" data-task-action="sync-details">Task sync details</button></div>
+    </section>
+    <section class="hub-card hub-rose">${settingsHeading('settings-birthdays','Birthdays','birthday')}
+      <div class="hub-actions"><button class="secondary" data-action="birthday-years">Import birth years</button>${Accounts.client ? `<button class="secondary" data-action="birthday-connect">${Google.birthdayContactsConnected() ? 'Refresh contact birth years' : 'Use birth years from Google Contacts'}</button>` : ''}</div>
+      ${Accounts.client?'<p class="hub-hint">With your permission, reads birthday dates only.</p>':''}
+    </section>
+    <section class="hub-card hub-blue hub-wide">${settingsHeading('settings-google','Google Calendar, Tasks & Drive','google')}
+      <p class="hub-connection ${Google.connected()?'is-connected':''}">${Google.connected()?'● Connected':'○ Not connected'}</p>
+      ${Accounts.client ? '' : `<label class="scratch-note" for="google-client">Google OAuth client ID</label><input type="text" id="google-client" data-no-writing-tools value="${esc(state.settings.googleClientId)}" placeholder="…apps.googleusercontent.com" autocomplete="off">`}
+      <div class="hub-actions"><button class="primary" data-action="google-connect" ${googleBusy ? 'disabled' : ''}>${Google.connected() ? 'Reconnect Google' : 'Connect Google Calendar, Tasks & Drive'}</button><button class="secondary" data-action="google-refresh" ${!Google.connected() || googleBusy ? 'disabled' : ''}>Refresh events</button></div>
+      <label class="check-label"><input type="checkbox" id="google-backup" checked> Automatically back up my whole notebook to my Google account</label>
+      <div id="google-error" class="error-text" role="alert">${esc(googleRestoreError)}</div>
+      ${state.googleCalendars.length?`<details class="hub-details"><summary>Calendars & default calendar</summary><div>${state.googleCalendars.map((c) => `<div class="calendar-option"><label><input type="checkbox" data-calendar-toggle="${esc(c.id)}" ${state.settings.selectedCalendars.includes(c.id) ? 'checked' : ''}>${esc(c.summary)}</label><small>${c.accessRole === 'reader' ? 'Read only' : ''}</small></div>`).join('')}</div><label class="check-label">Default calendar <select id="default-calendar">${state.googleCalendars.filter((c) => ['owner', 'writer'].includes(c.accessRole)).map((c)=>`<option value="${esc(c.id)}" ${state.settings.defaultCalendar === c.id ? 'selected' : ''}>${esc(c.summary)}</option>`).join('')}</select></label></details>`:''}
+      <details class="hub-details sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre>${Google.connected()?'<button class="text-action hub-danger" data-action="google-disconnect">Disconnect &amp; clear cached events</button>':''}</details>
+    </section>
+    <section class="hub-card hub-gold hub-wide">${settingsHeading('settings-backup','Backup & device continuity','backup')}
+      <p id="backup-status" class="backup-status" role="status">Notebook backup: ${esc(cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account')}</p>
+      <p class="backup-status" data-backup-reminder hidden>No connected cloud backup. It has been over two weeks without a recent export. <button type="button" class="text-action" data-action="export-backup">Export backup now</button></p>
+      ${Accounts.user && accountManager ? `<p id="account-backup-status" class="backup-status" role="status">Account sync: ${esc(accountManager.cloudStatus())}</p>` : ''}
+      <div class="hub-actions"><button class="secondary" data-action="backup-setup">Set up backup</button><button class="secondary" data-action="sync-now">Check other devices</button><button class="secondary" data-action="cloud-backup" ${!cloudConnected() ? 'disabled' : ''}>Back up now</button><button class="secondary" data-action="cloud-copies" ${!cloudConnected() ? 'disabled' : ''}>Cloud saved copies</button><button class="secondary" data-action="export-backup">Export notebook</button><button class="secondary" data-action="import-backup">Restore from file</button></div>
+      <details class="hub-details"><summary>More recovery & export tools</summary><div class="hub-actions"><button class="secondary" data-action="export-before-restore">Download pre-restore recovery</button><button class="secondary" data-action="protect-storage">Protect device storage</button><button class="secondary" data-action="snapshots">Recent saved copies</button><button class="secondary" data-action="trash">Recently deleted</button><button class="secondary" data-action="export-ics">Export calendar (.ics)</button></div></details>
+    </section>
+    ${notifications}
+    <section class="hub-card hub-green">${settingsHeading('settings-guide','Notebook guide','guide')}
+      <div class="hub-actions"><button class="secondary" data-action="how-to-use">How to Use</button><button class="secondary" data-action="ribbons">Named ribbons</button></div>
+    </section></div>`,
   );
   updateBackupReminder();
 }
@@ -6448,6 +6478,9 @@ document.addEventListener('click', async (e) => {
         } else if (Accounts.client) {
           await Accounts.signInGoogle(true, true);
         }
+        break;
+      case 'open-account-settings':
+        await accountManager?.show();
         break;
       case 'calendar-task-sync-check':
         await showCalendarTaskSyncCheck();

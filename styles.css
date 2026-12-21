@@ -21384,3 +21384,148 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   color:#547a9b;
   background:#dce9f2;
 }
+
+/* Settings hub: concise bordered cards, calm colour cues, no changes to storage. */
+#modal:has(.settings-hub){width:min(760px,calc(100vw - 24px));max-height:90dvh;overflow:auto}
+#modal:has(.settings-hub) .modal-head{padding:15px 18px 12px}
+#modal:has(.settings-hub) .modal-head h2{font:500 23px/1.2 var(--serif)}
+#modal:has(.settings-hub) .modal-body{padding:14px 18px 18px}
+.settings-hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.settings-hub .hub-card{
+  --hub-accent:#536e64;--hub-paper:#f0f5f1;--hub-line:#d5e1d8;
+  background:var(--hub-paper);border:1px solid var(--hub-line);border-radius:10px;padding:11px 12px;
+  margin:0;min-width:0;overflow-wrap:anywhere;color:var(--ink)
+}
+.settings-hub .hub-wide{grid-column:1/-1}
+.settings-hub .hub-green{--hub-accent:#507359;--hub-paper:#f2f6ef;--hub-line:#d5e0d1}
+.settings-hub .hub-blue{--hub-accent:#4e708d;--hub-paper:#eff4f8;--hub-line:#d2dfe9}
+.settings-hub .hub-violet{--hub-accent:#77638b;--hub-paper:#f5f1f8;--hub-line:#e1d8e9}
+.settings-hub .hub-rose{--hub-accent:#996b68;--hub-paper:#fbf2ef;--hub-line:#ebdad3}
+.settings-hub .hub-teal{--hub-accent:#497b77;--hub-paper:#eff7f5;--hub-line:#d3e5df}
+.settings-hub .hub-gold{--hub-accent:#887044;--hub-paper:#fbf6e9;--hub-line:#e8dfc4}
+.settings-hub .hub-slate{--hub-accent:#68717b;--hub-paper:#f2f4f5;--hub-line:#dce1e4}
+.hub-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--hub-accent);min-width:0}
+.settings-hub .hub-heading h3{font:500 18px/1.2 var(--serif);margin:0;flex:1;min-width:0;color:var(--hub-accent)}
+.hub-icon{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;align-self:center;border-radius:9px;background:color-mix(in srgb,var(--hub-accent) 14%,white);color:var(--hub-accent)}
+.hub-icon svg{width:19px;height:19px}
+.settings-hub .feature-help-trigger{color:var(--hub-accent);flex:none;width:30px;min-width:30px;height:30px;min-height:30px}
+.settings-hub .feature-help-trigger:hover,.settings-hub .feature-help-trigger[aria-expanded=true]{background:color-mix(in srgb,var(--hub-accent) 13%,transparent)}
+.settings-hub .hub-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:5px 0;min-width:0}
+.settings-hub .hub-actions button,.settings-hub #account-form .primary,.settings-hub .hub-danger{
+  font:500 13px/1.25 var(--ui);min-height:34px;padding:7px 10px;border-radius:7px;white-space:normal;max-width:100%
+}
+.settings-hub .secondary{background:#fffef9;border:1px solid var(--hub-line);color:#405458}
+.settings-hub .primary{background:var(--hub-accent);color:#fff;border:1px solid var(--hub-accent)}
+.settings-hub .secondary:disabled{opacity:.58}
+.settings-hub .hub-hint,.settings-hub .scratch-note,.settings-hub .backup-status{font:400 12px/1.4 var(--ui);margin:5px 0;color:#58665f}
+.settings-hub .hub-email{color:#43525b;font-size:13px}
+.settings-hub .hub-details{border-top:1px solid var(--hub-line);margin-top:7px;padding-top:7px;color:#42545e}
+.settings-hub .hub-details summary{font:500 13px/1.4 var(--ui);cursor:pointer;padding:4px 0;color:var(--hub-accent)}
+.settings-hub .hub-details[open] summary{margin-bottom:7px}
+.settings-hub .hub-details pre{max-height:160px;overflow:auto;white-space:pre-wrap;font-size:11px}
+.settings-hub #account-form{gap:7px}
+.settings-hub #account-form label,.settings-hub .hub-select{font:500 12px/1.3 var(--ui);margin:3px 0}
+.settings-hub input:not([type=checkbox]),.settings-hub select{width:100%;min-width:0;font:14px/1.2 var(--ui);padding:8px;border-radius:6px;border:1px solid var(--hub-line);background:#fffefb}
+.settings-hub .hub-select select{display:block;margin-top:4px}
+.settings-hub .check-label{font:400 12px/1.4 var(--ui);display:flex;align-items:flex-start;gap:7px;margin:6px 0}
+.settings-hub .check-label input[type=checkbox]{margin-top:1px;flex:none}
+.settings-hub .hub-sync-state{background:#fffdf9;border:1px solid var(--hub-line);border-radius:7px;padding:9px;font:13px/1.4 var(--ui)}
+.settings-hub .hub-sync-state[data-tone=attention]{background:#fff6e4;border-color:#e9cf9e;color:#735b36}
+.settings-hub .hub-sync-state[data-tone=good]{background:#f3f9ee;border-color:#cbdfc3;color:#426c45}
+.settings-hub .hub-sync-state p{font:400 12px/1.4 var(--ui);margin:4px 0;color:inherit}
+.settings-hub .hub-sync-state .account-controls{margin:7px 0 0;gap:6px}
+.settings-hub .hub-sync-state .secondary{font:500 13px/1.2 var(--ui);padding:7px 9px;min-height:34px}
+.settings-hub .hub-danger{color:#a64e4e}
+.settings-hub .hub-connection{font:600 12px/1.3 var(--ui);color:#7f6b49;margin:3px 0 6px}
+.settings-hub .hub-connection.is-connected{color:#3b7452}
+.settings-hub fieldset{border:1px solid var(--hub-line);padding:4px 7px;border-radius:7px;font-size:12px}
+.settings-hub .calendar-option{padding:5px 0}
+.settings-hub .calendar-option label{font-size:12px}
+.settings-hub #account-message{margin:4px 0}
+.feature-help-panel[popover]{margin:0}
+.feature-help-panel[popover]:not(.feature-help-sheet){right:auto;bottom:auto}
+@media(max-width:600px){
+  #modal:has(.settings-hub){width:calc(100vw - 18px);max-height:91dvh}
+  #modal:has(.settings-hub) .modal-head{padding:13px 14px 10px}
+  #modal:has(.settings-hub) .modal-body{padding:10px 12px 14px}
+  .settings-hub{grid-template-columns:minmax(0,1fr);gap:8px}
+  .settings-hub .hub-card{padding:10px}
+  .settings-hub .hub-heading h3{font-size:18px}
+  .settings-hub .hub-actions button,.settings-hub #account-form .primary,.settings-hub .hub-sync-state .secondary{min-height:38px}
+  .settings-hub .hub-actions button{flex:0 1 auto}
+}
+/* An aligned grid of four planning blocks, with exact heading/icon offsets. */
+.section-calendar.view-day .day-spread .priorities,
+.section-calendar.view-day .day-spread .daily-rituals,
+.section-calendar.view-day .day-spread .day-task-section,
+.section-calendar.view-day .day-spread .day-agenda-section {
+  box-sizing:border-box;padding:10px 12px;margin:0 0 10px;
+  border-radius:9px;border:1px solid #dfddd0;
+}
+.section-calendar.view-day .day-spread .priorities{background:#f8f5ec;border-color:#e3ddca}
+.section-calendar.view-day .day-spread .daily-rituals{background:#f6f7f1;border-color:#d9ddd2}
+.section-calendar.view-day .day-spread .day-task-section{background:#eff4f8;border-color:#d2dde7}
+.section-calendar.view-day .day-spread .day-agenda-section{background:#faf7ef;border-color:#e4decf}
+.section-calendar.view-day .day-spread .day-writing-head,
+.section-calendar.view-day .day-spread .daily-rituals header,
+.section-calendar.view-day .day-spread .day-task-heading,
+.section-calendar.view-day .day-spread .day-agenda-header {
+  min-height:30px;display:flex;align-items:center;gap:6px;margin:0 0 5px;
+}
+.section-calendar.view-day .day-spread :is(.priorities.is-collapsed,.daily-rituals.is-collapsed,.day-task-section.is-collapsed) :is(.day-writing-head,header,.day-task-heading){margin-bottom:0}
+.section-calendar.view-day .day-spread .day-writing-head{border:0}
+.section-calendar.view-day .day-spread .day-writing-head .small-heading,
+.section-calendar.view-day .day-spread .day-task-heading .small-heading,
+.section-calendar.view-day .day-spread .day-agenda-header .small-heading {
+  border:0;margin:0;padding:0;display:flex;align-items:center;gap:6px;
+}
+.section-calendar.view-day .day-spread .day-writing-head .day-heading-icon{display:inline-grid}
+.section-calendar.view-day .day-spread :is(.day-task-collapse,.ritual-collapse){flex:0 0 26px;width:26px;min-width:26px;height:28px;font-size:20px;color:#687d70}
+.section-calendar.view-day .day-spread .ritual-plant{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;font-size:17px}
+.section-calendar.view-day .day-spread .day-agenda-header .day-heading-help{gap:6px;flex-shrink:0}
+.section-calendar.view-day .day-spread .day-agenda-header .day-heading-help::before{content:'';width:26px;flex:0 0 26px}
+.section-calendar.view-day .day-spread .day-agenda-mode{margin-left:auto}
+.section-calendar.view-day .day-spread .daily-rituals .ritual-count{margin-left:auto}
+@media(max-width:760px){
+  .section-calendar.view-day .day-spread{gap:0}
+  .section-calendar.view-day .day-spread :is(.priorities,.daily-rituals,.day-task-section,.day-agenda-section){padding:9px;margin-bottom:10px}
+  .section-calendar.view-day .day-spread .day-agenda-header{flex-wrap:wrap}
+}
+@media(max-width:350px){
+ .section-calendar.view-day .day-spread :is(.day-writing-head,.daily-rituals header,.day-task-heading,.day-agenda-header){gap:4px}
+ .section-calendar.view-day .day-spread :is(.day-writing-head,.day-task-heading,.day-agenda-header) .small-heading,.section-calendar.view-day .day-spread .day-agenda-header .day-heading-help{gap:4px}
+}
+
+/* The open calendar uses all usable space; desk photography is for the cover. */
+body:has(#app .book.section-calendar){
+  background:var(--paper,#fffdf6)!important;
+  background-image:none!important;
+}
+body:has(#app .book.section-calendar)::before{display:none!important}
+#app:has(>.book-shell>.book.section-calendar){
+  padding-inline:0!important;
+  background:var(--paper,#fffdf6);
+  max-width:none;
+}
+#app>.book-shell:has(>.book.section-calendar){
+  width:100%;max-width:none;margin-inline:0;
+}
+#app>.book-shell>.book.section-calendar{
+  border-left:0;border-right:0;border-radius:0;box-shadow:none;
+}
+@media(min-width:768px){
+  #app:has(>.book-shell>.book.section-calendar){padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:767px){
+  #app>.book-shell:has(>.book.section-calendar){padding-inline:0}
+  #app>.book-shell>.book.section-calendar{padding-inline:10px}
+  #app>.book-shell:has(>.book.section-calendar)>.section-tabs{padding-inline:5px!important}
+}
+@media(min-width:768px){
+  #app>.book-shell:has(>.book.section-calendar){padding-right:43px}
+}
+/* The cover-style header uses light lettering; keep its contrast on the open paper. */
+body:has(#app .book.section-calendar) .app-bar{
+  background:#3b3128!important;
+  color:#fffaf2;
+}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {calendarDayHelp,featureHelpIcon,createHelpNarrator} from '../feature-help.js';
+import {calendarDayHelp,settingsHelp,settingsHeading,featureHelpIcon,createHelpNarrator} from '../feature-help.js';
 test('all sixteen day features have distinct static explanations and accessible controls',()=>{
  assert.equal(Object.keys(calendarDayHelp).length,16);
  assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,16);
@@ -30,3 +30,5 @@ test('unavailable speech does not remove written help or throw',()=>{
  assert.equal(n.isSupported,false);assert.equal(n.play('example'),false);
  assert.equal(n.state,'unavailable');n.stop();assert.equal(n.state,'idle');
 });
+
+test('settings help has static copy and accessible grouped headings',()=>{for(const [id,item] of Object.entries(settingsHelp)){assert.ok(item.text.length>30);assert.match(settingsHeading(id,item.title,'guide'),new RegExp('data-feature-help="'+id+'"'));assert.match(featureHelpIcon(id),/aria-label="Help: /);}});

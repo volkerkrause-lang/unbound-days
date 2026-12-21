@@ -150,6 +150,14 @@ try{
   await mkdir('test-results',{recursive:true});await responsive.screenshot({path:`test-results/account-sync-${name.replaceAll(' ','-')}.png`,fullPage:true});
   console.log(`Account responsive ${name}: ${JSON.stringify(layout)}`);
  }
+ await responsive.setViewportSize({width:390,height:844});
+ assert.equal(await responsive.locator('.account-sections [data-feature-help]').count(),4);
+ assert.ok(await responsive.getByRole('button',{name:'Sync check',exact:true}).isVisible());
+ await responsive.locator('[data-feature-help=account-sync]').click();
+ const help=responsive.locator('#modal .feature-help-panel');await help.waitFor();
+ assert.match(await help.innerText(),/compare[s]? dated task counts/);
+ await help.getByRole('button',{name:'Close explanation'}).click();
+ await help.waitFor({state:'detached'});
  assert.deepEqual(responsiveErrors,[],'Responsive account views have no runtime errors');await responsiveContext.close();
  console.log('Synthetic account browser suite passed; all external service calls were mocked or blocked.');
 }finally{await browser.close();}

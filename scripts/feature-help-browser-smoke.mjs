@@ -16,6 +16,12 @@ try{
   });
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
   await page.getByRole('button',{name:'Open today',exact:true}).click();
+  const fullWidth=async()=>{
+   const rect=await page.locator('.book.section-calendar').evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,width:innerWidth,rail:document.querySelector('.month-tabs')?.getBoundingClientRect().width||0,bg:getComputedStyle(document.body).backgroundImage}));
+   assert.ok(rect.left<=1&&rect.width-rect.right<=rect.rail+2,JSON.stringify(rect));
+   assert.equal(rect.bg,'none');
+  };
+  await fullWidth();
   await page.locator('[data-day-ritual-sheet]').count();
   const task=page.locator('.day-task-section'),ritual=page.locator('.daily-rituals').first(),agenda=page.locator('.day-agenda-header');
   const appearance=await page.evaluate(()=>{
@@ -27,11 +33,17 @@ try{
   assert.notEqual(appearance.taskColor,appearance.ritualColor);
   assert.equal(await task.locator('.day-heading-icon').isVisible(),true);
   assert.equal(new Set(appearance.fonts).size,1);
+  const aligned=await page.evaluate(()=>{
+    const firstText=el=>{const node=[...el.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());const range=document.createRange();range.selectNodeContents(node);return range.getClientRects()[0].left;};
+    return ['.day-writing-head .small-heading','.daily-rituals header strong','.day-task-heading .small-heading','.day-agenda-header .small-heading'].map(sel=>firstText(document.querySelector(sel)));
+  });
+  assert.ok(Math.max(...aligned)-Math.min(...aligned)<=2,`unaligned titles ${aligned}`);
+
 
   assert.ok(await ritual.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-task-section'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   assert.ok(await task.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-agenda-header'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   assert.equal(await task.locator('[data-action=calendar-task-sync-check]').count(),0);
-  await page.getByRole('button',{name:'Sync check',exact:true}).waitFor();
+  assert.equal(await page.locator('[data-action=calendar-task-sync-check]').count(),0);
   assert.deepEqual(await page.locator('[data-feature-help]:visible').evaluateAll(els=>els.map(el=>el.dataset.featureHelp).sort()),['close','meal','open','rituals']);
   const help=page.locator('[data-feature-help=rituals]');
   if(!touch){await help.hover();await page.locator('.feature-help-panel').waitFor();assert.equal(await page.evaluate(()=>window.helpAudio.speaks),0);}
@@ -50,8 +62,19 @@ try{
   await page.locator('[data-action=toggle-day-priorities]').click();await page.getByRole('textbox',{name:'Priority 1',exact:true}).waitFor();assert.equal(await page.getByRole('textbox',{name:'Priority 1',exact:true}).inputValue(),'Practice priority');
   await page.locator('[data-action=toggle-day-tasks]').click();await page.locator('[data-task-check=practice]').check();
   await page.screenshot({path:'/tmp/unbound-help-'+name.replaceAll(' ','-')+'-day.png'});
+  await page.locator('.app-bar [data-action=settings]').click();
+  await page.locator('.notebook-settings-hub').waitFor();
+  assert.equal(await page.locator('.notebook-settings-hub [data-feature-help]').count(),8);
+  await page.locator('[data-feature-help=settings-handwriting]').click();
+  const settingsHelp=page.locator('#modal .feature-help-panel');await settingsHelp.waitFor();
+  assert.match(await settingsHelp.innerText(),/palm rejection/);
+  await settingsHelp.getByRole('button',{name:'Close explanation'}).click();
+  await settingsHelp.waitFor({state:'detached'});
+  await page.screenshot({path:'/tmp/unbound-settings-'+name.replaceAll(' ','-')+'.png'});
+  await page.locator('#modal .modal-head [data-action=close-modal]').click();
+
   await page.locator(width<=600?'[data-mobile-view=week]':'[data-view=week]').filter({visible:true}).click();
-  assert.equal(await page.locator('[data-feature-help]').count(),0);
+  assert.equal(await page.locator('#app [data-feature-help]').count(),0);
   const title=page.locator('.calendar-page-head-week h1');assert.match(await title.innerText(),/21–27 Dec 2026/);
   assert.ok(await title.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&getComputedStyle(el).whiteSpace==='nowrap'));
   const titleHeight=await title.evaluate(el=>el.getBoundingClientRect().height);
@@ -63,6 +86,12 @@ try{
   await page.locator('.date-controls [data-action=prev]').click();
   const weekCheck=page.locator('.week-ritual-row .ritual-check').first();if(await weekCheck.count())assert.ok(await weekCheck.evaluate(el=>el.getBoundingClientRect().width<=24));
   await page.screenshot({path:'/tmp/unbound-help-'+name.replaceAll(' ','-')+'-week.png'});
+  await fullWidth();
+  for(const view of ['month','year']){
+   await page.locator(width<=600?`[data-mobile-view=${view}]`:`[data-view=${view}]`).filter({visible:true}).click();
+   await page.locator('.book.section-calendar.view-'+view).waitFor();await fullWidth();
+  }
+
   assert.deepEqual(errors,[]);console.log(name+': help, narration controls, collapse persistence, week title and tick boxes passed');
   await page.close();
  }
