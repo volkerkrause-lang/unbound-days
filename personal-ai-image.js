@@ -1,5 +1,5 @@
-import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.327';
-import {createDictation,pageDictation} from './dictation.js?v=0.4.327';
+import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.328';
+import {createDictation,pageDictation} from './dictation.js?v=0.4.328';
 
 const maxImage=16*1024*1024;
 const imageTypes=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/heic','image/heif'];
@@ -33,6 +33,16 @@ function normaliseImage(file){
  const type=file.type.toLowerCase()||byExtension[file.name.split('.').at(-1).toLowerCase()];
  if(!imageTypes.includes(type))throw Error('Choose a PNG, JPEG or another supported photo file.');
  return type===file.type?file:new File([file],file.name,{type});
+}
+// A single explicit clipboard read, reused by recipe imports and the image dialog.
+export async function readAIClipboardImage(clipboard=globalThis.navigator?.clipboard){
+ if(!clipboard?.read)throw Error('This browser can’t paste image files directly. Choose the downloaded image instead.');
+ const items=await clipboard.read();
+ for(const item of items){
+  const type=imageTypes.find(t=>item.types.includes(t));
+  if(type){const blob=await item.getType(type);return normaliseImage(new File([blob],'AI image.'+(type==='image/jpeg'?'jpg':type.split('/')[1]),{type}));}
+ }
+ throw Error('There is no image on the clipboard. Copy the image itself, or download it and choose the file here.');
 }
 function chatgptPromptURL(provider,prompt){
  const url=new URL(provider.url);
@@ -174,15 +184,7 @@ export function openPersonalAIImage({title='Create an image with AI',prefillChat
  }
  paste.addEventListener('click',()=>{
   status.textContent='If your device asks, choose Paste to allow access.';
-  void receive(async()=>{
-   if(!navigator.clipboard?.read)throw Error('This browser can’t paste image files directly. Choose the downloaded image instead.');
-   const items=await navigator.clipboard.read();
-   for(const item of items){
-    const type=imageTypes.find(t=>item.types.includes(t));
-    if(type){const blob=await item.getType(type);return new File([blob],'AI image.'+(type==='image/jpeg'?'jpg':type.split('/')[1]),{type});}
-   }
-   throw Error('There is no image on the clipboard. Copy the image itself, or download it and choose the file here.');
-  });
+  void receive(()=>readAIClipboardImage());
  });
  file.addEventListener('change',()=>{const picked=file.files?.[0];file.value='';if(picked)void receive(()=>picked);});
  d.addEventListener('paste',e=>{

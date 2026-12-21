@@ -42,11 +42,26 @@ try {for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
  assert.ok(await mp.getByRole('link',{name:/BBC Good Food/}).isVisible());
  await ai.getByRole('button',{name:'Copy recipe prompt & open AI',exact:true}).click();
  const prompt=new URL(await page.evaluate(()=>sessionStorage.getItem('openedKitchenAI'))).searchParams.get('q');
- assert.match(prompt,/breakfast, lunch or dinner/);assert.match(prompt,/five distinct/);assert.match(prompt,/\["eggs","rice"\]/);
+ assert.match(prompt,/breakfast, lunch or dinner/);assert.match(prompt,/five distinct/);assert.match(prompt,/generate and display an actual appetising photograph-style image/);assert.match(prompt,/\["eggs","rice"\]/);
  await page.evaluate(()=>navigator.clipboard.writeText(JSON.stringify({title:'Egg fried rice',yield:2,ingredients:['2 eggs','150 g rice'],instructions:['Cook rice and fry with eggs.']})));
  await ai.getByRole('button',{name:'Paste recipe',exact:true}).click();
+ const pastePhoto=ai.getByRole('button',{name:'Paste meal photo',exact:true});
+ await pastePhoto.waitFor();
+ // Test the image clipboard as a separate user-initiated paste.
+ await pastePhoto.click();await ai.getByRole('status').filter({hasText:/no image on the clipboard/i}).waitFor();
+ await page.evaluate(async()=>{
+  const canvas=document.createElement('canvas');canvas.width=120;canvas.height=100;
+  canvas.getContext('2d').fillStyle='#c49d45';canvas.getContext('2d').fillRect(0,0,120,100);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+ });
+ await pastePhoto.click();await ai.locator('[data-meal-ai-image-preview]').waitFor();
+ assert.match(await ai.locator('[data-meal-ai-image-preview]').getAttribute('src'),/^data:image\/jpeg;base64,/);
  await ai.getByRole('button',{name:'Save to My cookbook',exact:true}).click();
  await mp.getByRole('heading',{name:'Egg fried rice',exact:true}).waitFor();
+ await mp.locator('.mp-detail-image').waitFor();
+ assert.match(await mp.locator('.mp-detail-image').getAttribute('src'),/^data:image\/jpeg;base64,/);
+ assert.match(await page.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['meal-planner:data']).recipes.find(r=>r.title==='Egg fried rice').image),/^data:image\/jpeg;base64,/);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.keep),'test writing');
  assert.deepEqual(errors,[]);console.log(width+'px category, curry photo, shopping share, kitchen AI selection and import passed');await page.close();
 }}finally{await browser.close()}

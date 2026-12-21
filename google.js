@@ -1,7 +1,7 @@
-import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.327';
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.327';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.327';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.327';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.328';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.328';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.328';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.328';
 let persistent=null,persistentEnabled=false,calendarScope=()=>'';
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
