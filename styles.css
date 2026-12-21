@@ -6824,11 +6824,30 @@ body:has(dialog[open]) #app .shared-write-tools {
   width: 25px;
   height: 25px;
   border: 1px solid #aeb9a6;
-  border-radius: 50%;
+  border-radius: 3px;
   color: white;
   background: #fff;
   font-size: 14px;
   padding: 0;
+}
+/* Smaller visible daily tick box; the transparent hit zone remains comfortably tappable. */
+.daily-rituals .ritual-row .ritual-check {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  position: relative;
+  font-size: 12px;
+  line-height: 1;
+}
+.daily-rituals .ritual-row .ritual-check::after {
+  content: '';
+  position: absolute;
+  inset: -10px -5px;
 }
 .ritual-check.checked {
   background: #71886b;
@@ -21587,3 +21606,9 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 }
 
 .section-calendar.view-day .day-ritual-card :is(.day-ritual-emblem,.day-ritual-card-copy){position:relative;z-index:1}
+
+/* Clear the title independently of the notebook page. */
+.bright-ideas-enhanced .idea-title-field{position:relative;min-width:0;flex:1}
+.bright-ideas-enhanced .idea-title-field input[data-note-title]{box-sizing:border-box;width:100%;padding-inline-end:42px}
+.bright-ideas-enhanced .idea-title-clear{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:7px;color:#8b8171;background:transparent}
+.bright-ideas-enhanced .idea-title-clear:hover,.bright-ideas-enhanced .idea-title-clear:focus-visible{background:#f6ebdf;color:#8c5542}

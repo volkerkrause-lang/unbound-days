@@ -34,6 +34,11 @@ try{
   assert.notEqual(appearance.morning,appearance.evening);
   assert.match(appearance.morning,/gradient/);assert.match(appearance.evening,/gradient/);
   assert.equal(await task.locator('.day-heading-icon').isVisible(),true);
+  const ritualBox=ritual.locator('.ritual-check').first();
+  const box=await ritualBox.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius}));
+  assert.deepEqual(box,{width:18,height:18,radius:'3px'});
+  await ritualBox.click();assert.equal(await ritualBox.getAttribute('aria-pressed'),'true');
+  await ritualBox.click();assert.equal(await ritualBox.getAttribute('aria-pressed'),'false');
   assert.equal(new Set(appearance.fonts).size,1);
   const aligned=await page.evaluate(()=>{
     const firstText=el=>{const node=[...el.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());const range=document.createRange();range.selectNodeContents(node);return range.getClientRects()[0].left;};
