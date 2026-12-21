@@ -1,27 +1,27 @@
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.329';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.329';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.329';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.329';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.329';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.329';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.330';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.330';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.330';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.330';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.330';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.330';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.329';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.329';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.329';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.329';
+} from './templates.js?v=0.4.330';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.330';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.330';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.330';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.329';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.329';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.329';
+} from './shared-notes.js?v=0.4.330';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.330';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.330';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -31,7 +31,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.329';
+} from './calendar-weather.js?v=0.4.330';
 import {
   newCovers,
   coverById,
@@ -39,22 +39,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.329';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.329';
+} from './cover-library.js?v=0.4.330';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.330';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.329';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.329';
+} from './note-media.js?v=0.4.330';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.330';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.329';
-import { createTaskSync } from './google-tasks.js?v=0.4.329';
+} from './event-colours.js?v=0.4.330';
+import { createTaskSync } from './google-tasks.js?v=0.4.330';
 import {
   lists as taskLists,
   setTaskDone,
@@ -70,18 +70,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.329';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.329';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.329';
-import { createTaskView } from './task-view.js?v=0.4.329';
-import { createTaskWidget } from './task-widget.js?v=0.4.329';
-import { createDictation } from './dictation.js?v=0.4.329';
-import * as Accounts from './accounts.js?v=0.4.329';
-import { mountAccounts } from './account-ui.js?v=0.4.329';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.329';
-import * as Gym from './gym.js?v=0.4.329';
-import * as PackGo from './pack-go.js?v=0.4.329';
-import { createMatrix } from './matrix.js?v=0.4.329';
+} from './tasks.js?v=0.4.330';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.330';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.330';
+import { createTaskView } from './task-view.js?v=0.4.330';
+import { createTaskWidget } from './task-widget.js?v=0.4.330';
+import { createDictation } from './dictation.js?v=0.4.330';
+import * as Accounts from './accounts.js?v=0.4.330';
+import { mountAccounts } from './account-ui.js?v=0.4.330';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.330';
+import * as Gym from './gym.js?v=0.4.330';
+import * as PackGo from './pack-go.js?v=0.4.330';
+import { createMatrix } from './matrix.js?v=0.4.330';
 import {
   dateKey,
   parseDate,
@@ -111,8 +111,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.329';
-import * as Google from './google.js?v=0.4.329';
+} from './calendar.js?v=0.4.330';
+import * as Google from './google.js?v=0.4.330';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -122,23 +122,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.329';
+} from './backup-recovery.js?v=0.4.330';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.329';
-import * as Dropbox from './dropbox.js?v=0.4.329';
-import * as Box from './box.js?v=0.4.329';
-import { cloudConfig } from './cloud-config.js?v=0.4.329';
+} from './backup-reminder.js?v=0.4.330';
+import * as Dropbox from './dropbox.js?v=0.4.330';
+import * as Box from './box.js?v=0.4.330';
+import { cloudConfig } from './cloud-config.js?v=0.4.330';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.329';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.329';
+} from './sync.js?v=0.4.330';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.330';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -160,7 +160,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.329';
+} from './planning-builder.js?v=0.4.330';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -174,7 +174,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.329';
+} from './idea-workspace.js?v=0.4.330';
 import {
   isScheduled,
   isComplete,
@@ -183,24 +183,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.329';
+} from './rituals.js?v=0.4.330';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.329';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.329';
-import * as TravelPlanner from './travel-planner.js?v=0.4.329';
-import * as TravelDocument from './travel-extractor.js?v=0.4.329';
-import * as MealPlanner from './meal-planner.js?v=0.4.329';
+} from './quick-capture.js?v=0.4.330';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.330';
+import * as TravelPlanner from './travel-planner.js?v=0.4.330';
+import * as TravelDocument from './travel-extractor.js?v=0.4.330';
+import * as MealPlanner from './meal-planner.js?v=0.4.330';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.329';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.329';
+} from './budget-planner.js?v=0.4.330';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.330';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2088,7 +2088,7 @@ function renderShoppingList() {
  <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar ? (isToday ? 'Back to Today' : 'Back to Calendar') : 'Back to Cooking & Food'}"><span>${shoppingFromCalendar ? (isToday ? 'Today' : 'Calendar') : 'Back to Cooking & Food'}</span></button></div>
  ${photo ? coverDisplayMarkup(`<img class="shopping-cover-image" src="${esc(photo)}" alt="Shopping list cover">`,'shopping') : ''}
  <div class="shopping-header-controls"><div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>
- <div class="shopping-quick-options"><button type="button" data-shopping-cover>${shoppingPhotoGlyph()}${photo ? 'Change cover photo' : 'Add cover photo'}</button><button type="button" data-shopping-share-note ${pending.length ? '' : 'disabled'}>${shoppingShareGlyph()} Share list</button>
+ <div class="shopping-quick-options"><button type="button" data-shopping-cover>${shoppingPhotoGlyph()}${photo ? 'Change cover photo' : 'Add cover photo'}</button>
   <div class="shopping-list-actions" role="group" aria-label="Checklist controls"><button type="button" data-shopping-clear-list class="shopping-clear-list" aria-label="Clear list" title="Delete all items in this list" ${entries.length ? '' : 'disabled'}>${shoppingTrashGlyph()}</button>
   <button type="button" data-shopping-untick aria-label="Untick all" title="Untick all" ${bought.length ? '' : 'disabled'}>${shoppingResetGlyph()}</button>
   <button type="button" data-shopping-undo aria-label="Undo" title="Undo last checklist change" ${undo?.direction === 'undo' ? '' : 'disabled'}>${shoppingGlyph('M9 6 4 11l5 5m-5-5h10a5 5 0 0 1 0 10')}</button>
@@ -2096,9 +2096,10 @@ function renderShoppingList() {
  <div class="shopping-toolbar">
   <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen ? 'open' : ''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
    <form id="shopping-add" class="shopping-add"><div class="shopping-write-methods" role="group" aria-label="How to add items"><button type="button" class="quiet-button" data-shopping-write="type">${shoppingGlyph('M3 6h18v12H3zm4 4h1m3 0h1m3 0h1m-8 4h8')} Type</button><button type="button" class="quiet-button" data-shopping-write="dictate" aria-pressed="false">${shoppingMic()} Dictate</button><button type="button" class="quiet-button" data-shopping-write="handwrite">${shoppingGlyph('m4 20 4-1 12-12-3-3L5 16zM14 7l3 3')} Handwrite</button><span role="status" data-shopping-add-status></span></div><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key === KEY ? esc(shoppingDraft.text) : ''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
+  <button type="button" class="shopping-share-button" data-shopping-share-note ${pending.length ? '' : 'disabled'}>${shoppingShareGlyph()}<span>Share list</span></button>
   <div class="shopping-voice-dock"><p class="shopping-voice-status" role="status" data-shopping-voice-status></p><button type="button" class="shopping-voice-button" data-shopping-voice aria-label="Voice tick-off" aria-pressed="false" ${pending.length ? '' : 'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button></div>
   <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options ? 'open' : ''}><summary>${shoppingDots()}<span>List options</span></summary>
-   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped ? 'checked' : ''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length ? '' : 'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Saved lists</button><button type="button" class="shopping-option-copy" data-shopping-retailer="" ${pending.length ? '' : 'disabled'}>${shoppingShareGlyph()} Use at a supermarket</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map((option) => `<option value="${esc(option.id)}" ${option.id === store?.id ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store ? `<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>` : ''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length ? '' : 'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button><hr></div></details>
+   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped ? 'checked' : ''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length ? '' : 'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Saved lists</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map((option) => `<option value="${esc(option.id)}" ${option.id === store?.id ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store ? `<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>` : ''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length ? '' : 'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button><hr></div></details>
  </div>
  ${voice ? `<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length ? '<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>' : ''}</p>` : ''}
 

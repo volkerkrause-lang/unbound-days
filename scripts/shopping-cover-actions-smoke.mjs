@@ -4,7 +4,7 @@ const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',proxy=process.
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox'],...(proxy?{proxy:{server:proxy}}:{})});
 const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJJ0AAAAASUVORK5CYII=','base64');
 try{
- for(const [width,height] of [[375,790],[820,1180],[1366,930]]){
+ for(const [width,height] of [[320,690],[375,790],[820,1180],[1180,820],[1366,930]]){
   const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   page.setDefaultTimeout(15000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
@@ -34,6 +34,17 @@ try{
   assert.match(await cover.getAttribute('src'),/^data:image\/jpeg;base64,/);
   await page.goto(url.href,{waitUntil:'domcontentloaded'});await cover.waitFor();
   assert.equal(await shop.locator('.shopping-add').isVisible(),false);
+  const add=shop.locator('.shopping-add-panel summary'),share=by('Share list');
+  const sameRow=async()=>{const [a,b]=await Promise.all([add.boundingBox(),share.boundingBox()]);assert.ok(Math.abs(a.width-b.width)<=1&&Math.abs(a.height-b.height)<=1&&Math.abs(a.y-b.y)<=1&&a.x+a.width<=b.x+1,JSON.stringify({a,b}));};
+  await sameRow();await add.click();await sameRow();
+  assert.ok(await shop.locator('.shopping-add').evaluate(el=>el.getBoundingClientRect().width>=.9*el.closest('.shopping-toolbar').getBoundingClientRect().width));
+  await add.click();
+  await options.click();assert.equal(await by('Use at a supermarket').count(),0);await options.click();
+  const beforeShare=(await read()).tasks;
+  await share.click();await modal.getByText('Sign in to Unbound first to create a shared checklist.').waitFor();await by('Close',modal).click();
+  assert.deepEqual((await read()).tasks,beforeShare);
+  await page.screenshot({path:'/tmp/shopping-share-layout-'+width+'.png'});
+
   assert.ok(await shop.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await by('Untick all').click();
   assert.equal(await item('Apples').isChecked(),false);

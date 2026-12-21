@@ -162,21 +162,12 @@ try{
  await page.getByLabel('Shopping day',{exact:true}).fill(target);
  await by('Save shopping day').click();
  assert.equal((await state()).settings.shoppingCalendarDate,target);
- await options.click();await by('Use at a supermarket').click();
- const modal=page.locator('#modal');
- for(const name of ['Waitrose','Tesco','Asda','Sainsbury’s','Lidl']){
-  await modal.getByRole('button',{name,exact:true}).click();
-  const retailList=modal.getByRole('textbox',{name:'Items to buy',exact:true});
-  assert.match(await retailList.inputValue(),/Milk/u);
-  assert.equal(await modal.getByRole('link',{name:new RegExp('Open '+name)}).getAttribute('rel'),'noopener noreferrer');
-  await by('Back to shops').click();
- }
- await modal.getByRole('button',{name:'Waitrose',exact:true}).click();
- await modal.getByText(/Multi-search/u).waitFor();
+ await options.click();
+ assert.equal(await by('Use at a supermarket').count(),0);
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.fixtureCopiedList=text}}}));
- await by('Copy items').click();
+ await by('Copy items to buy').click();
  assert.match(await page.evaluate(()=>window.fixtureCopiedList),/Milk/u);
- await modal.getByRole('button',{name:'Close',exact:true}).click();
+ if(!await page.locator('.shopping-options').evaluate(el=>el.open))await options.click();
  await by('Saved lists').click();
  const beforeRemoveSaved=(await state()).tasks;
  await by('Delete saved list Weekend groceries').click();
