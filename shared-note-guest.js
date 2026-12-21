@@ -1,8 +1,8 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.321';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.321';
-import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.321';
-import {accountConfig} from './account-config.js?v=0.4.321';
-import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=0.4.321';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.322';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.322';
+import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.322';
+import {accountConfig} from './account-config.js?v=0.4.322';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.322';
 
 const token=location.hash.slice(1);
 const by=id=>document.getElementById(id);
@@ -11,6 +11,9 @@ by('guest-photo-label').innerHTML=sharedPhotoInputs();
 const el=(tag,value,css)=>{const e=document.createElement(tag);if(value!=null)e.textContent=value;if(css)e.className=css;return e;};
 const button=(value,action,cls)=>{const e=el('button',value,cls);e.type='button';e.addEventListener('click',action);return e;};
 let signature='', busy=false, loading=false, halted=false, coverRevision=null, lastCover=0;
+// Keep the guest cover and its local display option identical to the owner's.
+const originalCover=by('guest-cover');
+originalCover.outerHTML=coverDisplayMarkup(originalCover.outerHTML,'shared');
 const cover=by('guest-cover');
 let current=null,history=null,historyTimer;
 const historyHost=by('guest-history');historyHost.innerHTML=historyButtons('data-guest-history');
