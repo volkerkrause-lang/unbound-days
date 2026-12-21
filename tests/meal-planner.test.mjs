@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildShoppingRows, createMealPlanner, isDuplicateRecipe, parseRecipeIngredient } from '../meal-planner.js';
+import { buildShoppingRows, createMealPlanner, isDuplicateRecipe, parseRecipeIngredient, remainingShoppingLines } from '../meal-planner.js';
 
 test('parses common metric, kitchen and fractional ingredient quantities', () => {
   assert.deepEqual(parseRecipeIngredient('1 ½ cups flour'), {raw:'1 ½ cups flour',amount:1.5,unit:'cups',food:'flour'});
@@ -81,5 +81,35 @@ test('calendar recipe displays the image, scaled ingredients and cooking method'
   assert.match(view,/data-meal-shopping="rice"/);
   assert.match(view,/data-meal-share="rice"/);
   assert.match(view,/Change recipe/);
+ }finally{globalThis.document=originalDocument;}
+});
+
+test('Calendar uses the complete current cookbook, with archived recipes available only for their existing appointments',()=>{
+ const originalDocument=globalThis.document;globalThis.document={addEventListener(){}};
+ try{
+  const state={entries:{}},recipes=[{id:'a',title:'Thai paste'},{id:'b',title:'Paella'},{id:'c',title:'Old soup',removedFromCookbook:true}];
+  const put=()=>state.entries['meal-planner:data']=JSON.stringify({recipes,meals:[]});
+  put();
+  const planner=createMealPlanner({getState:()=>state,save(){},render(){},esc:String,makeId:()=>'',toast(){}});
+  let html=planner.calendarFields({}, {recipeRequired:true});
+  assert.match(html,/My cookbook <small>2 saved recipes/);
+  assert.ok(html.indexOf('name="mealRecipeId"')<html.indexOf('Create recipe with AI'));
+  assert.match(html,/Thai paste/);assert.match(html,/Paella/);assert.doesNotMatch(html,/Old soup/);
+  recipes.push({id:'d',title:'New recipe'});put();
+  html=planner.calendarFields();assert.match(html,/My cookbook <small>3 saved recipes/);assert.match(html,/New recipe/);
+  assert.match(planner.calendarFields({mealPlannerRecipeId:'c'}),/value="c" selected>Old soup/);
+ }finally{globalThis.document=originalDocument;}
+});
+
+test('Meal planner sends remaining scaled and manual shopping items to the shared checklist, without changing private data',async()=>{
+ const originalDocument=globalThis.document;globalThis.document={addEventListener(){}};
+ try{
+  const d={recipes:[{id:'r',yield:2,ingredients:['200 g rice','1 onion','1 tsp salt','pepper to taste'].map(parseRecipeIngredient)}],meals:[{recipeId:'r',portions:4}],pantry:['salt'],shoppingChecked:{'onion|':true},manualShopping:['Kitchen roll','Milk'],manualShoppingChecked:{0:true}};
+  assert.deepEqual(remainingShoppingLines(d),['400 g rice','pepper to taste','Milk']);
+  const state={entries:{'meal-planner:data':JSON.stringify(d)}},calls=[];
+  const planner=createMealPlanner({getState:()=>state,save(){throw Error('Must not save privately');},render(){},esc:String,makeId:()=>'',toast(){},onShareIngredients:(...args)=>calls.push(args)});
+  assert.equal(await planner.handle({mpShareShopping:''}),true);
+  assert.deepEqual(calls,[['Meal planner · shopping list',['400 g rice','pepper to taste','Milk']]]);
+  assert.deepEqual(JSON.parse(state.entries['meal-planner:data']),d);
  }finally{globalThis.document=originalDocument;}
 });

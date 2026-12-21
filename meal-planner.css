@@ -106,3 +106,10 @@
 .meal-planner .mp-detail-actions>.mp-text-button,.meal-planner .mp-detail-actions>.mp-aux{flex:0 1 auto}
 .mp-calendar-shopping-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 @media(max-width:540px){.meal-planner .mp-primary-actions .mp-button{font-size:.9rem;line-height:1.25;padding:10px 8px}}
+
+/* Cookbook is the first, clearly labelled option in Plan a meal. */
+.event-meal-details .mp-cookbook-choice{display:grid;gap:5px;padding:10px 12px;margin:0 0 12px;background:#f1f5eb;border:1px solid #c9d8ca;border-radius:10px;font-weight:700}
+.mp-cookbook-choice small{font-size:.78rem;font-weight:400;color:#526753}
+.mp-cookbook-choice select{min-height:44px;min-width:0;width:100%;font-size:1rem}
+.mp-day-share{display:block;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:8px;background:#486956;color:white;font:inherit;font-weight:650}
+.mp-day-share:disabled{opacity:.6}

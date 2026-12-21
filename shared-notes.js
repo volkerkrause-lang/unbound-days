@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.320';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.320';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.320';
-import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=0.4.320';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.321';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.321';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.321';
+import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=0.4.321';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -208,8 +208,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    ${g?.token?`<section class="shared-invitation" aria-label="Guest invitation">
      <figure><img src="${esc(picture)}" data-invitation-picture width="800" height="420" alt="${esc(title)} · Unbound Shared Notes" referrerpolicy="no-referrer"></figure>
      <label class="shared-invite-url">Guest link<input data-guest-url readonly value="${esc(url.href)}"></label>
-     <div class="shared-invite-actions">${typeof navigator.share==='function'&&typeof navigator.canShare==='function'?'<button type="button" data-s-note="guestPictureShare" disabled hidden>Share picture + link</button>':''}<a href="${esc(picture)}" download="unbound-invitation.png">Save picture</a><button type="button" data-s-note="guestCopy">Copy link</button></div>
-     <details class="shared-invite-extras"><summary>More sharing options</summary><div class="shared-invite-actions"><a href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp link only</a><a href="${esc(email)}">Email link</a>${navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'?'<button type="button" data-s-note="guestEmailCard">Copy email card</button>':''}</div></details>
+     <div class="shared-invite-actions">${typeof navigator.share==='function'&&typeof navigator.canShare==='function'?'<button type="button" data-s-note="guestPictureShare" disabled hidden>Share picture + link</button>':''}<a href="${esc(picture)}" download="unbound-invitation.png">Save picture</a><button type="button" data-s-note="guestCopy">Copy link</button><a href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="${esc(email)}">Email</a></div>
+     ${navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'?'<details class="shared-invite-extras"><summary>More sharing options</summary><div class="shared-invite-actions"><button type="button" data-s-note="guestEmailCard">Copy email card</button></div></details>':''}
    </section>`:''}
    <form data-shared-form="guest:create" class="shared-form"><label>Anyone with the link<select name="access"><option value="edit">Can edit</option><option value="view">Can view</option></select></label><button type="submit">${active?'Replace link':'Create guest link'}</button></form>
    ${active?'<button type="button" class="shared-quiet" data-s-note="guest:revoke">Turn off guest link</button>':''}`;
@@ -297,7 +297,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   if(!signedIn){openModal('Share shopping list',wrapper('<p>Sign in to Unbound first to create a shared checklist.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
   let draft;
   try{draft=sharedChecklistDraft(title,items);}catch(e){openModal('Share shopping list',wrapper('<p>'+esc(e.message)+'</p>'));return;}
-  openModal('Share shopping list',wrapper(`<p>Create an editable copy in Shared Notes. Your original shopping list stays as it is. The copy is private until you choose to share it.</p>
+  openModal('Share shopping list',wrapper(`<p>Create a shared tick list for WhatsApp or email. Everyone with an edit link can tick or add items in the same shared list. Your original shopping list stays private and unchanged.</p>
    <label>Note title<input data-shared-checklist-title maxlength="120" value="${esc(draft.title)}"></label>
    <ul class="shared-copy-preview">${draft.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
    <div class="shared-invite-actions"><button type="button" data-shared-checklist-create>Create shared checklist</button><button type="button" data-s-note="done" class="shared-quiet">Cancel</button><button type="button" data-shared-checklist-open class="shared-quiet" hidden>Open saved note</button></div>`));
