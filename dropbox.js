@@ -1,4 +1,4 @@
-import {cloudConfig} from './cloud-config.js?v=0.4.326';
+import {cloudConfig} from './cloud-config.js?v=0.4.327';
 let token='',expiry=0;
 const redirect=()=>location.origin+location.pathname;
 export const connected=()=>!!token&&Date.now()<expiry;
