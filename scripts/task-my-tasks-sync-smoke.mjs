@@ -85,6 +85,8 @@ try{
  await phone.calendarTask(notebookTitle).waitFor();await phone.calendarTask(googleTitle).waitFor();
  assert.equal(await phone.calendarTask(googleTitle).count(),1);
  assert.equal(await phone.calendarTask('Separate list task').count(),0);
+ assert.equal(await phone.page.locator('[data-action=calendar-task-sync-check]').count(),0);
+ await phone.page.locator('#account-open').click();
  await phone.page.getByRole('button',{name:'Sync check',exact:true}).click();
  await phone.page.getByRole('button',{name:'Copy report',exact:true}).waitFor();
  const report=phone.page.getByRole('textbox',{name:'Calendar task sync report'});

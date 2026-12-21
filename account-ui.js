@@ -1,8 +1,9 @@
-import * as Accounts from './accounts.js?v=0.4.312';
-import {accountConfig} from './account-config.js?v=0.4.312';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.312';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.312';
-import {resolveConflict} from './sync.js?v=0.4.312';
+import {settingsHeading} from './feature-help.js?v=0.4.313';
+import * as Accounts from './accounts.js?v=0.4.313';
+import {accountConfig} from './account-config.js?v=0.4.313';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.313';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.313';
+import {resolveConflict} from './sync.js?v=0.4.313';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -38,7 +39,24 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    document.querySelector('#account-signup').onclick=()=>show(signup?'login':'signup').catch(e=>toast(e.message));document.querySelector('#account-reset').onclick=()=>show('reset').catch(e=>toast(e.message));
    document.querySelector('#account-google')?.addEventListener('click',()=>run(()=>Accounts.signInGoogle()));return;
   }
-  openModal('My Account',`<div class="account-sections"><section class="account-section"><h3>Personal Details</h3><form id="account-form"><label>Email<input name="email" type="email" autocomplete="email" value="${esc(Accounts.user.email||'')}" required></label><label>New password (optional)<input name="password" type="password" autocomplete="new-password" minlength="12"></label><label>Current password (for password change)<input name="current_password" type="password" autocomplete="current-password"></label><button class="primary" type="submit">Save account settings</button></form></section><section class="account-section"><h3>Security</h3><button class="text-action" id="account-delete">Delete account</button></section><section class="account-section"><h3>Sync &amp; Backup</h3><div id="account-sync-state" role="status"></div><div class="account-controls"><button class="secondary" id="account-export">Export my notebook</button><button class="secondary" id="account-import">Import legacy notebook</button></div><details id="account-sync-usage"><summary>Sync usage on this device</summary><p class="scratch-note" id="account-sync-usage-text"></p></details><p class="scratch-note">Export before deletion. Existing Google backups require separate removal.</p></section><section class="account-section"><h3>Preferences</h3><p>Account-wide preferences are managed with your account details.</p></section></div><p id="account-message" role="status"></p><p id="account-role" class="account-role"></p>`);
+  openModal('My Account',`<div class="settings-hub account-sections">
+   <section class="hub-card hub-blue hub-wide account-section">${settingsHeading('account-sync','Sync & Backup','sync')}
+    <div id="account-sync-state" class="hub-sync-state" role="status"></div>
+    <div class="hub-actions"><button type="button" class="secondary" data-action="calendar-task-sync-check">Sync check</button></div>
+    <details id="account-sync-usage" class="hub-details"><summary>Sync usage on this device</summary><p class="scratch-note" id="account-sync-usage-text"></p></details>
+   </section>
+   <section class="hub-card hub-green account-section">${settingsHeading('account-backup','Notebook copies','backup')}
+    <div class="account-controls hub-actions"><button class="secondary" id="account-export">Export my notebook</button><button class="secondary" id="account-import">Import legacy notebook</button></div>
+    <p class="hub-hint">Export before restoring or deleting.</p>
+   </section>
+   <section class="hub-card hub-violet account-section">${settingsHeading('account-profile','Personal details','profile')}
+    <p class="hub-hint hub-email">${esc(Accounts.user.email||'')}</p>
+    <details class="hub-details"><summary>Edit email or password</summary><form id="account-form"><label>Email<input name="email" type="email" autocomplete="email" value="${esc(Accounts.user.email||'')}" required></label><label>New password (optional)<input name="password" type="password" autocomplete="new-password" minlength="12"></label><label>Current password (for password change)<input name="current_password" type="password" autocomplete="current-password"></label><button class="primary" type="submit">Save account settings</button></form></details>
+   </section>
+   <section class="hub-card hub-rose hub-wide account-section">${settingsHeading('account-security','Security','security')}
+    <details class="hub-details"><summary>Account deletion</summary><p class="hub-hint">Export your notebook first. Existing Google backups require separate removal.</p><button type="button" class="secondary hub-danger" id="account-delete">Delete account</button></details>
+   </section></div><p id="account-message" role="status"></p><p id="account-role" class="account-role"></p>`);
+
   const statusEl=document.querySelector('#account-sync-state');if(statusEl)renderSyncState(statusEl);
   const usageDetails=document.querySelector('#account-sync-usage');
   usageDetails?.addEventListener('toggle',()=>{if(usageDetails.open)renderUsage();});
@@ -56,6 +74,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  function renderSyncState(el){
   if(document.querySelector('#account-sync-usage')?.open)renderUsage();
   const state=typeof cloudText==='string'?cloudText:'';
+  el.dataset.tone=conflicts||state==='Cloud conflict · review in My Account'||state==='Saving failed – retry required'?'attention':state==='Saved to cloud'?'good':'neutral';
   if(conflicts||state==='Cloud conflict · review in My Account'){
    el.innerHTML='<strong>Some changes need attention</strong><p>Changes on this device and in the cloud differ. Choose which version to keep for each item.</p>';
    if(conflicts){el.insertAdjacentHTML('beforeend','<div class="account-controls"><button class="secondary" id="account-conflict-summary">Sync Summary</button><button class="secondary" id="account-conflicts">Review Changes</button></div>');el.querySelector('#account-conflict-summary').onclick=conflictSummary;el.querySelector('#account-conflicts').onclick=review;}
@@ -85,7 +104,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.312');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.313');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
@@ -160,7 +179,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const record=await readBackupValue(f);const data=backupData(record);await importData(record?.format===RECOVERY_FORMAT?validationNotebook(data,empty()):data);file.value='';});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
- return {ready,check:()=>sync?.sync(),refresh:()=>sync?.sync({force:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
+ return {ready,show,check:()=>sync?.sync(),refresh:()=>sync?.sync({force:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
 }
 function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function loadCaptcha(){if(window.turnstile)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=resolve;s.onerror=()=>reject(Error('Could not load sign-in verification.'));document.head.append(s);});}

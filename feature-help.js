@@ -17,9 +17,42 @@ export const calendarDayHelp = Object.freeze({
   shopping: {title:'Shopping List',text:'Open the shopping checklist for this day. Use the date icon to reschedule it or the remove icon to take it off the calendar without deleting your list.'},
   shared: {title:'Shared notes',text:'Open a shared note pinned to this date. Changes made by you or collaborators appear in the shared note.'},
 });
+// Settings explanations never contain account fields, notebook entries or credentials.
+export const settingsHelp=Object.freeze({
+  'account-sync':{title:'Sync & backup',text:'See whether your notebook is safely synced. If changes need attention, review the versions before deciding which to keep. Sync check compares dated task counts and shows connection status without exposing task titles.'},
+  'account-backup':{title:'Notebook copies',text:'Export a notebook file as a recovery copy. Import legacy notebook is for moving an older notebook into a new account; it is not needed for normal synchronisation.'},
+  'account-profile':{title:'Personal details',text:'Update your email address or password here. Email changes may require confirmation. To change your password, enter your current password as well.'},
+  'account-security':{title:'Account security',text:'Deleting your account permanently removes its live cloud notebook. Export a recovery copy first. Your separate Google Drive backups are not removed automatically.'},
+  'settings-handwriting':{title:'Handwriting',text:'Switch finger drawing on to draw with your finger. Switch it off for Apple Pencil or S Pen palm rejection. This does not affect your saved writing.'},
+  'settings-birthdays':{title:'Birthdays',text:'Import confirmed birth years or, with permission, read birth dates from Google Contacts to display ages on existing birthdays. No additional calendar events are created.'},
+  'settings-ai':{title:'My AI',text:'Choose the AI assistant you already use. Unbound prepares prompts and opens that service; it does not need you to buy another AI subscription.'},
+  'settings-tasks':{title:'Tasks',text:'Choose the list that opens first. Sync Google Tasks sends and receives changes through your connected Google account. Task sync details shows connection information.'},
+  'settings-google':{title:'Google connections',text:'Connect Google Calendar, Tasks and Drive. Choose visible calendars, the calendar for new appointments and automatic backup. Reconnect only if needed.'},
+  'settings-notifications':{title:'Background notifications',text:'Reminders work while Unbound is open. Notifications when the app is closed are not available yet; the options are shown disabled until setup is ready.'},
+  'settings-backup':{title:'Backup & recovery',text:'Connect a backup provider, check other devices, export a recovery file or restore a previous copy. Always keep an export before restoring or clearing browser data.'},
+  'settings-guide':{title:'Notebook guide',text:'Open How to Use for a short guide to writing, navigating the notebook, Google connections and installing Unbound on your home screen.'},
+});
+const helpContent={...calendarDayHelp,...settingsHelp};
+const settingGlyphs={
+  sync:'M3 10a9 9 0 0 1 15-5l2 3M20 3v5h-5M21 14a9 9 0 0 1-15 5l-2-3M4 21v-5h5',
+  backup:'M4 8h16v12H4zM7 4h10l3 4M12 10v6m-3-3 3 3 3-3',
+  profile:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 7 0 0 1 14 0v2',
+  security:'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6l-8-3Zm-3 9 2 2 4-4',
+  pen:'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3',
+  birthday:'M5 13h14v7H5zM7 10h10v3M12 5v5M12 2v1M5 16h14',
+  ai:'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
+  tasks:'M5 4h14v16H5zM8 9l1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3',
+  google:'M4 7h16v13H4zM4 11h16M8 3v6m8-6v6M8 15h2m4 0h2',
+  bell:'M5 17h14l-2-3V9a5 5 0 0 0-10 0v5ZM10 20h4',
+  guide:'M4 4h7v16H4zM13 4h7v16h-7z',
+};
+export function settingsHeading(id,title,glyph){
+ const path=settingGlyphs[glyph]||settingGlyphs.guide;
+ return `<div class="hub-heading"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><h3>${escapeText(title)}</h3>${featureHelpIcon(id)}</div>`;
+}
 const escapeText = input => String(input).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function featureHelpIcon(id, extraClass='') {
-  const item=calendarDayHelp[id];
+  const item=helpContent[id];
   if(!item)return '';
   return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></button>`;
 }
@@ -75,14 +108,19 @@ export function installFeatureHelp(doc=document,win=window) {
     if(restore&&old?.isConnected){ignoreFocus=true;old.focus({preventScroll:true});ignoreFocus=false;}
   }
   function show(button,{pin=false,auto=false}={}){
-    const item=calendarDayHelp[button.dataset.featureHelp]; if(!item)return;
+    const item=helpContent[button.dataset.featureHelp]; if(!item)return;
     win.clearTimeout(closeTimer);
     if(anchor===button&&panel){if(pin)pinned=true;return;}
     close();anchor=button;pinned=pin;mobile=narrow();
     panel=doc.createElement('section');panel.className='feature-help-panel'+(mobile?' feature-help-sheet':'');panel.id='feature-help-popover';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','feature-help-title');panel.setAttribute('aria-describedby','feature-help-description');
-    if(mobile){panel.setAttribute('aria-modal','true');overlay=doc.createElement('div');overlay.className='feature-help-scrim';overlay.addEventListener('click',()=>close(true));doc.body.append(overlay);}
+    const container=button.closest('dialog[open]')||doc.body;
+    if(mobile){panel.setAttribute('aria-modal','true');overlay=doc.createElement('div');overlay.className='feature-help-scrim';overlay.addEventListener('click',()=>close(true));container.append(overlay);}
     panel.innerHTML=`<div class="feature-help-head"><span class="feature-help-kicker">Your Unbound guide</span><button type="button" data-help-close aria-label="Close explanation">×</button></div><h2 id="feature-help-title">${escapeText(item.title)}</h2><p id="feature-help-description">${escapeText(item.text)}</p><div class="feature-help-audio"><button type="button" data-help-listen>Listen</button><button type="button" data-help-pause hidden>Pause</button><button type="button" data-help-stop hidden>Stop</button></div><div class="feature-help-status" data-help-status role="status" aria-live="polite"></div>`;
-    doc.body.append(panel);anchor.setAttribute('aria-controls',panel.id);anchor.setAttribute('aria-expanded','true');
+    container.append(panel);
+    if(container!==doc.body&&typeof panel.showPopover==='function'){
+      panel.setAttribute('popover','manual');try{panel.showPopover();}catch{panel.removeAttribute('popover');}
+    }
+    anchor.setAttribute('aria-controls',panel.id);anchor.setAttribute('aria-expanded','true');
     panel.querySelector('[data-help-close]').addEventListener('click',()=>close(true));
     panel.querySelector('[data-help-listen]').addEventListener('click',()=>{pinned=true;narrator.play(item.text);});
     panel.querySelector('[data-help-pause]').addEventListener('click',()=>narrator.state==='paused'?narrator.resume():narrator.pause());
@@ -115,7 +153,7 @@ export function installFeatureHelp(doc=document,win=window) {
   win.addEventListener('scroll',position,true);
   win.addEventListener('pagehide',()=>close());
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)close();});
-  const observer=new win.MutationObserver(()=>{if(anchor&&!anchor.isConnected)close();});
-  observer.observe(doc.body,{childList:true,subtree:true});
-  return {close};
+  const observer=new win.MutationObserver(()=>{if(anchor&&(!anchor.isConnected||anchor.closest('dialog:not([open])')))close();});
+  observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+  return {close,closePage(){if(!anchor?.closest('dialog[open]'))close();}};
 }
