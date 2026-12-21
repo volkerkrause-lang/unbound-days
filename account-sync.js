@@ -1,5 +1,5 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.324';
-import {shoppingListName} from './tasks.js?v=0.4.324';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.325';
+import {shoppingListName} from './tasks.js?v=0.4.325';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 // Keep the on-disk meal JSON string unchanged; decode validated records only for a three-way merge.
 const mealKey='meal-planner:data';
@@ -43,7 +43,7 @@ export async function acknowledgedBaseSeal(identity,revision,base){
  }catch{return null;}
 }
 export async function reusableAcknowledgedBase(identity,cached){
- if(!cached?.baseSeal||cached.partialTaskBase?.length)return false;
+ if(!cached?.baseSeal||cached.partialTaskBase?.length||Array.isArray(cached.partialRecipeBase))return false;
  return cached.baseSeal===await acknowledgedBaseSeal(identity,cached.revision,cached.base);
 }
 // A local revision/base travels atomically with the durable draft. Failed writes
@@ -74,6 +74,7 @@ export function notebookConflictSummary(conflicts){
  for(const {path} of conflicts||[]){
   const [area,field]=Array.isArray(path)?path:[];
   const group=area==='settings'&&['navigationOrder','customTabs','plannerToolTabs','surveyTab'].includes(field)?'Notebook tabs':
+   area==='entries'&&field===mealKey?'Cookbook & meal planner':
    area==='entries'&&typeof field==='string'&&field.startsWith('budget:')?'Budgets':
    area==='entries'&&typeof field==='string'&&field.startsWith('form:')?'Forms':
    ({tasks:'Tasks',notes:'Notes',events:'Calendar events',ink:'Handwriting',entries:'Notebook pages',settings:'Preferences',travel:'Travel plans',habits:'Habits',collections:'Collections',bookmarks:'Bookmarks',trash:'Recently deleted items'})[area]||'Other notebook changes';
@@ -88,8 +89,27 @@ export function reconcile(state,remote,empty){
  for(const task of state._cloud?.partialTaskBase||[])if(!base.tasks.some(t=>t.id===task.id))base.tasks.push(structuredClone(task));
  const theirs=cloudContent(remote?.data||empty);
  if(base.entries?.[mealKey]===undefined&&mealRecord(local.entries?.[mealKey])&&mealRecord(theirs.entries?.[mealKey]))base.entries[mealKey]={recipes:[],meals:[]};
+ if(Array.isArray(state._cloud?.partialRecipeBase)&&mealRecord(base.entries?.[mealKey]))base.entries[mealKey].recipes=structuredClone(state._cloud.partialRecipeBase);
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
+}
+// A conflict in an unrelated notebook page must not stop the cookbook.
+ // Only merge recipes with a known common base and no conflicting recipe fields.
+ // Keep the cloud meal plan, other entries, and local unsaved changes untouched.
+export function independentCookbook(state,remote,result){
+ if(!state._cloud?.revision||!remote?.revision)return null;
+ const base=cloudContent(state._cloud.base||{}).entries?.[mealKey];
+ const local=cloudContent(state).entries?.[mealKey],cloud=cloudContent(remote.data).entries?.[mealKey];
+ const merged=result.data?.entries?.[mealKey];
+ if(!mealRecord(base)||!mealRecord(local)||!mealRecord(cloud)||!mealRecord(merged))return null;
+ if(result.conflicts.some(c=>!c.path.length||c.path[0]==='entries'&&(c.path.length===1||c.path[1]===mealKey&&(c.path.length<=2||c.path[2]==='recipes'))))return null;
+ const recipes=merged.recipes;
+ if(sameNotebookValue(recipes,local.recipes)&&sameNotebookValue(recipes,cloud.recipes))return null;
+ // Never strand a planned meal or cooked batch from the other device.
+ const ids=new Set(recipes.map(r=>r.id));
+ const removed=cloud.recipes.filter(r=>!ids.has(r.id));
+ if(removed.some(r=>[...cloud.meals,...(cloud.batches||[])].some(m=>m.recipeId===r.id)||(remote.data.events||[]).some(e=>e.mealPlannerRecipeId===r.id)))return null;
+ return {local:local.recipes,cloud:cloud.recipes,recipes,entry:JSON.stringify({...cloud,recipes})};
 }
 // Only use the new protocol if every changed value is an existing Flashcard
 // Studio record shape. No physical deletion or changes in another module.
@@ -169,7 +189,7 @@ export function reconstructNotebookSectionDelta(base,revision,minRevision,value)
 }
 const missingLearningRPC=error=>['PGRST202','42883'].includes(error?.code);
 export const cloudSaveDelay=(first,now)=>Math.max(0,Math.min(3000,10000-(now-first)));
-export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null}){
+export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null}){
  let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true,expandedEntries=true,sectionProtocol=!!cacheIdentity;
  // Counts and estimated uncompressed JSON bytes only; never retain payloads or send analytics.
  const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,reopenReuse:0,downloadBytes:0,uploadBytes:0};
@@ -215,7 +235,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   if(!force&&requireFullRead&&await reusableAcknowledgedBase(cacheIdentity,cached)){
    try{validate(cached.base);verifiedReopen=true;}catch{/* full read */}
   }
-  if(!force&&(!requireFullRead||verifiedReopen)&&cached?.revision&&cached.base){
+  if(!force&&(!requireFullRead||verifiedReopen)&&cached?.revision&&cached.base&&!Array.isArray(cached.partialRecipeBase)){
    const {data:metaRows,error:metaError}=await selectNotebook('revision','metadataReads');if(metaError)throw metaError;
    const meta=metaRows?.[0]||null;
    if(!meta)return null;
@@ -267,9 +287,50 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     lastStage='compare notebooks';
     if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){checked=true;status('New account · import or start writing');return;}
     const result=reconcile(getState(),remote,empty());
+    if(result.conflicts.length)conflict(result);
+    const prior=getState()._cloud;
+    // A clean open meal picker may receive just the cookbook without applying
+    // unrelated remote notebook changes or interrupting the appointment editor.
+    const cookbook=receiveRecipes&&setCloud&&(result.conflicts.length||editing()&&canReceiveRecipes())?independentCookbook(getState(),remote,result):null;
+    const canApplyCookbook=()=>!editing()||canReceiveRecipes()||sameNotebookValue(cookbook?.recipes,cookbook?.local);
+    if(cookbook&&canApplyCookbook()){
+      try{
+       if(!sameNotebookValue(cookbook.recipes,cookbook.cloud)){
+        // Compare-and-swap only the real cloud notebook plus the merged recipes.
+        // Use the existing incremental RPC where supported, or the same
+        // protected full save for old servers. Never upload unrelated drafts.
+        const data={...remote.data,entries:{...remote.data.entries,[mealKey]:cookbook.entry}};
+        const requestId=crypto.randomUUID();
+        lastStage='save independent cookbook';
+        const whole={p_data:data,p_expected_revision:remote.revision,p_request_id:requestId,p_import_hash:null};
+        const patch={p_changes:{[mealKey]:cookbook.entry},p_expected_revision:remote.revision,p_request_id:requestId};
+        let outcome=learningProtocol&&expandedEntries?await writeNotebook(patch,'patch_learning_records'):await writeNotebook(whole);
+        if(missingLearningRPC(outcome.error)){learningProtocol=false;outcome=await writeNotebook(whole);}
+        else if(outcome.error?.code==='P0001'&&outcome.error?.message==='invalid_learning_patch'){expandedEntries=false;outcome=await writeNotebook(whole);}
+        if(outcome.error?.message?.includes('revision_conflict')){again=true;continue;}
+        if(outcome.error)throw outcome.error;
+        if(!active()||blocked())return;
+        if(Number(outcome.data?.revision)!==Number(remote.revision)+1)throw Error('cookbook_write_not_confirmed');
+        lastStage='verify independent cookbook';
+        await verifySave(Number(outcome.data.revision),requestId,cloudContent(data));
+       }
+       if(!active()||blocked())return;
+       // A new edit may have begun while the network request was in flight.
+       // In that case keep the old common base and retry after the editor.
+       const now=cloudContent(getState()).entries?.[mealKey];
+       if(getState()._cloud!==prior||!mealRecord(now)||!canApplyCookbook()||!sameNotebookValue(now.recipes,cookbook.local)){
+        lastStage='cookbook waiting for editor';status(result.conflicts.length?'Cloud conflict · review in My Account':'Changes waiting for editor');return;
+       }
+       lastStage='record independent cookbook';
+       if(!sameNotebookValue(now.recipes,cookbook.recipes))receiveRecipes(cookbook.recipes);
+       setCloud({...prior,partialRecipeBase:structuredClone(cookbook.recipes)});
+       await persist();if(!active()||blocked())return;
+       pendingRender=true;flushRender();
+       again=true;continue;
+      }catch(error){if(active()&&!blocked())status(result.conflicts.length?'Cloud conflict · review in My Account':'Saving failed – retry required');return {error};}
+    }
     if(result.conflicts.length){
-     conflict(result);
-     const prior=getState()._cloud, additions=independentDatedTasks(getState(),remote);
+     const additions=independentDatedTasks(getState(),remote);
      if(additions.length&&setCloud){
       // Only append to the server revision just read. Do not upload the
       // conflicting device copy, change other cloud fields or select a side.
@@ -312,14 +373,13 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
       conflict(reconcile(getState(),remote,empty()));
       pendingRender=true;flushRender();
      }
-     lastStage=incoming.length?(editing()?'incoming tasks waiting for editor':'incoming tasks received'):'conflict; no independent task changes pending';
+     lastStage=cookbook&&editing()?'cookbook waiting for editor':incoming.length?(editing()?'incoming tasks waiting for editor':'incoming tasks received'):'conflict; no independent task or recipe changes pending';
      status('Cloud conflict · review in My Account');return;
     }
     const changed=!sameNotebookValue(cloudContent(getState()),result.data);
     // Keep the field on screen until its draft is committed. Editing alone
     // must never block a write when no remote changes need applying.
     if(changed&&editing()){status('Changes waiting for editor');return;}
-    const prior=getState()._cloud;
     if(changed||!prior||prior.revision!==result.revision||(prior.baseSeal||null)!==(remote?.baseSeal||null)||(remote?.fullRead&&!sameNotebookValue(cloudContent(prior.base||empty()),result.base))){
      const metadata={revision:result.revision,base:result.base,...(remote?.baseSeal?{baseSeal:remote.baseSeal}:{})};
      if(changed||!setCloud)apply(storedContent(result.data),metadata);

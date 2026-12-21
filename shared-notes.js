@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.324';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.324';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.324';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg} from './shared-page-photos.js?v=0.4.324';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.325';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.325';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.325';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg} from './shared-page-photos.js?v=0.4.325';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -293,7 +293,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(id){current=data;detailView(data);void loadCover(id,turn);}else{cache=data;last=Date.now();listView();paintPins();}
   }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
  }
- function openChecklist(title,items,{coverPhoto=''}={}){
+ function openChecklist(title,items,{coverPhoto='',day=''}={}){
+  const pinDay=/^\d{4}-\d{2}-\d{2}$/u.test(day)&&Number.isFinite(Date.parse(day))?day:'';
   const signedIn=scope(),turn=++request;
   current=null;screen='checklist-copy';panel='';mode='check';
   if(!signedIn){openModal('Share shopping list',wrapper('<p>Sign in to Unbound first to create a shared checklist.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
@@ -301,6 +302,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   try{draft=sharedChecklistDraft(title,items);}catch(e){openModal('Share shopping list',wrapper('<p>'+esc(e.message)+'</p>'));return;}
   openModal('Share shopping list',wrapper(`<p>Create a shared tick list for WhatsApp or email. Everyone with an edit link can tick or add items in the same shared list. Your original shopping list stays private and unchanged.</p>
    ${coverPhoto?`<img class="shared-checklist-cover-preview" src="${esc(coverPhoto)}" alt="Shopping list cover" referrerpolicy="no-referrer"><label class="shared-include-cover"><input type="checkbox" data-shared-include-cover checked> Include this meal photo</label>`: ''}
+   ${pinDay?`<p class="shared-intro">Also appears in your calendar on ${esc(new Date(pinDay+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))}.</p>`:''}
    <label>Note title<input data-shared-checklist-title maxlength="120" value="${esc(draft.title)}"></label>
    <ul class="shared-copy-preview">${draft.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
    <div class="shared-invite-actions"><button type="button" data-shared-checklist-create>Create shared checklist</button><button type="button" data-s-note="done" class="shared-quiet">Cancel</button><button type="button" data-shared-checklist-open class="shared-quiet" hidden>Open saved note</button></div>`));
@@ -334,10 +336,11 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
     }
     const finished=await fillSharedChecklist(noteId,draft.items,readPage,p=>api('add',p),active,(done,total)=>notice(`Adding items… ${done} of ${total}`));
     if(!finished||!active())return;
+    if(pinDay){notice('Adding calendar pin…');await api('pin',{id:noteId,mode:'date',day:pinDay});if(!active())return;cacheEpoch++;last=0;await loading;if(!active())return;}
     panel='share';mode='check';await open(noteId);void refreshPins(true);
    }catch(e){
     if(active()){
-     if(noteId){notice('The note was created, but not all items could be confirmed. Retry to fill missing items, or open the saved note.');button.textContent='Retry missing items';}
+     if(noteId){notice('The note was created, but not all items or the calendar pin could be confirmed. Retry to finish, or open the saved note.');button.textContent='Retry setup';}
      else notice('Creation could not be confirmed. Check Shared Notes before trying again, to avoid creating a duplicate.');
     }
    }finally{busy=false;creating=false;if(active()){button.disabled=creationAttempted&&!noteId;openButton.disabled=false;}void refreshPins(true);}

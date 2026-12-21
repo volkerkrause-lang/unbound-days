@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildShoppingRows, createMealPlanner, isDuplicateRecipe, parseRecipeIngredient, remainingShoppingLines } from '../meal-planner.js';
+import { buildShoppingRows, createMealPlanner, isDuplicateRecipe, parseRecipeIngredient, remainingShoppingLines, recipeCategory } from '../meal-planner.js';
 
 test('parses common metric, kitchen and fractional ingredient quantities', () => {
   assert.deepEqual(parseRecipeIngredient('1 ½ cups flour'), {raw:'1 ½ cups flour',amount:1.5,unit:'cups',food:'flour'});
@@ -115,3 +115,5 @@ test('Meal planner sends remaining scaled and manual shopping items to the share
   assert.deepEqual(JSON.parse(state.entries['meal-planner:data']),d);
  }finally{globalThis.document=originalDocument;}
 });
+
+ test("recipe category is optional, bounded and backwards compatible",()=>{assert.equal(recipeCategory(undefined),"Uncategorised");assert.equal(recipeCategory("Dinner"),"Dinner");assert.equal(recipeCategory("<script>"),"Uncategorised");});
