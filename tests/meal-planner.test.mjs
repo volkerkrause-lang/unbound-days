@@ -111,7 +111,7 @@ test('Meal planner sends remaining scaled and manual shopping items to the share
   const state={entries:{'meal-planner:data':JSON.stringify(d)}},calls=[];
   const planner=createMealPlanner({getState:()=>state,save(){throw Error('Must not save privately');},render(){},esc:String,makeId:()=>'',toast(){},onShareIngredients:(...args)=>calls.push(args)});
   assert.equal(await planner.handle({mpShareShopping:''}),true);
-  assert.deepEqual(calls,[['Meal planner · shopping list',['400 g rice','pepper to taste','Milk']]]);
+  assert.deepEqual(calls,[['Meal planner · shopping list',['400 g rice','pepper to taste','Milk'],{coverPhoto:''}]]);
   assert.deepEqual(JSON.parse(state.entries['meal-planner:data']),d);
  }finally{globalThis.document=originalDocument;}
 });

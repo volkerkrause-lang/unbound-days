@@ -58,6 +58,8 @@ try{
   await form.locator('.mp-calendar-photo').waitFor();
   await fields.getByLabel('Meal type').selectOption('Lunch');
   await fields.getByLabel('Meal portions').fill('4');
+  await form.getByRole('button',{name:'Add ingredients to Shopping List'}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['shopping:cover-photo:v1']?.startsWith('/9j/'));
   await form.getByRole('button',{name:'Save meal',exact:true}).click();
   await form.waitFor({state:'hidden'});
   const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
@@ -77,6 +79,7 @@ try{
   assert.equal(await shop.count(),1);
   assert.ok(await shop.evaluate(el=>el.previousElementSibling?.textContent.trim()==='Plan a meal'));
   await shop.click();
+  await modal.getByRole('img',{name:'Meal shopping list cover',exact:true}).waitFor();
   const lentils=modal.getByRole('checkbox',{name:'400 g lentils',exact:true});
   assert.equal(await modal.getByRole('checkbox').count(),2,'pantry salt is excluded');
   await lentils.check();

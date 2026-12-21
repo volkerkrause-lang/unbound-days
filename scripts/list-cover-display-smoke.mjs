@@ -47,9 +47,8 @@ try{
   await page.goto(new URL('?shopping=1',base).href);
   let img=page.locator('.shopping-cover-image');let picker=page.getByLabel('Cover display',{exact:true});
   await ratio(img,sw,sh,'full');
-  await picker.selectOption('banner');await ratio(img,sw,sh,'banner');
-  await page.goto(new URL('?shopping=1',base).href);await ratio(img,sw,sh,'banner');
-  await picker.selectOption('full');await ratio(img,sw,sh,'full');
+  assert.equal(await picker.count(),0,'no unwanted cover selector in private Shopping List');
+  await page.goto(new URL('?shopping=1',base).href);await ratio(img,sw,sh,'full');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['shopping:cover-photo:v1']),shopping);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
   await page.goto(new URL('/cover-owner-fixture',base).href);

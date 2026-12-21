@@ -8,12 +8,15 @@ import {createMealPlanner,parseRecipeIngredient} from '/meal-planner.js';
 import {createSharedNotes} from '/shared-notes.js';
 const modal=document.querySelector('#modal'),notes=new Map(),calls=[];
 window.fixture={notes,calls};
+Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
+Object.defineProperty(navigator,'share',{value:async payload=>{window.fixture.shared={text:payload.text,files:payload.files.map(f=>({type:f.type,size:f.size}))}},configurable:true});
 const accounts={user:{id:'fixture'},client:{async rpc(name,{a,p}){
  calls.push({name,a,p});
  if(name==='unbound_shared_guest_link'&&a==='create'){return {data:{token:'a'.repeat(64),access:p.access,expires:new Date(Date.now()+86400000).toISOString()}};}
- if(a==='create'){const id='note'+(notes.size+1);notes.set(id,{id,title:p.title,owner:true,mode:'note',members:[],entries:[]});return {data:{id}};}
+ if(a==='create'){const id='note'+(notes.size+1);notes.set(id,{id,title:p.title,owner:true,mode:'note',members:[],entries:[],jpeg:p.jpeg||null});return {data:{id}};}
  if(a==='list')return {data:[...notes.values()]};
  const n=notes.get(p.id);
+ if(name==='unbound_shared_cover'&&a==='read')return {data:{jpeg:n.jpeg}};
  if(a==='read')return {data:structuredClone(n)};
  if(a==='details')return {data:{mode:'note',blocks:{},parents:{}}};
  if(a==='add'){n.entries.push({id:'item'+(n.entries.length+1),kind:p.kind,body:p.body,done:false,version:1});return {data:{id:p.id}};}
@@ -22,10 +25,11 @@ const accounts={user:{id:'fixture'},client:{async rpc(name,{a,p}){
  return {data:{}};
 }}};
 const shared=createSharedNotes({accounts,modal,openModal(title,body){modal.innerHTML='<h2>'+title+'</h2>'+body;if(!modal.open)modal.showModal()}});
-const recipe={id:'curry',title:'Thai red curry',yield:2,ingredients:['400 g chicken','1 tbsp oil','2 tomatoes'].map(parseRecipeIngredient),instructions:['Cook'],prepTime:10};
+const canvas=document.createElement('canvas');canvas.width=240;canvas.height=120;const ctx=canvas.getContext('2d');ctx.fillStyle='#d6ac52';ctx.fillRect(0,0,240,120);
+const recipe={id:'curry',title:'Thai red curry',image:canvas.toDataURL('image/jpeg'),yield:2,ingredients:['400 g chicken','1 tbsp oil','2 tomatoes'].map(parseRecipeIngredient),instructions:['Cook'],prepTime:10};
 const state={entries:{'meal-planner:data':JSON.stringify({recipes:[recipe],pantry:[],meals:[{recipeId:'curry',portions:4}],shoppingChecked:{'oil|tbsp':true},manualShopping:['Milk'],view:'cookbook',selectedRecipe:'curry'})}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const planner=createMealPlanner({getState:()=>state,save(){},render(){document.querySelector('#app').innerHTML=planner.render()},esc,makeId:()=>crypto.randomUUID(),toast(){},onShareIngredients:(title,items)=>shared.openChecklist(title,items)});
+const planner=createMealPlanner({getState:()=>state,save(){},render(){document.querySelector('#app').innerHTML=planner.render()},esc,makeId:()=>crypto.randomUUID(),toast(){},onShareIngredients:(title,items,options)=>shared.openChecklist(title,items,options)});
 document.querySelector('#app').innerHTML=planner.render();
 document.querySelector('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&Object.keys(b.dataset).some(k=>k.startsWith('mp')))void planner.handle(b.dataset)});
 </script>`;
@@ -40,25 +44,30 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  const rects=await actions.evaluateAll(bs=>bs.map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height})));
  assert.equal(rects.length,2);assert.ok(Math.abs(rects[0].w-rects[1].w)<1&&Math.abs(rects[0].h-rects[1].h)<1,JSON.stringify(rects));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- await page.getByRole('button',{name:'Share as checklist'}).click();
- assert.equal(await page.locator('.shared-copy-preview li').count(),3);assert.equal(await page.evaluate(()=>window.fixture.notes.size),0);
+ await page.getByRole('button',{name:'Create meal shopping list'}).click();
+ assert.equal(await page.locator('.shared-copy-preview li').count(),3);assert.ok(await page.locator('.shared-checklist-cover-preview').isVisible());assert.equal(await page.evaluate(()=>window.fixture.notes.size),0);
  await page.getByRole('button',{name:'Create shared checklist'}).click();
  await page.locator('.shared-check-card').first().waitFor();assert.equal(await page.locator('.shared-check-card').count(),3);
  assert.equal(await page.locator('[data-shared-panel=share]').getAttribute('open'),'');
  const created=await page.evaluate(()=>({notes:[...window.fixture.notes.values()],calls:window.fixture.calls}));
- assert.equal(created.notes.length,1);assert.equal(created.notes[0].title,'Thai red curry · shopping list');
+ assert.equal(created.notes.length,1);assert.equal(created.notes[0].title,'Thai red curry · shopping list');assert.match(created.notes[0].jpeg,/^\/9j\//);assert.ok(created.calls.some(x=>x.name==='unbound_shared_cover'&&x.a==='create'));
  assert.deepEqual(created.notes[0].entries.map(x=>x.body),['400 g chicken','1 tbsp oil','2 tomatoes']);assert.ok(created.notes[0].entries.every(x=>x.kind==='check'&&!x.done));assert.ok(!created.calls.some(x=>x.name==='unbound_shared_guest_link'&&x.a==='create'));
  await page.getByRole('button',{name:'Create guest link',exact:true}).click();
  const guest=page.locator('[data-guest-url]');await guest.waitFor();
  const link=await guest.inputValue();
  assert.equal(new URL(link).hash,'#'+'a'.repeat(64));
- const wa=page.getByRole('link',{name:'WhatsApp',exact:true}),email=page.getByRole('link',{name:'Email',exact:true});
+ const wa=page.getByRole('link',{name:'WhatsApp · link only',exact:true}),email=page.getByRole('link',{name:'Email · link only',exact:true});
  assert.ok(await wa.isVisible()&&await email.isVisible());
  assert.equal(new URL(await wa.getAttribute('href')).searchParams.get('text'),link);
  assert.equal(new URL(await email.getAttribute('href')).searchParams.get('body'),link);
  assert.equal(await page.evaluate(()=>window.fixture.calls.find(x=>x.name==='unbound_shared_guest_link'&&x.a==='create').p.access),'edit');
+ await page.locator('[data-owner-cover]').waitFor();
+ await page.locator('[data-invitation-picture][src^="data:image/png"]').waitFor();
+ await page.getByRole('button',{name:'Share photo + link',exact:true}).click();
+ const sent=await page.evaluate(()=>window.fixture.shared);assert.equal(sent.text,link);assert.equal(sent.files[0].type,'image/png');assert.ok(sent.files[0].size>100);
  await page.evaluate(()=>document.querySelector('#modal').close());
  await page.getByRole('button',{name:'Shopping list',exact:true}).click();
+ await page.getByRole('img',{name:'Meal shopping list cover',exact:true}).waitFor();
  await page.getByRole('button',{name:'Share list',exact:true}).click();
  assert.deepEqual(await page.locator('.shared-copy-preview li').allTextContents(),['800 g chicken','4 tomatoes','Milk']);
  await page.getByRole('button',{name:'Create shared checklist',exact:true}).click();
