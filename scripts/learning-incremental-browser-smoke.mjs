@@ -63,9 +63,9 @@ async function addCard(sheet,question){
 }
 try{
  await db.exec("create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;");
- for(const f of ['202610140001_accounts.sql','202612210001_learning_incremental_sync.sql','202612210002_extend_private_entry_sync.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ for(const f of ['202610140001_accounts.sql','202612210001_learning_incremental_sync.sql','202612210002_extend_private_entry_sync.sql','202612210003_extend_notebook_section_sync.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
  await db.query('insert into auth.users values($1)',[uid]);await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid]);
- const original={version:1,events:[],tasks:[],notes:[],habits:[],entries:{unrelated:'x'.repeat(1_000_000),'learning:deck:deck':{id:'deck',title:'Pilot deck',created:1},'learning:card:initial':{id:'initial',deck:'deck',sides:['Initial question','Initial answer'],created:1}},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}};
+ const original={version:1,events:[],tasks:[{id:'pilot-task',title:'Synthetic task',date:'',done:false,listId:'local'}],notes:[],habits:[],entries:{unrelated:'x'.repeat(1_000_000),'learning:deck:deck':{id:'deck',title:'Pilot deck',created:1},'learning:card:initial':{id:'initial',deck:'deck',sides:['Initial question','Initial answer'],created:1}},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}};
  await db.query('select public.save_notebook($1,0,$2,null)',[JSON.stringify(original),crypto.randomUUID()]);
  const desktop=await device({width:1366,height:900},'desktop'),phone=await device({width:390,height:844},'phone');
  const large=await openStudio(desktop),small=await openStudio(phone);
@@ -108,6 +108,35 @@ try{
  assert(!metrics.some(m=>m.columns==='data,revision'&&['diyPhone','diyDesktop'].includes(m.name)));
  assert.equal((await cloud()).data.entries.unrelated,original.entries.unrelated);
  assert.deepEqual(errors,[]);
+ // Reopening the real browser with an acknowledged base must not fetch
+ // the unchanged megabyte again. The old unsealed startup is still tested
+ // by each new context above.
+ const sealed=await diyPhone.evaluate(key=>JSON.parse(localStorage.getItem(key)||'{}')._cloud?.baseSeal,notebookKey);
+ assert.match(sealed,/^v1:[a-f0-9]{64}$/);
+ metrics.length=0;await diyPhone.reload();
+ await diyPhone.waitForFunction(()=>document.querySelector('#save-status')?.textContent==='Saved to cloud');
+ assert(metrics.some(m=>m.name==='diyPhone'&&m.columns==='revision'));
+ assert(!metrics.some(m=>m.name==='diyPhone'&&m.columns==='data,revision'));
+ assert.equal(await diyPhone.evaluate(({key,mark})=>JSON.parse(localStorage.getItem(key)||'{}').entries[mark],{key:notebookKey,mark}),'yes');
+ console.log('Actual cold browser reload reused acknowledged base; no whole notebook downloaded.');
+ // Task completion follows the same existing UI, local save and account sync.
+ // No Google accounts are contacted by this synthetic fixture.
+ async function openTask(p){
+  const open=p.locator('[data-action="open"]:visible').first();if(await open.count())await open.click();
+  await p.locator('.section-tabs [data-section=tasks]:visible').first().click();
+  return p.locator('[data-task-done="pilot-task"]');
+ }
+ const desktopDone=await openTask(diyDesktop),phoneDone=await openTask(diyPhone);
+ metrics.length=0;await desktopDone.click();
+ await waitCloud(d=>d.tasks.find(t=>t.id==='pilot-task')?.done===true);
+ await diyPhone.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await diyPhone.waitForFunction(key=>JSON.parse(localStorage.getItem(key)||'{}').tasks?.find(t=>t.id==='pilot-task')?.done===true,notebookKey);
+ await phoneDone.and(diyPhone.locator('[aria-pressed=true]')).waitFor();
+ assert(metrics.some(m=>m.name==='diyDesktop'&&m.endpoint.endsWith('/patch_learning_records')&&m.outBytes<2000));
+ assert(metrics.some(m=>m.name==='diyPhone'&&m.endpoint.endsWith('/read_learning_changes')&&m.inBytes<2000));
+ assert(!metrics.some(m=>['diyDesktop','diyPhone'].includes(m.name)&&m.columns==='data,revision'));
+ console.log('Actual task completion sync used a small changed-section patch without a full notebook transfer.');
+
  console.log('Actual DIY Workshop: progress synced desktop to mobile, no full snapshot read or write.');
  console.log('Actual Flashcard Studio: incremental edit from desktop to phone, offline mobile reload/reconnection back to desktop, and unchanged 1 MB record preserved.');
  console.log(JSON.stringify(metrics.filter(m=>/patch_learning_records|read_learning_changes/.test(m.endpoint)),null,2));

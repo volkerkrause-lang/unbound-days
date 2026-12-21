@@ -1,4 +1,4 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.304';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.305';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 export const cloudContent=state=>{
  const content=structuredClone(notebookContent(state));
@@ -26,6 +26,21 @@ export const storedContent=content=>({...content,entries:notebookEntries(content
 export async function fingerprint(state){
  const bytes=new TextEncoder().encode(JSON.stringify(cloudContent(state)));
  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+// This local integrity seal is not authentication. It binds an acknowledged
+// cloud base to its account and revision, so a fresh browser process can use
+// a small revision check without trusting arbitrary legacy/recovery data.
+// Seals are generated only from validated server responses or verified writes.
+export async function acknowledgedBaseSeal(identity,revision,base){
+ if(typeof identity!=='string'||!identity||!Number.isSafeInteger(Number(revision))||Number(revision)<1||!base)return null;
+ try{
+  const bytes=new TextEncoder().encode(JSON.stringify({v:1,identity,revision:Number(revision),base:cloudContent(base)}));
+  return 'v1:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+ }catch{return null;}
+}
+export async function reusableAcknowledgedBase(identity,cached){
+ if(!cached?.baseSeal||cached.partialTaskBase?.length)return false;
+ return cached.baseSeal===await acknowledgedBaseSeal(identity,cached.revision,cached.base);
 }
 // A local revision/base travels atomically with the durable draft. Failed writes
 // leave it unchanged, so a reload can safely retry or merge with newer cloud data.
@@ -105,12 +120,49 @@ function reconstructDelta(base,revision,minRevision,value,accept){
 }
 export const reconstructLearningDelta=(base,revision,minRevision,value)=>reconstructDelta(base,revision,minRevision,value,structuredLearningRecord);
 export const reconstructNotebookEntryDelta=(base,revision,minRevision,value)=>reconstructDelta(base,revision,minRevision,value,incrementalRecord);
+// Reserved journal keys can never be ordinary private entry keys. Retain the
+// existing whole-section merge semantics (including array ordering/deletions).
+// Older clients reject these marker keys and safely fetch the full notebook.
+const sectionTypes=Object.freeze({tasks:'array',events:'array',notes:'array',habits:'array',collections:'array',trash:'array',bookmarks:'array',travel:'object',ink:'object',settings:'object'});
+const sectionName=key=>typeof key==='string'&&key.startsWith('$section:')&&Object.hasOwn(sectionTypes,key.slice(9))?key.slice(9):null;
+const sectionRecord=(key,value)=>{const name=sectionName(key);return !!name&&(sectionTypes[name]==='array'?Array.isArray(value):!!value&&typeof value==='object'&&!Array.isArray(value));};
+export function notebookSectionPatch(base,content){
+ if(!base?.entries||!content?.entries)return null;
+ const changes={};
+ for(const key of new Set([...Object.keys(base.entries),...Object.keys(content.entries)])){
+  if(sameNotebookValue(base.entries[key],content.entries[key]))continue;
+  if(!incrementalRecord(key,content.entries[key]))return null;
+  changes[key]=structuredClone(content.entries[key]);
+ }
+ for(const name of new Set([...Object.keys(base),...Object.keys(content)])){
+  if(name==='entries'||sameNotebookValue(base[name],content[name]))continue;
+  const key='$section:'+name;
+  if(!sectionRecord(key,content[name]))return null;
+  changes[key]=structuredClone(content[name]);
+ }
+ const count=Object.keys(changes).length;
+ return count>0&&count<=1000?changes:null;
+}
+export function reconstructNotebookSectionDelta(base,revision,minRevision,value){
+ if(!value||Number(value.base_revision)!==Number(revision)||!Number.isSafeInteger(Number(value.revision))||
+    Number(value.revision)<=Number(revision)||Number(value.revision)<Number(minRevision)||
+    !value.changes||typeof value.changes!=='object'||Array.isArray(value.changes))return null;
+ const keys=Object.keys(value.changes);
+ if(!keys.length||!keys.every(key=>incrementalRecord(key,value.changes[key])||sectionRecord(key,value.changes[key])))return null;
+ const data=storedContent(structuredClone(base));
+ for(const key of keys){
+  const name=sectionName(key);
+  if(name)data[name]=structuredClone(value.changes[key]);
+  else data.entries[key]=structuredClone(value.changes[key]);
+ }
+ return {revision:Number(value.revision),data};
+}
 const missingLearningRPC=error=>['PGRST202','42883'].includes(error?.code);
 export const cloudSaveDelay=(first,now)=>Math.max(0,Math.min(3000,10000-(now-first)));
-export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true,expandedEntries=true;
+export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null}){
+ let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true,expandedEntries=true,sectionProtocol=!!cacheIdentity;
  // Counts and estimated uncompressed JSON bytes only; never retain payloads or send analytics.
- const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,downloadBytes:0,uploadBytes:0};
+ const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,reopenReuse:0,downloadBytes:0,uploadBytes:0};
  const bytes=value=>{try{return new TextEncoder().encode(JSON.stringify(value)??'').byteLength;}catch{return 0;}};
  async function selectNotebook(columns,kind){
   usage[kind]++;
@@ -147,15 +199,24 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
  }
  async function readRemote(force=false){
   const cached=getState()._cloud;
-  if(!force&&!requireFullRead&&cached?.revision&&cached.base){
+  let verifiedReopen=false;
+  // A corrupt, unsealed, wrong-account or partially reconciled recovery copy
+  // follows the original full-read path. Explicit refresh always does so.
+  if(!force&&requireFullRead&&await reusableAcknowledgedBase(cacheIdentity,cached)){
+   try{validate(cached.base);verifiedReopen=true;}catch{/* full read */}
+  }
+  if(!force&&(!requireFullRead||verifiedReopen)&&cached?.revision&&cached.base){
    const {data:metaRows,error:metaError}=await selectNotebook('revision','metadataReads');if(metaError)throw metaError;
    const meta=metaRows?.[0]||null;
    if(!meta)return null;
-   if(Number(cached.revision)===Number(meta.revision))return {data:cached.base,revision:meta.revision};
+   if(Number(cached.revision)===Number(meta.revision)){
+    requireFullRead=false;if(verifiedReopen)usage.reopenReuse++;
+    return {data:cached.base,revision:meta.revision,baseSeal:cached.baseSeal};
+   }
    // A fresh device or old format always loads a complete notebook. A retained
    // acknowledged base can use a contiguous journal; old clients create gaps.
    if(learningProtocol&&Number(meta.revision)>Number(cached.revision)&&!cached.partialTaskBase?.length&&
-      Object.keys(cached.base.entries||{}).some(expandedEntries?incrementalKey:learningRecordKey)){
+      (sectionProtocol||Object.keys(cached.base.entries||{}).some(expandedEntries?incrementalKey:learningRecordKey))){
     let delta;
     try{
      usage.learningReads++;
@@ -164,15 +225,21 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
      usage.downloadBytes+=bytes(delta.data);
      if(missingLearningRPC(delta.error))learningProtocol=false;
      if(!delta.error){
-      const reconstructed=reconstructNotebookEntryDelta(cached.base,cached.revision,meta.revision,delta.data);
-      if(reconstructed)return reconstructed;
+      const reconstructed=(sectionProtocol?reconstructNotebookSectionDelta:reconstructNotebookEntryDelta)(cached.base,cached.revision,meta.revision,delta.data);
+      if(reconstructed){
+       validate(reconstructed.data);
+       reconstructed.baseSeal=await acknowledgedBaseSeal(cacheIdentity,reconstructed.revision,reconstructed.data);
+       requireFullRead=false;if(verifiedReopen)usage.reopenReuse++;return reconstructed;
+      }
      }
     }catch{/* Read-only capability probe failed. Full read is always safe. */}
    }
   }
   const {data:rows,error}=await selectNotebook('data,revision','notebookReads');if(error)throw error;
   requireFullRead=false;
-  return rows?.[0]||null;
+  const row=rows?.[0]||null;
+  if(row){validate(row.data);row.baseSeal=await acknowledgedBaseSeal(cacheIdentity,row.revision,row.data);row.fullRead=true;}
+  return row;
  }
  async function sync(options={}){
   if(!active()||blocked())return;
@@ -243,8 +310,8 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     // must never block a write when no remote changes need applying.
     if(changed&&editing()){status('Changes waiting for editor');return;}
     const prior=getState()._cloud;
-    if(changed||!prior||prior.revision!==result.revision){
-     const metadata={revision:result.revision,base:result.base};
+    if(changed||!prior||prior.revision!==result.revision||(prior.baseSeal||null)!==(remote?.baseSeal||null)||(remote?.fullRead&&!sameNotebookValue(cloudContent(prior.base||empty()),result.base))){
+     const metadata={revision:result.revision,base:result.base,...(remote?.baseSeal?{baseSeal:remote.baseSeal}:{})};
      if(changed||!setCloud)apply(storedContent(result.data),metadata);
      else setCloud(metadata);
      await persist();if(!active()||blocked())return;
@@ -256,7 +323,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     lastStage='save notebook';
     const requestId=crypto.randomUUID();
     const whole={p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null};
-    const patch=learningProtocol&&remote?(expandedEntries?notebookEntryPatch(result.base,content):learningPatch(result.base,content)):null;
+    const patch=learningProtocol&&remote?(sectionProtocol&&expandedEntries?notebookSectionPatch(result.base,content):expandedEntries?notebookEntryPatch(result.base,content):learningPatch(result.base,content)):null;
     const delta=patch?{p_changes:patch,p_expected_revision:result.revision,p_request_id:requestId}:null;
     let outcome;
     if(delta&&bytes(delta)<bytes(whole)){
@@ -267,7 +334,9 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
      // A pre-extension server rejects non-learning keys before taking its
      // write lock. PostgreSQL rolls back this exact validation exception.
      // Preserve old-client compatibility without replaying uncertain writes.
-     else if(expandedEntries&&Object.keys(patch).some(privateStringKey)&&outcome.error?.code==='P0001'&&outcome.error?.message==='invalid_learning_patch'){
+     else if(sectionProtocol&&Object.keys(patch).some(sectionName)&&outcome.error?.code==='P0001'&&outcome.error?.message==='invalid_learning_patch'){
+      sectionProtocol=false;outcome=await writeNotebook(whole);
+     }else if(expandedEntries&&Object.keys(patch).some(privateStringKey)&&outcome.error?.code==='P0001'&&outcome.error?.message==='invalid_learning_patch'){
       expandedEntries=false;outcome=await writeNotebook(whole);
      }
     }else outcome=await writeNotebook(whole);
@@ -281,6 +350,9 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(!active()||blocked())return;
     // Preserve any writing made while this request was in flight.
     const confirmed={revision:Number(written.revision),base:content};
+    const baseSeal=await acknowledgedBaseSeal(cacheIdentity,confirmed.revision,content);
+    if(!active()||blocked())return;
+    if(baseSeal)confirmed.baseSeal=baseSeal;
     if(setCloud)setCloud(confirmed);
     else apply(storedContent(cloudContent(getState())),confirmed);
     lastStage='record cloud save on device';
