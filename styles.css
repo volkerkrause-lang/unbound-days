@@ -21329,3 +21329,58 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   .book-head.calendar-page-head-week>div:first-child{flex:1 1 100%}
   .book-head.calendar-page-head-week h1{font-size:clamp(15px,4.1vw,20px)}
 }
+
+/* Day sections share one heading scale; task and ritual cards have their own quiet colours. */
+.section-calendar.view-day .day-spread .small-heading,
+.section-calendar.view-day .daily-rituals header strong,
+.section-calendar.view-day .daily-rituals.empty-rituals strong {
+  font:400 19px/1.25 var(--serif);
+  letter-spacing:0;
+  text-transform:none;
+}
+.section-calendar.view-day .day-task-section,
+.section-calendar.view-day .day-task-section.is-collapsed {
+  margin:12px 0 8px;
+  padding:10px 12px;
+  border:1px solid #d2dde7;
+  border-radius:8px;
+  background:#eff4f8;
+  max-width:100%;
+}
+.section-calendar.view-day .day-task-heading {
+  min-height:28px;
+  gap:8px;
+}
+.section-calendar.view-day .day-task-heading .small-heading {
+  margin:0;
+  padding:0;
+  border:0;
+  color:#435c70;
+}
+.section-calendar.view-day .day-task-heading .day-task-collapse {
+  width:26px;
+  min-width:26px;
+  height:28px;
+  color:#657f92;
+  font-size:20px;
+}
+.section-calendar.view-day .day-task-count {color:#657f92;font-size:12px}
+.section-calendar.view-day .day-task-heading>.text-action {color:#496a83}
+.section-calendar.view-day #day-task-list:not([hidden]) {margin-top:5px}
+.section-calendar.view-day #day-task-list .task-row {border-color:#d6e1ea}
+.section-calendar.view-day #day-task-list .task-row:last-child {border-bottom:0}
+@media(max-width:760px){
+  .section-calendar.view-day .day-task-section,
+  .section-calendar.view-day .day-task-section.is-collapsed{padding:9px}
+}
+@media(max-width:350px){
+  .section-calendar.view-day .day-spread .small-heading,
+  .section-calendar.view-day .daily-rituals header strong,
+  .section-calendar.view-day .daily-rituals.empty-rituals strong{font-size:18px}
+  .section-calendar.view-day .day-task-heading{gap:4px}
+}
+.section-calendar.view-day .day-task-heading .day-heading-icon{
+  display:inline-grid;
+  color:#547a9b;
+  background:#dce9f2;
+}

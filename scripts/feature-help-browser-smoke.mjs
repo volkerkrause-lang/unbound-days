@@ -18,6 +18,16 @@ try{
   await page.getByRole('button',{name:'Open today',exact:true}).click();
   await page.locator('[data-day-ritual-sheet]').count();
   const task=page.locator('.day-task-section'),ritual=page.locator('.daily-rituals').first(),agenda=page.locator('.day-agenda-header');
+  const appearance=await page.evaluate(()=>{
+    const task=document.querySelector('.day-task-section'), ritual=document.querySelector('.daily-rituals');
+    const headings=[...document.querySelectorAll('.day-spread .small-heading,.daily-rituals header strong,.daily-rituals.empty-rituals strong')].filter(el=>el.getBoundingClientRect().width>0);
+    return {taskColor:getComputedStyle(task).backgroundColor,ritualColor:getComputedStyle(ritual).backgroundColor,fonts:headings.map(el=>getComputedStyle(el).fontSize)};
+  });
+  assert.equal(appearance.taskColor,'rgb(239, 244, 248)');
+  assert.notEqual(appearance.taskColor,appearance.ritualColor);
+  assert.equal(await task.locator('.day-heading-icon').isVisible(),true);
+  assert.equal(new Set(appearance.fonts).size,1);
+
   assert.ok(await ritual.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-task-section'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   assert.ok(await task.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-agenda-header'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   assert.equal(await task.locator('[data-action=calendar-task-sync-check]').count(),0);

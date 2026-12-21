@@ -1,6 +1,6 @@
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.311';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.311';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.311';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.312';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.312';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.312';
 let persistent=null,persistentEnabled=false,calendarScope=()=>'';
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
