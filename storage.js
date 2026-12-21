@@ -54,6 +54,27 @@ function open(){if(!database)database=new Promise((resolve,reject)=>{
   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
 });return database;}
 export async function readMirror(key='latest'){if(key==='unbound-days-v1')key='latest';const db=await open();return new Promise((resolve,reject)=>{const r=db.transaction('copies').objectStore('copies').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-export async function writeMirror(data,key='latest'){if(key==='unbound-days-v1')key='latest';const db=await open();return new Promise((resolve,reject)=>{const t=db.transaction('copies','readwrite');t.objectStore('copies').put(data,key);t.oncomplete=resolve;t.onabort=t.onerror=()=>reject(t.error||Error('Recovery copy failed'));});}
+export async function writeMirror(data,key='latest',options={}){
+ if(key==='unbound-days-v1')key='latest';const db=await open();
+ return new Promise((resolve,reject)=>{
+  const t=db.transaction('copies','readwrite'),store=t.objectStore('copies');
+  let refused=null;
+  t.onabort=t.onerror=()=>reject(refused||t.error||Error('Recovery copy failed'));
+  const put=()=>{try{store.put(data,key);t.oncomplete=resolve;}catch(error){refused=error;t.abort();}};
+  // Flashcard primary pilot uses a transactional stale-copy guard. Legacy
+  // recovery callers retain their previous behavior; don't fall back to another
+  // primary if a newer locally durable notebook was observed.
+  if(Object.hasOwn(options,'notNewerThan')){
+   const read=store.get(key);
+   read.onsuccess=()=>{
+    if((Date.parse(read.result?.savedAt)||0)>(Date.parse(options.notNewerThan)||0)){
+     refused=Object.assign(Error('A newer notebook exists on this device'),{code:'newer_local_notebook'});
+     t.abort();return;
+    }
+    put();
+   };
+  }else put();
+ });
+}
 
 export async function deleteMirror(key){const db=await open();return new Promise((resolve,reject)=>{const t=db.transaction('copies','readwrite');t.objectStore('copies').delete(key);t.oncomplete=resolve;t.onabort=t.onerror=()=>reject(t.error||Error('Could not delete local recovery copy'));});}

@@ -1,4 +1,4 @@
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.301';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.302';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -18,6 +18,11 @@ export function mergeNotebook(base,local,remote){
  function merge(b,l,r,path){
   if(same(l,r)||same(b,r))return copy(l);
   if(same(b,l))return copy(r);
+  // A deleted/restored flashcard is not silently combined with a concurrent edit.
+  if(path.length===2&&path[0]==='entries'&&/^learning:(deck|card|review):[A-Za-z0-9_-]{1,100}$/.test(path[1])&&
+    (Boolean(b?.deleted)!==Boolean(l?.deleted)||Boolean(b?.deleted)!==Boolean(r?.deleted))){
+   conflicts.push({path,local:copy(l),remote:copy(r)});return copy(l);
+  }
   if(path.length===2&&path[0]==='entries'&&/^form:[a-z0-9-]+:(accessed|edited)$/.test(path[1])&&typeof l==='string'&&typeof r==='string')return l>r?l:r;
   // Only append-only recurring rows commute. Preserve explicit reorder conflicts.
   if(path.length===2&&path[0]==='entries'&&/^form:[a-z0-9-]+:custom:[a-z0-9-]+:table:order$/i.test(path[1])&&typeof l==='string'&&typeof r==='string'){

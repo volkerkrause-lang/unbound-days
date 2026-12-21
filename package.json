@@ -1,6 +1,6 @@
 {
   "name": "unbound-days",
-  "version": "0.4.301",
+  "version": "0.4.302",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "test:browser": "node scripts/browser-smoke.mjs",
     "test:browser:quick-capture": "node scripts/quick-capture-browser-smoke.mjs",
     "test:browser:account": "node scripts/account-sync-browser-smoke.mjs && node scripts/notebook-continuity-smoke.mjs && node scripts/notebook-startup-recovery-smoke.mjs",
+    "test:browser:learning-sync": "node scripts/learning-incremental-browser-smoke.mjs && node scripts/learning-storage-smoke.mjs",
     "test:browser:smart-forms-sync": "node scripts/smart-form-continuity-smoke.mjs",
     "test:stability": "node scripts/notebook-stability-smoke.mjs",
     "test:templates": "node scripts/template-colours-smoke.mjs",

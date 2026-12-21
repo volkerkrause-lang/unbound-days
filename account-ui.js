@@ -1,8 +1,8 @@
-import * as Accounts from './accounts.js?v=0.4.301';
-import {accountConfig} from './account-config.js?v=0.4.301';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.301';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.301';
-import {resolveConflict} from './sync.js?v=0.4.301';
+import * as Accounts from './accounts.js?v=0.4.302';
+import {accountConfig} from './account-config.js?v=0.4.302';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.302';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.302';
+import {resolveConflict} from './sync.js?v=0.4.302';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -51,7 +51,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  function renderUsage(){
   const target=document.querySelector('#account-sync-usage-text'),usage=sync?.usage;if(!target||!usage)return;
   const format=n=>n<1000?n+' B':n<1000000?(n/1000).toFixed(1)+' KB':(n/1000000).toFixed(2)+' MB';
-  target.textContent='This session: '+usage.metadataReads+' revision checks, '+usage.notebookReads+' notebook downloads, '+usage.writes+' saves, '+usage.receiptConfirmed+'/'+usage.receiptChecks+' verified by small receipts. Estimated JSON: '+format(usage.downloadBytes)+' received, '+format(usage.uploadBytes)+' sent. Not a billing meter; excludes compression, other services and requests outside notebook sync.';
+  target.textContent='This session: '+usage.metadataReads+' revision checks, '+usage.notebookReads+' notebook downloads, '+usage.writes+' saves, '+usage.receiptConfirmed+'/'+usage.receiptChecks+' verified by small receipts; '+usage.learningReads+' incremental read attempts and '+usage.learningWrites+' incremental write attempts. Estimated JSON: '+format(usage.downloadBytes)+' received, '+format(usage.uploadBytes)+' sent. Not a billing meter; excludes compression, other services and requests outside notebook sync.';
  }
  function renderSyncState(el){
   if(document.querySelector('#account-sync-usage')?.open)renderUsage();
@@ -85,7 +85,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.301');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.302');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){

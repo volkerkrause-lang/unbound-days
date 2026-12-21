@@ -1,4 +1,4 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.301';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.302';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 export const cloudContent=state=>{
  const content=structuredClone(notebookContent(state));
@@ -68,11 +68,38 @@ export function reconcile(state,remote,empty){
  const merged=mergeNotebook(base,local,theirs);
  return {...merged,revision:remote?.revision||0,base:theirs};
 }
+// Only use the new protocol if every changed value is an existing Flashcard
+// Studio record shape. No physical deletion or changes in another module.
+const learningRecordKey=key=>/^learning:(deck|card|review):[A-Za-z0-9_-]{1,100}$/.test(key);
+const structuredLearningRecord=(key,value)=>learningRecordKey(key)&&value&&typeof value==='object'&&!Array.isArray(value)&&
+ validNotebookEntry(key,value)&&(!Object.hasOwn(value,'deleted')||typeof value.deleted==='boolean');
+export function learningPatch(base,content){
+ const {entries:before,...oldRest}=base||{}, {entries:after,...newRest}=content||{};
+ if(!before||!after||!sameNotebookValue(oldRest,newRest))return null;
+ const changed={};
+ for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
+  if(sameNotebookValue(before[key],after[key]))continue;
+  if(!structuredLearningRecord(key,after[key]))return null;
+  changed[key]=structuredClone(after[key]);
+ }
+ const count=Object.keys(changed).length;
+ if(!count||count>1000)return null;
+ return changed;
+}
+export function reconstructLearningDelta(base,revision,minRevision,value){
+ if(!value||Number(value.base_revision)!==Number(revision)||!Number.isSafeInteger(Number(value.revision))||
+    Number(value.revision)<=Number(revision)||Number(value.revision)<Number(minRevision)||
+    !value.changes||typeof value.changes!=='object'||Array.isArray(value.changes))return null;
+ const keys=Object.keys(value.changes);
+ if(!keys.length||!keys.every(key=>structuredLearningRecord(key,value.changes[key])))return null;
+ return {revision:Number(value.revision),data:{...storedContent(structuredClone(base)),entries:{...notebookEntries(base.entries),...structuredClone(value.changes)}}};
+}
+const missingLearningRPC=error=>['PGRST202','42883'].includes(error?.code);
 export const cloudSaveDelay=(first,now)=>Math.max(0,Math.min(3000,10000-(now-first)));
 export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{}}){
- let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked';
+ let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true;
  // Counts and estimated uncompressed JSON bytes only; never retain payloads or send analytics.
- const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,downloadBytes:0,uploadBytes:0};
+ const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,downloadBytes:0,uploadBytes:0};
  const bytes=value=>{try{return new TextEncoder().encode(JSON.stringify(value)??'').byteLength;}catch{return 0;}};
  async function selectNotebook(columns,kind){
   usage[kind]++;
@@ -80,9 +107,9 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   usage.downloadBytes+=bytes(result.data);
   return result;
  }
- async function writeNotebook(args){
-  usage.writes++;usage.uploadBytes+=bytes(args);
-  const result=await client.rpc('save_notebook',args);
+ async function writeNotebook(args,name='save_notebook'){
+  usage.writes++;if(name==='patch_learning_records')usage.learningWrites++;usage.uploadBytes+=bytes(args);
+  const result=await client.rpc(name,args);
   usage.downloadBytes+=bytes(result.data);
   return result;
  }
@@ -113,7 +140,24 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
    const {data:metaRows,error:metaError}=await selectNotebook('revision','metadataReads');if(metaError)throw metaError;
    const meta=metaRows?.[0]||null;
    if(!meta)return null;
-   if(cached.revision===meta.revision)return {data:cached.base,revision:meta.revision};
+   if(Number(cached.revision)===Number(meta.revision))return {data:cached.base,revision:meta.revision};
+   // A fresh device or old format always loads a complete notebook. A retained
+   // acknowledged base can use a contiguous journal; old clients create gaps.
+   if(learningProtocol&&Number(meta.revision)>Number(cached.revision)&&!cached.partialTaskBase?.length&&
+      Object.keys(cached.base.entries||{}).some(learningRecordKey)){
+    let delta;
+    try{
+     usage.learningReads++;
+     const params={p_base_revision:Number(cached.revision)};usage.uploadBytes+=bytes(params);
+     delta=await client.rpc('read_learning_changes',params);
+     usage.downloadBytes+=bytes(delta.data);
+     if(missingLearningRPC(delta.error))learningProtocol=false;
+     if(!delta.error){
+      const reconstructed=reconstructLearningDelta(cached.base,cached.revision,meta.revision,delta.data);
+      if(reconstructed)return reconstructed;
+     }
+    }catch{/* Read-only capability probe failed. Full read is always safe. */}
+   }
   }
   const {data:rows,error}=await selectNotebook('data,revision','notebookReads');if(error)throw error;
   requireFullRead=false;
@@ -200,9 +244,17 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     if(sameNotebookValue(content,result.base)&&remote){lastStage='verified';status('Saved to cloud');continue;}
     lastStage='save notebook';
     const requestId=crypto.randomUUID();
-    const {data:written,error:writeError}=await writeNotebook({
-     p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null
-    });
+    const whole={p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null};
+    const patch=learningProtocol&&remote?learningPatch(result.base,content):null;
+    const delta=patch?{p_changes:patch,p_expected_revision:result.revision,p_request_id:requestId}:null;
+    let outcome;
+    if(delta&&bytes(delta)<bytes(whole)){
+     outcome=await writeNotebook(delta,'patch_learning_records');
+     // Only definitive "function absent" permits a fallback write; ambiguous
+     // responses are reconciled on the next sync without retransmitting blindly.
+     if(missingLearningRPC(outcome.error)){learningProtocol=false;outcome=await writeNotebook(whole);}
+    }else outcome=await writeNotebook(whole);
+    const {data:written,error:writeError}=outcome;
     if(writeError){if(writeError.message?.includes('revision_conflict')){status('Another device changed this notebook · retrying');again=true;continue;}throw writeError;}
     if(!active())return;
     if(blocked())return;
