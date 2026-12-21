@@ -1325,10 +1325,18 @@ export const plannerCategories = [
     tint: '#f5e9df',
   },
   {
+    id: 'cooking',
+    title: 'Cooking & Food',
+    summary: 'Collect recipes, plan meals and organise ingredients for cooking.',
+    templates: ['meal-week'],
+    ink: '#985132',
+    tint: '#f8e7d9',
+  },
+  {
     id: 'health',
     title: 'Health and Fitness',
-    summary: 'Plan meals and movement in a way that works for you.',
-    templates: ['meal-week', 'gym'],
+    summary: 'Plan exercise and movement in a way that works for you.',
+    templates: ['gym'],
     ink: '#416358',
     tint: '#e3efe7',
   },
@@ -1364,6 +1372,7 @@ export const plannerIcons = {
   money:
     '<path d="M3 7a2 2 0 0 1 2-2h12v3M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7m18 4h-5a2 2 0 0 0 0 4h5"/><path d="M16 13h.2"/>',
   home: '<path d="m3 11 9-7 9 7m-2-1v9a1 1 0 0 1-1 1h-4.5v-5h-3v5H6a1 1 0 0 1-1-1v-9m10-3V4.5h3V9"/>',
+  cooking: '<path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 3-4 6-4 10h4m0-10v18"/>',
   health:
     '<path d="M12 20S3.5 15 3.5 9.7a4.6 4.6 0 0 1 8.5-2.5A4.6 4.6 0 0 1 20.5 9.7C20.5 15 12 20 12 20Z"/><path d="M5.4 12h4.3l1.5-2.5 1.7 5 1.3-2.5h4.4"/>',
   work: '<rect x="3.5" y="8" width="17" height="11.5" rx="2"/><path d="M8.5 8V6.5A1.5 1.5 0 0 1 10 5h4a1.5 1.5 0 0 1 1.5 1.5V8m-12 4.5c5 2.3 12 2.3 17 0M11 14h2v2h-2Z"/>',
@@ -1433,7 +1442,7 @@ export const plannerCatalogueTools = {
     title: 'Meal & Recipe Planner',
     summary: 'Keep recipes, meal plans and shopping together.',
     mode: 'meals',
-    search: 'food cooking nutrition meal recipe shopping',
+    search: 'food cooking nutrition meal recipe shopping health',
   },
   gym: {
     title: 'Gym Workout Planner',

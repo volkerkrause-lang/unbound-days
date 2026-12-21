@@ -11,10 +11,10 @@ test('pinning, completing and archiving a form preserve writing and round-trip a
 
 test('the catalogue adds Savings Finder and the other dedicated planners without changing the 43 existing form definitions',()=>{
  const c=harness();
- assert.deepEqual(Array.from(vm.runInContext('plannerCategories.map(c=>c.title)',c)),['Create a Survey','Self Improvement','Skills','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Health and Fitness','Career','Learning']);
+ assert.deepEqual(Array.from(vm.runInContext('plannerCategories.map(c=>c.title)',c)),['Create a Survey','Self Improvement','Skills','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Cooking & Food','Health and Fitness','Career','Learning']);
  assert.equal(vm.runInContext('new Set(plannerCategories.flatMap(c=>c.templates)).size',c),11);
  assert.equal(vm.runInContext('plannerCategories.flatMap(c=>c.templates).length',c),11);
- assert.equal(vm.runInContext('new Set(Object.values(plannerIcons)).size',c),11);
+ assert.equal(vm.runInContext('new Set(Object.values(plannerIcons)).size',c),12);
  assert.equal(vm.runInContext('new Set(plannerTemplates.map(t=>t.id)).size',c),43);
  vm.runInContext("plannerCategory='skills';plannerSearch=''",c);
  assert.match(vm.runInContext('plannerCatalogue()',c),/data-planner-choice="diy"/);
@@ -38,7 +38,7 @@ test('search crosses sections and saved answers are unaffected by navigation',()
 
 test('Holiday & Travel catalogue exposes only Travel Planner and Packing List',()=>{const c=harness();vm.runInContext("plannerCategory='travel';plannerSearch=''",c);const html=vm.runInContext('plannerCatalogue()',c);assert.equal((html.match(/class="planner-card"/g)||[]).length,2);assert.ok(html.includes('data-planner-choice="travel"'));assert.ok(html.includes('data-planner-template="pack-go"'));for(const label of ['Plan a Holiday Itinerary','Travel and Bookings','Plan Conference or Course Attendance','Plan a Day Out or Weekend Activities','Plan a Family Visit or Reunion'])assert.ok(!html.includes(label),label);});
 
-test('Health category opens the integrated Meal & Recipe Planner instead of the legacy weekly sheet',()=>{const c=harness();vm.runInContext("plannerCategory='health';plannerSearch=''",c);const html=vm.runInContext('plannerCatalogue()',c);assert.ok(html.includes('data-planner-choice=\"meals\"'));assert.ok(!html.includes('data-planner-template=\"meal-week\"'));vm.runInContext("plannerNew('meal-week')",c);assert.equal(vm.runInContext('plannerMode',c),'meals');assert.equal(vm.runInContext('section',c),'goals');});
+test('Cooking & Food opens the existing Meal & Recipe Planner; Health retains Gym',()=>{const c=harness();vm.runInContext("plannerCategory='cooking';plannerSearch=''",c);const html=vm.runInContext('plannerCatalogue()',c);assert.ok(html.includes('data-planner-choice=\"meals\"'));assert.ok(!html.includes('data-planner-template=\"meal-week\"'));assert.match(html,/Cooking & Food/);vm.runInContext("plannerCategory='health'",c);assert.doesNotMatch(vm.runInContext('plannerCatalogue()',c),/data-planner-choice="meals"/);assert.match(vm.runInContext('plannerCatalogue()',c),/Gym Workout Planner/);vm.runInContext("plannerNew('meal-week')",c);assert.equal(vm.runInContext('plannerMode',c),'meals');assert.equal(vm.runInContext('section',c),'goals');});
 
 test('catalogue search reaches integrated tools and empty categories send users to Build Your Own',()=>{
  const c=harness();

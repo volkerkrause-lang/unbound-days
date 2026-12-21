@@ -22,9 +22,9 @@ try{
   const catalogue=async()=>{await planning.click();await page.locator('[data-planner-choice="forms"]').click();};
   await catalogue();
   const names=await page.locator('#planner-catalogue .planner-category-heading strong').allTextContents();
-  assert.deepEqual(names,['Create a Survey','Self Improvement','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Health and Fitness','Career','Learning']);
+  assert.deepEqual(names,['Create a Survey','Self Improvement','Skills','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Cooking & Food','Health and Fitness','Career','Learning']);
   const icons=await page.locator('#planner-catalogue .planner-category-icon').evaluateAll(svg=>svg.map(el=>el.innerHTML));
-  assert.equal(new Set(icons).size,10);
+  assert.equal(new Set(icons).size,12);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   const old=page.locator('[data-planner-open="old"]').first();
   await old.click();await page.locator('[data-entry="form:old:flow-context"]').waitFor();
@@ -32,7 +32,7 @@ try{
   assert.equal(await page.locator('[data-entry="form:old:section-0"]').inputValue(),'Keep the original writing');
   await catalogue();
   const categories={
-   growth:['DIY Workshop'],relationship:[],family:[],travel:['Travel Planner','Packing List'],money:['Budget Planner'],home:['Shopping List','Moving Planner'],health:['Meal & Recipe Planner','Gym Workout Planner'],work:[],learning:['Flashcard Studio']
+   growth:[],skills:['DIY Workshop'],relationship:[],family:[],travel:['Travel Planner','Packing List'],money:['Budget Planner','Savings Finder'],home:['Shopping List','Moving Planner'],cooking:['Meal & Recipe Planner'],health:['Gym Workout Planner'],work:[],learning:['Flashcard Studio']
   };
   const root=page.locator('#planner-catalogue');
   for(const [id,tools] of Object.entries(categories)){
@@ -60,7 +60,7 @@ try{
   assert.equal(entries['form:old:section-0'],'Keep the original writing');
   assert.equal(entries['form:old:deleted'],undefined);
   assert.deepEqual(errors,[]);
-  console.log(name+': ten illustrated categories, six working launchers, new search and legacy form preservation passed');
+  console.log(name+': twelve illustrated categories, six working launchers, new search and legacy form preservation passed');
   await page.close();
  }
 } finally {await browser.close();}
