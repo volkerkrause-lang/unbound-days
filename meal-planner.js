@@ -1,7 +1,8 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.325';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.325';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe} from './meal-ai.js?v=0.4.325';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.325';
+import {featureHelpIcon} from './feature-help.js?v=0.4.326';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.326';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.326';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe} from './meal-ai.js?v=0.4.326';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.326';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 export const recipeCategories=['Breakfast','Lunch','Dinner','Snacks','Desserts','Uncategorised'];
@@ -210,7 +211,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
   function aiPanel(calendar=false){
     const provider=getPersonalAIProvider();
     return `<details class="mp-ai-recipe" data-meal-ai-panel${calendar?' data-meal-ai-calendar':''}>
-      <summary><span aria-hidden="true">✦</span> Create recipe with AI</summary>
+      <summary><span aria-hidden="true">✦</span> Create recipe with AI${featureHelpIcon('recipe-ai','mp-recipe-help')}</summary>
       <div class="mp-ai-content">
         <p>Open your AI, describe your meal, then copy its recipe and paste it here.</p>
         <details class="mp-ai-provider-options" ${provider?'':'open'}><summary>AI provider</summary><label>Your AI<select data-meal-ai-provider>${personalAIOptions(provider).replace('Ask each time','Choose your AI')}</select></label></details>
@@ -224,7 +225,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
   }
   function webPanel(calendar=false){
     return `<details class="mp-ai-recipe mp-web-recipe" data-meal-web-panel${calendar?' data-meal-web-calendar':''}>
-      <summary><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg> Find recipes on the web</summary>
+      <summary><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg> Find recipes on the web${featureHelpIcon('recipe-web','mp-recipe-help')}</summary>
       <div class="mp-ai-content">
         <label>What would you like to cook?<input type="search" data-meal-web-query data-no-writing-tools maxlength="200" placeholder="e.g. easy chicken paella"></label>
         <button type="button" class="mp-button" data-meal-web-search>Search in browser ↗</button>
