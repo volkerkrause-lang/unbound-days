@@ -137,3 +137,26 @@
 .mp-recipe-photo-file{position:relative;display:inline-flex;align-items:center;min-height:44px;border:1px solid #bcccba;background:#edf2e7;color:#284938;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:.86rem}
 .mp-recipe-photo-file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .mp-recipe-photo-file:focus-within{outline:2px solid #486956}
+
+/* Cookbook: warm stationery colours, no horizontal scrolling or new assets. */
+.meal-planner .mp-header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#e9efdf,#f8e9d2 60%,#f4dace);border-color:#e3d8c5}
+.mp-header .mp-kicker{margin:0 0 6px;color:#587051}
+.mp-header-art{font-size:2.6rem;color:#69846c;line-height:1;padding:8px;flex:none}
+.mp-discovery-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.mp-discovery-pair .mp-ai-recipe{margin:8px 0 12px;background:#e9efe4;border-color:#cdddc9}
+.mp-discovery-pair .mp-web-recipe{background:#f8e9dc;border-color:#e7d1bb}
+.mp-category-nav{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 15px}
+.mp-category-chip{--category-bg:#f2ece3;--category-ink:#675842;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 10px;background:var(--category-bg);color:var(--category-ink);border:1px solid transparent;border-radius:12px;font:inherit;font-size:.82rem;cursor:pointer}
+.mp-category-chip small{font-size:.7rem;opacity:.85}
+.mp-category-chip[aria-pressed=true]{border-color:var(--category-ink);box-shadow:inset 0 0 0 1px var(--category-ink)}
+.mp-category-chip[data-mp-category=breakfast],.mp-recipe-card[data-category=breakfast]{--category-bg:#fff0c9;--category-ink:#795a19}
+.mp-category-chip[data-mp-category=lunch],.mp-recipe-card[data-category=lunch]{--category-bg:#e2eddc;--category-ink:#426140}
+.mp-category-chip[data-mp-category=dinner],.mp-recipe-card[data-category=dinner]{--category-bg:#e0e9f1;--category-ink:#38566e}
+.mp-category-chip[data-mp-category=snacks],.mp-recipe-card[data-category=snacks]{--category-bg:#f7e2d3;--category-ink:#8a4e32}
+.mp-category-chip[data-mp-category=desserts],.mp-recipe-card[data-category=desserts]{--category-bg:#f1dfec;--category-ink:#804769}
+.mp-recipe-card .mp-food-art{background:var(--category-bg,#f3eadb);color:var(--category-ink,#745b39)}
+.mp-card-copy .mp-category-tag{align-self:flex-start;background:var(--category-bg,#f2ece3);color:var(--category-ink,#675842);border-radius:6px;padding:2px 6px;font-size:.71rem}
+.mp-category-editor{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.82rem;color:#506051;margin:10px 0}
+.mp-category-editor select{width:auto;max-width:100%;min-height:40px;border:1px solid #d8d9c7;border-radius:8px;padding:6px 12px;color:#35463c;background:#fff}
+.mp-button.mp-added-confirmation{background:#e2efde;color:#285a36;border-color:#77a484}
+@media(max-width:560px){.mp-discovery-pair{grid-template-columns:1fr;gap:0}.mp-discovery-pair .mp-ai-recipe{margin:5px 0}.mp-header-art{font-size:2rem}.mp-category-chip{min-height:39px;padding:6px 9px}}

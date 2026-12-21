@@ -339,3 +339,43 @@ test('meal cookbook merges independent additions and keeps the original JSON for
  const newMerge=reconcile({...state,_cloud:{revision:1,base:empty()},entries:{[key]:JSON.stringify({recipes:[recipe('phone','Phone')],meals:[]})}},{data:{...cloud,entries:{[key]:JSON.stringify({recipes:[recipe('ipad','iPad')],meals:[]})}},revision:2},empty());
  assert.deepEqual(newMerge.conflicts,[]);assert.equal(newMerge.data.entries[key].recipes.length,2);
 });
+
+test('cookbook changes can sync independently while other notebook conflicts remain unresolved',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  const key='meal-planner:data',recipe=(id)=>({id,title:id,ingredients:[],instructions:[],yield:2});
+  const paste=recipe('paste'),paella=recipe('paella'),salmon=recipe('salmon'),curry=recipe('curry');
+  const make=recipes=>JSON.stringify({recipes,meals:[],pantry:['salt'],view:'cookbook'});
+  const base={...empty(),entries:{[key]:make([paste,paella]),note:'base'}};
+  const phone={...structuredClone(base),entries:{[key]:make([paella,salmon,curry]),note:'phone draft'},_cloud:{revision:1,base:structuredClone(base)}};
+  let cloud={...structuredClone(base),entries:{...base.entries,note:'cloud draft'}},revision=2,lastRequest=null,writes=0;
+  const client={from:()=>({select:columns=>({limit:async()=>({data:[columns==='revision'?{revision}:columns==='revision,last_request'?{revision,last_request:lastRequest}:{data:structuredClone(cloud),revision}]})})}),rpc:async(name,request)=>{
+    assert.equal(name,'patch_learning_records');assert.equal(request.p_expected_revision,revision);assert.deepEqual(Object.keys(request.p_changes),[key]);
+    cloud.entries[key]=request.p_changes[key];lastRequest=request.p_request_id;writes++;return {data:{revision:++revision}};
+  }};
+  let editing=true;
+  let cleanPicker=false;
+  const engine=state=>createSync({client,getState:()=>state,empty,editing:()=>editing,canReceiveRecipes:()=>cleanPicker,setCloud:x=>{state._cloud=x;},receiveRecipes:recipes=>{state.entries[key]=JSON.stringify({...JSON.parse(state.entries[key]),recipes});},apply:()=>assert.fail('unrelated conflicts must not be resolved'),persist:async()=>{},status(){},conflict(){}});
+  const p=engine(phone);await p.sync();assert.equal(writes,1,'outbound saved recipes sync even while the editor is open');
+  await p.sync();
+  assert.equal(writes,1);assert.deepEqual(JSON.parse(cloud.entries[key]).recipes,[paella,salmon,curry]);assert.equal(cloud.entries.note,'cloud draft');assert.equal(phone.entries.note,'phone draft');
+  assert.equal(phone._cloud.revision,1);assert.deepEqual(phone._cloud.partialRecipeBase,[paella,salmon,curry]);
+  const ipad={...structuredClone(base),entries:{...base.entries,note:'iPad draft'},_cloud:{revision:1,base:structuredClone(base)}};
+  const i=engine(ipad);await i.sync();assert.deepEqual(JSON.parse(ipad.entries[key]).recipes,[paste,paella],'dirty editor is not interrupted');assert.equal(i.stage,'cookbook waiting for editor');
+  cleanPicker=true;await i.sync();await i.sync();assert.equal(writes,1);assert.deepEqual(JSON.parse(ipad.entries[key]).recipes,[paella,salmon,curry]);assert.equal(ipad.entries.note,'iPad draft');
+  // The old removed recipe must not reappear on refresh or be duplicated.
+  assert.deepEqual(ipad._cloud.partialRecipeBase,[paella,salmon,curry]);
+ }finally{delete globalThis.navigator;}
+});
+
+test('independent cookbook refuses same-recipe conflicts and a deletion that strands a remote meal',async()=>{
+ const {independentCookbook}=await import('../account-sync.js');
+ const key='meal-planner:data',recipe={id:'r',title:'Original'};
+ const mk=(recipes,meals=[])=>JSON.stringify({recipes,meals});
+ const base={...empty(),entries:{[key]:mk([recipe]),note:'original'}};
+ let local={...structuredClone(base),_cloud:{revision:1,base},entries:{[key]:mk([{...recipe,title:'Phone'}]),note:'phone'}};
+ let remote={data:{...base,entries:{[key]:mk([{...recipe,title:'iPad'}]),note:'cloud'}},revision:2};
+ assert.equal(independentCookbook(local,remote,reconcile(local,remote,empty())),null);
+ local.entries[key]=mk([]);remote.data.entries[key]=mk([recipe],[{id:'planned',recipeId:'r'}]);
+ assert.equal(independentCookbook(local,remote,reconcile(local,remote,empty())),null);
+});
