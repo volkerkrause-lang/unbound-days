@@ -1,8 +1,8 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.334';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.334';
-import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.334';
-import {accountConfig} from './account-config.js?v=0.4.334';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.334';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.335';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.335';
+import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.335';
+import {accountConfig} from './account-config.js?v=0.4.335';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.335';
 
 const token=location.hash.slice(1);
 const by=id=>document.getElementById(id);
@@ -13,7 +13,7 @@ const button=(value,action,cls)=>{const e=el('button',value,cls);e.type='button'
 let signature='', busy=false, loading=false, halted=false, coverRevision=null, lastCover=0;
 // Keep the guest cover and its local display option identical to the owner's.
 const originalCover=by('guest-cover');
-originalCover.outerHTML=coverDisplayMarkup(originalCover.outerHTML,'shared');
+originalCover.outerHTML=coverDisplayMarkup(originalCover.outerHTML);
 const cover=by('guest-cover');
 let current=null,history=null,historyTimer;
 const historyHost=by('guest-history');historyHost.innerHTML=historyButtons('data-guest-history');

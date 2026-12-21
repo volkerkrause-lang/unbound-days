@@ -59,3 +59,7 @@ body:has(.task-selection-toolbar) .todo-view>.task-quick,body:has(.task-selectio
 .todo-view #task-quick .task-quick-schedule :is(select,input){box-sizing:border-box;width:auto;max-width:100%;min-height:32px;padding:4px 8px;border:1px solid #bfcbbf;border-radius:7px;background:#fffdf8;color:var(--ink);font:inherit}
 .todo-view #task-quick .task-quick-schedule :is(select,input):focus-visible{outline:2px solid #467890;outline-offset:2px}
 @media(max-width:650px){.todo-view #task-quick .task-quick-schedule :is(select,input){min-height:44px;font-size:16px}}
+
+/* Match the new-task card's handwriting while retaining native date controls. */
+.todo-view #task-quick .task-quick-schedule label,
+.todo-view #task-quick .task-quick-schedule :is(select,input){font:22px/1.15 var(--hand)}
