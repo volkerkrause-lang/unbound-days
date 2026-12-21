@@ -22,7 +22,7 @@ try{
    ['home','Moving Planner','moving-planner','.moving-planner,.move-v2,.move-planner'],
    ['home','Shopping List','shopping','.shopping-sheet'],
    ['health','Gym Workout Planner','gym','[data-gym-add]'],
-   ['health','Meal & Recipe Planner','meals','.meal-planner'],
+   ['cooking','Meal & Recipe Planner','meals','.meal-planner'],
    ['learning','Flashcard Studio','learning','[data-learning-sheet]'],
    ['money','Budget Planner','household-budget','.budget-planner']
   ];

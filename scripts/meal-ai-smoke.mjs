@@ -75,7 +75,7 @@ try{
   await form.getByRole('button',{name:'Close',exact:true}).click();
   await page.locator('.section-tabs [data-section=goals]').click();
   await page.locator('[data-planner-choice=forms]').click();
-  await page.locator('[data-planner-category=health]').click();
+  await page.locator('[data-planner-category=cooking]').click();
   await page.locator('[data-planner-choice=meals]').click();
   const mp=page.locator('.meal-planner');
   await mp.getByRole('button',{name:'My cookbook',exact:true}).click();

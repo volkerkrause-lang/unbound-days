@@ -79,7 +79,7 @@ try{
     await page.locator('[data-planner-category='+category+']').click();
     await page.locator('[data-planner-choice='+tool+']').click();
    };
-   await planning('health','meals');
+   await planning('cooking','meals');
    const cookbook=page.locator('.meal-planner [data-mp-view=cookbook]').first();
    if(!await page.locator('.meal-planner [data-mp-form=recipe]').first().isVisible())await cookbook.click();
    await page.locator('.meal-planner [data-mp-form=recipe]').first().click();
@@ -96,7 +96,7 @@ try{
    if(await cover.isVisible())await cover.click();
    // The notebook remembers its last section, but planning catalogue is still reachable.
    await tabs.locator('[data-section=goals]').click();
-   const back=page.getByRole('button',{name:'Back to Health and Fitness',exact:true});
+   const back=page.getByRole('button',{name:'Back to Cooking & Food',exact:true});
    if(await back.isVisible())await back.click();
    const previous=page.getByRole('button',{name:'Back to Categories',exact:true});
    if(await previous.isVisible())await previous.click();

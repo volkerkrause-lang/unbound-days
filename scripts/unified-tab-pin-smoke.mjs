@@ -52,7 +52,7 @@ try{
   await pin.click();await nav().locator('[data-nav-tab-id="form:qa"]').waitFor();
   await pin.click();assert.equal(await nav().locator('[data-nav-tab-id="form:qa"]').count(),0);
   assert.equal((await stored()).entries['form:qa:title'],'My test form');
-  for(const [category,tool] of [['travel','travel'],['health','meals']]){
+  for(const [category,tool] of [['travel','travel'],['cooking','meals']]){
    await launch();
    await page.locator(`[data-planner-category=${category}]`).click();
    await page.locator(`.page-content [data-planner-choice=${tool}]`).click();
