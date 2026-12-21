@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const url=new URL(process.env.UNBOUND_TEST_URL||'http://localhost:4173/'),proxy=process.env.UNBOUND_TEST_PROXY;
-const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 const bad='{"version":1,"notes":[';
 const mirror={version:1,events:[],tasks:[],notes:[],entries:{},ink:{},settings:{cover:0,owner:'Recovered example'},savedAt:'2026-12-02T12:00:00Z'};
 const user={id:'00000000-0000-4000-8000-000000000043',email:'startup@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};

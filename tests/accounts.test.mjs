@@ -220,3 +220,75 @@ test('Flashcard Studio entries are valid notebook data without converting or dro
  assert.equal(validNotebookEntry('learning:unrecognised:card-1',data['learning:card:card-1']),false);
  assert.equal(validNotebookEntry('learning:settings',[]),false);
 });
+
+test('atomic save receipt verifies exact write without downloading the notebook again',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  let remote={data:{...empty(),entries:{paper:'x'.repeat(1_000_000)}},revision:1,last_request:'initial'};
+  let state={...structuredClone(remote.data),_cloud:{revision:1,base:structuredClone(remote.data)}};
+  const client={from:()=>({select:columns=>({limit:async()=>({data:[columns==='revision'?{revision:remote.revision}:columns==='revision,last_request'?{revision:remote.revision,last_request:remote.last_request}:structuredClone(remote)]})})}),rpc:async(name,args)=>{
+   assert.equal(args.p_expected_revision,remote.revision);
+   remote={data:structuredClone(args.p_data),revision:remote.revision+1,last_request:args.p_request_id};
+   return {data:{revision:remote.revision}};
+  }};
+  const sync=createSync({client,getState:()=>state,empty,setCloud:m=>{state._cloud=m;},apply:(data,meta)=>state={...data,_cloud:meta},persist:async()=>{},status:()=>{},conflict:()=>assert.fail('unexpected conflict')});
+  await sync.sync();const before=sync.usage;
+  state.entries.note='next';
+  assert.equal(await sync.sync(),undefined);const after=sync.usage;
+  assert.equal(state._cloud.revision,2);assert.equal(remote.data.entries.note,'next');
+  assert.equal(after.notebookReads-before.notebookReads,0);
+  assert.equal(after.receiptConfirmed-before.receiptConfirmed,1);
+  assert.equal(after.metadataReads-before.metadataReads,1);
+  assert.equal(after.writes-before.writes,1);
+  assert(after.downloadBytes-before.downloadBytes<200,'only small receipt and revision responses');
+  assert(after.uploadBytes-before.uploadBytes>1_000_000,'the original upload is still full');
+  await sync.sync();assert.equal(sync.usage.writes,1,'unchanged poll does not upload');
+ }finally{delete globalThis.navigator;}
+});
+test('missing or mismatched receipt falls back to comparison; another revision is never accepted',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  for(const mode of ['unsupported','mismatch','newer','corrupt','wrong-rpc-revision']){
+   let remote={data:empty(),revision:1,last_request:'old'};
+   let state={...empty(),entries:{note:'draft'},_cloud:{revision:1,base:empty()}},status='';
+   const client={from:()=>({select:columns=>({limit:async()=>{
+    if(columns==='revision,last_request'){
+     if(mode==='unsupported')return {error:Error('unknown column')};
+     return {data:[{revision:remote.revision,last_request:'other-request'}]};
+    }
+    return {data:[structuredClone(remote)]};
+   }})}),rpc:async(name,args)=>{
+    remote={data:structuredClone(args.p_data),revision:mode==='newer'?3:2,last_request:args.p_request_id};
+    if(mode==='corrupt')remote.data.entries.note='wrong';
+    return {data:{revision:mode==='wrong-rpc-revision'?3:2}};
+   }};
+   const sync=createSync({client,getState:()=>state,empty,setCloud:m=>{state._cloud=m;},apply:(data,meta)=>state={...data,_cloud:meta},persist:async()=>{},status:s=>status=s,conflict:()=>assert.fail('unexpected conflict')});
+   const result=await sync.sync();
+   assert.equal(sync.usage.receiptConfirmed,0);
+   if(['unsupported','mismatch'].includes(mode)){assert.equal(result,undefined);assert.equal(state._cloud.revision,2);assert.equal(status,'Saved to cloud');assert.equal(sync.usage.notebookReads,2);}
+   else{assert(result?.error);assert.equal(state._cloud.revision,1);assert.equal(state.entries.note,'draft');}
+  }
+ }finally{delete globalThis.navigator;}
+});
+test('receipt in actual database stores exact request, revision and content atomically',async()=>{
+ const db=new PGlite();try{
+  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
+  await db.exec(await readFile(new URL('../supabase/migrations/202610140001_accounts.sql',import.meta.url),'utf8'));
+  await db.query('insert into auth.users values($1),($2)',[A,B]);
+  await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${A}',false);`);
+  const request=crypto.randomUUID(),data={...empty(),entries:{note:'Synthetic content'}};
+  const saved=(await db.query('select public.save_notebook($1::jsonb,0,$2::uuid,null) as saved',[JSON.stringify(data),request])).rows[0].saved;
+  assert.deepEqual((await db.query('select revision,last_request,data from public.notebooks')).rows[0],{revision:saved.revision,last_request:request,data});
+  await assert.rejects(db.exec("update public.notebooks set revision=3"),/permission denied/);
+  await db.exec(`select set_config('request.jwt.claim.sub','${B}',false);`);
+  assert.equal((await db.query('select revision,last_request from public.notebooks')).rows.length,0);
+ }finally{await db.close();}
+});
+
+test('cloud save coalescing waits three seconds and caps continuous editing at ten seconds',async()=>{
+ const {cloudSaveDelay}=await import('../account-sync.js');
+ assert.equal(cloudSaveDelay(100,100),3000);
+ assert.equal(cloudSaveDelay(100,8100),2000);
+ assert.equal(cloudSaveDelay(100,10100),0);
+ assert.equal(cloudSaveDelay(100,11100),0);
+});

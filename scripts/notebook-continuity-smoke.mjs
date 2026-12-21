@@ -14,9 +14,9 @@ const key='budget:qa:data';
 const budget={version:1,active:'2026-11',months:{'2026-11':{name:'QA',categories:[{id:'bills',name:'Bills',kind:'expense',items:[{id:'bill',name:'Example payment',planned:3000,fixed:true,frequency:'Monthly'},{id:'delete-me',name:'Disposable example',planned:40,frequency:'One-off'}]}]}},goals:[],debts:[]};
 const db=new PGlite();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(process.env.UNBOUND_TEST_PROXY?{proxy:{server:process.env.UNBOUND_TEST_PROXY}}:{})});
-async function cloud(){return (await db.query('select data,revision from public.notebooks')).rows[0];}
+async function cloud(){return (await db.query('select data,revision,last_request from public.notebooks')).rows[0];}
 async function waitFor(predicate,message){for(let i=0;i<120;i++){if(await predicate())return;await new Promise(resolve=>setTimeout(resolve,150));}throw Error(message);}
-const errors=[];
+const errors=[];let receiptReads=0;
 async function device(width,height,beforeNotebookRead){
  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
  await ctx.addInitScript(session=>{
@@ -33,7 +33,9 @@ async function device(width,height,beforeNotebookRead){
   if(url.pathname==='/auth/v1/token')return send(session);
   if(url.pathname==='/rest/v1/notebooks'){
    await beforeNotebookRead?.();
-   const {data,revision}=await cloud();return send(url.searchParams.get('select')==='revision'?[{revision}]:[{data,revision}]);
+   const {data,revision,last_request}=await cloud(),columns=url.searchParams.get('select');
+   if(columns==='revision,last_request'){receiptReads++;return send([{revision,last_request}]);}
+   return send(columns==='revision'?[{revision}]:[{data,revision}]);
   }
   if(url.pathname==='/rest/v1/rpc/save_notebook'){
    const p=req.postDataJSON();
@@ -256,6 +258,7 @@ try{
  await desktop.locator('[data-section="calendar"]:visible').first().click();
  await resume(desktop);
  await desktop.waitForFunction(k=>document.querySelector('input[data-entry="'+k+'"]')?.value==='Offline mobile writing',priorityKey);
+ assert(receiptReads>0,'At least one exact server receipt was requested');
  assert.deepEqual(errors,[]);console.log('Offline mobile writing survived restart and appeared in the desktop day view.');
  console.log('Desktop edit, iPad cloud download and deletion, live refresh and three independent reloads passed.');
 }finally{await browser.close();await db.close();}
