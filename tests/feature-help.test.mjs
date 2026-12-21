@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {calendarDayHelp,settingsHelp,settingsHeading,featureHelpIcon,createHelpNarrator} from '../feature-help.js';
+import {calendarDayHelp,settingsHelp,plannerFeatureHelp,settingsHeading,featureHelpIcon,createHelpNarrator} from '../feature-help.js';
 test('all sixteen day features have distinct static explanations and accessible controls',()=>{
  assert.equal(Object.keys(calendarDayHelp).length,16);
  assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,16);
@@ -32,3 +32,5 @@ test('unavailable speech does not remove written help or throw',()=>{
 });
 
 test('settings help has static copy and accessible grouped headings',()=>{for(const [id,item] of Object.entries(settingsHelp)){assert.ok(item.text.length>30);assert.match(settingsHeading(id,item.title,'guide'),new RegExp('data-feature-help="'+id+'"'));assert.match(featureHelpIcon(id),/aria-label="Help: /);}});
+
+test('task and flashcard help uses accessible separate controls',()=>{for(const key of ['todo-task','todo-reminder','todo-ritual','flashcards-ai']){assert.ok(plannerFeatureHelp[key].text.length>50);assert.match(featureHelpIcon(key),/aria-haspopup="dialog"/);}});

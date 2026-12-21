@@ -32,7 +32,13 @@ export const settingsHelp=Object.freeze({
   'settings-backup':{title:'Backup & recovery',text:'Connect a backup provider, check other devices, export a recovery file or restore a previous copy. Always keep an export before restoring or clearing browser data.'},
   'settings-guide':{title:'Notebook guide',text:'Open How to Use for a short guide to writing, navigating the notebook, Google connections and installing Unbound on your home screen.'},
 });
-const helpContent={...calendarDayHelp,...settingsHelp};
+export const plannerFeatureHelp=Object.freeze({
+  'todo-task':{title:'Task',text:'Add something you want to get done. Choose today, tomorrow or another date to put it in the calendar, or leave the date blank to keep it only in this task list.'},
+  'todo-reminder':{title:'Reminder',text:'Add something you need to remember, choose a date and time, and save it to your calendar. You can review it on the day it is due.'},
+  'todo-ritual':{title:'Ritual',text:'Create a habit you want to repeat. Choose when it starts and how often it repeats, then tick it off in Daily Rituals on the calendar.'},
+  'flashcards-ai':{title:'Create flashcards with AI',text:'Open your preferred AI with Unbound’s ready-made prompt. Tell it what you want to learn and how many cards. Copy the flashcards it creates, return to Unbound and tap Paste cards to create your new deck.'},
+});
+const helpContent={...calendarDayHelp,...settingsHelp,...plannerFeatureHelp};
 const settingGlyphs={
   sync:'M3 10a9 9 0 0 1 15-5l2 3M20 3v5h-5M21 14a9 9 0 0 1-15 5l-2-3M4 21v-5h5',
   backup:'M4 8h16v12H4zM7 4h10l3 4M12 10v6m-3-3 3 3 3-3',

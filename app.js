@@ -1,27 +1,27 @@
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.314';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.314';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.314';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.314';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.314';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.314';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.315';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.315';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.315';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.315';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.315';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.315';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.314';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.314';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.314';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.314';
+} from './templates.js?v=0.4.315';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.315';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.315';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.315';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.314';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.314';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.314';
+} from './shared-notes.js?v=0.4.315';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.315';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.315';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -31,7 +31,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.314';
+} from './calendar-weather.js?v=0.4.315';
 import {
   newCovers,
   coverById,
@@ -39,22 +39,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.314';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.314';
+} from './cover-library.js?v=0.4.315';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.315';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.314';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.314';
+} from './note-media.js?v=0.4.315';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.315';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.314';
-import { createTaskSync } from './google-tasks.js?v=0.4.314';
+} from './event-colours.js?v=0.4.315';
+import { createTaskSync } from './google-tasks.js?v=0.4.315';
 import {
   lists as taskLists,
   setTaskDone,
@@ -70,18 +70,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.314';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.314';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.314';
-import { createTaskView } from './task-view.js?v=0.4.314';
-import { createTaskWidget } from './task-widget.js?v=0.4.314';
-import { createDictation } from './dictation.js?v=0.4.314';
-import * as Accounts from './accounts.js?v=0.4.314';
-import { mountAccounts } from './account-ui.js?v=0.4.314';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.314';
-import * as Gym from './gym.js?v=0.4.314';
-import * as PackGo from './pack-go.js?v=0.4.314';
-import { createMatrix } from './matrix.js?v=0.4.314';
+} from './tasks.js?v=0.4.315';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.315';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.315';
+import { createTaskView } from './task-view.js?v=0.4.315';
+import { createTaskWidget } from './task-widget.js?v=0.4.315';
+import { createDictation } from './dictation.js?v=0.4.315';
+import * as Accounts from './accounts.js?v=0.4.315';
+import { mountAccounts } from './account-ui.js?v=0.4.315';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.315';
+import * as Gym from './gym.js?v=0.4.315';
+import * as PackGo from './pack-go.js?v=0.4.315';
+import { createMatrix } from './matrix.js?v=0.4.315';
 import {
   dateKey,
   parseDate,
@@ -111,8 +111,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.314';
-import * as Google from './google.js?v=0.4.314';
+} from './calendar.js?v=0.4.315';
+import * as Google from './google.js?v=0.4.315';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -122,23 +122,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.314';
+} from './backup-recovery.js?v=0.4.315';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.314';
-import * as Dropbox from './dropbox.js?v=0.4.314';
-import * as Box from './box.js?v=0.4.314';
-import { cloudConfig } from './cloud-config.js?v=0.4.314';
+} from './backup-reminder.js?v=0.4.315';
+import * as Dropbox from './dropbox.js?v=0.4.315';
+import * as Box from './box.js?v=0.4.315';
+import { cloudConfig } from './cloud-config.js?v=0.4.315';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.314';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.314';
+} from './sync.js?v=0.4.315';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.315';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -160,7 +160,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.314';
+} from './planning-builder.js?v=0.4.315';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -173,7 +173,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.314';
+} from './idea-workspace.js?v=0.4.315';
 import {
   isScheduled,
   isComplete,
@@ -182,24 +182,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.314';
+} from './rituals.js?v=0.4.315';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.314';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.314';
-import * as TravelPlanner from './travel-planner.js?v=0.4.314';
-import * as TravelDocument from './travel-extractor.js?v=0.4.314';
-import * as MealPlanner from './meal-planner.js?v=0.4.314';
+} from './quick-capture.js?v=0.4.315';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.315';
+import * as TravelPlanner from './travel-planner.js?v=0.4.315';
+import * as TravelDocument from './travel-extractor.js?v=0.4.315';
+import * as MealPlanner from './meal-planner.js?v=0.4.315';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.314';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.314';
+} from './budget-planner.js?v=0.4.315';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.315';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -351,7 +351,7 @@ const emptyState = () => ({
   googleCalendars: [],
 });
 let ideaCollectionFilter = 'inbox',
-  ideaInboxOpen = null;
+  ideaInboxOpen = false;
 let startupReady = false;
 let backupReminderGoogleReady = !Accounts.user,
   backupReminderDropboxReady = false;
@@ -2876,6 +2876,7 @@ function compactWeekTitle(day) {
 }
 const dayFeatureHelp=installFeatureHelp();
 function render() {
+  if (closed || section !== 'launchpad') ideaInboxOpen = false;
   dayFeatureHelp.closePage();
   document
     .querySelectorAll('body > .weather-scrim,body > .weather-popover')
@@ -4057,6 +4058,44 @@ const noteMedia = createNoteMedia({
     confirm: confirmAction,
   },
 });
+const paperPresets = [['blank','Plain'],['lined','Ruled'],['grid','Squared'],['checklist','Tick List'],['dots','Dotted']];
+function showPaperLibrary() {
+  if (!noteId || !state.notes.some(n=>n.id===noteId)) return;
+  const current = entry(paperEntry(noteId)) || 'blank', selected=entry(paperEntry(noteId,'library'));
+  const prefix=paperEntry('paper-library','');
+  const items=Object.keys(state.entries).filter(k=>k.startsWith(prefix)&&k.endsWith(':image'))
+    .map(k=>({id:k.slice(prefix.length,-6),image:entry(k)}))
+    .filter(item=>/^[-a-zA-Z0-9]+$/.test(item.id)&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(item.image));
+  openModal('Paper library',`<p class="scratch-note">Choose a paper for this page. Your handwriting stays in place.</p><div class="idea-paper-library">${paperPresets.map(([key,label])=>`<button type="button" data-paper-choice="${key}" aria-pressed="${current===key}"><span class="paper-swatch idea-paper-${key}"></span><strong>${label}</strong></button>`).join('')}${entry(paperEntry(noteId,'custom'))?`<button type="button" data-paper-choice="custom" aria-pressed="${current==='custom'&&!selected}"><span class="paper-swatch paper-file-swatch">▧</span><strong>Imported paper</strong></button>`:''}${items.map(item=>`<button type="button" data-paper-library-id="${esc(item.id)}" aria-pressed="${current==='custom'&&selected===item.id}"><img class="paper-swatch" src="${esc(item.image)}" alt="" loading="lazy"><strong>${esc(entry(paperEntry('paper-library',item.id+':title'))||'AI paper')}</strong></button>`).join('')}</div><div class="paper-library-actions">${aiPhotoButton('data-ai-notebook-paper','Create paper with AI')}<button type="button" class="secondary" data-action="idea-custom-paper">Import paper</button></div><p class="scratch-note">AI paper is saved in your library for use on other pages. Ask for a clean background with room to write.</p>`);
+}
+async function chooseIdeaPaper(paper,library='') {
+  const note=noteId;
+  if(!note||!state.notes.some(n=>n.id===note))return;
+  if(await saveNotebookPatch({[paperEntry(note)]:paper,[paperEntry(note,'library')]:library||undefined},{},{mirrorFirst:true})){
+    closeModal();render();
+  }else toast('Paper could not be saved. Please try again.');
+}
+function deleteAllQuickNotes(){
+  if(ideaCollectionFilter!=='inbox')return;
+  const roots=new Set(state.notes.filter(n=>!n.parentIdeaId&&!n.collectionId&&n.quickCapture&&n.quickCaptureInbox!==false).map(n=>n.id));
+  if(!roots.size)return;
+  const count=state.notes.filter(n=>roots.has(n.id)||roots.has(n.parentIdeaId)).length,key=KEY;
+  confirmAction('Delete all Quick Notes?',`${roots.size} quick notes (${count} pages) will move to Recently deleted. Collections and saved notebook pages stay unchanged.`,async()=>{
+    if(KEY!==key||accountLocked||storageCorrupt||externalChange)throw Error('Notebook changed. Reopen Quick Notes and try again.');
+    const eligible=new Set(state.notes.filter(n=>roots.has(n.id)&&!n.parentIdeaId&&!n.collectionId&&n.quickCapture&&n.quickCaptureInbox!==false).map(n=>n.id));
+    const pages=state.notes.filter(n=>eligible.has(n.id)||eligible.has(n.parentIdeaId));
+    if(!pages.length)return;
+    snapshot();
+    const oldNotes=state.notes,oldTrash=state.trash,oldNote=noteId;
+    const ids=new Set(pages.map(n=>n.id)),time=new Date().toISOString();
+    state.trash=[...pages.map(item=>({id:id(),collection:'notes',item:structuredClone(item),time,bulkQuickNote:true})),...state.trash];
+    state.notes=state.notes.filter(n=>!ids.has(n.id));
+    if(ids.has(noteId))noteId=null;
+    const saved=save();
+    if(!saved){await mirrorQueue;if(storageError){state.notes=oldNotes;state.trash=oldTrash;noteId=oldNote;throw Error('Could not save the deletion. Your notes are still here.');}}
+    render();
+  },'Delete all Quick Notes');
+}
 function notebookPhotoFromAI(button) {
   const key = KEY,
     note = noteId,
@@ -4071,16 +4110,19 @@ function notebookPhotoFromAI(button) {
     !externalChange;
   if (!active()) return;
   openAIPhotoSource({
-    title: paper ? 'Create a paper background' : 'Create an image for this page',
+    title: paper ? 'Create paper with AI' : 'Create an image for this page',
+    paper,
     isActive: active,
     onPhoto: async ({ file, dataURL }) => {
       if (paper) {
+        const libraryId=id();
         const saved = await saveNotebookPatch({
-          [paperEntry(note, 'custom')]: dataURL,
-          [paperEntry(note, 'custom-type')]: 'image/jpeg',
+          [paperEntry('paper-library',libraryId+':image')]: dataURL,
+          [paperEntry('paper-library',libraryId+':title')]: 'AI paper · '+new Date().toLocaleDateString('en-GB'),
+          [paperEntry(note,'library')]:libraryId,
           [paperEntry(note)]: 'custom',
-        });
-        if (saved && active()) render();
+        },{},{mirrorFirst:true});
+        if (saved && active()) {closeModal();render();}
         return saved;
       }
       const added = await noteMedia.addTo(note, file, null, key, active);
@@ -4090,6 +4132,8 @@ function notebookPhotoFromAI(button) {
   });
 }
 document.addEventListener('click', (event) => {
+  const choice=event.target.closest?.('[data-paper-choice],[data-paper-library-id]');
+  if(choice){if(choice.dataset.paperLibraryId)chooseIdeaPaper('custom',choice.dataset.paperLibraryId);else chooseIdeaPaper(choice.dataset.paperChoice);return;}
   const button = event.target.closest?.('[data-ai-notebook-image],[data-ai-notebook-paper]');
   if (button) notebookPhotoFromAI(button);
 });
@@ -4122,11 +4166,9 @@ function renderLaunchpad() {
   )
     .filter((item) => !item.parentIdeaId)
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  // Make saved links discoverable immediately on first entry. Keep the user's
-  // explicit close choice for later renders in the same session.
-  if (ideaInboxOpen === null && inboxItems.length) ideaInboxOpen = true;
+
   const collectionNav = `<nav class="idea-inbox-nav" aria-label="Quick Notes and collections"><button type="button" data-idea-filter="inbox" aria-pressed="${ideaCollectionFilter === 'inbox'}">Quick Notes <small>${ideas.filter((item) => item.quickCapture && item.quickCaptureInbox !== false && !item.collectionId && !item.parentIdeaId).length}</small></button>${state.collections.map((collection) => `<button type="button" data-idea-filter="${esc(collection.id)}" aria-pressed="${ideaCollectionFilter === collection.id}">${esc(collection.name)} <small>${ideas.filter((item) => item.collectionId === collection.id && !item.parentIdeaId).length}</small></button>`).join('')}<button type="button" data-action="idea-collection-create">+ Collection</button></nav>${selectedCollection ? `<div class="idea-collection-manage"><button type="button" data-action="idea-collection-rename" data-collection-id="${esc(selectedCollection.id)}">Rename</button><button type="button" data-action="idea-collection-delete" data-collection-id="${esc(selectedCollection.id)}">Delete collection</button></div>` : ''}`;
-  const inboxList = `<h2 class="small-heading">${selectedCollection ? esc(selectedCollection.name) : 'Quick Notes'} · ${inboxItems.length}</h2>${
+  const inboxList = `<div class="idea-inbox-title"><h2 class="small-heading">${selectedCollection ? esc(selectedCollection.name) : 'Quick Notes'} · ${inboxItems.length}</h2>${!selectedCollection && inboxItems.length ? '<button type="button" class="text-action danger" data-action="quick-notes-delete-all">Delete all</button>' : ''}</div>${
     inboxItems
       .map((item) => {
         const safe = normaliseShareUrl(item.sharedUrl),
@@ -4187,10 +4229,10 @@ function renderLaunchpad() {
     .join('');
   const list = collectionNav + inboxList + savedList;
   if (!n)
-    return `<div class="launchpad-layout bright-ideas-enhanced"><section class="launchpad-empty"><p class="empty-note">Start with a blank page for your next thought.</p><div class="launchpad-empty-actions"><button class="primary" data-action="quick-capture">+ Quick Notes</button><button class="secondary" data-action="idea-page">New idea</button><button class="secondary" data-action="idea-collections">Quick Notes &amp; Collections</button></div></section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Quick Notes">×</button></div>${collectionNav}<button class="primary" data-action="quick-capture">+ Quick Add</button>${inboxList}</aside></div>`;
+    return `<div class="launchpad-layout bright-ideas-enhanced"><section class="launchpad-empty"><p class="empty-note">Start with a blank page for your next thought.</p><div class="launchpad-empty-actions"><button class="primary" data-action="quick-capture">+ Quick Notes</button><button class="secondary" data-action="idea-page">New idea</button><button class="secondary" data-action="idea-collections" aria-expanded="${ideaInboxOpen}" aria-label="Open Quick Notes &amp; Collections">▤ Quick Notes &amp; Collections</button></div></section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Quick Notes">×</button></div>${collectionNav}<button class="primary" data-action="quick-capture">+ New quick note</button>${inboxList}</aside></div>`;
   const paper = entry(paperEntry(n.id)) || 'blank',
-    custom = entry(paperEntry(n.id, 'custom')),
-    customType = entry(paperEntry(n.id, 'custom-type')) || 'image/jpeg',
+    custom = entry(paperEntry(n.id, 'library')) ? entry(paperEntry('paper-library',entry(paperEntry(n.id,'library'))+':image')) || entry(paperEntry(n.id,'custom')) : entry(paperEntry(n.id, 'custom')),
+    customType = entry(paperEntry(n.id,'library')) && entry(paperEntry('paper-library',entry(paperEntry(n.id,'library'))+':image')) ? 'image/jpeg' : entry(paperEntry(n.id, 'custom-type')) || 'image/jpeg',
     converted = entry(paperEntry(n.id, 'mode')) === 'text';
   const background =
     paper === 'custom' && custom
@@ -4201,18 +4243,7 @@ function renderLaunchpad() {
   const tool = (icon, label, attrs) =>
     `<button type="button" class="idea-tool" ${attrs} aria-label="${label}" title="${label}">${noteIcon(icon)}</button>`;
   const toolbar = `<div class="idea-native-toolbar" role="toolbar" aria-label="Handwriting tools">
-  <label class="idea-tool-control paper-picker" title="Paper">${noteIcon('paper')}<span class="idea-tool-caption">Paper</span><select data-idea-paper aria-label="Paper">${[
-    ['grid', 'Squared'],
-    ['lined', 'Ruled'],
-    ['blank', 'Blank'],
-    ['checklist', 'Tick List'],
-    ['custom', 'Custom image'],
-  ]
-    .map(
-      ([value, label]) =>
-        `<option value="${value}" ${paper === value ? 'selected' : ''}>${label}</option>`,
-    )
-    .join('')}</select></label>
+  <button type="button" class="idea-tool idea-tool-captioned paper-picker" data-action="idea-paper-library" aria-label="Paper library"><span>${noteIcon('paper')}</span><small>Paper</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="pen" aria-label="Pen"><span>${noteIcon('pen')}</span><small>Pen</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="pencil" aria-label="Pencil"><span>${noteIcon('pencil')}</span><small>Pencil</small></button>
   <label class="idea-tool-control idea-colour" title="Choose Colour">${noteIcon('colour')}<span class="idea-tool-caption">Colour</span><input type="color" data-ink-colour value="${esc(state.settings.noteColour || ideaInkColour)}" aria-label="Choose colour"></label>
@@ -4224,7 +4255,7 @@ function renderLaunchpad() {
   <div class="idea-size-popover" data-idea-size-popover hidden role="group" aria-label="Stroke size"><label><span class="idea-size-label">Pen size</span><input type="range" min="1" max="40" step="1" value="${state.settings.notePenSize || state.settings.noteSize || ideaInkSize}" data-ink-size aria-label="Pen stroke thickness"><span class="idea-size-preview" aria-hidden="true"><i></i></span></label></div>
 </div>
 
-<div class="note-mode-switch" role="group" aria-label="Idea actions"><button type="button" data-action="idea-page" aria-label="New Idea"><span class="idea-action-icon" aria-hidden="true">💡</span><small>New Idea</small></button><button type="button" data-action="idea-add-page" aria-label="Add Page"><span class="idea-action-icon" aria-hidden="true">▧</span><small>Add Page</small></button><button type="button" data-note-mode="ink" aria-pressed="${!converted}"><span class="idea-action-icon" aria-hidden="true">✎</span><small>Draw</small></button><button type="button" data-note-mode="text" aria-pressed="${converted}"><span class="idea-action-icon" aria-hidden="true">⌨</span><small>Type / Scribble</small></button><button type="button" data-action="idea-collections" aria-label="Open Saved Ideas"><span class="idea-action-icon" aria-hidden="true">▤</span><small>Saved Ideas</small></button></div><input type="file" id="note-attachment-file" accept="image/*,audio/*,.pdf,.txt,.doc,.docx" hidden>`;
+<div class="note-mode-switch" role="group" aria-label="Idea actions"><button type="button" data-action="idea-page" aria-label="New Idea"><span class="idea-action-icon" aria-hidden="true">💡</span><small>New Idea</small></button><button type="button" data-action="idea-add-page" aria-label="Add Page"><span class="idea-action-icon" aria-hidden="true">▧</span><small>Add Page</small></button><button type="button" data-note-mode="ink" aria-pressed="${!converted}"><span class="idea-action-icon" aria-hidden="true">✎</span><small>Draw</small></button><button type="button" data-note-mode="text" aria-pressed="${converted}"><span class="idea-action-icon" aria-hidden="true">⌨</span><small>Type / Scribble</small></button><button type="button" data-action="idea-collections" aria-expanded="${ideaInboxOpen}" aria-label="Open Quick Notes &amp; Collections"><span class="idea-action-icon" aria-hidden="true">▤</span><small>Quick Notes &amp; Collections</small></button></div><input type="file" id="note-attachment-file" accept="image/*,audio/*,.pdf,.txt,.doc,.docx" hidden>`;
 
   const pageTabs =
     pages.length > 1
@@ -4243,7 +4274,7 @@ function renderLaunchpad() {
   const page = converted
     ? `<div class="idea-converted-wrap">${linkPreview}<textarea class="idea-converted-editor" data-entry="note:${n.id}" aria-label="Converted note text" placeholder="Your note">${esc(entry('note:' + n.id))}</textarea><button class="secondary" data-action="idea-restore-ink">Return to handwriting</button></div>`
     : `<div class="idea-page-surface idea-paper-${paper}">${background}<canvas class="ink-canvas idea-native-canvas" id="ink-canvas" aria-label="Handwriting and sketch canvas"></canvas><div class="idea-selection-status" aria-live="polite"></div></div>`;
-  return `<div class="launchpad-layout bright-ideas-enhanced"><section class="note-editor">${toolbar}<div class="idea-editor-head"><input type="text" data-note-title="${idea.id}" aria-label="Idea title" placeholder="Title · optional" maxlength="120" value="${esc(idea.title)}"><div class="idea-page-actions"><button class="secondary quick-add-button" data-action="quick-capture">+ Quick Add</button>${!idea.parentIdeaId ? `<span class="scratch-note quick-capture-destination">${idea.collectionId ? `In ${esc(state.collections.find((collection) => collection.id === idea.collectionId)?.name || 'collection')}` : idea.quickCapture ? 'In Quick Notes' : 'Saved Idea'}</span><button class="secondary" data-action="idea-organise" data-note-id="${esc(idea.id)}">Organise</button>` : ''}${idea.ideaStatus === 'ignited' ? `<span class="scratch-note">Ignited · original preserved</span><button class="secondary" data-park-idea="${idea.id}">Park again</button>` : `<button class="secondary" data-ignite-idea="${idea.id}">Ignite idea</button>`}<button class="text-action danger" data-delete-note="${n.id}">${n.parentIdeaId ? 'Delete page' : 'Delete idea'}</button></div></div><div class="unbound-ai-photo-actions">${aiPhotoButton('data-ai-notebook-image')}${aiPhotoButton('data-ai-notebook-paper', 'Create paper with AI')}</div>${pageTabs}${page}${noteMedia.html(n.id)}</section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Saved Ideas">×</button></div><button class="primary" data-action="quick-capture">+ Quick Add</button><div class="note-list">${list}</div></aside></div>`;
+  return `<div class="launchpad-layout bright-ideas-enhanced"><section class="note-editor">${toolbar}<div class="idea-editor-head"><input type="text" data-note-title="${idea.id}" aria-label="Idea title" placeholder="Title · optional" maxlength="120" value="${esc(idea.title)}"><div class="idea-page-actions"><button class="text-action danger" data-delete-note="${n.id}">${n.parentIdeaId ? 'Delete page' : 'Delete idea'}</button></div></div>${pageTabs}${page}${noteMedia.html(n.id)}</section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Quick Notes">×</button></div><button class="primary" data-action="quick-capture">+ New quick note</button><div class="note-list">${list}</div></aside></div>`;
 }
 function igniteIdea(k) {
   const n = state.notes.find((n) => n.id === k);
@@ -4445,7 +4476,7 @@ function eventForm(
    }
   </div>
   <div id="form-error" class="error-text" role="alert"></div>
-  <div class="modal-footer">${eventId ? `<button type="button" class="secondary danger" data-delete-event="${esc(eventId)}">Delete</button>` : ''}${isMealEvent ? '' : tools()}<button type="button" class="secondary" data-action="close-modal">${isMealEvent && eventId ? 'Close' : 'Cancel'}</button><button type="submit" class="primary">${isMealEvent ? 'Save meal' : 'Save appointment'}</button></div>
+  <div class="modal-footer">${eventId ? `<button type="button" class="secondary danger" data-delete-event="${esc(eventId)}" data-event-day="${esc(birthdayDay)}">Delete</button>` : ''}${isMealEvent ? '' : tools()}<button type="button" class="secondary" data-action="close-modal">${isMealEvent && eventId ? 'Close' : 'Cancel'}</button><button type="submit" class="primary">${isMealEvent ? 'Save meal' : 'Save appointment'}</button></div>
  </form>${e.ideaId && state.notes.some((note) => note.id === e.ideaId && note.quickCapture) ? `<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(e.ideaId)}">View original Quick Note</button>` : ''}`,
   );
   const form = document.querySelector('#event-form'),
@@ -4893,7 +4924,7 @@ function removeItem(collection, item) {
     item: structuredClone(item),
     time: new Date().toISOString(),
   });
-  state.trash = state.trash.slice(0, 50);
+  state.trash = state.trash.filter((receipt,index)=>index<50 || receipt.bulkQuickNote);
   if (collection === 'tasks' && (item.googleTask || String(item.listId || '').startsWith('gt:'))) {
     item.deleted = true;
   } else state[collection] = state[collection].filter((t) => t.id !== item.id);
@@ -5644,17 +5675,16 @@ document.addEventListener('change', async (e) => {
       toast('Choose an image or PDF for the paper background.');
       return;
     }
+    const paperNote=noteId,paperNotebook=KEY;
     const dataUrl = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(file);
     });
-    state.entries[paperEntry(noteId, 'custom')] = dataUrl;
-    state.entries[paperEntry(noteId, 'custom-type')] = file.type;
-    state.entries[paperEntry(noteId)] = 'custom';
-    save();
-    render();
+    if(paperNote!==noteId||paperNotebook!==KEY||!state.notes.some(n=>n.id===paperNote))return;
+    if(await saveNotebookPatch({[paperEntry(noteId,'custom')]:dataUrl,[paperEntry(noteId,'custom-type')]:file.type,[paperEntry(noteId,'library')]:undefined,[paperEntry(noteId)]:'custom'},{},{mirrorFirst:true})){closeModal();render();}
+    else toast('Could not save this paper.');
     return;
   }
   if (el.id === 'year-select') {
@@ -5994,7 +6024,7 @@ document.addEventListener('click', async (e) => {
             item: { id: key, title: data.entryLabel || 'Writing', text: entry(key) },
             time: new Date().toISOString(),
           });
-          state.trash = state.trash.slice(0, 50);
+          state.trash = state.trash.filter((receipt,index)=>index<50 || receipt.bulkQuickNote);
           delete state.entries[key];
           save();
           render();
@@ -6014,7 +6044,7 @@ document.addEventListener('click', async (e) => {
           item: { ...structuredClone(step), parentTask: task.id, title: step.title },
           time: new Date().toISOString(),
         });
-        state.trash = state.trash.slice(0, 50);
+        state.trash = state.trash.filter((receipt,index)=>index<50 || receipt.bulkQuickNote);
         task.steps = task.steps.filter((s) => s.id !== step.id);
         save();
         render();
@@ -6291,7 +6321,7 @@ document.addEventListener('click', async (e) => {
               item: structuredClone(item),
               time: new Date().toISOString(),
             });
-          state.trash = state.trash.slice(0, 50);
+          state.trash = state.trash.filter((receipt,index)=>index<50 || receipt.bulkQuickNote);
           const ids = new Set(pages.map((item) => item.id));
           if (state.travel?.ideaLinks)
             state.travel.ideaLinks = state.travel.ideaLinks.filter((link) => !ids.has(link.noteId));
@@ -6347,25 +6377,40 @@ document.addEventListener('click', async (e) => {
       return;
     }
     if (data.deleteEvent) {
-      const item = findEvent(data.deleteEvent);
-      confirmAction(
-        'Delete appointment?',
-        item.google
-          ? item.title +
-              ' — this will delete the appointment in Google Calendar. Google deletions cannot be restored here.'
-          : item.repeat && item.repeat !== 'none'
-            ? item.title +
-              ' — this deletes the whole repeating series. You can recover it in Recently deleted.'
-            : item.title,
-        async () => {
-          if (item.google) {
-            await Google.deleteEvent(item);
-            state.cachedGoogle = state.cachedGoogle.filter((x) => x.id !== item.id);
-            save();
-            render();
-          } else removeItem('events', item);
-        },
-      );
+      const item=findEvent(data.deleteEvent);
+      if(!item)return;
+      const recurring=!!item.google?.series||!!item.google?.recurring||!!item.repeat&&item.repeat!=='none';
+      const occurrence=data.eventDay&&eventOnDate(item,data.eventDay)?data.eventDay:(eventOnDate(item,date)?date:item.date);
+      const notebook=state,key=KEY,googleAccount=state.googleCacheAccount||Google.calendarIdentity();
+      const perform=async(scope)=>{
+        if(state!==notebook||KEY!==key||accountLocked||storageCorrupt||externalChange)throw Error('Notebook changed. Reopen the appointment and try again.');
+        const current=findEvent(item.id);
+        if(!current)throw Error('This appointment is no longer available.');
+        if(current.google){
+          if(Google.calendarIdentity()&&googleAccount&&Google.calendarIdentity()!==googleAccount)throw Error('The Google account changed. Reopen the appointment before deleting.');
+          await Google.deleteEvent(current,scope,googleAccount);
+          if(state!==notebook||KEY!==key)return;
+          state.cachedGoogle=state.cachedGoogle.filter(x=>x.id!==current.id&&!(scope==='series'&&x.google?.calendar===current.google.calendar&&x.google?.series&&x.google.series===(current.google.series||current.google.id)));
+          save();render();toast('Deleted from Google Calendar.');
+          refreshGoogle({force:true,skipBirthdayContacts:true}).catch(e=>toast('Deleted in Google Calendar. Refresh failed: '+e.message));
+        }else if(recurring&&scope==='occurrence'){
+          snapshot();
+          current.exdates=[...new Set([...(current.exdates||[]),occurrence])];
+          if(!save())toast('Could not confirm local storage. Check notebook recovery.');
+          render();
+        }else removeItem('events',current);
+      };
+      if(recurring){
+        openModal('Delete repeating appointment?',`<p><strong>${esc(item.title)}</strong></p><p>${item.google?'The deletion will also be made in Google Calendar.':'Choose which occurrence to remove from your notebook.'}</p><div class="event-delete-options"><label><input type="radio" name="event-delete-scope" value="occurrence" checked> Only this occurrence · ${esc(parseDate(occurrence).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))}</label><label><input type="radio" name="event-delete-scope" value="series"> Entire series · all occurrences</label></div>${item.eventType==='birthday'&&item.google?'<p class="scratch-note">Google may restrict deleting individual native birthday occurrences. Your Google Contacts are not changed.</p>':''}<div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary danger" id="confirm-action">Delete selected</button></div><p class="confirm-error error-text" role="alert" hidden></p>`);
+        modal.querySelector('.modal-footer .secondary')?.focus();
+        const confirm=modal.querySelector('#confirm-action');
+        confirm.onclick=async()=>{
+          confirm.disabled=true;
+          const scope=modal.querySelector('[name="event-delete-scope"]:checked')?.value;
+          try{if(!scope)throw Error('Choose one occurrence or the entire series.');await perform(scope);closeModal();}
+          catch(error){const warning=modal.querySelector('.confirm-error');warning.textContent=error.message;warning.hidden=false;confirm.disabled=false;}
+        };
+      }else confirmAction('Delete appointment?',item.google?item.title+' — this also deletes the appointment in Google Calendar. Google deletions cannot be restored here.':item.title,()=>perform('occurrence'));
       return;
     }
     if (data.restoreTrash) {
@@ -6625,10 +6670,14 @@ document.addEventListener('click', async (e) => {
         render();
         break;
       }
+      case 'quick-notes-delete-all': deleteAllQuickNotes(); break;
+      case 'idea-paper-library': showPaperLibrary(); break;
+      case 'idea-custom-paper': document.querySelector('#idea-paper-file')?.click(); break;
       case 'idea-collections': {
         ideaInboxOpen = !ideaInboxOpen;
         const drawer = document.querySelector('.idea-collection-popover');
         if (drawer) drawer.hidden = !ideaInboxOpen;
+        document.querySelectorAll('[data-action="idea-collections"][aria-expanded]').forEach(button=>button.setAttribute('aria-expanded',String(ideaInboxOpen)));
         break;
       }
       case 'ink-size-toggle': {
@@ -8340,7 +8389,7 @@ function attachQuickDelete(root) {
   };
   root
     .querySelectorAll('[data-edit-event]')
-    .forEach((el) => add(el, 'data-delete-event', el.dataset.editEvent, el.textContent.trim()));
+    .forEach((el) => add(el, 'data-delete-event', el.dataset.editEvent, el.textContent.trim(), {'data-event-day':el.dataset.eventDay||date}));
   root
     .querySelectorAll('[data-edit-task]')
     .forEach((el) => add(el, 'data-delete-task', el.dataset.editTask, el.textContent.trim()));

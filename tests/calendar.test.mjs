@@ -2,7 +2,7 @@ import {eventMapsUrl,eventWhatsAppUrl,eventReminderConfig,normalizeAppointmentTi
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dateKey,parseDate,addDays,monday,isoWeek,monthCells,eventOnDate,dueCalendarReminders,toICS} from '../calendar.js';
-import {fromGoogle,toGoogle,googleEventPatch} from '../google.js';
+import {fromGoogle,toGoogle,googleEventPatch,googleDeletionTarget} from '../google.js';
 
 test('date arithmetic handles leap years and year rollover without UTC shifting',()=>{assert.equal(addDays('2024-02-28',1),'2024-02-29');assert.equal(addDays('2025-12-31',1),'2026-01-01');assert.equal(dateKey(parseDate('2026-10-07')),'2026-10-07');assert.equal(monday('2026-10-11'),'2026-10-05');});
 test('ISO weeks belong to the correct ISO year at boundaries',()=>{assert.deepEqual(isoWeek('2021-01-01'),{year:2020,week:53});assert.deepEqual(isoWeek('2024-12-30'),{year:2025,week:1});});
@@ -95,3 +95,5 @@ test('direct numeric appointment time and duration controls preserve exact minut
  assert.deepEqual(appointmentEndForDuration('2026-12-20','20:01',90),{endDate:'2026-12-20',endTime:'21:31'});
  assert.equal(appointmentEndForDuration('2026-12-20','24:00',30),null);
 });
+
+test('Google recurring deletion distinguishes instance and parent series including birthdays',()=>{const e={eventType:'birthday',google:{calendar:'primary',id:'instance-20261221',series:'master',recurring:true,etag:'instance-tag'}};assert.deepEqual(googleDeletionTarget(e),{calendar:'primary',id:'instance-20261221',etag:'instance-tag'});assert.deepEqual(googleDeletionTarget(e,'series'),{calendar:'primary',id:'master',etag:null});assert.throws(()=>googleDeletionTarget({...e,google:{...e.google,series:null}},'series'));});

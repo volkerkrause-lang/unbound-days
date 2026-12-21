@@ -1,6 +1,6 @@
-import {privateMediaAccept,privateMediaItems,privateMediaKey} from './private-media.js?v=0.4.314';
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.314';
-import {createVoiceRecorder} from './voice-recorder.js?v=0.4.314';
+import {privateMediaItems,privateMediaKey} from './private-media.js?v=0.4.315';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.315';
+import {createVoiceRecorder} from './voice-recorder.js?v=0.4.315';
 export const readFile=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(Error('Could not read this file.'));r.readAsDataURL(file);});
 const notebookFileTypes=['application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 const notebookFormImages=['image/jpeg','image/png','image/webp','image/gif','image/avif'];
@@ -39,11 +39,8 @@ export function createNoteMedia({notebookId,entries,current,save,render,esc,toas
  function driveHtml(id){
   if(!privateDrive)return '';
   const files=privateItems(id);
-  return `<div class="note-private-media"><details>
-  <summary>☁ Attach privately to Google Drive</summary>
-  <p class="scratch-note">Optional: keep a new original file in your own Google Drive, not inside the notebook. Open it online with the same Google account; a notebook backup contains the link, not the file. Existing attachments stay as they are.</p>
-  <button type="button" class="secondary" data-note-drive-attach>Choose file · up to 16 MB</button>
-  <input type="file" id="note-drive-file" accept="${esc(privateMediaAccept)}" hidden></details>
+  if(!files.length)return '';
+  return `<div class="note-private-media">
   ${files.map(f=>`<div class="note-drive-file"><span><strong>${esc(f.name)}</strong><small>Private Google Drive · ${Math.max(1,Math.round(f.size/1024))} KB</small></span><button type="button" class="quiet-button" data-note-drive-open="${esc(f.id)}">Download file</button><button type="button" class="text-action" data-note-drive-remove="${esc(f.id)}" aria-label="Remove link to ${esc(f.name)}">Remove link</button></div>`).join('')}</div>`;
  }
  function activeFor(note,notebook){return ()=>!blocked()&&notebook===notebookId()&&privateDrive.exists(note);}

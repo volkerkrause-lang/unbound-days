@@ -196,3 +196,8 @@
  .learning-shortcuts{grid-template-columns:minmax(190px,1.8fr) repeat(4,minmax(0,1fr))}
  .learning-sheet .learning-shortcuts .learning-ai-main{grid-column:auto;min-height:105px}
 }
+
+.learning-ai-tile-wrap{position:relative;min-width:0;grid-column:1/-1}
+.learning-sheet .learning-ai-tile-wrap .learning-ai-main{width:100%;height:100%;padding-right:42px}
+.learning-ai-tile-wrap>.feature-help-trigger{position:absolute;right:9px;top:10px;color:#fff9e6;background:transparent;border-color:#ffffff55}
+@media(min-width:850px){.learning-ai-tile-wrap{grid-column:auto}}
