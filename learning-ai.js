@@ -1,4 +1,4 @@
-import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.313';
+import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.314';
 export const learningAIProviders=personalAIProviders;
 const pendingKey=scope=>'unbound-learning-ai-pending-v1:'+scope;
 const get=(storage,key)=>{try{return storage?.getItem(key)||'';}catch{return '';}};

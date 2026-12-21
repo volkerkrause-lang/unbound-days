@@ -1,27 +1,27 @@
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.313';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.313';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.313';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.313';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.313';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.313';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.314';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.314';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.314';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.314';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.314';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.314';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.313';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.313';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.313';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.313';
+} from './templates.js?v=0.4.314';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.314';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.314';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.314';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.313';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.313';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.313';
+} from './shared-notes.js?v=0.4.314';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.314';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.314';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -31,7 +31,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.313';
+} from './calendar-weather.js?v=0.4.314';
 import {
   newCovers,
   coverById,
@@ -39,22 +39,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.313';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.313';
+} from './cover-library.js?v=0.4.314';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.314';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.313';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.313';
+} from './note-media.js?v=0.4.314';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.314';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.313';
-import { createTaskSync } from './google-tasks.js?v=0.4.313';
+} from './event-colours.js?v=0.4.314';
+import { createTaskSync } from './google-tasks.js?v=0.4.314';
 import {
   lists as taskLists,
   setTaskDone,
@@ -70,18 +70,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.313';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.313';
-import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.313';
-import { createTaskView } from './task-view.js?v=0.4.313';
-import { createTaskWidget } from './task-widget.js?v=0.4.313';
-import { createDictation } from './dictation.js?v=0.4.313';
-import * as Accounts from './accounts.js?v=0.4.313';
-import { mountAccounts } from './account-ui.js?v=0.4.313';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.313';
-import * as Gym from './gym.js?v=0.4.313';
-import * as PackGo from './pack-go.js?v=0.4.313';
-import { createMatrix } from './matrix.js?v=0.4.313';
+} from './tasks.js?v=0.4.314';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.314';
+import { compactSharedPhoto } from './shared-page-photos.js?v=0.4.314';
+import { createTaskView } from './task-view.js?v=0.4.314';
+import { createTaskWidget } from './task-widget.js?v=0.4.314';
+import { createDictation } from './dictation.js?v=0.4.314';
+import * as Accounts from './accounts.js?v=0.4.314';
+import { mountAccounts } from './account-ui.js?v=0.4.314';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.314';
+import * as Gym from './gym.js?v=0.4.314';
+import * as PackGo from './pack-go.js?v=0.4.314';
+import { createMatrix } from './matrix.js?v=0.4.314';
 import {
   dateKey,
   parseDate,
@@ -111,8 +111,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.313';
-import * as Google from './google.js?v=0.4.313';
+} from './calendar.js?v=0.4.314';
+import * as Google from './google.js?v=0.4.314';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -122,23 +122,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.313';
+} from './backup-recovery.js?v=0.4.314';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.313';
-import * as Dropbox from './dropbox.js?v=0.4.313';
-import * as Box from './box.js?v=0.4.313';
-import { cloudConfig } from './cloud-config.js?v=0.4.313';
+} from './backup-reminder.js?v=0.4.314';
+import * as Dropbox from './dropbox.js?v=0.4.314';
+import * as Box from './box.js?v=0.4.314';
+import { cloudConfig } from './cloud-config.js?v=0.4.314';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.313';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.313';
+} from './sync.js?v=0.4.314';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.314';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -160,7 +160,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.313';
+} from './planning-builder.js?v=0.4.314';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -173,7 +173,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.313';
+} from './idea-workspace.js?v=0.4.314';
 import {
   isScheduled,
   isComplete,
@@ -182,24 +182,24 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.313';
+} from './rituals.js?v=0.4.314';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.313';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.313';
-import * as TravelPlanner from './travel-planner.js?v=0.4.313';
-import * as TravelDocument from './travel-extractor.js?v=0.4.313';
-import * as MealPlanner from './meal-planner.js?v=0.4.313';
+} from './quick-capture.js?v=0.4.314';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.314';
+import * as TravelPlanner from './travel-planner.js?v=0.4.314';
+import * as TravelDocument from './travel-extractor.js?v=0.4.314';
+import * as MealPlanner from './meal-planner.js?v=0.4.314';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.313';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.313';
+} from './budget-planner.js?v=0.4.314';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.314';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -4709,6 +4709,37 @@ function birthdayYearsForm() {
     `<form id="birthday-years-form"><p>Import confirmed dates of birth to display the age on existing calendar entries. No new events are created.</p><label>Names and dates of birth<textarea name="birthdays" rows="7" placeholder="Name&#9;YYYY-MM-DD" spellcheck="false"></textarea></label><p class="empty-note">One person per line, with a tab before the date (YYYY-MM-DD). Existing birth years will not be overwritten if they differ.</p><div id="form-error" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to settings</button><button type="submit" class="primary">Save birth years</button></div></form>`,
   );
 }
+let birthdayImportStatus='',birthdayImportBusy=false;
+const birthdayImportPending='unbound-birthday-import-pending';
+async function importContactBirthdayYears({refresh=true}={}){
+  if(birthdayImportBusy||accountLocked)return;
+  birthdayImportBusy=true;
+  const notebook=state,owner=Accounts.user?.id;
+  const showStatus=message=>{birthdayImportStatus=message;const el=document.querySelector('[data-birthday-import-status]');if(el)el.textContent=message;};
+  showStatus('Checking confirmed birth years in Google Contacts…');
+  const control=document.querySelector('[data-action="birthday-connect"]');if(control)control.disabled=true;
+  try{
+    if(!Google.birthdayContactsConnected()&&Accounts.client)await Google.restoreConnection();
+    if(!Google.birthdayContactsConnected()){
+      if(!Accounts.client)throw Error('Connect your Google account first.');
+      try{sessionStorage.setItem(birthdayImportPending,owner||'');}catch{}
+      await Accounts.signInGoogle(true,true);
+      return;
+    }
+    if(refresh&&Google.connected()&&!googleBusy)await refreshGoogle({force:true,skipBirthdayContacts:true});
+    const people=await Google.readBirthdayContacts();
+    if(notebook!==state||owner!==Accounts.user?.id||accountLocked)return;
+    const result=Google.contactBirthdayChanges([...state.events,...state.cachedGoogle],people,state.entries);
+    if(Object.keys(result.changes).length&&!(await saveNotebookPatch(result.changes)))throw Error('Birth years could not be saved on this device. Please review notebook recovery or sync.');
+    if(notebook!==state||owner!==Accounts.user?.id||accountLocked)return;
+    const message=`${result.matched} new birth years matched; ${result.alreadyKnown} already known. ${result.unmatched} missing or unmatched${result.conflicts?'; '+result.conflicts+' conflicting, left unchanged':''}.`;
+    showStatus(message);render();toast(message);
+  }catch(error){
+    if(notebook!==state||owner!==Accounts.user?.id||accountLocked)return;
+    const message=String(error?.message||'').includes('could not be saved on this device')?error.message:Google.birthdayContactError(error);
+    showStatus(message);toast(message);
+  }finally{birthdayImportBusy=false;if(control?.isConnected)control.disabled=false;}
+}
 function settings() {
   const notifications=renderBackgroundReminderSettings(state.settings,esc)
     .replace('<section class="settings-section"','<section class="hub-card hub-slate"')
@@ -4729,7 +4760,7 @@ function settings() {
     </section>
     <section class="hub-card hub-rose">${settingsHeading('settings-birthdays','Birthdays','birthday')}
       <div class="hub-actions"><button class="secondary" data-action="birthday-years">Import birth years</button>${Accounts.client ? `<button class="secondary" data-action="birthday-connect">${Google.birthdayContactsConnected() ? 'Refresh contact birth years' : 'Use birth years from Google Contacts'}</button>` : ''}</div>
-      ${Accounts.client?'<p class="hub-hint">With your permission, reads birthday dates only.</p>':''}
+      ${Accounts.client?'<p class="hub-hint">Matches contact names and dates, without creating events.</p>':''}<p class="hub-hint" data-birthday-import-status role="status">${esc(birthdayImportStatus)}</p>
     </section>
     <section class="hub-card hub-blue hub-wide">${settingsHeading('settings-google','Google Calendar, Tasks & Drive','google')}
       <p class="hub-connection ${Google.connected()?'is-connected':''}">${Google.connected()?'● Connected':'○ Not connected'}</p>
@@ -4775,7 +4806,7 @@ function paintCalendarFreshness(){
   const text=calendarFreshness();el.textContent=text||'Google Calendar · set up in Settings';el.hidden=el.classList.contains('month-sync')?false:!text.startsWith('Cached');
  });
 }
-async function refreshGoogle({force=false}={}) {
+async function refreshGoogle({force=false,skipBirthdayContacts=false}={}) {
   if (googleBusy) {queuedGoogleRefresh=true;return;}
   googleBusy = true;
   const notebook = state, account = Accounts.user?.id, targetYear=year(),
@@ -4801,13 +4832,16 @@ async function refreshGoogle({force=false}={}) {
     if(!current()){queuedGoogleRefresh=true;return;}
     const previous = new Map(state.cachedGoogle.filter(e=>e.mealPlannerRecipeId).map(e=>[e.id,e]));
     let imported=result.flat();
-    if (Google.birthdayContactsConnected()) {
-      try { imported=await Google.enrichContactBirthYears(imported); }
-      catch {toast('Could not read contact birth years. You can import them in Settings.');}
+    if (!skipBirthdayContacts&&Google.birthdayContactsConnected()) {
+      try { imported=await Google.enrichContactBirthYears(imported.filter(e=>eventBirthYear(e,state.entries)===null)).then(enriched=>{
+        const byId=new Map(enriched.map(e=>[e.id,e]));return imported.map(e=>byId.get(e.id)||e);
+      }); }
+      catch(error){birthdayImportStatus=Google.birthdayContactError(error);const indicator=document.querySelector('[data-birthday-import-status]');if(indicator)indicator.textContent=birthdayImportStatus;}
     }
     if(!current()){queuedGoogleRefresh=true;return;}
     const years = new Map();
-    for (const event of imported) {
+    const priorBirthdays=state.googleCacheAccount===googleIdentity?state.cachedGoogle:[];
+    for (const event of [...priorBirthdays,...imported]) {
       const k = birthdayPersonKey(event), y = eventBirthYear(event, state.entries);
       if(k&&y!==null){if(!years.has(k))years.set(k,new Set());years.get(k).add(y);}
     }
@@ -6472,12 +6506,7 @@ document.addEventListener('click', async (e) => {
         birthdayYearsForm();
         break;
       case 'birthday-connect':
-        if (Google.birthdayContactsConnected()) {
-          await refreshGoogle();
-          settings();
-        } else if (Accounts.client) {
-          await Accounts.signInGoogle(true, true);
-        }
+        await importContactBirthdayYears();
         break;
       case 'open-account-settings':
         await accountManager?.show();
@@ -11398,6 +11427,10 @@ async function restoreAccountGoogle() {
     const failure = results.find((result) => result.status === 'rejected');
     if (failure) throw failure.reason;
     lastSuccessfulGoogleCheck=Date.now();
+    let birthdayPending=false;
+    try{birthdayPending=sessionStorage.getItem(birthdayImportPending)===Accounts.user?.id;if(birthdayPending)sessionStorage.removeItem(birthdayImportPending);}catch{}
+    if(birthdayPending&&Google.birthdayContactsConnected())await importContactBirthdayYears({refresh:false});
+    else if(birthdayPending){birthdayImportStatus='Google did not grant Contacts permission. You can still import confirmed birth years manually.';}
   } catch (e) {
     googleRestoreError = e.message;
     if (!Google.tasksConnected()) taskSyncStatus = e.message;
