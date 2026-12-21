@@ -162,7 +162,11 @@ try{
  saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
  note=saved.notes.find(item=>item.quickCapture&&item.title==='Photo');
  assert.ok(note);assert.equal(saved.entries[`note:${note.id}`],'');
- assert.ok(JSON.parse(saved.entries[`idea:${note.id}:attachments`]).some(item=>item.type==='image/jpeg'));
+ const photo=JSON.parse(saved.entries[`idea:${note.id}:attachments`]).find(item=>['image/webp','image/jpeg','image/png'].includes(item.type));
+ assert.ok(photo,'A browser-supported compressed image was stored');
+ assert.ok(photo.data.startsWith('data:'+photo.type+';base64,'),'Stored bytes must match the declared MIME type');
+ const size=await page.evaluate(async data=>{const img=new Image();img.src=data;await img.decode();return [img.naturalWidth,img.naturalHeight];},photo.data);
+ assert.deepEqual(size,[192,192],'The saved image remains decodable and preserves the source size');
  await page.goto(new URL('?quickCapture=1',base).href,{waitUntil:'domcontentloaded'});
  await page.locator('#modal[open] .quick-capture').waitFor();
  const standaloneMic=page.locator('[data-qc-action="dictate"]');
