@@ -21235,3 +21235,88 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .note-drive-file {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid #d5c7ad;}
 .note-drive-file>span {flex:1 1 150px;min-width:0;overflow-wrap:anywhere;}
 .note-drive-file small {display:block;opacity:.75;font-size:11px;}
+
+/* Contextual guidance: small information glyphs, larger independent controls. */
+#app button.feature-help-trigger,.feature-help-trigger{
+  display:inline-grid;place-items:center;vertical-align:middle;flex:0 0 26px;
+  width:26px;min-width:26px;height:26px;min-height:26px;padding:3px;margin:0;
+  background:transparent;border:0;border-radius:50%;color:#73816e;box-shadow:none;
+  cursor:pointer;line-height:1;
+}
+#app .feature-help-trigger svg,.feature-help-trigger svg{width:16px;height:16px;display:block;pointer-events:none}
+#app .feature-help-trigger:hover,#app .feature-help-trigger[aria-expanded=true]{color:#365b48;background:#e2eadf}
+#app .feature-help-trigger:focus-visible,.feature-help-panel button:focus-visible{outline:2px solid #4d785e;outline-offset:2px}
+.day-heading-help,.day-tool-help{display:flex;align-items:center;gap:2px;min-width:0}
+.day-heading-help .small-heading{margin:0}
+.day-period .day-writing-head .small-heading{min-width:0}
+.day-tool-help .write-tools{flex-shrink:0}
+.day-ritual-card-wrap{position:relative;min-width:0}
+.day-ritual-card-wrap .day-ritual-card{width:100%;height:100%;padding-right:28px}
+#app .day-ritual-card-wrap .feature-help-trigger{position:absolute;right:2px;top:2px;color:inherit}
+.day-ritual-card-wrap .day-ritual-arrow,.day-ritual-card-wrap .day-ritual-state{display:none}
+.day-ritual-card-wrap:has(.day-ritual-state) .day-ritual-card-copy small::after{content:' ✓'}
+.view-day .calendar-highlight-tools{display:flex;align-items:center;gap:2px}
+.day-sync-tools{margin-left:auto;display:inline-flex;align-items:center;gap:2px}
+#app .day-sync-tools [data-action="calendar-task-sync-check"]{background:transparent;border-color:transparent;color:#66725f;padding:4px 6px;font:500 12px var(--ui)}
+.day-task-heading{display:flex;align-items:center;gap:3px;min-width:0}
+.day-task-heading .small-heading{margin:0;min-width:0}
+.day-task-heading .day-heading-icon{display:none}
+.day-task-count{font:500 11px var(--ui);color:#788171;white-space:nowrap;margin-left:auto}
+.day-task-heading>.text-action{white-space:nowrap}
+.day-task-heading .day-task-collapse{width:30px;min-width:30px;height:32px;padding:0;color:#657c65;background:transparent;border:0;font:24px/1 var(--serif)}
+.day-task-section.is-collapsed{padding-bottom:6px}
+#day-task-list[hidden]{display:none}
+.feature-help-scrim{position:fixed;inset:0;z-index:99998;background:#282e2650}
+.feature-help-panel{
+  box-sizing:border-box;position:fixed;z-index:99999;width:min(340px,calc(100vw - 16px));
+  padding:15px 17px 13px;max-height:calc(100dvh - 16px);overflow:auto;
+  background:#fffdf7;color:#34433c;border:1px solid #c6cbb8;border-radius:13px;
+  box-shadow:0 10px 35px #222c2535;font:400 14px/1.5 system-ui,sans-serif;
+}
+.feature-help-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.feature-help-kicker{font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#677a64}
+.feature-help-panel h2{color:#354e3c;font:500 22px/1.25 var(--serif,Georgia);margin:4px 0 7px}
+.feature-help-panel p{margin:0 0 14px;font:400 14px/1.5 system-ui,sans-serif;color:#34433c}
+.feature-help-panel button{font:600 13px/1.25 system-ui,sans-serif;min-height:36px;padding:7px 14px;border:1px solid #b6c2ad;color:#455e48;border-radius:8px;background:#f6f8f0;cursor:pointer}
+.feature-help-head [data-help-close]{font:400 22px/1 system-ui,sans-serif;border:0;padding:4px 10px;background:transparent}
+.feature-help-audio{display:flex;flex-wrap:wrap;gap:7px}
+.feature-help-audio [data-help-listen]{background:#526f57;color:#fffef7;border-color:#526f57}
+.feature-help-status{font:400 12px/1.4 system-ui,sans-serif;color:#68796a;margin-top:5px}
+.feature-help-status:empty,.feature-help-panel [hidden]{display:none!important}
+.feature-help-sheet{inset:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;padding:17px 20px max(22px,env(safe-area-inset-bottom));max-height:85dvh}
+.feature-help-sheet p{font-size:16px;line-height:1.55}
+.feature-help-sheet button{min-height:44px;min-width:44px}
+@media(max-width:600px){
+  #app .feature-help-trigger{width:28px;height:28px;min-width:28px;min-height:28px;flex-basis:28px}
+  .day-ritual-card-wrap .day-ritual-card{padding-right:25px}
+  .day-ritual-card-wrap .day-ritual-emblem{width:27px;height:27px;flex-basis:27px}
+  .day-ritual-card-wrap .day-ritual-card-copy strong{font-size:13px}
+  .day-ritual-card-wrap .day-ritual-card-copy small{font-size:9px}
+  .day-task-heading{gap:1px}
+  .day-task-heading .small-heading{font-size:17px}
+  .book-head.calendar-page-head-day{flex-wrap:wrap}
+  .book-head.calendar-page-head-day>div:first-child{flex:1 1 100%}
+  .book-head.calendar-page-head-day .date-controls{margin-left:auto}
+  .book-head.calendar-page-head-week{display:flex;flex-wrap:wrap;gap:3px;padding:7px 10px}
+  .book-head.calendar-page-head-week>div:first-child{flex:1 1 100%;min-width:0}
+  .book-head.calendar-page-head-week h1{font-size:clamp(17px,4.5vw,20px);line-height:1.2;letter-spacing:0;overflow-wrap:normal}
+  .book-head.calendar-page-head-week .date-controls{margin-left:auto;justify-content:flex-end;gap:4px}
+}
+/* Compact weekly rows. Keep every action, including deletion, accessible. */
+.week-event-row{display:flex;align-items:center;gap:3px;min-width:0}
+.week-event-row .entry-chip{flex:1;min-width:0;width:auto;text-align:left}
+.week-event-row .quick-delete{min-width:27px;width:27px;margin:0;height:30px;padding:5px}
+.week-period .week-ritual-row .ritual-check{height:22px;width:22px;min-height:22px;min-width:22px;font-size:12px;margin:0 5px;position:relative}
+.week-period .week-ritual-row .ritual-check::after{content:'';position:absolute;inset:-7px}
+.week-period .week-ritual-row{min-height:34px;gap:4px;padding:2px 4px}
+.week-period .week-ritual-row .ritual-title{font-size:17px}
+.week-period .task-row input[type=checkbox]{width:16px;height:16px;min-width:16px;min-height:16px}
+@media(max-width:600px){
+  .week-period .week-day-title button{font-size:19px}
+  .week-period .day-count{font-size:22px}
+}
+.day-writing-head .day-task-collapse{width:29px;min-width:29px;height:30px;padding:0;color:#657c65;background:transparent;border:0;font:24px/1 var(--serif)}
+.day-writing-head .small-heading{gap:3px}
+.day-writing-head .small-heading .day-heading-icon{display:none}
+#day-priority-list[hidden],.day-tool-help[hidden]{display:none!important}
+.day-period .priorities.is-collapsed .day-writing-head{margin:0}

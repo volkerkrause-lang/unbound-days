@@ -1,7 +1,8 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.309';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.309';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.309';
-import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=0.4.309';
+import {featureHelpIcon} from './feature-help.js?v=0.4.310';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.310';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.310';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.310';
+import {compactSharedPhoto,compactSharedWebPhoto} from './shared-page-photos.js?v=0.4.310';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -59,7 +60,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   document.querySelectorAll('[data-shared-day]').forEach(el=>{
    const pins=pinsForDate(cache,el.dataset.sharedDay);
    el.hidden=!pins.length;
-   el.innerHTML=pins.length?`<section class="shared-calendar"><strong>${gift} Shared Notes</strong>${pins.map(n=>`<button type="button" data-shared-open="${esc(n.id)}">${esc(n.title)} <span aria-hidden="true">›</span></button>`).join('')}</section>`:'';
+   el.innerHTML=pins.length?`<section class="shared-calendar"><strong>${gift} Shared Notes</strong>${featureHelpIcon('shared')}${pins.map(n=>`<button type="button" data-shared-open="${esc(n.id)}">${esc(n.title)} <span aria-hidden="true">›</span></button>`).join('')}</section>`:'';
   });
  }
  async function refreshPins(force=false){
