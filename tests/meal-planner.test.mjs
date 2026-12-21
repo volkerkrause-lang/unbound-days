@@ -123,9 +123,12 @@ test('pantry AI asks meal type and suggests five choices before returning one re
  const prompt=pantryMealPrompt(['eggs','rice','spinach']);
  assert.match(prompt,/breakfast, lunch or dinner/);
  assert.match(prompt,/five distinct/);
- assert.match(prompt,/Only when I choose/);
+ assert.match(prompt,/Only after I choose/);
+ assert.match(prompt,/generate and display an actual appetising photograph-style image/);
+ assert.match(prompt,/Paste meal photo/);
  assert.match(prompt,/\["eggs","rice","spinach"\]/);
  assert.equal(new URL(mealAILaunch('chatgpt',prompt).url).searchParams.get('q'),prompt);
+ assert.equal(mealAILaunch('chatgpt',pantryMealPrompt(Array(80).fill('fresh ingredient '.repeat(8)))).prefilled,false);
 });
 test('cookbook renders a real category glyph and never replaces personal imagery',async()=>{
  const {recipeImage}=await import('../meal-planner.js');
@@ -141,3 +144,11 @@ test('cookbook renders a real category glyph and never replaces personal imagery
   assert.equal(recipes[1].image,undefined);
  }finally{globalThis.document=originalDocument;}
 });
+
+ test('clipboard image reader accepts actual image data and rejects a text-only clipboard',async()=>{
+ const {readAIClipboardImage}=await import('../personal-ai-image.js');
+ const clip={read:async()=>[{types:['text/plain','image/png'],getType:async t=>new Blob(['fixture'],{type:t})}]};
+ const photo=await readAIClipboardImage(clip);assert.equal(photo.type,'image/png');
+ await assert.rejects(()=>readAIClipboardImage({read:async()=>[{types:['text/plain']}]}),/no image/);
+ await assert.rejects(()=>readAIClipboardImage({}),/can’t paste image/);
+ });
