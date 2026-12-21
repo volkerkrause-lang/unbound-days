@@ -60,7 +60,7 @@ try{
   assert.equal(await sheet.locator('audio').count(),0,'answer audio stays hidden until reveal');
   await button('Reveal answer',sheet).click();
   await sheet.getByText('こんばんは',{exact:true}).waitFor();
-  assert.match(await sheet.locator('img').getAttribute('src'),/^data:image\/png/);
+  assert.match(await sheet.locator('img').getAttribute('src'),/^data:image\/(png|webp)/);
   assert.match(await sheet.locator('audio').getAttribute('src'),/^data:audio\/wav/);
   await sheet.locator('[data-rating=good]').click();
   await sheet.getByText('Session complete',{exact:true}).waitFor();

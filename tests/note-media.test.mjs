@@ -22,3 +22,12 @@ test('notebook attachment staging preserves existing data and references an iden
  assert.deepEqual(JSON.parse(result.raw),[...JSON.parse(raw),different]);
  for(const invalid of ['broken','{}','null'])assert.throws(()=>stageFormNoteAttachment(invalid,next),/Existing attachments were kept/);
 });
+
+test('large new raster attachment transmits only optimised image with matching MIME',async()=>{
+ const file={name:'Original.jpg',type:'image/jpeg',size:8000000},media={type:'image/webp',size:4};
+ const result=await prepareFormNoteAttachment(file,{optimise:async(given,profile)=>{assert.equal(given,file);assert.equal(profile.dimension,2200);return media;},read:async given=>{assert.equal(given,media);return 'data:image/webp;base64,QUJDRA==';},id:()=> 'optimised'});
+ assert.equal(result.type,'image/webp');assert.equal(result.name,'Original.jpg');
+ const pdf={name:'Original.pdf',type:'application/pdf',size:4};
+ const document=await prepareFormNoteAttachment(pdf,{optimise:()=>assert.fail('PDF must not be re-encoded'),read:async()=> 'data:application/pdf;base64,QUJDRA==',id:()=> 'pdf'});
+ assert.equal(document.type,'application/pdf');
+});
