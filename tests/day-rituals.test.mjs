@@ -136,3 +136,27 @@ test('priority link refers to the same dated task; returned and overdue tasks ar
  assert.equal(priorityTaskFor([t],{},'day:2026-12-20:priority:1'),null);
  assert.equal(t.done,false);assert.equal(t.date,day);
 });
+
+test('weekly worlds have unique focal compositions, seasonal movement and an independent evening effect',()=>{
+ const motifs=new Set(),objects=new Set(),compositions=new Set(),nightEffects=new Set(),palettes=new Set();
+ for(let i=0;i<52;i++){
+  const d=new Date(Date.UTC(2025,11,29)+i*7*86400000).toISOString().slice(0,10),scene=ritualSceneFor(d);
+  motifs.add(scene.motif);objects.add(scene.objects);palettes.add(scene.palette);nightEffects.add(scene.nightMotion);
+  const day=dayRitualArt('open',d),night=dayRitualArt('close',d);
+  assert.ok(day.includes('data-scene-composition="'+scene.motif+'"'));
+  // Compare actual visible SVG geometry, not the metadata or palette.
+  const composition=day.slice(day.indexOf('data-scene-composition'),day.indexOf('</svg>')).replace(/data-scene-composition="[^"]+"/g,'').replace(/#[0-9a-f]{3,8}/gi,'#colour').replace(/--scene-delay:-[\d.]+s/g,'--scene-delay:0s');
+  compositions.add(composition);
+  assert.match(day,/ritual-scene-motion/);assert.match(night,/ritual-scene-motion/);
+  assert.ok(night.includes('data-night-motion="'+scene.nightMotion+'"'));
+  if(scene.season==='winter'){assert.equal(scene.motion,'snow');assert.match(day,/ritual-motion-snow/);assert.match(night,/ritual-motion-snow/);}
+  if(i>=8&&i<=20)assert.equal(scene.season,'spring');
+  if(i>=21&&i<=33)assert.equal(scene.season,'summer');
+  if(i>=34&&i<=46)assert.equal(scene.season,'autumn');
+ }
+ assert.equal(motifs.size,52);assert.equal(objects.size,52);assert.equal(compositions.size,52);
+ assert.ok(palettes.size>=16);assert.ok(nightEffects.size>=8);
+ assert.equal(ritualSceneFor('2026-12-21').motif,'christmas-square');
+ assert.equal(ritualSceneFor('2026-12-14').motif,'winter-aurora');
+ assert.equal(ritualSceneFor('2026-12-28').motif,'new-year');
+});

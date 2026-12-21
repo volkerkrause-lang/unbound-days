@@ -318,3 +318,65 @@
 .ritual-priority input[readonly]{color:#405e49}
 
 .legacy-ritual-geometry{user-select:none}
+
+/* Fifty-two miniature worlds. Each year's ISO weeks have authored, different
+   scenic compositions and independent evening movement. No image downloads. */
+.ritual-weekly-world .ritual-scene-motion{transform-box:fill-box;transform-origin:center;animation-delay:var(--scene-delay,0s)}
+.ritual-motion-spin{animation:ritual-rays 24s linear infinite}
+.ritual-motion-sway{transform-origin:bottom center!important;animation:ritual-sway 5s ease-in-out infinite alternate}
+.ritual-motion-cloud{animation:ritual-cloud-near 16s ease-in-out infinite alternate}
+.ritual-motion-cloudback{animation:ritual-cloud-far 22s ease-in-out infinite alternate}
+.ritual-motion-nightcloud{animation:ritual-cloud-reveal 18s linear both}
+.ritual-motion-bob{animation:ritual-bob 8s ease-in-out infinite alternate}
+.ritual-motion-waves{animation:ritual-shimmer 4s ease-in-out infinite alternate}
+.ritual-motion-glimmer,.ritual-motion-twinkle{animation:ritual-twinkle 5s ease-in-out infinite alternate}
+.ritual-motion-window{animation:ritual-window-out 5s ease-in-out 6s both}
+.ritual-motion-travel{animation:ritual-scene-travel 12s ease-in-out infinite alternate}
+.ritual-motion-skate{animation:ritual-scene-skate 7s ease-in-out infinite alternate}
+.ritual-motion-gentle{animation:ritual-scene-gentle 7s ease-in-out infinite alternate}
+.ritual-motion-flight{animation:ritual-birds 10s ease-in-out infinite alternate}
+.ritual-motion-flutter{animation:ritual-butterfly 6s ease-in-out infinite alternate}
+.ritual-motion-float{animation:ritual-scene-float 12s ease-in-out infinite alternate}
+.ritual-motion-smoke{animation:ritual-smoke 9s ease-in-out infinite alternate}
+.ritual-motion-fountain{animation:ritual-scene-fountain 3s ease-in-out infinite alternate}
+.ritual-motion-fall{animation:ritual-scene-fall 1.8s linear infinite}
+.ritual-motion-flame{animation:ritual-scene-flame 1.7s ease-in-out infinite alternate}
+.ritual-motion-aurora{animation:ritual-scene-aurora 13s ease-in-out infinite alternate}
+.ritual-motion-firefly{animation:ritual-scene-firefly 6s ease-in-out infinite alternate}
+.ritual-motion-ember{animation:ritual-scene-ember 5s ease-out infinite}
+.ritual-motion-shooting{animation:ritual-scene-shooting 13s ease-in-out infinite}
+.ritual-motion-burst{animation:ritual-scene-burst 7s ease-out infinite}
+.ritual-motion-snow{animation:ritual-scene-snow 8s linear infinite}
+.ritual-motion-drift{animation:ritual-scene-drift 9s linear infinite}
+.ritual-motion-rain{animation:ritual-rain 2.5s linear infinite}
+.ritual-motion-mist{animation:ritual-cloud-far 14s ease-in-out infinite alternate;opacity:.55}
+.ritual-motion-wind{animation:ritual-scene-wind 9s ease-in-out infinite}
+.ritual-weekly-world .ritual-scene-motion{animation-delay:var(--scene-delay,0s)}
+.ritual-weekly-world .ritual-motion-window{animation-delay:calc(6s + var(--scene-delay,0s))}
+@keyframes ritual-scene-travel{from{transform:translateX(-11px)}to{transform:translateX(14px)}}
+@keyframes ritual-scene-skate{from{transform:translate(-13px,0) rotate(-3deg)}to{transform:translate(12px,1px) rotate(3deg)}}
+@keyframes ritual-scene-gentle{from{transform:translateX(-2px)}to{transform:translateX(3px)}}
+@keyframes ritual-scene-float{from{transform:translate(-9px,5px)}to{transform:translate(10px,-8px)}}
+@keyframes ritual-scene-fountain{from{opacity:.45;transform:scaleY(.82)}to{opacity:.96;transform:scaleY(1.06)}}
+@keyframes ritual-scene-fall{from{opacity:.4;transform:translateY(-7px)}to{opacity:.95;transform:translateY(6px)}}
+@keyframes ritual-scene-flame{from{opacity:.7;transform:scale(.88,1.08)}to{opacity:1;transform:scale(1.08,.91)}}
+@keyframes ritual-scene-aurora{from{opacity:.27;transform:translateY(-7px) skewX(-6deg)}to{opacity:.74;transform:translateY(5px) skewX(8deg)}}
+@keyframes ritual-scene-firefly{from{opacity:.23;transform:translate(-5px,3px)}to{opacity:1;transform:translate(7px,-7px)}}
+@keyframes ritual-scene-ember{0%{opacity:0;transform:translateY(16px)}25%{opacity:1}100%{opacity:0;transform:translate(8px,-24px)}}
+@keyframes ritual-scene-shooting{0%,65%{opacity:0;transform:translate(-18px,-8px)}78%{opacity:1}92%,100%{opacity:0;transform:translate(36px,-10px)}}
+@keyframes ritual-scene-burst{0%,55%{opacity:0;transform:scale(.15)}65%{opacity:.95;transform:scale(.8)}90%,100%{opacity:0;transform:scale(1.22)}}
+@keyframes ritual-scene-snow{0%{opacity:.2;transform:translate(-8px,-22px)}20%{opacity:.95}85%{opacity:.95}100%{opacity:0;transform:translate(15px,40px)}}
+@keyframes ritual-scene-drift{0%{opacity:0;transform:translate(-11px,-10px) rotate(-25deg)}22%{opacity:.85}80%{opacity:.85}100%{opacity:0;transform:translate(16px,32px) rotate(90deg)}}
+@keyframes ritual-scene-wind{0%,100%{opacity:0;transform:translateX(-9px)}45%{opacity:.8;transform:translateX(11px)}}
+.morning-sheet .ritual-paper-cover:has([data-season=winter])::before{background:linear-gradient(90deg,#f7f0df 0%,#f7f0dfee 35%,#f7f0dfae 57%,transparent 93%)}
+.morning-sheet .ritual-paper-cover:has([data-season=spring])::before{background:linear-gradient(90deg,#f2f3dc 0%,#f2f3dcef 35%,#f2f3dcaa 57%,transparent 93%)}
+.morning-sheet .ritual-paper-cover:has([data-season=summer])::before{background:linear-gradient(90deg,#fff0cf 0%,#fff0cfee 35%,#fff0cfaa 57%,transparent 93%)}
+.morning-sheet .ritual-paper-cover:has([data-season=autumn])::before{background:linear-gradient(90deg,#f9e9d6 0%,#f9e9d6ee 35%,#f9e9d6aa 57%,transparent 93%)}
+.evening-sheet .ritual-paper-cover:has([data-season=winter])::before{background:linear-gradient(90deg,#182b48 0%,#182b48f0 36%,#24395bd1 58%,transparent 96%)}
+.evening-sheet .ritual-paper-cover:has([data-season=spring])::before{background:linear-gradient(90deg,#253a40 0%,#253a40f0 36%,#304d50d1 58%,transparent 96%)}
+.evening-sheet .ritual-paper-cover:has([data-season=summer])::before{background:linear-gradient(90deg,#20304a 0%,#20304af0 36%,#344969d1 58%,transparent 96%)}
+.evening-sheet .ritual-paper-cover:has([data-season=autumn])::before{background:linear-gradient(90deg,#382b3f 0%,#382b3ff0 36%,#55435ad1 58%,transparent 96%)}
+@media(prefers-reduced-motion:reduce){.ritual-weekly-world .ritual-scene-motion{animation:none!important}}
+.day-ritual-sheet:has([data-ritual-motion]:not(:checked)) .ritual-weekly-world *{animation-play-state:paused!important}
+.ritual-motion-beam{transform-origin:left center!important;animation:ritual-beam-sweep 7s ease-in-out infinite alternate}
+@keyframes ritual-beam-sweep{0%{opacity:.35;transform:scaleY(.48)}100%{opacity:.8;transform:scaleY(1)}}
