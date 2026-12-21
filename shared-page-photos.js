@@ -1,4 +1,4 @@
-import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.331';
+import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.332';
 async function jpegData(blob){
  const data=(await readImageData(blob)).split(',')[1];
  if(!data?.startsWith('/9j/')||data.length>245760)throw Error('This photo is too large. Try a smaller one.');
@@ -35,8 +35,15 @@ export function existingCoverJpeg(photo){
  const match=typeof photo==='string'&&photo.match(/^data:image\/jpeg;base64,(\/9j\/[A-Za-z0-9+/]*={0,2})$/u);
  return match&&match[1].length>=16&&match[1].length<=245760&&match[1].length%4===0?match[1]:'';
 }
+export const defaultShoppingCoverURL=new URL('./assets/planner-art/shopping-list.webp',import.meta.url).href;
 export async function checklistCoverJpeg(photo){
  if(!photo)return '';
+ // The built-in illustration is a known local asset, not a user-provided URL.
+ if(photo===defaultShoppingCoverURL){
+  const response=await fetch(defaultShoppingCoverURL,{credentials:'same-origin'});
+  if(!response.ok)throw Error('The shopping illustration could not load.');
+  return await compactSharedPhoto(await response.blob());
+ }
  const jpeg=existingCoverJpeg(photo);
  return jpeg||await compactSharedWebPhoto(photo);
 }

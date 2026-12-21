@@ -54,12 +54,28 @@ try{
   await rows.filter({hasText:'Lentil stew'}).click();
   assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
   assert.equal(await form.locator('[data-meal-picker-title]').textContent(),'Lentil stew');
+  for(const [helpId,copy] of [['recipe-shopping-add',/main Shopping List/],['recipe-shopping-share',/this meal only/]]){
+   await form.locator('[data-feature-help='+helpId+']').click();
+   const help=page.locator('.feature-help-panel');await help.waitFor();assert.match(await help.innerText(),copy);
+   await help.getByRole('button',{name:'Close explanation'}).click();await help.waitFor({state:'detached'});
+  }
   await form.locator('[data-meal-calendar-photo-file]').setInputFiles({name:'recipe.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJJ0AAAAASUVORK5CYII=','base64')});
   await form.locator('.mp-calendar-photo').waitFor();
   await fields.getByLabel('Meal type').selectOption('Lunch');
   await fields.getByLabel('Meal portions').fill('4');
-  await form.getByRole('button',{name:'Add ingredients to Shopping List'}).click();
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['shopping:cover-photo:v1']?.startsWith('/9j/'));
+  if(name==='desktop'){
+   // Simulate a full compatibility localStorage cache. The IndexedDB
+   // recovery copy must actually contain the added items before Saved appears.
+   await page.evaluate(()=>{window.originalStorageSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(this===localStorage&&key==='unbound-days-v1')throw new DOMException('fixture quota','QuotaExceededError');return window.originalStorageSet.call(this,key,value)};});
+   await form.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
+   await form.getByRole('button',{name:'✓ Saved to Shopping List',exact:true}).waitFor();
+   const durable=await page.evaluate(async()=>{const {readMirror}=await import('./storage.js');const s=await readMirror('unbound-days-v1');return {tasks:s.tasks.map(t=>t.title),photo:s.entries['shopping:cover-photo:v1']};});
+   assert.ok(durable.tasks.includes('400 g lentils'));assert.match(durable.photo,/^\/9j\//);
+   await page.evaluate(()=>{Storage.prototype.setItem=window.originalStorageSet;});
+  }else{
+   await form.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['shopping:cover-photo:v1']?.startsWith('/9j/'));
+  }
   await form.getByRole('button',{name:'Save meal',exact:true}).click();
   await form.waitFor({state:'hidden'});
   const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
