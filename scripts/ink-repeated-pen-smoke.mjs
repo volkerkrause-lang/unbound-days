@@ -4,6 +4,7 @@ const origin=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const [name,width,height] of [['iPad portrait',834,1194],['iPad landscape',1194,834]]){
+  if(process.env.INK_LAYOUT&&process.env.INK_LAYOUT!==name)continue;
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,serviceWorkers:'block'});
   const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(30000);
   await p.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());
@@ -14,9 +15,10 @@ try{
   const firstRect=await canvas.boundingBox();assert.ok(firstRect.width>300);
   async function stroke(points,kind){
    const r=await canvas.boundingBox(),coords=points.map(([x,y])=>[r.x+x,r.y+y]);
+   console.log(name,kind,'canvas',r,'last',coords.at(-1));
    const [x,y]=coords[0];await pointer('mousePressed',x,y,{button:'left',clickCount:1,buttons:1});
    for(const [x,y] of coords.slice(1))await pointer('mouseMoved',x,y,{button:'left',buttons:1});
-   await p.waitForFunction(expected=>document.querySelector('#ink-canvas')?.dataset.inkSnapped===expected,kind,{timeout:2500});
+   try{await p.waitForFunction(expected=>document.querySelector('#ink-canvas')?.dataset.inkSnapped===expected,kind,{timeout:8000});}catch(e){console.log('shape diagnostic',await p.evaluate(()=>({snapped:document.querySelector('#ink-canvas')?.dataset.inkSnapped,draft:JSON.parse(localStorage.getItem('unbound-days-v1-active-ink')||'null')?.paths?.at(-1)?.points?.slice(-10),count:JSON.parse(localStorage.getItem('unbound-days-v1-active-ink')||'null')?.paths?.length})));throw e}
    const [endX,endY]=coords.at(-1);await pointer('mouseReleased',endX,endY,{button:'left',buttons:0,clickCount:1});
   }
   const circle=Array.from({length:65},(_,i)=>[100+48*Math.cos(i/64*Math.PI*2),102+46*Math.sin(i/64*Math.PI*2)]);

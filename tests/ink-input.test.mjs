@@ -12,13 +12,13 @@ const selection=source.slice(source.search(/if\s*\(data\.inkTool\)/),source.sear
 const history=source.slice(source.indexOf("case 'undo-ink':"),source.indexOf("case 'clear-ink':"));
 
 function notebook({saved,fingerDrawing=false,userAgent='Android Samsung Galaxy S23 Ultra'}={}){
- const storage=new Map(),captures=new Set(),frames=[];let paints=0;
+ const storage=new Map(),captures=new Set(),frames=[],timers=new Map();let paints=0,timerId=0;
  const state=saved?JSON.parse(saved):{ink:{},settings:{fingerDrawing,noteColour:'#123456',noteSize:5}};
  const ctx={setTransform(){},clearRect(){},beginPath(){},arc(){},moveTo(){},lineTo(){},quadraticCurveTo(){},stroke(){paints++;}};
  const canvas={style:{},dataset:{},isConnected:true,clientWidth:400,clientHeight:600,getBoundingClientRect:()=>({left:10,top:20,width:400,height:600}),getContext:()=>ctx,
   setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id)};
  const buttons=['pen','pencil','eraser'].map(tool=>({dataset:{inkTool:tool},classList:{toggle(){}},attrs:{},setAttribute(k,v){this.attrs[k]=v;}}));
- const sandbox={...ink,state,structuredClone,Date,accountLocked:false,externalChange:false,storageCorrupt:false,inkHold:null,inkTouchGuard(){},fingerDrawingAllowed:()=>!!state.settings.fingerDrawing,drawingPointers:new Set(),toast(){},storageError:false,KEY:'synthetic-notebook',noteId:'test-note',devicePixelRatio:2,
+ const sandbox={...ink,state,structuredClone,Date,AbortController,setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),accountLocked:false,externalChange:false,storageCorrupt:false,inkHold:null,inkTouchGuard(){},fingerDrawingAllowed:()=>!!state.settings.fingerDrawing,drawingPointers:new Set(),toast(){},storageError:false,KEY:'synthetic-notebook',noteId:'test-note',devicePixelRatio:2,
   navigator:{maxTouchPoints:5,userAgent},document:{querySelector:s=>s==='#ink-canvas'?canvas:null,querySelectorAll:()=>buttons,addEventListener(){}},
   window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},requestAnimationFrame:cb=>(frames.push(cb),frames.length),
   localStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
@@ -31,7 +31,7 @@ function notebook({saved,fingerDrawing=false,userAgent='Android Samsung Galaxy S
  };
  return {state,canvas,storage,event,captures,context,paths:()=>JSON.parse(vm.runInContext('JSON.stringify(inkPaths)',context)),
   tool:value=>sandbox.selectTool({inkTool:value}),buttons,history:action=>sandbox.historyAction(action),
-  flush:()=>{while(frames.length)frames.shift()();return paints;}};
+  flushSave:()=>vm.runInContext('flushIdeaSave()',context),flush:()=>{vm.runInContext('flushIdeaSave()',context);while(frames.length)frames.shift()();return paints;}};
 }
 
 test('selected Pen accepts non-primary S Pen input, coalesced samples, pressure and reload',()=>{
@@ -79,8 +79,16 @@ test('S Pen takes over palm-first contact and retains undo/redo and erasing',()=
 test('capture loss and cancellation save ink and allow the next stroke, including Apple Pencil',()=>{
  for(const userAgent of ['Android','iPad'])for(const end of ['lostpointercapture','pointercancel']){
   const n=notebook({userAgent});n.event('pointerdown');n.event('pointermove',{x:150});
-  n.captures.clear();n.event(end);assert.ok(n.storage.has('notebook'));
+  n.captures.clear();n.event(end);assert.ok(n.storage.has('synthetic-notebook-active-ink'));n.flushSave();assert.ok(n.storage.has('notebook'));
   n.event('pointerdown',{id:2});n.event('pointerup',{id:2});
   assert.equal(n.paths().length,2);
  }
+});
+
+test('fast successive pen strokes keep an immediate recovery checkpoint and commit once idle',()=>{
+ const n=notebook();n.event('pointerdown');n.event('pointermove',{x:140});n.event('pointerup',{x:170});
+ assert.equal(n.storage.has('notebook'),false);assert.ok(n.storage.has('synthetic-notebook-active-ink'));
+ n.event('pointerdown',{id:2,x:220});n.event('pointermove',{id:2,x:250});n.event('pointerup',{id:2,x:270});
+ assert.equal(n.paths().length,2);assert.ok(n.storage.has('synthetic-notebook-active-ink'));n.flushSave();
+ assert.equal(JSON.parse(n.storage.get('notebook')).ink['test-note'].length,2);assert.equal(n.storage.has('synthetic-notebook-active-ink'),false);
 });
