@@ -21320,3 +21320,12 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .day-writing-head .small-heading .day-heading-icon{display:none}
 #day-priority-list[hidden],.day-tool-help[hidden]{display:none!important}
 .day-period .priorities.is-collapsed .day-writing-head{margin:0}
+/* Always keep the compact week range on one line. Let navigation wrap instead. */
+.book-head.calendar-page-head-week{flex-wrap:wrap}
+.book-head.calendar-page-head-week>div:first-child{min-width:0;max-width:100%;flex:1 0 auto}
+.book-head.calendar-page-head-week h1{white-space:nowrap;overflow-wrap:normal;word-break:normal;letter-spacing:0;font-size:clamp(17px,2.2vw,29px);line-height:1.2}
+.book-head.calendar-page-head-week .date-controls{flex:0 0 auto;margin-left:auto}
+@media(max-width:900px){
+  .book-head.calendar-page-head-week>div:first-child{flex:1 1 100%}
+  .book-head.calendar-page-head-week h1{font-size:clamp(15px,4.1vw,20px)}
+}

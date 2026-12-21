@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4218/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const [name,width,height,touch] of [['mobile',390,800,true],['iPad portrait',820,1180,true],['iPad landscape',1180,820,true],['desktop',1440,1000,false]]){
+ for(const [name,width,height,touch] of [['small mobile',320,640,true],['mobile',390,800,true],['iPad portrait',820,1180,true],['iPad landscape',1180,820,true],['desktop',1440,1000,false]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await page.clock.setFixedTime(new Date('2026-12-21T12:00:00Z'));
@@ -22,11 +22,12 @@ try{
   assert.ok(await task.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-agenda-header'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   assert.equal(await task.locator('[data-action=calendar-task-sync-check]').count(),0);
   await page.getByRole('button',{name:'Sync check',exact:true}).waitFor();
-  const help=page.locator('[data-feature-help=tasks]');
+  assert.deepEqual(await page.locator('[data-feature-help]:visible').evaluateAll(els=>els.map(el=>el.dataset.featureHelp).sort()),['close','meal','open','rituals']);
+  const help=page.locator('[data-feature-help=rituals]');
   if(!touch){await help.hover();await page.locator('.feature-help-panel').waitFor();assert.equal(await page.evaluate(()=>window.helpAudio.speaks),0);}
   await help.click();await page.locator('.feature-help-panel').waitFor();
-  const panel=page.locator('.feature-help-panel');assert.match(await panel.innerText(),/Add, edit or tick off/);
-  if(name==='mobile'){assert.ok(await panel.evaluate(el=>el.classList.contains('feature-help-sheet')));assert.equal(await page.evaluate(()=>window.helpAudio.speaks),1);}
+  const panel=page.locator('.feature-help-panel');assert.match(await panel.innerText(),/Tick off recurring habits/);
+  if(width<=600){assert.ok(await panel.evaluate(el=>el.classList.contains('feature-help-sheet')));assert.equal(await page.evaluate(()=>window.helpAudio.speaks),1);}
   else {assert.equal(await panel.evaluate(el=>el.classList.contains('feature-help-sheet')),false);await panel.getByRole('button',{name:'Listen',exact:true}).click();}
   await panel.getByRole('button',{name:'Pause',exact:true}).click();await panel.getByRole('button',{name:'Resume',exact:true}).click();
   await panel.getByRole('button',{name:'Stop',exact:true}).click();assert.ok(await page.evaluate(()=>window.helpAudio.cancels>=1));
@@ -39,10 +40,17 @@ try{
   await page.locator('[data-action=toggle-day-priorities]').click();await page.getByRole('textbox',{name:'Priority 1',exact:true}).waitFor();assert.equal(await page.getByRole('textbox',{name:'Priority 1',exact:true}).inputValue(),'Practice priority');
   await page.locator('[data-action=toggle-day-tasks]').click();await page.locator('[data-task-check=practice]').check();
   await page.screenshot({path:'/tmp/unbound-help-'+name.replaceAll(' ','-')+'-day.png'});
-  await page.locator(name==='mobile'?'[data-mobile-view=week]':'[data-view=week]').filter({visible:true}).click();
+  await page.locator(width<=600?'[data-mobile-view=week]':'[data-view=week]').filter({visible:true}).click();
   assert.equal(await page.locator('[data-feature-help]').count(),0);
   const title=page.locator('.calendar-page-head-week h1');assert.match(await title.innerText(),/21–27 Dec 2026/);
+  assert.ok(await title.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&getComputedStyle(el).whiteSpace==='nowrap'));
+  const titleHeight=await title.evaluate(el=>el.getBoundingClientRect().height);
+  await page.screenshot({path:'/tmp/unbound-refine-'+name.replaceAll(' ','-')+'-week.png'});
+  await page.locator('.date-controls [data-action=next]').click();
+  assert.match(await title.innerText(),/28 Dec 2026 – 3 Jan 2027/);
   assert.ok(await title.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await title.evaluate(el=>el.getBoundingClientRect().height)<=titleHeight+1);
+  await page.locator('.date-controls [data-action=prev]').click();
   const weekCheck=page.locator('.week-ritual-row .ritual-check').first();if(await weekCheck.count())assert.ok(await weekCheck.evaluate(el=>el.getBoundingClientRect().width<=24));
   await page.screenshot({path:'/tmp/unbound-help-'+name.replaceAll(' ','-')+'-week.png'});
   assert.deepEqual(errors,[]);console.log(name+': help, narration controls, collapse persistence, week title and tick boxes passed');
