@@ -1,5 +1,5 @@
-import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.314';
-import {createDictation,pageDictation} from './dictation.js?v=0.4.314';
+import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.315';
+import {createDictation,pageDictation} from './dictation.js?v=0.4.315';
 
 const maxImage=16*1024*1024;
 const imageTypes=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/heic','image/heif'];
@@ -40,18 +40,18 @@ function chatgptPromptURL(provider,prompt){
  // Longer encoded prompts can be truncated when mobile apps open a link.
  return url.href.length<=2000?url.href:'';
 }
-export function openPersonalAIImage({title='Create an image with AI',prefillChatGPT=false,isActive=()=>true,onImage}){
+export function openPersonalAIImage({title='Create an image with AI',prefillChatGPT=false,isActive=()=>true,onImage,paper=false}){
  const preferred=getPersonalAIProvider(),selected=personalAIProviders[preferred]?.images?preferred:'';
  const d=dialog(title,`<p class="personal-ai-step" data-ai-step>1 of 2 · Describe</p>
  <form class="personal-ai-form" data-ai-design>
   <div class="personal-ai-description">
-   <label for="personal-ai-description">What should the image show?</label>
+   <label for="personal-ai-description">${paper?'Describe your writing paper':'What should the image show?'}</label>
    <div class="personal-ai-writing-tools" role="group" aria-label="Ways to enter the description">
     <button type="button" data-ai-pen title="Write with your device’s handwriting input"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6l-3-3L5 16Z"/></svg><span>Pen</span></button>
     <button type="button" data-ai-dictate aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span>Dictate</span></button>
     <button type="button" data-ai-type title="Type with the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h2m-12 3h2m3 0h2m3 0h2M7 15h10"/></svg><span>Type</span></button>
    </div>
-   <textarea id="personal-ai-description" name="description" rows="2" maxlength="1000" autocapitalize="sentences" inputmode="text" placeholder="e.g. A clearly labelled illustration of the liver"></textarea>
+   <textarea id="personal-ai-description" name="description" rows="2" maxlength="1000" autocapitalize="sentences" inputmode="text" placeholder="${paper?'e.g. Soft blue ruled paper with a floral border':'e.g. A clearly labelled illustration of the liver'}"></textarea>
    <p class="personal-ai-small" role="status" data-ai-dictate-status></p>
   </div>
   <button class="personal-ai-primary" data-ai-launch type="submit">Copy prompt &amp; open AI</button>
@@ -127,7 +127,7 @@ export function openPersonalAIImage({title='Create an image with AI',prefillChat
  });
  d.addEventListener('close',stopVoice,{once:true});
  function update(){
-  preview.value=imagePrompt(description.value.trim());
+  preview.value=imagePrompt(paper?'Create a portrait-oriented reusable stationery page for handwriting. Keep the centre pale and uncluttered, use subtle guide lines if requested, and do not include any handwriting, mockup, desk, or text. Paper design: '+description.value.trim():description.value.trim());
   providerLabel.textContent=choice.value?personalAIProviders[choice.value].name+' · Change AI':'Choose AI';
   returnHint.innerHTML=choice.value==='chatgpt'?
    'Press and hold the image in ChatGPT and choose <b>Copy</b>. Then paste it here.':

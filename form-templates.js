@@ -1,7 +1,7 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.314';
-import {FORMULA_OPERATIONS,isSummaryFormula,formulaSources,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.4.314';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.4.314';
-import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.4.314';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.315';
+import {FORMULA_OPERATIONS,isSummaryFormula,formulaSources,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.4.315';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.4.315';
+import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.4.315';
 
 // String-backed records participate in existing recovery, account and Drive sync.
 const prefix='planning-template:',folderPrefix='planning-folder:';

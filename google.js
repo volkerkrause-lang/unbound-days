@@ -1,7 +1,7 @@
-import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.314';
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.314';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.314';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.314';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.315';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.315';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.315';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.315';
 let persistent=null,persistentEnabled=false,calendarScope=()=>'';
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
@@ -101,7 +101,32 @@ export function googleEventPatch(e){
  return body;
 }
 export async function saveEvent(e,calendar){const existing=e.google;return api(`calendars/${encodeURIComponent(existing?.calendar||calendar)}/events${existing?'/'+encodeURIComponent(existing.id):''}`,{method:existing?'PATCH':'POST',headers:existing?.etag?{'If-Match':existing.etag}:{},body:JSON.stringify(googleEventPatch(e))});}
-export async function deleteEvent(e){return api(`calendars/${encodeURIComponent(e.google.calendar)}/events/${encodeURIComponent(e.google.id)}`,{method:'DELETE',headers:e.google.etag?{'If-Match':e.google.etag}:{}});}
+// The recurring instance and the parent series have different IDs and ETags.
+export function googleDeletionTarget(e,scope='occurrence'){
+ if(!e?.google?.calendar||!e.google.id)throw Error('This Google appointment has no editable reference.');
+ if(scope==='series'&&e.google.recurring&&!e.google.series)throw Error('The original recurring series could not be identified. No appointment was deleted.');
+ return {calendar:e.google.calendar,id:scope==='series'?(e.google.series||e.google.id):e.google.id,etag:scope==='series'&&e.google.series?null:e.google.etag};
+}
+export async function deleteEvent(e,scope='occurrence',expectedAccount=''){
+ await ensureConnection();
+ const identity=calendarIdentity();
+ if(!identity||(expectedAccount&&identity!==expectedAccount))throw Error('Reconnect the original Google Calendar account before deleting.');
+ const target=googleDeletionTarget(e,scope);
+ const path=`calendars/${encodeURIComponent(target.calendar)}/events/${encodeURIComponent(target.id)}`;
+ // Verify the master still exists, and use its own ETag rather than the
+ // instance's ETag. Never retry an instance removal by deleting the parent.
+ try{
+  let etag=target.etag;
+  if(scope==='series'&&e.google.series){const master=await api(path,{fresh:true});if(master?.id!==target.id)throw Error('The original recurring series could not be verified.');etag=master.etag;}
+  if(calendarIdentity()!==identity)throw Error('The Google Calendar account changed. Nothing was deleted.');
+  return await api(path,{method:'DELETE',headers:etag?{'If-Match':etag}:{}});
+ }catch(error){
+  if(e.eventType==='birthday'&&scope==='occurrence'&&e.google.recurring&&/birthday|not valid for this event type/i.test(error.message)){
+   throw Error('Google does not allow deleting this individual birthday occurrence. Nothing was deleted. Choose the entire series if you want to remove every birthday occurrence from Google Calendar.');
+  }
+  throw error;
+ }
+}
 
 export const backupConnected=()=>connected()&&backupGranted;
 async function drive(path,options={}){await ensureConnection();if(!backupConnected())throw Error('Connect Google with notebook backup enabled.');return googleRequest('Drive','https://www.googleapis.com/'+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,...options.headers}});}

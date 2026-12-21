@@ -1,10 +1,11 @@
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.314';
-import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.314';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.314';
-import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=0.4.314';
-import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=0.4.314';
-import {learningAIProviders,learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=0.4.314';
-import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=0.4.314';
+import {featureHelpIcon} from './feature-help.js?v=0.4.315';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.315';
+import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.315';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.315';
+import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=0.4.315';
+import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=0.4.315';
+import {learningAIProviders,learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=0.4.315';
+import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=0.4.315';
 
 const prefix='learning:';
 const attachmentBudget=1_900_000;
@@ -145,7 +146,7 @@ export function createLearningTrainer({entries,saveEntries,render:refresh,esc,id
   const next=available.map(c=>model.schedules.get(c.id)?.due).filter(d=>d>now).sort((a,b)=>a-b)[0];
   let body='';
   if(view==='home')body=`<section class="learning-hero"><div><span class="learning-eyebrow">Unbound Flashcard Studio</span><h3 data-learning-title tabindex="-1">A little today.<br>More remembered tomorrow.</h3><p>Build your own flashcards and revisit the ones you’re most likely to forget.</p><div class="learning-actions learning-hero-practice">${add('start',svg('play')+' Study now','learning-light','data-mode="due"')}${add('example','Try a sample','learning-light')}</div></div><div class="learning-hero-art" aria-hidden="true"><span></span><span></span><span>${svg('cards')}<i>RECALL</i></span></div></section>
-   <div class="learning-shortcuts" aria-label="Flashcard Studio tools">${add('create-ai',`<span class="learning-ai-tile-icon">${svg('spark')}</span><span class="learning-ai-tile-text"><strong>Create flashcards with AI</strong><small id="learning-ai-start-help">Tell your AI what to learn and how many cards. Then paste the cards into Unbound.</small></span>`,'learning-primary learning-ai-main','aria-label="Create flashcards with AI" aria-describedby="learning-ai-start-help"')}${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
+   <div class="learning-shortcuts" aria-label="Flashcard Studio tools"><div class="learning-ai-tile-wrap">${add('create-ai',`<span class="learning-ai-tile-icon">${svg('spark')}</span><span class="learning-ai-tile-text"><strong>Create flashcards with AI</strong><small id="learning-ai-start-help">Tell your AI what to learn and how many cards. Then paste the cards into Unbound.</small></span>`,'learning-primary learning-ai-main','aria-label="Create flashcards with AI" aria-describedby="learning-ai-start-help"')}${featureHelpIcon('flashcards-ai')}</div>${[['new-deck','plus','Create deck','Start with a blank deck'],['import','import','Import','Paste or upload cards'],['decks','cards','My decks','Find and organise your cards'],['progress','chart','Progress','See your learning activity']].map(([a,i,l,h])=>add(a,`${svg(i)}<strong>${l}</strong><small>${h}</small>`,'learning-shortcut')).join('')}</div>
    ${aiPending?`<div class="learning-pending">${add('resume-ai',svg('import')+' Continue flashcard import','learning-subtle')}</div>`:''}
    <div class="learning-folio" aria-label="Study overview"><div><span>Due now</span><strong>${due}</strong></div><div><span>New cards</span><strong>${newCount}</strong></div><div><span>Next review</span><strong>${next?esc(new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(new Date(next))):'—'}</strong></div></div>
    <div class="learning-home-bottom">${add('help',svg('help')+' Quick guide & help','learning-subtle')}${add('setup','Study settings','learning-subtle')}${aiChoice?add('change-ai','Change AI','learning-subtle'):''}</div>`;

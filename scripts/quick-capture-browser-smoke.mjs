@@ -62,11 +62,12 @@ try{
  await page.locator('.section-tabs [data-section="launchpad"]').click();
  await page.locator('.launchpad-layout').waitFor();
  await page.locator('.idea-collection-popover').waitFor();
- assert.equal(await page.locator('.idea-collection-popover').isVisible(),true,'saved items are available from Inbox & Collections');
+ assert.equal(await page.locator('.idea-collection-popover').isVisible(),false,'the collection drawer opens only on request');
+ await page.getByRole('button',{name:'Open Quick Notes & Collections',exact:true}).click();
  assert.equal(await page.locator('.idea-collection-popover').getByText('A thought captured on mobile.').count(),1,'the saved capture appears in the Inbox');
- await page.locator('.idea-collection-popover [data-action="idea-collections"]').click();
+ if(!await page.locator('.idea-collection-popover').isVisible())await page.getByRole('button',{name:'Open Quick Notes & Collections',exact:true}).click();
  assert.equal(saved.tasks.length,0);assert.equal(saved.events.length,0);
- await page.locator('.quick-add-button').click();
+ await page.locator('.idea-collection-popover [data-action=quick-capture]').click();
  await page.locator('#modal[open] .quick-capture').waitFor();
  await page.locator('[data-qc-action="cancel"]').click();
  await page.locator('#app').waitFor();
@@ -111,7 +112,7 @@ try{
  await page.locator('[data-action="open"]').click();
  await page.locator('[data-section="launchpad"]').click();
  const inbox=page.locator('.idea-collection-popover');
- if(!await inbox.isVisible())await page.getByRole('button',{name:'Saved Ideas',exact:true}).click();
+ if(!await inbox.isVisible())await page.getByRole('button',{name:'Open Quick Notes & Collections',exact:true}).click();
  await inbox.waitFor();
  const visibleInboxIds=await page.locator('.idea-inbox-card [data-action="idea-organise"]').evaluateAll(buttons=>buttons.map(button=>button.dataset.noteId).sort());
  assert.deepEqual(visibleInboxIds,[...shared.map(item=>item.id),saved.notes.find(item=>item.quickCapture&&!item.sharedUrl).id].sort(),'all 12 saved links and the text capture remain visible after reopening');
