@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {readFileSync} from 'node:fs';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+const source=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/meal-planner.css"><link rel="stylesheet" href="/shared-notes.css"><main id="app"></main><dialog id="modal"></dialog>
+<script type="module">
+import {createMealPlanner,parseRecipeIngredient} from '/meal-planner.js';
+import {createSharedNotes} from '/shared-notes.js';
+const modal=document.querySelector('#modal'),notes=new Map(),calls=[];
+window.fixture={notes,calls};
+const accounts={user:{id:'fixture'},client:{async rpc(name,{a,p}){
+ calls.push({name,a,p});
+ if(a==='create'){const id='note'+(notes.size+1);notes.set(id,{id,title:p.title,owner:true,mode:'note',members:[],entries:[]});return {data:{id}};}
+ if(a==='list')return {data:[...notes.values()]};
+ const n=notes.get(p.id);
+ if(a==='read')return {data:structuredClone(n)};
+ if(a==='details')return {data:{mode:'note',blocks:{},parents:{}}};
+ if(a==='add'){n.entries.push({id:'item'+(n.entries.length+1),kind:p.kind,body:p.body,done:false,version:1});return {data:{id:p.id}};}
+ if(a==='status')return {data:{}};
+ if(name==='unbound_shared_cover')return {data:{jpeg:null}};
+ return {data:{}};
+}}};
+const shared=createSharedNotes({accounts,modal,openModal(title,body){modal.innerHTML='<h2>'+title+'</h2>'+body;if(!modal.open)modal.showModal()}});
+const recipe={id:'curry',title:'Thai red curry',yield:2,ingredients:['400 g chicken','1 tbsp oil','2 tomatoes'].map(parseRecipeIngredient),instructions:['Cook'],prepTime:10};
+const state={entries:{'meal-planner:data':JSON.stringify({recipes:[recipe],pantry:[],meals:[],view:'cookbook',selectedRecipe:'curry'})}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const planner=createMealPlanner({getState:()=>state,save(){},render(){},esc,makeId:()=>crypto.randomUUID(),toast(){},onShareIngredients:(title,items)=>shared.openChecklist(title,items)});
+document.querySelector('#app').innerHTML=planner.render();
+</script>`;
+try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366,900]]){
+ const page=await browser.newPage({viewport:{width,height}}),errors=[];page.on('pageerror',err=>errors.push(err.message));
+ await page.route('https://unbound.example/**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path==='/')return route.fulfill({contentType:'text/html',body:source});
+  try{return route.fulfill({body:readFileSync('.'+path),contentType:path.endsWith('.css')?'text/css':'text/javascript'});}catch{return route.fulfill({status:404,body:'Not found'});}
+ });await page.route('**/*',r=>new URL(r.request().url()).hostname==='unbound.example'?r.fallback():r.abort());
+ await page.goto('https://unbound.example/');const actions=page.locator('.mp-primary-actions button');await actions.first().waitFor();
+ const rects=await actions.evaluateAll(bs=>bs.map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height})));
+ assert.equal(rects.length,2);assert.ok(Math.abs(rects[0].w-rects[1].w)<1&&Math.abs(rects[0].h-rects[1].h)<1,JSON.stringify(rects));
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.getByRole('button',{name:'Share as checklist'}).click();
+ assert.equal(await page.locator('.shared-copy-preview li').count(),3);assert.equal(await page.evaluate(()=>window.fixture.notes.size),0);
+ await page.getByRole('button',{name:'Create shared checklist'}).click();
+ await page.locator('.shared-check-card').first().waitFor();assert.equal(await page.locator('.shared-check-card').count(),3);
+ assert.equal(await page.locator('[data-shared-panel=share]').getAttribute('open'),'');
+ const created=await page.evaluate(()=>({notes:[...window.fixture.notes.values()],calls:window.fixture.calls}));
+ assert.equal(created.notes.length,1);assert.equal(created.notes[0].title,'Thai red curry · shopping list');
+ assert.deepEqual(created.notes[0].entries.map(x=>x.body),['400 g chicken','1 tbsp oil','2 tomatoes']);assert.ok(created.notes[0].entries.every(x=>x.kind==='check'&&!x.done));assert.ok(!created.calls.some(x=>x.name==='unbound_shared_guest_link'&&x.a==='create'));
+ assert.deepEqual(errors,[]);console.log(width+'px equal actions and private editable shopping copy passed');await page.close();
+}}finally{await browser.close()}
