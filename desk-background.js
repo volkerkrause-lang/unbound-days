@@ -1,5 +1,5 @@
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.333';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.333';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.334';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.334';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){

@@ -278,3 +278,5 @@
 .mp-recipe-action-wrap .mp-action-help svg{width:16px;height:16px;display:block;pointer-events:none}
 
 .mp-recipe-method>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}.mp-recipe-method>summary::-webkit-details-marker{display:none}.mp-recipe-method>summary::after{content:"⌄";font-family:system-ui;font-size:1rem;line-height:1}.mp-recipe-method[open]>summary::after{transform:rotate(180deg)}
+
+.mp-pantry-add{display:grid;gap:8px;margin:14px 0 10px}.mp-pantry-add label{display:grid;gap:6px;font-weight:650;font-size:.9rem}.mp-pantry-add textarea{resize:vertical;min-height:60px}.mp-pantry-add-actions{display:flex;gap:8px}.mp-pantry-add-actions .mp-button{flex:1;display:flex;gap:6px;align-items:center;justify-content:center}.mp-pantry-add [aria-pressed=true]{background:#e8d8cb;color:#743f35;border-color:#b37665}.mp-pantry-add small{color:#657765;line-height:1.4;font-size:.78rem}.mp-pantry-add [data-mp-pantry-preview]:empty{display:none}

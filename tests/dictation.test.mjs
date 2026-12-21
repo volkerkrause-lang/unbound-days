@@ -85,3 +85,20 @@ test('continuous capture preserves separate phrases and folds cumulative recogni
   assert.equal(field.value,'Milk eggs bread tomatoes chicken rice');
  }finally{api.destroy();}
 });
+
+test('iPad-compatible single utterance recognition restarts while accumulating a pantry list',async()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};globalThis.innerHeight=800;
+ const field=new Element(),button=new Element();let rec;
+ class Recognition{constructor(){rec=this;}start(){this.onstart?.();}stop(){}abort(){}}
+ const api=createDictation({toast(){},identity:()=>1,Recognition:()=>Recognition});
+ try{
+  api.start(field,button,{continuous:true,singleUtterance:true,focusField:false});
+  assert.equal(rec.continuous,false);
+  rec.onresult?.({results:[Object.assign([{transcript:'pepper salt'}],{isFinal:true})]});
+  rec.onend();await new Promise(resolve=>setTimeout(resolve,400));
+  rec.onresult?.({results:[Object.assign([{transcript:'turmeric paprika sugar'}],{isFinal:true})]});
+  assert.equal(field.value,'Pepper salt turmeric paprika sugar');
+  assert.equal(field.focusCount||0,0);
+  api.stop();assert.equal(button.classes.has('recording'),false);
+ }finally{api.destroy();}
+});

@@ -160,3 +160,12 @@ test('both recipe prompts request guided cooking setup, safety and timing withou
  }
  assert.equal(mealAILaunch('chatgpt').prefilled,true);
 });
+
+test('bulk pantry speech splits familiar foods, retains multiword ingredients and avoids duplicates',async()=>{
+ const {pantryEntries}=await import('../meal-planner.js');
+ assert.deepEqual(pantryEntries('pepper salt turmeric paprika sugar olive oil sesame seeds squeezy honey',['Salt']),['pepper','turmeric','paprika','sugar','olive oil','sesame seeds','squeezy honey']);
+ assert.deepEqual(pantryEntries('pepper, salt, turmeric, paprika, sugar, pepper'),['pepper','salt','turmeric','paprika','sugar']);
+ assert.deepEqual(pantryEntries('black pepper and sesame oil\nartisan sambal'),['black pepper','sesame oil','artisan sambal']);
+ assert.deepEqual(pantryEntries('unfamiliar artisan spice mixture'),['unfamiliar artisan spice mixture']);
+ assert.throws(()=>pantryEntries('x'.repeat(121)),/120 characters/);
+});
