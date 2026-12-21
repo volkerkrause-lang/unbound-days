@@ -1,9 +1,9 @@
-import {drawInkStroke,eventToInkPoint,appendPointerSamples,createHoldStraightener} from './idea-workspace.js?v=0.4.304';
-import {createVoiceRecorder} from './voice-recorder.js?v=0.4.304';
-import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.4.304';
-import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.4.304';
-import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.4.304';
-import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.4.304';
+import {drawInkStroke,eventToInkPoint,appendPointerSamples,createHoldStraightener} from './idea-workspace.js?v=0.4.305';
+import {createVoiceRecorder} from './voice-recorder.js?v=0.4.305';
+import {FORMULA_OPERATIONS,SUMMARY_FIELD_LIMIT,isSummaryFormula,formulaSources,isNumericField,acceptsFormulaOperand,formulaParts,forecastAssumptions,readFormNumber,readFormDate,calculateFormResults,displayFormCalculation} from './form-calculations.js?v=0.4.305';
+import {INPUT_COMPONENTS,isChoiceInput,defaultInputOptions,renderSimpleInput} from './form-inputs.js?v=0.4.305';
+import {RULE_ACTIONS,ruleConditions,evaluateRule,canTrackProgress,progressFor,ruleEditor,describeRule,isDateRule,goalTrackerProgress} from './form-rules.js?v=0.4.305';
+import {TABLE_RECURRENCE,readTableRecurrence,nextRecurringTableRow,TABLE_COLUMN_TYPES,TABLE_TOTALS,TABLE_VIEWS,tableDateColumns,tableNumericColumns,tableStatusColumns,tableCell,readTableCalendarFocus,tableViewPreference,renderNumericChart,renderTableDashboard,tableDefaultColumns,tableBase,readTableOrder,tableVisibleRows,tableSummaryText,tableRunningTotals,tableFormulaFields,tableSearchTerms,tableRowMatches,tableStatusFilterMatches,TABLE_ROW_OPERATIONS,tableCalculationSources,tableRowCalculation,renderTable} from './form-tables.js?v=0.4.305';
 const checklistCadences={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};
 const localChecklistZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export function recurringChecklistPeriod(cadence,now=new Date(),zone='UTC'){

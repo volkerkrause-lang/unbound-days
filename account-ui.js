@@ -1,8 +1,8 @@
-import * as Accounts from './accounts.js?v=0.4.304';
-import {accountConfig} from './account-config.js?v=0.4.304';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.304';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.304';
-import {resolveConflict} from './sync.js?v=0.4.304';
+import * as Accounts from './accounts.js?v=0.4.305';
+import {accountConfig} from './account-config.js?v=0.4.305';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.305';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.305';
+import {resolveConflict} from './sync.js?v=0.4.305';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -10,7 +10,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  // Blurring a field during a tap can run before the target receives click.
  // Avoid repaint until the pressed control has had time to handle the action.
  const presses=new Set();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,getState,empty,apply,persist,setCloud,receiveTasks,active:()=>!stopped&&!!bootId,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,cacheIdentity:bootId,getState,empty,apply,persist,setCloud,receiveTasks,active:()=>!stopped&&!!bootId,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);
@@ -51,7 +51,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  function renderUsage(){
   const target=document.querySelector('#account-sync-usage-text'),usage=sync?.usage;if(!target||!usage)return;
   const format=n=>n<1000?n+' B':n<1000000?(n/1000).toFixed(1)+' KB':(n/1000000).toFixed(2)+' MB';
-  target.textContent='This session: '+usage.metadataReads+' revision checks, '+usage.notebookReads+' notebook downloads, '+usage.writes+' saves, '+usage.receiptConfirmed+'/'+usage.receiptChecks+' verified by small receipts; '+usage.learningReads+' incremental read attempts and '+usage.learningWrites+' incremental write attempts. Estimated JSON: '+format(usage.downloadBytes)+' received, '+format(usage.uploadBytes)+' sent. Not a billing meter; excludes compression, other services and requests outside notebook sync.';
+  target.textContent='This session: '+usage.metadataReads+' revision checks, '+usage.notebookReads+' notebook downloads, '+usage.writes+' saves, '+usage.receiptConfirmed+'/'+usage.receiptChecks+' verified by small receipts; '+usage.learningReads+' incremental read attempts and '+usage.learningWrites+' incremental write attempts, '+usage.reopenReuse+' reopened from a verified cloud copy. Estimated JSON: '+format(usage.downloadBytes)+' received, '+format(usage.uploadBytes)+' sent. Not a billing meter; excludes compression, other services and requests outside notebook sync.';
  }
  function renderSyncState(el){
   if(document.querySelector('#account-sync-usage')?.open)renderUsage();
@@ -85,7 +85,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.304');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.305');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
@@ -134,7 +134,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  }
  // Empty accounts are not uploaded automatically before the owner has a chance
  // to import their legacy data. Explicit Sync Now can create an empty notebook.
- const ready=sync?sync.sync({force:true}):Promise.resolve();
+ const ready=sync?sync.sync():Promise.resolve();
  if(sync){const check=()=>sync.sync();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
   window.addEventListener('online',check);
@@ -160,7 +160,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const record=await readBackupValue(f);const data=backupData(record);await importData(record?.format===RECOVERY_FORMAT?validationNotebook(data,empty()):data);file.value='';});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
- return {ready,refresh:()=>sync?.sync({force:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
+ return {ready,check:()=>sync?.sync(),refresh:()=>sync?.sync({force:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
 }
 function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function loadCaptcha(){if(window.turnstile)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=resolve;s.onerror=()=>reject(Error('Could not load sign-in verification.'));document.head.append(s);});}

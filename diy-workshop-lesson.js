@@ -1,4 +1,4 @@
-import {diyIcon,mechanismDrawing,stepIcon} from './diy-workshop-illustrations.js?v=0.4.304';
+import {diyIcon,mechanismDrawing,stepIcon} from './diy-workshop-illustrations.js?v=0.4.305';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=raw=>{try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)return esc(u.href);}catch{}return '#';};
 export const quizKey=i=>'quiz-'+i;
