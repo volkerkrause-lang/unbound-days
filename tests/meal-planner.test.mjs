@@ -152,3 +152,11 @@ test('cookbook renders a real category glyph and never replaces personal imagery
  await assert.rejects(()=>readAIClipboardImage({read:async()=>[{types:['text/plain']}]}),/no image/);
  await assert.rejects(()=>readAIClipboardImage({}),/can’t paste image/);
  });
+
+test('both recipe prompts request guided cooking setup, safety and timing without changing the JSON contract',async()=>{
+ const {mealAIPrompt,pantryMealPrompt,mealAILaunch}=await import('../meal-ai.js');
+ for(const prompt of [mealAIPrompt,pantryMealPrompt(['rice'])]){
+  for(const word of ['Equipment:','Prepare:','Celsius','durations','doneness','timers'])assert.ok(prompt.includes(word));
+ }
+ assert.equal(mealAILaunch('chatgpt').prefilled,true);
+});

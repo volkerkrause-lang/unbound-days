@@ -276,3 +276,5 @@
 .mp-calendar-shopping-actions .mp-recipe-action-main>button.mp-button{width:100%}
 .mp-recipe-action-wrap .mp-action-help{width:28px;height:28px;min-width:28px;min-height:28px;padding:3px;display:inline-grid;place-items:center;background:transparent;border:0;box-shadow:none;line-height:1;border-radius:50%}
 .mp-recipe-action-wrap .mp-action-help svg{width:16px;height:16px;display:block;pointer-events:none}
+
+.mp-recipe-method>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}.mp-recipe-method>summary::-webkit-details-marker{display:none}.mp-recipe-method>summary::after{content:"⌄";font-family:system-ui;font-size:1rem;line-height:1}.mp-recipe-method[open]>summary::after{transform:rotate(180deg)}

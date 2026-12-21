@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.332';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.332';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.332';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.332';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.333';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.333';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.333';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.333';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -19,6 +19,26 @@ try{
 }catch{}
 export const hasSharedInvite=()=>Boolean(invite);
 export const sharedNotesLauncher=()=>`<button type="button" class="shared-notes-launch" data-shared-open=""> <span class="shared-notes-icon">${gift}</span><span><strong>Shared Notes</strong><small>Photos, notes and checklists on one shared page.</small></span><span aria-hidden="true">›</span></button>`;
+// Generated shopping shares keep a clear suffix even when the owner edits
+// the invitation title. Old ordinary shared notes are never relabelled.
+export const isShoppingPin=n=>/^(?:shopping list|meal shopping\s*·.*)$/iu.test(String(n?.title||'').trim())||/·\s*shopping list$/iu.test(String(n?.title||'').trim());
+export function shoppingShareTitle(title){
+ const clean=String(title||'Shopping List').trim()||'Shopping List';
+ return isShoppingPin({title:clean})?clean.slice(0,120):clean.slice(0,103)+' · shopping list';
+}
+export function recipeShareParts(recipes){
+ const source=(Array.isArray(recipes)?recipes:[]).filter(r=>r&&typeof r.title==='string').slice(0,8);
+ const items=[...new Set(source.flatMap(r=>(Array.isArray(r.ingredients)?r.ingredients:[]).map(x=>String(x).trim()).filter(Boolean)))];
+ const bodies=[];
+ for(const r of source){
+  const steps=(Array.isArray(r.instructions)?r.instructions:[]).map(x=>String(x).trim()).filter(Boolean);
+  const lines=[`Recipe: ${r.title.slice(0,160)}${r.portions?' · '+r.portions+' portions':''}`,...(source.length>1?['Ingredients:',...(Array.isArray(r.ingredients)?r.ingredients:[]).map(String)]:['Ingredients are listed as tickable items above.']),'Method:',...steps.map((step,i)=>`${i+1}. ${step}`)];
+  let body='';
+  for(const line of lines){for(let pos=0;pos<line.length;pos+=1700){const piece=line.slice(pos,pos+1700);if(body.length+piece.length+2>1900){bodies.push(body);body='';}body+=(body?'\n':'')+piece;}}
+  if(body)bodies.push(body);
+ }
+ return {items,bodies};
+}
 export const sharedNotesDay=(day)=>`<div data-shared-day="${esc(day)}" hidden></div>`;
 // Make an explicitly selected shopping checklist into a separate Shared Note.
 // No guest link is generated until the owner chooses to share it.
@@ -47,6 +67,7 @@ export async function fillSharedChecklist(id,items,read,add,active=()=>true,onPr
 export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  let mode="text",panel="",seenInviteFor=null;
  let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null,cacheEpoch=0;
+ const shoppingViews=new Map(),shoppingExpanded=new Set(),shoppingLoads=new Set(),shoppingWrites=new Set(),shoppingEpochs=new Map();
  const guestLinks=new Map();
  const historyByNote=new Map();
  const invitationFiles=new WeakMap();
@@ -76,16 +97,81 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  };
  function scope(){
   const id=Accounts.user?.id??null;
-  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();historyByNote.clear();clearSharedPhotoCache();coverArt=null;cache=[];current=null;screen=null;last=0;loading=null;request++;}
+  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();historyByNote.clear();shoppingViews.clear();shoppingExpanded.clear();shoppingLoads.clear();shoppingWrites.clear();shoppingEpochs.clear();clearSharedPhotoCache();coverArt=null;cache=[];current=null;screen=null;last=0;loading=null;request++;}
   return id;
  }
  function paintPins(){
   document.querySelectorAll('[data-shared-day]').forEach(el=>{
-   const pins=pinsForDate(cache,el.dataset.sharedDay);
+   const day=el.dataset.sharedDay;
+   const hasHub=[...document.querySelectorAll('[data-shared-shopping-day]')].some(x=>x.dataset.sharedShoppingDay===day);
+   const pins=pinsForDate(cache,day).filter(n=>!hasHub||!isShoppingPin(n));
    el.hidden=!pins.length;
    el.innerHTML=pins.length?`<section class="shared-calendar"><strong>${gift} Shared Notes</strong>${pins.map(n=>`<div class="shared-calendar-pin"><button type="button" data-shared-open="${esc(n.id)}">${esc(n.title)} <span aria-hidden="true">›</span></button><button type="button" class="shared-unpin" data-shared-unpin="${esc(n.id)}" aria-label="Remove ${esc(n.title)} from calendar" title="Remove from calendar">×</button></div>`).join('')}</section>`:'';
   });
+  document.querySelectorAll('[data-shared-shopping-day]').forEach(el=>{
+   const pins=pinsForDate(cache,el.dataset.sharedShoppingDay).filter(isShoppingPin);
+   el.hidden=!pins.length;
+   const hub=el.closest('[data-shopping-day-hub]');
+   if(hub)hub.hidden=!pins.length&&hub.dataset.localShopping!=='true';
+   const signature=JSON.stringify(pins.map(n=>[n.id,n.title]));
+   if(el.dataset.shoppingSignature===signature)return;
+   el.dataset.shoppingSignature=signature;
+   el.innerHTML=pins.length?`<div class="daily-shared-shopping"><h4>Shared meal &amp; shopping lists</h4>${pins.map(n=>`<details class="daily-shared-shopping-card" data-shopping-pin-details="${esc(n.id)}" ${shoppingExpanded.has(n.id)?'open':''}><summary>${esc(n.title)}</summary><div class="daily-shared-shopping-body" data-shopping-pin-body="${esc(n.id)}">${shoppingViewMarkup(n.id)}</div></details>`).join('')}</div>`:'';
+   for(const n of pins)if(shoppingExpanded.has(n.id))void loadShoppingPin(n.id);
+  });
  }
+ function shoppingViewMarkup(id){
+  const view=shoppingViews.get(id);
+  const actions=`<div class="daily-shared-shopping-actions"><button type="button" data-shared-open="${esc(id)}">Open shared list</button><button type="button" class="shared-unpin" data-shared-unpin="${esc(id)}" aria-label="Remove this shopping list from calendar">Remove pin</button></div>`;
+  if(!view)return `<p class="mp-muted">Loading checklist…</p>${actions}`;
+  const checks=(view.note.entries||[]).filter(e=>e.kind==='check'),notes=(view.note.entries||[]).filter(e=>e.kind==='text');
+  return `${view.cover||notes.length?`<details class="daily-shared-recipe"><summary>Recipe &amp; photo</summary>${view.cover?`<img class="daily-shopping-recipe-photo" src="${esc(view.cover)}" alt="Shared recipe or shopping photo">`:''}${notes.map(e=>`<p>${esc(e.body)}</p>`).join('')}</details>`:''}
+    <div class="daily-shared-checks">${checks.map(e=>`<label><input type="checkbox" data-shared-shopping-tick data-note-id="${esc(id)}" data-entry-id="${esc(e.id)}" data-version="${esc(e.version)}" ${e.done?'checked':''}><span>${esc(e.body)}</span></label>`).join('')||'<p>No checklist items yet.</p>'}</div>
+    <p role="status" data-shopping-pin-status="${esc(id)}">${esc(view.error||'')}</p>${actions}`;
+ }
+ function repaintShoppingPin(id){
+  document.querySelectorAll('[data-shopping-pin-body]').forEach(el=>{
+   if(el.dataset.shoppingPinBody!==id)return;
+   const recipeOpen=el.querySelector('.daily-shared-recipe')?.open;
+   el.innerHTML=shoppingViewMarkup(id);
+   if(recipeOpen&&el.querySelector('.daily-shared-recipe'))el.querySelector('.daily-shared-recipe').open=true;
+  });
+ }
+ async function loadShoppingPin(id){
+  if(shoppingLoads.has(id)||shoppingWrites.has(id)||!scope())return;
+  const uid=owner,epoch=shoppingEpochs.get(id)||0;shoppingLoads.add(id);
+  try{
+   const note=await readPage(id);
+   if(owner!==uid||Accounts.user?.id!==uid||(shoppingEpochs.get(id)||0)!==epoch)return;
+   let cover=shoppingViews.get(id)?.cover;
+   if(cover===undefined){
+    try{const result=await api('cover:read',{id});cover=result?.jpeg?'data:image/jpeg;base64,'+result.jpeg:'';}catch{cover='';}
+   }
+   if(owner!==uid||Accounts.user?.id!==uid||(shoppingEpochs.get(id)||0)!==epoch)return;
+   if(shoppingViews.size>=12&&!shoppingViews.has(id))shoppingViews.delete(shoppingViews.keys().next().value);
+   const previous=shoppingViews.get(id);
+   shoppingViews.set(id,{note,cover});
+   if(!previous||JSON.stringify(previous.note)!==JSON.stringify(note)||previous.cover!==cover||previous.error)repaintShoppingPin(id);
+  }catch(e){if(owner===uid&&Accounts.user?.id===uid){const old=shoppingViews.get(id);if(old){old.error=e.message;repaintShoppingPin(id);}else document.querySelectorAll('[data-shopping-pin-body]').forEach(el=>{if(el.dataset.shoppingPinBody===id)el.innerHTML='<p>Could not load this checklist.</p><button type="button" data-shared-open="'+esc(id)+'">Open shared list</button>';});}}
+  finally{shoppingLoads.delete(id);}
+ }
+ document.addEventListener('toggle',e=>{
+  if(!e.target.matches?.('[data-shopping-pin-details]'))return;
+  const id=e.target.dataset.shoppingPinDetails;
+  if(e.target.open){shoppingExpanded.add(id);void loadShoppingPin(id);}else{shoppingExpanded.delete(id);}
+ },true);
+ document.addEventListener('change',async e=>{
+  const box=e.target;if(!box.matches?.('[data-shared-shopping-tick]'))return;
+  e.stopImmediatePropagation();
+  const id=box.dataset.noteId,uid=scope(),value=box.checked;
+  if(!uid||shoppingWrites.has(id)){box.checked=!value;return;}
+  shoppingWrites.add(id);shoppingEpochs.set(id,(shoppingEpochs.get(id)||0)+1);box.disabled=true;
+  try{
+   await api('tick',{id,entry:box.dataset.entryId,version:Number(box.dataset.version),done:value});
+   if(owner===uid&&Accounts.user?.id===uid){const note=await readPage(id);if(owner===uid&&Accounts.user?.id===uid){const old=shoppingViews.get(id)||{};shoppingViews.set(id,{...old,note,error:''});repaintShoppingPin(id);}}
+  }catch(err){if(owner===uid&&Accounts.user?.id===uid){box.checked=!value;const row=shoppingViews.get(id);if(row){row.error=err.message;repaintShoppingPin(id);}}}
+  finally{shoppingWrites.delete(id);if(box.isConnected)box.disabled=false;if(owner===uid&&Accounts.user?.id===uid)void loadShoppingPin(id);}
+ });
  async function refreshPins(force=false){
   if(!scope()){paintPins();return;}
   if(loading){paintPins();return loading;}
@@ -305,23 +391,28 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    if(id){current=data;detailView(data);void loadCover(id,turn);}else{cache=data;last=Date.now();listView();paintPins();}
   }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
  }
- function openChecklist(title,items,{coverPhoto='',day=''}={}){
+ function openChecklist(title,items,{coverPhoto='',day='',recipe=null,recipes=[]}={}){
   const pinDay=/^\d{4}-\d{2}-\d{2}$/u.test(day)&&Number.isFinite(Date.parse(day))?day:'';
   const signedIn=scope(),turn=++request;
   current=null;screen='checklist-copy';panel='';mode='check';
   if(!signedIn){openModal('Share shopping list',wrapper('<p>Sign in to Unbound first to create a shared checklist.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
   let draft,coverSource=coverPhoto||defaultShoppingCoverURL;
+  const recipeParts=recipeShareParts(recipe?[recipe]:recipes);
   try{draft=sharedChecklistDraft(title,items);}catch(e){openModal('Share shopping list',wrapper('<p>'+esc(e.message)+'</p>'));return;}
   openModal('Share shopping list',wrapper(`<div class="shared-shopping-header"><p>Share a tickable list. Your original shopping list stays private and unchanged.</p></div>
    <img class="shared-checklist-cover-preview" data-shared-checklist-preview src="${esc(coverSource)}" alt="Shopping list cover" referrerpolicy="no-referrer">
    <details class="shared-cover-options"><summary>Cover options</summary><label class="shared-include-cover"><input type="checkbox" data-shared-include-cover checked> Include cover photo</label><div class="shared-invite-actions"><label class="shared-checklist-file">Change photo<input type="file" aria-label="Choose shopping list cover photo" accept="image/*" data-shared-checklist-photo></label><button type="button" data-shared-checklist-default>Use default illustration</button></div></details>
    ${pinDay?`<p class="shared-intro">Also appears in your calendar on ${esc(new Date(pinDay+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))}.</p>`:''}
-   <label>Note title<input data-shared-checklist-title maxlength="120" value="${esc(draft.title)}"></label>
+   <label>Shopping list title<input data-shared-checklist-title maxlength="120" value="${esc(draft.title)}"></label>
+   ${recipeParts.bodies.length?`<label class="shared-include-recipe"><input type="checkbox" data-shared-include-recipe> Include full recipe, ingredients and cooking method</label>`: ''}
    <ul class="shared-copy-preview">${draft.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
    <div class="shared-invite-actions"><button type="button" data-shared-checklist-create>Create shared checklist</button><button type="button" data-s-note="done" class="shared-quiet">Cancel</button><button type="button" data-shared-checklist-open class="shared-quiet" hidden>Open saved note</button></div>`));
   let noteId=null,creating=false,creationAttempted=false,photoPending=false;
   const button=root().querySelector('[data-shared-checklist-create]'),openButton=root().querySelector('[data-shared-checklist-open]'),titleField=root().querySelector('[data-shared-checklist-title]');
   const active=()=>turn===request&&Accounts.user?.id===signedIn&&modal.open&&root()?.contains(button);
+  const recipeChoice=root().querySelector('[data-shared-include-recipe]');
+  const chosenItems=()=>recipeChoice?.checked&&(recipe||recipes.length===1)?[...new Set([...recipeParts.items,...draft.items])]:draft.items;
+  if(recipeChoice)recipeChoice.onchange=()=>{if(active()&&!noteId)root().querySelector('.shared-copy-preview').innerHTML=chosenItems().map(i=>`<li>${esc(i)}</li>`).join('');};
   const photoInput=root().querySelector('[data-shared-checklist-photo]'),preview=root().querySelector('[data-shared-checklist-preview]'),useDefault=root().querySelector('[data-shared-checklist-default]');
   useDefault.onclick=()=>{if(!active()||creating||photoPending||noteId)return;coverSource=defaultShoppingCoverURL;preview.src=coverSource;root().querySelector('[data-shared-include-cover]').checked=true;notice('Default shopping illustration selected.');};
   photoInput.onchange=async()=>{const file=photoInput.files?.[0];photoInput.value='';if(!file||!active()||creating||photoPending||noteId)return;photoPending=true;button.disabled=true;
@@ -343,19 +434,23 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
       if(!active())return;
      }
      notice('Creating the shared note…');creationAttempted=true;
-     noteId=(await api(jpeg?'cover:create':'create',{title:titleField.value.trim().slice(0,120),...(jpeg?{jpeg}:{})}))?.id;
+     noteId=(await api(jpeg?'cover:create':'create',{title:shoppingShareTitle(titleField.value),...(jpeg?{jpeg}:{})}))?.id;
      if(!noteId)throw Error('The server did not confirm creation.');
      if(!active())return;
      if(jpeg){
       const src='data:image/jpeg;base64,'+jpeg;
-      let invite=null;try{invite=await coverInvitation(src,titleField.value.trim().slice(0,120));}catch{}
+      let invite=null;try{invite=await coverInvitation(src,shoppingShareTitle(titleField.value));}catch{}
       if(!active())return;
       coverArt={id:noteId,src,invite};
      }
-     titleField.disabled=true;photoInput.disabled=true;useDefault.disabled=true;openButton.hidden=false;
+     titleField.disabled=true;photoInput.disabled=true;useDefault.disabled=true;if(recipeChoice)recipeChoice.disabled=true;openButton.hidden=false;
     }
-    const finished=await fillSharedChecklist(noteId,draft.items,readPage,p=>api('add',p),active,(done,total)=>notice(`Adding items… ${done} of ${total}`));
+    const finished=await fillSharedChecklist(noteId,chosenItems(),readPage,p=>api('add',p),active,(done,total)=>notice(`Adding items… ${done} of ${total}`));
     if(!finished||!active())return;
+    if(recipeChoice?.checked){
+     const existing=new Set((await readPage(noteId)).entries.filter(e=>e.kind==='text').map(e=>e.body));
+     for(const body of recipeParts.bodies){if(!active())return;if(!existing.has(body)){await api('add',{id:noteId,kind:'text',body});existing.add(body);}}
+    }
     if(pinDay){notice('Adding calendar pin…');await api('pin',{id:noteId,mode:'date',day:pinDay});if(!active())return;cacheEpoch++;last=0;await loading;if(!active())return;}
     panel='share';mode='check';await open(noteId);void refreshPins(true);
    }catch(e){
@@ -681,7 +776,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  });
  document.addEventListener('submit',submit,true);
  // Refresh only in the open app; there is no background job or message.
- setInterval(()=>{if(document.hidden)return;if(document.querySelector('[data-shared-day]'))void refreshPins();void poll();},12000);
+ setInterval(()=>{if(document.hidden)return;if(document.querySelector('[data-shared-day]'))void refreshPins();document.querySelectorAll('[data-shopping-pin-details][open]').forEach(el=>void loadShoppingPin(el.dataset.shoppingPinDetails));void poll();},12000);
  function maybeInvite(){const identity=scope()||'guest';if(invite&&identity!==seenInviteFor){seenInviteFor=identity;queueMicrotask(()=>joinView(invite));}}
  return {openChecklist,openInvite:maybeInvite,afterRender(){scope();maybeInvite();paintPins();if(document.querySelector('[data-shared-day]'))void refreshPins();}};
 }

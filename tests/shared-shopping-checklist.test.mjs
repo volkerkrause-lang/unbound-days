@@ -22,3 +22,15 @@ test('copy stops when the account or active dialog changes',async()=>{
  assert.equal(await fillSharedChecklist('note',['a','b'],async()=>({entries:[]}),async()=>{adds++;active=false},()=>active),false);
  assert.equal(adds,1);
 });
+
+test('day shopping grouping recognises generated list names only; recipe share excludes personal notes',async()=>{
+ const {isShoppingPin,shoppingShareTitle,recipeShareParts}=await import('../shared-notes.js');
+ assert.equal(isShoppingPin({title:'Shopping List'}),true);
+ assert.equal(isShoppingPin({title:'Thai curry · shopping list'}),true);
+ assert.equal(isShoppingPin({title:'Family plans'}),false);
+ assert.equal(shoppingShareTitle('Dinner'),'Dinner · shopping list');
+ const parts=recipeShareParts([{title:'Curry',portions:2,ingredients:['Rice','Rice','Oil'],instructions:['Cook for 10 minutes'],notes:'PRIVATE'}]);
+ assert.deepEqual(parts.items,['Rice','Oil']);
+ assert.match(parts.bodies.join(' '),/Cook for 10 minutes/);
+ assert.doesNotMatch(parts.bodies.join(' '),/PRIVATE/);
+});

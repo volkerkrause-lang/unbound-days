@@ -66,3 +66,33 @@
  .shopping-sheet .shopping-share-button,.shopping-sheet .shopping-toolbar summary{font-size:.73rem;padding-inline:5px;gap:4px}
  .shopping-sheet .shopping-share-button svg,.shopping-sheet .shopping-toolbar summary svg{width:14px;height:14px}
 }
+
+/* One day-bound shopping hub, with independent personal and shared lists. */
+.daily-shopping-hub{border:1px solid #cddbc7;border-radius:12px;background:#f5f7ee;padding:9px 10px;margin:0 0 10px;color:#36533e}
+.daily-shopping-hub[hidden]{display:none}
+.daily-shopping-head{display:flex;align-items:center;gap:8px;padding:5px 4px 9px;font:600 1.08rem Georgia,serif}
+.daily-shopping-head svg{width:22px;height:22px;color:#527351;flex:none}
+.daily-shopping-hub .shopping-day-entry{margin:0 0 6px;background:#fffdf5}
+.daily-shopping-hub .shopping-today-link{min-height:42px}
+.daily-meal-shopping-row{display:flex;align-items:center;gap:6px;border:1px solid #d8ddcb;border-radius:9px;background:#fffdf5}
+.daily-meal-shopping-open{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;flex:1;min-width:0;padding:7px 11px;border:0;background:transparent;color:#36533e;font:600 .88rem var(--ui);text-align:left}
+.daily-meal-shopping-row .shopping-day-action{flex:none}
+.daily-shared-shopping{margin:8px 0 0}
+.daily-shared-shopping h4{font-size:.8rem;font-weight:650;margin:0 0 6px;color:#52674f}
+.daily-shared-shopping-card{border:1px solid #d7dfcc;border-radius:9px;background:#fffdf6;margin:6px 0;overflow:hidden}
+.daily-shared-shopping-card>summary{padding:9px 11px;color:#355740;font-size:.9rem;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+.daily-shared-shopping-body{padding:0 10px 10px}
+.daily-shared-shopping-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.daily-shared-shopping-actions button{min-height:38px;padding:6px 10px;font-size:.8rem;color:#36533e;border:1px solid #c5d2bc;border-radius:7px;background:#edf2e7}
+.daily-shared-shopping-actions .shared-unpin{background:#f4ece1;color:#7c5647;border-color:#e3d6c4}
+.daily-shared-recipe,.daily-shopping-recipe{border:1px solid #e2d8c6;border-radius:8px;padding:8px 10px;background:#fffaf0;margin:5px 0 8px;overflow-wrap:anywhere}
+.daily-shared-recipe summary,.daily-shopping-recipe summary{cursor:pointer;font-size:.86rem;color:#79583d;font-weight:650}
+.daily-shared-recipe p{white-space:pre-wrap;font-size:.82rem;line-height:1.45;margin:7px 0}
+.daily-shopping-recipe-photo{display:block;max-width:100%;width:auto;max-height:170px;object-fit:contain;border-radius:8px;margin:8px auto}
+.daily-shared-checks label{display:flex;align-items:center;gap:8px;padding:7px 3px;min-height:34px;border-bottom:1px solid #ebe6d9;font-size:.88rem}
+.daily-shared-checks input{width:18px;height:18px;accent-color:#4c6e4c;flex:none}
+.daily-shared-checks input:checked+span{text-decoration:line-through;color:#71806f}
+.daily-shared-shopping-body [role=status]:empty{display:none}
+.daily-shopping-recipe ul,.daily-shopping-recipe ol{padding-left:21px;font-size:.86rem;line-height:1.45}
+.daily-shopping-recipe h4{margin:9px 0 4px;color:#55714f}
+.daily-shopping-recipe summary small{font-weight:400;color:#796e59;margin-left:6px}
