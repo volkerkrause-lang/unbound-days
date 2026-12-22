@@ -1381,11 +1381,11 @@ export const plannerIcons = {
 };
 export const plannerCatalogueTools = {
   verdant: {
-    title: 'Verdant',
+    title: 'Plant by Plant',
     summary: 'Identify plants, explore rescue plans and build a personal garden care diary.',
     mode: 'verdant',
     icon: 'home-improvement',
-    search: 'plant garden leaf watering flower houseplant diagnosis repot horticulture photo journal',
+    search: 'verdant plant garden leaf watering flower houseplant diagnosis repot horticulture photo journal',
   },
   'savings-finder': {
     title: 'Savings Finder',

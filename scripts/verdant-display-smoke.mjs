@@ -7,7 +7,9 @@ async function navigate(page){
  await page.locator('.section-tabs [data-section=goals]').click();
  const forms=page.locator('[data-planner-choice=forms]').first();if(await forms.isVisible())await forms.click();
  await page.locator('[data-planner-category=home]').first().click();
- await page.locator('[data-planner-choice=verdant]').click();
+ const tile=page.locator('[data-planner-choice=verdant]');
+ assert.match(await tile.innerText(),/Plant by Plant/);
+ await tile.click();
  await page.locator('.verdant').getByRole('heading',{name:'Today’s tasks',exact:true}).waitFor();
 }
 const seed={version:1,events:[],tasks:[],notes:[],habits:[],entries:{sentinel:'intact'},settings:{cover:0,favorites:[],selectedCalendars:[]},ink:{},trash:[],bookmarks:[]};
@@ -18,7 +20,10 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());
   await page.addInitScript(seed=>{const key='unbound-days-v1';localStorage.setItem(key+'-backup-onboarding','deferred');if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(seed));},seed);
   await page.goto(origin);await page.locator('#app .cover-book').waitFor();await navigate(page);
-  const vd=page.locator('.verdant'),fold=vd.locator('[data-vd-fold=today-upcoming]');
+  const vd=page.locator('.verdant');
+  await vd.getByRole('heading',{name:'Plant by Plant.',exact:true}).waitFor();
+  assert.ok(await vd.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'renamed header does not overflow');
+  const fold=vd.locator('[data-vd-fold=today-upcoming]');
   assert.equal(await fold.getAttribute('open'),null);
   assert.equal(await vd.locator('.vd-preview-plant').count(),0);
   const identify=vd.locator('[data-vd-fold=home-identify]'),diagnose=vd.locator('[data-vd-fold=home-diagnose]');
@@ -31,10 +36,10 @@ try{
   await identify.locator('[data-vd-ai-text]').fill('identification draft');
   await diagnose.locator('[data-vd-ai-text]').fill('diagnosis draft');
   await identify.locator('[data-vd-part=identify]').count(); // no photos required for draft input
-  await vd.getByRole('button',{name:'Verdant settings'}).click(); // rerender must preserve both drafts
+  await vd.getByRole('button',{name:'Plant by Plant settings'}).click(); // rerender must preserve both drafts
   assert.equal(await identify.locator('[data-vd-ai-text]').inputValue(),'identification draft');
   assert.equal(await diagnose.locator('[data-vd-ai-text]').inputValue(),'diagnosis draft');
-  await vd.getByRole('button',{name:'Verdant settings'}).click();
+  await vd.getByRole('button',{name:'Plant by Plant settings'}).click();
   await identify.locator('> summary').click();await diagnose.locator('> summary').click();
 
   await fold.locator('> summary').click();
@@ -44,13 +49,13 @@ try{
   await fold.locator('> summary').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1-verdant-display-v1')||'{}')['today-upcoming']===false);
   await vd.getByRole('button',{name:'Help: Plant care checks'}).click();
-  await page.locator('.feature-help-panel').getByText(/Verdant reminds you to inspect each plant/).waitFor();
+  await page.locator('.feature-help-panel').getByText(/Plant by Plant reminds you to inspect each plant/).waitFor();
   await page.locator('[data-help-close]').click();
   await vd.locator('.vd-nav [data-vd-tab=identify]').click();
   await vd.getByRole('button',{name:'Help: Analyse with your own AI'}).click();
   await page.locator('.feature-help-panel').getByText(/Copy the structured reply/).waitFor();
   await page.locator('[data-help-close]').click();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.sentinel),'intact');
-  assert.deepEqual(errors,[]);console.log(width+'px Verdant opens today, remembers expanded state, written help and intact notebook passed');await page.close();
+  assert.deepEqual(errors,[]);console.log(width+'px Plant by Plant opens today, remembers expanded state, written help and intact notebook passed');await page.close();
  }
 }finally{await browser.close();}

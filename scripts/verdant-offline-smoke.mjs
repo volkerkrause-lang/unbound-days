@@ -23,5 +23,5 @@ try{
  await vd.locator('.vd-nav [data-vd-tab=tasks]').click();await vd.locator('[data-vd-action=care-snooze]').first().click();
  await page.waitForFunction(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(([k,v])=>k.startsWith('verdant:plant:')&&JSON.parse(v).dueOverrides.water));
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.sentinel),'keep');
- console.log('Offline first Verdant open and local damp-soil snooze verified.');
+ console.log('Offline first Plant by Plant open and local damp-soil snooze verified.');
 }finally{await browser.close();}
