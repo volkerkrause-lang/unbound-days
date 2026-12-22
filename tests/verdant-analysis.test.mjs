@@ -60,3 +60,22 @@ test('diagnosis parsing accepts fenced JSON and rejects missing advice or out-of
   assert.throws(()=>parsePlantAI(JSON.stringify({...result,confidence:101}),'diagnose'),/confidence/);
   assert.throws(()=>parsePlantAI(JSON.stringify({...result,actions:[]}),'diagnose'),/actions/);
 });
+
+test('photo handoff stays short enough to prefill and asks to analyse directly once photo arrives',()=>{
+ const prompt=buildPlantPrompt({mode:'identify',photoTypes:['Full Plant','Leaf']});
+ const url=new URL('https://chatgpt.com/');url.searchParams.set('q',prompt);
+ assert.ok(url.href.length<2500);assert.match(prompt,/Once received, answer directly/);assert.match(prompt,/needsBetterPhoto/);
+});
+test('AI result can include prose and percent strings without losing evidence',async()=>{
+ const sample=await analyzePlantImage({sampleId:'spider-plant'});
+ const result={...sample,candidates:sample.candidates.slice(0,2).map(x=>({...x,confidence:x.confidence+'%'})),evidence:'Leaf shape {and colour} with "bright" stripes.'};
+ const parsed=parsePlantAI('Here is your plant:\n'+JSON.stringify(result)+'\nCopy this.');
+ assert.equal(parsed.candidates.length,2);assert.equal(parsed.candidates[0].confidence,92);assert.equal(parsed.evidence,result.evidence);
+ assert.throws(()=>parsePlantAI(JSON.stringify(result)+'\n'+JSON.stringify(result)),/only the plant result/);
+});
+test('inadequate photo gives clear retry advice without inventing a care profile',()=>{
+ for(const mode of ['identify','diagnose']){
+  const r=parsePlantAI(JSON.stringify({needsBetterPhoto:true,photoAdvice:'Please take a clear close-up of the leaf.'}),mode);
+  assert.equal(r.needsBetterPhoto,true);assert.equal(r.waterDays,undefined);assert.equal(r.actions,undefined);
+ }
+});

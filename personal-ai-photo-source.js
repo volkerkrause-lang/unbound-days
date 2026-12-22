@@ -1,5 +1,5 @@
-import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.351';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.351';
+import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.353';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.353';
 
 export const aiPhotoGlyph='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5H4v14h16V9M4 16l4.5-4.5 4 4 2-2L20 18M9 9h.01M19 2v6m-3-3h6"/></svg>';
 
