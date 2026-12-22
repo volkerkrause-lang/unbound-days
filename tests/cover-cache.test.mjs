@@ -68,7 +68,7 @@ function worker({failCopy=false}={}){
   return {caches,downloads,lifecycle,fetchCover,offline(){network=false;},online(){network=true;},get claimed(){return claimed;}};
 }
 
-test('initial installation downloads core modules, default cover and lightweight offline Plant by Plant artwork only',async()=>{
+test('initial installation downloads core modules and lightweight offline Plant by Plant artwork only',async()=>{
   const sw=worker();
   await sw.lifecycle('install');
   assert.ok(sw.downloads.includes(url('index.html')));
@@ -76,8 +76,8 @@ test('initial installation downloads core modules, default cover and lightweight
   assert.ok(sw.downloads.some(path=>path.includes('/unbound-days/templates.js?v=')));
   assert.ok(sw.downloads.some(path=>path.includes('/unbound-days/backup-reminder.js?v=')));
   assert.ok(sw.downloads.includes(url('assets/caveat.ttf')));
-  assert.deepEqual(sw.downloads.filter(path=>/\/assets\/.*\.webp(?:\?|$)/.test(path)).sort(),[url('assets/planner-art/verdant.webp'),url('assets/cover-00-premium-v3.webp')].sort());
-  assert.ok(sw.downloads.includes(url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')));
+  assert.deepEqual(sw.downloads.filter(path=>/\/assets\/.*\.webp(?:\?|$)/.test(path)).sort(),[url('assets/planner-art/verdant.webp')]);
+  assert.ok(!sw.downloads.includes(url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')));
   assert.ok(sw.downloads.every(path=>new URL(path).pathname.startsWith('/unbound-days/')));
 });
 
@@ -148,16 +148,20 @@ test('if migration cannot copy artwork, the old recovery cache remains readable'
   assert.equal(await (await sw.fetchCover(cover)).text(),'previous artwork');
 });
 
-test('default artwork is available offline immediately after install and not downloaded again on update',async()=>{
-  const sw=worker(),cover='assets/cover-00-premium-v3.webp';
-  await sw.lifecycle('install');
-  assert.equal(sw.downloads.filter(path=>path===url(cover)).length,1);
-  sw.offline();
-  assert.equal(await (await sw.fetchCover(cover)).text(),'actual artwork');
-  sw.online();
-  sw.downloads.length=0;
-  await sw.lifecycle('install');
-  assert.equal(sw.downloads.filter(path=>path===url(cover)).length,0);
+test('default artwork is only loaded when selected, stays available offline and survives updates',async()=>{
+ const sw=worker(),cover='assets/cover-00-premium-v3.webp',desk='a_clean_warmly_lit_top_down_angled_overhead_stil.webp';
+ await sw.lifecycle('install');
+ assert.equal(sw.downloads.filter(path=>path===url(cover)||path===url(desk)).length,0);
+ // Simultaneous CSS/preload and active-artwork request must share one download.
+ await Promise.all([sw.fetchCover(cover),sw.fetchCover(cover),sw.lifecycle('message',{data:{type:'CACHE_ACTIVE_COVER',url:cover}})]);
+ await Promise.all([sw.fetchCover(desk),sw.lifecycle('message',{data:{type:'CACHE_ACTIVE_COVER',url:desk}})]);
+ assert.equal(sw.downloads.filter(path=>path===url(cover)).length,1);
+ assert.equal(sw.downloads.filter(path=>path===url(desk)).length,1);
+ sw.offline();
+ assert.equal(await (await sw.fetchCover(cover)).text(),'actual artwork');
+ assert.equal(await (await sw.fetchCover(desk)).text(),'actual artwork');
+ sw.online();sw.downloads.length=0;await sw.lifecycle('install');
+ assert.equal(sw.downloads.filter(path=>path===url(cover)||path===url(desk)).length,0);
 });
 
 test('chosen desk assets are cached on demand and retained across app updates',async()=>{

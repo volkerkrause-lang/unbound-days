@@ -1,9 +1,9 @@
-import {patchLesson,finishLessons,switchesLesson} from './diy-workshop-finishes.js?v=0.4.361';
-import {plumbingLessons} from './diy-workshop-plumbing.js?v=0.4.361';
-import {serviceLessons} from './diy-workshop-services.js?v=0.4.361';
-import {fixingLessons} from './diy-workshop-fixings.js?v=0.4.361';
-import {diyIcon as icon} from './diy-workshop-illustrations.js?v=0.4.361';
-import {workshopLesson,lessonItems,nextLessonSection,quizKey,sectionIds} from './diy-workshop-lesson.js?v=0.4.361';
+import {patchLesson,finishLessons,switchesLesson} from './diy-workshop-finishes.js?v=0.4.362';
+import {plumbingLessons} from './diy-workshop-plumbing.js?v=0.4.362';
+import {serviceLessons} from './diy-workshop-services.js?v=0.4.362';
+import {fixingLessons} from './diy-workshop-fixings.js?v=0.4.362';
+import {diyIcon as icon} from './diy-workshop-illustrations.js?v=0.4.362';
+import {workshopLesson,lessonItems,nextLessonSection,quizKey,sectionIds} from './diy-workshop-lesson.js?v=0.4.362';
 
 const originalChapters=[
  {id:'measure', title:'Measure twice', icon:'ruler', medal:'True Measure', time:8, intro:'Read a metric tape measure and record dimensions you can trust.', video:'Ioo4a2-9NI0', source:'Howcast', tools:'Tape measure, pencil, paper and a small box', read:'Use the centimetre and millimetre markings. Keep the blade straight, and write down both the number and its unit. Get a second reading before using any measurement.', practice:['Measure a small box along its straight edge.', 'Record width and depth in millimetres, then repeat to check.'], question:'The tape shows 12 cm and 5 mm. What should you write in millimetres?', answers:['120 mm','125 mm','150 mm'], correct:1, explanation:'12 cm is 120 mm. Add the remaining 5 mm to get 125 mm.'},

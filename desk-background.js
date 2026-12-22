@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.361';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.361';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.361';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.362';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.362';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.362';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -119,10 +119,13 @@ const fallbackDesk=()=>builtinPrefs.wood?.hidden?'none':'wood';
 const shownDesk=mode=>builtinPrefs[mode]?.hidden?fallbackDesk():mode;
 let imageURL,activeMode='wood',propsLayer,propsFrame=0,coverControls=null;
 let galleryVersion=0,galleryURLs=[],galleryRecords=new Map(),activePhotoID='';
-const readyDeskPhotos=new Set(),loadingDeskPhotos=new Set(),failedDeskPhotos=new Set();
+const readyDeskPhotos=new Map(),loadingDeskPhotos=new Set(),failedDeskPhotos=new Set();
+let portraitWarmPending=false;
+const warmArtwork=url=>navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url})).catch(()=>{});
 const style=document.createElement('style');
 style.textContent=`
-body.desk-enabled{background:#dfc49d!important;background-image:url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-attachment:fixed!important}
+body.desk-enabled{background:#dfc49d!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-attachment:fixed!important}
+body.desk-enabled:not(.desk-preset):not(.desk-custom){background-image:url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')!important}
 body.desk-custom{background-image:var(--desk-image)!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important}
 @media (min-width:768px) and (max-width:1200px) and (min-height:900px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:76% center!important}}
 body.desk-enabled:before{content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(115deg,#fff9e62b,transparent 48%,#63401a16);z-index:0}
@@ -174,7 +177,7 @@ const input=menu.querySelector('input[type=file]');
 const x={value:'50'},y={value:'50'};
 function setPosition(){document.body.style.setProperty('--desk-position','50% 50%');}
 setPosition();
-function apply(mode,blob){if(!isDeskMode(mode))mode='wood';mode=shownDesk(mode);if(mode!==activeMode)clearDeskPhoto();activeMode=mode;const preset=deskPreset(mode);document.body.classList.toggle('desk-preset',!!preset);if(preset){document.body.dataset.deskPreset=preset.id;document.body.style.setProperty('--desk-surface',`url("${preset.surface}")`);document.body.style.setProperty('--desk-surface-colour',preset.colour);document.body.style.setProperty('--desk-surface-ink',preset.ink);}else{delete document.body.dataset.deskPreset;for(const name of ['--desk-surface','--desk-surface-colour','--desk-surface-ink'])document.body.style.removeProperty(name);}for(const el of menu.querySelectorAll('[data-desk]'))if(isDeskMode(el.dataset.desk))el.setAttribute('aria-pressed',String(el.dataset.desk===mode));scheduleProps();if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null;}if(mode!=='custom'||!blob)document.body.style.removeProperty('--desk-image');document.body.classList.toggle('desk-enabled',mode!=='none');document.body.classList.toggle('desk-custom',mode==='custom'&&!!blob);if(blob){imageURL=URL.createObjectURL(blob);document.body.style.setProperty('--desk-image',`url("${imageURL}")`);}try{localStorage.setItem(KEY,mode);}catch{}}
+function apply(mode,blob){if(!isDeskMode(mode))mode='wood';mode=shownDesk(mode);if(mode!==activeMode){clearDeskPhoto();removeProps();for(const id of readyDeskPhotos.keys())if(id!==mode)readyDeskPhotos.delete(id);}activeMode=mode;const preset=deskPreset(mode);document.body.classList.toggle('desk-preset',!!preset);if(preset){document.body.dataset.deskPreset=preset.id;document.body.style.setProperty('--desk-surface',`url("${preset.surface}")`);document.body.style.setProperty('--desk-surface-colour',preset.colour);document.body.style.setProperty('--desk-surface-ink',preset.ink);}else{delete document.body.dataset.deskPreset;for(const name of ['--desk-surface','--desk-surface-colour','--desk-surface-ink'])document.body.style.removeProperty(name);}for(const el of menu.querySelectorAll('[data-desk]'))if(isDeskMode(el.dataset.desk))el.setAttribute('aria-pressed',String(el.dataset.desk===mode));scheduleProps();if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null;}if(mode!=='custom'||!blob)document.body.style.removeProperty('--desk-image');document.body.classList.toggle('desk-enabled',mode!=='none');document.body.classList.toggle('desk-custom',mode==='custom'&&!!blob);if(blob){imageURL=URL.createObjectURL(blob);document.body.style.setProperty('--desk-image',`url("${imageURL}")`);}try{localStorage.setItem(KEY,mode);}catch{}if(mode==='wood')warmArtwork('./a_clean_warmly_lit_top_down_angled_overhead_stil.webp');else if(preset)warmArtwork(preset.surface);}
 let lastRemote='',selectionVersion=0;
 function broadcast(mode){const detail={mode,x:Number(x.value),y:Number(y.value)};lastRemote=JSON.stringify(detail);window.dispatchEvent(new CustomEvent('unbound:desk-change',{detail}));}
 function clearGallery(){
@@ -329,7 +332,7 @@ style.textContent+=`
 `;
 style.textContent+=`
 body.desk-enabled:not(.desk-custom) .cover-scene{isolation:isolate;background:transparent!important}
-body.desk-enabled:not(.desk-custom) .cover-scene::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp");background-repeat:no-repeat;background-size:cover;background-position:center center}
+body.desk-enabled:not(.desk-custom) .cover-scene::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:none;background-repeat:no-repeat;background-size:cover;background-position:center center}
 @media(max-width:700px){body.desk-enabled:not(.desk-custom) .cover-scene::before{background-position:85% center}}
 `;
 style.textContent+=`
@@ -337,7 +340,7 @@ body.desk-enabled:not(.desk-custom) .cover-scene>.cover-book,body.desk-enabled:n
 body.desk-enabled:not(.desk-custom) .cover-scene>.cover-controls{position:absolute;z-index:5}
 `;
 style.textContent+=`
-body.desk-enabled .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp")!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-repeat:no-repeat!important}
+body.desk-enabled .cover-scene{background:transparent!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-repeat:no-repeat!important}
 body.desk-enabled.desk-custom .cover-scene{background:transparent!important}
 body.desk-enabled .cover-scene::before{content:none!important;display:none!important}
 @media(max-width:700px){body.desk-enabled:not(.desk-custom) .cover-scene{background-position:85% center!important}}
@@ -351,27 +354,54 @@ function scheduleProps(){
 }
 function clearDeskPhoto(){document.body.classList.remove('desk-photo-ready');document.body.style.removeProperty('--desk-scene-photo');delete document.body.dataset.deskPhoto;}
 function removeProps(){propsLayer?.remove();propsLayer=undefined;}
+// Decode the selected scene ahead of rotation. Retain only its Image
+// object; other designs stay on demand and cannot crowd out the current one.
+function prepareDeskPhoto(preset,priority='low'){
+ const photo=DESK_PHOTO_SCENES[preset.id];
+ if(readyDeskPhotos.has(photo.id)||loadingDeskPhotos.has(photo.id)||failedDeskPhotos.has(photo.id))return;
+ loadingDeskPhotos.add(photo.id);
+ const probe=new Image();probe.fetchPriority=priority;probe.decoding='async';
+ const finish=ok=>{
+  loadingDeskPhotos.delete(photo.id);
+  if(ok&&activeMode===photo.id){readyDeskPhotos.clear();readyDeskPhotos.set(photo.id,probe);}
+  else if(!ok)failedDeskPhotos.add(photo.id);
+  if(activeMode===photo.id)scheduleProps();
+ };
+ probe.onload=async()=>{
+  if(probe.naturalWidth!==photo.width||probe.naturalHeight!==photo.height){finish(false);return;}
+  try{await probe.decode?.();}catch{/* A successful network image can still be painted. */}
+  finish(true);
+ };
+ probe.onerror=()=>finish(false);probe.src=photo.src;
+ warmArtwork(photo.src);
+}
+function warmPortraitDesk(){
+ if(portraitWarmPending)return;
+ portraitWarmPending=true;
+ const run=()=>{
+  portraitWarmPending=false;
+  const current=deskPreset(activeMode);
+  if(current&&innerWidth<=innerHeight&&document.querySelector('#app > .cover-scene'))prepareDeskPhoto(current);
+ };
+ if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:1200});
+ else setTimeout(run,300);
+}
 function renderDeskPhoto(preset,book,obstacles){
  const photo=DESK_PHOTO_SCENES[preset.id];
  if(!deskPhotoFits(photo,innerWidth,innerHeight,book,obstacles)||failedDeskPhotos.has(photo.id)){clearDeskPhoto();return false;}
  if(readyDeskPhotos.has(photo.id)){
-  document.body.style.setProperty('--desk-scene-photo',`url("${photo.src}")`);document.body.classList.add('desk-photo-ready');document.body.dataset.deskPhoto=photo.id;return true;
+  removeProps();
+  document.body.style.setProperty('--desk-scene-photo',`url("${photo.src}")`);
+  document.body.classList.add('desk-photo-ready');document.body.dataset.deskPhoto=photo.id;
+  return true;
  }
- clearDeskPhoto();
- if(!loadingDeskPhotos.has(photo.id)){
-  loadingDeskPhotos.add(photo.id);const probe=new Image();
-  probe.onload=()=>{loadingDeskPhotos.delete(photo.id);if(probe.naturalWidth===photo.width&&probe.naturalHeight===photo.height)readyDeskPhotos.add(photo.id);else failedDeskPhotos.add(photo.id);scheduleProps();};
-  probe.onerror=()=>{loadingDeskPhotos.delete(photo.id);failedDeskPhotos.add(photo.id);scheduleProps();};
-  probe.src=photo.src;
-  navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url:photo.src})).catch(()=>{});
- }
- // While loading, retain the continuous clean tabletop; do not flash a group
- // of cut-outs underneath the photograph or download other themes.
+ clearDeskPhoto();removeProps();prepareDeskPhoto(preset,'high');
+ // Keep only the plain tabletop while the chosen scene is downloading.
  return true;
 }
 function renderProps(){
  const scene=document.querySelector('#app > .cover-scene'),preset=deskPreset(activeMode);
- if(!scene||!preset||innerWidth<=innerHeight){clearDeskPhoto();removeProps();return;}
+ if(!scene||!preset||innerWidth<=innerHeight){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
  const sceneRect=scene.getBoundingClientRect(),book=scene.querySelector(':scope > .cover-book')?.getBoundingClientRect();
  if(!book)return;
  const header=document.querySelector('.app-bar')?.getBoundingClientRect();
@@ -456,7 +486,7 @@ style.textContent+=`
 `;
 
 /* Restore the full desk composition on tablet and desktop. */
-style.textContent+=`@media (min-width:768px) and (orientation:landscape) and (min-height:521px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:50% 50%!important;background-attachment:fixed!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp")!important;background-size:cover!important;background-position:50% 50%!important;background-repeat:no-repeat!important}.cover-scene{overflow:visible!important}.cover-scene>.cover-book{height:min(72dvh,100%)!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body.desk-enabled:not(.desk-custom) .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp")!important;background-size:auto 100%!important;background-position:73% center!important;background-repeat:no-repeat!important}}`;
+style.textContent+=`@media (min-width:768px) and (orientation:landscape) and (min-height:521px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:50% 50%!important;background-attachment:fixed!important}body.desk-enabled:not(.desk-custom) .cover-scene{background:transparent!important;background-size:cover!important;background-position:50% 50%!important;background-repeat:no-repeat!important}.cover-scene{overflow:visible!important}.cover-scene>.cover-book{height:min(72dvh,100%)!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body.desk-enabled:not(.desk-custom) .cover-scene{background:transparent!important;background-size:auto 100%!important;background-position:73% center!important;background-repeat:no-repeat!important}}`;
 
 /* Use one full-screen photograph on tablet and desktop, without a second crop inside the cover scene. */
 style.textContent+=`@media (min-width:768px){body.desk-enabled:not(.desk-custom){background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important}body.desk-enabled:not(.desk-custom) .cover-scene{background:transparent!important}}@media (min-height:900px) and (min-width:768px) and (max-width:1100px){body.desk-enabled:not(.desk-custom){background-size:auto 100dvh!important;background-position:73% center!important;background-repeat:no-repeat!important;background-attachment:scroll!important}}`;
@@ -476,6 +506,7 @@ body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene{
 }
 body.desk-enabled.desk-preset:before{background:none}
 @media(orientation:landscape){
+ body.desk-enabled.desk-preset.desk-photo-ready:has(#app > .cover-scene){background-image:none!important}
  body.desk-enabled.desk-preset.desk-photo-ready:has(#app > .cover-scene)::before{
   background-image:var(--desk-scene-photo)!important;background-repeat:no-repeat!important;
   background-position:center center!important;background-size:cover!important;
@@ -569,7 +600,7 @@ body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.bran
 /* The desk is a single page-wide surface. The cover scene is inset from
    the viewport, so painting the photo there again duplicates its border
    and creates visible seams. Keep the existing cover, tabs and spacing. */
-body.desk-enabled.desk-custom #app > .cover-scene{
+body.desk-enabled #app > .cover-scene{
  background:transparent!important;
 }
 @media(orientation:portrait){

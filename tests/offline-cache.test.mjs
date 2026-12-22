@@ -36,13 +36,13 @@ async function installedResourceURLs(){
  return {core,artwork};
 }
 
-test('offline shell precaches each absolute core URL once; only default artwork is requested',async()=>{
+test('offline shell precaches each absolute core URL once; no desk or cover artwork is requested',async()=>{
  const {core,artwork}=await installedResourceURLs();
  assert.ok(core.has(root));
  assert.ok([...core].some(url=>url.startsWith(root+'app.js?v=')));
  assert.ok([...core].some(url=>url.startsWith(root+'planning-builder.js?v=')));
  assert.ok([...core].some(url=>url.startsWith(root+'styles.css?v=')));
- assert.deepEqual([...artwork],[root+'assets/cover-00-premium-v3.webp']);
+ assert.deepEqual([...artwork],[]);
 });
 
 test('offline shell contains exactly the active relative resource graph, without dead version aliases',async()=>{
@@ -73,9 +73,9 @@ test('offline shell contains exactly the active relative resource graph, without
   }
  }
  // Non-import resources used by the offline shell or its existing tools:
- // default desk background, manifest icons, notebook font, travel datasets
+ // manifest icons, notebook font, travel datasets
  // and the PDF worker.
- for(const specifier of ['','a_clean_warmly_lit_top_down_angled_overhead_stil.webp','manifest.webmanifest','quick-capture.webmanifest','assets/recipe-thai-red-curry-paste.jpg','assets/planner-art/verdant.svg','assets/planner-art/verdant.webp','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/caveat.ttf','data/countries.json','data/destination-stories.json','data/weather-cities.json?v=1','pdf.worker.min.mjs'])await visit(specifier);
+ for(const specifier of ['','manifest.webmanifest','quick-capture.webmanifest','assets/recipe-thai-red-curry-paste.jpg','assets/planner-art/verdant.svg','assets/planner-art/verdant.webp','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/caveat.ttf','data/countries.json','data/destination-stories.json','data/weather-cities.json?v=1','pdf.worker.min.mjs'])await visit(specifier);
  const missing=[...expected].filter(url=>!core.has(url));
  const obsolete=[...core].filter(url=>!expected.has(url));
  assert.deepEqual(missing,[],'Missing in offline precache');

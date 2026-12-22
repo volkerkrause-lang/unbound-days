@@ -33,7 +33,7 @@ try{
    });
    if(width>height){assert.equal(result.photoId,preset.id);assert.ok(result.photo.includes(preset.id+'-photo.webp'),JSON.stringify(result));assert.equal(result.positions.length,0,'do not layer cut-outs on the integrated photograph');assert.ok(Number(result.headerZ)>=3&&result.headerPosition!=='static','controls painted above photo');if(height===390){assert.ok(result.book.height>270,JSON.stringify(result));assert.ok(result.book.top>=result.book.headerBottom-1,JSON.stringify(result));}assert.ok(result.controlsInHeader,JSON.stringify(result));assert.ok(await page.getByRole('button',{name:'Personalise cover',exact:true}).isVisible(),'personalisation stays visible in the single row');assert.ok(result.rows.every(r=>r.x>=-1&&r.right<=width+1),JSON.stringify(result));assert.ok(Math.max(...result.rows.map(r=>r.y))-Math.min(...result.rows.map(r=>r.y))<12,JSON.stringify(result));}
    else {assert.equal(result.positions.length,0);assert.equal(result.photoId,undefined);assert.equal(result.controlsInHeader,false);}
-   assert.ok(result.surface.includes(preset.id+'-table.webp'));
+   if(width>height)assert.equal(result.surface,'none','only one photographic layer in landscape');else assert.ok(result.surface.includes(preset.id+'-table.webp'));
    assert.equal(result.scene,'none','one continuous table surface');
    console.log(width,height,preset.id,result.photo,width>height?'landscape photograph':'clean portrait');
    await page.screenshot({path:`/tmp/desk-photo-${width}-${preset.id}.png`});
