@@ -86,3 +86,19 @@ export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=48,pre
   return [{...item,left,top,width,height}];
  });
 }
+
+// Each landscape photograph has an independently inspected, empty central band.
+// Keep the existing measured individual-object layout as an offline and narrow
+// aspect-ratio fallback, rather than letting a background prop cover the book.
+const deskPhoto=(id,left,right)=>Object.freeze({id,src:root+id+'-photo.webp',width:1536,height:1024,safeLeft:left,safeRight:right});
+export const DESK_PHOTO_SCENES=Object.freeze({
+ walnut:deskPhoto('walnut',.19,.744),marble:deskPhoto('marble',.21,.735),coastal:deskPhoto('coastal',.26,.79),kyoto:deskPhoto('kyoto',.24,.75),slate:deskPhoto('slate',.23,.79)
+});
+export function deskPhotoFits(photo,width,height,book,obstacles=[],gap=6){
+ if(!photo||!book||!Number.isFinite(width)||!Number.isFinite(height)||width<=height||height<=0||book.right<=book.left)return false;
+ const scale=Math.max(width/photo.width,height/photo.height),imageWidth=scale*photo.width;
+ const offset=(width-imageWidth)/2;
+ const safeLeft=offset+photo.safeLeft*imageWidth+gap,safeRight=offset+photo.safeRight*imageWidth-gap;
+ const all=[book,...obstacles];
+ return all.every(r=>Number.isFinite(r.left)&&Number.isFinite(r.right)&&r.left>=safeLeft&&r.right<=safeRight);
+}
