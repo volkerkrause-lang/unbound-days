@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,deskPhotoFits} from '../desk-presets.js';
 
 test('five fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
  assert.equal(DESK_PRESETS.length,5);
@@ -57,5 +57,20 @@ test('landscape accommodates every theme outside the larger notebook, portrait s
    for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];assert.ok(a.left+a.width<=b.left||b.left+b.width<=a.left||a.top+a.height<=b.top||b.top+b.height<=a.top);}
    assert.deepEqual(landscapeDeskItems({left:0,top:56,right:390,bottom:844},book,obstacles,{presetId:preset.id}),[]);
   }
+ }
+});
+
+
+test('the five integrated landscape photos are compact and have inspected safe bands',async()=>{
+ for(const preset of DESK_PRESETS){const photo=DESK_PHOTO_SCENES[preset.id];assert.ok(photo&&photo.safeLeft<.30&&photo.safeRight>.70);const blob=await readFile(new URL('../'+photo.src.slice(2),import.meta.url));assert.equal(blob.toString('ascii',8,12),'WEBP');assert.ok(blob.length<300000);}
+});
+test('photo fit uses the actual centred cover crop, protects tabs and rejects narrow or portrait layouts',()=>{
+ for(const photo of Object.values(DESK_PHOTO_SCENES)){
+  assert.ok(deskPhotoFits(photo,760,390,{left:249,right:473},[{left:465,right:531}]));
+  assert.ok(deskPhotoFits(photo,1194,834,{left:329,right:817},[{left:799,right:860}]));
+  assert.ok(deskPhotoFits(photo,1440,1024,{left:421,right:960},[{left:935,right:1043}]));
+  assert.equal(deskPhotoFits(photo,390,844,{left:32,right:328}),false);
+  assert.equal(deskPhotoFits(photo,760,390,{left:160,right:600}),false);
+  assert.equal(deskPhotoFits(photo,760,390,{left:249,right:473},[{left:465,right:750}]),false);
  }
 });

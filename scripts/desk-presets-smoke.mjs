@@ -22,27 +22,27 @@ try{
    await page.getByRole('button',{name:'Choose desk background'}).click();
    await page.locator(`[data-desk="${preset.id}"]`).click();
    await page.waitForFunction(id=>document.body.dataset.deskPreset===id,preset.id);
-   if(width>height){await page.waitForFunction(({id,n})=>document.querySelector('.desk-scene-items')?.dataset.preset===id&&[...document.querySelectorAll('.desk-scene-item')].filter(img=>!img.hidden&&img.complete&&img.naturalWidth>0).length===n,{id:preset.id,n:deskSceneItems(preset.id).length});}
-   else await page.waitForFunction(()=>!document.querySelector('.desk-scene-items'));
+   if(width>height){await page.waitForFunction(id=>document.body.dataset.deskPhoto===id&&document.body.classList.contains('desk-photo-ready'),preset.id);}
+   else await page.waitForFunction(()=>!document.querySelector('.desk-scene-items')&&!document.body.classList.contains('desk-photo-ready'));
    const result=await page.evaluate(()=>{
     const book=document.querySelector('.cover-scene .cover-book'),br=book.getBoundingClientRect();
     const blocks=[book,...document.querySelectorAll('.cover-tab,.ribbon,.cover-bookmarks,.binding-rear,.page-block,.cover-controls,.app-bar')].map(el=>el.getBoundingClientRect()).filter(x=>x.width&&x.height);
     const positions=[...document.querySelectorAll('.desk-scene-item')].filter(img=>!img.hidden).map(img=>{const r=img.getBoundingClientRect();return {id:img.dataset.deskItem,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,intersect:blocks.some(x=>r.left<x.right&&r.right>x.left&&r.top<x.bottom&&r.bottom>x.top),within:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};});
     const style=getComputedStyle(document.body);const controls=document.querySelector('.cover-controls');const header=document.querySelector('.app-bar');const rows=[...header.querySelectorAll('.bar-actions button:not([hidden]),.brand,.home-button')].filter(e=>getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {x:r.left,right:r.right,y:r.top+r.height/2};});
-    return {positions,book:{left:br.left,right:br.right,width:br.width,height:br.height,top:br.top,bottom:br.bottom,headerBottom:header.getBoundingClientRect().bottom},controlsInHeader:header.contains(controls),rows,surface:style.backgroundImage,scene:getComputedStyle(document.querySelector('.cover-scene')).backgroundImage};
+    return {positions,photo:getComputedStyle(document.body,'::before').backgroundImage,photoId:document.body.dataset.deskPhoto,headerZ:getComputedStyle(header).zIndex,headerPosition:getComputedStyle(header).position,book:{left:br.left,right:br.right,width:br.width,height:br.height,top:br.top,bottom:br.bottom,headerBottom:header.getBoundingClientRect().bottom},controlsInHeader:header.contains(controls),rows,surface:style.backgroundImage,scene:getComputedStyle(document.querySelector('.cover-scene')).backgroundImage};
    });
-   if(width>height){const expected=deskSceneItems(preset.id);assert.deepEqual(result.positions.map(x=>x.id),expected.map(x=>x.id));assert.ok(result.positions.every((p,i)=>!p.intersect&&p.within&&(expected[i].side==='left'?p.right<result.book.left:p.left>result.book.right)),JSON.stringify(result));assert.ok(result.positions.every(p=>p.width<=result.book.width),JSON.stringify(result));if(height===390){assert.ok(result.book.height>270,JSON.stringify(result));assert.ok(result.book.top>=result.book.headerBottom-1,JSON.stringify(result));}for(let i=0;i<result.positions.length;i++)for(let j=i+1;j<result.positions.length;j++){const a=result.positions[i],b=result.positions[j];assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,JSON.stringify(result));}assert.ok(result.controlsInHeader,JSON.stringify(result));assert.ok(await page.getByRole('button',{name:'Personalise cover',exact:true}).isVisible(),'personalisation stays visible in the single row');assert.ok(result.rows.every(r=>r.x>=-1&&r.right<=width+1),JSON.stringify(result));assert.ok(Math.max(...result.rows.map(r=>r.y))-Math.min(...result.rows.map(r=>r.y))<12,JSON.stringify(result));}
-   else {assert.equal(result.positions.length,0);assert.equal(result.controlsInHeader,false);}
+   if(width>height){assert.equal(result.photoId,preset.id);assert.ok(result.photo.includes(preset.id+'-photo.webp'),JSON.stringify(result));assert.equal(result.positions.length,0,'do not layer cut-outs on the integrated photograph');assert.ok(Number(result.headerZ)>=3&&result.headerPosition!=='static','controls painted above photo');if(height===390){assert.ok(result.book.height>270,JSON.stringify(result));assert.ok(result.book.top>=result.book.headerBottom-1,JSON.stringify(result));}assert.ok(result.controlsInHeader,JSON.stringify(result));assert.ok(await page.getByRole('button',{name:'Personalise cover',exact:true}).isVisible(),'personalisation stays visible in the single row');assert.ok(result.rows.every(r=>r.x>=-1&&r.right<=width+1),JSON.stringify(result));assert.ok(Math.max(...result.rows.map(r=>r.y))-Math.min(...result.rows.map(r=>r.y))<12,JSON.stringify(result));}
+   else {assert.equal(result.positions.length,0);assert.equal(result.photoId,undefined);assert.equal(result.controlsInHeader,false);}
    assert.ok(result.surface.includes(preset.id+'-table.webp'));
    assert.equal(result.scene,'none','one continuous table surface');
-   console.log(width,height,preset.id,JSON.stringify(result.positions),width>height?'landscape accessories':'clean portrait');
-   await page.screenshot({path:`/tmp/desk-variety-${width}-${preset.id}.png`});
+   console.log(width,height,preset.id,result.photo,width>height?'landscape photograph':'clean portrait');
+   await page.screenshot({path:`/tmp/desk-photo-${width}-${preset.id}.png`});
   }
   if(width===390){
    await page.setViewportSize({width:844,height:390});
-   await page.waitForFunction(()=>[...document.querySelectorAll('.desk-scene-item')].filter(img=>!img.hidden&&img.complete&&img.naturalWidth>0).length===3&&document.querySelector('.app-bar .desk-cover-actions'));
+   await page.waitForFunction(()=>document.body.dataset.deskPhoto==='slate'&&document.querySelector('.app-bar .desk-cover-actions'));
    assert.equal(await page.evaluate(()=>document.body.dataset.deskPreset),'slate');
-   await page.setViewportSize({width,height});await page.waitForFunction(()=>!document.querySelector('.desk-scene-items')&&document.querySelector('.cover-scene > .cover-controls'));
+   await page.setViewportSize({width,height});await page.waitForFunction(()=>!document.querySelector('.desk-scene-items')&&!document.body.classList.contains('desk-photo-ready')&&document.querySelector('.cover-scene > .cover-controls'));
    assert.equal(await page.evaluate(()=>document.body.dataset.deskPreset),'slate');
   }
   // Stress the actual header layout with signed-in labels (synthetic only).
@@ -50,14 +50,14 @@ try{
    await page.evaluate(()=>{const account=document.querySelector('.account-buttons');account.innerHTML='<button class="text-action" id="account-open">My Account</button><button class="text-action" id="account-logout">Log Out</button>';});
    const row=await page.evaluate(()=>[...document.querySelectorAll('.app-bar .bar-actions button:not([hidden]),.app-bar .brand,.app-bar .home-button')].filter(e=>getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {title:e.textContent.trim(),left:r.left,right:r.right,y:r.top+r.height/2}}));
    assert.ok(row.every(r=>r.left>=-1&&r.right<=width+1),JSON.stringify(row));assert.ok(Math.max(...row.map(r=>r.y))-Math.min(...row.map(r=>r.y))<12,JSON.stringify(row));
-   await page.screenshot({path:`/tmp/desk-variety-signed-${width}.png`});
+   await page.screenshot({path:`/tmp/desk-photo-signed-${width}.png`});
   }
   // Both local preference and synced notebook preference retain the scene.
   assert.equal(await page.evaluate(()=>localStorage.getItem('unbound-desk-background-v1')),'slate');
   await page.reload();
   await page.waitForFunction(()=>document.body.dataset.deskPreset==='slate');
   await page.locator('.cover-open').click();await page.locator('.book-shell').waitFor();
-  assert.equal(await page.locator('.desk-scene-item').count(),0,'decorations never cover open pages');
+  assert.equal(await page.locator('.desk-scene-item').count(),0,'decorations never cover open pages');await page.waitForFunction(()=>!document.body.classList.contains('desk-photo-ready'));
   await page.getByRole('button',{name:'Home — show notebook cover'}).click();
   await page.locator('.cover-scene .cover-book').waitFor();
   await page.getByRole('button',{name:'Choose desk background'}).click();
