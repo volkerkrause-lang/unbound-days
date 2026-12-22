@@ -1,5 +1,5 @@
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.336';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.336';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.337';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.337';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -114,7 +114,9 @@ menu.append(deskNotice);
 const deskProbe=new Image();
 deskProbe.onload=()=>{deskAssetStatus='ready';deskNotice.textContent='';};
 deskProbe.onerror=()=>{deskAssetStatus='missing';deskNotice.textContent='The built-in desk photograph could not be loaded. The image file may be missing from the published site.';};
-deskProbe.src=deskAsset+'?asset=20261027';
+// The desk is already requested by the visible page. Check its availability
+// only when the user opens the background menu, using the cached canonical URL.
+button.addEventListener('click',()=>{if(!deskProbe.hasAttribute('src'))deskProbe.src=deskAsset;});
 const oldMenuClick=menu.onclick;
 menu.onclick=e=>{oldMenuClick(e);if(e.target.closest('[data-desk="wood"]')&&deskAssetStatus==='missing'){menu.hidden=false;deskNotice.textContent='The built-in desk photograph is not available at '+deskAsset;}};
 style.textContent+=`

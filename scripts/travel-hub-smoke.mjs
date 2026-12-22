@@ -3,6 +3,13 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4191/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+// A real, non-personal one-page PDF containing enough selectable text to avoid OCR.
+function sampleBookingPDF(){
+ const stream='BT /F1 12 Tf 40 750 Td (Train booking confirmation London to Lille 03 January 2027 departure 09:04 arrival 11:30 reference ABC123 synthetic passenger test) Tj ET';
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream'];
+ let text='%PDF-1.4\n',offsets=[0];for(let i=0;i<objects.length;i++){offsets.push(text.length);text+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n';}
+ const xref=text.length;text+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return Buffer.from(text,'ascii');
+}
 const read=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
 async function travel(page){
  const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
@@ -38,6 +45,16 @@ try{
   });
   await page.goto(url);
   await travel(page);
+  // PDF engine must not be requested by opening either the notebook or the trip.
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/travel-extractor.js'))),false);
+  await page.locator('[data-travel-add-booking]').click();
+  await page.locator('#travel-booking-type').selectOption('Train');
+  page.on('dialog',dialog=>dialog.dismiss());
+  await page.locator('#travel-booking-document').setInputFiles({name:'synthetic-train.pdf',mimeType:'application/pdf',buffer:sampleBookingPDF()});
+  await page.locator('#travel-extraction-review').getByText(/Review extracted details/).waitFor({timeout:30000});
+  assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/travel-extractor.js'))));
+  await page.locator('#modal [data-action="close-modal"]').first().click();
+  assert.equal((await read(page)).travel.bookings.length,1);
   const hub=page.locator('.travel-hub-summary'),local=hub.locator('[data-travel-local-calendar]');
   assert.match(await hub.innerText(),/Planned £80\.00/);assert.match(await hub.innerText(),/Spent £65\.00/);
   await local.check();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).travel.trips[0].showInCalendar);
