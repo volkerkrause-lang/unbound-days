@@ -1,4 +1,4 @@
-import {readFormNumber,readFormDate} from './form-calculations.js?v=0.4.359';
+import {readFormNumber,readFormDate} from './form-calculations.js?v=0.4.360';
 
 export const RULE_ACTIONS={show:'Show this component',hide:'Hide this component',highlight:'Highlight this component'};
 const checkbox={checked:'is checked',unchecked:'is not checked'};
