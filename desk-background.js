@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.357';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.357';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.357';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.358';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.358';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.358';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -9,9 +9,62 @@ if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quick
 const KEY='unbound-desk-background-v1';
 const dbName='unbound-desk-images';
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(dbName,1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-async function storeImage(blob){const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,'selected');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
-async function readImage(){const db=await openDB();const result=await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly');const req=tx.objectStore('images').get('selected');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();return result;}
+// Keep the original selected-photo key for backwards compatibility. The
+// gallery is private browser storage; only the desk mode is synced as before.
+const photoPrefix='photo:';
+const requestResult=request=>new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+const transactionDone=tx=>new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Photo storage was interrupted.'));tx.onerror=()=>reject(tx.error);});
+async function photoID(blob){
+ const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+ return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function storeImage(blob,name='Saved photograph',{select=true}={}){
+ // Archive a legacy selection before replacing it, even if the picker
+ // has not finished loading or an old cloud snapshot supplies a photo.
+ if(select){
+  const previous=await readSelection();
+  if(previous.blob instanceof Blob&&!previous.id)await storeImage(previous.blob,'Previously saved photograph',{select:false});
+ }
+ const id=await photoID(blob),db=await openDB();
+ try{
+  const tx=db.transaction('images','readwrite'),done=transactionDone(tx),store=tx.objectStore('images');
+  // Preserve the original name/date when choosing an already saved image.
+  const req=store.get(photoPrefix+id);
+  req.onsuccess=()=>{if(!req.result)store.put({id,name:String(name).slice(0,100)||'Saved photograph',createdAt:Date.now(),blob},photoPrefix+id);};
+  if(select){store.put(blob,'selected');store.put(id,'selected-id');}
+  await done;
+  return id;
+ }finally{db.close();}
+}
+async function readSelection(){
+ const db=await openDB();
+ try{
+  const store=db.transaction('images','readonly').objectStore('images');
+  const [blob,id]=await Promise.all([requestResult(store.get('selected')),requestResult(store.get('selected-id'))]);
+  return {blob,id};
+ }finally{db.close();}
+}
+async function readImage(){return (await readSelection()).blob;}
+async function readGallery(){
+ const db=await openDB();
+ let selected,selectedID,records;
+ try{
+  const store=db.transaction('images','readonly').objectStore('images');
+  [selected,selectedID,records]=await Promise.all([
+   requestResult(store.get('selected')),requestResult(store.get('selected-id')),
+   requestResult(store.getAll(IDBKeyRange.bound(photoPrefix,photoPrefix+'\uffff')))
+  ]);
+ }finally{db.close();}
+ if(selected instanceof Blob&&!records.some(r=>r.id===selectedID)){
+  // A photograph from an earlier version remains available even if the
+  // user switched to a built-in desk before this update.
+  selectedID=await storeImage(selected,'Previously saved photograph',{select:false});
+  if(!records.some(r=>r.id===selectedID))records.push({id:selectedID,name:'Previously saved photograph',createdAt:0,blob:selected});
+ }
+ return {selectedID,records:records.filter(r=>r.blob instanceof Blob).sort((a,b)=>b.createdAt-a.createdAt)};
+}
 let imageURL,activeMode='wood',propsLayer,propsFrame=0,coverControls=null;
+let galleryVersion=0,galleryURLs=[],galleryRecords=new Map(),activePhotoID='';
 const readyDeskPhotos=new Set(),loadingDeskPhotos=new Set(),failedDeskPhotos=new Set();
 const style=document.createElement('style');
 style.textContent=`
@@ -32,7 +85,7 @@ body.desk-enabled .desk-button{touch-action:manipulation}
 document.head.append(style);
 const button=document.createElement('button');button.className='desk-button';button.textContent='Desk background';button.setAttribute('aria-label','Choose desk background');
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
-menu.innerHTML=`<strong>Desk background</strong><div class="desk-choices" role="group" aria-label="Desk photographs"><button type="button" class="desk-choice" data-desk="wood"><span class="desk-thumb desk-default-thumb" aria-hidden="true"></span><span><b>Light wooden table</b><small>Original sunlit desk</small></span></button>${DESK_PRESETS.map(p=>`<button type="button" class="desk-choice" data-desk="${p.id}"><span class="desk-thumb" data-surface="${p.surface}" style="background-color:${p.colour}" aria-hidden="true"><img alt="" data-props="${deskSceneItems(p.id)[0].src}" loading="lazy"></span><span><b>${p.name}</b><small>${p.description}</small></span></button>`).join('')}</div><button data-desk="upload">Choose your own photograph</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Portrait shows only the tabletop. Landscape uses sunlit, realistic desk photographs with an unobstructed central notebook.</small>`;
+menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><div class="desk-choices" role="group" aria-label="Desk photographs"><button type="button" class="desk-choice" data-desk="wood"><span class="desk-thumb desk-default-thumb" aria-hidden="true"></span><span><b>Light wooden table</b><small>Original sunlit desk</small></span></button>${DESK_PRESETS.map(p=>`<button type="button" class="desk-choice" data-desk="${p.id}"><span class="desk-thumb" data-surface="${p.surface}" style="background-color:${p.colour}" aria-hidden="true"><img alt="" data-props="${deskSceneItems(p.id)[0].src}" loading="lazy"></span><span><b>${p.name}</b><small>${p.description}</small></span></button>`).join('')}</div>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Built-in desks show only the tabletop in portrait, and realistic desk scenes in landscape.</small>`;
 document.body.append(button,menu);
 button.type='button';
 button.className='quiet-button desk-button';
@@ -65,29 +118,81 @@ const x={value:'50'},y={value:'50'};
 function setPosition(){document.body.style.setProperty('--desk-position','50% 50%');}
 setPosition();
 function apply(mode,blob){if(!isDeskMode(mode))mode='wood';if(mode!==activeMode)clearDeskPhoto();activeMode=mode;const preset=deskPreset(mode);document.body.classList.toggle('desk-preset',!!preset);if(preset){document.body.dataset.deskPreset=preset.id;document.body.style.setProperty('--desk-surface',`url("${preset.surface}")`);document.body.style.setProperty('--desk-surface-colour',preset.colour);document.body.style.setProperty('--desk-surface-ink',preset.ink);}else{delete document.body.dataset.deskPreset;for(const name of ['--desk-surface','--desk-surface-colour','--desk-surface-ink'])document.body.style.removeProperty(name);}for(const el of menu.querySelectorAll('[data-desk]'))if(isDeskMode(el.dataset.desk))el.setAttribute('aria-pressed',String(el.dataset.desk===mode));scheduleProps();if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null;}if(mode!=='custom'||!blob)document.body.style.removeProperty('--desk-image');document.body.classList.toggle('desk-enabled',mode!=='none');document.body.classList.toggle('desk-custom',mode==='custom'&&!!blob);if(blob){imageURL=URL.createObjectURL(blob);document.body.style.setProperty('--desk-image',`url("${imageURL}")`);}try{localStorage.setItem(KEY,mode);}catch{}}
-let lastRemote='';
-let selectedData='';
-async function ensureSelectedData(){if(selectedData)return;try{const saved=await readImage();if(saved){selectedData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(saved);});}}catch{}}
-function broadcast(mode,data=''){if(mode==='custom'&&data)selectedData=data;const detail={mode,x:Number(x.value),y:Number(y.value)};lastRemote=JSON.stringify(detail);window.dispatchEvent(new CustomEvent('unbound:desk-change',{detail}));}
-async function compactImage(file){return readImageData(await optimiseImage(file,imageProfiles.desk));}
-window.addEventListener('unbound:desk-state',async e=>{const d=e.detail;if(!d||!isDeskMode(d.mode))return;const signature=JSON.stringify(d);if(signature===lastRemote)return;lastRemote=signature;setPosition();if(d.mode==='custom'&&typeof d.data==='string'&&d.data.startsWith('data:image/jpeg;base64,')&&d.data.length<2200000){try{const blob=await(await fetch(d.data)).blob();await storeImage(blob);selectedData=d.data;apply('custom',blob);}catch{}}else if(d.mode==='custom'){try{const local=await readImage();apply(local?'custom':'wood',local);}catch{apply('wood');}}else apply(d.mode);});
-function toggleMenu(){menu.hidden=!menu.hidden;if(!menu.hidden)loadDeskThumbnails();const expanded=String(!menu.hidden);button.setAttribute('aria-expanded',expanded);}
+let lastRemote='',selectionVersion=0;
+function broadcast(mode){const detail={mode,x:Number(x.value),y:Number(y.value)};lastRemote=JSON.stringify(detail);window.dispatchEvent(new CustomEvent('unbound:desk-change',{detail}));}
+function clearGallery(){
+ galleryVersion++;for(const url of galleryURLs)URL.revokeObjectURL(url);
+ galleryURLs=[];galleryRecords.clear();
+ menu.querySelector('.desk-personal-choices').replaceChildren();
+}
+async function renderGallery(){
+ clearGallery();const current=galleryVersion,section=menu.querySelector('.desk-personal');
+ section.hidden=true;
+ try{
+  const {records,selectedID}=await readGallery();
+  if(menu.hidden||current!==galleryVersion)return;
+  activePhotoID=selectedID||'';
+  const choices=section.querySelector('.desk-personal-choices');
+  for(const record of records){
+   galleryRecords.set(record.id,record);
+   const item=document.createElement('button');item.type='button';item.className='desk-choice';item.dataset.photoId=record.id;
+   item.setAttribute('aria-pressed',String(activeMode==='custom'&&record.id===activePhotoID));
+   const thumb=document.createElement('span');thumb.className='desk-thumb';
+   const url=URL.createObjectURL(record.blob);galleryURLs.push(url);thumb.style.backgroundImage=`url("${url}")`;thumb.setAttribute('aria-hidden','true');
+   const label=document.createElement('span'),name=document.createElement('b');name.textContent=record.name;label.append(name);item.append(thumb,label);choices.append(item);
+  }
+  section.hidden=!records.length;
+ }catch(error){console.warn('Saved desk photographs could not be loaded',error);if(current===galleryVersion&&!menu.hidden){section.hidden=false;section.querySelector('.desk-personal-choices').textContent='Saved photos could not be read. Reopen this menu to try again.';}}
+}
+function closeMenu(){menu.hidden=true;button.setAttribute('aria-expanded','false');clearGallery();}
+function toggleMenu(){if(!menu.hidden){closeMenu();return;}menu.hidden=false;button.setAttribute('aria-expanded','true');loadDeskThumbnails();void renderGallery();}
+async function selectPhoto(blob,name,version){
+ // Commit the gallery record and current selection together before claiming
+ // success. Existing photos are never removed when a new one is chosen.
+ try{activePhotoID=await storeImage(blob,name);}
+ catch(error){console.warn('Desk photo storage unavailable',error);alert('Could not save this photograph. Your previously saved photos are unchanged. Please free some browser storage and try again.');return false;}
+ if(version!==selectionVersion)return false;
+ apply('custom',blob);broadcast('custom');closeMenu();return true;
+}
+window.addEventListener('unbound:desk-state',async e=>{
+ const d=e.detail;if(!d||!isDeskMode(d.mode))return;
+ const signature=JSON.stringify(d);if(signature===lastRemote)return;
+ lastRemote=signature;const version=++selectionVersion;setPosition();
+ if(d.mode==='custom'&&typeof d.data==='string'&&d.data.startsWith('data:image/jpeg;base64,')&&d.data.length<2200000){
+  try{const blob=await(await fetch(d.data)).blob();if(version!==selectionVersion)return;await storeImage(blob);if(version===selectionVersion)apply('custom',blob);}catch{}
+ }else if(d.mode==='custom'){
+  try{const local=await readImage();if(version===selectionVersion)apply(local?'custom':'wood',local);}catch{if(version===selectionVersion)apply('wood');}
+ }else apply(d.mode);
+ if(!menu.hidden)void renderGallery();
+});
 button.onclick=toggleMenu;
-menu.onclick=e=>{const action=e.target.closest('[data-desk]')?.dataset.desk;if(!action)return;if(action==='upload'){input.click();return;}
+menu.onclick=async e=>{
+ const saved=e.target.closest('[data-photo-id]')?.dataset.photoId;
+ if(saved){const record=galleryRecords.get(saved);if(record)await selectPhoto(record.blob,record.name,++selectionVersion);return;}
+ const action=e.target.closest('[data-desk]')?.dataset.desk;if(!action)return;
+ if(action==='upload'){input.click();return;}
  if(action==='ai'){
   const prior=lastRemote;
   openAIPhotoSource({title:'Create a desk background',isActive:()=>!menu.hidden&&lastRemote===prior,
-   onPhoto:async({file,dataURL})=>{
-    await storeImage(file);
+   onPhoto:async({file})=>{
     if(menu.hidden||lastRemote!==prior)return false;
-    apply('custom',file);broadcast('custom',dataURL);menu.hidden=true;button.setAttribute('aria-expanded','false');return true;
+    return selectPhoto(file,'AI desk photograph',++selectionVersion);
    }});
   return;
  }
- if(!isDeskMode(action))return;apply(action);broadcast(action);menu.hidden=true;button.setAttribute('aria-expanded','false');};
-input.onchange=async()=>{const file=input.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024){alert('Choose a JPG, PNG or WebP image smaller than 12 MB.');return;}try{let blob=file;try{const data=await compactImage(file);blob=await(await fetch(data)).blob();}catch(error){console.warn('Desk photo compression unavailable; using original photograph',error);}apply('custom',blob);try{await storeImage(blob);}catch(error){console.warn('Desk photo storage unavailable; showing photo for this session',error);window.alert('Your photograph is displayed, but this browser could not save it permanently. It may disappear after refresh.');}broadcast('custom');menu.hidden=true;button.setAttribute('aria-expanded','false');}catch(error){console.error('Desk background upload failed',error);alert('Could not display this photograph: '+(error?.message||String(error)));}input.value='';};
-document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==button&&!e.target.closest?.('.personal-ai-dialog')){menu.hidden=true;button.setAttribute('aria-expanded','false');}});
-(async()=>{let mode='wood';try{mode=localStorage.getItem(KEY)||'wood';}catch{}if(mode==='custom'){try{const blob=await readImage();apply(blob?'custom':'wood',blob);if(blob)await ensureSelectedData();}catch{apply('wood');}}else apply(mode);window.dispatchEvent(new Event('unbound:desk-request'));})();
+ if(!isDeskMode(action))return;++selectionVersion;apply(action);broadcast(action);closeMenu();
+};
+input.onchange=async()=>{
+ const file=input.files?.[0];input.value='';if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024){alert('Choose a JPG, PNG or WebP image smaller than 12 MB.');return;}
+ const version=++selectionVersion;
+ try{
+  const blob=await optimiseImage(file,imageProfiles.desk);
+  if(version===selectionVersion)await selectPhoto(blob,file.name.replace(/\.[^.]+$/,''),version);
+ }catch(error){console.error('Desk photograph upload failed',error);alert('Could not save this photograph: '+(error?.message||String(error)));}
+};
+document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button&&!e.target.closest?.('.personal-ai-dialog'))closeMenu();});
+(async()=>{const version=selectionVersion;let mode='wood';try{mode=localStorage.getItem(KEY)||'wood';}catch{}if(mode==='custom'){try{const blob=await readImage();if(version===selectionVersion)apply(blob?'custom':'wood',blob);}catch{if(version===selectionVersion)apply('wood');}}else apply(mode);window.dispatchEvent(new Event('unbound:desk-request'));})();
 style.textContent+=`
 .cover-controls .desk-button,.cover-controls .quiet-button[data-action="gallery"]{background:rgba(244,238,228,.72)!important;border:1px solid rgba(110,91,72,.22)!important;color:#544a40!important;box-shadow:0 1px 3px #34241712!important;font-size:12px!important;font-weight:400!important;padding:6px 10px!important}
 .cover-controls .desk-button:hover,.cover-controls .quiet-button[data-action="gallery"]:hover{background:rgba(244,238,228,.92)!important}
@@ -317,5 +422,12 @@ body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.bran
 .desk-default-thumb{background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp");background-position:right center}
 .desk-thumb img{max-height:48px;max-width:64px;object-fit:contain;padding:2px}
 .desk-thumb img:not([src]){display:none}
+.desk-personal{margin:8px 0 12px;padding-bottom:8px;border-bottom:1px solid #d8c9b5}
+.desk-personal[hidden]{display:none!important}
+.desk-personal h3{font:600 13px system-ui;color:#52634b;margin:0 0 5px}
+.desk-personal>small{font-size:11px;color:#745d49}
+.desk-personal .desk-choice b{overflow-wrap:anywhere}
+.desk-personal .desk-thumb{background-color:#dfd7c7}
+
 `;
 }
