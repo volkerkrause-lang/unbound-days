@@ -440,3 +440,53 @@
 @media(max-width:760px),(max-height:480px) and (orientation:landscape){
   .book-shell:has(.planner-mode-verdant)>.task-widget{display:none}
 }
+/* Collection: a compact field guide, organised by real-life spaces. */
+.verdant .vd-match-entry {
+  display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:10px;
+  align-items:center;width:100%;text-align:left;margin:8px 0 14px;
+  background:linear-gradient(115deg,#e2edd7,#f7e9cd);border-color:#afc5a4;
+  border-radius:12px;padding:14px;color:#244d35;
+}
+.verdant .vd-match-entry > span:first-child {font-size:29px;text-align:center;color:#577a46}
+.verdant .vd-match-entry strong,.verdant .vd-match-entry small {display:block}
+.verdant .vd-match-entry strong {font-size:16px}
+.verdant .vd-match-entry small {font-size:12px;font-weight:450;color:#4b644f;margin-top:3px}
+.verdant .vd-zone-filters {display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.verdant .vd-zone-filters .vd-btn {font-size:12px;padding:8px 10px;border-radius:30px}
+.verdant .vd-zone-filters .vd-btn[aria-pressed="true"] {background:#285c43;color:white;border-color:#285c43}
+.verdant .vd-garden-zone {margin:18px 0;padding:10px 12px 12px;border-radius:13px;background:#f1f4e9;border:1px solid #d5dfcc}
+.verdant .vd-garden-zone[data-vd-zone="balcony"] {background:#fff3df;border-color:#e6d4b3}
+.verdant .vd-garden-zone[data-vd-zone="garden"] {background:#e6efe5;border-color:#c8ddc5}
+.verdant .vd-zone-head {display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.verdant .vd-zone-head h3 {margin:0;font-size:19px}
+.verdant .vd-zone-head>span:first-child {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fffaf0;color:#3b674a;font-size:19px}
+.verdant .vd-zone-count {font-size:12px;color:#596b5f;margin-left:auto}
+.verdant .vd-room-group h4 {font-size:13px;margin:10px 0 6px;color:#45614c;font-weight:650}
+.verdant .vd-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+.verdant .vd-gallery .vd-plant {padding:0;overflow:hidden;border-radius:10px;background:#fffefa}
+.verdant .vd-gallery .vd-plant-link {display:flex;flex-direction:column;text-align:left;width:100%;height:100%;padding:0;border:0;background:transparent;border-radius:10px}
+.verdant .vd-gallery .vd-plant-image {width:100%;aspect-ratio:4/3;border-radius:9px 9px 0 0;display:grid;place-items:center}
+.verdant .vd-gallery .vd-plant-image img {height:100%;width:100%;object-fit:contain;max-height:none}
+.verdant .vd-gallery .vd-plant-art {width:100%;min-height:0;height:100%}
+.verdant .vd-gallery .vd-plant-art svg {height:100%;max-height:125px;width:100%;max-width:140px}
+.verdant .vd-plant-caption {padding:10px;display:flex;flex-direction:column;align-items:flex-start;flex:1;width:100%}
+.verdant .vd-plant-caption h3 {font-size:16px;margin:2px 0}
+.verdant .vd-plant-caption p {font-size:12px;font-weight:400;margin:2px 0 5px}
+.verdant .vd-plant-caption .vd-badge {font-size:10px;padding:3px 6px}
+.verdant .vd-open-hint {display:block;padding-top:8px;margin-top:auto;color:#285c43;font-size:12px;font-weight:700}
+.verdant .vd-cover-editor {display:grid;grid-template-columns:minmax(80px,32%) minmax(0,1fr);gap:12px;align-items:center;padding:12px;margin:12px 0;background:#eef3e8;border:1px solid #d0ddc7;border-radius:11px}
+.verdant .vd-calendar-setting {display:flex;align-items:center;gap:10px;background:#f1f4e9;padding:12px;margin:14px 0;border-radius:10px;border:1px solid #d1ddca;min-height:44px}
+.verdant .vd-calendar-setting input {flex:none;width:19px;height:19px;margin:0}
+.verdant .vd-calendar-setting small {display:block;font-size:12px;font-weight:400;color:#536653;margin-top:3px}
+.verdant .vd-match-results-title {margin-top:22px}
+.verdant .vd-match-results .vd-match-card {display:flex;flex-direction:column;align-items:flex-start;min-width:0;font-size:13px}
+.verdant .vd-match-symbol {font-size:30px;color:#55794e}
+.verdant .vd-match-card .vd-btn {margin-top:auto;width:100%}
+.verdant .vd-match-card h3 {font-size:17px}
+@media(max-width:480px) {
+ .verdant .vd-garden-zone {padding:8px}
+ .verdant .vd-gallery {gap:7px}
+ .verdant .vd-plant-caption {padding:8px}
+ .verdant .vd-gallery .vd-plant-caption h3 {font-size:15px}
+ .verdant .vd-match-results {grid-template-columns:1fr}
+}

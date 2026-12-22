@@ -89,3 +89,29 @@ export function applyCareAction(plant,kind,action,today = new Date()) {
   return {...plant,lastCare,dueOverrides,
     history:[...(Array.isArray(plant.history) ? plant.history : []),{kind,action:snooze?'snooze':'done',date}]};
 }
+
+// Calendar is a read-only projection of opted-in garden records. It never
+// generates appointments, Google Tasks or additional notebook task records.
+export function projectVerdantCalendar(entries, today = new Date()) {
+  const current = dateKey(today), byDay = new Map();
+  for (const [key,value] of Object.entries(entries || {})) {
+    if (!key.startsWith('verdant:plant:')) continue;
+    try {
+      const plant = JSON.parse(value);
+      if (!plant || plant.showInCalendar !== true || plant.sample || plant.isSample ||
+          plant.archived || typeof plant.id !== 'string' || plant.id.startsWith('verdant-sample-') ||
+          key !== 'verdant:plant:' + plant.id || !plant.name || !plant.profile) continue;
+      for (const task of plantTasks(plant,current)) {
+        // Uncompleted past-due checks are surfaced today; no alarm is inferred
+        // for future cycles until the current check is actually completed.
+        const due = dateKey(task.due);
+        const date = due < current ? current : due;
+        if (!byDay.has(date)) byDay.set(date,[]);
+        byDay.get(date).push({...task,due,plantId:plant.id,plantName:String(plant.name),overdue:due < current});
+      }
+    } catch {
+      // A malformed imported plant must not stop the calendar rendering.
+    }
+  }
+  return byDay;
+}
