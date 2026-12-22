@@ -1,28 +1,28 @@
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.346';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.346';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.346';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.346';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.346';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.346';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.346';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.347';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.347';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.347';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.347';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.347';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.347';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.347';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.346';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.346';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.346';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.346';
+} from './templates.js?v=0.4.347';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.347';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.347';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.347';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.346';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.346';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.346';
+} from './shared-notes.js?v=0.4.347';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.347';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.347';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -32,7 +32,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.346';
+} from './calendar-weather.js?v=0.4.347';
 import {
   newCovers,
   coverById,
@@ -40,22 +40,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.346';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.346';
+} from './cover-library.js?v=0.4.347';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.347';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.346';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.346';
+} from './note-media.js?v=0.4.347';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.347';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.346';
-import { createTaskSync } from './google-tasks.js?v=0.4.346';
+} from './event-colours.js?v=0.4.347';
+import { createTaskSync } from './google-tasks.js?v=0.4.347';
 import {
   lists as taskLists,
   setTaskDone,
@@ -72,18 +72,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.346';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.346';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.346';
-import { createTaskView } from './task-view.js?v=0.4.346';
-import { createTaskWidget } from './task-widget.js?v=0.4.346';
-import { createDictation } from './dictation.js?v=0.4.346';
-import * as Accounts from './accounts.js?v=0.4.346';
-import { mountAccounts } from './account-ui.js?v=0.4.346';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.346';
-import * as Gym from './gym.js?v=0.4.346';
-import * as PackGo from './pack-go.js?v=0.4.346';
-import { createMatrix } from './matrix.js?v=0.4.346';
+} from './tasks.js?v=0.4.347';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.347';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.347';
+import { createTaskView } from './task-view.js?v=0.4.347';
+import { createTaskWidget } from './task-widget.js?v=0.4.347';
+import { createDictation } from './dictation.js?v=0.4.347';
+import * as Accounts from './accounts.js?v=0.4.347';
+import { mountAccounts } from './account-ui.js?v=0.4.347';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.347';
+import * as Gym from './gym.js?v=0.4.347';
+import * as PackGo from './pack-go.js?v=0.4.347';
+import { createMatrix } from './matrix.js?v=0.4.347';
 import {
   dateKey,
   parseDate,
@@ -113,8 +113,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.346';
-import * as Google from './google.js?v=0.4.346';
+} from './calendar.js?v=0.4.347';
+import * as Google from './google.js?v=0.4.347';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -124,23 +124,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.346';
+} from './backup-recovery.js?v=0.4.347';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.346';
-import * as Dropbox from './dropbox.js?v=0.4.346';
-import * as Box from './box.js?v=0.4.346';
-import { cloudConfig } from './cloud-config.js?v=0.4.346';
+} from './backup-reminder.js?v=0.4.347';
+import * as Dropbox from './dropbox.js?v=0.4.347';
+import * as Box from './box.js?v=0.4.347';
+import { cloudConfig } from './cloud-config.js?v=0.4.347';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.346';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.346';
+} from './sync.js?v=0.4.347';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.347';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -162,7 +162,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.346';
+} from './planning-builder.js?v=0.4.347';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -176,7 +176,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.346';
+} from './idea-workspace.js?v=0.4.347';
 import {
   isScheduled,
   isComplete,
@@ -185,23 +185,23 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.346';
+} from './rituals.js?v=0.4.347';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.346';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.346';
-import * as TravelPlanner from './travel-planner.js?v=0.4.346';
-import * as MealPlanner from './meal-planner.js?v=0.4.346';
+} from './quick-capture.js?v=0.4.347';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.347';
+import * as TravelPlanner from './travel-planner.js?v=0.4.347';
+import * as MealPlanner from './meal-planner.js?v=0.4.347';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.346';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.346';
+} from './budget-planner.js?v=0.4.347';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.347';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -3360,7 +3360,7 @@ function coverYear() {
 function renderCover() {
   if (!startupReady) return;
   const c = state.settings.cover;
-  app.innerHTML = `<div class="cover-scene"><div class="cover-controls"><button class="quiet-button backup-reminder-control" data-action="export-backup" data-backup-reminder hidden title="No cloud backup connected. Export a safety copy of your notebook.">Backup due · Export</button><button class="quiet-button" data-action="gallery">Personalise cover</button></div><div data-material="${coverMaterial()}" data-cover="${c}" ${coverAttributes(readCoverOptions(state.entries))} class="cover-book ${lightCovers.includes(Number(c)) || coverById(c)?.light || c === 'custom' ? 'light' : ''}" ${state.settings.coverInk ? `style="--cover-ink:${state.settings.coverInk}"` : ''}><div class="cover-art" style="${coverStyle()}"></div><div class="book-binding" aria-hidden="true"><div class="binding-rear"></div><div class="binding-round"></div></div><div class="page-block" aria-hidden="true"></div><div class="cover-light" aria-hidden="true"></div><div class="spine"></div><button class="cover-open" data-action="open" aria-label="Open ${coverYear()} planner">${coverInscription({ id: c, owner: state.settings.owner || '', title: state.settings.title || '', year: coverYear(), escape: esc })}</button>${ornaments()}<button class="cover-tab" data-section="calendar">Calendar</button><button class="cover-tab" data-section="goals">Planning Tools</button><button class="cover-tab" data-section="tasks">To-Do List</button><button class="cover-tab cover-tab-quick-notes" data-action="quick-capture">Quick Notes</button><button class="ribbon" data-action="today" aria-label="Open today"><span>Today</span></button></div></div>`;
+  app.innerHTML = `<div class="cover-scene"><div class="cover-controls"><button class="quiet-button backup-reminder-control" data-action="export-backup" data-backup-reminder hidden title="No cloud backup connected. Export a safety copy of your notebook.">Backup due · Export</button><button class="quiet-button" data-action="gallery">Personalise cover</button></div><div data-material="${coverMaterial()}" data-cover="${c}" ${coverAttributes(readCoverOptions(state.entries))} class="cover-book ${lightCovers.includes(Number(c)) || coverById(c)?.light || c === 'custom' ? 'light' : ''}" ${state.settings.coverInk ? `style="--cover-ink:${state.settings.coverInk}"` : ''}><div class="cover-art" style="${coverStyle()}"></div><div class="book-binding" aria-hidden="true"><div class="binding-rear"></div><div class="binding-round"></div></div><div class="page-block" aria-hidden="true"></div><div class="cover-light" aria-hidden="true"></div><div class="spine"></div><button class="cover-open" data-action="open" aria-label="Open ${coverYear()} planner">${coverInscription({ id: c, owner: state.settings.owner || '', title: state.settings.title || '', year: coverYear(), ink: state.settings.coverInk || '', escape: esc })}</button>${ornaments()}<button class="cover-tab" data-section="calendar">Calendar</button><button class="cover-tab" data-section="goals">Planning Tools</button><button class="cover-tab" data-section="tasks">To-Do List</button><button class="cover-tab cover-tab-quick-notes" data-action="quick-capture">Quick Notes</button><button class="ribbon" data-action="today" aria-label="Open today"><span>Today</span></button></div></div>`;
 }
 function eventColourStyle(e) {
   return `--event-background:${eventColour(e.title, state.entries)}`;
@@ -4793,7 +4793,7 @@ function gallery() {
 function personalize() {
   openModal(
     'Make it yours',
-    `<form id="personalize-form"><div class="form-grid"><label class="wide">Your name · optional<input name="owner" type="text" value="${esc(state.settings.owner)}" maxlength="80"></label><label class="wide">Cover title · optional<input name="title" type="text" value="${esc(state.settings.title)}" maxlength="80" placeholder="Just the year looks beautiful, too"></label><label>Cover year<input name="coverYear" type="number" min="2000" max="2100" value="${coverYear()}"></label><label>Lettering colour<select name="coverInk"><option value="">Match the cover</option><option value="#e4c18c" ${state.settings.coverInk === '#e4c18c' ? 'selected' : ''}>Warm gold</option><option value="#fff9ec" ${state.settings.coverInk === '#fff9ec' ? 'selected' : ''}>Ivory</option><option value="#273238" ${state.settings.coverInk === '#273238' ? 'selected' : ''}>Charcoal</option></select></label><label>Ink colour<select name="ink">${[
+    `<form id="personalize-form"><div class="form-grid"><label class="wide">Your name · optional<input name="owner" type="text" value="${esc(state.settings.owner)}" maxlength="80"></label><label class="wide">Cover title · optional<input name="title" type="text" value="${esc(state.settings.title)}" maxlength="80" placeholder="Just the year looks beautiful, too"></label><label>Cover year<input name="coverYear" type="number" min="2000" max="2100" value="${coverYear()}"></label><label>Lettering colour<select name="coverInk"><option value="">Match the cover</option><option value="#e4c18c" ${state.settings.coverInk === '#e4c18c' ? 'selected' : ''}>Gold</option><option value="#fff9ec" ${state.settings.coverInk === '#fff9ec' ? 'selected' : ''}>White</option><option value="#273238" ${state.settings.coverInk === '#273238' ? 'selected' : ''}>Black</option></select></label><label>Ink colour<select name="ink">${[
       ['#313a41', 'Charcoal'],
       ['#263f66', 'Blue ink'],
       ['#763b43', 'Burgundy'],
@@ -8017,7 +8017,7 @@ document.addEventListener('submit', async (e) => {
 function showCustomCoverPreview(imageUrl) {
   openModal(
     'Your own cover',
-    `<form id="upload-form" data-image="${imageUrl}"><div class="upload-preview" style="background-image:url('${imageUrl}')"></div><label class="check-label">Crop position<input name="position" type="range" min="0" max="100" value="50" aria-label="Cover crop position"></label><label class="check-label">Lettering<select name="coverInk"><option value="#fff9ec">Ivory</option><option value="#273238">Charcoal</option><option value="#e4c18c">Warm gold</option></select></label><div class="modal-footer"><button class="primary" type="submit">Use this cover</button></div></form>`,
+    `<form id="upload-form" data-image="${imageUrl}"><div class="upload-preview" style="background-image:url('${imageUrl}')"></div><label class="check-label">Crop position<input name="position" type="range" min="0" max="100" value="50" aria-label="Cover crop position"></label><label class="check-label">Lettering<select name="coverInk"><option value="#fff9ec">White</option><option value="#273238">Black</option><option value="#e4c18c">Gold</option></select></label><div class="modal-footer"><button class="primary" type="submit">Use this cover</button></div></form>`,
   );
   document.querySelector('[name=position]').oninput = (e) =>
     (document.querySelector('.upload-preview').style.backgroundPosition =
@@ -10685,7 +10685,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.346')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.347')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -10915,7 +10915,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.346').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.347').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,

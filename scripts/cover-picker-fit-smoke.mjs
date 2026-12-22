@@ -43,7 +43,7 @@ try{
   const fit=await preview.evaluate(book=>{
    const stage=book.closest('.library-stage').getBoundingClientRect(), b=book.getBoundingClientRect();
    const modal=book.closest('dialog').getBoundingClientRect(), tile=document.querySelector('.library-grid .swatch').getBoundingClientRect();
-   const year=book.querySelector('.cover-year'), range=document.createRange();range.selectNodeContents(year);
+   const year=book.querySelector('.cover-year'), range=document.createRange();range.selectNodeContents(year.querySelector('.cover-letter-base'));
    const inscription=book.querySelector('.cover-inscription').getBoundingClientRect(), letter=range.getBoundingClientRect();
    const paper=book.querySelector('.page-block').getBoundingClientRect();
    const rear=book.querySelector('.binding-rear').getBoundingClientRect();
