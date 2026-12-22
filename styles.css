@@ -21920,3 +21920,8 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   .cover-library .library-option-grid :is(input,select) {width:100%;min-width:0;box-sizing:border-box;font-size:16px;min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){.cover-library .library-lettering-chevron {transition:none}}
+
+/* Independent calendar connection choices. Source markers don't crowd the day. */
+.calendar-provider-logo {display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;color:white;background:#356d95;margin-right:5px}
+.samsung-logo {background:#246a72}
+.calendar-outlook-mark {display:inline-flex;align-items:center;justify-content:center;font:600 10px/1 var(--ui);width:15px;height:15px;vertical-align:middle;background:#e5edf7;color:#245b88;border:1px solid #afc7df;border-radius:3px;margin-right:4px}

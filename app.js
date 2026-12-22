@@ -1,28 +1,29 @@
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.350';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.350';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.350';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.350';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.350';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.350';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.350';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.351';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.351';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.351';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.351';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.351';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.351';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.351';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.351';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.350';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.350';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.350';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.350';
+} from './templates.js?v=0.4.351';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.351';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.351';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.351';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.350';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.350';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.350';
+} from './shared-notes.js?v=0.4.351';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.351';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.351';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -32,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.350';
+} from './calendar-weather.js?v=0.4.351';
 import {
   newCovers,
   coverById,
@@ -40,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.350';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.350';
+} from './cover-library.js?v=0.4.351';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.351';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.350';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.350';
+} from './note-media.js?v=0.4.351';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.351';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.350';
-import { createTaskSync } from './google-tasks.js?v=0.4.350';
+} from './event-colours.js?v=0.4.351';
+import { createTaskSync } from './google-tasks.js?v=0.4.351';
 import {
   lists as taskLists,
   setTaskDone,
@@ -72,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.350';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.350';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.350';
-import { createTaskView } from './task-view.js?v=0.4.350';
-import { createTaskWidget } from './task-widget.js?v=0.4.350';
-import { createDictation } from './dictation.js?v=0.4.350';
-import * as Accounts from './accounts.js?v=0.4.350';
-import { mountAccounts } from './account-ui.js?v=0.4.350';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.350';
-import * as Gym from './gym.js?v=0.4.350';
-import * as PackGo from './pack-go.js?v=0.4.350';
-import { createMatrix } from './matrix.js?v=0.4.350';
+} from './tasks.js?v=0.4.351';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.351';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.351';
+import { createTaskView } from './task-view.js?v=0.4.351';
+import { createTaskWidget } from './task-widget.js?v=0.4.351';
+import { createDictation } from './dictation.js?v=0.4.351';
+import * as Accounts from './accounts.js?v=0.4.351';
+import { mountAccounts } from './account-ui.js?v=0.4.351';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.351';
+import * as Gym from './gym.js?v=0.4.351';
+import * as PackGo from './pack-go.js?v=0.4.351';
+import { createMatrix } from './matrix.js?v=0.4.351';
 import {
   dateKey,
   parseDate,
@@ -113,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.350';
-import * as Google from './google.js?v=0.4.350';
+} from './calendar.js?v=0.4.351';
+import * as Google from './google.js?v=0.4.351';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -124,23 +125,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.350';
+} from './backup-recovery.js?v=0.4.351';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.350';
-import * as Dropbox from './dropbox.js?v=0.4.350';
-import * as Box from './box.js?v=0.4.350';
-import { cloudConfig } from './cloud-config.js?v=0.4.350';
+} from './backup-reminder.js?v=0.4.351';
+import * as Dropbox from './dropbox.js?v=0.4.351';
+import * as Box from './box.js?v=0.4.351';
+import { cloudConfig } from './cloud-config.js?v=0.4.351';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.350';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.350';
+} from './sync.js?v=0.4.351';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.351';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -162,7 +163,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.350';
+} from './planning-builder.js?v=0.4.351';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -176,7 +177,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.350';
+} from './idea-workspace.js?v=0.4.351';
 import {
   isScheduled,
   isComplete,
@@ -185,23 +186,23 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.350';
+} from './rituals.js?v=0.4.351';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.350';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.350';
-import * as TravelPlanner from './travel-planner.js?v=0.4.350';
-import * as MealPlanner from './meal-planner.js?v=0.4.350';
+} from './quick-capture.js?v=0.4.351';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.351';
+import * as TravelPlanner from './travel-planner.js?v=0.4.351';
+import * as MealPlanner from './meal-planner.js?v=0.4.351';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.350';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.350';
+} from './budget-planner.js?v=0.4.351';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.351';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -238,6 +239,13 @@ const KEY = scopeKey(Accounts.user?.id),
   HISTORY = KEY + '-history';
 let accountManager = null,
   accountLocked = false;
+const microsoftCalendar=createMicrosoftCalendar({
+ scope:()=>KEY,
+ configId:cloudConfig.microsoftCalendarClientId,
+ enabled:()=>!accountLocked,
+ onChange:()=>{if(typeof startupReady!=='undefined'&&startupReady&&section==='calendar'){calendarEventRepaintPending=true;queueCalendarTaskRepaint();}}
+});
+
 let sharedNotesInstance;
 function getSharedNotes() {
   return (sharedNotesInstance ??= createSharedNotes({ openModal, modal, accounts: Accounts }));
@@ -2910,6 +2918,7 @@ function render() {
   calendarTaskRepaintPending = false;
   calendarEventRepaintPending = false;taskInkRepaintPending = false;
   if (openingCalendar) queueMicrotask(refreshTaskViews);
+  if(!closed&&section==='calendar'&&microsoftCalendar.status().connected&&navigator.onLine)queueMicrotask(()=>microsoftCalendar.refresh(year()));
   window.dispatchEvent(
     new CustomEvent('unbound:desk-state', { detail: state.settings.deskBackground || null }),
   );
@@ -3372,6 +3381,7 @@ function eventsFor(d) {
       state.settings.selectedCalendars.includes(e.google.calendar),
     ),
     ...projectTripCalendarEvents(state.travel,state.cachedGoogle,state.settings.selectedCalendars),
+    ...microsoftCalendar.events(),
   ]
     .filter((e) => eventOnDate(e, d))
     .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
@@ -3392,11 +3402,13 @@ const isNotebookReminder = (e) => e.source === 'notebook-reminder';
 const birthdayIcon = () =>
   `<svg class="birthday-cake" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="birthday-flame" d="M12 1c-1.6 1.8-2.1 3-.8 4.5 1.1 1 2.7.2 2.8-1.1.1-1.1-.8-2.4-2-3.4Z" fill="#db9b44"/><path d="M12 6v4M4 14v-3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3" stroke="#986341" stroke-width="1.5" fill="#fff4d5" stroke-linecap="round"/><rect x="3" y="14" width="18" height="7" rx="1.7" fill="#d7a399" stroke="#986341" stroke-width="1.4"/><path d="M4 16q3 3 5 0 3 3 6 0 3 3 5 0" fill="none" stroke="#fff4e6" stroke-width="1.3" stroke-linecap="round"/></svg>`;
 function birthdayEntryMarkup(e, d) {
+  if(e.source==='microsoft-calendar')return '<span class="calendar-outlook-mark" aria-label="Microsoft Calendar">M</span>'+esc(e.title);
   if (!isBirthdayEvent(e) && eventBirthYear(e, state.entries) === null) return esc(e.title);
   const age = birthdayAge(e, d, state.entries);
   return `<span class="birthday-entry">${birthdayIcon()}${age === null ? '' : `<span class="birthday-age" aria-label="Turns ${age}">${age}</span>`}<span class="birthday-title">${esc(e.title)}</span></span>`;
 }
 function calendarEventAction(e,d){
+  if(e.source==='microsoft-calendar')return `data-open-microsoft-event="${esc(e.id)}" data-event-day="${esc(d)}"`;
   return e.source==='travel-planner'&&e.tripId
     ? `data-open-trip-event="${esc(e.tripId)}" data-event-day="${esc(d)}"`
     : `data-edit-event="${esc(e.id)}" data-event-day="${esc(d)}"`;
@@ -4851,7 +4863,41 @@ async function importContactBirthdayYears({refresh=true}={}){
     showStatus(message);toast(message);
   }finally{birthdayImportBusy=false;if(control?.isConnected)control.disabled=false;}
 }
+function calendarProviderCards(){
+ const ms=microsoftCalendar.status();
+ return `<section class="hub-card hub-blue hub-wide" id="microsoft-calendar-settings"><h3><span class="calendar-provider-logo microsoft-logo" aria-hidden="true">▦</span> Microsoft Calendar</h3><p class="hub-connection ${ms.connected?'is-connected':''}">${ms.connected?'● Connected · View only':'○ Not connected'}</p><p class="hub-hint">Outlook.com and compatible Microsoft 365 calendars. View appointments alongside your Google calendar; edit them in Outlook.</p><div class="hub-actions"><button type="button" class="primary" data-action="microsoft-connect">${ms.connected?'Reconnect Microsoft':'Connect Microsoft Calendar'}</button>${ms.connected?'<button type="button" class="secondary" data-action="microsoft-refresh">Refresh events</button><button type="button" class="text-action hub-danger" data-action="microsoft-disconnect">Disconnect</button>':''}</div>${!ms.configured?'<p class="hub-hint">One-time developer registration required before Microsoft sign-in is available.</p>':''}${ms.connected&&ms.calendars.length?`<details class="hub-details"><summary>Choose Microsoft calendars</summary>${ms.calendars.map(c=>`<div class="calendar-option"><label><input type="checkbox" data-ms-calendar-toggle="${esc(c.id)}" ${ms.selected.includes(c.id)?'checked':''}>${esc(c.name)}</label></div>`).join('')}</details>`:''}<p class="hub-hint" data-microsoft-status role="status">${esc(ms.error)}</p><details class="hub-details"><summary>Connection details</summary><p class="hub-hint">Only calendar basics are read. Microsoft events are not copied into your notebook or Google, and your Microsoft sign-in is kept in this browser tab. You may need to reconnect after it expires.</p><button type="button" class="text-action" data-action="microsoft-setup">Developer setup</button></details></section>
+ <section class="hub-card hub-teal hub-wide" id="samsung-calendar-settings"><h3><span class="calendar-provider-logo samsung-logo" aria-hidden="true">▣</span> Samsung Calendar</h3><p class="hub-hint">Use the Google or Outlook calendar already displayed in Samsung Calendar. No duplicate calendar connection is needed.</p><div class="hub-actions"><button type="button" class="secondary" data-action="samsung-calendar-help">Use Samsung Calendar</button></div></section>`;
+}
+function microsoftSetup(){
+ openModal('Microsoft Calendar setup',`<section class="settings-section"><p>To offer Microsoft sign-in, register Unbound in Microsoft Entra ID as a single-page application supporting personal Microsoft accounts and, where permitted, work or school accounts. No secret or paid API is required for this browser-based viewer.</p><label>Redirect address (SPA)<input readonly data-no-writing-tools value="${esc(microsoftCalendar.redirectURI())}"></label><p class="hub-hint">Add delegated Microsoft Graph permission Calendars.ReadBasic. This allows viewing dates and titles, not editing or deleting appointments.</p><label>Registered application (client) ID<input id="microsoft-client-id" data-no-writing-tools value="${esc(microsoftCalendar.configuredClient())}" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></label><p class="error-text" data-microsoft-setup-error role="alert"></p><a href="https://learn.microsoft.com/en-us/graph/auth-register-app-v2" rel="noopener noreferrer" target="_blank">Microsoft registration instructions</a><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to Settings</button><button type="button" class="primary" data-action="microsoft-save-client">Save application ID</button></div></section>`);
+}
+function samsungCalendarHelp(){
+ openModal('Use Samsung Calendar',`<section class="settings-section"><h3>One calendar, two apps</h3><p>On your Galaxy device, open Samsung Calendar → Menu → Manage calendars. Enable the Google or Microsoft account you already use. Connect that same account to Unbound using Settings.</p><p>When creating an appointment in Samsung Calendar, choose that Google or Microsoft calendar rather than My phone or a Samsung-only calendar. You will then see the same appointments, without copying them.</p><p class="hub-hint">This web app cannot directly access Samsung-only or phone-only calendar data. No events will be moved or deleted by Unbound. Microsoft support currently displays appointments; edits are made in Outlook.</p><a href="https://www.samsung.com/uk/support/mobile-devices/how-to-sync-your-google-calendar-on-your-samsung-galaxy-device/" rel="noopener noreferrer" target="_blank">Samsung's Google Calendar guide</a><p><a href="https://www.samsung.com/us/support/troubleshoot/TSG10003872/" rel="noopener noreferrer" target="_blank">Samsung’s Outlook Calendar guide</a></p><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to calendar connections</button></div></section>`);
+}
+function showMicrosoftAppointment(id){
+ const e=microsoftCalendar.events().find(row=>row.id===id);
+ if(!e){toast('This Microsoft appointment is no longer available. Refresh in Settings.');return;}
+ const when=`${formatDate(e.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${e.time?' · '+e.time:' · All day'}${e.endDate>e.date?' to '+formatDate(e.endDate,{day:'numeric',month:'long',year:'numeric'}):''}${e.endTime?' '+e.endTime:''}`;
+ openModal('Microsoft Calendar appointment',`<section class="settings-section"><h3>${esc(e.title)}</h3><p>${esc(when)}</p>${e.location?'<p>'+esc(e.location)+'</p>':''}<p class="hub-hint">${esc(e.microsoft.calendarName)} · View only. To change or delete this appointment, use Outlook.</p><a class="secondary" href="${esc(e.microsoft.url||'https://outlook.live.com/calendar/')}" target="_blank" rel="noopener noreferrer">Open Outlook Calendar</a></section>`);
+}
+function paintMicrosoftCard(){
+ const card=document.querySelector('#microsoft-calendar-settings');if(!modal.open||!card||formDirty)return;
+ const expanded=card.querySelector('.hub-details')?.open;
+ const temp=document.createElement('div');temp.innerHTML=calendarProviderCards();
+ const newCard=temp.firstElementChild;if(expanded&&newCard?.querySelector('.hub-details'))newCard.querySelector('.hub-details').open=true;
+ card.replaceWith(newCard);
+}
+async function refreshMicrosoftVisible(force=false){
+ if(!navigator.onLine||accountLocked||(!force&&!microsoftCalendar.status().connected))return;
+ await microsoftCalendar.refresh(year(),{force});
+ paintMicrosoftCard();
+}
+window.addEventListener('online',()=>{if(!closed&&section==='calendar')refreshMicrosoftVisible();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!closed&&section==='calendar')refreshMicrosoftVisible();});
+setInterval(()=>{if(!document.hidden&&!closed&&section==='calendar')refreshMicrosoftVisible();},300000);
+
 function settings() {
+  if(microsoftCalendar.status().connected&&!microsoftCalendar.status().calendars.length&&navigator.onLine)queueMicrotask(()=>microsoftCalendar.refresh(year()).then(paintMicrosoftCard));
   const notifications=renderBackgroundReminderSettings(state.settings,esc)
     .replace('<section class="settings-section"','<section class="hub-card hub-slate"')
     .replace('<h3>Background notifications</h3>',settingsHeading('settings-notifications','Notifications','bell'));
@@ -4882,6 +4928,7 @@ function settings() {
       ${state.googleCalendars.length?`<details class="hub-details"><summary>Calendars & default calendar</summary><div>${state.googleCalendars.map((c) => `<div class="calendar-option"><label><input type="checkbox" data-calendar-toggle="${esc(c.id)}" ${state.settings.selectedCalendars.includes(c.id) ? 'checked' : ''}>${esc(c.summary)}</label><small>${c.accessRole === 'reader' ? 'Read only' : ''}</small></div>`).join('')}</div><label class="check-label">Default calendar <select id="default-calendar">${state.googleCalendars.filter((c) => ['owner', 'writer'].includes(c.accessRole)).map((c)=>`<option value="${esc(c.id)}" ${state.settings.defaultCalendar === c.id ? 'selected' : ''}>${esc(c.summary)}</option>`).join('')}</select></label></details>`:''}
       <details class="hub-details sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre>${Google.connected()?'<button class="text-action hub-danger" data-action="google-disconnect">Disconnect &amp; clear cached events</button>':''}</details>
     </section>
+    ${calendarProviderCards()}
     <section class="hub-card hub-gold hub-wide">${settingsHeading('settings-backup','Backup & device continuity','backup')}
       <p id="backup-status" class="backup-status" role="status">Notebook backup: ${esc(cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account')}</p>
       <p class="backup-status" data-backup-reminder hidden>No connected cloud backup. It has been over two weeks without a recent export. <button type="button" class="text-action" data-action="export-backup">Export backup now</button></p>
@@ -4899,7 +4946,7 @@ function settings() {
 
 let queuedGoogleRefresh=false,calendarRefreshFailed=false;
 function calendarFreshness(){
- if(!state.googleCalendars.length&&!state.cachedGoogle.length)return '';
+ if(!state.googleCalendars.length&&!state.cachedGoogle.length)return microsoftCalendar.status().connected?'Microsoft Calendar · view only':'';
  if(!navigator.onLine||!Google.connected()||(state.googleCacheAccount&&state.googleCacheAccount!==Google.calendarIdentity())||calendarRefreshFailed||state.googleFetchedYear!==year()||!state.googleUpdatedAt||Date.now()-Date.parse(state.googleUpdatedAt)>180000)
    return 'Cached Google Calendar · awaiting refresh';
  return 'Google Calendar up to date';
@@ -5058,9 +5105,9 @@ function search() {
     const q = e.target.value.toLowerCase().trim();
     if (!q) return;
     const results = [];
-    [...state.events, ...state.cachedGoogle].forEach((e) => {
+    [...state.events, ...state.cachedGoogle,...microsoftCalendar.events()].forEach((e) => {
       if (`${e.title} ${e.notes} ${e.location}`.toLowerCase().includes(q))
-        results.push({ type: 'event', id: e.id, label: e.title, date: e.date });
+        results.push({ type: e.source==='microsoft-calendar'?'microsoftEvent':'event', id: e.id, label: e.title, date: e.date });
     });
     state.tasks.forEach((t) => {
       if (`${t.title} ${t.notes} ${t.goal}`.toLowerCase().includes(q))
@@ -5823,6 +5870,7 @@ document.addEventListener('change', async (e) => {
     onlyFavorites = el.checked;
     gallery();
   }
+  if(el.dataset.msCalendarToggle){const ms=microsoftCalendar.status();microsoftCalendar.choose(el.checked?[...ms.selected,el.dataset.msCalendarToggle]:ms.selected.filter(id=>id!==el.dataset.msCalendarToggle));await refreshMicrosoftVisible(true);return;}
   if (el.dataset.calendarToggle) {
     const c = el.dataset.calendarToggle;
     state.settings.selectedCalendars = el.checked
@@ -6294,6 +6342,7 @@ document.addEventListener('click', async (e) => {
       if(!getTravelPlanner().openTrip(data.openTripEvent)){toast('This trip is no longer available.');return;}
       plannerMode='travel';plannerPage=null;plannerCategory='travel';plannerPinned=false;plannerManagingForms=false;section='goals';closed=false;render();return;
     }
+    if(data.openMicrosoftEvent){showMicrosoftAppointment(data.openMicrosoftEvent);return;}
     if (data.editEvent) {
       eventForm(data.editEvent, { occurrence: data.eventDay });
       return;
@@ -6630,7 +6679,7 @@ document.addEventListener('click', async (e) => {
         view = 'day';
         render();
         eventForm(k);
-      } else if (data.resultType === 'task') {
+      } else if(data.resultType==='microsoftEvent'){const event=microsoftCalendar.events().find(e=>e.id===k);if(event){date=event.date;section='calendar';view='day';render();showMicrosoftAppointment(k);}} else if (data.resultType === 'task') {
         section = 'tasks';
         render();
         taskForm(k);
@@ -7147,6 +7196,18 @@ document.addEventListener('click', async (e) => {
       case 'trash':
         showTrash();
         break;
+      case 'microsoft-connect':
+        if(!microsoftCalendar.status().configured){microsoftSetup();break;}
+        try{await microsoftCalendar.connect();}catch(err){toast(err.message);}
+        break;
+      case 'microsoft-setup': microsoftSetup();break;
+      case 'microsoft-save-client':
+        try{microsoftCalendar.configure(document.querySelector('#microsoft-client-id').value.trim());settings();}
+        catch(err){document.querySelector('[data-microsoft-setup-error]').textContent=err.message;}
+        break;
+      case 'microsoft-refresh': await refreshMicrosoftVisible(true);break;
+      case 'microsoft-disconnect': microsoftCalendar.disconnect();settings();break;
+      case 'samsung-calendar-help': samsungCalendarHelp();break;
       case 'google-connect': {
         if (Accounts.client) {
           await Accounts.signInGoogle(true);
@@ -8200,7 +8261,7 @@ function checkReminders() {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (saved?.date === today && Array.isArray(saved.names)) seen = saved;
   } catch {}
-  const notices = birthdayNoticesForDay(eventsFor(today), today, state.entries).filter(
+  const notices = birthdayNoticesForDay(eventsFor(today).filter(e=>e.source!=='microsoft-calendar'), today, state.entries).filter(
     (n) => !seen.names.includes(n.key),
   );
   if (notices.length) {
@@ -10685,7 +10746,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.350')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.351')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -10915,7 +10976,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.350').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.351').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
@@ -11611,6 +11672,7 @@ accountManager = mountAccounts({
     dictation.dismiss();
     customBuilder.cancelRecording();
     noteMedia.cancel();
+    microsoftCalendar.disconnect();
     accountLocked = true;
     clearTimeout(taskSyncTimer);
     Google.disconnect();
