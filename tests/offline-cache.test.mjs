@@ -86,3 +86,18 @@ test('offline shell contains exactly the active relative resource graph, without
  assert.ok(modules.every(url=>url.searchParams.get('v')===version),'Release version drift');
 
 });
+
+test('travel PDF and OCR code is deferred until document extraction, but remains in the offline package',async()=>{
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ assert.doesNotMatch(app,/^import[^\n]*from\s+['"][^'"]*travel-extractor\.js/m);
+ assert.match(app,/extractor: async[^\n]*await import\(['"]\.\/travel-extractor\.js\?v=/);
+ const {core}=await installedResourceURLs();
+ assert.ok([...core].some(url=>url.startsWith(root+'travel-extractor.js?v=')));
+ assert.ok(core.has(root+'pdf.worker.min.mjs'));
+});
+
+test('the desk availability probe does not request a second version of the image at boot',async()=>{
+ const desk=await readFile(new URL('../desk-background.js',import.meta.url),'utf8');
+ assert.doesNotMatch(desk,/deskProbe\.src\s*=\s*deskAsset\s*\+/);
+ assert.match(desk,/button\.addEventListener\('click',\(\)=>\{if\(!deskProbe\.hasAttribute\('src'\)\)deskProbe\.src=deskAsset;/);
+});
