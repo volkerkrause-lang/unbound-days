@@ -15,7 +15,7 @@ export const BUNDLES = Object.freeze({
 export const REQUIRED_ASSETS = Object.freeze([
   '', 'a_clean_warmly_lit_top_down_angled_overhead_stil.webp',
   'manifest.webmanifest', 'quick-capture.webmanifest',
-  'assets/recipe-thai-red-curry-paste.jpg', 'assets/planner-art/verdant.svg', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/caveat.ttf',
+  'assets/recipe-thai-red-curry-paste.jpg', 'assets/planner-art/verdant.svg','assets/planner-art/verdant.webp', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/caveat.ttf',
   'data/countries.json', 'data/destination-stories.json', 'data/weather-cities.json?v=1',
   'pdf.worker.min.mjs',
 ]);

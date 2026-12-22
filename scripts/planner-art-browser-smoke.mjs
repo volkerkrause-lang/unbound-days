@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
-const categories={learning:['learning-trainer'],health:['gym'],cooking:['meal-week','shopping-list'],home:['moving-planner'],money:['household-budget','savings-finder'],travel:['travel-planner','pack-go'],skills:['diy-workshop'],surveys:['survey-studio']};
+const categories={learning:['learning-trainer'],health:['gym'],cooking:['meal-week','shopping-list'],home:['moving-planner','verdant'],money:['household-budget','savings-finder'],travel:['travel-planner','pack-go'],skills:['diy-workshop'],surveys:['survey-studio']};
 try{for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
  const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -24,9 +24,9 @@ try{for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
   // Actually decode each artwork, not just a stylesheet reference.
   for(const a of art){assert.ok(await page.evaluate(src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth>=400&&img.naturalHeight>=400);img.onerror=()=>resolve(false);img.src=src;}),a.image.match(/url\("([^"]+)"\)/)[1]))}
   const fit=await cards.evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1));assert.ok(fit);
-  if(category==='cooking'||category==='travel')await page.screenshot({path:'/tmp/planner-art-'+category+'-'+width+'.png'});
+  if(category==='cooking'||category==='travel'||category==='home')await page.screenshot({path:'/tmp/planner-art-'+category+'-'+width+'.png'});
   await page.locator('[data-planner-categories]').click();
  }
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.keep),'test writing');
- assert.deepEqual(errors,[]);console.log(width+'px 11 illustrated tools, no overflow, all images decoded');await page.close();
+ assert.deepEqual(errors,[]);console.log(width+'px 12 illustrated tools, no overflow, all images decoded');await page.close();
 }}finally{await browser.close()}

@@ -57,7 +57,7 @@ test('illustrated catalogue has twelve distinct local lightweight images without
  for(const [category,ids] of Object.entries(expected)){
   vm.runInContext(`plannerCategory=${JSON.stringify(category)};plannerSearch=''`,c);
   const html=vm.runInContext('plannerCatalogue()',c);
-  for(const id of ids){const path='assets/planner-art/'+id+(id==='verdant'?'.svg':'.webp');assert.ok(html.includes(path));const bytes=fs.readFileSync(new URL('../'+path,import.meta.url));if(id==='verdant')assert.match(bytes.toString(),/<svg/);else assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.ok(bytes.length<80000);}
+  for(const id of ids){const path='assets/planner-art/'+id+'.webp';assert.ok(html.includes(path));const bytes=fs.readFileSync(new URL('../'+path,import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.ok(bytes.length<80000);}
   assert.equal((html.match(/data-illustrated/g)||[]).length,ids.length);
  }
 });

@@ -1,9 +1,9 @@
 // Verdant stores each plant and journal entry in the existing scoped notebook.
 // No credentials, external network calls, or personal photos are sent by this module.
-import {samplePlants,analyzePlantImage,buildPlantPrompt,parsePlantAI} from './verdant-analysis.js?v=0.4.339';
-import {dateKey,carePlan,plantTasks,applyCareAction} from './verdant-care.js?v=0.4.339';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.339';
-import {getPersonalAIProvider,personalAIProviders,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.339';
+import {samplePlants,analyzePlantImage,buildPlantPrompt,parsePlantAI} from './verdant-analysis.js?v=0.4.340';
+import {dateKey,carePlan,plantTasks,applyCareAction} from './verdant-care.js?v=0.4.340';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.340';
+import {getPersonalAIProvider,personalAIProviders,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.340';
 const START='verdant:started',PLANT='verdant:plant:',JOURNAL='verdant:journal:';
 const tabs=[['identify','Identify','⌕'],['garden','My Garden','♧'],['tasks','Care Plan & Tasks','✓'],['diagnose','Diagnose','✚']];
 const parts=['Full Plant','Leaf','Flower','Bark/Stem','Problem Area'];
