@@ -27,7 +27,7 @@ test('the catalogue adds Savings Finder and the other dedicated planners without
  vm.runInContext("plannerCategory='surveys';plannerSearch=''",c);
  assert.match(vm.runInContext('plannerCatalogue()',c),/href="\.\/surveys\.html"/);
  vm.runInContext("plannerSearch='whatsapp'",c);
- assert.match(vm.runInContext('plannerCatalogue()',c),/Open Survey Studio/);
+ assert.match(vm.runInContext('plannerCatalogue()',c),/class="planner-card-open">Open tool/);
  c.shoppingIcon=()=>'<svg></svg>';
  vm.runInContext("plannerCategory='home';plannerSearch=''",c);
  const home=vm.runInContext('plannerCatalogue()',c);
@@ -59,5 +59,7 @@ test('illustrated catalogue has twelve distinct local lightweight images without
   const html=vm.runInContext('plannerCatalogue()',c);
   for(const id of ids){const path='assets/planner-art/'+id+'.webp';assert.ok(html.includes(path));const bytes=fs.readFileSync(new URL('../'+path,import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.ok(bytes.length<80000);}
   assert.equal((html.match(/data-illustrated/g)||[]).length,ids.length);
+  assert.equal((html.match(/class="planner-card-open">Open tool/g)||[]).length,ids.length);
+  assert.equal((html.match(/class="planner-card-footer"/g)||[]).length,ids.length);
  }
 });
