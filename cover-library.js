@@ -150,16 +150,34 @@ export function coverSurface(id){
  if(design)return ['leather','metal','glass','gem','wood','fabric','stone','leather'][design.group]||'leather';
  return [3,7,30,38].includes(n)?'gem':[9,27].includes(n)?'metal':[5,6].includes(n)?'metal':[8,10,14,19,28,31].includes(n)?'fabric':[15,29].includes(n)?'wood':'leather';
 }
-export function coverInscription({id,owner='',title='',year,escape:esc}){
- const design=coverById(id),g=design?.group,surface=coverSurface(id);
- const ornate=design&&![0,4,6].includes(g);
+// Colour is a finish preference, not a fixed flat pigment. On a pale cover
+// gold becomes antique gold rather than disappearing into the artwork.
+export function coverLetteringPalette(id,ink=''){
  const tones=coverInkTones[Number(id)];
- // The existing contrast-matched ink describes the artwork behind the text.
- // Use antique gold on pale leather, warm satin gold on darker leather.
  const lightInk=tones&&[1,3,5].reduce((sum,i)=>sum+parseInt(tones[0].slice(i,i+2),16),0)/3>128;
- const foil=lightInk||!tones?'#d9b66b':'#936422';
- const inkStyle=` style="${tones?'--cover-match-ink:'+tones[0]+';':''}${surface==='leather'?'--cover-foil-ink:'+foil+';':''}"`;
+ const pale=!!tones&&!lightInk;
+ const surface=coverSurface(id);
+ const gold=ink.toLowerCase()==='#e4c18c'||(!ink&&surface==='leather');
+ const white=ink.toLowerCase()==='#fff9ec';
+ const black=ink.toLowerCase()==='#273238';
+ const custom=/^#[0-9a-f]{6}$/i.test(ink)?ink:'';
+ const mix=(a,b,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
+ const face=gold?(pale?'#a87325':'#d9ae54'):white?'#fff9ec':black?'#273238':custom||tones?.[0]||'#d9b66b';
+ const highlight=gold?(pale?'#ecce86':'#fff1b7'):mix(face,'#ffffff',.65);
+ const shade=gold?(pale?'#70430e':'#805014'):mix(face,'#161716',.50);
+ const bevel=gold?(pale?'#f7e3b5':'#ffe6a7'):mix(face,'#ffffff',.53);
+ const depth=black?'#10161b':gold?(pale?'#5a3810':'#52310c'):mix(face,'#171619',.68);
+ const rim=pale?'#44301da8':'#120d09c9';
+ return {face,highlight,shade,bevel,depth,rim,contact:pale?'#fff5d9b8':'#fff8d590',pale};
+}
+export function coverInscription({id,owner='',title='',year,ink='',escape:esc}){
+ const design=coverById(id),g=design?.group,surface=coverSurface(id);
+ const ornate=design&&![0,4,6].includes(g),tones=coverInkTones[Number(id)];
+ const palette=coverLetteringPalette(id,ink);
+ const inkStyle=Object.entries(palette).filter(([key])=>key!=='pale').map(([key,value])=>'--letter-'+key+':'+value).join(';');
  const brandStyle=tones?` style="--cover-brand-ink:${tones[1]}"`:'';
-
- return `<span class="cover-inscription"${inkStyle} data-surface="${surface}" data-placement="${ornate?'left':'centre'}"><span class="cover-year">${year}</span>${owner?`<span class="cover-owner">${esc(owner)}</span>`:''}${title?`<span class="cover-title">${esc(title)}</span>`:''}</span><span class="emboss-logo cover-brand"${brandStyle} data-surface="${surface}" data-placement="${ornate?'left':'centre'}" aria-label="Unbound">unbound</span>`;
+ // The solid text is always present; only the decorative face uses clipped
+ // gradients. Safari can therefore never make the lettering disappear.
+ const letter=(cls,value)=>{const text=esc(String(value));return `<span class="${cls}"><span class="cover-letter-base">${text}</span><span class="cover-letter-finish" aria-hidden="true" data-relief="${text}"></span></span>`;};
+ return `<span class="cover-inscription" style="${inkStyle}" data-surface="${surface}" data-tone="${palette.pale?'pale':'dark'}" data-placement="${ornate?'left':'centre'}">${letter('cover-year',year)}${owner?letter('cover-owner',owner):''}${title?letter('cover-title',title):''}</span><span class="emboss-logo cover-brand"${brandStyle} data-surface="${surface}" data-placement="${ornate?'left':'centre'}" aria-label="Unbound">unbound</span>`;
 }

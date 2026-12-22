@@ -21715,96 +21715,116 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   .planner-cards .planner-tool-art{height:195px;margin-bottom:10px}
 }
 
-/* Material lettering: actual text, not a second image or a simulated glow.
-   The year, name and inscription share the same light direction and physical
-   finish in the gallery and on the chosen notebook. Custom ink remains live. */
-.cover-book[data-cover] .cover-inscription[data-surface] {
-  --letter-face: var(--cover-match-ink, #dfc68f);
-}
-.cover-book[data-cover] .cover-inscription[data-surface='leather'] {
-  --letter-face: var(--cover-foil-ink, #d9b66b);
-}
-/* Only the explicit personal ink overrides the matched material face; the
-   legacy light-cover default must not produce a different preview. */
-.cover-book[data-cover][style*='--cover-ink'] .cover-inscription[data-surface] {
-  --letter-face: var(--cover-ink);
-}
-/* Solid, readable fallback for browsers without clipped gradients. */
+/* Material relief: a solid, readable text layer plus a decorative face.
+   Unlike a transparent gradient with chained filters, the face can never
+   erase the underlying lettering on Safari. All depths scale with the text. */
 .cover-book[data-cover] .cover-inscription[data-surface] :is(.cover-year,.cover-owner,.cover-title) {
-  color: var(--letter-face) !important;
-  background: none !important;
-  -webkit-text-stroke: 0;
-  text-shadow: -0.5px -0.7px 0 #fff5, 0.6px 0.9px 0 #251a1388, 1.2px 1.8px 1px #130d0a99;
-  filter: none !important;
+  position:relative;
+  color:var(--letter-face,#9a692e) !important;
+  -webkit-text-fill-color:currentColor;
+  background:none !important;
+  filter:none !important;
+  text-shadow:none !important;
+  -webkit-text-stroke:0;
+  opacity:1 !important;
+  paint-order:stroke fill;
+  font-weight:600;
+  overflow:visible;
+  --relief-step:clamp(.7px,.022em,1.6px);
+  --relief-depth:clamp(1.3px,.043em,3.2px);
+  --relief-contact:clamp(1.8px,.065em,4.8px);
 }
-/* Leather: foil-stamped depression, gleaming face and a lit lower lip. */
-.cover-book[data-cover] .cover-inscription[data-surface='leather'] :is(.cover-year,.cover-owner,.cover-title) {
-  text-shadow: 0 -1px 0.4px #21110cce, 0 1px 0 #fff2bd99, 0.5px 1.5px 0.8px #23100ac0;
+/* Keep long names/titles constrained to the existing inscription safe area.
+   A couple of pixels of inset allow the bevel to remain visible. */
+.cover-book[data-cover] .cover-inscription :is(.cover-owner,.cover-title) {
+  overflow:hidden;
+  padding:1px 2px 3px;
+  box-sizing:border-box;
 }
-@supports (color: color-mix(in srgb, white, black)) and (background-clip: text) {
-  .cover-book[data-cover] .cover-inscription[data-surface='leather'] :is(.cover-year,.cover-owner,.cover-title) {
-    background: linear-gradient(158deg,
-      color-mix(in srgb,var(--letter-face),white 50%) 0%,
-      var(--letter-face) 28%,
-      color-mix(in srgb,var(--letter-face),#fff5d5 70%) 40%,
-      color-mix(in srgb,var(--letter-face),#4d3213 39%) 57%,
-      var(--letter-face) 73%,
-      color-mix(in srgb,var(--letter-face),#fff5d5 38%) 100%) !important;
-    background-clip:text !important;
-    -webkit-background-clip:text !important;
-    color:transparent !important;
-    text-shadow:none !important;
-    filter:drop-shadow(0 -0.65px 0.35px #27160fbd) drop-shadow(0 0.65px 0 #fff1c28c) drop-shadow(0.4px 1px 0.6px #1e100c8c) !important;
+.cover-book .cover-letter-base {
+  display:block;
+  color:var(--letter-face);
+  -webkit-text-fill-color:currentColor;
+  text-shadow:
+    -.6px -.8px 0 var(--letter-bevel),
+    .5px .7px 0 var(--letter-depth),
+    var(--relief-step) var(--relief-step) 0 var(--letter-depth),
+    var(--relief-depth) var(--relief-depth) 0 var(--letter-depth),
+    var(--relief-depth) var(--relief-contact) 1.2px var(--letter-rim);
+}
+/* Leather is deliberately pressed inward: a dark upper edge, bright lower
+   lip and burnished foil. No generic floating glow. */
+.cover-book .cover-inscription[data-surface='leather'] .cover-letter-base,
+.cover-book .cover-inscription[data-surface='parchment'] .cover-letter-base {
+  text-shadow:
+    0 -1px .25px var(--letter-rim),
+    -.65px -.6px 0 var(--letter-depth),
+    0 .9px 0 var(--letter-bevel),
+    .55px 1.6px .55px var(--letter-contact),
+    .8px 2px .65px var(--letter-rim);
+}
+.cover-book .cover-inscription[data-surface='glass'] .cover-letter-base {
+  text-shadow:
+    -.8px -.8px 0 #d8ffffc4,
+    0 0 .5px var(--letter-rim),
+    var(--relief-step) var(--relief-step) 0 var(--letter-depth),
+    var(--relief-depth) var(--relief-depth) 0 var(--letter-depth),
+    var(--relief-depth) var(--relief-contact) 1.3px var(--letter-rim);
+}
+.cover-book .cover-inscription[data-surface='fabric'] .cover-letter-base {
+  text-shadow:
+    -.7px -.8px 0 var(--letter-bevel),
+    .5px .65px 0 var(--letter-shade),
+    var(--relief-step) var(--relief-depth) 0 var(--letter-depth),
+    var(--relief-step) var(--relief-contact) 1px var(--letter-rim);
+}
+/* The decorative duplicate is aria-hidden, has no DOM text, cannot affect
+   layout or selection and is optional on browsers lacking text clipping. */
+.cover-book .cover-letter-finish {display:none;pointer-events:none}
+@supports ((background-clip:text) or (-webkit-background-clip:text)) {
+  .cover-book .cover-letter-finish {
+    display:block;
+    position:absolute;
+    inset:0;
+    padding:inherit;
+    box-sizing:border-box;
+    overflow:hidden;
+    font:inherit;
+    letter-spacing:inherit;
+    line-height:inherit;
+    white-space:inherit;
+    overflow-wrap:inherit;
+    text-align:inherit;
+    color:transparent;
+    -webkit-text-fill-color:transparent;
+    text-shadow:none;
   }
-  /* Raised stone, wood, metal and jewel faces: bevel, solid thickness,
-     then a narrow shadow where each raised letter meets the cover. */
-  .cover-book[data-cover] .cover-inscription:is([data-surface='stone'],[data-surface='wood'],[data-surface='metal'],[data-surface='glass'],[data-surface='gem']) :is(.cover-year,.cover-owner,.cover-title) {
-    --letter-depth: color-mix(in srgb,var(--letter-face),#241b16 45%);
-    --letter-edge: color-mix(in srgb,var(--letter-face),white 48%);
-    background: linear-gradient(154deg,
-      var(--letter-edge) 0%,
-      var(--letter-face) 38%,
-      color-mix(in srgb,var(--letter-face),#39302a 22%) 100%) !important;
-    background-clip:text !important;
-    -webkit-background-clip:text !important;
-    color:transparent !important;
-    text-shadow:none !important;
-    filter:drop-shadow(-0.5px -0.7px 0 var(--letter-edge))
-      drop-shadow(clamp(.5px,.018em,1.1px) clamp(.8px,.028em,1.8px) 0 var(--letter-depth))
-      drop-shadow(clamp(.5px,.018em,1.1px) clamp(.8px,.028em,1.8px) 0 var(--letter-depth))
-      drop-shadow(.8px 1.4px 1.1px #221911aa) !important;
+  .cover-book .cover-letter-finish::before {
+    content:attr(data-relief);
+    display:block;
+    background:linear-gradient(155deg,var(--letter-highlight) 0%,var(--letter-face) 25%,var(--letter-highlight) 38%,var(--letter-face) 52%,var(--letter-shade) 64%,var(--letter-face) 83%,var(--letter-highlight) 100%);
+    background-clip:text;
+    -webkit-background-clip:text;
+    color:transparent;
+    -webkit-text-fill-color:transparent;
   }
-  .cover-book[data-cover] .cover-inscription[data-surface='metal'] :is(.cover-year,.cover-owner,.cover-title) {
-    background:linear-gradient(153deg,var(--letter-edge) 0%,var(--letter-face) 23%,color-mix(in srgb,var(--letter-face),white 75%) 38%,var(--letter-depth) 53%,var(--letter-face) 70%,var(--letter-edge) 100%) !important;
-    background-clip:text !important;
-    -webkit-background-clip:text !important;
+  /* Pale parchment and leather need a substantial dark face rather than an
+     almost-white gradient. Narrow specular lines sell the foil without
+     sacrificing the legibility of the date or the small name. */
+  .cover-book .cover-inscription[data-tone='pale'] .cover-letter-finish::before {
+    background-image:linear-gradient(155deg,var(--letter-face) 0%,var(--letter-face) 24%,var(--letter-highlight) 35%,var(--letter-face) 44%,var(--letter-shade) 67%,var(--letter-face) 100%);
   }
-  .cover-book[data-cover] .cover-inscription[data-surface='glass'] :is(.cover-year,.cover-owner,.cover-title) {
-    --letter-edge:color-mix(in srgb,var(--letter-face),#e6ffff 65%);
-    --letter-depth:color-mix(in srgb,var(--letter-face),#17434e 45%);
+  .cover-book .cover-inscription[data-surface='fabric'] .cover-letter-finish::before {
+    --stitch:clamp(1.4px,.073em,3.5px);
+    background-image:repeating-linear-gradient(120deg,var(--letter-highlight) 0,var(--letter-face) calc(var(--stitch)*.35),var(--letter-shade) calc(var(--stitch)*.72),var(--letter-face) var(--stitch));
   }
-  /* Embroidery: closely spaced satin stitches cross the letter strokes.
-     A tiny ridge and shadow make the thread sit above the woven cover. */
-  .cover-book[data-cover] .cover-inscription[data-surface='fabric'] :is(.cover-year,.cover-owner,.cover-title) {
-    --thread-step:clamp(1.4px,.075em,2.5px);
-    background:repeating-linear-gradient(116deg,
-      color-mix(in srgb,var(--letter-face),white 40%) 0,
-      var(--letter-face) calc(var(--thread-step)*.38),
-      color-mix(in srgb,var(--letter-face),#352d25 32%) calc(var(--thread-step)*.78),
-      var(--letter-face) var(--thread-step)) !important;
-    background-clip:text !important;
-    -webkit-background-clip:text !important;
-    color:transparent !important;
-    text-shadow:none !important;
-    filter:drop-shadow(-0.45px -0.55px 0 color-mix(in srgb,var(--letter-face),white 45%))
-      drop-shadow(.55px .9px 0 color-mix(in srgb,var(--letter-face),#26201b 42%))
-      drop-shadow(.7px 1.3px .7px #17120caa) !important;
+  .cover-book .cover-inscription:is([data-surface='stone'],[data-surface='wood'],[data-surface='gem'],[data-surface='glass']) .cover-letter-finish::before {
+    background-image:linear-gradient(150deg,var(--letter-highlight) 0%,var(--letter-face) 32%,var(--letter-face) 72%,var(--letter-shade) 100%);
   }
 }
 @media (forced-colors:active){
-  .cover-book[data-cover] .cover-inscription[data-surface] :is(.cover-year,.cover-owner,.cover-title){
-    color:CanvasText !important;background:none !important;filter:none !important;text-shadow:none !important;
-  }
+  .cover-book .cover-letter-base{color:CanvasText !important;text-shadow:none !important}
+  .cover-book .cover-letter-finish{display:none !important}
 }
 
 /* Verdant calendar projection: compact and visually distinct from appointments. */
