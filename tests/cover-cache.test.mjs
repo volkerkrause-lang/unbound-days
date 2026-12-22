@@ -68,7 +68,7 @@ function worker({failCopy=false}={}){
   return {caches,downloads,lifecycle,fetchCover,offline(){network=false;},online(){network=true;},get claimed(){return claimed;}};
 }
 
-test('initial installation downloads core modules and the default cover only',async()=>{
+test('initial installation downloads core modules, default cover and lightweight offline Verdant artwork only',async()=>{
   const sw=worker();
   await sw.lifecycle('install');
   assert.ok(sw.downloads.includes(url('index.html')));
@@ -76,7 +76,7 @@ test('initial installation downloads core modules and the default cover only',as
   assert.ok(sw.downloads.some(path=>path.includes('/unbound-days/templates.js?v=')));
   assert.ok(sw.downloads.some(path=>path.includes('/unbound-days/backup-reminder.js?v=')));
   assert.ok(sw.downloads.includes(url('assets/caveat.ttf')));
-  assert.deepEqual(sw.downloads.filter(path=>/\/assets\/.*\.webp(?:\?|$)/.test(path)),[url('assets/cover-00-premium-v3.webp')]);
+  assert.deepEqual(sw.downloads.filter(path=>/\/assets\/.*\.webp(?:\?|$)/.test(path)).sort(),[url('assets/planner-art/verdant.webp'),url('assets/cover-00-premium-v3.webp')].sort());
   assert.ok(sw.downloads.includes(url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')));
   assert.ok(sw.downloads.every(path=>new URL(path).pathname.startsWith('/unbound-days/')));
 });
