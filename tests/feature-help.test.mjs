@@ -39,7 +39,7 @@ test("recipe instructions describe both copy-and-paste workflows without exposin
 
 test("shopping action help distinguishes the main list and one-meal sharing",()=>{assert.match(plannerFeatureHelp["recipe-shopping-add"].text,/main Shopping List/);assert.match(plannerFeatureHelp["recipe-shopping-share"].text,/this meal only/);assert.match(featureHelpIcon("recipe-shopping-add"),/data-feature-help="recipe-shopping-add"/);assert.match(featureHelpIcon("recipe-shopping-share"),/data-feature-help="recipe-shopping-share"/);});
 
-test('Verdant help explains real care versus automatic watering and the AI handoff',()=>{
+test('Plant by Plant help explains real care versus automatic watering and the AI handoff',()=>{
  for(const key of ['verdant-care','verdant-ai']){assert.match(featureHelpIcon(key),/aria-haspopup="dialog"/);assert.ok(plannerFeatureHelp[key].text.length>50);}
  assert.match(plannerFeatureHelp['verdant-care'].text,/Still damp/);
  assert.match(plannerFeatureHelp['verdant-ai'].text,/Paste result/);

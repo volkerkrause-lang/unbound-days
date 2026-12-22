@@ -68,7 +68,7 @@ function worker({failCopy=false}={}){
   return {caches,downloads,lifecycle,fetchCover,offline(){network=false;},online(){network=true;},get claimed(){return claimed;}};
 }
 
-test('initial installation downloads core modules, default cover and lightweight offline Verdant artwork only',async()=>{
+test('initial installation downloads core modules, default cover and lightweight offline Plant by Plant artwork only',async()=>{
   const sw=worker();
   await sw.lifecycle('install');
   assert.ok(sw.downloads.includes(url('index.html')));

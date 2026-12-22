@@ -1,5 +1,5 @@
 // Synthetic data only. Verify the actual Unbound entry point, clean startup,
-// all Verdant actions, adaptive scheduling, and recovery after reload.
+// all Plant by Plant actions, adaptive scheduling, and recovery after reload.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const origin=process.env.UNBOUND_TEST_URL||'http://localhost:4173/';
@@ -22,7 +22,7 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());
   await page.addInitScript(seed=>{const key='unbound-days-v1';localStorage.setItem(key+'-backup-onboarding','deferred');if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(seed));},originalNotebook);
   await page.goto(origin);await page.locator('#app .cover-book').waitFor();
-  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/verdant.js'))),false,'Verdant lazy loads only after opening');
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/verdant.js'))),false,'Plant by Plant lazy loads only after opening');
   await navigate(page);const vd=page.locator('.verdant');
   assert.equal(await vd.locator('.vd-nav [data-vd-tab=tasks]').getAttribute('aria-current'),'page');
   assert.equal(await vd.locator('.vd-preview-plant').count(),0,'garden starts empty');
@@ -100,6 +100,6 @@ try{
   await page.reload();await page.locator('#app .cover-book').or(page.locator('.section-tabs')).first().waitFor();await navigate(page);await vd.locator('.vd-nav [data-vd-tab=garden]').click();assert.equal(await vd.locator('.vd-plant').count(),3);
   assert.ok(await vd.locator('[data-vd-zone=balcony].vd-garden-zone').isVisible());
   await vd.locator(`[data-vd-action=open-plant][data-vd-id="${planted.id}"]`).click();assert.notEqual(await vd.locator(`[data-vd-fold="plant-${planted.id}-journal"]`).getAttribute('open'),null,'journal preference restored');await vd.getByText('New leaf today',{exact:true}).waitFor();assert.equal((await read(page)).entries.sentinel,'keep me');
-  assert.deepEqual(errors,[]);console.log(width+'px Verdant photo, sample, AI import, care, snooze, journal, reload and existing data passed');await page.close();
+  assert.deepEqual(errors,[]);console.log(width+'px Plant by Plant photo, sample, AI import, care, snooze, journal, reload and existing data passed');await page.close();
  }
 }finally{await browser.close()}

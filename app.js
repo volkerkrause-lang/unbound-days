@@ -1,28 +1,28 @@
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.345';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.345';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.345';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.345';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.345';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.345';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.345';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.346';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.346';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.346';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.346';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.346';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.346';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.346';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.345';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.345';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.345';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.345';
+} from './templates.js?v=0.4.346';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.346';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.346';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.346';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.345';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.345';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.345';
+} from './shared-notes.js?v=0.4.346';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.346';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.346';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -32,7 +32,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.345';
+} from './calendar-weather.js?v=0.4.346';
 import {
   newCovers,
   coverById,
@@ -40,22 +40,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.345';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.345';
+} from './cover-library.js?v=0.4.346';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.346';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.345';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.345';
+} from './note-media.js?v=0.4.346';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.346';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.345';
-import { createTaskSync } from './google-tasks.js?v=0.4.345';
+} from './event-colours.js?v=0.4.346';
+import { createTaskSync } from './google-tasks.js?v=0.4.346';
 import {
   lists as taskLists,
   setTaskDone,
@@ -72,18 +72,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.345';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.345';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.345';
-import { createTaskView } from './task-view.js?v=0.4.345';
-import { createTaskWidget } from './task-widget.js?v=0.4.345';
-import { createDictation } from './dictation.js?v=0.4.345';
-import * as Accounts from './accounts.js?v=0.4.345';
-import { mountAccounts } from './account-ui.js?v=0.4.345';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.345';
-import * as Gym from './gym.js?v=0.4.345';
-import * as PackGo from './pack-go.js?v=0.4.345';
-import { createMatrix } from './matrix.js?v=0.4.345';
+} from './tasks.js?v=0.4.346';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.346';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.346';
+import { createTaskView } from './task-view.js?v=0.4.346';
+import { createTaskWidget } from './task-widget.js?v=0.4.346';
+import { createDictation } from './dictation.js?v=0.4.346';
+import * as Accounts from './accounts.js?v=0.4.346';
+import { mountAccounts } from './account-ui.js?v=0.4.346';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.346';
+import * as Gym from './gym.js?v=0.4.346';
+import * as PackGo from './pack-go.js?v=0.4.346';
+import { createMatrix } from './matrix.js?v=0.4.346';
 import {
   dateKey,
   parseDate,
@@ -113,8 +113,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.345';
-import * as Google from './google.js?v=0.4.345';
+} from './calendar.js?v=0.4.346';
+import * as Google from './google.js?v=0.4.346';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -124,23 +124,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.345';
+} from './backup-recovery.js?v=0.4.346';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.345';
-import * as Dropbox from './dropbox.js?v=0.4.345';
-import * as Box from './box.js?v=0.4.345';
-import { cloudConfig } from './cloud-config.js?v=0.4.345';
+} from './backup-reminder.js?v=0.4.346';
+import * as Dropbox from './dropbox.js?v=0.4.346';
+import * as Box from './box.js?v=0.4.346';
+import { cloudConfig } from './cloud-config.js?v=0.4.346';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.345';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.345';
+} from './sync.js?v=0.4.346';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.346';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -162,7 +162,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.345';
+} from './planning-builder.js?v=0.4.346';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -176,7 +176,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.345';
+} from './idea-workspace.js?v=0.4.346';
 import {
   isScheduled,
   isComplete,
@@ -185,23 +185,23 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.345';
+} from './rituals.js?v=0.4.346';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.345';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.345';
-import * as TravelPlanner from './travel-planner.js?v=0.4.345';
-import * as MealPlanner from './meal-planner.js?v=0.4.345';
+} from './quick-capture.js?v=0.4.346';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.346';
+import * as TravelPlanner from './travel-planner.js?v=0.4.346';
+import * as MealPlanner from './meal-planner.js?v=0.4.346';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.345';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.345';
+} from './budget-planner.js?v=0.4.346';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.346';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -3417,7 +3417,7 @@ function verdantCalendarDay(day){
   if(!tasks.length)return '';
   const actionable=day===dateKey(new Date());
   const allowed=!accountLocked&&!externalChange&&!storageCorrupt;
-  return `<section class="calendar-verdant-day"><header><h2><span aria-hidden="true">🌿</span> Plant care</h2><button type="button" class="text-action" data-planner-choice="verdant">Open Verdant ›</button></header><div class="calendar-verdant-checks">${tasks.map(t=>{
+  return `<section class="calendar-verdant-day"><header><h2><span aria-hidden="true">🌿</span> Plant care</h2><button type="button" class="text-action" data-planner-choice="verdant">Open Plant by Plant ›</button></header><div class="calendar-verdant-checks">${tasks.map(t=>{
     const attrs=`data-verdant-plant="${esc(t.plantId)}" data-verdant-kind="${esc(t.kind)}" data-verdant-due="${esc(t.due)}"`;
     const action=actionable&&allowed?`<div class="calendar-verdant-actions"><button type="button" data-verdant-care-action="done" ${attrs} aria-label="${esc((t.kind==='water'?'Watered ':'Checked ')+t.plantName+' · '+t.label)}">${t.kind==='water'?'Watered':'Checked'}</button>${t.kind==='water'?`<button type="button" data-verdant-care-action="snooze" ${attrs} aria-label="${esc('Still damp – snooze '+t.plantName+' for two days')}">Still damp · 2 days</button>`:''}</div>`:'';
     return `<article><div><strong>${esc(t.plantName)}</strong><span>${esc(t.label)}${t.overdue?' · Overdue':''}</span>${t.kind==='water'?'<small>Check soil first.</small>':''}</div>${action}</article>`;
@@ -9788,7 +9788,7 @@ const SURVEY_NAV_ID = 'tool:surveys';
 const PLANNER_TOOL_TABS = {
   savings: { label: 'Savings Finder', tone: 'sage', icon: 'budget' },
   diy: { label: 'DIY Workshop', tone: 'copper', icon: 'home' },
-  verdant: { label: 'Verdant', tone: 'sage', icon: 'home' },
+  verdant: { label: 'Plant by Plant', tone: 'sage', icon: 'home' },
   learning: { label: 'Flashcard Studio', tone: 'ink', icon: 'star' },
   travel: { label: 'Travel Planner', tone: 'ink', icon: 'travel' },
   meals: { label: 'Meal & Recipe Planner', tone: 'sage', icon: 'check' },
@@ -10685,7 +10685,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.345')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.346')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -10908,14 +10908,14 @@ document.addEventListener(
   },
   true,
 );
-// Verdant is a self-contained planning tool. Do not load its module on
+// Plant by Plant is a self-contained planning tool. Do not load its module on
 // notebook startup. Literal dynamic imports stay in the offline asset graph.
 let verdantInstance, verdantLoading, verdantError='';
 const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.345').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.346').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
@@ -10923,13 +10923,13 @@ function loadVerdant(){
       canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,
       isOpen:verdantOpen,esc,makeId:id,
     });
-  }).catch(()=>{verdantError='Verdant could not open. Check your connection and try again.';})
+  }).catch(()=>{verdantError='Plant by Plant could not open. Check your connection and try again.';})
     .finally(()=>{verdantLoading=null;if(verdantOpen())render();});
 }
 function renderVerdant(){
   if(verdantInstance)return verdantInstance.render();
   if(!verdantLoading&&!verdantError)loadVerdant();
-  return '<section class="verdant vd-panel" role="status"><h2>Verdant</h2><p>'+esc(verdantError||'Opening your garden…')+'</p>'+(verdantError?'<button type="button" class="vd-btn vd-primary" data-vd-retry>Try again</button>':'')+'</section>';
+  return '<section class="verdant vd-panel" role="status"><h2>Plant by Plant</h2><p>'+esc(verdantError||'Opening your garden…')+'</p>'+(verdantError?'<button type="button" class="vd-btn vd-primary" data-vd-retry>Try again</button>':'')+'</section>';
 }
 function renderPlanner() {
   if (plannerMode === 'verdant') return plannerCategoryBack('home') + renderVerdant();
