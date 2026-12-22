@@ -1,7 +1,6 @@
 
-const CACHE='unbound-days-v0.4.361';
+const CACHE='unbound-days-v0.4.362';
 const COVER_CACHE='unbound-days-cover-artwork-v1';
-const DEFAULT_COVER='./assets/cover-00-premium-v3.webp';
 
 // Exact resource URLs used by the shipped HTML entry points and their
 // relative module graph. Keep distinct version aliases only if a live
@@ -9,12 +8,12 @@ const DEFAULT_COVER='./assets/cover-00-premium-v3.webp';
 const ASSETS=[
 /* CORE_ASSET_LIST_BEGIN */
   './',
-  './a_clean_warmly_lit_top_down_angled_overhead_stil.webp',
-  './account-config.js?v=0.4.361',
-  './account-sync.js?v=0.4.361',
-  './account-ui.js?v=0.4.361',
-  './accounts.js?v=0.4.361',
-  './app.js?v=0.4.361',
+  './account-config.js?v=0.4.362',
+  './account-sync.js?v=0.4.362',
+  './account-ui.js?v=0.4.362',
+  './accounts.js?v=0.4.362',
+  './app.js?v=0.4.362',
+  './artwork-preload.js?v=0.4.362',
   './assets/caveat.ttf',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -22,137 +21,137 @@ const ASSETS=[
   './assets/planner-art/verdant.svg',
   './assets/planner-art/verdant.webp',
   './assets/recipe-thai-red-curry-paste.jpg',
-  './background-reminders.js?v=0.4.361',
-  './backup-recovery.js?v=0.4.361',
-  './backup-reminder.js?v=0.4.361',
-  './box.js?v=0.4.361',
-  './budget-planner.css?v=0.4.361',
-  './budget-planner.js?v=0.4.361',
-  './calendar-weather.js?v=0.4.361',
-  './calendar.js?v=0.4.361',
-  './cloud-config.js?v=0.4.361',
-  './cook-guide.css?v=0.4.361',
-  './cook-guide.js?v=0.4.361',
-  './cover-gallery.js?v=0.4.361',
-  './cover-library.js?v=0.4.361',
-  './custom-form-finish.css?v=0.4.361',
+  './background-reminders.js?v=0.4.362',
+  './backup-recovery.js?v=0.4.362',
+  './backup-reminder.js?v=0.4.362',
+  './box.js?v=0.4.362',
+  './budget-planner.css?v=0.4.362',
+  './budget-planner.js?v=0.4.362',
+  './calendar-weather.js?v=0.4.362',
+  './calendar.js?v=0.4.362',
+  './cloud-config.js?v=0.4.362',
+  './cook-guide.css?v=0.4.362',
+  './cook-guide.js?v=0.4.362',
+  './cover-gallery.js?v=0.4.362',
+  './cover-library.js?v=0.4.362',
+  './custom-form-finish.css?v=0.4.362',
   './data/countries.json',
   './data/destination-stories.json',
   './data/weather-cities.json?v=1',
-  './day-rituals.css?v=0.4.361',
-  './day-rituals.js?v=0.4.361',
-  './day-timeline.css?v=0.4.361',
-  './day-timeline.js?v=0.4.361',
-  './debt-tracker.js?v=0.4.361',
-  './desk-background.js?v=0.4.361',
-  './desk-presets.js?v=0.4.361',
-  './dictation.js?v=0.4.361',
-  './diy-workshop-finishes.js?v=0.4.361',
-  './diy-workshop-fixings.js?v=0.4.361',
-  './diy-workshop-illustrations.js?v=0.4.361',
-  './diy-workshop-lesson.js?v=0.4.361',
-  './diy-workshop-plumbing.js?v=0.4.361',
-  './diy-workshop-services.js?v=0.4.361',
-  './diy-workshop.css?v=0.4.361',
-  './diy-workshop.js?v=0.4.361',
-  './dropbox.js?v=0.4.361',
-  './event-colours.js?v=0.4.361',
-  './feature-help.js?v=0.4.361',
-  './form-calculations.js?v=0.4.361',
-  './form-inputs.js?v=0.4.361',
-  './form-rules.js?v=0.4.361',
-  './form-tables.js?v=0.4.361',
-  './form-templates.js?v=0.4.361',
-  './google-calendar-cache.js?v=0.4.361',
-  './google-session.js?v=0.4.361',
-  './google-tasks.js?v=0.4.361',
-  './google.js?v=0.4.361',
-  './gym.js?v=0.4.361',
-  './idea-workspace.js?v=0.4.361',
-  './image-optimisation.js?v=0.4.361',
+  './day-rituals.css?v=0.4.362',
+  './day-rituals.js?v=0.4.362',
+  './day-timeline.css?v=0.4.362',
+  './day-timeline.js?v=0.4.362',
+  './debt-tracker.js?v=0.4.362',
+  './desk-background.js?v=0.4.362',
+  './desk-presets.js?v=0.4.362',
+  './dictation.js?v=0.4.362',
+  './diy-workshop-finishes.js?v=0.4.362',
+  './diy-workshop-fixings.js?v=0.4.362',
+  './diy-workshop-illustrations.js?v=0.4.362',
+  './diy-workshop-lesson.js?v=0.4.362',
+  './diy-workshop-plumbing.js?v=0.4.362',
+  './diy-workshop-services.js?v=0.4.362',
+  './diy-workshop.css?v=0.4.362',
+  './diy-workshop.js?v=0.4.362',
+  './dropbox.js?v=0.4.362',
+  './event-colours.js?v=0.4.362',
+  './feature-help.js?v=0.4.362',
+  './form-calculations.js?v=0.4.362',
+  './form-inputs.js?v=0.4.362',
+  './form-rules.js?v=0.4.362',
+  './form-tables.js?v=0.4.362',
+  './form-templates.js?v=0.4.362',
+  './google-calendar-cache.js?v=0.4.362',
+  './google-session.js?v=0.4.362',
+  './google-tasks.js?v=0.4.362',
+  './google.js?v=0.4.362',
+  './gym.js?v=0.4.362',
+  './idea-workspace.js?v=0.4.362',
+  './image-optimisation.js?v=0.4.362',
   './index.html',
-  './learning-ai.js?v=0.4.361',
-  './learning-import.js?v=0.4.361',
-  './learning-media-zip.js?v=0.4.361',
-  './learning-scheduler.js?v=0.4.361',
-  './learning-trainer.css?v=0.4.361',
-  './learning-trainer.js?v=0.4.361',
-  './link-preview.js?v=0.4.361',
+  './learning-ai.js?v=0.4.362',
+  './learning-import.js?v=0.4.362',
+  './learning-media-zip.js?v=0.4.362',
+  './learning-scheduler.js?v=0.4.362',
+  './learning-trainer.css?v=0.4.362',
+  './learning-trainer.js?v=0.4.362',
+  './link-preview.js?v=0.4.362',
   './manifest.webmanifest',
-  './matrix.js?v=0.4.361',
-  './meal-ai.js?v=0.4.361',
-  './meal-planner.css?v=0.4.361',
-  './meal-planner.js?v=0.4.361',
+  './matrix.js?v=0.4.362',
+  './meal-ai.js?v=0.4.362',
+  './meal-planner.css?v=0.4.362',
+  './meal-planner.js?v=0.4.362',
   './microsoft-calendar-return.html',
-  './microsoft-calendar-return.js?v=0.4.361',
-  './microsoft-calendar.js?v=0.4.361',
-  './moving-planner.css?v=0.4.361',
-  './moving-planner.js?v=0.4.361',
-  './note-media.js?v=0.4.361',
-  './notebook-back.css?v=0.4.361',
-  './notebook-tabs.css?v=0.4.361',
-  './pack-go.js?v=0.4.361',
-  './packing-design.css?v=0.4.361',
-  './payday-cycle.js?v=0.4.361',
+  './microsoft-calendar-return.js?v=0.4.362',
+  './microsoft-calendar.js?v=0.4.362',
+  './moving-planner.css?v=0.4.362',
+  './moving-planner.js?v=0.4.362',
+  './note-media.js?v=0.4.362',
+  './notebook-back.css?v=0.4.362',
+  './notebook-tabs.css?v=0.4.362',
+  './pack-go.js?v=0.4.362',
+  './packing-design.css?v=0.4.362',
+  './payday-cycle.js?v=0.4.362',
   './pdf.worker.min.mjs',
-  './personal-ai-image.js?v=0.4.361',
-  './personal-ai-photo-source.css?v=0.4.361',
-  './personal-ai-photo-source.js?v=0.4.361',
-  './personal-ai.css?v=0.4.361',
-  './personal-ai.js?v=0.4.361',
-  './planning-builder.js?v=0.4.361',
-  './private-media.js?v=0.4.361',
+  './personal-ai-image.js?v=0.4.362',
+  './personal-ai-photo-source.css?v=0.4.362',
+  './personal-ai-photo-source.js?v=0.4.362',
+  './personal-ai.css?v=0.4.362',
+  './personal-ai.js?v=0.4.362',
+  './planning-builder.js?v=0.4.362',
+  './private-media.js?v=0.4.362',
   './quick-capture.html',
-  './quick-capture.js?v=0.4.361',
+  './quick-capture.js?v=0.4.362',
   './quick-capture.webmanifest',
-  './ritual-landscapes.js?v=0.4.361',
-  './rituals.js?v=0.4.361',
-  './savings-ai.js?v=0.4.361',
-  './savings-finder-data.js?v=0.4.361',
-  './savings-finder-extras.js?v=0.4.361',
-  './savings-finder-upgrade.css?v=0.4.361',
-  './savings-finder.css?v=0.4.361',
-  './savings-finder.js?v=0.4.361',
-  './shared-note-file-controls.js?v=0.4.361',
-  './shared-note-gallery.js?v=0.4.361',
-  './shared-note-guest.js?v=0.4.361',
-  './shared-note-undo.js?v=0.4.361',
+  './ritual-landscapes.js?v=0.4.362',
+  './rituals.js?v=0.4.362',
+  './savings-ai.js?v=0.4.362',
+  './savings-finder-data.js?v=0.4.362',
+  './savings-finder-extras.js?v=0.4.362',
+  './savings-finder-upgrade.css?v=0.4.362',
+  './savings-finder.css?v=0.4.362',
+  './savings-finder.js?v=0.4.362',
+  './shared-note-file-controls.js?v=0.4.362',
+  './shared-note-gallery.js?v=0.4.362',
+  './shared-note-guest.js?v=0.4.362',
+  './shared-note-undo.js?v=0.4.362',
   './shared-note.html',
-  './shared-notes.css?v=0.4.361',
-  './shared-notes.js?v=0.4.361',
-  './shared-page-photos.js?v=0.4.361',
-  './shared-photo-picker.css?v=0.4.361',
+  './shared-notes.css?v=0.4.362',
+  './shared-notes.js?v=0.4.362',
+  './shared-page-photos.js?v=0.4.362',
+  './shared-photo-picker.css?v=0.4.362',
   './shared-photo-picker.html',
-  './shared-photo-picker.js?v=0.4.361',
-  './shopping-list-controls.css?v=0.4.361',
-  './shopping-voice.js?v=0.4.361',
-  './storage.js?v=0.4.361',
-  './styles.css?v=0.4.361',
-  './supabase-client.js?v=0.4.361',
-  './survey-distribution.js?v=0.4.361',
-  './survey-qr.js?v=0.4.361',
-  './survey-report-pdf.js?v=0.4.361',
-  './survey-summary.js?v=0.4.361',
-  './survey-templates.js?v=0.4.361',
-  './surveys.css?v=0.4.361',
+  './shared-photo-picker.js?v=0.4.362',
+  './shopping-list-controls.css?v=0.4.362',
+  './shopping-voice.js?v=0.4.362',
+  './storage.js?v=0.4.362',
+  './styles.css?v=0.4.362',
+  './supabase-client.js?v=0.4.362',
+  './survey-distribution.js?v=0.4.362',
+  './survey-qr.js?v=0.4.362',
+  './survey-report-pdf.js?v=0.4.362',
+  './survey-summary.js?v=0.4.362',
+  './survey-templates.js?v=0.4.362',
+  './surveys.css?v=0.4.362',
   './surveys.html',
-  './surveys.js?v=0.4.361',
-  './sync.js?v=0.4.361',
-  './task-completion.css?v=0.4.361',
-  './task-view.js?v=0.4.361',
-  './task-widget.js?v=0.4.361',
-  './tasks.js?v=0.4.361',
-  './templates.js?v=0.4.361',
-  './travel-extractor.js?v=0.4.361',
-  './travel-hub.css?v=0.4.361',
-  './travel-hub.js?v=0.4.361',
-  './travel-planner.js?v=0.4.361',
-  './verdant-analysis.js?v=0.4.361',
-  './verdant-care.js?v=0.4.361',
-  './verdant-match.js?v=0.4.361',
-  './verdant.css?v=0.4.361',
-  './verdant.js?v=0.4.361',
-  './voice-recorder.js?v=0.4.361'
+  './surveys.js?v=0.4.362',
+  './sync.js?v=0.4.362',
+  './task-completion.css?v=0.4.362',
+  './task-view.js?v=0.4.362',
+  './task-widget.js?v=0.4.362',
+  './tasks.js?v=0.4.362',
+  './templates.js?v=0.4.362',
+  './travel-extractor.js?v=0.4.362',
+  './travel-hub.css?v=0.4.362',
+  './travel-hub.js?v=0.4.362',
+  './travel-planner.js?v=0.4.362',
+  './verdant-analysis.js?v=0.4.362',
+  './verdant-care.js?v=0.4.362',
+  './verdant-match.js?v=0.4.362',
+  './verdant.css?v=0.4.362',
+  './verdant.js?v=0.4.362',
+  './voice-recorder.js?v=0.4.362'
 /* CORE_ASSET_LIST_END */
 ];
 
@@ -284,7 +283,7 @@ const scopeURL=new URL('./',self.location.href);
 // selected scenes survive updates without pre-downloading every alternative.
 const DESK_ASSETS=['walnut','marble','coastal','kyoto','slate'].flatMap(id=>[
   './assets/desks/'+id+'-table.webp','./assets/desks/'+id+'-props.webp','./assets/desks/'+id+'-photo.webp'
-]).concat(['plant','cup','pen','cube','calculator','espresso','cocktail','matcha','whisk','origami','glasses'].map(id=>'./assets/desks/scene-'+id+'.webp'));
+]).concat(['plant','cup','pen','cube','calculator','espresso','cocktail','matcha','whisk','origami','glasses'].map(id=>'./assets/desks/scene-'+id+'.webp'),'./a_clean_warmly_lit_top_down_angled_overhead_stil.webp');
 const deskURLs=new Set(DESK_ASSETS.map(asset=>new URL(asset,scopeURL).href));
 const coverURLs=new Set([...COVER_ASSETS,...DESK_ASSETS].map(asset=>new URL(asset,scopeURL).href));
 
@@ -304,7 +303,7 @@ function offlineCover(){
   });
 }
 
-async function getCover(request,{fallback=true}={}){
+async function fetchArtwork(request){
   let coverCache;
   try{
     coverCache=await caches.open(COVER_CACHE);
@@ -326,16 +325,25 @@ async function getCover(request,{fallback=true}={}){
       return response;
     }
   }catch{/* Offline or temporary network error. */}
-  return fallback?offlineCover():null;
+  return null;
 }
+// A preload, a CSS image and the active-artwork message can race; share a
+// single cache/network operation, cloning the response for each caller.
+const artworkRequests=new Map();
+async function getCover(request,{fallback=true}={}){
+ let pending=artworkRequests.get(request.url);
+ if(!pending){pending=fetchArtwork(request).finally(()=>artworkRequests.delete(request.url));artworkRequests.set(request.url,pending);}
+ const response=await pending;
+ return response?response.clone():(fallback?offlineCover():null);
+}
+
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const core=await caches.open(CACHE);
     await core.addAll([...new Set(ASSETS.map(asset=>new URL(asset,scopeURL).href))]);
-    // Download only the default artwork, using a previously cached copy when
-    // available. A temporary artwork failure must not prevent core install.
-    await getCover(new Request(new URL(DEFAULT_COVER,scopeURL).href),{fallback:false});
+    // Covers and desks are fetched only when selected or browsed; the
+    // install never downloads an unrelated default desktop or cover.
     await self.skipWaiting();
   })());
 });

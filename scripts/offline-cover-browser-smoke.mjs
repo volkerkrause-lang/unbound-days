@@ -36,16 +36,30 @@ try{
  const defaultCover='assets/cover-00-premium-v3.webp';
  const selected='assets/collection/cover-40.webp?v=4';
  const desk='a_clean_warmly_lit_top_down_angled_overhead_stil.webp';
+ async function waitForArtwork(paths){
+  // Cache writes happen after the shell gains a controller. Await each
+  // asynchronous poll explicitly rather than accepting a truthy Promise.
+  for(let i=0;i<120;i++){
+   const present=await page.evaluate(async paths=>{
+    const art=await caches.open('unbound-days-cover-artwork-v1');
+    return (await Promise.all(paths.map(relative=>art.match(new URL(relative,location.href).href)))).every(Boolean);
+   },paths);
+   if(present)return;
+   await page.waitForTimeout(250);
+  }
+  throw Error('Selected artwork was not cached: '+paths.join(', '));
+ }
+ await waitForArtwork([defaultCover,desk]);
  const initial=await page.evaluate(async({defaultCover,desk})=>{
   const key=(await caches.keys()).find(name=>/^unbound-days-v\d/.test(name));
   const core=await caches.open(key);
   const art=await caches.open('unbound-days-cover-artwork-v1');
   const names=(await art.keys()).map(request=>new URL(request.url).pathname+new URL(request.url).search);
   const defaultImage=await art.match(new URL(defaultCover,location.href).href);
-  const deskImage=await core.match(new URL(desk,location.href).href);
-  return {names,defaultType:defaultImage?.headers.get('content-type'),deskType:deskImage?.headers.get('content-type'),coreCovers:(await core.keys()).filter(request=>/\/assets\/.*\.webp/.test(request.url)).length};
+  const deskImage=await art.match(new URL(desk,location.href).href);
+  return {names,defaultType:defaultImage?.headers.get('content-type'),deskType:deskImage?.headers.get('content-type'),coreCovers:(await core.keys()).filter(request=>/\/assets\/(?:collection\/)?cover-.*\.webp/.test(request.url)).length};
  },{defaultCover,desk});
- assert.deepEqual(initial.names,[new URL(defaultCover,origin).pathname]);
+ assert.deepEqual(initial.names.sort(),[new URL(defaultCover,origin).pathname,new URL(desk,origin).pathname].sort());
  assert.equal(initial.defaultType,'image/webp');
  assert.equal(initial.deskType,'image/webp');
  assert.equal(initial.coreCovers,0);
@@ -58,10 +72,7 @@ try{
  await page.getByRole('button',{name:'Personalise cover',exact:true}).click();
  await page.locator('[data-cover-preview="40"]').click();
  await page.getByRole('button',{name:'Close',exact:true}).click();
- await page.waitForFunction(async relative=>{
-  const art=await caches.open('unbound-days-cover-artwork-v1');
-  return Boolean(await art.match(new URL(relative,location.href).href));
- },selected);
+ await waitForArtwork([selected]);
  assert.equal(await front.getAttribute('data-cover'),'40');
  const actual=await page.evaluate(async relative=>{
   const cache=await caches.open('unbound-days-cover-artwork-v1');
