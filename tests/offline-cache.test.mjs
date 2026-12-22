@@ -47,7 +47,7 @@ test('offline shell precaches each absolute core URL once; only default artwork 
 
 test('offline shell contains exactly the active relative resource graph, without dead version aliases',async()=>{
  const {core}=await installedResourceURLs();
- const entries=['index.html','quick-capture.html','surveys.html','shared-note.html','shared-photo-picker.html'];
+ const entries=['index.html','quick-capture.html','surveys.html','shared-note.html','shared-photo-picker.html','microsoft-calendar-return.html'];
  const expected=new Set();
  const builtModules=new Set(['supabase-client.js','travel-extractor.js','survey-qr.js']);
  async function visit(specifier,base=root){
