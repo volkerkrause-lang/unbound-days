@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.353';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.353';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps} from './desk-presets.js?v=0.4.353';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.354';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.354';
+import {DESK_PRESETS,deskPreset,isDeskMode,composeDeskProps} from './desk-presets.js?v=0.4.354';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -11,7 +11,7 @@ const dbName='unbound-desk-images';
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(dbName,1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function storeImage(blob){const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,'selected');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
 async function readImage(){const db=await openDB();const result=await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly');const req=tx.objectStore('images').get('selected');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();return result;}
-let imageURL,activeMode='wood',propsImage,propsFrame=0;
+let imageURL,activeMode='wood',propsImage,propsClip,propsFrame=0;
 const style=document.createElement('style');
 style.textContent=`
 body.desk-enabled{background:#dfc49d!important;background-image:url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-attachment:fixed!important}
@@ -31,7 +31,7 @@ body.desk-enabled .desk-button{touch-action:manipulation}
 document.head.append(style);
 const button=document.createElement('button');button.className='desk-button';button.textContent='Desk background';button.setAttribute('aria-label','Choose desk background');
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
-menu.innerHTML=`<strong>Desk background</strong><div class="desk-choices" role="group" aria-label="Desk photographs"><button type="button" class="desk-choice" data-desk="wood"><span class="desk-thumb desk-default-thumb" aria-hidden="true"></span><span><b>Light wooden table</b><small>Original sunlit desk</small></span></button>${DESK_PRESETS.map(p=>`<button type="button" class="desk-choice" data-desk="${p.id}"><span class="desk-thumb" data-surface="${p.surface}" style="background-color:${p.colour}" aria-hidden="true"><img alt="" data-props="${p.props}" loading="lazy"></span><span><b>${p.name}</b><small>${p.description}</small></span></button>`).join('')}</div><button data-desk="upload">Choose your own photograph</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>The five new desks keep their objects beside your notebook and automatically adapt to screen orientation.</small>`;
+menu.innerHTML=`<strong>Desk background</strong><div class="desk-choices" role="group" aria-label="Desk photographs"><button type="button" class="desk-choice" data-desk="wood"><span class="desk-thumb desk-default-thumb" aria-hidden="true"></span><span><b>Light wooden table</b><small>Original sunlit desk</small></span></button>${DESK_PRESETS.map(p=>`<button type="button" class="desk-choice" data-desk="${p.id}"><span class="desk-thumb" data-surface="${p.surface}" style="background-color:${p.colour}" aria-hidden="true"><img alt="" data-props="${p.props}" loading="lazy"></span><span><b>${p.name}</b><small>${p.description}</small></span></button>`).join('')}</div><button data-desk="upload">Choose your own photograph</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Desk objects stay realistically sized. On narrow screens the table may be cropped, just like a photograph.</small>`;
 document.body.append(button,menu);
 button.type='button';
 button.className='quiet-button desk-button';
@@ -122,29 +122,34 @@ function scheduleProps(){
 }
 function renderProps(){
  const scene=document.querySelector('#app > .cover-scene'),preset=deskPreset(activeMode);
- if(!scene||!preset){propsImage?.remove();propsImage=undefined;return;}
- if(!propsImage||propsImage.parentNode!==scene||propsImage.dataset.preset!==preset.id){
-  propsImage?.remove();
+ if(!scene||!preset){propsClip?.remove();propsImage=propsClip=undefined;return;}
+ if(!propsImage||propsClip?.parentNode!==scene||propsImage.dataset.preset!==preset.id){
+  propsClip?.remove();
+  const clip=document.createElement('div');clip.className='desk-preset-clip';clip.setAttribute('aria-hidden','true');clip.hidden=true;
   const img=document.createElement('img');
   img.className='desk-preset-props';img.alt='';img.setAttribute('aria-hidden','true');img.dataset.preset=preset.id;
-  img.hidden=true;img.addEventListener('load',scheduleProps);img.addEventListener('error',()=>{img.hidden=true;});
-  img.src=preset.props;propsImage=img;scene.append(img);
+  img.addEventListener('load',scheduleProps);img.addEventListener('error',()=>{clip.hidden=true;});
+  img.src=preset.props;propsImage=img;propsClip=clip;clip.append(img);scene.append(clip);
   for(const url of [preset.surface,preset.props])navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url})).catch(()=>{});
  }
- const img=propsImage;
+ const img=propsImage,clip=propsClip;
  if(!img.naturalWidth||!img.naturalHeight)return;
  const sceneRect=scene.getBoundingClientRect();
- const bounds={left:Math.max(0,sceneRect.left),right:Math.min(innerWidth,sceneRect.right),top:Math.max(0,sceneRect.top),bottom:Math.min(innerHeight,sceneRect.bottom)};
+ const bounds={left:0,right:innerWidth,top:Math.max(0,sceneRect.top),bottom:innerHeight};
  const obstacles=[...scene.querySelectorAll(':scope > .cover-book,:scope > .cover-controls,.cover-tab,.ribbon,.cover-bookmarks,.binding-rear,.page-block')].map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
  const header=document.querySelector('.app-bar')?.getBoundingClientRect();if(header)obstacles.push(header);
- const mobile=innerWidth<768&&innerHeight>innerWidth;
- const position=placeDeskProps(bounds,obstacles,img.naturalWidth/img.naturalHeight,{gap:mobile?8:18,minWidth:mobile?48:78,maxWidth:Math.min(innerWidth*.42,460),maxHeight:Math.min(innerHeight*.7,620)});
- if(!position){img.hidden=true;return;}
- // Position relative to the scene's padding box; the free rectangle was
- // measured against the actual transformed cover and every interactive tab.
- img.style.left=`${position.left-sceneRect.left-scene.clientLeft}px`;
- img.style.top=`${position.top-sceneRect.top-scene.clientTop}px`;
- img.style.width=`${position.width}px`;img.style.height=`${position.height}px`;img.hidden=false;
+ const book=scene.querySelector(':scope > .cover-book')?.getBoundingClientRect();
+ const narrow=innerWidth<768&&innerHeight>innerWidth;
+ const position=composeDeskProps(bounds,obstacles,img.naturalWidth/img.naturalHeight,{bookWidth:book?Math.min(book.width,book.height*.84):0,gap:narrow?9:14,minVisible:narrow?.28:.24,preferBottom:innerHeight>innerWidth});
+ if(!position){clip.hidden=true;return;}
+ // The wrapper is wholly in a safe free area. The photograph remains at its
+ // natural relative scale, with any excess cropped only by an outer edge.
+ clip.style.left=`${position.left-sceneRect.left-scene.clientLeft}px`;
+ clip.style.top=`${position.top-sceneRect.top-scene.clientTop}px`;
+ clip.style.width=`${position.width}px`;clip.style.height=`${position.height}px`;
+ clip.dataset.cropped=String(position.cropped);
+ img.style.left=`${position.imageLeft}px`;img.style.top=`${position.imageTop}px`;
+ img.style.width=`${position.imageWidth}px`;img.style.height=`${position.imageHeight}px`;img.style.transform=position.flipX?'scaleX(-1)':'none';clip.hidden=false;
 }
 window.addEventListener('resize',scheduleProps,{passive:true});
 window.visualViewport?.addEventListener('resize',scheduleProps,{passive:true});
@@ -226,15 +231,17 @@ body.desk-enabled.desk-preset:not(.desk-custom){
 }
 body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene{
  background:transparent!important;
- isolation:isolate;
+ isolation:isolate;overflow:visible!important;
 }
 body.desk-enabled.desk-preset:before{background:none}
-body.desk-enabled.desk-preset .desk-preset-props{
- position:absolute;z-index:0;display:block;object-fit:contain;pointer-events:none;
- filter:drop-shadow(2px 5px 6px #160d0440);
-}
-.desk-preset-props[hidden]{display:none!important}
+body.desk-enabled.desk-preset .desk-preset-clip{position:absolute;z-index:0;pointer-events:none;overflow:visible}
+body.desk-enabled.desk-preset .desk-preset-clip[data-cropped=true]{overflow:hidden}
+body.desk-enabled.desk-preset .desk-preset-props{position:absolute;display:block;max-width:none;max-height:none;object-fit:contain;pointer-events:none;filter:drop-shadow(2px 5px 6px #160d0440)}
+.desk-preset-clip[hidden]{display:none!important}
 body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.brand-symbol,.beta,.text-action,#save-status,.icon-button){color:var(--desk-surface-ink)!important;text-shadow:none}
+@media (orientation:portrait) and (max-width:767px){
+ body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.brand-symbol,.beta,.text-action,#save-status,.icon-button){color:#fff7e4!important}
+}
 @media (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.brand-symbol,.beta,.text-action,#save-status,.icon-button){color:#36291f!important}
 }
