@@ -1,4 +1,4 @@
-import {addDays,formatDate,monday} from './calendar.js?v=0.4.347';
+import {addDays,formatDate,monday} from './calendar.js?v=0.4.348';
 
 // Natural Earth 1:50m populated places, v5.1.2 (public domain).
 // Approximate display names only. GPS coordinates never go to a geocoder.

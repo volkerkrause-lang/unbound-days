@@ -159,3 +159,20 @@ test('default artwork is available offline immediately after install and not dow
   await sw.lifecycle('install');
   assert.equal(sw.downloads.filter(path=>path===url(cover)).length,0);
 });
+
+test('chosen desk assets are cached on demand and retained across app updates',async()=>{
+ const sw=worker(),desk='assets/desks/walnut-props.webp';
+ const old=await sw.caches.open('unbound-days-previous');
+ await old.put(url(desk),image('saved desk props'));
+ await sw.lifecycle('install');
+ assert.ok(!sw.downloads.some(path=>path.includes('/assets/desks/')));
+ await sw.lifecycle('activate');
+ sw.offline();
+ assert.equal(await (await sw.fetchCover(desk)).text(),'saved desk props');
+ const unseen=await sw.fetchCover('assets/desks/slate-table.webp');
+ assert.equal(unseen.type,'error','unseen desk falls back to its solid colour, never unrelated cover art');
+ sw.online();
+ assert.equal(await (await sw.fetchCover('assets/desks/slate-table.webp')).text(),'actual artwork');
+ sw.offline();
+ assert.equal(await (await sw.fetchCover('assets/desks/slate-table.webp')).text(),'actual artwork');
+});
