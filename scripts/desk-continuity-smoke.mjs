@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+const notebook={version:1,events:[],tasks:[{id:'keep-task',title:'Keep me'}],notes:[],habits:[],entries:{},ink:{},settings:{cover:45,owner:'Demo',favorites:[],selectedCalendars:[],ink:'#313a41'}};
+try{
+ for(const [width,height] of [[360,780],[390,844],[834,1194],[844,390],[1194,834],[1440,1024]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,serviceWorkers:'block'});
+  page.setDefaultTimeout(45000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>new URL(r.request().url()).origin===origin.origin?r.continue():r.abort());
+  await page.addInitScript(notebook=>{
+   if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify(notebook));
+   localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
+  },notebook);
+  await page.goto(origin.href,{waitUntil:'domcontentloaded'});await page.locator('.cover-scene .cover-book').waitFor();
+  const picker=page.getByRole('button',{name:'Choose desk background'});
+  const inspect=async()=>page.evaluate(()=>{
+   const scene=document.querySelector('#app > .cover-scene'),body=getComputedStyle(document.body),sceneStyle=getComputedStyle(scene),book=scene.querySelector('.cover-book').getBoundingClientRect();
+   return {body:body.backgroundImage,scene:sceneStyle.backgroundImage,sceneColour:sceneStyle.backgroundColor,scenePseudo:getComputedStyle(scene,'::before').backgroundImage,scenePseudoDisplay:getComputedStyle(scene,'::before').display,bodyPseudo:getComputedStyle(document.body,'::before').backgroundImage,book:{width:book.width,height:book.height},overflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  const continuous=async(mode)=>{
+   const state=await inspect();assert.equal(state.scene,'none',JSON.stringify(state));assert.equal(state.sceneColour,'rgba(0, 0, 0, 0)',JSON.stringify(state));
+   assert.ok(state.scenePseudo==='none'||state.scenePseudoDisplay==='none');
+   assert.ok(state.book.width>100&&state.book.height>100&&!state.overflow,JSON.stringify(state));
+   if(mode==='custom'){assert.match(state.body,/blob:/);assert.ok(!state.bodyPseudo.includes('blob:'),'no second custom photo on a pseudo-element');}
+   else assert.match(state.body,/top_down_angled/);
+  };
+  await picker.click();await page.locator('[data-desk=wood]').click();
+  if(height>width)await continuous('wood');
+  // High-contrast synthetic pattern deliberately crosses the inset scene edges,
+  // making the old double-painted border conspicuous without user images.
+  const image=await page.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=1000;c.height=1500;
+   const x=c.getContext('2d');x.fillStyle='#855638';x.fillRect(0,0,1000,1500);
+   const gradient=x.createLinearGradient(0,0,1000,1500);gradient.addColorStop(0,'#b87d4b');gradient.addColorStop(1,'#634126');x.fillStyle=gradient;x.fillRect(0,0,1000,1500);
+   x.strokeStyle='#e6b96d';x.lineWidth=8;x.strokeRect(35,35,930,1430);
+   x.lineWidth=12;x.strokeRect(67,67,866,1366);
+   x.beginPath();x.arc(500,750,450,0,Math.PI*2);x.stroke();
+   for(let y=100;y<1500;y+=100){x.lineWidth=3;x.beginPath();x.moveTo(0,y);x.lineTo(1000,y+90);x.stroke();}
+   return c.toDataURL('image/jpeg');
+  });
+  await picker.click();
+  await page.locator('.desk-menu input[type=file]').setInputFiles({name:'Patterned desk.jpg',mimeType:'image/jpeg',buffer:Buffer.from(image.split(',')[1],'base64')});
+  await page.waitForFunction(()=>document.body.classList.contains('desk-custom'));
+  await continuous('custom');
+  await page.screenshot({path:'/tmp/desk-rim-'+width+'.png'});
+  if(width===390){
+   await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>innerWidth===844);await continuous('custom');
+   await page.setViewportSize({width,height});await page.waitForFunction(()=>innerWidth===390);await continuous('custom');
+   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.body.classList.contains('desk-custom'));await continuous('custom');
+  }
+  await picker.click();await page.locator('[data-desk=kyoto]').click();await page.waitForFunction(()=>document.body.dataset.deskPreset==='kyoto');
+  assert.equal((await inspect()).scene,'none','built-in scene remains seamless');
+  assert.ok((await inspect()).body.includes('kyoto-table.webp'));
+  await picker.click();await page.locator('[data-desk=none]').click();assert.ok(!await page.locator('body').evaluate(e=>e.classList.contains('desk-enabled')));
+  const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+  assert.ok(state.tasks.some(t=>t.id==='keep-task'));
+  assert.deepEqual(errors,[]);
+  console.log(width,height,'single continuous custom background, portrait original desk, built-in and notebook persistence passed');
+  await page.close();
+ }
+}finally{await browser.close();}
