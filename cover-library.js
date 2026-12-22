@@ -162,13 +162,15 @@ export function coverLetteringPalette(id,ink=''){
  const black=ink.toLowerCase()==='#273238';
  const custom=/^#[0-9a-f]{6}$/i.test(ink)?ink:'';
  const mix=(a,b,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
- const face=gold?(pale?'#a87325':'#d9ae54'):white?'#fff9ec':black?'#273238':custom||tones?.[0]||'#d9b66b';
- const highlight=gold?(pale?'#ecce86':'#fff1b7'):mix(face,'#ffffff',.65);
- const shade=gold?(pale?'#70430e':'#805014'):mix(face,'#161716',.50);
- const bevel=gold?(pale?'#f7e3b5':'#ffe6a7'):mix(face,'#ffffff',.53);
- const depth=black?'#10161b':gold?(pale?'#5a3810':'#52310c'):mix(face,'#171619',.68);
+ const cast=surface==='metal'||surface==='stone'||surface==='glass'||surface==='gem';
+ const face=gold?(cast?(pale?'#a78b52':'#c5ae75'):(pale?'#a87325':'#d9ae54')):white?'#fff9ec':black?'#273238':custom||tones?.[0]||'#d9b66b';
+ const highlight=gold?(cast?mix(face,'#fff2cf',.36):(pale?'#ecce86':'#fff1b7')):mix(face,'#ffffff',.65);
+ const shade=gold?(cast?mix(face,'#5b482b',.28):(pale?'#70430e':'#805014')):mix(face,'#161716',.50);
+ const bevel=gold?(cast?mix(face,'#fff7df',.55):(pale?'#f7e3b5':'#ffe6a7')):mix(face,'#ffffff',.53);
+ const depth=black?'#151a1d':gold?(cast?mix(face,'#342d20',.38):(pale?'#5a3810':'#52310c')):mix(face,'#171619',.52);
  const rim=pale?'#44301da8':'#120d09c9';
- return {face,highlight,shade,bevel,depth,rim,contact:pale?'#fff5d9b8':'#fff8d590',pale};
+ const satin=mix(face,highlight,.46),softshade=mix(face,shade,.5);
+ return {face,highlight,shade,bevel,depth,rim,satin,softshade,contact:pale?'#fff5d9b8':'#fff8d590',pale};
 }
 export function coverInscription({id,owner='',title='',year,ink='',escape:esc}){
  const design=coverById(id),g=design?.group,surface=coverSurface(id);

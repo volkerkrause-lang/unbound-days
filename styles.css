@@ -21728,11 +21728,11 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   -webkit-text-stroke:0;
   opacity:1 !important;
   paint-order:stroke fill;
-  font-weight:600;
+  font-weight:500;
   overflow:visible;
-  --relief-step:clamp(.7px,.022em,1.6px);
-  --relief-depth:clamp(1.3px,.043em,3.2px);
-  --relief-contact:clamp(1.8px,.065em,4.8px);
+  --relief-step:clamp(.35px,.011em,.8px);
+  --relief-depth:clamp(.8px,.026em,2px);
+  --relief-contact:clamp(1.1px,.042em,3px);
 }
 /* Keep long names/titles constrained to the existing inscription safe area.
    A couple of pixels of inset allow the bevel to remain visible. */
@@ -21746,37 +21746,36 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   color:var(--letter-face);
   -webkit-text-fill-color:currentColor;
   text-shadow:
-    -.6px -.8px 0 var(--letter-bevel),
-    .5px .7px 0 var(--letter-depth),
+    -.35px -.5px 0 var(--letter-bevel),
+    .3px .4px 0 var(--letter-softshade),
     var(--relief-step) var(--relief-step) 0 var(--letter-depth),
     var(--relief-depth) var(--relief-depth) 0 var(--letter-depth),
-    var(--relief-depth) var(--relief-contact) 1.2px var(--letter-rim);
+    var(--relief-depth) var(--relief-contact) .85px var(--letter-rim);
 }
 /* Leather is deliberately pressed inward: a dark upper edge, bright lower
    lip and burnished foil. No generic floating glow. */
 .cover-book .cover-inscription[data-surface='leather'] .cover-letter-base,
 .cover-book .cover-inscription[data-surface='parchment'] .cover-letter-base {
   text-shadow:
-    0 -1px .25px var(--letter-rim),
-    -.65px -.6px 0 var(--letter-depth),
-    0 .9px 0 var(--letter-bevel),
-    .55px 1.6px .55px var(--letter-contact),
-    .8px 2px .65px var(--letter-rim);
+    0 -.55px .3px var(--letter-rim),
+    -.35px -.3px 0 var(--letter-depth),
+    0 .65px 0 var(--letter-bevel),
+    .3px .85px .45px var(--letter-contact);
 }
 .cover-book .cover-inscription[data-surface='glass'] .cover-letter-base {
   text-shadow:
-    -.8px -.8px 0 #d8ffffc4,
+    -.45px -.55px 0 #d8ffff99,
     0 0 .5px var(--letter-rim),
     var(--relief-step) var(--relief-step) 0 var(--letter-depth),
     var(--relief-depth) var(--relief-depth) 0 var(--letter-depth),
-    var(--relief-depth) var(--relief-contact) 1.3px var(--letter-rim);
+    var(--relief-depth) var(--relief-contact) .8px var(--letter-rim);
 }
 .cover-book .cover-inscription[data-surface='fabric'] .cover-letter-base {
   text-shadow:
-    -.7px -.8px 0 var(--letter-bevel),
-    .5px .65px 0 var(--letter-shade),
+    -.45px -.55px 0 var(--letter-bevel),
+    .35px .4px 0 var(--letter-shade),
     var(--relief-step) var(--relief-depth) 0 var(--letter-depth),
-    var(--relief-step) var(--relief-contact) 1px var(--letter-rim);
+    var(--relief-step) var(--relief-contact) .65px var(--letter-rim);
 }
 /* The decorative duplicate is aria-hidden, has no DOM text, cannot affect
    layout or selection and is optional on browsers lacking text clipping. */
@@ -21802,7 +21801,7 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   .cover-book .cover-letter-finish::before {
     content:attr(data-relief);
     display:block;
-    background:linear-gradient(155deg,var(--letter-highlight) 0%,var(--letter-face) 25%,var(--letter-highlight) 38%,var(--letter-face) 52%,var(--letter-shade) 64%,var(--letter-face) 83%,var(--letter-highlight) 100%);
+    background:linear-gradient(155deg,var(--letter-satin) 0%,var(--letter-face) 26%,var(--letter-satin) 39%,var(--letter-face) 53%,var(--letter-softshade) 72%,var(--letter-face) 100%);
     background-clip:text;
     -webkit-background-clip:text;
     color:transparent;
@@ -21812,14 +21811,23 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
      almost-white gradient. Narrow specular lines sell the foil without
      sacrificing the legibility of the date or the small name. */
   .cover-book .cover-inscription[data-tone='pale'] .cover-letter-finish::before {
-    background-image:linear-gradient(155deg,var(--letter-face) 0%,var(--letter-face) 24%,var(--letter-highlight) 35%,var(--letter-face) 44%,var(--letter-shade) 67%,var(--letter-face) 100%);
+    background-image:linear-gradient(155deg,var(--letter-face) 0%,var(--letter-face) 24%,var(--letter-satin) 35%,var(--letter-face) 44%,var(--letter-softshade) 67%,var(--letter-face) 100%);
+  }
+  /* Fine horizontal tooling marks sit on the cast metal face, echoing the
+     brushed titanium cover rather than an orange plastic extrusion. The
+     contact shadow hugs the surface and the bevel is deliberately shallow. */
+  .cover-book .cover-inscription[data-surface='metal'] .cover-letter-finish::before {
+    background-image:
+      repeating-linear-gradient(0deg,#fff2 0 .24px,transparent .24px .68px,#231e1714 .68px .92px,transparent .92px 1.6px),
+      linear-gradient(115deg,var(--letter-satin) 0%,var(--letter-face) 36%,var(--letter-satin) 47%,var(--letter-softshade) 72%,var(--letter-face) 100%);
+    background-blend-mode:soft-light,normal;
   }
   .cover-book .cover-inscription[data-surface='fabric'] .cover-letter-finish::before {
     --stitch:clamp(1.4px,.073em,3.5px);
-    background-image:repeating-linear-gradient(120deg,var(--letter-highlight) 0,var(--letter-face) calc(var(--stitch)*.35),var(--letter-shade) calc(var(--stitch)*.72),var(--letter-face) var(--stitch));
+    background-image:repeating-linear-gradient(120deg,var(--letter-highlight) 0,var(--letter-satin) calc(var(--stitch)*.18),var(--letter-face) calc(var(--stitch)*.43),var(--letter-softshade) calc(var(--stitch)*.68),var(--letter-shade) calc(var(--stitch)*.83),var(--letter-face) var(--stitch));
   }
   .cover-book .cover-inscription:is([data-surface='stone'],[data-surface='wood'],[data-surface='gem'],[data-surface='glass']) .cover-letter-finish::before {
-    background-image:linear-gradient(150deg,var(--letter-highlight) 0%,var(--letter-face) 32%,var(--letter-face) 72%,var(--letter-shade) 100%);
+    background-image:linear-gradient(150deg,var(--letter-satin) 0%,var(--letter-face) 32%,var(--letter-face) 72%,var(--letter-softshade) 100%);
   }
 }
 @media (forced-colors:active){
