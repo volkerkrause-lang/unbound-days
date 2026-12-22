@@ -25,3 +25,12 @@ test('lettering keeps original accessible text on the base and only an aria-hidd
  assert.match(html,/data-surface="parchment"/);
  assert.equal((html.match(/cover-letter-base/g)||[]).length,3);
 });
+
+test('brushed metal gold has restrained satin highlights and warm neutral depth',()=>{
+ const metal=coverLetteringPalette(48,'#e4c18c');
+ assert.equal(coverSurface(48),'metal');
+ assert.equal(metal.face,'#a78b52');
+ assert.notEqual(metal.face,metal.satin);
+ assert.notEqual(metal.face,metal.softshade);
+ assert.notEqual(metal.face,coverLetteringPalette(119,'#e4c18c').face);
+});
