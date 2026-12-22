@@ -601,3 +601,36 @@
 .verdant .vd-help-heading h2,.verdant .vd-help-heading h3{margin:0}
 .verdant .vd-help-heading button.feature-help-trigger{background:transparent;border:0;box-shadow:none;border-radius:50%;padding:5px;display:grid;place-items:center;min-height:36px;min-width:36px;width:36px;height:36px;color:#537b64;flex:none}
 .verdant .vd-help-heading button.feature-help-trigger svg{width:19px;height:19px}
+
+/* Identify and diagnose are the primary entry points. Two accessible botanical
+   cards, with the complete workflow inside native, remembered disclosures. */
+.verdant .vd-start-panel{margin:0 0 14px}
+.verdant .vd-start-heading{padding:2px 2px 7px}
+.verdant .vd-start-heading .vd-kicker{margin:0 0 3px;color:#466c4e}
+.verdant .vd-start-heading h2{font-size:clamp(1.2rem,2.8vw,1.55rem);margin:0 0 5px}
+.verdant .vd-primary-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.verdant .vd-primary-tools:has(>details[open]){grid-template-columns:minmax(0,1fr)}
+.verdant .vd-primary-flow{min-width:0;border-radius:14px;border:1px solid #baccad;overflow:hidden;background:#f3f7ee;box-shadow:0 4px 15px #274d3311}
+.verdant .vd-flow-diagnose{border-color:#e0bbad;background:#fbf0e8}
+.verdant .vd-primary-flow>summary{display:grid;grid-template-columns:70px minmax(0,1fr) 10px;gap:10px;align-items:center;padding:14px;min-height:105px;list-style:none;cursor:pointer;background:linear-gradient(115deg,#e4efda,#f3eedb)}
+.verdant .vd-flow-diagnose>summary{background:linear-gradient(115deg,#f8e3d5,#f9f0dc)}
+.verdant .vd-primary-flow>summary::-webkit-details-marker{display:none}
+.verdant .vd-flow-art{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:#fffcf1ba}
+.verdant .vd-flow-art svg{width:61px;height:61px}
+.verdant .vd-flow-copy{display:flex;flex-direction:column;min-width:0;gap:3px}
+.verdant .vd-flow-copy>strong{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(17px,2.4vw,22px);line-height:1.13;color:#244b35}
+.verdant .vd-flow-diagnose .vd-flow-copy>strong{color:#724533}
+.verdant .vd-flow-copy small{font-size:12px;color:#536655;overflow-wrap:anywhere}
+.verdant .vd-flow-hint{font-size:12px;font-weight:700;color:#38664b;margin-top:4px}
+.verdant .vd-flow-diagnose .vd-flow-hint{color:#92553f}
+.verdant .vd-primary-flow[open] .vd-flow-hint{display:none}
+.verdant .vd-flow-content{padding:10px 10px 0}
+.verdant .vd-flow-content>.vd-panel{margin-bottom:10px;background:#fffefa}
+.verdant .vd-add-choice{background:#edf4e7;border:1px solid #cfdec8;border-radius:11px;padding:13px;margin:12px 0}
+.verdant .vd-garden-preview .vd-actions{margin-bottom:0}
+@media(max-width:900px){.verdant .vd-primary-tools{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){
+ .verdant .vd-primary-flow>summary{grid-template-columns:56px minmax(0,1fr) 10px;min-height:88px;padding:10px;gap:8px}
+ .verdant .vd-flow-art{width:56px;height:56px}
+ .verdant .vd-flow-art svg{width:49px;height:49px}
+}

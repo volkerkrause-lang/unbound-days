@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readVerdantDisplayPrefs,writeVerdantDisplayPref} from '../verdant.js';
+import {readVerdantDisplayPrefs,writeVerdantDisplayPref,visibleVerdantPlants} from '../verdant.js';
 const createStorage=()=>{const data=new Map();return {getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)};};
 test('Verdant section preferences are persistent scoped UI state and cannot overwrite plant data',()=>{
  const storage=createStorage(),a='notebook-a',b='notebook-b';
@@ -21,4 +21,14 @@ test('invalid or unavailable saved preferences fail safely',()=>{
  const denied={getItem(){throw Error('denied')},setItem(){throw Error('denied')}};
  assert.doesNotThrow(()=>writeVerdantDisplayPref(denied,'a','a',true));
  assert.equal(readVerdantDisplayPrefs(denied,'a').size,0);
+});
+
+ test('new gardens are empty and old automatic sample plants remain safely unshown',()=>{
+ const sample={id:'verdant-sample-0',sample:true,profile:{id:'monstera'},name:'Swiss cheese plant'};
+ const other={...sample,id:'verdant-sample-1',name:'Spider plant'};
+ const own={id:'own',name:'My rose',profile:{common:'Rose'},sample:false};
+ const entries={'verdant:plant:verdant-sample-0':JSON.stringify(sample),'verdant:plant:verdant-sample-1':JSON.stringify(other),'verdant:plant:own':JSON.stringify(own),sentinel:'keep'};
+ assert.deepEqual(visibleVerdantPlants(),[]);
+ assert.deepEqual(visibleVerdantPlants(entries),[own]);
+ assert.equal(JSON.parse(entries['verdant:plant:verdant-sample-0']).name,'Swiss cheese plant');
 });

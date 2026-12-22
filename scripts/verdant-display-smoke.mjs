@@ -20,6 +20,23 @@ try{
   await page.goto(origin);await page.locator('#app .cover-book').waitFor();await navigate(page);
   const vd=page.locator('.verdant'),fold=vd.locator('[data-vd-fold=today-upcoming]');
   assert.equal(await fold.getAttribute('open'),null);
+  assert.equal(await vd.locator('.vd-preview-plant').count(),0);
+  const identify=vd.locator('[data-vd-fold=home-identify]'),diagnose=vd.locator('[data-vd-fold=home-diagnose]');
+  assert.equal(await identify.getAttribute('open'),null);assert.equal(await diagnose.getAttribute('open'),null);
+  assert.ok(await identify.evaluate((e)=>e.getBoundingClientRect().top<document.querySelector('.vd-garden-preview').getBoundingClientRect().top));
+  if(width===390)await page.screenshot({path:'/tmp/verdant345-home.png',fullPage:false});
+  await identify.locator('> summary').click();await diagnose.locator('> summary').click();
+  await identify.locator('[data-vd-fold=identify-paste] > summary').click();
+  await diagnose.locator('[data-vd-fold=diagnose-paste] > summary').click();
+  await identify.locator('[data-vd-ai-text]').fill('identification draft');
+  await diagnose.locator('[data-vd-ai-text]').fill('diagnosis draft');
+  await identify.locator('[data-vd-part=identify]').count(); // no photos required for draft input
+  await vd.getByRole('button',{name:'Verdant settings'}).click(); // rerender must preserve both drafts
+  assert.equal(await identify.locator('[data-vd-ai-text]').inputValue(),'identification draft');
+  assert.equal(await diagnose.locator('[data-vd-ai-text]').inputValue(),'diagnosis draft');
+  await vd.getByRole('button',{name:'Verdant settings'}).click();
+  await identify.locator('> summary').click();await diagnose.locator('> summary').click();
+
   await fold.locator('> summary').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1-verdant-display-v1')||'{}')['today-upcoming']===true);
   await page.reload();await page.locator('#app .cover-book').or(page.locator('.section-tabs')).first().waitFor();await navigate(page);
