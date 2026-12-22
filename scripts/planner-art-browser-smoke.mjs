@@ -18,6 +18,9 @@ try{for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
   await page.locator('[data-planner-category='+category+']').click();
   const cards=page.locator('.planner-cards [data-illustrated]');
   assert.equal(await cards.count(),ids.length);
+  const hints=cards.locator('.planner-card-open');assert.equal(await hints.count(),ids.length);
+  for(const hint of await hints.all()){assert.ok(await hint.isVisible());assert.match(await hint.innerText(),/Open tool/);}
+  assert.ok(await hints.evaluateAll(els=>els.every(el=>el.closest('button.planner-card,a.planner-card'))));
   const art=await cards.locator('.planner-tool-art-picture').evaluateAll(els=>els.map(el=>({image:getComputedStyle(el).backgroundImage,w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height,visible:!!el.getBoundingClientRect().width})));
   assert.deepEqual(art.map(x=>new URL(x.image.match(/url\("([^"]+)"\)/)[1]).pathname.split('/').at(-1).replace('.webp','')).sort(),ids.slice().sort());
   assert.ok(art.every(x=>x.visible&&x.w>100&&x.h>140));
@@ -27,6 +30,9 @@ try{for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
   if(category==='cooking'||category==='travel'||category==='home')await page.screenshot({path:'/tmp/planner-art-'+category+'-'+width+'.png'});
   await page.locator('[data-planner-categories]').click();
  }
+ await page.locator('[data-planner-category=home]').click();
+ await page.locator('[data-planner-choice=verdant] .planner-card-open').click();
+ await page.locator('.verdant').getByRole('heading',{name:'My Garden',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.keep),'test writing');
  assert.deepEqual(errors,[]);console.log(width+'px 12 illustrated tools, no overflow, all images decoded');await page.close();
 }}finally{await browser.close()}

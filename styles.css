@@ -21673,6 +21673,42 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   margin:0 0 6px;
 }
 .planner-cards .planner-card[data-illustrated] small{padding-top:10px}
+/* One affordance inside the existing card button/link; no nested focus target. */
+.planner-cards .planner-card[data-illustrated] .planner-card-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  column-gap:8px;
+  row-gap:6px;
+  width:100%;
+}
+.planner-cards .planner-card[data-illustrated] .planner-card-footer > span:first-child{
+  font:inherit;
+  color:inherit;
+}
+.planner-cards .planner-card[data-illustrated] .planner-card-open{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  margin-inline-start:auto;
+  padding:5px 10px;
+  border:1px solid #b8cbb2;
+  border-radius:999px;
+  background:#e6efe1;
+  color:#30543b;
+  font:600 13px/1.3 var(--ui);
+  white-space:nowrap;
+}
+.planner-cards .planner-card[data-illustrated] .planner-card-open > span{
+  display:inline;
+  font:inherit;
+  color:inherit;
+}
+.planner-cards .planner-card[data-illustrated]:is(:hover,:focus-visible) .planner-card-open{
+  background:#d5e5cd;
+  border-color:#86a07e;
+}
 .planner-cards:has([data-illustrated]){gap:14px 16px}
 @media(max-width:650px){
   .planner-cards .planner-card[data-illustrated]{padding:10px 12px 14px}
