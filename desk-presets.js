@@ -6,11 +6,11 @@ const preset=(id,name,description,colour,ink)=>Object.freeze({
  id,name,description,colour,ink,surface:root+id+'-table.webp',props:root+id+'-props.webp'
 });
 export const DESK_PRESETS=Object.freeze([
- preset('walnut','Walnut library','Rich-grained dark walnut','#57402e','#fff7e4'),
- preset('marble','Marble morning','Softly veined white marble','#efebe4','#342e27'),
- preset('coastal','Coastal oak','Light coastal oak','#d6c9b5','#362b20'),
- preset('kyoto','Kyoto writing desk','Warm Japanese bamboo','#b18655','#2d2119'),
- preset('slate','Slate study','Textured charcoal slate','#3d4142','#fff7e4')
+ preset('walnut','Walnut library','Tea, reading glasses and fountain pen','#57402e','#fff7e4'),
+ preset('marble','Marble morning','Espresso and greenery on white marble','#efebe4','#342e27'),
+ preset('coastal','Coastal oak','Citrus cocktail and colourful puzzle cube','#d6c9b5','#362b20'),
+ preset('kyoto','Kyoto writing desk','Matcha, bamboo whisk and washi crane','#b18655','#2d2119'),
+ preset('slate','Slate study','Calculator, espresso and fountain pen','#3d4142','#fff7e4')
 ]);
 export const deskPreset=id=>DESK_PRESETS.find(p=>p.id===id);
 export const isDeskMode=mode=>['wood','none','custom'].includes(mode)||!!deskPreset(mode);
@@ -46,35 +46,43 @@ export function placeDeskProps(bounds,obstacles,aspect,{gap=18,maxWidth=420,maxH
  return best&&{left:best.left,top:best.top,width:best.width,height:best.height};
 }
 
-// Separate landscape objects replace the former group of accessories. These
-// dimensions are the exact intrinsic size of the independently cropped WebPs.
+// Independently cropped photographic WebPs, loaded only for the chosen desk.
+const sceneItem=(id,w,h)=>Object.freeze({id,src:root+'scene-'+id+'.webp',aspect:w/h});
 export const DESK_SCENE_ITEMS=Object.freeze([
- Object.freeze({id:'plant',src:root+'scene-plant.webp',aspect:459/560}),
- Object.freeze({id:'cup',src:root+'scene-cup.webp',aspect:478/560}),
- Object.freeze({id:'pen',src:root+'scene-pen.webp',aspect:478/560})
+ sceneItem('plant',459,560),sceneItem('cup',478,560),sceneItem('pen',478,560),
+ sceneItem('cube',480,512),sceneItem('calculator',450,512),sceneItem('espresso',530,512),
+ sceneItem('cocktail',510,512),sceneItem('matcha',540,485),sceneItem('whisk',540,453),
+ sceneItem('origami',540,395),sceneItem('glasses',540,254)
 ]);
-// Only carve out the two outside lanes; all notebook, tabs and ribbon bounds
-// are supplied as obstacles. Never shrink the objects into a miniature group.
-export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=58}={}){
+// Each design uses a distinct set, position and scale. A slot is a fraction of
+// the usable landscape height, not a fixed pixel coordinate. Props never share
+// a slot in the same side lane. The book always gets the first claim on space.
+const spot=(id,side,from,to,scale,align=.5)=>Object.freeze({id,side,from,to,scale,align});
+export const DESK_SCENE_LAYOUTS=Object.freeze({
+ walnut:Object.freeze([spot('glasses','left',.20,.65,.82,.18),spot('cup','right',.02,.49,.78,.66),spot('pen','right',.53,.98,.59,.42)]),
+ marble:Object.freeze([spot('espresso','left',.03,.54,.59,.22),spot('plant','right',.36,.96,.68,.72)]),
+ coastal:Object.freeze([spot('cocktail','left',.42,.98,.75,.20),spot('cube','right',.08,.65,.67,.75)]),
+ kyoto:Object.freeze([spot('origami','left',.02,.44,.75,.15),spot('whisk','left',.50,.97,.68,.58),spot('matcha','right',.15,.76,.78,.68)]),
+ slate:Object.freeze([spot('calculator','left',.03,.55,.64,.25),spot('pen','left',.57,.98,.58,.65),spot('espresso','right',.32,.89,.63,.70)])
+});
+export function deskSceneItems(presetId){
+ return (DESK_SCENE_LAYOUTS[presetId]||DESK_SCENE_LAYOUTS.walnut).map(slot=>({...DESK_SCENE_ITEMS.find(p=>p.id===slot.id),...slot}));
+}
+export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=48,presetId='walnut'}={}){
  const w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
  if(w<=h||w<=0||h<=0||!book||book.right<=book.left)return [];
  const bw=book.right-book.left;
  const leftEdge=Math.min(book.left,...obstacles.map(o=>o.left));
  const rightEdge=Math.max(book.right,...obstacles.map(o=>o.right));
- const leftWidth=Math.max(0,leftEdge-bounds.left-gap*2),rightWidth=Math.max(0,bounds.right-rightEdge-gap*2);
+ const lanes={left:{start:bounds.left+gap,end:leftEdge-gap},right:{start:rightEdge+gap,end:bounds.right-gap}};
  const upper=bounds.top+gap,available=h-gap*2;
- const [plant,cup,pen]=DESK_SCENE_ITEMS;
- const placements=[];
- const plantWidth=Math.min(bw*.68,leftWidth,available*.52*plant.aspect);
- if(plantWidth>=minWidth)placements.push({...plant,left:bounds.left+gap,top:upper,width:plantWidth,height:plantWidth/plant.aspect});
- // The pen is below the cup, with space between the two physical objects.
- const penRatio=.82;
- const cupWidth=Math.min(bw*.86,rightWidth,(available-gap)/(1/cup.aspect+penRatio/pen.aspect));
- if(cupWidth>=minWidth){
-  const cupHeight=cupWidth/cup.aspect,penWidth=cupWidth*penRatio,penHeight=penWidth/pen.aspect;
-  const centre=rightEdge+gap+rightWidth/2;
-  placements.push({...cup,left:centre-cupWidth/2,top:upper,width:cupWidth,height:cupHeight});
-  placements.push({...pen,left:centre-penWidth/2,top:upper+cupHeight+gap,width:penWidth,height:penHeight});
- }
- return placements;
+ if(available<=0)return [];
+ return deskSceneItems(presetId).flatMap(item=>{
+  const lane=lanes[item.side],laneWidth=lane.end-lane.start,slotHeight=(item.to-item.from)*available;
+  const width=Math.min(bw*item.scale,laneWidth,slotHeight*item.aspect);
+  if(!Number.isFinite(width)||width<minWidth)return [];
+  const height=width/item.aspect;
+  const left=lane.start+(laneWidth-width)*item.align,top=upper+available*item.from+(slotHeight-height)/2;
+  return [{...item,left,top,width,height}];
+ });
 }
