@@ -1,7 +1,7 @@
-import { extraResources } from './savings-finder-extras.js?v=0.4.342';
-import { aiModes, savingsPrompt, parseSavingsAI, opportunityKey, canonicalOpportunityUrl } from './savings-ai.js?v=0.4.342';
-import { getPersonalAIProvider, personalAIProviders, personalAIOptions, setPersonalAIProvider } from './personal-ai.js?v=0.4.342';
-import { checkedOn, groups, profileFlags, resources } from './savings-finder-data.js?v=0.4.342';
+import { extraResources } from './savings-finder-extras.js?v=0.4.343';
+import { aiModes, savingsPrompt, parseSavingsAI, opportunityKey, canonicalOpportunityUrl } from './savings-ai.js?v=0.4.343';
+import { getPersonalAIProvider, personalAIProviders, personalAIOptions, setPersonalAIProvider } from './personal-ai.js?v=0.4.343';
+import { checkedOn, groups, profileFlags, resources } from './savings-finder-data.js?v=0.4.343';
 
 const groupIcons={
  bills:'M4 3h16v18H4zM8 7h8M8 11h5M8 15h8', ai:'M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3z',

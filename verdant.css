@@ -490,3 +490,108 @@
  .verdant .vd-gallery .vd-plant-caption h3 {font-size:15px}
  .verdant .vd-match-results {grid-template-columns:1fr}
 }
+
+/* Everyday-first workspace — the botanical print is the same cached artwork
+   as the Planning Tools card. No additional images or network services. */
+.verdant .vd-compact-hero {
+  display:grid;grid-template-columns:clamp(70px,13vw,125px) minmax(0,1fr) 44px;
+  align-items:center;gap:16px;min-height:0;padding:12px 16px;margin-bottom:14px;
+  background:linear-gradient(110deg,#f4e6cd 0%,#e2eddb 58%,#d7e9e4 100%);
+  border-radius:15px;
+}
+.verdant .vd-compact-hero .vd-hero-art {
+  width:100%;max-height:125px;aspect-ratio:1;object-fit:contain;justify-self:center;
+  border-radius:50%;mix-blend-mode:multiply;
+}
+.verdant .vd-hero-copy h1 {font-size:clamp(1.9rem,4vw,3rem);margin:0;line-height:1.04}
+.verdant .vd-hero-copy .vd-kicker {margin:0 0 4px;font-size:9px;letter-spacing:.11em}
+.verdant .vd-hero-copy>p:not(.vd-kicker){font-size:13px;margin:4px 0 8px}
+.verdant .vd-hero-copy .vd-hero-stats{gap:4px}
+.verdant .vd-hero-copy .vd-hero-stats span{font-size:11px;padding:3px 7px}
+.verdant .vd-compact-hero>.vd-gear{grid-column:3;align-self:start;justify-self:end;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-content:center;font-size:20px;background:#fffdf3c2;border:1px solid #b8cbbb}
+.verdant .vd-today-panel{background:linear-gradient(180deg,#f3f7ed 0%,#fffefa 135px);border-color:#cbdcc4}
+.verdant .vd-today-panel .vd-kicker{color:#526b47;letter-spacing:.07em;margin-bottom:4px}
+.verdant .vd-today-count{display:inline-flex;border:1px solid #b9d0af;color:#284f35;background:#e2efd9;border-radius:30px;padding:5px 11px;font-weight:700;font-size:12px;align-items:center;white-space:nowrap}
+.verdant .vd-today-intro{margin-top:-2px;color:#4a6252;font-size:13px}
+.verdant .vd-care-group{border:1px solid #d4e1d0;border-radius:12px;background:#fffefa;margin:10px 0;padding:8px}
+.verdant button.vd-care-plant{display:grid;grid-template-columns:42px minmax(0,1fr) 14px;align-items:center;gap:9px;width:100%;background:transparent;border:0;padding:2px 5px;text-align:left}
+.verdant .vd-care-plant strong,.verdant .vd-care-plant small{display:block;overflow-wrap:anywhere}
+.verdant .vd-care-plant small{font-size:11px;color:#5d6b5b;font-weight:400}
+.verdant .vd-care-thumb,.verdant .vd-preview-photo{display:grid;place-items:center;border-radius:8px;overflow:hidden;background:#dfebd8}
+.verdant .vd-care-thumb{width:42px;height:42px}
+.verdant .vd-care-thumb img,.verdant .vd-preview-photo img{width:100%;height:100%;object-fit:contain}
+.verdant .vd-care-thumb .vd-plant-art,.verdant .vd-preview-photo .vd-plant-art{min-height:0;width:100%;height:100%}
+.verdant .vd-care-thumb svg,.verdant .vd-preview-photo svg{width:100%;height:100%}
+.verdant .vd-task{padding:8px 10px;border-radius:9px;margin:6px 0;background:#f3f5eb;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px}
+.verdant .vd-task-water{background:#e9f1f3;border-color:#c8dfe5}
+.verdant .vd-task-feed{background:#f8f0da;border-color:#e9dcad}
+.verdant .vd-task-prune,.verdant .vd-task-repot{background:#f7eae2;border-color:#ebd4c4}
+.verdant .vd-task-line{display:flex;align-items:center;gap:8px;min-width:0}
+.verdant .vd-task-glyph{width:31px;height:31px;display:grid;place-items:center;flex:none;border-radius:50%;background:#ffffffbb;font-size:17px}
+.verdant .vd-task-text{min-width:0;overflow-wrap:anywhere}
+.verdant .vd-task-text strong,.verdant .vd-task-text small{display:block}
+.verdant .vd-task-text strong{font-size:14px;line-height:1.3}
+.verdant .vd-task-text small{font-size:11px;color:#52695e;margin:2px 0 0}
+.verdant .vd-task-actions{margin:0;gap:6px;justify-content:flex-end}
+.verdant .vd-task-actions .vd-btn{font-size:12px;padding:7px 10px}
+.verdant .vd-task-water .vd-task-actions .vd-secondary{background:#edf7fc;border-color:#aebfc9;color:#315c70}
+.verdant .vd-fold{border:1px solid #cddac8;background:#edf3e8;border-radius:10px;margin:9px 0;min-width:0;overflow-wrap:anywhere}
+.verdant .vd-fold-blue{background:#e9f2f4;border-color:#c7dde1}
+.verdant .vd-fold-peach{background:#faeae1;border-color:#ead2c5}
+.verdant .vd-fold-gold{background:#f9f1dc;border-color:#e9d8ad}
+.verdant .vd-fold-paper{background:#fcfaf4;border-color:#e1ded5}
+.verdant .vd-fold summary,.verdant details.vd-garden-zone>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:44px;padding:9px 12px}
+.verdant .vd-fold summary::-webkit-details-marker,.verdant details.vd-garden-zone>summary::-webkit-details-marker{display:none}
+.verdant .vd-fold-title{display:flex;align-items:center;gap:8px;min-width:0;flex:1;font-weight:650;font-size:14px}
+.verdant .vd-fold-icon{display:grid;place-items:center;flex:none;border-radius:50%;width:26px;height:26px;background:#fffdf6ad;color:#3d614a;font-size:16px}
+.verdant .vd-fold summary small{font-size:12px;font-weight:650;color:#536b5c}
+.verdant .vd-chevron{display:block;width:9px;height:9px;border-right:2px solid #527060;border-bottom:2px solid #527060;transform:rotate(45deg);margin:0 2px 3px 4px;flex:none}
+.verdant details[open]>summary>.vd-chevron{transform:rotate(225deg);margin-bottom:-3px}
+.verdant .vd-fold-body{padding:0 12px 12px}
+.verdant .vd-task>.vd-fold{grid-column:1/-1;margin:0;border:0;background:transparent}
+.verdant .vd-task>.vd-fold>summary{min-height:30px;padding:1px 2px}
+.verdant .vd-task>.vd-fold .vd-fold-title{font-size:11px;font-weight:550;color:#4c6657}
+.verdant .vd-task>.vd-fold .vd-fold-body{padding:0 3px 3px;font-size:12px}
+.verdant .vd-task>.vd-fold .vd-chevron{width:6px;height:6px;margin-inline:4px}
+.verdant .vd-healthy-empty{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 8px;align-items:center;background:#e9f2e1;border:1px solid #d3e2ce;border-radius:11px;padding:14px;margin:12px 0;color:#305b40}
+.verdant .vd-healthy-empty>span{grid-row:1/3;font-size:25px}
+.verdant .vd-healthy-empty>small{grid-column:2;font-size:12px}
+.verdant .vd-garden-preview{background:#fcf8ee;border-color:#e3dbc9}
+.verdant .vd-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.verdant button.vd-preview-plant{display:grid;grid-template-columns:48px minmax(0,1fr) 11px;align-items:center;gap:7px;text-align:left;background:#fffefa;border-color:#dfddcf;padding:7px}
+.verdant .vd-preview-photo{width:48px;height:48px}
+.verdant .vd-preview-plant strong,.verdant .vd-preview-plant small{display:block;overflow-wrap:anywhere;font-size:13px}
+.verdant .vd-preview-plant small{font-size:11px;font-weight:400;color:#586857;margin-top:3px}
+.verdant .vd-zone-summary{display:flex;flex-wrap:wrap;gap:5px}
+.verdant .vd-zone-summary button{font-size:12px;padding:7px 10px;border-radius:20px;flex:1;background:#edf2e8}
+.verdant details.vd-garden-zone{padding:0 10px 8px}
+.verdant details.vd-garden-zone:not([open]){padding-bottom:0}
+.verdant details.vd-garden-zone>summary{padding-inline:0;margin:0}
+.verdant .vd-discovery-panel{padding:0;border:0;background:transparent;box-shadow:none}
+.verdant .vd-discovery-panel .vd-fold{margin:0}
+.verdant .vd-tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.verdant .vd-tool-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;background:#fffefa;border-color:#dfd9c9}
+.verdant .vd-tool-grid small{font-size:12px;font-weight:400;color:#52695a}
+.verdant .vd-tool-symbol{width:36px;height:36px;border-radius:50%;background:#dcebd4;color:#375e3e;display:grid;place-items:center;font-size:23px}
+.verdant .vd-tool-symbol.diagnose{background:#f3ded9;color:#874a3d}
+.verdant .vd-tool-symbol.match{background:#f1e5b8;color:#745b27}
+.verdant .vd-ai-flow{background:#edf4e7;border:1px solid #cbdac3;padding:12px;border-radius:12px}
+.verdant .vd-ai-flow>.vd-primary{margin:10px 0 0;width:100%}
+.verdant .vd-ai-flow .vd-ai-return{padding:10px 0 0;border-top:1px solid #cbdac3;margin-top:10px}
+.verdant .vd-ai-return .vd-actions .vd-btn{width:100%}
+.verdant .vd-plant-profile .vd-heading{margin-bottom:10px}
+@media(max-width:760px){
+ .verdant .vd-compact-hero{grid-template-columns:70px minmax(0,1fr) 40px;gap:9px;padding:9px 10px;margin-bottom:9px}
+ .verdant .vd-compact-hero .vd-gear{width:40px;height:40px;min-width:40px;min-height:40px}
+ .verdant .vd-hero-copy>p:not(.vd-kicker){display:none}
+ .verdant .vd-hero-copy .vd-kicker{font-size:8px;letter-spacing:.045em}
+ .verdant .vd-hero-copy h1{font-size:1.9rem}
+ .verdant .vd-hero-copy .vd-hero-stats{margin-top:5px}
+ .verdant .vd-task{grid-template-columns:1fr}
+ .verdant .vd-task-actions{justify-content:flex-start}
+ .verdant .vd-task-actions .vd-btn{flex:1}
+ .verdant .vd-preview-grid{grid-template-columns:1fr}
+ .verdant .vd-tool-grid{grid-template-columns:1fr}
+ .verdant .vd-tool-grid button{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center}
+ .verdant .vd-tool-symbol{grid-row:span 2}
+}

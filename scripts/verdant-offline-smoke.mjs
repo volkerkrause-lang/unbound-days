@@ -13,8 +13,8 @@ try{
  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('[data-action=open]').click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('[data-planner-choice=forms]').first().click();
  await page.locator('[data-planner-category=home]').first().click();await page.locator('[data-planner-choice=verdant]').click();
- const vd=page.locator('.verdant');await vd.getByRole('heading',{name:'My Garden',exact:true}).waitFor();assert.equal(await vd.locator('.vd-plant').count(),2);
- await vd.locator('[data-vd-tab=tasks]').click();await vd.locator('[data-vd-action=care-snooze]').first().click();
+ const vd=page.locator('.verdant');await vd.getByRole('heading',{name:'Today’s tasks',exact:true}).waitFor();assert.equal(await vd.locator('.vd-preview-plant').count(),2);
+ await vd.locator('.vd-nav [data-vd-tab=tasks]').click();await vd.locator('[data-vd-action=care-snooze]').first().click();
  await page.waitForFunction(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(([k,v])=>k.startsWith('verdant:plant:')&&JSON.parse(v).dueOverrides.water));
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.sentinel),'keep');
  console.log('Offline first Verdant open and local damp-soil snooze verified.');
