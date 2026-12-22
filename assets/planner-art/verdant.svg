@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none" role="img" aria-label="Decorative botanical sketch">
+  <defs>
+    <linearGradient id="wash" x1="25" y1="22" x2="301" y2="211" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E4EBD5"/><stop offset="1" stop-color="#F2D5B7"/>
+    </linearGradient>
+    <linearGradient id="pot" x1="122" y1="145" x2="183" y2="210" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DC9878"/><stop offset="1" stop-color="#BD7156"/>
+    </linearGradient>
+  </defs>
+  <path d="M29 166C-1 111 42 33 107 21c50-9 83 13 110 6 61-15 97 32 83 91-16 62-45 83-143 84-53 0-94-3-128-36Z" fill="url(#wash)"/>
+  <circle cx="257" cy="51" r="25" fill="#EACB83" opacity=".65"/>
+  <path d="M19 203c66-10 116-11 161-4 45 7 92-3 126-6" stroke="#7D9476" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/>
+  <ellipse cx="151" cy="200" rx="58" ry="7" fill="#A59777" opacity=".19"/>
+  <!-- Loose, deliberately abstract leaf gestures: no species depiction. -->
+  <g stroke="#38583B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M151 146c-1-28-4-65 8-116M150 144c-6-31-27-70-55-89M153 145c9-40 27-61 56-85M149 147c-16-14-38-27-65-35M154 148c17-13 37-19 57-23"/>
+    <path d="M156 74c-22-17-24-46 4-57 9 17 11 35-4 57Z" fill="#759D67"/>
+    <path d="M135 104c-32-4-50-22-48-49 26-3 48 22 48 49Z" fill="#97B579"/>
+    <path d="M166 103c2-29 24-49 53-47-3 29-28 45-53 47Z" fill="#548357"/>
+    <path d="M113 136c-21 2-40-8-47-29 29-9 48 6 47 29Z" fill="#B4C78C"/>
+    <path d="M178 138c14-23 31-27 50-16-11 22-31 23-50 16Z" fill="#86AB70"/>
+    <path d="M156 68c-2-13 2-28 4-40M130 97c-10-13-22-24-34-34M173 96c12-14 24-25 38-33M105 130c-10-6-24-15-33-16M187 137c11-6 23-12 32-13" stroke-width="1.15" opacity=".8"/>
+    <path d="M163 35c-12-20-10-31 7-34 10 15 5 25-7 34Z" fill="#B9CB92"/>
+  </g>
+  <path d="M115 148h75l-9 46c-11 10-45 10-57 0l-9-46Z" fill="url(#pot)" stroke="#985B47" stroke-width="1.8"/>
+  <path d="M119 158h67M127 183c5 6 13 9 24 9m18-36-4 36" stroke="#F1BC9E" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="109" y="142" width="86" height="16" rx="5" fill="#E0A184" stroke="#985B47" stroke-width="1.6"/>
+  <path d="M114 145h75" stroke="#F6CCB1" stroke-width="1.4" stroke-linecap="round"/>
+  <!-- A small botanical field notebook and pencil. -->
+  <g transform="rotate(-8 72 174)">
+    <rect x="25" y="153" width="64" height="39" rx="4" fill="#8A9F72" stroke="#55714F" stroke-width="1.5"/>
+    <path d="M31 155h53v34H31z" fill="#F8F3DA"/>
+    <path d="M32 156v32M40 165h35M40 173h35M40 181h24" stroke="#C4C9B0" stroke-width="1" stroke-linecap="round"/>
+    <path d="M39 151v8m10-8v8m10-8v8m10-8v8m10-8v8" stroke="#596D53" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(25 248 174)">
+    <rect x="220" y="172" width="57" height="5" rx="1" fill="#C99440" stroke="#957437" stroke-width="1"/>
+    <path d="m220 172-8 2.5 8 2.5z" fill="#D6BA8C" stroke="#957437"/>
+    <path d="m212 174.5 3-.9v1.8z" fill="#465447"/>
+    <path d="M271 172v5" stroke="#E7CB93" stroke-width="2"/>
+  </g>
+  <g fill="#6E8F62" opacity=".6">
+    <circle cx="37" cy="69" r="2.2"/><circle cx="45" cy="62" r="1.1"/><circle cx="277" cy="106" r="2"/>
+    <path d="M263 137c-6-13-6-25 0-33 6 8 6 20 0 33Zm-2 5c-10-9-18-9-24-4 6 7 14 9 24 4Zm4 5c10-8 18-6 24-1-6 7-15 6-24 1Z"/>
+  </g>
+</svg>

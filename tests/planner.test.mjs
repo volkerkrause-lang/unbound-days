@@ -12,8 +12,8 @@ test('pinning, completing and archiving a form preserve writing and round-trip a
 test('the catalogue adds Savings Finder and the other dedicated planners without changing the 43 existing form definitions',()=>{
  const c=harness();
  assert.deepEqual(Array.from(vm.runInContext('plannerCategories.map(c=>c.title)',c)),['Create a Survey','Self Improvement','Skills','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Cooking & Food','Health and Fitness','Career','Learning']);
- assert.equal(vm.runInContext('new Set(plannerCategories.flatMap(c=>c.templates)).size',c),11);
- assert.equal(vm.runInContext('plannerCategories.flatMap(c=>c.templates).length',c),11);
+ assert.equal(vm.runInContext('new Set(plannerCategories.flatMap(c=>c.templates)).size',c),12);
+ assert.equal(vm.runInContext('plannerCategories.flatMap(c=>c.templates).length',c),12);
  assert.equal(vm.runInContext('new Set(Object.values(plannerIcons)).size',c),12);
  assert.equal(vm.runInContext('new Set(plannerTemplates.map(t=>t.id)).size',c),43);
  vm.runInContext("plannerCategory='skills';plannerSearch=''",c);
@@ -33,6 +33,7 @@ test('the catalogue adds Savings Finder and the other dedicated planners without
  const home=vm.runInContext('plannerCatalogue()',c);
  assert.doesNotMatch(home,/data-planner-choice="shopping"/);
  assert.match(home,/data-planner-template="moving-planner"/);
+ assert.match(home,/data-planner-choice="verdant"/);
 });
 test('search crosses sections and saved answers are unaffected by navigation',()=>{const entries={'form:old:type':'normal-day','form:old:title':'Keep routine','form:old:flow-context':'Original writing'};const before=JSON.stringify(entries),c=harness(entries);vm.runInContext("plannerCategory='money';plannerSearch='packing'",c);const html=vm.runInContext('plannerCatalogue()',c);assert.ok(html.includes('data-planner-template="pack-go"'));assert.ok(html.includes('across all sections'));vm.runInContext("plannerClick({plannerCategory:'travel'});plannerClick({plannerCategories:''});",c);assert.equal(vm.runInContext('plannerCategory',c),null);assert.equal(JSON.stringify(entries),before);});
 
@@ -42,7 +43,7 @@ test('Cooking & Food opens the existing Meal & Recipe Planner; Health retains Gy
 
 test('catalogue search reaches integrated tools and empty categories send users to Build Your Own',()=>{
  const c=harness();
- for(const [search,mode] of [['travel','travel'],['recipe','meals'],['flashcard','learning'],['diy','diy'],['freecycle','savings']]){
+ for(const [search,mode] of [['travel','travel'],['recipe','meals'],['flashcard','learning'],['diy','diy'],['freecycle','savings'],['plant','verdant']]){
   vm.runInContext(`plannerSearch=${JSON.stringify(search)}`,c);
   assert.ok(vm.runInContext('plannerCatalogue()',c).includes(`data-planner-choice="${mode}"`));
  }
@@ -50,13 +51,13 @@ test('catalogue search reaches integrated tools and empty categories send users 
  assert.match(vm.runInContext('plannerCatalogue()',c),/No pre-made tools[\s\S]*data-planner-choice="custom"/);
 });
 
-test('illustrated catalogue has eleven distinct local compressed images without changing tool identity',()=>{
+test('illustrated catalogue has twelve distinct local lightweight images without changing tool identity',()=>{
  const c=harness();c.shoppingIcon=()=>'<svg></svg>';
- const expected={learning:['learning-trainer'],health:['gym'],cooking:['meal-week','shopping-list'],home:['moving-planner'],money:['household-budget','savings-finder'],travel:['travel-planner','pack-go'],skills:['diy-workshop'],surveys:['survey-studio']};
+ const expected={learning:['learning-trainer'],health:['gym'],cooking:['meal-week','shopping-list'],home:['moving-planner','verdant'],money:['household-budget','savings-finder'],travel:['travel-planner','pack-go'],skills:['diy-workshop'],surveys:['survey-studio']};
  for(const [category,ids] of Object.entries(expected)){
   vm.runInContext(`plannerCategory=${JSON.stringify(category)};plannerSearch=''`,c);
   const html=vm.runInContext('plannerCatalogue()',c);
-  for(const id of ids){assert.ok(html.includes('assets/planner-art/'+id+'.webp'));const bytes=fs.readFileSync(new URL('../assets/planner-art/'+id+'.webp',import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.ok(bytes.length<80000);}
+  for(const id of ids){const path='assets/planner-art/'+id+(id==='verdant'?'.svg':'.webp');assert.ok(html.includes(path));const bytes=fs.readFileSync(new URL('../'+path,import.meta.url));if(id==='verdant')assert.match(bytes.toString(),/<svg/);else assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.ok(bytes.length<80000);}
   assert.equal((html.match(/data-illustrated/g)||[]).length,ids.length);
  }
 });
