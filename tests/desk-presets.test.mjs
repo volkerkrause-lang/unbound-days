@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,composeDeskProps} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS} from '../desk-presets.js';
 
 test('five fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
  assert.equal(DESK_PRESETS.length,5);
@@ -42,27 +42,18 @@ test('if a small screen leaves no safe region, props are omitted instead of cove
 });
 
 
-test('portrait phone keeps a believable photographic scale instead of shrinking the entire cluster',()=>{
- const bounds={left:0,top:56,right:390,bottom:844};
- const obstacles=[{left:18,top:61,right:388,bottom:93},{left:32,top:247,right:374,bottom:652},{left:52,top:626,right:96,bottom:694}];
- const p=composeDeskProps(bounds,obstacles,1.01,{bookWidth:296,gap:9,minVisible:.28,preferBottom:true});
- assert.ok(p&&p.cropped);assert.ok(p.imageWidth>320);assert.ok(p.width*p.height/(p.imageWidth*p.imageHeight)>=.28);assert.equal(p.top+p.height,bounds.bottom);
- assert.ok(p.imageTop===0);assert.ok(obstacles.every(r=>p.left>=r.right||p.left+p.width<=r.left||p.top>=r.bottom||p.top+p.height<=r.top));
+test('portrait contains no accessories, landscape has three ordered objects outside the notebook',async()=>{
+ for(const {src} of DESK_SCENE_ITEMS){const blob=await readFile(new URL('../'+src.slice(2),import.meta.url));assert.equal(blob.toString('ascii',8,12),'WEBP');assert.ok(blob.length<90000);}
+ const book={left:296,top:59,right:498,bottom:317},obstacles=[{left:491,top:75,right:556,bottom:307},{left:307,top:316,right:351,bottom:384}];
+ assert.deepEqual(landscapeDeskItems({left:0,top:56,right:390,bottom:844},book,obstacles),[]);
+ const parts=landscapeDeskItems({left:0,top:48,right:844,bottom:390},book,obstacles,{gap:10});
+ assert.deepEqual(parts.map(x=>x.id),['plant','cup','pen']);
+ const [plant,cup,pen]=parts;assert.ok(plant.left+plant.width<book.left);assert.ok(cup.left>556&&pen.left>556);assert.ok(cup.top+cup.height<pen.top);assert.ok(pen.top+pen.height<390);assert.ok(cup.width>120);
 });
-test('phone landscape puts a large intact group beside the cover when there is space',()=>{
- const bounds={left:0,top:48,right:844,bottom:390};
- const obstacles=[{left:296,top:59,right:556,bottom:337},{left:561,top:56,right:808,bottom:87},{left:307,top:316,right:351,bottom:384}];
- const p=composeDeskProps(bounds,obstacles,1.02,{bookWidth:202,gap:14});
- assert.ok(p&&!p.cropped);assert.ok(p.imageWidth>=202*.8);assert.ok(p.left>556);
-});
-test('narrow tablet rail crops at the outer edge with large props, never behind the book',()=>{
- const bounds={left:0,top:48,right:1194,bottom:834};
- const obstacles=[{left:0,top:100,right:970,bottom:800},{left:901,top:56,right:1148,bottom:87}];
- const p=composeDeskProps(bounds,obstacles,1,{bookWidth:500,gap:14,minVisible:.24});
- assert.ok(p&&p.cropped);assert.ok(p.imageWidth>=500);assert.equal(p.left+p.width,1194);assert.ok(p.left>=970);assert.ok(p.flipX);
-});
-test('no room means clean surface rather than a tiny object or clipped interior photograph',()=>{
- const bounds={left:0,top:0,right:390,bottom:700};
- assert.equal(composeDeskProps(bounds,[{left:0,top:0,right:390,bottom:700}],1,{bookWidth:300}),null);
- assert.equal(composeDeskProps(bounds,[{left:0,top:0,right:390,bottom:330},{left:0,top:365,right:390,bottom:700}],1,{bookWidth:300}),null);
+test('tablet and desktop avoid both tab and book bounds without a shrinking cluster',()=>{
+ for(const [w,h,b] of [[1194,834,{left:345,top:150,right:800,bottom:715}],[1440,1024,{left:430,top:160,right:910,bottom:780}]]){
+  const tabs=[{left:b.right-5,top:b.top,right:b.right+70,bottom:b.bottom}];
+  const items=landscapeDeskItems({left:0,top:60,right:w,bottom:h},b,tabs,{gap:14});
+  assert.equal(items.length,3);assert.ok(items[0].left+items[0].width<b.left);assert.ok(items[1].left>tabs[0].right);assert.ok(items[2].top>items[1].top+items[1].height);assert.ok(items[2].top+items[2].height<=h);assert.ok(items[1].width>=160);
+ }
 });
