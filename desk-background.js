@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.354';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.354';
-import {DESK_PRESETS,deskPreset,isDeskMode,composeDeskProps} from './desk-presets.js?v=0.4.354';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.355';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.355';
+import {DESK_PRESETS,DESK_SCENE_ITEMS,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.355';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -11,7 +11,7 @@ const dbName='unbound-desk-images';
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(dbName,1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function storeImage(blob){const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,'selected');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
 async function readImage(){const db=await openDB();const result=await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly');const req=tx.objectStore('images').get('selected');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();return result;}
-let imageURL,activeMode='wood',propsImage,propsClip,propsFrame=0;
+let imageURL,activeMode='wood',propsLayer,propsFrame=0,coverControls=null;
 const style=document.createElement('style');
 style.textContent=`
 body.desk-enabled{background:#dfc49d!important;background-image:url('a_clean_warmly_lit_top_down_angled_overhead_stil.webp')!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-attachment:fixed!important}
@@ -31,14 +31,23 @@ body.desk-enabled .desk-button{touch-action:manipulation}
 document.head.append(style);
 const button=document.createElement('button');button.className='desk-button';button.textContent='Desk background';button.setAttribute('aria-label','Choose desk background');
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
-menu.innerHTML=`<strong>Desk background</strong><div class="desk-choices" role="group" aria-label="Desk photographs"><button type="button" class="desk-choice" data-desk="wood"><span class="desk-thumb desk-default-thumb" aria-hidden="true"></span><span><b>Light wooden table</b><small>Original sunlit desk</small></span></button>${DESK_PRESETS.map(p=>`<button type="button" class="desk-choice" data-desk="${p.id}"><span class="desk-thumb" data-surface="${p.surface}" style="background-color:${p.colour}" aria-hidden="true"><img alt="" data-props="${p.props}" loading="lazy"></span><span><b>${p.name}</b><small>${p.description}</small></span></button>`).join('')}</div><button data-desk="upload">Choose your own photograph</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Desk objects stay realistically sized. On narrow screens the table may be cropped, just like a photograph.</small>`;
+menu.innerHTML=`<strong>Desk background</strong><div class="desk-choices" role="group" aria-label="Desk photographs"><button type="button" class="desk-choice" data-desk="wood"><span class="desk-thumb desk-default-thumb" aria-hidden="true"></span><span><b>Light wooden table</b><small>Original sunlit desk</small></span></button>${DESK_PRESETS.map(p=>`<button type="button" class="desk-choice" data-desk="${p.id}"><span class="desk-thumb" data-surface="${p.surface}" style="background-color:${p.colour}" aria-hidden="true"><img alt="" data-props="${DESK_SCENE_ITEMS[1].src}" loading="lazy"></span><span><b>${p.name}</b><small>${p.description}</small></span></button>`).join('')}</div><button data-desk="upload">Choose your own photograph</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Portrait shows a clean tabletop. Landscape shows a plant, coffee and pen beside the notebook.</small>`;
 document.body.append(button,menu);
 button.type='button';
 button.className='quiet-button desk-button';
 function mountDeskButton(){
-  const controls=document.querySelector('.cover-controls');
-  if(controls&&button.parentElement!==controls)controls.append(button);
+ const scene=document.querySelector('#app > .cover-scene'),bar=document.querySelector('.app-bar .bar-actions');
+ const fresh=scene?.querySelector(':scope > .cover-controls');
+ if(!scene){coverControls?.remove();coverControls=null;return;}
+ if(fresh&&fresh!==coverControls){coverControls?.remove();coverControls=fresh;}
+ if(!coverControls)return;
+ if(button.parentElement!==coverControls)coverControls.append(button);
+ const landscape=innerWidth>innerHeight&&innerWidth>=600&&!!bar;
+ coverControls.classList.toggle('desk-cover-actions',landscape);
+ if(landscape){if(coverControls.parentElement!==bar)bar.insertBefore(coverControls,bar.querySelector('[data-action=search]')||null);}
+ else if(coverControls.parentElement!==scene)scene.prepend(coverControls);
 }
+
 const coverObserver=new MutationObserver(()=>{mountDeskButton();scheduleProps();});
 coverObserver.observe(document.querySelector('#app')||document.body,{childList:true,subtree:true});
 mountDeskButton();
@@ -122,37 +131,27 @@ function scheduleProps(){
 }
 function renderProps(){
  const scene=document.querySelector('#app > .cover-scene'),preset=deskPreset(activeMode);
- if(!scene||!preset){propsClip?.remove();propsImage=propsClip=undefined;return;}
- if(!propsImage||propsClip?.parentNode!==scene||propsImage.dataset.preset!==preset.id){
-  propsClip?.remove();
-  const clip=document.createElement('div');clip.className='desk-preset-clip';clip.setAttribute('aria-hidden','true');clip.hidden=true;
-  const img=document.createElement('img');
-  img.className='desk-preset-props';img.alt='';img.setAttribute('aria-hidden','true');img.dataset.preset=preset.id;
-  img.addEventListener('load',scheduleProps);img.addEventListener('error',()=>{clip.hidden=true;});
-  img.src=preset.props;propsImage=img;propsClip=clip;clip.append(img);scene.append(clip);
-  for(const url of [preset.surface,preset.props])navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url})).catch(()=>{});
+ // Do not even request the decorative photographs in portrait mode. Preserve
+ // the selected table and all personal notebook settings across rotation.
+ if(!scene||!preset||innerWidth<=innerHeight){propsLayer?.remove();propsLayer=undefined;return;}
+ if(!propsLayer||propsLayer.parentNode!==scene){
+  propsLayer?.remove();propsLayer=document.createElement('div');propsLayer.className='desk-scene-items';propsLayer.setAttribute('aria-hidden','true');
+  for(const item of DESK_SCENE_ITEMS){const img=document.createElement('img');img.className='desk-scene-item';img.dataset.deskItem=item.id;img.alt='';img.hidden=true;img.src=item.src;propsLayer.append(img);img.addEventListener('error',()=>{img.hidden=true;});}
+  scene.append(propsLayer);for(const url of [preset.surface,...DESK_SCENE_ITEMS.map(x=>x.src)])navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url})).catch(()=>{});
  }
- const img=propsImage,clip=propsClip;
- if(!img.naturalWidth||!img.naturalHeight)return;
- const sceneRect=scene.getBoundingClientRect();
- const bounds={left:0,right:innerWidth,top:Math.max(0,sceneRect.top),bottom:innerHeight};
- const obstacles=[...scene.querySelectorAll(':scope > .cover-book,:scope > .cover-controls,.cover-tab,.ribbon,.cover-bookmarks,.binding-rear,.page-block')].map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
- const header=document.querySelector('.app-bar')?.getBoundingClientRect();if(header)obstacles.push(header);
- const book=scene.querySelector(':scope > .cover-book')?.getBoundingClientRect();
- const narrow=innerWidth<768&&innerHeight>innerWidth;
- const position=composeDeskProps(bounds,obstacles,img.naturalWidth/img.naturalHeight,{bookWidth:book?Math.min(book.width,book.height*.84):0,gap:narrow?9:14,minVisible:narrow?.28:.24,preferBottom:innerHeight>innerWidth});
- if(!position){clip.hidden=true;return;}
- // The wrapper is wholly in a safe free area. The photograph remains at its
- // natural relative scale, with any excess cropped only by an outer edge.
- clip.style.left=`${position.left-sceneRect.left-scene.clientLeft}px`;
- clip.style.top=`${position.top-sceneRect.top-scene.clientTop}px`;
- clip.style.width=`${position.width}px`;clip.style.height=`${position.height}px`;
- clip.dataset.cropped=String(position.cropped);
- img.style.left=`${position.imageLeft}px`;img.style.top=`${position.imageTop}px`;
- img.style.width=`${position.imageWidth}px`;img.style.height=`${position.imageHeight}px`;img.style.transform=position.flipX?'scaleX(-1)':'none';clip.hidden=false;
+ const sceneRect=scene.getBoundingClientRect(),book=scene.querySelector(':scope > .cover-book')?.getBoundingClientRect();
+ if(!book)return;
+ const header=document.querySelector('.app-bar')?.getBoundingClientRect();
+ const bounds={left:0,right:innerWidth,top:Math.max(sceneRect.top,header?.bottom||0),bottom:innerHeight};
+ const obstacles=[...scene.querySelectorAll('.cover-tab,.ribbon,.cover-bookmarks,.binding-rear,.page-block')].map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+ const placements=landscapeDeskItems(bounds,book,obstacles,{gap:innerHeight<=520?10:18});
+ for(const img of propsLayer.children){const p=placements.find(x=>x.id===img.dataset.deskItem);if(!p){img.hidden=true;continue;}
+  img.style.left=`${p.left-sceneRect.left-scene.clientLeft}px`;img.style.top=`${p.top-sceneRect.top-scene.clientTop}px`;
+  img.style.width=`${p.width}px`;img.style.height=`${p.height}px`;img.hidden=false;
+ }
 }
-window.addEventListener('resize',scheduleProps,{passive:true});
-window.visualViewport?.addEventListener('resize',scheduleProps,{passive:true});
+window.addEventListener('resize',()=>{mountDeskButton();scheduleProps();},{passive:true});
+window.visualViewport?.addEventListener('resize',()=>{mountDeskButton();scheduleProps();},{passive:true});
 document.addEventListener('visibilitychange',scheduleProps);
 const resizeProps=new ResizeObserver(scheduleProps);
 resizeProps.observe(document.body);
@@ -234,10 +233,42 @@ body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene{
  isolation:isolate;overflow:visible!important;
 }
 body.desk-enabled.desk-preset:before{background:none}
-body.desk-enabled.desk-preset .desk-preset-clip{position:absolute;z-index:0;pointer-events:none;overflow:visible}
-body.desk-enabled.desk-preset .desk-preset-clip[data-cropped=true]{overflow:hidden}
-body.desk-enabled.desk-preset .desk-preset-props{position:absolute;display:block;max-width:none;max-height:none;object-fit:contain;pointer-events:none;filter:drop-shadow(2px 5px 6px #160d0440)}
-.desk-preset-clip[hidden]{display:none!important}
+body.desk-enabled.desk-preset .desk-scene-items{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}
+body.desk-enabled.desk-preset .desk-scene-item{position:absolute;display:block;max-width:none;max-height:none;object-fit:contain;pointer-events:none;filter:drop-shadow(3px 6px 7px #21170f38)}
+.desk-scene-item[hidden]{display:none!important}
+@media(orientation:portrait){.desk-scene-items{display:none!important}}
+@media(orientation:landscape){
+ body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene{
+  justify-content:center!important;align-items:center!important;padding:0 clamp(34px,5vw,74px) 32px 0!important;overflow:visible!important;
+ }
+ body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene>.cover-book{
+  left:0!important;right:auto!important;top:auto!important;margin:0!important;transform:none!important;flex:none!important;
+  width:auto!important;height:min(68dvh,calc(100dvh - 132px),620px)!important;min-height:0!important;aspect-ratio:1/1.28!important;max-width:39vw!important;
+ }
+}
+@media(orientation:landscape) and (min-width:600px){
+ .app-bar:has(.desk-cover-actions){display:flex!important;flex-wrap:nowrap!important;gap:6px!important;padding-inline:clamp(8px,2vw,24px)!important;justify-content:space-between!important}
+ .app-bar:has(.desk-cover-actions) .brand-stack{flex:none!important;flex-direction:row!important;align-items:center!important;gap:5px!important;white-space:nowrap}
+ .app-bar:has(.desk-cover-actions) .bar-actions{display:flex!important;flex:1 1 auto!important;justify-content:flex-end!important;flex-wrap:nowrap!important;gap:5px!important;min-width:0!important}
+ .app-bar .desk-cover-actions{position:static!important;display:flex!important;align-items:center!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;gap:5px!important;flex-wrap:nowrap!important;padding:0!important;margin:0!important;z-index:auto!important}
+ .app-bar:has(.desk-cover-actions) .bar-actions>[data-action=gallery]{display:none!important}
+ .app-bar:has(.desk-cover-actions) .desk-cover-actions>[data-action=gallery]{display:inline-flex!important;align-items:center!important}
+ .app-bar:has(.desk-cover-actions) .account-buttons{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;align-items:center!important;flex:none!important}
+ .app-bar .desk-cover-actions button:not([hidden]){min-height:34px!important;white-space:nowrap!important;max-width:none!important;padding:5px 9px!important;font-size:12px!important;line-height:1.15!important}
+ .app-bar .desk-cover-actions button[hidden]{display:none!important}
+ .app-bar:has(.desk-cover-actions) .bar-actions>.text-action:not([hidden]),.app-bar:has(.desk-cover-actions) .account-buttons .text-action:not([hidden]){white-space:nowrap!important;font-size:12px!important;padding:5px 7px!important}
+ .app-bar:has(.desk-cover-actions) #save-status{max-width:96px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:0!important}
+ .app-bar:has(.desk-cover-actions) .bar-actions .icon-button{flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important}
+ .app-bar:has(.desk-cover-actions) .beta{display:none!important}
+ @media(max-width:850px){
+  .app-bar:has(.desk-cover-actions) .brand{font-size:clamp(14px,2.4vw,20px)!important;gap:4px!important}
+  .app-bar:has(.desk-cover-actions) .brand-symbol{font-size:25px!important}
+  .app-bar:has(.desk-cover-actions) .home-button{font-size:10px!important;padding:4px!important;margin:0!important}
+  .app-bar .desk-cover-actions button:not([hidden]){font-size:11px!important;padding:5px 7px!important}
+  .app-bar:has(.desk-cover-actions) .bar-actions>.text-action:not([hidden]),.app-bar:has(.desk-cover-actions) .account-buttons .text-action:not([hidden]){font-size:11px!important;padding:5px 6px!important}
+  .app-bar:has(.desk-cover-actions) #save-status{max-width:66px!important;font-size:10px!important}
+ }
+}
 body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.brand-symbol,.beta,.text-action,#save-status,.icon-button){color:var(--desk-surface-ink)!important;text-shadow:none}
 @media (orientation:portrait) and (max-width:767px){
  body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.brand-symbol,.beta,.text-action,#save-status,.icon-button){color:#fff7e4!important}
@@ -245,6 +276,7 @@ body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.bran
 @media (orientation:landscape) and (max-height:520px) and (max-width:1100px){
  body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.brand-symbol,.beta,.text-action,#save-status,.icon-button){color:#36291f!important}
 }
+@media(orientation:landscape) and (min-width:600px){.desk-menu{top:50px!important;bottom:auto!important;right:12px!important}}
 .desk-menu{width:min(340px,calc(100vw - 16px));max-width:min(340px,calc(100vw - 16px));box-sizing:border-box}
 .desk-menu .desk-choice{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:11px;padding:6px;border:1px solid #d8c9b5;background:#faf4e9;min-height:64px}
 .desk-menu .desk-choice[aria-pressed=true]{border:2px solid #946b3f;background:#f2e0c8;padding:5px}
