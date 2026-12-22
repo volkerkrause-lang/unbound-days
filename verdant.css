@@ -595,3 +595,9 @@
  .verdant .vd-tool-grid button{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center}
  .verdant .vd-tool-symbol{grid-row:span 2}
 }
+/* Use Unbound's existing narrated and written help. Only the two potentially
+   ambiguous workflows have a help button; normal controls keep their labels. */
+.verdant .vd-help-heading{display:flex;align-items:center;gap:6px;min-width:0}
+.verdant .vd-help-heading h2,.verdant .vd-help-heading h3{margin:0}
+.verdant .vd-help-heading button.feature-help-trigger{background:transparent;border:0;box-shadow:none;border-radius:50%;padding:5px;display:grid;place-items:center;min-height:36px;min-width:36px;width:36px;height:36px;color:#537b64;flex:none}
+.verdant .vd-help-heading button.feature-help-trigger svg{width:19px;height:19px}

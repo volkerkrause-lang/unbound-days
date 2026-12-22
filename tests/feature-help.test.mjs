@@ -38,3 +38,9 @@ test('task and flashcard help uses accessible separate controls',()=>{for(const 
 test("recipe instructions describe both copy-and-paste workflows without exposing data",()=>{for(const id of ["recipe-ai","recipe-web"]){assert.match(featureHelpIcon(id), /aria-haspopup="dialog"/);assert.match(plannerFeatureHelp[id].text,/return to Unbound/i);}assert.match(plannerFeatureHelp["recipe-ai"].text,/Copy recipe prompt & open AI/);assert.match(plannerFeatureHelp["recipe-web"].text,/Paste link & import/);});
 
 test("shopping action help distinguishes the main list and one-meal sharing",()=>{assert.match(plannerFeatureHelp["recipe-shopping-add"].text,/main Shopping List/);assert.match(plannerFeatureHelp["recipe-shopping-share"].text,/this meal only/);assert.match(featureHelpIcon("recipe-shopping-add"),/data-feature-help="recipe-shopping-add"/);assert.match(featureHelpIcon("recipe-shopping-share"),/data-feature-help="recipe-shopping-share"/);});
+
+test('Verdant help explains real care versus automatic watering and the AI handoff',()=>{
+ for(const key of ['verdant-care','verdant-ai']){assert.match(featureHelpIcon(key),/aria-haspopup="dialog"/);assert.ok(plannerFeatureHelp[key].text.length>50);}
+ assert.match(plannerFeatureHelp['verdant-care'].text,/Still damp/);
+ assert.match(plannerFeatureHelp['verdant-ai'].text,/Paste result/);
+});
