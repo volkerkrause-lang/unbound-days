@@ -21,6 +21,14 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());
   await page.addInitScript(seed=>{const key='unbound-days-v1';localStorage.setItem(key+'-backup-onboarding','deferred');if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(seed));},originalNotebook);
+  // Fake only the platform handoff, never contact or authorise a real AI.
+  await page.addInitScript(()=>{
+    window.__plantHandoff={clipboard:'',shared:null,opened:null};
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__plantHandoff.clipboard=value},readText:async()=>window.__plantHandoff.clipboard}});
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>!!data.files?.length});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.__plantHandoff.shared={text:data.text,files:data.files.map(f=>({type:f.type,size:f.size}))}}});
+    window.open=(url)=>{window.__plantHandoff.opened=url;return null};
+  });
   await page.goto(origin);await page.locator('#app .cover-book').waitFor();
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/verdant.js'))),false,'Plant by Plant lazy loads only after opening');
   await navigate(page);const vd=page.locator('.verdant');
@@ -72,10 +80,15 @@ try{
   await vd.locator('[data-vd-action=garden-filter][data-vd-zone=all]').click();
   assert.equal(await vd.locator('.vd-plant').count(),2);
   await vd.locator('.vd-nav [data-vd-tab=identify]').click();
+  await vd.locator('[data-vd-action=ai][data-vd-mode=identify]').click();
+  await page.waitForFunction(()=>window.__plantHandoff.opened);
+  const handoff=await page.evaluate(()=>window.__plantHandoff);assert.match(handoff.opened,/chatgpt\.com/);assert.match(new URL(handoff.opened).searchParams.get('q'),/Once received, answer directly/);assert.match(handoff.clipboard,/actual plant photo/);
+  assert.equal(await vd.getByText('Download photo',{exact:true}).count(),0);
   const base64=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=240;c.height=180;const x=c.getContext('2d');x.fillStyle='green';x.fillRect(10,10,180,120);return c.toDataURL('image/png').split(',')[1]});
   const file={name:'synthetic-leaf.png',mimeType:'image/png',buffer:Buffer.from(base64,'base64')};
-  await vd.locator('[data-vd-file=identify]').last().setInputFiles(file);
+  await vd.locator('[data-vd-fold=identify-photos] > summary').click();await vd.locator('[data-vd-file=identify]').last().setInputFiles(file);
   await vd.locator('.vd-photo img').waitFor();await vd.locator('[data-vd-part=identify]').selectOption('Leaf');
+  await vd.locator('[data-vd-action=share-ai]').click();const shared=await page.evaluate(()=>window.__plantHandoff.shared);assert.equal(shared.files[0].type,'image/jpeg');assert.ok(shared.files[0].size>0);assert.match(shared.text,/"photoTypes":\["Leaf"\]/);
   await vd.locator('[data-vd-fold=identify-demo] > summary').click();await vd.locator('[data-vd-sample=identify]').selectOption('monstera');await vd.locator('[data-vd-action=demo]').click();
   await vd.locator('.vd-result').getByText('Swiss cheese plant',{exact:true}).first().waitFor();
   assert.equal(await vd.locator('.vd-progress').count(),3);assert.match(await vd.locator('.vd-result').innerText(),/Example profile only/);
@@ -93,8 +106,10 @@ try{
   next=(await records()).find(p=>p.id===planted.id);assert.ok(next.lastCare.water);assert.notEqual(next.lastCare.water,snoozed);assert.equal(next.history.length,2);
   await vd.locator(`[data-vd-fold="plant-${planted.id}-journal"] > summary`).click();await vd.locator('[data-vd-journal-note]').fill('New leaf today');await vd.locator('[data-vd-journal-photo]').last().setInputFiles(file);await vd.getByText('Journal photo ready.',{exact:true}).waitFor();await vd.locator('[data-vd-action=journal-save]').click();await vd.getByText('New leaf today',{exact:true}).waitFor();
   await vd.locator('[data-vd-journal-note]').fill('Second photo');await vd.locator('[data-vd-journal-photo]').last().setInputFiles(file);await vd.getByText('Journal photo ready.',{exact:true}).waitFor();await vd.locator('[data-vd-action=journal-save]').click();await vd.getByRole('heading',{name:'Compare recent photos'}).waitFor();assert.equal(await vd.locator('.vd-compare img').count(),2);
-  await vd.locator('.vd-nav [data-vd-tab=diagnose]').click();await vd.locator('[data-vd-context=soil]').selectOption('Damp / wet');await vd.locator('[data-vd-fold=diagnose-demo] > summary').click();await vd.locator('[data-vd-action=demo]').click();await vd.locator('.vd-result').getByText(/Overwatering or poor drainage/).waitFor();
-  await vd.locator('.vd-nav [data-vd-tab=identify]').click();await vd.locator('[data-vd-fold=identify-paste] > summary').click();await vd.locator('[data-vd-ai-text]').fill(JSON.stringify(payload));await vd.locator('[data-vd-action=import-ai]').click();await vd.locator('.vd-result').getByRole('heading',{name:'Test peace lily'}).waitFor();assert.match(await vd.locator('.vd-result').innerText(),/AI-suggested identity/);
+  await vd.locator('.vd-nav [data-vd-tab=diagnose]').click();await vd.locator('[data-vd-fold=diagnose-context] > summary').click();await vd.locator('[data-vd-context=soil]').selectOption('Damp / wet');await vd.locator('[data-vd-fold=diagnose-demo] > summary').click();await vd.locator('[data-vd-action=demo]').click();await vd.locator('.vd-result').getByText(/Overwatering or poor drainage/).waitFor();
+  await page.evaluate(()=>window.__plantHandoff.clipboard='A possible diagnosis:\n'+JSON.stringify({cause:'Possible root stress',confidence:'40%',actions:['Inspect drainage'],prevention:['Monitor soil moisture'],evidence:'Leaf discolouration'})+'\nCopy this.');
+  await vd.locator('[data-vd-action=paste-ai][data-vd-mode=diagnose]').click();await vd.getByRole('heading',{name:'Possible root stress'}).waitFor();await vd.locator('[data-vd-diagnosis-plant]').selectOption(planted.id);await vd.locator('[data-vd-action=save-diagnosis]').click();await vd.getByText('Advice saved to your plant journal.',{exact:true}).waitFor();await vd.getByText('Inspect drainage',{exact:true}).waitFor();
+  await vd.locator('.vd-nav [data-vd-tab=identify]').click();await page.evaluate(p=>window.__plantHandoff.clipboard='Your plant:\n'+JSON.stringify(p)+'\nCopy this.',payload);await vd.locator('[data-vd-action=paste-ai][data-vd-mode=identify]').click();await vd.locator('.vd-result').getByRole('heading',{name:'Test peace lily'}).waitFor();assert.match(await vd.locator('.vd-result').innerText(),/AI-suggested identity/);assert.match(await vd.locator('.vd-result').innerText(),/Care at a glance/);
   await vd.locator('.vd-nav [data-vd-tab=tasks]').click();await vd.getByRole('heading',{name:'Today’s tasks'}).waitFor();
   assert.ok(await vd.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no task overflow');
   await page.reload();await page.locator('#app .cover-book').or(page.locator('.section-tabs')).first().waitFor();await navigate(page);await vd.locator('.vd-nav [data-vd-tab=garden]').click();assert.equal(await vd.locator('.vd-plant').count(),3);

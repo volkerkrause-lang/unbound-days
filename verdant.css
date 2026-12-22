@@ -634,3 +634,13 @@
  .verdant .vd-flow-art{width:56px;height:56px}
  .verdant .vd-flow-art svg{width:49px;height:49px}
 }
+
+/* A short, two-step photo workflow with optional details tucked away. */
+.verdant .vd-ai-stage{display:flex;align-items:flex-start;gap:10px;margin:7px 0}
+.verdant .vd-ai-stage p{margin:4px 0;color:#455e48;font-size:.91rem;line-height:1.45}
+.verdant .vd-step{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#37644a;color:white;font-weight:700}
+.verdant .vd-ai-flow .vd-fold{margin-top:8px}
+.verdant .vd-ai-flow .vd-upload{padding:10px;min-height:0}
+.verdant .vd-ai-flow .vd-photo-actions{justify-content:flex-start}
+.verdant .vd-diagnosis-save{display:grid;gap:10px;padding:12px;margin-top:12px;border-radius:10px;background:#e7f0df}
+.verdant .vd-journal-advice ul{padding-left:1.4em}
