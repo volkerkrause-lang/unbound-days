@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.360';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.360';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.360';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.361';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.361';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.361';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -338,7 +338,7 @@ body.desk-enabled:not(.desk-custom) .cover-scene>.cover-controls{position:absolu
 `;
 style.textContent+=`
 body.desk-enabled .cover-scene{background-color:#dfc49d!important;background-image:url("./a_clean_warmly_lit_top_down_angled_overhead_stil.webp")!important;background-size:cover!important;background-position:var(--desk-position,50% 50%)!important;background-repeat:no-repeat!important}
-body.desk-enabled.desk-custom .cover-scene{background-image:var(--desk-image)!important}
+body.desk-enabled.desk-custom .cover-scene{background:transparent!important}
 body.desk-enabled .cover-scene::before{content:none!important;display:none!important}
 @media(max-width:700px){body.desk-enabled:not(.desk-custom) .cover-scene{background-position:85% center!important}}
 `;
@@ -565,6 +565,17 @@ body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.bran
 .desk-photo-error{color:#9b4e42;margin:8px 0 0}
 .desk-photo-error[hidden]{display:none}
 @media(max-width:360px){.desk-menu .desk-photo-row .desk-choice{grid-template-columns:48px minmax(0,1fr);gap:5px}.desk-photo-row{grid-template-columns:minmax(0,1fr) 32px}}
+
+/* The desk is a single page-wide surface. The cover scene is inset from
+   the viewport, so painting the photo there again duplicates its border
+   and creates visible seams. Keep the existing cover, tabs and spacing. */
+body.desk-enabled.desk-custom #app > .cover-scene{
+ background:transparent!important;
+}
+@media(orientation:portrait){
+ body.desk-enabled #app > .cover-scene{background:transparent!important}
+ body.desk-enabled.desk-custom{background-attachment:scroll!important}
+}
 
 `;
 }
