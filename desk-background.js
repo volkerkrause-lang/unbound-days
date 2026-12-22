@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.358';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.358';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.358';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.359';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.359';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.359';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -63,6 +63,33 @@ async function readGallery(){
  }
  return {selectedID,records:records.filter(r=>r.blob instanceof Blob).sort((a,b)=>b.createdAt-a.createdAt)};
 }
+// Modify only the requested local gallery record. Removing the selected
+// photo also clears both compatibility keys atomically, so it cannot be
+// restored inadvertently by the legacy migration on the next launch.
+async function renamePhoto(id,name){
+ const db=await openDB();let found=false;
+ try{
+  const tx=db.transaction('images','readwrite'),done=transactionDone(tx),store=tx.objectStore('images');
+  const req=store.get(photoPrefix+id);
+  req.onsuccess=()=>{if(req.result){found=true;store.put({...req.result,name},photoPrefix+id);}};
+  await done;
+  if(!found)throw Error('This photograph is no longer in your gallery.');
+ }finally{db.close();}
+}
+async function deletePhoto(id){
+ const previous=await readSelection();
+ // Older installations did not store a selected-id; compare the exact
+ // content digest rather than clearing an unrelated photograph.
+ const legacyID=!previous.id&&previous.blob instanceof Blob?await photoID(previous.blob):null;
+ const db=await openDB();
+ try{
+  const tx=db.transaction('images','readwrite'),done=transactionDone(tx),store=tx.objectStore('images');
+  store.delete(photoPrefix+id);
+  const req=store.get('selected-id');
+  req.onsuccess=()=>{if(req.result===id||(!req.result&&legacyID===id)){store.delete('selected');store.delete('selected-id');}};
+  await done;
+ }finally{db.close();}
+}
 let imageURL,activeMode='wood',propsLayer,propsFrame=0,coverControls=null;
 let galleryVersion=0,galleryURLs=[],galleryRecords=new Map(),activePhotoID='';
 const readyDeskPhotos=new Set(),loadingDeskPhotos=new Set(),failedDeskPhotos=new Set();
@@ -76,7 +103,7 @@ body.desk-enabled #app{isolation:isolate}
 body.desk-enabled .desk-button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){body.desk-enabled{background-attachment:scroll!important}}
 .desk-button{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom, 0px));z-index:2147483000;background:#fffaf0eF;border:1px solid #9c866b;border-radius:24px;padding:8px 13px;box-shadow:0 3px 12px #34241733;font:13px system-ui;cursor:pointer}
-.desk-menu{position:fixed;right:12px;bottom:calc(120px + env(safe-area-inset-bottom, 0px));z-index:2147483001;background:#fffaf2;padding:16px;border-radius:12px;box-shadow:0 5px 24px #34241755;max-width:min(300px,calc(100vw - 24px));font:14px system-ui}
+.desk-menu{position:fixed;right:12px;bottom:calc(120px + env(safe-area-inset-bottom, 0px));z-index:2147483001;background:#fffaf2;padding:16px;border-radius:12px;box-shadow:0 5px 24px #34241755;max-width:min(300px,calc(100vw - 24px));font:15px/1.35 var(--serif)}
 .desk-menu[hidden]{display:none!important}
 .desk-menu label{display:block;margin:10px 0 4px}.desk-menu input[type=range]{width:100%}
 .desk-menu button{display:block;padding:9px;margin:3px 0;width:100%;text-align:left;border-radius:6px;background:#eee4d6}
@@ -87,6 +114,9 @@ const button=document.createElement('button');button.className='desk-button';but
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
 menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><div class="desk-choices" role="group" aria-label="Desk photographs"><button type="button" class="desk-choice" data-desk="wood"><span class="desk-thumb desk-default-thumb" aria-hidden="true"></span><span><b>Light wooden table</b><small>Original sunlit desk</small></span></button>${DESK_PRESETS.map(p=>`<button type="button" class="desk-choice" data-desk="${p.id}"><span class="desk-thumb" data-surface="${p.surface}" style="background-color:${p.colour}" aria-hidden="true"><img alt="" data-props="${deskSceneItems(p.id)[0].src}" loading="lazy"></span><span><b>${p.name}</b><small>${p.description}</small></span></button>`).join('')}</div>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Built-in desks show only the tabletop in portrait, and realistic desk scenes in landscape.</small>`;
 document.body.append(button,menu);
+const photoDialog=document.createElement('dialog');photoDialog.className='desk-photo-dialog';
+photoDialog.setAttribute('aria-labelledby','desk-photo-dialog-title');
+document.body.append(photoDialog);
 button.type='button';
 button.className='quiet-button desk-button';
 function mountDeskButton(){
@@ -139,10 +169,51 @@ async function renderGallery(){
    item.setAttribute('aria-pressed',String(activeMode==='custom'&&record.id===activePhotoID));
    const thumb=document.createElement('span');thumb.className='desk-thumb';
    const url=URL.createObjectURL(record.blob);galleryURLs.push(url);thumb.style.backgroundImage=`url("${url}")`;thumb.setAttribute('aria-hidden','true');
-   const label=document.createElement('span'),name=document.createElement('b');name.textContent=record.name;label.append(name);item.append(thumb,label);choices.append(item);
+   const label=document.createElement('span'),name=document.createElement('b');name.textContent=record.name;label.append(name);item.append(thumb,label);
+   const row=document.createElement('div');row.className='desk-photo-row';row.append(item);
+   for(const action of ['rename','delete']){
+    const control=document.createElement('button');control.type='button';control.className='desk-photo-action';control.dataset.photoAction=action;control.dataset.managePhoto=record.id;
+    const title=(action==='rename'?'Rename ':'Delete ')+record.name;control.setAttribute('aria-label',title);control.title=title;
+    control.innerHTML=action==='rename'
+     ?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17-1 4 4-1L20 7l-3-3zM14 7l3 3"/></svg>'
+     :'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg>';
+    row.append(control);
+   }
+   choices.append(row);
   }
   section.hidden=!records.length;
  }catch(error){console.warn('Saved desk photographs could not be loaded',error);if(current===galleryVersion&&!menu.hidden){section.hidden=false;section.querySelector('.desk-personal-choices').textContent='Saved photos could not be read. Reopen this menu to try again.';}}
+}
+function managePhoto(record,action){
+ if(photoDialog.open)return;
+ const removing=action==='delete';
+ photoDialog.innerHTML=`<form><h2 id="desk-photo-dialog-title">${removing?'Delete photograph?':'Rename photograph'}</h2>
+  <p class="desk-photo-message"></p>
+  ${removing?'':'<label>Photograph name<input name="photoName" maxlength="100" required autocomplete="off"></label>'}
+  <p class="desk-photo-error" role="alert" hidden></p>
+  <div class="desk-photo-dialog-actions"><button type="button" class="quiet-button" data-cancel>Cancel</button><button type="submit" class="${removing?'desk-photo-danger':'primary-button'}">${removing?'Delete':'Save name'}</button></div></form>`;
+ const form=photoDialog.querySelector('form'),cancel=form.querySelector('[data-cancel]'),submit=form.querySelector('[type=submit]'),field=form.elements.photoName,error=form.querySelector('.desk-photo-error');
+ form.querySelector('.desk-photo-message').textContent=removing?`Remove “${record.name}” from your saved desk backgrounds? Your original photo is not changed.`:'Give this background a name you will remember.';
+ if(field)field.value=record.name;
+ cancel.onclick=()=>photoDialog.close();
+ form.onsubmit=async e=>{
+  e.preventDefault();if(submit.disabled)return;
+  const name=field?.value.trim();
+  if(!removing&&!name){error.hidden=false;error.textContent='Enter a name.';field.focus();return;}
+  submit.disabled=true;cancel.disabled=true;error.hidden=true;
+  try{
+   if(removing){
+    await deletePhoto(record.id);
+    if(activeMode==='custom'&&activePhotoID===record.id){++selectionVersion;activePhotoID='';apply('wood');broadcast('wood');}
+   }else await renamePhoto(record.id,name);
+   photoDialog.close();
+   if(!menu.hidden){await renderGallery();(removing?menu.querySelector('[data-desk=upload]'):menu.querySelector(`[data-photo-action=rename][data-manage-photo="${record.id}"]`))?.focus();}
+  }catch(err){error.hidden=false;error.textContent=err?.message||'Could not save the change. Please try again.';}
+  finally{submit.disabled=false;cancel.disabled=false;}
+ };
+ photoDialog.oncancel=e=>{if(submit.disabled)e.preventDefault();};
+ photoDialog.showModal();
+ if(removing)cancel.focus();else{field.focus();field.select();}
 }
 function closeMenu(){menu.hidden=true;button.setAttribute('aria-expanded','false');clearGallery();}
 function toggleMenu(){if(!menu.hidden){closeMenu();return;}menu.hidden=false;button.setAttribute('aria-expanded','true');loadDeskThumbnails();void renderGallery();}
@@ -167,6 +238,8 @@ window.addEventListener('unbound:desk-state',async e=>{
 });
 button.onclick=toggleMenu;
 menu.onclick=async e=>{
+ const manage=e.target.closest('[data-photo-action]');
+ if(manage){const record=galleryRecords.get(manage.dataset.managePhoto);if(record)managePhoto(record,manage.dataset.photoAction);return;}
  const saved=e.target.closest('[data-photo-id]')?.dataset.photoId;
  if(saved){const record=galleryRecords.get(saved);if(record)await selectPhoto(record.blob,record.name,++selectionVersion);return;}
  const action=e.target.closest('[data-desk]')?.dataset.desk;if(!action)return;
@@ -191,7 +264,7 @@ input.onchange=async()=>{
   if(version===selectionVersion)await selectPhoto(blob,file.name.replace(/\.[^.]+$/,''),version);
  }catch(error){console.error('Desk photograph upload failed',error);alert('Could not save this photograph: '+(error?.message||String(error)));}
 };
-document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button&&!e.target.closest?.('.personal-ai-dialog'))closeMenu();});
+document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button&&!e.target.closest?.('.personal-ai-dialog,.desk-photo-dialog'))closeMenu();});
 (async()=>{const version=selectionVersion;let mode='wood';try{mode=localStorage.getItem(KEY)||'wood';}catch{}if(mode==='custom'){try{const blob=await readImage();if(version===selectionVersion)apply(blob?'custom':'wood',blob);}catch{if(version===selectionVersion)apply('wood');}}else apply(mode);window.dispatchEvent(new Event('unbound:desk-request'));})();
 style.textContent+=`
 .cover-controls .desk-button,.cover-controls .quiet-button[data-action="gallery"]{background:rgba(244,238,228,.72)!important;border:1px solid rgba(110,91,72,.22)!important;color:#544a40!important;box-shadow:0 1px 3px #34241712!important;font-size:12px!important;font-weight:400!important;padding:6px 10px!important}
@@ -424,10 +497,33 @@ body.desk-enabled.desk-preset:has(#app > .cover-scene) .app-bar :is(.brand,.bran
 .desk-thumb img:not([src]){display:none}
 .desk-personal{margin:8px 0 12px;padding-bottom:8px;border-bottom:1px solid #d8c9b5}
 .desk-personal[hidden]{display:none!important}
-.desk-personal h3{font:600 13px system-ui;color:#52634b;margin:0 0 5px}
+.desk-personal h3{font:400 17px var(--serif);color:#52634b;margin:0 0 5px}
 .desk-personal>small{font-size:11px;color:#745d49}
 .desk-personal .desk-choice b{overflow-wrap:anywhere}
 .desk-personal .desk-thumb{background-color:#dfd7c7}
+.desk-menu{font-family:var(--serif)!important;color:#433126}
+.desk-menu>strong{display:block;font:400 21px/1.2 var(--serif);margin-bottom:8px}
+.desk-menu button{font-family:var(--serif)!important}
+.desk-choice b{font:400 15px/1.25 var(--serif)}
+.desk-choice small,.desk-personal>small{font:12px/1.3 var(--serif)}
+.desk-photo-row{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px;gap:2px;align-items:center}
+.desk-menu .desk-photo-row .desk-choice{grid-template-columns:60px minmax(0,1fr);gap:8px;min-width:0}
+.desk-photo-row .desk-thumb{height:48px}
+.desk-menu .desk-photo-action{display:grid;place-items:center;background:none;border:0;padding:6px;width:34px;height:38px;min-width:0;color:#657861;border-radius:6px}
+.desk-menu .desk-photo-action[data-photo-action=delete]{color:#99675b}
+.desk-menu .desk-photo-action:hover,.desk-menu .desk-photo-action:focus-visible{background:#ece3d3}
+.desk-photo-action svg{width:18px;height:18px}
+.desk-photo-dialog{font:15px/1.45 var(--serif);color:var(--ink);background:var(--paper);width:min(380px,calc(100vw - 32px));padding:20px;border:1px solid var(--line);border-radius:14px;max-height:calc(100dvh - 40px);box-shadow:0 12px 45px #34241744}
+.desk-photo-dialog h2{font:400 23px/1.2 var(--serif);margin:0 0 10px}
+.desk-photo-dialog label{display:grid;gap:5px}
+.desk-photo-dialog input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fff;font:16px var(--serif)}
+.desk-photo-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.desk-photo-dialog-actions button{min-height:42px;padding:9px 14px;border-radius:20px;font:15px var(--serif);border:1px solid var(--line)}
+.desk-photo-dialog-actions .primary-button{background:var(--accent);color:#fff}
+.desk-photo-danger{background:#96594f;color:white}
+.desk-photo-error{color:#9b4e42;margin:8px 0 0}
+.desk-photo-error[hidden]{display:none}
+@media(max-width:360px){.desk-menu .desk-photo-row .desk-choice{grid-template-columns:48px minmax(0,1fr);gap:5px}.desk-photo-row{grid-template-columns:minmax(0,1fr) 32px 32px}}
 
 `;
 }
