@@ -153,6 +153,13 @@ export function coverSurface(id){
 export function coverInscription({id,owner='',title='',year,escape:esc}){
  const design=coverById(id),g=design?.group,surface=coverSurface(id);
  const ornate=design&&![0,4,6].includes(g);
- const tones=coverInkTones[Number(id)],inkStyle=tones?` style="--cover-match-ink:${tones[0]}"`:'',brandStyle=tones?` style="--cover-brand-ink:${tones[1]}"`:'';
+ const tones=coverInkTones[Number(id)];
+ // The existing contrast-matched ink describes the artwork behind the text.
+ // Use antique gold on pale leather, warm satin gold on darker leather.
+ const lightInk=tones&&[1,3,5].reduce((sum,i)=>sum+parseInt(tones[0].slice(i,i+2),16),0)/3>128;
+ const foil=lightInk||!tones?'#d9b66b':'#936422';
+ const inkStyle=` style="${tones?'--cover-match-ink:'+tones[0]+';':''}${surface==='leather'?'--cover-foil-ink:'+foil+';':''}"`;
+ const brandStyle=tones?` style="--cover-brand-ink:${tones[1]}"`:'';
+
  return `<span class="cover-inscription"${inkStyle} data-surface="${surface}" data-placement="${ornate?'left':'centre'}"><span class="cover-year">${year}</span>${owner?`<span class="cover-owner">${esc(owner)}</span>`:''}${title?`<span class="cover-title">${esc(title)}</span>`:''}</span><span class="emboss-logo cover-brand"${brandStyle} data-surface="${surface}" data-placement="${ornate?'left':'centre'}" aria-label="Unbound">unbound</span>`;
 }
