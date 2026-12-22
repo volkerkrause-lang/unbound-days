@@ -21,6 +21,11 @@ try{
   await page.locator('.section-tabs [data-section="tasks"]').click();
   const form=page.locator('#task-quick'),date=form.locator('[name="date"]'),schedule=form.getByLabel('Schedule task');
   assert.match(await schedule.evaluate(el=>getComputedStyle(el).fontFamily),/^Caveat/);
+  const titleSize=await form.getByLabel('New task title').evaluate(el=>getComputedStyle(el).fontSize);
+  for(const selector of ['.task-quick-schedule label','[name="schedule"]','[name="date"]']){
+   assert.equal(await form.locator(selector).first().evaluate(el=>getComputedStyle(el).fontSize),titleSize);
+  }
+  if(width<=650)assert.ok(await schedule.evaluate(el=>el.getBoundingClientRect().height>=44));
   const list=id=>page.locator(`.task-ribbon[data-tlist="${id}"]`).click();
   const cases=[
    ['local','No calendar date','',''],

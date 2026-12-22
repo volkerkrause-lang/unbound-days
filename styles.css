@@ -12824,12 +12824,15 @@ dialog:has(#task-date-form) .modal-body {
   color: #171717;
 }
 
+.todo-view {
+  --todo-entry-font-size: 16px;
+}
 .todo-view .task-entry-panel > input[name='title'] {
-  font-size: 16px;
+  font-size: var(--todo-entry-font-size);
 }
 @media (max-width: 650px) {
-  .todo-view .task-entry-panel > input[name='title'] {
-    font-size: 15px;
+  .todo-view {
+    --todo-entry-font-size: 15px;
   }
 }
 

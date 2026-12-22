@@ -62,4 +62,4 @@ body:has(.task-selection-toolbar) .todo-view>.task-quick,body:has(.task-selectio
 
 /* Match the new-task card's handwriting while retaining native date controls. */
 .todo-view #task-quick .task-quick-schedule label,
-.todo-view #task-quick .task-quick-schedule :is(select,input){font:22px/1.15 var(--hand)}
+.todo-view #task-quick .task-quick-schedule :is(select,input){font:var(--todo-entry-font-size, 16px)/1.35 var(--hand)}
