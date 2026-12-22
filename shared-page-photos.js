@@ -1,4 +1,4 @@
-import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.353';
+import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.354';
 async function jpegData(blob){
  const data=(await readImageData(blob)).split(',')[1];
  if(!data?.startsWith('/9j/')||data.length>245760)throw Error('This photo is too large. Try a smaller one.');
