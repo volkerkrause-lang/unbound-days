@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.363';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.363';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.363';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.364';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.364';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.364';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -634,18 +634,18 @@ body.desk-enabled #app > .cover-scene{
   translate:var(--landscape-cover-x,0px) var(--landscape-cover-y,0px);
  }
 }
-/* On compact landscape screens fold the red Today ribbon over the
-   lower corner, rather than wasting the height required by its long tail. */
-@media(orientation:landscape) and (max-height:520px){
- #app > .cover-scene > .cover-book > .ribbon{
-  height:42px!important;bottom:-9px!important;width:24px!important;
-  z-index:3!important;padding:3px 2px 7px!important;font-size:12px!important;
+/* Keep the compact Today ribbon aligned with the lower page edge.
+   Its 44px touch target contains a 24px fabric strip (::before);
+   shrinking the button itself would collapse the fabric to 4px.
+   Reserve a little room for the label and the notched tip. */
+@media(orientation:landscape) and (max-height:900px){
+ #app > .cover-scene > .cover-book > button.ribbon[data-action="today"]{
+  width:44px!important;height:60px!important;bottom:-19px!important;
+  z-index:6!important;padding:3px 0 8px!important;
+  font-size:12px!important;
  }
-}
-@media(orientation:landscape) and (min-height:521px) and (max-height:900px){
- #app > .cover-scene > .cover-book > .ribbon{
-  height:56px!important;bottom:-12px!important;z-index:3!important;
-  padding:5px 2px 10px!important;
+ #app > .cover-scene > .cover-book > button.ribbon[data-action="today"]::before{
+  inset:0 10px;
  }
 }
 `;
