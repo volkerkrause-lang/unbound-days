@@ -1319,8 +1319,8 @@ export const plannerCategories = [
   {
     id: 'home',
     title: 'Home',
-    summary: 'Organise your space and plan the next move.',
-    templates: ['moving-planner'],
+    summary: 'Organise your space, grow healthy plants and plan the next move.',
+    templates: ['verdant', 'moving-planner'],
     ink: '#775542',
     tint: '#f5e9df',
   },
@@ -1380,6 +1380,13 @@ export const plannerIcons = {
     '<path d="M12 6.4C9.6 4.5 6.9 4.3 3.5 5.3v13.2c3.4-1 6.1-.8 8.5 1.1 2.4-1.9 5.1-2.1 8.5-1.1V5.3c-3.4-1-6.1-.8-8.5 1.1Zm0 0v13.2M6.4 9h2.8m6 0H18M6.4 12h2.8m6 0H18"/>',
 };
 export const plannerCatalogueTools = {
+  verdant: {
+    title: 'Verdant',
+    summary: 'Identify plants, explore rescue plans and build a personal garden care diary.',
+    mode: 'verdant',
+    icon: 'home-improvement',
+    search: 'plant garden leaf watering flower houseplant diagnosis repot horticulture photo journal',
+  },
   'savings-finder': {
     title: 'Savings Finder',
     summary: 'Find freebies, discounts, entitlements and reputable paid research.',
