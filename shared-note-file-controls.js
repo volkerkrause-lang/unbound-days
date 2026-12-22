@@ -1,6 +1,6 @@
-import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.362';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.362';
-import {aiPhotoGlyph} from './personal-ai-photo-source.js?v=0.4.362';
+import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.363';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.363';
+import {aiPhotoGlyph} from './personal-ai-photo-source.js?v=0.4.363';
 
 const webPhotos=new WeakMap(), aiPhotos=new WeakMap(), pickers=new WeakMap();
 const camera='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';

@@ -102,3 +102,25 @@ export function deskPhotoFits(photo,width,height,book,obstacles=[],gap=6){
  const all=[book,...obstacles];
  return all.every(r=>Number.isFinite(r.left)&&Number.isFinite(r.right)&&r.left>=safeLeft&&r.right<=safeRight);
 }
+
+// Enlarge the closed landscape notebook, not the desk image. Fit the complete
+// physical silhouette (fore-edge tabs, pages and ribbon) within the viewport.
+// If the existing photographic scene fits, keep the enlarged notebook inside
+// its measured unobstructed central band. A short screen may limit the gain.
+export function landscapeBookFit(book,obstacles,bounds,{photo=null,width=0,height=0,preferred=1.2}={}){
+ const {left,right,top,bottom}=bounds;
+ const all=[book,...obstacles].filter(r=>r&&[r.left,r.right,r.top,r.bottom].every(Number.isFinite)&&r.right>r.left&&r.bottom>r.top);
+ if(!book||!all.length||right<=left||bottom<=top)return {scale:1,x:0,y:0};
+ let minX=left,maxX=right;
+ if(photo&&deskPhotoFits(photo,width,height,book,obstacles)){
+  const imageWidth=Math.max(width/photo.width,height/photo.height)*photo.width,offset=(width-imageWidth)/2;
+  minX=Math.max(minX,offset+photo.safeLeft*imageWidth+7);
+  maxX=Math.min(maxX,offset+photo.safeRight*imageWidth-7);
+ }
+ const x0=Math.min(...all.map(r=>r.left)),x1=Math.max(...all.map(r=>r.right));
+ const y0=Math.min(...all.map(r=>r.top)),y1=Math.max(...all.map(r=>r.bottom));
+ const cx=(book.left+book.right)/2,cy=(book.top+book.bottom)/2;
+ const scale=Math.min(preferred,Math.max(0.1,(maxX-minX)/(x1-x0)),Math.max(0.1,(bottom-top)/(y1-y0)));
+ const clamp=(target,lo,hi)=>Math.max(lo,Math.min(hi,target));
+ return {scale,x:clamp(0,minX-(cx+(x0-cx)*scale),maxX-(cx+(x1-cx)*scale)),y:clamp(0,top-(cy+(y0-cy)*scale),bottom-(cy+(y1-cy)*scale))};
+}

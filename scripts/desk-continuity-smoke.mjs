@@ -17,12 +17,14 @@ try{
   const picker=page.getByRole('button',{name:'Choose desk background'});
   const inspect=async()=>page.evaluate(()=>{
    const scene=document.querySelector('#app > .cover-scene'),body=getComputedStyle(document.body),sceneStyle=getComputedStyle(scene),book=scene.querySelector('.cover-book').getBoundingClientRect();
-   return {body:body.backgroundImage,scene:sceneStyle.backgroundImage,sceneColour:sceneStyle.backgroundColor,scenePseudo:getComputedStyle(scene,'::before').backgroundImage,scenePseudoDisplay:getComputedStyle(scene,'::before').display,bodyPseudo:getComputedStyle(document.body,'::before').backgroundImage,book:{width:book.width,height:book.height},overflow:document.documentElement.scrollWidth>innerWidth};
+   const physical=[scene.querySelector('.cover-book'),...scene.querySelectorAll('.cover-tab,.ribbon,.binding-rear,.page-block')].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+   return {scale:Number(getComputedStyle(scene.querySelector('.cover-book')).scale)||1,headerBottom:document.querySelector('.app-bar').getBoundingClientRect().bottom,physical:physical.map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom})),body:body.backgroundImage,scene:sceneStyle.backgroundImage,sceneColour:sceneStyle.backgroundColor,scenePseudo:getComputedStyle(scene,'::before').backgroundImage,scenePseudoDisplay:getComputedStyle(scene,'::before').display,bodyPseudo:getComputedStyle(document.body,'::before').backgroundImage,book:{width:book.width,height:book.height},overflow:document.documentElement.scrollWidth>innerWidth};
   });
   const continuous=async(mode)=>{
    const state=await inspect();assert.equal(state.scene,'none',JSON.stringify(state));assert.equal(state.sceneColour,'rgba(0, 0, 0, 0)',JSON.stringify(state));
    assert.ok(state.scenePseudo==='none'||state.scenePseudoDisplay==='none');
    assert.ok(state.book.width>100&&state.book.height>100&&!state.overflow,JSON.stringify(state));
+   if(height<width&&mode==='custom'){assert.ok(state.physical.every(r=>r.left>=-2&&r.right<=width+2&&r.top>=state.headerBottom-2&&r.bottom<=height+2),JSON.stringify(state));console.log('custom landscape fit',width,height,state.scale);}
    if(mode==='custom'){assert.match(state.body,/blob:/);assert.ok(!state.bodyPseudo.includes('blob:'),'no second custom photo on a pseudo-element');}
    else assert.match(state.body,/top_down_angled/);
   };
