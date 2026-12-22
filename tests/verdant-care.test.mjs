@@ -50,3 +50,31 @@ test('editing season recalculates next due date but preserves damp snooze',()=>{
   const snoozed=applyCareAction(done,'water','snooze','2026-04-06');
   assert.equal(water({...snoozed,season:'winter'}).due,'2026-04-08');
 });
+
+test('calendar projection is opt-in, excludes example and archived plants, and moves overdue checks only to today', async()=>{
+  const {projectVerdantCalendar}=await import('../verdant-care.js');
+  const real={...plant,id:'real',name:'Aloe',showInCalendar:true};
+  const entries={
+    'verdant:plant:real':JSON.stringify(real),
+    'verdant:plant:disabled':JSON.stringify({...real,id:'disabled',showInCalendar:false}),
+    'verdant:plant:no-flag':JSON.stringify({...real,id:'no-flag',showInCalendar:undefined}),
+    'verdant:plant:sample':JSON.stringify({...real,id:'sample',sample:true}),
+    'verdant:plant:verdant-sample-0':JSON.stringify({...real,id:'verdant-sample-0'}),
+    'verdant:plant:archived':JSON.stringify({...real,id:'archived',archived:true}),
+    'verdant:plant:broken':'not json',
+    'verdant:journal:real':'{}',
+  };
+  const before=JSON.stringify(entries);
+  const calendar=projectVerdantCalendar(entries,'2026-03-29');
+  assert.equal(calendar.has('2026-03-27'),false);
+  assert.ok(calendar.get('2026-03-29').length>0);
+  assert.ok(calendar.get('2026-03-29').every(t=>t.plantId==='real'&&t.overdue));
+  assert.equal(JSON.stringify(entries),before);
+  const completed=applyCareAction(real,'water','done','2026-03-29');
+  const updated=projectVerdantCalendar({...entries,'verdant:plant:real':JSON.stringify(completed)},'2026-03-29');
+  assert.ok(!updated.get('2026-03-29').some(t=>t.kind==='water'));
+  assert.ok(updated.get('2026-04-08').some(t=>t.kind==='water'&&!t.overdue));
+  const snoozed=applyCareAction(real,'water','snooze','2026-03-29');
+  const delayed=projectVerdantCalendar({...entries,'verdant:plant:real':JSON.stringify(snoozed)},'2026-03-29');
+  assert.ok(delayed.get('2026-03-31').some(t=>t.kind==='water'));
+});

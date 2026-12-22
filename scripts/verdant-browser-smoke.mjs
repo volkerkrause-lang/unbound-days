@@ -28,6 +28,28 @@ try{
   assert.ok(await vd.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no planner horizontal overflow');
   if(width===390){assert.equal(await page.locator('.task-widget').isVisible(),false,'quick tasks must not obscure plant navigation');}
   if(width===390)await page.screenshot({path:'/tmp/verdant339-phone.png',fullPage:false});
+  await vd.locator('[data-vd-action=open-match]').click();
+  await vd.getByRole('heading',{name:'Find my perfect plant'}).waitFor();
+  await vd.locator('[data-vd-match=location]').selectOption('balcony');
+  await vd.locator('[data-vd-match=light]').selectOption('full-sun');
+  await vd.locator('[data-vd-match=petSafe]').check();
+  await vd.locator('[data-vd-action=find-matches]').click();
+  assert.ok(await vd.locator('.vd-match-card').count()>0);
+  // Choose a real plant from the catalogue, not a demo.
+  await vd.locator('[data-vd-action=add-match]').first().click();
+  assert.equal(await vd.locator('[data-vd-edit=zone]').inputValue(),'balcony');
+  assert.equal(await vd.locator('[data-vd-edit=showInCalendar]').isChecked(),true);
+  await vd.locator('[data-vd-edit=name]').fill('Test balcony plant');
+  await vd.locator('[data-vd-edit=location]').fill('South balcony');
+  await vd.locator('[data-vd-action=save-plant]').click();
+  await vd.getByRole('heading',{name:'Test balcony plant'}).waitFor();
+  await vd.locator('[data-vd-action=back-garden]').click();
+  await vd.locator('[data-vd-action=garden-filter][data-vd-zone=balcony]').click();
+  assert.equal(await vd.locator('.vd-plant').count(),1);
+  assert.match(await vd.locator('.vd-garden-zone').innerText(),/South balcony/);
+  assert.ok(await vd.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no gallery overflow');
+  await vd.locator('[data-vd-action=garden-filter][data-vd-zone=all]').click();
+  assert.equal(await vd.locator('.vd-plant').count(),3);
   await vd.locator('[data-vd-tab=identify]').click();
   const base64=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=240;c.height=180;const x=c.getContext('2d');x.fillStyle='green';x.fillRect(10,10,180,120);return c.toDataURL('image/png').split(',')[1]});
   const file={name:'synthetic-leaf.png',mimeType:'image/png',buffer:Buffer.from(base64,'base64')};
@@ -54,7 +76,8 @@ try{
   await vd.locator('[data-vd-tab=identify]').click();await vd.locator('[data-vd-ai-text]').fill(JSON.stringify(payload));await vd.locator('[data-vd-action=import-ai]').click();await vd.locator('.vd-result').getByRole('heading',{name:'Test peace lily'}).waitFor();assert.match(await vd.locator('.vd-result').innerText(),/AI-suggested identity/);
   await vd.locator('[data-vd-tab=tasks]').click();await vd.getByRole('heading',{name:'Today’s tasks'}).waitFor();
   assert.ok(await vd.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no task overflow');
-  await page.reload();await page.locator('#app .cover-book').or(page.locator('.section-tabs')).first().waitFor();await navigate(page);assert.equal(await vd.locator('.vd-plant').count(),3);
+  await page.reload();await page.locator('#app .cover-book').or(page.locator('.section-tabs')).first().waitFor();await navigate(page);assert.equal(await vd.locator('.vd-plant').count(),4);
+  assert.ok(await vd.locator('[data-vd-zone=balcony].vd-garden-zone').isVisible());
   await vd.locator(`[data-vd-action=open-plant][data-vd-id="${planted.id}"]`).click();await vd.getByText('New leaf today',{exact:true}).waitFor();assert.equal((await read(page)).entries.sentinel,'keep me');
   assert.deepEqual(errors,[]);console.log(width+'px Verdant photo, sample, AI import, care, snooze, journal, reload and existing data passed');await page.close();
  }

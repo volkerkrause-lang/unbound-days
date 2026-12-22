@@ -21806,3 +21806,55 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
     color:CanvasText !important;background:none !important;filter:none !important;text-shadow:none !important;
   }
 }
+
+/* Verdant calendar projection: compact and visually distinct from appointments. */
+.entry-chip.calendar-verdant-chip {
+  background: #e5efdb;
+  color: #35553a;
+  border-color: #bacbae;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calendar-verdant-day {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #c9d8bf;
+  background: #eef5e8;
+  border-radius: 10px;
+  color: #35553a;
+  min-width: 0;
+}
+.calendar-verdant-day header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.calendar-verdant-day h2 {margin: 0; font: inherit; font-weight: 700;}
+.calendar-verdant-day header .text-action {color: inherit;}
+.calendar-verdant-checks article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  justify-content: space-between;
+  border-top: 1px solid #d6e1d1;
+  padding-top: 6px;
+  margin-top: 6px;
+}
+.calendar-verdant-checks article > div:first-child {display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; min-width: 0; overflow-wrap: anywhere;}
+.calendar-verdant-checks article small {font-size: .78em;}
+.calendar-verdant-actions {display: flex; flex-wrap: wrap; align-items: center; gap: 5px;}
+.calendar-verdant-actions button {
+  border: 1px solid #c2d0b8;
+  color: #35553a;
+  background: #fffdf8;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font: inherit;
+  font-size: .82em;
+  min-height: 32px;
+}
