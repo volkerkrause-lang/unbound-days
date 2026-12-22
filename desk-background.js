@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.362';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.362';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.362';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.363';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.363';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.363';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -399,14 +399,34 @@ function renderDeskPhoto(preset,book,obstacles){
  // Keep only the plain tabletop while the chosen scene is downloading.
  return true;
 }
+function coverObstacles(scene){
+ return [...scene.querySelectorAll('.cover-tab,.ribbon,.cover-bookmarks,.binding-rear,.page-block')].map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+}
+function enlargeLandscapeCover(scene,preset){
+ const element=scene.querySelector(':scope > .cover-book');if(!element)return;
+ // Measure the original layout synchronously, then update only the scale and
+ // translation before painting. CSS media queries leave portrait untouched.
+ const style=element.style;
+ style.setProperty('--landscape-cover-scale','1');
+ style.setProperty('--landscape-cover-x','0px');style.setProperty('--landscape-cover-y','0px');
+ const book=element.getBoundingClientRect(),obstacles=coverObstacles(scene);
+ const header=document.querySelector('.app-bar')?.getBoundingClientRect();
+ const controls=scene.querySelector(':scope > .cover-controls')?.getBoundingClientRect();
+ const top=Math.max(header?.bottom||0,controls?.bottom||0)+3;
+ const fit=landscapeBookFit(book,obstacles,{left:7,right:innerWidth-7,top,bottom:innerHeight-4},{photo:preset?DESK_PHOTO_SCENES[preset.id]:null,width:innerWidth,height:innerHeight});
+ style.setProperty('--landscape-cover-scale',String(fit.scale));
+ style.setProperty('--landscape-cover-x',fit.x+'px');style.setProperty('--landscape-cover-y',fit.y+'px');
+}
 function renderProps(){
  const scene=document.querySelector('#app > .cover-scene'),preset=deskPreset(activeMode);
- if(!scene||!preset||innerWidth<=innerHeight){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
+ if(!scene||innerWidth<=innerHeight){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
+ enlargeLandscapeCover(scene,preset);
+ if(!preset){clearDeskPhoto();removeProps();return;}
  const sceneRect=scene.getBoundingClientRect(),book=scene.querySelector(':scope > .cover-book')?.getBoundingClientRect();
  if(!book)return;
  const header=document.querySelector('.app-bar')?.getBoundingClientRect();
  const bounds={left:0,right:innerWidth,top:Math.max(sceneRect.top,header?.bottom||0),bottom:innerHeight};
- const obstacles=[...scene.querySelectorAll('.cover-tab,.ribbon,.cover-bookmarks,.binding-rear,.page-block')].map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+ const obstacles=coverObstacles(scene);
  if(renderDeskPhoto(preset,book,obstacles)){removeProps();return;}
  // Offline or unusual screen proportions: use existing individually measured
  // accessories instead, preserving the full cover and all tabs.
@@ -608,5 +628,25 @@ body.desk-enabled #app > .cover-scene{
  body.desk-enabled.desk-custom{background-attachment:scroll!important}
 }
 
+@media(orientation:landscape){
+ #app > .cover-scene > .cover-book{
+  scale:var(--landscape-cover-scale,1);
+  translate:var(--landscape-cover-x,0px) var(--landscape-cover-y,0px);
+ }
+}
+/* On compact landscape screens fold the red Today ribbon over the
+   lower corner, rather than wasting the height required by its long tail. */
+@media(orientation:landscape) and (max-height:520px){
+ #app > .cover-scene > .cover-book > .ribbon{
+  height:42px!important;bottom:-9px!important;width:24px!important;
+  z-index:3!important;padding:3px 2px 7px!important;font-size:12px!important;
+ }
+}
+@media(orientation:landscape) and (min-height:521px) and (max-height:900px){
+ #app > .cover-scene > .cover-book > .ribbon{
+  height:56px!important;bottom:-12px!important;z-index:3!important;
+  padding:5px 2px 10px!important;
+ }
+}
 `;
 }

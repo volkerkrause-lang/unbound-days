@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,deskPhotoFits} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits} from '../desk-presets.js';
 
 test('five fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
  assert.equal(DESK_PRESETS.length,5);
@@ -73,4 +73,22 @@ test('photo fit uses the actual centred cover crop, protects tabs and rejects na
   assert.equal(deskPhotoFits(photo,760,390,{left:160,right:600}),false);
   assert.equal(deskPhotoFits(photo,760,390,{left:249,right:473},[{left:465,right:750}]),false);
  }
+});
+
+test('landscape book grows by twenty percent when its tabs and ribbon fit',()=>{
+ const book={left:500,right:900,top:200,bottom:720};
+ const children=[{left:900,right:950,top:300,bottom:380},{left:570,right:600,top:700,bottom:760}];
+ const fit=landscapeBookFit(book,children,{left:10,right:1430,top:75,bottom:1010});
+ assert.equal(fit.scale,1.2);assert.equal(fit.x,0);assert.equal(fit.y,0);
+});
+test('landscape enlargement respects short height and the photo safe band',()=>{
+ const book={left:300,right:510,top:50,bottom:330};
+ const children=[{left:510,right:560,top:80,bottom:150},{left:320,right:345,top:330,bottom:370}];
+ const bounds={left:7,right:837,top:43,bottom:386};
+ const fit=landscapeBookFit(book,children,bounds,{width:844,height:390,photo:DESK_PHOTO_SCENES.walnut});
+ assert.ok(fit.scale>1&&fit.scale<1.2);
+ const cx=(book.left+book.right)/2,cy=(book.top+book.bottom)/2;
+ const rects=[book,...children].map(r=>({left:cx+(r.left-cx)*fit.scale+fit.x,right:cx+(r.right-cx)*fit.scale+fit.x,top:cy+(r.top-cy)*fit.scale+fit.y,bottom:cy+(r.bottom-cy)*fit.scale+fit.y}));
+ assert.ok(rects.every(r=>r.top>=bounds.top-1e-6&&r.bottom<=bounds.bottom+1e-6));
+ assert.ok(deskPhotoFits(DESK_PHOTO_SCENES.walnut,844,390,rects[0],rects.slice(1)));
 });
