@@ -90,7 +90,7 @@ try{
   assert.ok(await vd.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no task overflow');
   await page.reload();await page.locator('#app .cover-book').or(page.locator('.section-tabs')).first().waitFor();await navigate(page);await vd.locator('.vd-nav [data-vd-tab=garden]').click();assert.equal(await vd.locator('.vd-plant').count(),4);
   assert.ok(await vd.locator('[data-vd-zone=balcony].vd-garden-zone').isVisible());
-  await vd.locator(`[data-vd-action=open-plant][data-vd-id="${planted.id}"]`).click();await vd.locator(`[data-vd-fold="plant-${planted.id}-journal"] > summary`).click();await vd.getByText('New leaf today',{exact:true}).waitFor();assert.equal((await read(page)).entries.sentinel,'keep me');
+  await vd.locator(`[data-vd-action=open-plant][data-vd-id="${planted.id}"]`).click();assert.notEqual(await vd.locator(`[data-vd-fold="plant-${planted.id}-journal"]`).getAttribute('open'),null,'journal preference restored');await vd.getByText('New leaf today',{exact:true}).waitFor();assert.equal((await read(page)).entries.sentinel,'keep me');
   assert.deepEqual(errors,[]);console.log(width+'px Verdant photo, sample, AI import, care, snooze, journal, reload and existing data passed');await page.close();
  }
 }finally{await browser.close()}
