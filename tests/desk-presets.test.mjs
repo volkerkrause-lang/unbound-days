@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems} from '../desk-presets.js';
 
 test('five fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
  assert.equal(DESK_PRESETS.length,5);
@@ -42,18 +42,20 @@ test('if a small screen leaves no safe region, props are omitted instead of cove
 });
 
 
-test('portrait contains no accessories, landscape has three ordered objects outside the notebook',async()=>{
+test('every desk has a different arrangement of complete compact photographic accessories',async()=>{
  for(const {src} of DESK_SCENE_ITEMS){const blob=await readFile(new URL('../'+src.slice(2),import.meta.url));assert.equal(blob.toString('ascii',8,12),'WEBP');assert.ok(blob.length<90000);}
- const book={left:296,top:59,right:498,bottom:317},obstacles=[{left:491,top:75,right:556,bottom:307},{left:307,top:316,right:351,bottom:384}];
- assert.deepEqual(landscapeDeskItems({left:0,top:56,right:390,bottom:844},book,obstacles),[]);
- const parts=landscapeDeskItems({left:0,top:48,right:844,bottom:390},book,obstacles,{gap:10});
- assert.deepEqual(parts.map(x=>x.id),['plant','cup','pen']);
- const [plant,cup,pen]=parts;assert.ok(plant.left+plant.width<book.left);assert.ok(cup.left>556&&pen.left>556);assert.ok(cup.top+cup.height<pen.top);assert.ok(pen.top+pen.height<390);assert.ok(cup.width>120);
+ const sequences=DESK_PRESETS.map(p=>deskSceneItems(p.id).map(x=>x.id).join(','));
+ assert.equal(new Set(sequences).size,5);assert.ok(sequences.some(x=>x.includes('calculator')));assert.ok(sequences.some(x=>x.includes('cube')));
+ assert.ok(deskSceneItems('kyoto').some(x=>x.id==='matcha'));
 });
-test('tablet and desktop avoid both tab and book bounds without a shrinking cluster',()=>{
- for(const [w,h,b] of [[1194,834,{left:345,top:150,right:800,bottom:715}],[1440,1024,{left:430,top:160,right:910,bottom:780}]]){
-  const tabs=[{left:b.right-5,top:b.top,right:b.right+70,bottom:b.bottom}];
-  const items=landscapeDeskItems({left:0,top:60,right:w,bottom:h},b,tabs,{gap:14});
-  assert.equal(items.length,3);assert.ok(items[0].left+items[0].width<b.left);assert.ok(items[1].left>tabs[0].right);assert.ok(items[2].top>items[1].top+items[1].height);assert.ok(items[2].top+items[2].height<=h);assert.ok(items[1].width>=160);
+test('landscape accommodates every theme outside the larger notebook, portrait stays empty',()=>{
+ const cases=[[760,390,{left:240,top:55,right:464,bottom:341}],[1194,834,{left:325,top:100,right:814,bottom:725}],[1440,1024,{left:410,top:140,right:942,bottom:820}]];
+ for(const [w,h,book] of cases){const obstacles=[{left:book.right-5,top:book.top,right:book.right+65,bottom:book.bottom}];
+  for(const preset of DESK_PRESETS){const bounds={left:0,top:52,right:w,bottom:h};const items=landscapeDeskItems(bounds,book,obstacles,{gap:10,presetId:preset.id});
+   assert.deepEqual(items.map(x=>x.id),deskSceneItems(preset.id).map(x=>x.id));
+   for(const p of items){assert.ok(p.left>=0&&p.top>=bounds.top&&p.left+p.width<=w+1e-6&&p.top+p.height<=h+1e-6);assert.ok(p.width<book.right-book.left);assert.ok(p.side==='left'?p.left+p.width<book.left:p.left>obstacles[0].right);}
+   for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];assert.ok(a.left+a.width<=b.left||b.left+b.width<=a.left||a.top+a.height<=b.top||b.top+b.height<=a.top);}
+   assert.deepEqual(landscapeDeskItems({left:0,top:56,right:390,bottom:844},book,obstacles,{presetId:preset.id}),[]);
+  }
  }
 });
