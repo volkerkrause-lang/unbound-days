@@ -379,3 +379,28 @@ test('independent cookbook refuses same-recipe conflicts and a deletion that str
  local.entries[key]=mk([]);remote.data.entries[key]=mk([recipe],[{id:'planned',recipeId:'r'}]);
  assert.equal(independentCookbook(local,remote,reconcile(local,remote,empty())),null);
 });
+
+test('unchanged remote revision is downloaded once during a persistent conflict, even after partial cookbook sync',async()=>{
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+ try{
+  const base={...empty(),entries:{note:'base','meal-planner:data':JSON.stringify({recipes:[],meals:[]})}};
+  const local={...structuredClone(base),entries:{...base.entries,note:'local draft'},_cloud:{revision:1,base:structuredClone(base),partialRecipeBase:[]}};
+  let remote={...structuredClone(base),entries:{...base.entries,note:'remote draft',large:'x'.repeat(100000)}},revision=2;
+  let report,reads=0,metadata=0;
+  const client={from:()=>({select:columns=>({limit:async()=>{
+   if(columns==='revision'){metadata++;return {data:[{revision}]};}
+   reads++;return {data:[{revision,data:structuredClone(remote)}]};
+  }})}),rpc:()=>assert.fail('unresolved conflict must never write')};
+  const sync=createSync({client,getState:()=>local,empty,apply:()=>assert.fail('unresolved draft must not be overwritten'),persist:async()=>{},status(){},conflict:r=>{report=r;}});
+  await sync.sync();
+  const before=sync.usage.downloadBytes;
+  for(let i=0;i<10;i++)await sync.sync();
+  assert.equal(reads,1);assert.equal(metadata,10);assert.ok(sync.usage.downloadBytes-before<300);
+  assert.equal(local._cloud.revision,1);assert.equal(local.entries.note,'local draft');
+  assert.ok(report.conflicts.some(c=>c.path.join('/')==='entries/note'));
+  remote.entries.note='updated remotely';revision++;
+  await sync.sync();assert.equal(reads,2);assert.equal(report.revision,3);
+  await sync.sync();assert.equal(reads,2);
+  await sync.sync({force:true});assert.equal(reads,3,'explicit refresh can still request the full copy');
+ }finally{delete globalThis.navigator;}
+});

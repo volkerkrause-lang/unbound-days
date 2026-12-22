@@ -191,6 +191,10 @@ const missingLearningRPC=error=>['PGRST202','42883'].includes(error?.code);
 export const cloudSaveDelay=(first,now)=>Math.max(0,Math.min(3000,10000-(now-first)));
 export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null}){
  let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true,expandedEntries=true,sectionProtocol=!!cacheIdentity;
+ // Last validated server snapshot, scoped to this active sync engine only.
+ // In a conflict the durable acknowledged base MUST stay at its old revision;
+ // this separate in-memory copy avoids repeatedly downloading the same remote.
+ let lastRemote=null;
  // Counts and estimated uncompressed JSON bytes only; never retain payloads or send analytics.
  const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,reopenReuse:0,downloadBytes:0,uploadBytes:0};
  const bytes=value=>{try{return new TextEncoder().encode(JSON.stringify(value)??'').byteLength;}catch{return 0;}};
@@ -235,17 +239,21 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   if(!force&&requireFullRead&&await reusableAcknowledgedBase(cacheIdentity,cached)){
    try{validate(cached.base);verifiedReopen=true;}catch{/* full read */}
   }
-  if(!force&&(!requireFullRead||verifiedReopen)&&cached?.revision&&cached.base&&!Array.isArray(cached.partialRecipeBase)){
+  const reusableBase=(!requireFullRead||verifiedReopen)&&cached?.revision&&cached.base&&!Array.isArray(cached.partialRecipeBase);
+  if(!force&&(reusableBase||lastRemote)){
    const {data:metaRows,error:metaError}=await selectNotebook('revision','metadataReads');if(metaError)throw metaError;
    const meta=metaRows?.[0]||null;
-   if(!meta)return null;
-   if(Number(cached.revision)===Number(meta.revision)){
-    requireFullRead=false;if(verifiedReopen)usage.reopenReuse++;
+   if(!meta){lastRemote=null;return null;}
+   if(reusableBase&&Number(cached.revision)===Number(meta.revision)){
+    lastRemote=null;requireFullRead=false;if(verifiedReopen)usage.reopenReuse++;
     return {data:cached.base,revision:meta.revision,baseSeal:cached.baseSeal};
+   }
+   if(lastRemote&&Number(lastRemote.revision)===Number(meta.revision)){
+    requireFullRead=false;return {...lastRemote,fullRead:false};
    }
    // A fresh device or old format always loads a complete notebook. A retained
    // acknowledged base can use a contiguous journal; old clients create gaps.
-   if(learningProtocol&&Number(meta.revision)>Number(cached.revision)&&!cached.partialTaskBase?.length&&
+   if(reusableBase&&learningProtocol&&Number(meta.revision)>Number(cached.revision)&&!cached.partialTaskBase?.length&&
       (sectionProtocol||Object.keys(cached.base.entries||{}).some(expandedEntries?incrementalKey:learningRecordKey))){
     let delta;
     try{
@@ -259,7 +267,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
       if(reconstructed){
        validate(reconstructed.data);
        reconstructed.baseSeal=await acknowledgedBaseSeal(cacheIdentity,reconstructed.revision,reconstructed.data);
-       requireFullRead=false;if(verifiedReopen)usage.reopenReuse++;return reconstructed;
+       requireFullRead=false;if(verifiedReopen)usage.reopenReuse++;lastRemote=reconstructed;return reconstructed;
       }
      }
     }catch{/* Read-only capability probe failed. Full read is always safe. */}
@@ -269,6 +277,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   requireFullRead=false;
   const row=rows?.[0]||null;
   if(row){validate(row.data);row.baseSeal=await acknowledgedBaseSeal(cacheIdentity,row.revision,row.data);row.fullRead=true;}
+  lastRemote=row&&active()&&!blocked()&&Number.isSafeInteger(Number(row.revision))&&Number(row.revision)>0?row:null;
   return row;
  }
  async function sync(options={}){
@@ -423,6 +432,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     const baseSeal=await acknowledgedBaseSeal(cacheIdentity,confirmed.revision,content);
     if(!active()||blocked())return;
     if(baseSeal)confirmed.baseSeal=baseSeal;
+    lastRemote=null;
     if(setCloud)setCloud(confirmed);
     else apply(storedContent(cloudContent(getState())),confirmed);
     lastStage='record cloud save on device';
@@ -440,7 +450,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   // Writes are already local. Coalesce bursts but never postpone cloud work indefinitely.
   timer=setTimeout(sync,cloudSaveDelay(queuedAt,now));
  }
- return {sync,queue,flushRender,stop(){clearTimeout(timer);queuedAt=null;pendingRender=false;},get usage(){return {...usage};},get busy(){return busy;},get checked(){return checked;},get stage(){return lastStage;}};
+ return {sync,queue,flushRender,stop(){clearTimeout(timer);queuedAt=null;pendingRender=false;lastRemote=null;},get usage(){return {...usage};},get busy(){return busy;},get checked(){return checked;},get stage(){return lastStage;}};
 }
 
 // Restore device-only defaults before validating a cloud snapshot.
