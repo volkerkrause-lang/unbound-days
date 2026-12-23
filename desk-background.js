@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.366';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.366';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.366';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.367';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.367';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.367';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -631,6 +631,19 @@ body.desk-enabled #app > .cover-scene{
  body.desk-enabled.desk-custom{background-attachment:scroll!important}
 }
 
+/* Landscape phones use the same wide closed-cover shape with the original
+   desk and saved custom photographs as with the measured built-in presets.
+   Leave the tablet/desktop and portrait rules, and the open book, unchanged.
+   Fit the entire silhouette with enlargeLandscapeCover after layout. */
+@media(orientation:landscape) and (max-height:520px) and (max-width:1100px){
+ body.desk-enabled:not(.desk-preset) #app > .cover-scene{
+  justify-content:center!important;align-items:center!important;padding:0 clamp(34px,5vw,74px) 28px 0!important;overflow:visible!important;
+ }
+ body.desk-enabled:not(.desk-preset) #app > .cover-scene > .cover-book{
+  left:0!important;right:auto!important;top:auto!important;margin:0!important;transform:translateY(5px)!important;transition:none!important;flex:none!important;
+  width:min(48vw,92dvh,870px)!important;height:auto!important;min-height:0!important;aspect-ratio:1.28/1!important;max-width:none!important;
+ }
+}
 @media(orientation:landscape){
  #app > .cover-scene > .cover-book{
   scale:var(--landscape-cover-scale,1);

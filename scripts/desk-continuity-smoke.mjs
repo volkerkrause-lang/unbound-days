@@ -4,7 +4,7 @@ const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 const notebook={version:1,events:[],tasks:[{id:'keep-task',title:'Keep me'}],notes:[],habits:[],entries:{},ink:{},settings:{cover:45,owner:'Demo',favorites:[],selectedCalendars:[],ink:'#313a41'}};
 try{
- for(const [width,height] of [[360,780],[390,844],[834,1194],[844,390],[1194,834],[1440,1024]]){
+ for(const [width,height] of [[360,780],[390,844],[834,1194],[760,390],[844,390],[915,412],[1194,834],[1440,1024]].filter(([w])=>!process.env.DESK_VIEWPORT||w===Number(process.env.DESK_VIEWPORT))){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,serviceWorkers:'block'});
   page.setDefaultTimeout(45000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -24,12 +24,13 @@ try{
    const state=await inspect();assert.equal(state.scene,'none',JSON.stringify(state));assert.equal(state.sceneColour,'rgba(0, 0, 0, 0)',JSON.stringify(state));
    assert.ok(state.scenePseudo==='none'||state.scenePseudoDisplay==='none');
    assert.ok(state.book.width>100&&state.book.height>100&&!state.overflow,JSON.stringify(state));
+   if(height<width&&height<=520){assert.ok(Math.abs(state.book.width/state.book.height-1.28)<.025,JSON.stringify(state));assert.ok(state.book.width>state.book.height);assert.ok(state.physical.every(r=>r.left>=-2&&r.right<=width+2&&r.top>=state.headerBottom-2&&r.bottom<=height+2),JSON.stringify(state));}
    if(height<width&&mode==='custom'){assert.ok(state.physical.every(r=>r.left>=-2&&r.right<=width+2&&r.top>=state.headerBottom-2&&r.bottom<=height+2),JSON.stringify(state));console.log('custom landscape fit',width,height,state.scale);}
    if(mode==='custom'){assert.match(state.body,/blob:/);assert.ok(!state.bodyPseudo.includes('blob:'),'no second custom photo on a pseudo-element');}
    else assert.match(state.body,/top_down_angled/);
   };
   await picker.click();await page.locator('[data-desk=wood]').click();
-  if(height>width)await continuous('wood');
+  if(height>width||height<=520)await continuous('wood');
   // High-contrast synthetic pattern deliberately crosses the inset scene edges,
   // making the old double-painted border conspicuous without user images.
   const image=await page.evaluate(()=>{
@@ -67,7 +68,7 @@ try{
   }
 
   if(width===390){
-   await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>innerWidth===844);await continuous('custom');
+   await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>innerWidth===844&&document.querySelector('.cover-book').getBoundingClientRect().width/document.querySelector('.cover-book').getBoundingClientRect().height>1.25);await continuous('custom');
    await page.setViewportSize({width,height});await page.waitForFunction(()=>innerWidth===390);await continuous('custom');
    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.body.classList.contains('desk-custom'));await continuous('custom');
   }
