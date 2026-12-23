@@ -1,6 +1,6 @@
-import {summarizeSurvey} from './survey-summary.js?v=0.4.364';
-import {surveyTemplates,templateDraft,privateTemplate,editableTemplateCopy} from './survey-templates.js?v=0.4.364';
-import {surveyInvitation,surveyInvitationEmail,responseCell,surveyCsv,surveyDay,filterSurveyRows,surveyDayTotals} from './survey-distribution.js?v=0.4.364';
+import {summarizeSurvey} from './survey-summary.js?v=0.4.365';
+import {surveyTemplates,templateDraft,privateTemplate,editableTemplateCopy} from './survey-templates.js?v=0.4.365';
+import {surveyInvitation,surveyInvitationEmail,responseCell,surveyCsv,surveyDay,filterSurveyRows,surveyDayTotals} from './survey-distribution.js?v=0.4.365';
 const panel=document.querySelector('#survey-content');
 const status=document.querySelector('#survey-status');
 const heading=document.querySelector('h1');
@@ -29,7 +29,7 @@ const backControl=document.querySelector('#survey-back');
 const listBack=document.querySelector('#survey-list-back');
 const labels=q=>q.kind==='rating'?['1','2','3','4','5']:q.options;
 const onlineOnly='Could not reach Unbound Surveys. Check your connection and try again.';
-const {accountConfig}=await import('./account-config.js?v=0.4.364');
+const {accountConfig}=await import('./account-config.js?v=0.4.365');
 function failure(error){
  if(error?.code==='PGRST202'||error?.code==='42P01'||error?.code==='PGRST205')return 'Sharing is not enabled on this Unbound environment yet. You can still design and preview a survey.';
  if(error?.message==='survey_unavailable')return 'This survey is closed, full or unavailable.';
@@ -227,7 +227,7 @@ if(shared!==null){
   }
  }catch(error){setScreen('Survey unavailable','');notice(failure(error));}
 }else{
- account=await import('./accounts.js?v=0.4.364');
+ account=await import('./accounts.js?v=0.4.365');
  let contractVersion=1,managementAvailable=false;
  if(account.user){
   await Promise.all([
@@ -740,7 +740,7 @@ if(shared!==null){
    if(!preview.hidden){preview.hidden=true;button.textContent='Show QR code';return;}
    button.disabled=true;
    try{
-    const {drawSurveyQr}=await import('./survey-qr.js?v=0.4.364');
+    const {drawSurveyQr}=await import('./survey-qr.js?v=0.4.365');
     if(!preview.isConnected||activeInvite!==invite)return;
     if(!preview.firstChild){
      const canvas=document.createElement('canvas');
@@ -761,7 +761,7 @@ if(shared!==null){
    const title=selected.title,scope=pdfScope,summary=summarizeSurvey(selected.questions,selectedResponses);
    button.disabled=true;button.textContent='Preparing PDF…';
    try{
-    const {surveyReportPdf}=await import('./survey-report-pdf.js?v=0.4.364');
+    const {surveyReportPdf}=await import('./survey-report-pdf.js?v=0.4.365');
     const file=await surveyReportPdf({title,summary,scope});
     if(!button.isConnected)return;
     const href=URL.createObjectURL(file),anchor=document.createElement('a');

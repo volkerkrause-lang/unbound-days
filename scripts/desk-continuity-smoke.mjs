@@ -47,21 +47,23 @@ try{
   await page.waitForFunction(()=>document.body.classList.contains('desk-custom'));
   await continuous('custom');
   await page.screenshot({path:'/tmp/desk-rim-'+width+'.png'});
-  if(width>height&&height<=900){
+  {
    const ribbon=page.getByRole('button',{name:'Open today'});
    const metrics=await ribbon.evaluate(el=>{
     const r=el.getBoundingClientRect(),label=el.querySelector('span').getBoundingClientRect();
     const pseudo=getComputedStyle(el,'::before'),scale=r.width/el.offsetWidth;
     const stripLeft=r.left+parseFloat(pseudo.left)*scale,stripRight=r.right-parseFloat(pseudo.right)*scale;
-    const book=el.parentElement,page=book.querySelector('.binding-rear');
-    return {buttonWidth:el.offsetWidth,fabricWidth:(stripRight-stripLeft)/scale,labelWithin:label.left>=stripLeft-1&&label.right<=stripRight+1&&label.top>=r.top+1&&label.bottom<=r.bottom-5*scale,aligned:Math.abs(parseFloat(getComputedStyle(el).bottom)-parseFloat(getComputedStyle(page).bottom))<=4&&el.offsetTop<book.offsetHeight};
+    const book=el.parentElement;
+    // Test in the book’s local coordinate system, including rotated covers.
+    const localTop=-parseFloat(getComputedStyle(el).bottom)-el.offsetHeight;
+    return {buttonWidth:el.offsetWidth,fabricWidth:(stripRight-stripLeft)/scale,labelWithin:label.left>=stripLeft-1&&label.right<=stripRight+1&&label.top>=r.top+1&&label.bottom<=r.bottom-5*scale,belowCover:localTop>=-1&&localTop<=2};
    });
-   assert.ok(metrics.buttonWidth>=44&&metrics.fabricWidth>=23&&metrics.labelWithin&&metrics.aligned,JSON.stringify(metrics));
+   assert.ok(metrics.buttonWidth>=44&&metrics.fabricWidth>=23&&metrics.labelWithin&&metrics.belowCover,JSON.stringify(metrics));
    await ribbon.click();
    await page.locator('.book-shell').waitFor();
    await page.getByRole('button',{name:'Home — show notebook cover'}).click();
    await page.locator('.cover-scene .cover-book').waitFor();
-   console.log(width,height,'Today ribbon fabric, text, alignment and tap passed');
+   console.log(width,height,'Today ribbon fabric, text, below-cover position and tap passed');
   }
 
   if(width===390){
