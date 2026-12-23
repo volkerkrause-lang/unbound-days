@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.364';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.364';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.364';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.365';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.365';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.365';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -634,13 +634,12 @@ body.desk-enabled #app > .cover-scene{
   translate:var(--landscape-cover-x,0px) var(--landscape-cover-y,0px);
  }
 }
-/* Keep the compact Today ribbon aligned with the lower page edge.
-   Its 44px touch target contains a 24px fabric strip (::before);
-   shrinking the button itself would collapse the fabric to 4px.
-   Reserve a little room for the label and the notched tip. */
+/* In short landscapes the ribbon starts at the bottom of the front
+   board, not on top of its artwork. Keep the 44px-wide touch target
+   and the fabric long enough for its label and notched tip. */
 @media(orientation:landscape) and (max-height:900px){
  #app > .cover-scene > .cover-book > button.ribbon[data-action="today"]{
-  width:44px!important;height:60px!important;bottom:-19px!important;
+  width:44px!important;height:48px!important;bottom:-48px!important;
   z-index:6!important;padding:3px 0 8px!important;
   font-size:12px!important;
  }
