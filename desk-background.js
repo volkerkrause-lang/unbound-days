@@ -1,6 +1,6 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.365';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.365';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.365';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.366';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.366';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.366';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -413,7 +413,7 @@ function enlargeLandscapeCover(scene,preset){
  const header=document.querySelector('.app-bar')?.getBoundingClientRect();
  const controls=scene.querySelector(':scope > .cover-controls')?.getBoundingClientRect();
  const top=Math.max(header?.bottom||0,controls?.bottom||0)+3;
- const fit=landscapeBookFit(book,obstacles,{left:7,right:innerWidth-7,top,bottom:innerHeight-4},{photo:preset?DESK_PHOTO_SCENES[preset.id]:null,width:innerWidth,height:innerHeight});
+ const fit=landscapeBookFit(book,obstacles,{left:7,right:innerWidth-7,top,bottom:innerHeight-4},{photo:preset?DESK_PHOTO_SCENES[preset.id]:null,width:innerWidth,height:innerHeight,fitPhoto:!!preset});
  style.setProperty('--landscape-cover-scale',String(fit.scale));
  style.setProperty('--landscape-cover-x',fit.x+'px');style.setProperty('--landscape-cover-y',fit.y+'px');
 }
@@ -542,8 +542,11 @@ body.desk-enabled.desk-preset .desk-scene-item{position:absolute;display:block;m
   justify-content:center!important;align-items:center!important;padding:0 clamp(34px,5vw,74px) 28px 0!important;overflow:visible!important;
  }
  body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene>.cover-book{
-  left:0!important;right:auto!important;top:auto!important;margin:0!important;transform:none!important;flex:none!important;
-  width:auto!important;height:min(75dvh,calc(100dvh - 104px),680px)!important;min-height:0!important;aspect-ratio:1/1.28!important;max-width:39vw!important;
+  left:0!important;right:auto!important;top:auto!important;margin:0!important;transform:none!important;transition:none!important;flex:none!important;
+  /* The original desktop desk has a landscape-format notebook.
+     Keep that shape on every photographic preset, then fit the whole
+     book (including its tabs and bookmark) into the empty central band. */
+  width:min(48vw,92dvh,870px)!important;height:auto!important;min-height:0!important;aspect-ratio:1.28/1!important;max-width:none!important;
  }
  @media(max-height:520px){body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene>.cover-book{transform:translateY(5px)!important}body.desk-enabled.desk-preset .cover-scene .ribbon{bottom:-41px!important;height:52px!important}}
 }
