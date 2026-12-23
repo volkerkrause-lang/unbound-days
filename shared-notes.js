@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.368';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.368';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.368';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.368';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.369';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.369';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.369';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.369';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -18,7 +18,7 @@ try{
  invite=inviteCode(sessionStorage.getItem(inviteKey));
 }catch{}
 export const hasSharedInvite=()=>Boolean(invite);
-export const sharedNotesLauncher=()=>`<button type="button" class="shared-notes-launch" data-shared-open=""> <span class="shared-notes-icon">${gift}</span><span><strong>Shared Notes</strong><small>Photos, notes and checklists on one shared page.</small></span><span aria-hidden="true">›</span></button>`;
+export const sharedNotesLauncher=(art="")=>art?`<button type="button" class="shared-notes-launch planner-landing-card planner-landing-shared" data-shared-open=""><span class="planner-landing-copy"><strong>Shared Notes</strong><span>Make lists, share photos and plan together.</span><span class="planner-landing-action">Open shared notes <span aria-hidden="true">→</span></span></span>${art}</button>`:`<button type="button" class="shared-notes-launch" data-shared-open=""> <span class="shared-notes-icon">${gift}</span><span><strong>Shared Notes</strong><small>Photos, notes and checklists on one shared page.</small></span><span aria-hidden="true">›</span></button>`;
 // Generated shopping shares keep a clear suffix even when the owner edits
 // the invitation title. Old ordinary shared notes are never relabelled.
 export const isShoppingPin=n=>/^(?:shopping list|meal shopping\s*·.*)$/iu.test(String(n?.title||'').trim())||/·\s*shopping list$/iu.test(String(n?.title||'').trim());

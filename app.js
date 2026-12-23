@@ -1,29 +1,29 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.368';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.368';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.368';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.368';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.368';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.368';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.368';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.368';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.369';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.369';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.369';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.369';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.369';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.369';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.369';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.369';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.368';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.368';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.368';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.368';
+} from './templates.js?v=0.4.369';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.369';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.369';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.369';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.368';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.368';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.368';
+} from './shared-notes.js?v=0.4.369';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.369';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.369';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.368';
+} from './calendar-weather.js?v=0.4.369';
 import {
   newCovers,
   coverById,
@@ -41,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.368';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.368';
+} from './cover-library.js?v=0.4.369';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.369';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.368';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.368';
+} from './note-media.js?v=0.4.369';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.369';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.368';
-import { createTaskSync } from './google-tasks.js?v=0.4.368';
+} from './event-colours.js?v=0.4.369';
+import { createTaskSync } from './google-tasks.js?v=0.4.369';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.368';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.368';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.368';
-import { createTaskView } from './task-view.js?v=0.4.368';
-import { createTaskWidget } from './task-widget.js?v=0.4.368';
-import { createDictation } from './dictation.js?v=0.4.368';
-import * as Accounts from './accounts.js?v=0.4.368';
-import { mountAccounts } from './account-ui.js?v=0.4.368';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.368';
-import * as Gym from './gym.js?v=0.4.368';
-import * as PackGo from './pack-go.js?v=0.4.368';
-import { createMatrix } from './matrix.js?v=0.4.368';
+} from './tasks.js?v=0.4.369';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.369';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.369';
+import { createTaskView } from './task-view.js?v=0.4.369';
+import { createTaskWidget } from './task-widget.js?v=0.4.369';
+import { createDictation } from './dictation.js?v=0.4.369';
+import * as Accounts from './accounts.js?v=0.4.369';
+import { mountAccounts } from './account-ui.js?v=0.4.369';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.369';
+import * as Gym from './gym.js?v=0.4.369';
+import * as PackGo from './pack-go.js?v=0.4.369';
+import { createMatrix } from './matrix.js?v=0.4.369';
 import {
   dateKey,
   parseDate,
@@ -114,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.368';
-import * as Google from './google.js?v=0.4.368';
+} from './calendar.js?v=0.4.369';
+import * as Google from './google.js?v=0.4.369';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,23 +125,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.368';
+} from './backup-recovery.js?v=0.4.369';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.368';
-import * as Dropbox from './dropbox.js?v=0.4.368';
-import * as Box from './box.js?v=0.4.368';
-import { cloudConfig } from './cloud-config.js?v=0.4.368';
+} from './backup-reminder.js?v=0.4.369';
+import * as Dropbox from './dropbox.js?v=0.4.369';
+import * as Box from './box.js?v=0.4.369';
+import { cloudConfig } from './cloud-config.js?v=0.4.369';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.368';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.368';
+} from './sync.js?v=0.4.369';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.369';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -163,7 +163,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.368';
+} from './planning-builder.js?v=0.4.369';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -177,7 +177,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.368';
+} from './idea-workspace.js?v=0.4.369';
 import {
   isScheduled,
   isComplete,
@@ -186,23 +186,23 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.368';
+} from './rituals.js?v=0.4.369';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.368';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.368';
-import * as TravelPlanner from './travel-planner.js?v=0.4.368';
-import * as MealPlanner from './meal-planner.js?v=0.4.368';
+} from './quick-capture.js?v=0.4.369';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.369';
+import * as TravelPlanner from './travel-planner.js?v=0.4.369';
+import * as MealPlanner from './meal-planner.js?v=0.4.369';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.368';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.368';
+} from './budget-planner.js?v=0.4.369';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.369';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -10754,7 +10754,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.368')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.369')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -10984,7 +10984,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.368').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.369').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
@@ -11073,7 +11073,7 @@ function renderPlanner() {
       esc,
     });
   if (!plannerMode)
-    return `${sharedNotesLauncher()}<div class="planner-choice"><button data-planner-choice="custom"><span class="planner-choice-icon">✦</span><strong>Build Your Own</strong><span>Arrange notes, tick-lists, drawings, voice memos, ratings, timers, deadlines and locations on your own page.</span></button><button data-planner-choice="forms"><span class="planner-choice-icon">▦</span><strong>Choose Your Planning Tool</strong><span>Browse the existing organised collection, complete a form and return to it later.</span></button></div><div data-planner-reminders>${renderFormNotebookReminders({ records, entry, esc })}</div>`;
+    return `<section class="planner-landing" aria-label="Planning Tools">${sharedNotesLauncher(plannerLandingArt("shared"))}<div class="planner-choice"><button type="button" class="planner-landing-card planner-landing-build" data-planner-choice="custom"><span class="planner-landing-copy"><strong>Build Your Own</strong><span>Create a page with notes, lists, sketches and more.</span><span class="planner-landing-action">Build a page <span aria-hidden="true">→</span></span></span>${plannerLandingArt("build")}</button><button type="button" class="planner-landing-card planner-landing-explore" data-planner-choice="forms"><span class="planner-landing-copy"><strong>Choose Your Planning Tool</strong><span>Explore ready-made tools for work, home and life.</span><span class="planner-landing-action">Explore tools <span aria-hidden="true">→</span></span></span>${plannerLandingArt("explore")}</button></div></section><div data-planner-reminders>${renderFormNotebookReminders({ records, entry, esc })}</div>`;
 
   plannerPage = null;
   const templateRecords = savedPlanningForms(records.filter((r) => r.template.id !== 'custom')),
@@ -11096,6 +11096,60 @@ function renderPlanner() {
     .slice(0, 3);
   return `<div class="planner-hub planner-explore"><div class="planner-toolbar">${plannerCategory ? plannerBackButton('planner-categories', 'Back to Categories') : plannerBackButton('planner-root', 'Back to Planning Tools')}</div><section class="planner-my-forms"><div class="planner-section-heading"><div><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p></div><button class="text-action" data-planner-manage>${active.length ? 'View All' : 'Manage My Forms'}</button></div>${recent.length ? `<div class="planner-recent-list">${recent.map((record) => renderSavedFormCard({ record, esc, kind: 'planner-recent-item', subtitle: plannerEditedLabel(record.key), icon: plannerToolIcon(record.template.id, plannerHomeCategory(record.template)?.id) })).join('')}</div>${active.length > 3 ? '<button class="text-action planner-manage-link" data-planner-manage>View All My Forms</button>' : ''}` : '<p class="planner-empty">No forms saved yet <small>Forms you start using will appear here.</small></p>'}</section><section class="planner-explore-forms"><h2 id="planner-explore-heading" tabindex="-1">Explore Forms</h2><p class="planner-guide">Ready-made forms for everyday planning.</p><label class="planner-search-label"><span class="sr-only">Search forms</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search forms..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section></div>`;
 }
+
+// Three small editorial stationery scenes for the planning front page.
+function plannerLandingArt(kind) {
+  const scenes = {
+    shared: `<ellipse cx="96" cy="98" rx="77" ry="14" fill="#174b42" opacity=".1"/>
+      <g transform="translate(15 32) rotate(-13 40 34)" stroke="#4d766e" stroke-width="1.2" stroke-linejoin="round">
+        <rect x="3" y="4" width="72" height="58" rx="6" fill="#d7e6dd"/><path d="M5 11l34 28 33-28M5 56l24-22M72 56L49 34" fill="none"/>
+        <path d="M22 15h33" stroke="#aec5b9"/><circle cx="39" cy="40" r="6" fill="#b47d53" stroke="#88563b"/><path d="M37 40l2 2 4-4" fill="none" stroke="#fff7e7" stroke-width="1.6"/>
+      </g><g transform="translate(85 10) rotate(12 29 38)" stroke="#426b61" stroke-width="1.1">
+        <rect x="2" y="3" width="56" height="68" rx="3" fill="#fffaf0"/><rect x="8" y="9" width="44" height="39" rx="2" fill="#a5d1ce"/>
+        <circle cx="40" cy="18" r="5" fill="#f4d783" stroke="none"/><path d="M8 42l14-18 10 13 9-8 11 15v4H8z" fill="#67988b" stroke="none"/><path d="M9 49l13-9 8 5 11-6 11 8v2" fill="#356e5a" stroke="none"/>
+        <path d="M14 55h32M19 61h22" stroke="#c4b7a2" stroke-linecap="round"/>
+      </g><g transform="translate(52 23) rotate(-4 35 46)" stroke="#427366" stroke-width="1.2">
+        <rect x="0" y="5" width="69" height="85" rx="5" fill="#497d6d"/><rect x="5" y="0" width="69" height="86" rx="5" fill="#fff9e9"/>
+        <path d="M18 15h43" stroke="#8fa79a" stroke-width="2.5" stroke-linecap="round"/>
+        <g fill="none" stroke="#78988b"><rect x="17" y="25" width="9" height="9" rx="1"/><rect x="17" y="41" width="9" height="9" rx="1"/><rect x="17" y="57" width="9" height="9" rx="1"/><path d="M19 29l2 2 4-5M19 45l2 2 4-5" stroke="#477967" stroke-width="1.8"/>
+        <path d="M31 29h28M31 45h22M31 61h29M17 76h41" stroke="#bcbcac" stroke-linecap="round"/></g>
+      </g><g fill="#d3a45c"><circle cx="153" cy="18" r="3"/><circle cx="20" cy="18" r="2"/><path d="M151 75v10m-5-5h10" stroke="#be9150" stroke-width="1.6" stroke-linecap="round"/></g>`,
+    build: `<ellipse cx="92" cy="101" rx="75" ry="12" fill="#8a4938" opacity=".11"/>
+      <g transform="translate(16 16) rotate(-9 42 43)" stroke="#a16b52" stroke-width="1">
+        <rect width="75" height="84" rx="5" fill="#e9ab81"/><path d="M8 12H65M8 24H65M8 36H65M8 48H65M8 60H65M8 72H65" stroke="#c38464" opacity=".5"/>
+        <rect x="8" y="5" width="70" height="83" rx="3" fill="#fff9ed"/><path d="M17 20H62M17 27H54" stroke="#957a6b" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="16" y="37" width="23" height="23" rx="3" fill="#d6e3d6"/><path d="M20 54l5-7 5 5 4-9" stroke="#7b9a87" fill="none" stroke-width="1.8"/>
+        <path d="M46 39h17M46 46h15M46 53h18M17 70H65M17 77H53" stroke="#d1bbab" stroke-linecap="round"/>
+      </g><g transform="translate(85 9) rotate(7 34 42)" stroke="#886f8c" stroke-width="1.2">
+        <rect x="0" y="3" width="64" height="88" rx="4" fill="#bfaac8"/><rect x="4" y="0" width="64" height="87" rx="4" fill="#f8f0fc"/>
+        <path d="M13 13h42M13 20h30" stroke="#a58eab" stroke-width="2" stroke-linecap="round"/>
+        <rect x="13" y="30" width="46" height="12" rx="3" fill="#e3c2cd" stroke="none"/><path d="M17 36h25" stroke="#a17b89" stroke-linecap="round"/>
+        <rect x="13" y="49" width="18" height="19" rx="2" fill="#ecd79b" stroke="none"/><path d="M18 56h8M18 62h8" stroke="#bba265"/>
+        <rect x="36" y="49" width="23" height="19" rx="2" fill="#a8c7be" stroke="none"/><path d="M40 63l5-7 4 4 6-8" fill="none" stroke="#578473"/>
+        <path d="M13 77h45" stroke="#cfc0d0"/>
+      </g><g transform="translate(117 16) rotate(32 16 46)" stroke="#9e653a" stroke-width="1">
+        <rect x="12" y="0" width="8" height="71" rx="2" fill="#e2b45f"/><path d="M15 6v57M20 10h-8" stroke="#a9703f"/><path d="M12 70h8l-4 13z" fill="#e9d4ac"/><path d="M15 80h2l-1 4z" fill="#4d433a"/>
+      </g><g stroke="#b2765d" stroke-width="1.6" stroke-linecap="round"><path d="M24 8v9m-4.5-4.5h9M151 92v8m-4-4h8"/><circle cx="162" cy="31" r="2" fill="#d5a563" stroke="none"/></g>`,
+    explore: `<ellipse cx="94" cy="103" rx="81" ry="12" fill="#264982" opacity=".09"/>
+      <g transform="translate(13 22) rotate(-9 35 34)" stroke="#627e9b" stroke-width="1.1"><rect width="63" height="69" rx="6" fill="#adc6dc"/><rect x="5" y="3" width="63" height="69" rx="4" fill="#fffaf0"/>
+        <path d="M13 14h46" stroke="#99abc1" stroke-width="2.5" stroke-linecap="round"/><path d="M15 46h11V31H15z" fill="#8aaf9b" stroke="none"/><path d="M30 46h11V24H30z" fill="#d6ae69" stroke="none"/><path d="M45 46h11V19H45z" fill="#8ea9c6" stroke="none"/>
+        <path d="M14 55h43M14 62h29" stroke="#c9c3b5" stroke-linecap="round"/>
+      </g><g transform="translate(51 9) rotate(7 42 45)" stroke="#526b8d" stroke-width="1.2">
+        <rect x="2" y="8" width="80" height="90" rx="7" fill="#567b9d"/>
+        <rect x="6" y="4" width="75" height="88" rx="4" fill="#d4cec1"/><rect x="9" y="0" width="73" height="88" rx="4" fill="#fff9e9"/>
+        <path d="M82 17h10v15H82" fill="#c58b6b"/><path d="M82 37h10v15H82" fill="#83aa91"/><path d="M82 57h10v15H82" fill="#dcbf76"/>
+        <path d="M31 13h36" stroke="#7b99a4" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="22" y="25" width="16" height="16" rx="4" fill="#dce9db" stroke="none"/><path d="M30 36v-7m0 4l-4-3m4 3l4-3" stroke="#66896c" stroke-width="1.5" stroke-linecap="round"/>
+        <rect x="45" y="25" width="16" height="16" rx="4" fill="#f7e2b6" stroke="none"/><path d="M50 29v8h7m-5-7h4" fill="none" stroke="#b28b45" stroke-linecap="round"/>
+        <rect x="22" y="48" width="16" height="16" rx="4" fill="#e8d8e5" stroke="none"/><path d="M26 53h8v7h-8zM30 53v7" stroke="#987692" fill="none"/>
+        <rect x="45" y="48" width="16" height="16" rx="4" fill="#d5e4f1" stroke="none"/><path d="M50 59l3-7 3 7z" fill="#7499b6" stroke="none"/>
+        <path d="M22 75h42" stroke="#b9bdbe" stroke-linecap="round"/>
+        <path d="M7 13c-12 0-12 9 0 9M7 33c-12 0-12 9 0 9M7 53c-12 0-12 9 0 9M7 73c-12 0-12 9 0 9" stroke="#8b9ca4" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+      </g><g transform="translate(126 57) rotate(12 17 23)" stroke="#ac8452" stroke-width="1.1"><rect width="32" height="40" rx="3" fill="#e9cb8b"/><path d="M6 11h20M6 18h17M6 25h20M6 32h12" stroke="#b89b64" stroke-linecap="round"/><path d="M0 8h32" stroke="#ac8452" stroke-width="2"/></g><path d="M150 20v11m-5.5-5.5h11M33 11v8m-4-4h8" stroke="#9aaeae" stroke-width="1.6" stroke-linecap="round"/><circle cx="164" cy="44" r="2" fill="#d2ae67"/>`
+  };
+  return `<span class="planner-landing-art" aria-hidden="true"><svg viewBox="0 0 180 120" xmlns="http://www.w3.org/2000/svg" focusable="false">${scenes[kind] || ''}</svg></span>`;
+}
+
 function plannerHomeCategory(t) {
   return plannerCategories.find((c) => c.templates.includes(t.id));
 }
