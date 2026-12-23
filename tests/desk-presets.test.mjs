@@ -92,3 +92,17 @@ test('landscape enlargement respects short height and the photo safe band',()=>{
  assert.ok(rects.every(r=>r.top>=bounds.top-1e-6&&r.bottom<=bounds.bottom+1e-6));
  assert.ok(deskPhotoFits(DESK_PHOTO_SCENES.walnut,844,390,rects[0],rects.slice(1)));
 });
+
+test('wide preset cover fits the measured photo band even when initially too wide',()=>{
+ const book={left:180,right:690,top:60,bottom:458};
+ const children=[{left:690,right:756,top:80,bottom:160},{left:200,right:244,top:458,bottom:506}];
+ const bounds={left:7,right:837,top:43,bottom:386};
+ const photo=DESK_PHOTO_SCENES.walnut;
+ assert.equal(deskPhotoFits(photo,844,390,book,children),false);
+ const fit=landscapeBookFit(book,children,bounds,{width:844,height:390,photo,fitPhoto:true});
+ const cx=(book.left+book.right)/2,cy=(book.top+book.bottom)/2;
+ const rects=[book,...children].map(r=>({left:cx+(r.left-cx)*fit.scale+fit.x,right:cx+(r.right-cx)*fit.scale+fit.x,top:cy+(r.top-cy)*fit.scale+fit.y,bottom:cy+(r.bottom-cy)*fit.scale+fit.y}));
+ assert.ok(fit.scale<1);
+ assert.ok(deskPhotoFits(photo,844,390,rects[0],rects.slice(1)));
+ assert.ok(rects.every(r=>r.top>=bounds.top-1e-6&&r.bottom<=bounds.bottom+1e-6));
+});
