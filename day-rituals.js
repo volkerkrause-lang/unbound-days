@@ -1,4 +1,4 @@
-import { addDays, isoWeek } from './calendar.js?v=0.4.371';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.372';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -71,7 +71,7 @@ export function ritualPriorityPatch(task, day, entries={}) {
 }
 
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.371';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.372';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;
@@ -107,40 +107,61 @@ export function ritualWeekGlance(day,eventsOn){
  }}
  return {count:items.length,highlights:items.slice(0,3)};
 }
-const choices={open:{weather:'Weather',meal:'Meal tonight',habits:'Habits',weekly:'Weekly glance'},close:{meal:'Meal tonight',habits:'Habits',tomorrow:'Tomorrow peek',reflection:'Reflection line'}};
+const choices={open:{weather:'Weather',meal:'Meal tonight',habits:'Habits',weekly:'Look ahead (appointments)'},close:{meal:'Meal tonight',habits:'Habits',tomorrow:'Tomorrow peek',reflection:'Reflection line'}};
 export function ritualStripChoices(mode){return choices[mode]||{};}
 export function ritualStripPrefs(mode,value){return Object.fromEntries(Object.keys(ritualStripChoices(mode)).map(key=>[key,value?.[mode]?.[key]!==false]));}
 
-// Weekly notebook rituals: Monday-based, with a user-selected review horizon.
-import {ritualProgress} from './rituals.js?v=0.4.371';
-export const weekReviewDay=value=>value==='sunday'?'sunday':'friday';
-export function weekRitualPeriod(day,reviewDay,today=day){
- if(!validDate(day)||!validDate(today))return null;
- const start=addDays(day,-((ritualWeekday(day)+6)%7));
- const end=addDays(start,6),reviewEnd=addDays(start,weekReviewDay(reviewDay)==='sunday'?6:4);
- const through=today<start?null:today<reviewEnd?today:reviewEnd;
- const dates=Array.from({length:7},(_,i)=>addDays(start,i));
- const prefix='week:'+start+':';
- return {start,end,reviewEnd,through,dates,keys:{opened:prefix+'ritual-opened',closed:prefix+'ritual-closed',focus:prefix+'ritual-focus',reflection:prefix+'ritual-reflection',next:prefix+'ritual-next'}};
+
+// Compare calendar dates rather than elapsed milliseconds: DST and year
+// boundaries must never produce an off-by-one countdown.
+export function countdownDays(target,today){
+ if(!validDate(target)||!validDate(today))return null;
+ return Math.round((Date.parse(target+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
 }
-export function weekRitualSummary(period,tasks=[],habits=[],entries={}){
- const {start,through}=period||{};
- const completed=new Map(),priorities=[];
- if(through)for(let d=start;d<=through;d=addDays(d,1)){
-  for(const t of dayRitualTasks(tasks,d).completed)completed.set(t.id,t);
-  for(const key of dayRitualKeys(d).priorities){
-   const linked=entries[key+':taskId'],task=linked&&tasks.find(t=>t.id===linked);
-   if(task&&!task.deleted&&task.done&&(task.completedOn===d||!task.completedOn&&task.date===d)){
-    priorities.push({key,title:task.title,taskId:task.id});completed.set(task.id,task);
-   }else if(!linked&&String(entries[key]||'').trim()&&entries[key+':done']==='true')priorities.push({key,title:entries[key]});
+export function appointmentLookahead(day,mode='week',from=day,to=day){
+ if(!validDate(day))return null;
+ if(mode==='week')return {start:day,end:addDays(day,6),mode};
+ if(mode==='month')return {start:day,end:addDays(day,29),mode};
+ if(mode==='custom'&&validDate(from)&&validDate(to)&&countdownDays(to,from)>=0&&countdownDays(to,from)<=365)return {start:from,end:to,mode};
+ return null;
+}
+export function countdownPinKey(item){
+ if(!item||typeof item.id!=='string'||!item.id||!validDate(item.date))return null;
+ return 'countdown:v1:'+encodeURIComponent(item.id)+(item.recurring?':'+item.date:'');
+}
+export function appointmentLookaheadItems(range,eventsOn){
+ if(!range||!validDate(range.start)||!validDate(range.end)||countdownDays(range.end,range.start)<0||countdownDays(range.end,range.start)>365)return [];
+ const rows=new Map();
+ for(let date=range.start;date<=range.end;date=addDays(date,1)){
+  for(const e of eventsOn(date)||[]){
+   if(!e?.id||e.deleted||e.source==='notebook-reminder'||e.mealPlannerRecipeId)continue;
+   const recurring=!!e.repeat&&e.repeat!=='none';
+   if(!recurring&&e.date!==date)continue; // one countdown for a multi-day appointment
+   const title=String(e.title||'').trim();if(!title)continue;
+   const item={id:e.id,date,title,time:e.time||'',recurring,external:!!e.google||e.source==='microsoft-calendar',calendar:e.google?.calendar||'',birthday:e.eventType==='birthday'||e.birthday===true};
+   const key=countdownPinKey(item);
+   if(key&&!rows.has(key))rows.set(key,{...item,key});
   }
  }
- const rituals=habits.filter(h=>!h.deleted).map(h=>({id:h.id,title:h.title,...(through?ritualProgress(h,start,through):{completed:0,scheduled:0,percent:0})}));
- const done=rituals.reduce((n,h)=>n+h.completed,0),due=rituals.reduce((n,h)=>n+h.scheduled,0);
- const badges=[];
- if(completed.size)badges.push({icon:'✓',title:'Making things happen',detail:completed.size+' task'+(completed.size===1?'':'s')+' completed'});
- if(priorities.length)badges.push({icon:'◎',title:'Focused on what matters',detail:priorities.length+' priorit'+(priorities.length===1?'y':'ies')+' achieved'});
- if(due&&done===due)badges.push({icon:'✦',title:'Ritual rhythm',detail:'Every scheduled repetition completed'});
- else if(done)badges.push({icon:'🌱',title:'Small steps add up',detail:done+' ritual repetition'+(done===1?'':'s')+' completed'});
- return {completed:[...completed.values()],priorities,rituals,done,due,percent:due?Math.round(done/due*100):null,badges};
+ return [...rows.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.title.localeCompare(b.title));
+}
+export function countdownPins(entries={}){
+ const rows=[];
+ for(const [key,value] of Object.entries(entries)){
+  if(!key.startsWith('countdown:v1:')||typeof value!=='string')continue;
+  try{
+   const pin=JSON.parse(value);
+   if(countdownPinKey(pin)!==key||typeof pin.title!=='string'||!pin.title.trim())continue;
+   rows.push({...pin,key});
+  }catch{/* malformed data stays untouched in the notebook */}
+ }
+ return rows;
+}
+export function resolveCountdownPin(pin,events,today,authoritative=false){
+ const event=(events||[]).find(e=>e.id===pin.id);
+ if(event?.deleted)return {...pin,unavailable:true,days:null};
+ if(event&&pin.recurring&&(!event.repeat||event.repeat==='none'||!validDate(pin.date)||!eventOnDate(event,pin.date)))return {...pin,unavailable:true,days:null};
+ if(!event&&(!pin.external||authoritative))return {...pin,unavailable:true,days:null};
+ const date=event&&!pin.recurring&&validDate(event.date)?event.date:pin.date;
+ return {...pin,date,title:event?.title||pin.title,days:countdownDays(date,today),savedDate:!event};
 }

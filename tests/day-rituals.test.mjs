@@ -161,25 +161,36 @@ test('weekly worlds have unique focal compositions, seasonal movement and an ind
  assert.equal(ritualSceneFor('2026-12-28').motif,'new-year');
 });
 
-import {weekReviewDay,weekRitualPeriod,weekRitualSummary} from '../day-rituals.js';
-test('weekly review defaults to Friday, can be Sunday, and uses a Monday key across the year boundary',()=>{
- assert.equal(weekReviewDay(undefined),'friday');assert.equal(weekReviewDay('sunday'),'sunday');
- const fri=weekRitualPeriod('2027-01-01','friday','2027-01-02');
- assert.equal(fri.start,'2026-12-28');assert.equal(fri.end,'2027-01-03');assert.equal(fri.reviewEnd,'2027-01-01');assert.equal(fri.through,'2027-01-01');
- assert.equal(fri.keys.focus,'week:2026-12-28:ritual-focus');
- const sun=weekRitualPeriod('2027-01-01','sunday','2027-01-02');
- assert.equal(sun.reviewEnd,'2027-01-03');assert.equal(sun.through,'2027-01-02');
- assert.equal(weekRitualPeriod('2027-01-04','friday','2027-01-02').through,null);
+
+import {appointmentLookahead,appointmentLookaheadItems,countdownDays,countdownPins,countdownPinKey,resolveCountdownPin} from '../day-rituals.js';
+import {eventOnDate} from '../calendar.js';
+test('lookahead supports 7, 30 and custom dates across new year and DST',()=>{
+ assert.deepEqual(appointmentLookahead('2026-12-23'),{start:'2026-12-23',end:'2026-12-29',mode:'week'});
+ assert.equal(appointmentLookahead('2026-12-23','month').end,'2027-01-21');
+ assert.equal(appointmentLookahead('2026-12-23','custom','2027-03-27','2027-03-29').end,'2027-03-29');
+ assert.equal(appointmentLookahead('2026-12-23','custom','2028-01-01','2027-01-01'),null);
+ assert.equal(appointmentLookahead('2026-12-23','custom','2027-01-01','2028-01-02'),null);
+ assert.equal(countdownDays('2027-03-29','2027-03-27'),2);
+ assert.equal(countdownDays('2027-01-01','2026-12-31'),1);
+ assert.equal(countdownDays('2026-12-25','2026-12-25'),0);
+ assert.equal(countdownDays('2026-12-25','2026-12-26'),-1);
 });
-test('weekly review counts actual completed tasks once, priorities and repetitions, not future due days',()=>{
- const p=weekRitualPeriod('2026-12-25','friday','2026-12-25');
- const tasks=[{id:'t',title:'Done',date:'2026-12-20',done:true,completedOn:'2026-12-23'},{id:'partial',title:'Future',date:'2026-12-26',done:true,completedOn:'2026-12-26'},{id:'deleted',date:'2026-12-23',done:true,deleted:true}];
- const habits=[{id:'h',title:'Water',frequency:'daily',startDate:'2026-12-21',checks:['2026-12-23'],dailyTargets:{'2026-12-21':2},occurrenceChanges:{'2026-12-23:2':{done:true}}}];
- const entries={'day:2026-12-23:priority:1':'Done','day:2026-12-23:priority:1:taskId':'t','day:2026-12-24:priority:1':'Walk','day:2026-12-24:priority:1:done':'true'};
- const s=weekRitualSummary(p,tasks,habits,entries);
- assert.equal(s.completed.length,1);assert.equal(s.priorities.length,2);assert.equal(s.done,2);assert.equal(s.due,10);assert.equal(s.percent,20);assert.equal(s.badges.length,3);
- const sunday=weekRitualSummary(weekRitualPeriod('2026-12-27','sunday','2026-12-27'),tasks,habits,entries);
- assert.equal(sunday.due,14);assert.equal(sunday.completed.length,2);
- const empty=weekRitualSummary(weekRitualPeriod('2027-01-04','friday','2026-12-25'),tasks,habits,entries);
- assert.equal(empty.percent,null);assert.equal(empty.badges.length,0);
+test('lookahead distinguishes repeat occurrences, deduplicates multi-day events, skips tasks and meal reminders',()=>{
+ const events=[{id:'xmas',title:'Christmas',date:'2026-12-25',lastDate:'2026-12-26'},{id:'call',title:'Call',date:'2026-12-23',repeat:'daily'},{id:'reminder',title:'Remember',date:'2026-12-23',source:'notebook-reminder'},{id:'meal',title:'Dinner',date:'2026-12-23',mealPlannerRecipeId:'test'},{id:'deleted',title:'Deleted',date:'2026-12-24',deleted:true}];
+ const rows=appointmentLookaheadItems(appointmentLookahead('2026-12-23'),d=>events.filter(e=>eventOnDate(e,d)));
+ assert.equal(rows.length,8);
+ assert.equal(rows.filter(e=>e.id==='xmas').length,1);
+ assert.equal(new Set(rows.map(e=>e.key)).size,8);
+ assert.equal(rows[0].date,'2026-12-23');
+});
+test('countdown pins are independent notebook strings, track edit date, and never revive deleted local events',()=>{
+ const e={id:'xmas',title:'Christmas',date:'2026-12-25',recurring:false,external:false},key=countdownPinKey(e);
+ assert.equal(countdownPins({[key]:JSON.stringify(e),bad:'ignore'}).length,1);
+ assert.equal(resolveCountdownPin(e,[e],'2026-12-23').days,2);
+ assert.equal(resolveCountdownPin(e,[{...e,date:'2026-12-26'}],'2026-12-23').days,3);
+ assert.equal(resolveCountdownPin(e,[],'2026-12-23').unavailable,true);
+ assert.equal(resolveCountdownPin({...e,external:true},[],'2026-12-23').savedDate,true);
+ const r={...e,recurring:true};
+ assert.equal(resolveCountdownPin(r,[{...e,repeat:'yearly',exdates:['2026-12-25']}],'2026-12-23').unavailable,true);
+ assert.equal(countdownPinKey(r)!==key,true);
 });
