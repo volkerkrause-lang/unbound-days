@@ -1,12 +1,12 @@
-import {shoppingCaptureItems} from './quick-capture.js?v=0.4.367';
-import {pageDictation} from './dictation.js?v=0.4.367';
-import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.367';
-import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.367';
-import {featureHelpIcon} from './feature-help.js?v=0.4.367';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.367';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.367';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.367';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.367';
+import {shoppingCaptureItems} from './quick-capture.js?v=0.4.368';
+import {pageDictation} from './dictation.js?v=0.4.368';
+import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.368';
+import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.368';
+import {featureHelpIcon} from './feature-help.js?v=0.4.368';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.368';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.368';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.368';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.368';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 export const recipeCategories=['Breakfast','Lunch','Dinner','Snacks','Desserts','Uncategorised'];
@@ -566,7 +566,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
       const lines=remainingShoppingLines(d);
       if(!lines.length){toast('There are no remaining shopping items.');return true;}
       if(dataSet.mpShareShopping!==undefined){onShareIngredients('Meal planner · shopping list',lines,{coverPhoto:listCover(d.meals,d.recipes)});return true;}
-      try{await navigator.clipboard.writeText(`Unbound shopping list\n${lines.map(x=>'• '+x).join('\n')}`);toast('Shopping list copied. Paste it wherever you need it.');}catch{toast('Could not copy the list on this device.');}
+      try{await navigator.clipboard.writeText(`Ringbound shopping list\n${lines.map(x=>'• '+x).join('\n')}`);toast('Shopping list copied. Paste it wherever you need it.');}catch{toast('Could not copy the list on this device.');}
       return true;
     }
     if(dataSet.mpShoppingIngredients){

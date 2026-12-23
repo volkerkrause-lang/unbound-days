@@ -44,7 +44,7 @@ test('trip controller supports local calendar permission, jump and explicit pack
  const state={travel:ensure({trips:[{...trip}],bookings:[]}),entries:{}};
  let jump='',opened,modal;
  const planner=create({getState:()=>state,save(){},render(){},openModal:(title,html)=>modal=html,closeModal(){},toast(){},ideas:()=>[],packing:{setView(){}},google:{connected:()=>false},cloud:{},jumpToCalendar:d=>jump=d,openPacking:(f,v)=>opened=[f,v]});
- assert.equal(planner.openTrip('missing'),false);assert.equal(planner.openTrip('t1'),true);assert.match(planner.render(),/Show in Unbound Calendar/);
+ assert.equal(planner.openTrip('missing'),false);assert.equal(planner.openTrip('t1'),true);assert.match(planner.render(),/Show in Ringbound Calendar/);
  await planner.handle({travelLocalCalendar:{checked:true}});assert.equal(state.travel.trips[0].showInCalendar,true);
  await planner.handle({travelJumpCalendar:''});assert.equal(jump,trip.startDate);
  await planner.handle({travelChecklist:'t1'});assert.ok(modal.includes('Create checklist'));assert.equal(state.travel.checklists.length,0);

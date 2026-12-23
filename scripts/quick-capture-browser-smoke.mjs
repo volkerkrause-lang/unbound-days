@@ -57,7 +57,7 @@ try{
  let note=saved.notes.find(item=>item.quickCapture);
  assert.ok(note);assert.equal(note.quickCaptureInbox,true);assert.equal(saved.entries[`note:${note.id}`],'A thought captured on mobile.');
  await page.getByRole('heading',{name:'Quick Notes closed',exact:true}).waitFor();
- await page.getByRole('link',{name:'Open Unbound',exact:true}).click();
+ await page.getByRole('link',{name:'Open Ringbound',exact:true}).click();
  await page.locator('[data-action="open"]').click();
  await page.locator('.section-tabs [data-section="launchpad"]').click();
  await page.locator('.launchpad-layout').waitFor();
@@ -79,7 +79,7 @@ try{
  assert.equal(await page.locator('#modal-title').textContent(),'Quick Preview');
  assert.equal(await page.locator('[data-qc-action="save"]').textContent(),'Save to Ideas');
  const footerLayout=await page.locator('.quick-capture-footer').evaluate(footer=>{const buttons=[...footer.querySelectorAll('a,button')].map(item=>{const rect=item.getBoundingClientRect();return {left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom}});return {buttons,viewportWidth:innerWidth,viewportHeight:innerHeight}});
- assert.equal(footerLayout.buttons.length,3,'share preview exposes Open Unbound, Cancel and Save actions');
+ assert.equal(footerLayout.buttons.length,3,'share preview exposes Open Ringbound, Cancel and Save actions');
  assert.ok(footerLayout.buttons.every(item=>item.left>=0&&item.right<=footerLayout.viewportWidth&&item.top>=0&&item.bottom<=footerLayout.viewportHeight),'all share actions fit inside the mobile viewport');
  assert.ok(footerLayout.buttons.every((item,index)=>index===0||footerLayout.buttons[index-1].right<=item.left),'share actions do not overlap');
  assert.deepEqual(await page.locator('.quick-capture-controls button:not([data-qc-action=ai-photo])').evaluateAll(items=>items.map(item=>item.querySelector('small')?.textContent)),['Type','Camera','Dictate']);
@@ -183,7 +183,7 @@ try{
  await page.locator('.modal-head [data-action="close-modal"]').click();
  await page.locator('.quick-capture-closed').waitFor();
  assert.equal(await page.locator('#app').isVisible(),false,'the top-right X does not reveal the notebook');
- assert.equal(await page.locator('.quick-capture-closed a').getAttribute('href'),'./','the X fallback retains an explicit Open Unbound route');
+ assert.equal(await page.locator('.quick-capture-closed a').getAttribute('href'),'./','the X fallback retains an explicit Open Ringbound route');
  await page.goto(new URL('?quickCapture=1',base).href,{waitUntil:'domcontentloaded'});
  await page.locator('#modal[open] .quick-capture').waitFor();
  await page.locator('[data-qc-text]').fill('Discard this capture');

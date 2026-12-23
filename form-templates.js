@@ -1,7 +1,7 @@
-import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.367';
-import {FORMULA_OPERATIONS,isSummaryFormula,formulaSources,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.4.367';
-import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.4.367';
-import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.4.367';
+import {parseDefinition,formAccent,formPageStyle,formSectionLayout,formSpacerSize} from './planning-builder.js?v=0.4.368';
+import {FORMULA_OPERATIONS,isSummaryFormula,formulaSources,acceptsFormulaOperand,formulaParts,readFormNumber} from './form-calculations.js?v=0.4.368';
+import {TABLE_COLUMN_TYPES,TABLE_TOTALS,tableFormulaFields,TABLE_ROW_OPERATIONS,tableCalculationSources,tableIsNumeric} from './form-tables.js?v=0.4.368';
+import {RULE_ACTIONS,ruleConditions,canTrackProgress,readRuleDayWindow} from './form-rules.js?v=0.4.368';
 
 // String-backed records participate in existing recovery, account and Drive sync.
 const prefix='planning-template:',folderPrefix='planning-folder:';
@@ -120,7 +120,7 @@ export function exportTemplateFile(record){
 export function importTemplateFile(json){
  if(typeof json!=='string'||new TextEncoder().encode(json).length>transferLimit)throw Error('Choose a Smart Form template file no larger than 256 KB.');
  let parsed;try{parsed=JSON.parse(json);}catch{throw Error('This is not a readable template JSON file.');}
- if(parsed?.format!==fileFormat||parsed.version!==1)throw Error('Choose a Smart Form template exported from Unbound.');
+ if(parsed?.format!==fileFormat||parsed.version!==1)throw Error('Choose a Smart Form template exported from Ringbound.');
  return makeTransferRecord(parsed.template);
 }
 
@@ -142,7 +142,7 @@ export function createTemplateLibrary({entries,save,render,id,esc,openModal,clos
  }
  function handle(data){
   if('templateImport'in data){
-   form('Import a template','import','',`<p>Choose a layout file exported from Unbound. This adds a new reusable template without replacing any saved forms. It does not open a new sheet.</p><label>Template JSON file<input type="file" name="templateFile" accept=".json,application/json" required></label><label>Folder<select name="parent">${destinations(folder)}</select></label>`,'Import template');
+   form('Import a template','import','',`<p>Choose a layout file exported from Ringbound. This adds a new reusable template without replacing any saved forms. It does not open a new sheet.</p><label>Template JSON file<input type="file" name="templateFile" accept=".json,application/json" required></label><label>Folder<select name="parent">${destinations(folder)}</select></label>`,'Import template');
    return true;
   }
   if(data.templateExport){

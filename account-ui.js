@@ -1,9 +1,9 @@
-import {settingsHeading} from './feature-help.js?v=0.4.367';
-import * as Accounts from './accounts.js?v=0.4.367';
-import {accountConfig} from './account-config.js?v=0.4.367';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.367';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.367';
-import {resolveConflict} from './sync.js?v=0.4.367';
+import {settingsHeading} from './feature-help.js?v=0.4.368';
+import * as Accounts from './accounts.js?v=0.4.368';
+import {accountConfig} from './account-config.js?v=0.4.368';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.368';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.368';
+import {resolveConflict} from './sync.js?v=0.4.368';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -104,7 +104,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.367');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.368');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
@@ -127,7 +127,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   const count=value=>Number.isSafeInteger(value)&&value>=0?value:'unavailable';
   const build=new URL(document.querySelector('script[src*="app.js"]')?.src||location.href).searchParams.get('v')||'unknown';
   const groups=notebookConflictSummary(pending.conflicts);
-  const info=['Unbound notebook sync summary',`App: ${build}`,`Device revision: ${count(getState()._cloud?.revision)}`,`Cloud revision: ${count(pending.revision)}`,`Conflicting fields: ${pending.conflicts.length}`,...groups.map(([label,total])=>label+': '+total)].join('\n');
+  const info=['Ringbound notebook sync summary',`App: ${build}`,`Device revision: ${count(getState()._cloud?.revision)}`,`Cloud revision: ${count(pending.revision)}`,`Conflicting fields: ${pending.conflicts.length}`,...groups.map(([label,total])=>label+': '+total)].join('\n');
   openModal('Notebook sync summary','<p>This check does not change your notebook. The report only includes counts and revision numbers. It omits titles, writing, budget amounts and account details.</p><label>Report<textarea id="account-share-summary" rows="9" readonly data-no-writing-tools></textarea></label><p id="account-summary-copy-status" role="status"></p><div class="account-controls"><button type="button" class="secondary" id="account-summary-back">Back to My Account</button><button type="button" class="primary" id="account-copy-summary">Copy summary</button></div>');
   const report=document.querySelector('#account-share-summary');report.value=info;
   document.querySelector('#account-summary-back').onclick=()=>show().catch(e=>toast(e.message));

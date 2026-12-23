@@ -13,7 +13,7 @@ export function gymExercises(entries,form){
  }).sort((a,b)=>a.order-b.order);
 }
 export function validateRoutine(data){
- if(!data||data.format!=='unbound-gym-routine'||data.version!==1||!Array.isArray(data.exercises)||data.exercises.length>100)throw Error('Choose an Unbound gym routine file.');
+ if(!data||data.format!=='unbound-gym-routine'||data.version!==1||!Array.isArray(data.exercises)||data.exercises.length>100)throw Error('Choose a Ringbound gym routine file.');
  const bounded=(value,max=500)=>typeof value==='string'&&value.length<=max;
  if(!bounded(data.title||'',120))throw Error('Routine title is too long.');
  for(const ex of data.exercises){

@@ -108,7 +108,7 @@ try{
   await shop.click();
   assert.ok(await lentils.isChecked(),'the shopping tick persists after reload');
   await modal.getByRole('button',{name:'Share shopping list',exact:true}).click();
-  await modal.getByText('Sign in to Unbound first to create a shared checklist.').waitFor();
+  await modal.getByText('Sign in to Ringbound first to create a shared checklist.').waitFor();
   await modal.getByRole('button',{name:'Close',exact:true}).click();
   await page.locator('[data-action="next"]').click();
   assert.equal(await shop.count(),0,'no list on a date without meals');

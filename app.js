@@ -1,29 +1,29 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.367';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.367';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.367';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.367';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.367';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.367';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.367';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.367';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.368';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.368';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.368';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs } from './day-rituals.js?v=0.4.368';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.368';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.368';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.368';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.368';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.367';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.367';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.367';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.367';
+} from './templates.js?v=0.4.368';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.368';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.368';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.368';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.367';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.367';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.367';
+} from './shared-notes.js?v=0.4.368';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.368';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.368';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.367';
+} from './calendar-weather.js?v=0.4.368';
 import {
   newCovers,
   coverById,
@@ -41,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.367';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.367';
+} from './cover-library.js?v=0.4.368';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.368';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.367';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.367';
+} from './note-media.js?v=0.4.368';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.368';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.367';
-import { createTaskSync } from './google-tasks.js?v=0.4.367';
+} from './event-colours.js?v=0.4.368';
+import { createTaskSync } from './google-tasks.js?v=0.4.368';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.367';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.367';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.367';
-import { createTaskView } from './task-view.js?v=0.4.367';
-import { createTaskWidget } from './task-widget.js?v=0.4.367';
-import { createDictation } from './dictation.js?v=0.4.367';
-import * as Accounts from './accounts.js?v=0.4.367';
-import { mountAccounts } from './account-ui.js?v=0.4.367';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.367';
-import * as Gym from './gym.js?v=0.4.367';
-import * as PackGo from './pack-go.js?v=0.4.367';
-import { createMatrix } from './matrix.js?v=0.4.367';
+} from './tasks.js?v=0.4.368';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.368';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.368';
+import { createTaskView } from './task-view.js?v=0.4.368';
+import { createTaskWidget } from './task-widget.js?v=0.4.368';
+import { createDictation } from './dictation.js?v=0.4.368';
+import * as Accounts from './accounts.js?v=0.4.368';
+import { mountAccounts } from './account-ui.js?v=0.4.368';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.368';
+import * as Gym from './gym.js?v=0.4.368';
+import * as PackGo from './pack-go.js?v=0.4.368';
+import { createMatrix } from './matrix.js?v=0.4.368';
 import {
   dateKey,
   parseDate,
@@ -114,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.367';
-import * as Google from './google.js?v=0.4.367';
+} from './calendar.js?v=0.4.368';
+import * as Google from './google.js?v=0.4.368';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,23 +125,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.367';
+} from './backup-recovery.js?v=0.4.368';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.367';
-import * as Dropbox from './dropbox.js?v=0.4.367';
-import * as Box from './box.js?v=0.4.367';
-import { cloudConfig } from './cloud-config.js?v=0.4.367';
+} from './backup-reminder.js?v=0.4.368';
+import * as Dropbox from './dropbox.js?v=0.4.368';
+import * as Box from './box.js?v=0.4.368';
+import { cloudConfig } from './cloud-config.js?v=0.4.368';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.367';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.367';
+} from './sync.js?v=0.4.368';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.368';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -163,7 +163,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.367';
+} from './planning-builder.js?v=0.4.368';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -177,7 +177,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.367';
+} from './idea-workspace.js?v=0.4.368';
 import {
   isScheduled,
   isComplete,
@@ -186,23 +186,23 @@ import {
   toggleCompletion,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.367';
+} from './rituals.js?v=0.4.368';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.367';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.367';
-import * as TravelPlanner from './travel-planner.js?v=0.4.367';
-import * as MealPlanner from './meal-planner.js?v=0.4.367';
+} from './quick-capture.js?v=0.4.368';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.368';
+import * as TravelPlanner from './travel-planner.js?v=0.4.368';
+import * as MealPlanner from './meal-planner.js?v=0.4.368';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.367';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.367';
+} from './budget-planner.js?v=0.4.368';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.368';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2529,7 +2529,7 @@ function openSavingsSchedule(card) {
  <label>Add to<select name="destination"><option value="task">To-Do and Calendar</option><option value="reminder">Calendar reminder</option></select></label>
  <label>Date<input name="date" type="date" required min="${today}" value="${hasExpiry ? card.expiry : today}"></label>
  <label data-savings-schedule-time hidden>Time<input name="time" type="time" value="09:00" disabled></label></div>
- <p class="scratch-note">Calendar reminders alert while Unbound is open.</p><div id="form-error" class="error-text" role="alert"></div>
+ <p class="scratch-note">Calendar reminders alert while Ringbound is open.</p><div id="form-error" class="error-text" role="alert"></div>
  <div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Schedule</button></div></form>`,
   );
   const form = document.querySelector('#savings-schedule-form');
@@ -2623,7 +2623,7 @@ function reminderQuickForm(title) {
   const today = dateKey(new Date());
   openModal(
     'Set a reminder',
-    `<form id="task-reminder-form"><div class="form-grid"><label class="wide">Reminder<input name="title" required maxlength="200" value="${esc(title)}"></label><label>Date<input name="date" type="date" required min="${today}" value="${today}"></label><label>Time<input name="time" type="time" required autofocus></label></div><div class="reminder-date-choices" aria-label="Reminder date shortcuts"><button type="button" class="text-action" data-reminder-day="${today}">Today</button><button type="button" class="text-action" data-reminder-day="${addDays(today, 1)}">Tomorrow</button></div><p class="scratch-note">Shows in Calendar. The alert appears while Unbound is open.</p><div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Set reminder</button></div></form>`,
+    `<form id="task-reminder-form"><div class="form-grid"><label class="wide">Reminder<input name="title" required maxlength="200" value="${esc(title)}"></label><label>Date<input name="date" type="date" required min="${today}" value="${today}"></label><label>Time<input name="time" type="time" required autofocus></label></div><div class="reminder-date-choices" aria-label="Reminder date shortcuts"><button type="button" class="text-action" data-reminder-day="${today}">Today</button><button type="button" class="text-action" data-reminder-day="${addDays(today, 1)}">Tomorrow</button></div><p class="scratch-note">Shows in Calendar. The alert appears while Ringbound is open.</p><div id="form-error" class="error-text" role="alert"></div><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Set reminder</button></div></form>`,
   );
 }
 document.addEventListener('click', (event) => {
@@ -2669,10 +2669,10 @@ function showQuickCapture(shared = null) {
       closeModal();
       if (launchQuickCapture) {
         document.body.classList.add('quick-capture-launch');
-        document.title = 'Quick Notes closed · Unbound';
+        document.title = 'Quick Notes closed · Ringbound';
         document.body.insertAdjacentHTML(
           'beforeend',
-          '<main class="quick-capture-closed" role="status"><h1>Quick Notes closed</h1><p>You can close this window, or open Unbound when you are ready.</p><a class="secondary" href="./">Open Unbound</a></main>',
+          '<main class="quick-capture-closed" role="status"><h1>Quick Notes closed</h1><p>You can close this window, or open Ringbound when you are ready.</p><a class="secondary" href="./">Open Ringbound</a></main>',
         );
         window.close();
       } else render();
@@ -3019,7 +3019,7 @@ function render() {
       .join('') +
     '<button class="section-tab section-tab-manage" data-action="manage-tabs" aria-label="Manage notebook tabs" title="Tab settings">⚙</button>';
 
-  app.innerHTML = `<div class="book-shell"><nav class="section-tabs" aria-label="Notebook sections">${orderedTabsMarkup}</nav><button class="bookmark-today" data-action="today" title="Go to today" aria-label="Go to today">TODAY</button><div class="book section-${section} view-${view} ${section === 'goals' && plannerMode ? `planner-mode-${plannerMode}` : ''} ${turn ? 'turning' : ''}" ${section === 'calendar' && view === 'day' ? 'data-day-swipe="true"' : ''}>${section === 'calendar' ? mobileViews : ''}<div class="book-head ${budgetPage ? 'budget-duplicate-heading' : ''} ${section === 'calendar' ? `calendar-page-head calendar-page-head-${view} month-tone-${month() + 1}` : ''}"><div><div class="eyebrow">${section === 'calendar' && view === 'week' ? `Week ${isoWeek(date).week} · ` : ''}Unbound</div><h1>${titles[section]}</h1></div>${section === 'goals' && !budgetPage ? plannerHeaderPin() : ''}${section === 'calendar' ? '<div class="calendar-header-art" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}<div class="date-controls" ${!['calendar', 'habits', 'reflection'].includes(section) ? 'hidden' : ''}><button class="round-button" data-action="prev" aria-label="Previous ${view}">‹</button><select id="year-select" aria-label="Planner year">${Array.from(
+  app.innerHTML = `<div class="book-shell"><nav class="section-tabs" aria-label="Notebook sections">${orderedTabsMarkup}</nav><button class="bookmark-today" data-action="today" title="Go to today" aria-label="Go to today">TODAY</button><div class="book section-${section} view-${view} ${section === 'goals' && plannerMode ? `planner-mode-${plannerMode}` : ''} ${turn ? 'turning' : ''}" ${section === 'calendar' && view === 'day' ? 'data-day-swipe="true"' : ''}>${section === 'calendar' ? mobileViews : ''}<div class="book-head ${budgetPage ? 'budget-duplicate-heading' : ''} ${section === 'calendar' ? `calendar-page-head calendar-page-head-${view} month-tone-${month() + 1}` : ''}"><div><div class="eyebrow">${section === 'calendar' && view === 'week' ? `Week ${isoWeek(date).week} · ` : ''}Ringbound</div><h1>${titles[section]}</h1></div>${section === 'goals' && !budgetPage ? plannerHeaderPin() : ''}${section === 'calendar' ? '<div class="calendar-header-art" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}<div class="date-controls" ${!['calendar', 'habits', 'reflection'].includes(section) ? 'hidden' : ''}><button class="round-button" data-action="prev" aria-label="Previous ${view}">‹</button><select id="year-select" aria-label="Planner year">${Array.from(
     { length: 21 },
     (_, i) => year() - 10 + i,
   )
@@ -4569,8 +4569,8 @@ function eventForm(
      !isMealEvent
        ? `<details class="wide event-editor-organise" ${birthday ? 'open' : ''}><summary>Birthday${age !== null ? ` · turns ${age}` : ''}</summary>
     <label>Birth year<input name="birthYear" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="e.g. 1985" value="${birthYear ?? ''}"></label>
-    <p class="event-editor-hint">Enter it once and Unbound shows the age in each year. Leave it blank if unknown.</p>
-    ${eventId ? `<button type="button" class="secondary" data-save-birth-year="${esc(eventId)}" data-birthday-day="${esc(birthdayDay)}">Save birth year</button> <small>Only changes the display in Unbound.</small>` : ''}
+    <p class="event-editor-hint">Enter it once and Ringbound shows the age in each year. Leave it blank if unknown.</p>
+    ${eventId ? `<button type="button" class="secondary" data-save-birth-year="${esc(eventId)}" data-birthday-day="${esc(birthdayDay)}">Save birth year</button> <small>Only changes the display in Ringbound.</small>` : ''}
    </details>`
        : ''
    }
@@ -4640,7 +4640,7 @@ function eventForm(
       ? minutes.value === 'keep'
         ? hint.dataset.googleReminderSummary
         : 'Google Calendar delivers the reminder for your connected account.'
-      : 'Notebook alerts appear while Unbound is open and need a start time. To use email reminders, save to Google Calendar.';
+      : 'Notebook alerts appear while Ringbound is open and need a start time. To use email reminders, save to Google Calendar.';
     for (const [selector, href] of [
       ['[data-event-map]', eventMapsUrl(fields.location?.value)],
       ['[data-event-whatsapp]', eventWhatsAppUrl(Object.fromEntries(new FormData(form)))],
@@ -4708,7 +4708,7 @@ async function reconnectEventEditor(form) {
       button.hidden = true;
       form.querySelector('#form-error').textContent = '';
     } else {
-      throw Error('Sign in to your Unbound account first. Your current edits have not been saved.');
+      throw Error('Sign in to your Ringbound account first. Your current edits have not been saved.');
     }
   } catch (error) {
     status.textContent = error.message;
@@ -4782,7 +4782,7 @@ function taskForm(taskId = null, prefill = '', { localByDefault = false, calenda
       )
       .join(
         '',
-      )}</select></label><label>Time · Unbound only<input type="time" name="time" value="${esc(t.time || '')}"></label><label>Priority<select name="priority">${[
+      )}</select></label><label>Time · Ringbound only<input type="time" name="time" value="${esc(t.time || '')}"></label><label>Priority<select name="priority">${[
       ['urgent', 'Most important'],
       ['important', 'Important'],
       ['time', 'If I have time'],
@@ -4831,7 +4831,7 @@ function personalize() {
 function howToUse() {
   openModal(
     'How to Use',
-    `<section class="settings-section"><h3>Writing</h3><p>Type with a keyboard, use Apple Pencil Scribble in any text field, or dictate. Text uses the notebook handwriting font.</p><p>On iPad, enable Settings → Apple Pencil → Scribble. For dictation, use the microphone on the iPad keyboard or the Dictate button. Use the sketch area for original handwriting.</p></section><section class="settings-section"><h3>Your notebook</h3><p>Tap Unbound to return to the cover. Choose cover changes its appearance; Personalise changes its title, owner and ink. Use Day, Week, Month and Year to navigate, and Today to return to the current day. Swipe the bottom tabs on mobile to reach more sections and pinned forms.</p></section><section class="settings-section"><h3>Google & backup</h3><p>Connect Google in Settings for Calendar, Tasks and Drive. Choose the calendars to display and your default writable calendar. Refresh receives changes from elsewhere.</p><p>Writing saves automatically on this device. Connected Drive backup keeps the 20 most recent complete copies, saving after changes at most once a minute while the app is open. Use Backup in Settings to connect a provider, save a copy, export a notebook file or restore saved copies. Export before clearing browser data. Connect the same account on each device; conflicting writing requires review.</p></section><section class="settings-section"><h3>Install on iPad</h3><p>In Safari, tap Share, then Add to Home Screen to open Unbound as its own app. Notebook pages work offline after the first visit.</p></section>`,
+    `<section class="settings-section"><h3>Writing</h3><p>Type with a keyboard, use Apple Pencil Scribble in any text field, or dictate. Text uses the notebook handwriting font.</p><p>On iPad, enable Settings → Apple Pencil → Scribble. For dictation, use the microphone on the iPad keyboard or the Dictate button. Use the sketch area for original handwriting.</p></section><section class="settings-section"><h3>Your notebook</h3><p>Tap Ringbound to return to the cover. Choose cover changes its appearance; Personalise changes its title, owner and ink. Use Day, Week, Month and Year to navigate, and Today to return to the current day. Swipe the bottom tabs on mobile to reach more sections and pinned forms.</p></section><section class="settings-section"><h3>Google & backup</h3><p>Connect Google in Settings for Calendar, Tasks and Drive. Choose the calendars to display and your default writable calendar. Refresh receives changes from elsewhere.</p><p>Writing saves automatically on this device. Connected Drive backup keeps the 20 most recent complete copies, saving after changes at most once a minute while the app is open. Use Backup in Settings to connect a provider, save a copy, export a notebook file or restore saved copies. Export before clearing browser data. Connect the same account on each device; conflicting writing requires review.</p></section><section class="settings-section"><h3>Install on iPad</h3><p>In Safari, tap Share, then Add to Home Screen to open Ringbound as its own app. Notebook pages work offline after the first visit.</p></section>`,
   );
 }
 function birthdayYearsForm() {
@@ -4877,10 +4877,10 @@ function calendarProviderCards(){
  <section class="hub-card hub-teal hub-wide" id="samsung-calendar-settings"><h3><span class="calendar-provider-logo samsung-logo" aria-hidden="true">▣</span> Samsung Calendar</h3><p class="hub-hint">Use the Google or Outlook calendar already displayed in Samsung Calendar. No duplicate calendar connection is needed.</p><div class="hub-actions"><button type="button" class="secondary" data-action="samsung-calendar-help">Use Samsung Calendar</button></div></section>`;
 }
 function microsoftSetup(){
- openModal('Microsoft Calendar setup',`<section class="settings-section"><p>To offer Microsoft sign-in, register Unbound in Microsoft Entra ID as a single-page application supporting personal Microsoft accounts and, where permitted, work or school accounts. No secret or paid API is required for this browser-based viewer.</p><label>Redirect address (SPA)<input readonly data-no-writing-tools value="${esc(microsoftCalendar.redirectURI())}"></label><p class="hub-hint">Add delegated Microsoft Graph permission Calendars.ReadBasic. This allows viewing dates and titles, not editing or deleting appointments.</p><label>Registered application (client) ID<input id="microsoft-client-id" data-no-writing-tools value="${esc(microsoftCalendar.configuredClient())}" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></label><p class="error-text" data-microsoft-setup-error role="alert"></p><a href="https://learn.microsoft.com/en-us/graph/auth-register-app-v2" rel="noopener noreferrer" target="_blank">Microsoft registration instructions</a><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to Settings</button><button type="button" class="primary" data-action="microsoft-save-client">Save application ID</button></div></section>`);
+ openModal('Microsoft Calendar setup',`<section class="settings-section"><p>To offer Microsoft sign-in, register Ringbound in Microsoft Entra ID as a single-page application supporting personal Microsoft accounts and, where permitted, work or school accounts. No secret or paid API is required for this browser-based viewer.</p><label>Redirect address (SPA)<input readonly data-no-writing-tools value="${esc(microsoftCalendar.redirectURI())}"></label><p class="hub-hint">Add delegated Microsoft Graph permission Calendars.ReadBasic. This allows viewing dates and titles, not editing or deleting appointments.</p><label>Registered application (client) ID<input id="microsoft-client-id" data-no-writing-tools value="${esc(microsoftCalendar.configuredClient())}" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></label><p class="error-text" data-microsoft-setup-error role="alert"></p><a href="https://learn.microsoft.com/en-us/graph/auth-register-app-v2" rel="noopener noreferrer" target="_blank">Microsoft registration instructions</a><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to Settings</button><button type="button" class="primary" data-action="microsoft-save-client">Save application ID</button></div></section>`);
 }
 function samsungCalendarHelp(){
- openModal('Use Samsung Calendar',`<section class="settings-section"><h3>One calendar, two apps</h3><p>On your Galaxy device, open Samsung Calendar → Menu → Manage calendars. Enable the Google or Microsoft account you already use. Connect that same account to Unbound using Settings.</p><p>When creating an appointment in Samsung Calendar, choose that Google or Microsoft calendar rather than My phone or a Samsung-only calendar. You will then see the same appointments, without copying them.</p><p class="hub-hint">This web app cannot directly access Samsung-only or phone-only calendar data. No events will be moved or deleted by Unbound. Microsoft support currently displays appointments; edits are made in Outlook.</p><a href="https://www.samsung.com/uk/support/mobile-devices/how-to-sync-your-google-calendar-on-your-samsung-galaxy-device/" rel="noopener noreferrer" target="_blank">Samsung's Google Calendar guide</a><p><a href="https://www.samsung.com/us/support/troubleshoot/TSG10003872/" rel="noopener noreferrer" target="_blank">Samsung’s Outlook Calendar guide</a></p><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to calendar connections</button></div></section>`);
+ openModal('Use Samsung Calendar',`<section class="settings-section"><h3>One calendar, two apps</h3><p>On your Galaxy device, open Samsung Calendar → Menu → Manage calendars. Enable the Google or Microsoft account you already use. Connect that same account to Ringbound using Settings.</p><p>When creating an appointment in Samsung Calendar, choose that Google or Microsoft calendar rather than My phone or a Samsung-only calendar. You will then see the same appointments, without copying them.</p><p class="hub-hint">This web app cannot directly access Samsung-only or phone-only calendar data. No events will be moved or deleted by Ringbound. Microsoft support currently displays appointments; edits are made in Outlook.</p><a href="https://www.samsung.com/uk/support/mobile-devices/how-to-sync-your-google-calendar-on-your-samsung-galaxy-device/" rel="noopener noreferrer" target="_blank">Samsung's Google Calendar guide</a><p><a href="https://www.samsung.com/us/support/troubleshoot/TSG10003872/" rel="noopener noreferrer" target="_blank">Samsung’s Outlook Calendar guide</a></p><div class="modal-footer"><button type="button" class="secondary" data-action="settings">Back to calendar connections</button></div></section>`);
 }
 function showMicrosoftAppointment(id){
  const e=microsoftCalendar.events().find(row=>row.id===id);
@@ -6541,7 +6541,7 @@ document.addEventListener('click', async (e) => {
         'Delete task?',
         t.title +
           (t.googleTask
-            ? ' — deletes this task in Google after synchronisation. A recovery copy stays in Unbound.'
+            ? ' — deletes this task in Google after synchronisation. A recovery copy stays in Ringbound.'
             : ''),
         () => removeItem('tasks', t),
       );
@@ -8582,7 +8582,7 @@ function ribbonManager() {
 function backupSetup() {
   openModal(
     'Keep your days safe',
-    `<p>Your calendar and notebook save automatically on this device. A cloud copy lets you recover them if your iPad is lost, and continue on another device.</p><div class="backup-providers"><button class="secondary" data-action="backup-choose-google"><strong>Google Drive</strong><span>${state.settings.googleClientId || cloudConfig.googleClientId ? 'Connect your Google account' : 'Connection setup required'}</span></button><button class="secondary" data-action="backup-choose-dropbox" ${cloudConfig.dropboxAppKey ? '' : 'disabled'}><strong>Dropbox</strong><span>${cloudConfig.dropboxAppKey ? 'Connect your Dropbox account' : 'Awaiting application registration'}</span></button><button class="secondary" disabled><strong>Box</strong><span>Secure connection service required</span></button></div><p class="scratch-note">Cloud providers require a registered application and your consent. No connection is claimed until sign-in succeeds. Google Calendar synchronises appointments; notebook backup additionally includes notes, goals, tasks, pen strokes and ribbons.</p><div class="backup-steps"><p><strong>1.</strong> Choose a cloud account and connect it.</p><p><strong>2.</strong> Wait for “Saved · cloud copy” before relying on that backup.</p><p><strong>3.</strong> On another device, open Unbound and connect the same account. Review any conflicts before applying changes.</p></div><button class="secondary" data-action="export-backup">Save complete notebook to Files</button><p class="scratch-note">On iPad, keep this JSON file in Files → On My iPad, or choose your Google Drive, Dropbox or Box folder in Files. To recover, use Settings → Restore from file. This includes your original ink, not just a printed calendar.</p><div class="modal-footer"><button class="secondary" data-action="backup-later">Set up later</button><button class="primary" data-action="protect-storage">Protect device storage</button></div>`,
+    `<p>Your calendar and notebook save automatically on this device. A cloud copy lets you recover them if your iPad is lost, and continue on another device.</p><div class="backup-providers"><button class="secondary" data-action="backup-choose-google"><strong>Google Drive</strong><span>${state.settings.googleClientId || cloudConfig.googleClientId ? 'Connect your Google account' : 'Connection setup required'}</span></button><button class="secondary" data-action="backup-choose-dropbox" ${cloudConfig.dropboxAppKey ? '' : 'disabled'}><strong>Dropbox</strong><span>${cloudConfig.dropboxAppKey ? 'Connect your Dropbox account' : 'Awaiting application registration'}</span></button><button class="secondary" disabled><strong>Box</strong><span>Secure connection service required</span></button></div><p class="scratch-note">Cloud providers require a registered application and your consent. No connection is claimed until sign-in succeeds. Google Calendar synchronises appointments; notebook backup additionally includes notes, goals, tasks, pen strokes and ribbons.</p><div class="backup-steps"><p><strong>1.</strong> Choose a cloud account and connect it.</p><p><strong>2.</strong> Wait for “Saved · cloud copy” before relying on that backup.</p><p><strong>3.</strong> On another device, open Ringbound and connect the same account. Review any conflicts before applying changes.</p></div><button class="secondary" data-action="export-backup">Save complete notebook to Files</button><p class="scratch-note">On iPad, keep this JSON file in Files → On My iPad, or choose your Google Drive, Dropbox or Box folder in Files. To recover, use Settings → Restore from file. This includes your original ink, not just a printed calendar.</p><div class="modal-footer"><button class="secondary" data-action="backup-later">Set up later</button><button class="primary" data-action="protect-storage">Protect device storage</button></div>`,
   );
 }
 
@@ -9222,7 +9222,7 @@ function chooseExistingFormRecord(kind, update) {
     });
   const initial = records();
   if (!initial.length) {
-    toast(`No existing Unbound ${label.toLowerCase()} is available to link.`);
+    toast(`No existing Ringbound ${label.toLowerCase()} is available to link.`);
     return;
   }
   openModal(
@@ -10265,7 +10265,7 @@ function manageNavigationTabs() {
     .join('');
   openModal(
     'Notebook tabs',
-    `<div class="nt-panel"><div class="nt-intro"><span class="nt-hero-icon">${managerIcon('tab')}</span><div><small>UNBOUND NOTEBOOK</small><strong>Your tab order</strong><p>Drag a grip or use the arrows to reorder.</p></div><span class="nt-count">${shown} shown</span></div>
+    `<div class="nt-panel"><div class="nt-intro"><span class="nt-hero-icon">${managerIcon('tab')}</span><div><small>RINGBOUND NOTEBOOK</small><strong>Your tab order</strong><p>Drag a grip or use the arrows to reorder.</p></div><span class="nt-count">${shown} shown</span></div>
  ${!tabs.some((tab) => tab.kind === 'survey') ? `<div class="nt-survey"><span class="nt-row-icon" aria-hidden="true">${managerIcon('survey')}</span><span><strong>Survey Studio</strong><small>Add a shortcut to your surveys</small></span>${toolTabPin('surveys', true)}</div>` : ''}
  <div class="navigation-tab-manager">${rows}</div>
  <div class="nt-footer"><span>Hiding a tab keeps your work.</span><button type="button" class="primary" data-action="close-modal">Done</button></div></div>`,
@@ -10754,7 +10754,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.367')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.368')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -10984,7 +10984,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.367').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.368').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,

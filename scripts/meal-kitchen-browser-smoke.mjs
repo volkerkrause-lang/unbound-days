@@ -38,7 +38,7 @@ try {for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
  assert.ok(await mp.locator('.mp-shop-group[data-shop-category]').count()>0);
  await mp.getByRole('button',{name:'Share list',exact:true}).click();
  // Signed out: sign-in prompt, not a JavaScript error for a missing calendar form.
- await page.getByText('Sign in to Unbound first to create a shared checklist.').waitFor();
+ await page.getByText('Sign in to Ringbound first to create a shared checklist.').waitFor();
  await page.locator('#modal .modal-head [data-action=close-modal]').click();
  await mp.locator('[data-mp-view=kitchen]').click();
  assert.ok(await mp.getByText('Food already cooked',{exact:true}).isVisible());

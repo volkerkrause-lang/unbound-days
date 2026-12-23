@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.367';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.368';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
@@ -274,7 +274,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
         <button type="button" data-qc-action="task" aria-controls="qc-action-review" aria-expanded="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 11l3 3 5-5"/></svg><span>To-Do</span></button>
       </div>
     </footer>` : `<footer class="quick-capture-footer">
-      ${standalone ? '<a class="secondary quick-capture-open-app" href="./">Open Unbound</a>' : ''}
+      ${standalone ? '<a class="secondary quick-capture-open-app" href="./">Open Ringbound</a>' : ''}
       <button type="button" class="secondary" data-qc-action="cancel">Cancel</button>
       <button type="button" class="primary" data-qc-action="save" disabled>Save to Ideas</button>
     </footer>`}
@@ -318,7 +318,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     dueTime.value = draft.time;
     root.querySelector('[data-qc-schedule]').hidden = kind==='shopping';
     root.querySelector('[data-qc-item-label]').textContent = kind==='reminder'?'Reminder':kind==='shopping'?'Shopping items · one per line':'Tasks · one per line';
-    root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Unbound must be open to show the alert.':kind==='shopping'?`Adds checkable items to Forms → Home → ${shoppingListTitle}.`:'Adds to To-Do → My tasks. Date and time apply to every line.';
+    root.querySelector('[data-qc-destination-hint]').textContent = kind==='reminder'?'Date and time required. Ringbound must be open to show the alert.':kind==='shopping'?`Adds checkable items to Forms → Home → ${shoppingListTitle}.`:'Adds to To-Do → My tasks. Date and time apply to every line.';
     const title = root.querySelector('[data-qc-review-title]');
     title.textContent = kind==='reminder'?'Set a reminder':`Add to ${kind==='shopping'?shoppingListTitle:labels[kind]}`;
     confirmSave.textContent = kind==='reminder'?'Set reminder':title.textContent;

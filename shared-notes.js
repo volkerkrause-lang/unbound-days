@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.367';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.367';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.367';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.367';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.368';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.368';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.368';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.368';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -85,7 +85,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  const pageActions=new Set(['photo','settings','heading','attach']);
  const api=async (a,p={})=>{
   const uid=Accounts.user?.id;
-  if(!uid||!Accounts.client)throw Error('Sign in to your Unbound account to use Shared Notes.');
+  if(!uid||!Accounts.client)throw Error('Sign in to your Ringbound account to use Shared Notes.');
   const res=a==='deleteNote'?await Accounts.client.rpc('unbound_shared_delete_note',{note_id:p.id}):await Accounts.client.rpc(a.startsWith('cover:')?'unbound_shared_cover':a.startsWith('guest:')?'unbound_shared_guest_link':['details','add_child','delete_entry','restore_entry'].includes(a)?'unbound_shared_page_items':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')||a.startsWith('cover:')?a.slice(6):a,p});
   if(Accounts.user?.id!==uid)throw Error('Account changed. Open Shared Notes again.');
   if(res.error){
@@ -245,7 +245,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  }
  function joinView(code=''){
   if(!scope()){
-   openModal('Join a shared note',wrapper(`<p>Sign in to Unbound to join this wish list. Your invitation will stay here while you sign in.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>`));
+   openModal('Join a shared note',wrapper(`<p>Sign in to Ringbound to join this wish list. Your invitation will stay here while you sign in.</p><button type="button" data-s-note="signIn">Sign in to Ringbound</button>`));
    return;
   }
   openModal('Join a shared note',wrapper(`${backToNotes()}<form data-shared-form="join" class="shared-form shared-join">${code?`<input type="hidden" name="code" value="${esc(code)}">`:`<label>Invite link or code<input name="code" autocomplete="off" required></label>`}<label>Your name for this list<input name="label" maxlength="60" autocomplete="nickname" required></label><button type="submit">Join note</button></form>`));
@@ -273,7 +273,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    </details>
    ${n.owner?`<details class="shared-options shared-more" data-shared-panel="share" ${panel==='share'||code?'open':''}><summary>Sharing and access</summary>
    <section data-guest-controls>${guestControls(n.id)}</section>
-   <details class="shared-options" ${code?'open':''}><summary>Invite an Unbound account</summary><p>Each invite link is for one person with an Unbound account, and expires in seven days. Create a separate link for each person. Earlier invitations stay valid.</p>
+   <details class="shared-options" ${code?'open':''}><summary>Invite a Ringbound account</summary><p>Each invite link is for one person with a Ringbound account, and expires in seven days. Create a separate link for each person. Earlier invitations stay valid.</p>
    ${code?`<div class="shared-form"><label>Invite link<input readonly value="${esc(link.href)}" data-shared-code></label><button type="button" data-s-note="copy">Copy invite link</button>${typeof navigator.share==='function'?'<button type="button" class="shared-quiet" data-s-note="shareNative">Share link…</button>':''}<button type="button" class="shared-quiet" data-s-note="invite">Create another invite</button></div>`:`<button type="button" data-s-note="invite">Create invite link</button>`} <button type="button" class="shared-quiet" data-s-note="cancelInvite">Cancel all unused links</button>
    <ul class="shared-people">${n.members.map(m=>`<li>${esc(m.label)} <button type="button" class="shared-quiet" data-s-note="removeMember" data-member="${esc(m.id)}">Remove access</button></li>`).join('')||'<li>No contributors yet.</li>'}</ul></details></details>`:''}
    `));
@@ -292,7 +292,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   return `<h3>Guest link</h3><p>No account needed. Send this same link to as many people as you like. It lasts 30 days.</p>
    ${active?`<p>Active: <strong>${g.access==='edit'?'Can edit':'Can view'}</strong> · Expires ${esc(new Date(g.expires).toLocaleDateString('en-GB'))}</p>`:''}
    ${g?.token?`<section class="shared-invitation" aria-label="Guest invitation">
-     <figure><img src="${esc(picture)}" data-invitation-picture width="800" height="420" alt="${esc(title)} · Unbound Shared Notes" referrerpolicy="no-referrer"></figure>
+     <figure><img src="${esc(picture)}" data-invitation-picture width="800" height="420" alt="${esc(title)} · Ringbound Shared Notes" referrerpolicy="no-referrer"></figure>
      <div class="shared-native-invitation" data-native-invitation ${typeof navigator.share==='function'&&typeof navigator.canShare==='function'?'':'hidden'}>
       <button type="button" data-s-note="guestPictureShare" disabled>Share photo + link</button>
       <small data-invitation-status role="status">Preparing photo…</small>
@@ -356,7 +356,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   d.fillStyle='#f7f0df';d.fillRect(x,y,w,h);
   d.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
   d.fillStyle='#f7f0df';d.fillRect(24,284,752,112);
-  d.fillStyle='#755738';d.textAlign='center';d.font='600 12px system-ui';d.fillText('UNBOUND   /   SHARED NOTES',400,310);
+  d.fillStyle='#755738';d.textAlign='center';d.font='600 12px system-ui';d.fillText('RINGBOUND   /   SHARED NOTES',400,310);
   d.fillStyle='#234536';d.font='bold 44px Georgia, serif';
   let label=title,chars=Array.from(title);while(chars.length>1&&d.measureText(label).width>698){chars.pop();label=chars.join('').trimEnd()+'…';}
   d.fillText(label,400,363);
@@ -383,7 +383,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  async function open(id){
   const signedIn=scope();const turn=++request;
   screen=id||'list';current=null;
-  if(!signedIn){openModal('Shared Notes',wrapper('<p>Sign in to keep a note and share it with others.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
+  if(!signedIn){openModal('Shared Notes',wrapper('<p>Sign in to keep a note and share it with others.</p><button type="button" data-s-note="signIn">Sign in to Ringbound</button>'));return;}
   openModal('Shared Notes',wrapper('<p class="shared-intro">Opening shared notes…</p>'));
   try {
    const data=id?await readPage(id):await api('list');
@@ -395,7 +395,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   const pinDay=/^\d{4}-\d{2}-\d{2}$/u.test(day)&&Number.isFinite(Date.parse(day))?day:'';
   const signedIn=scope(),turn=++request;
   current=null;screen='checklist-copy';panel='';mode='check';
-  if(!signedIn){openModal('Share shopping list',wrapper('<p>Sign in to Unbound first to create a shared checklist.</p><button type="button" data-s-note="signIn">Sign in to Unbound</button>'));return;}
+  if(!signedIn){openModal('Share shopping list',wrapper('<p>Sign in to Ringbound first to create a shared checklist.</p><button type="button" data-s-note="signIn">Sign in to Ringbound</button>'));return;}
   let draft,coverSource=coverPhoto||defaultShoppingCoverURL;
   const recipeParts=recipeShareParts(recipe?[recipe]:recipes);
   try{draft=sharedChecklistDraft(title,items);}catch(e){openModal('Share shopping list',wrapper('<p>'+esc(e.message)+'</p>'));return;}
