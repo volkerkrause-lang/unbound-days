@@ -22111,3 +22111,11 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .week-ritual-row.multi-ritual{display:grid;grid-template-columns:minmax(0,1fr)}
 .week-ritual-row.multi-ritual .ritual-tick-grid{gap:3px}
 @media(max-width:600px){.ritual-row.multi-ritual{grid-template-columns:minmax(0,1fr) auto}.ritual-row.multi-ritual .ritual-progress-link{grid-column:1/-1}}
+
+/* Give the insight action the affordance of a button, rather than a footnote. */
+.ritual-insights-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-height:29px;padding:3px 7px;border:1px solid #b6c9b0;border-radius:6px;background:#e6efe2;color:#3f6247;font:600 11px var(--ui)}
+.ritual-progress-link{padding:3px 5px;border:1px solid #bfceba;border-radius:5px;background:#f0f6ed;color:#4a654c;font-weight:600;min-height:25px}
+.ritual-progress-link:hover,.ritual-insights-button:hover{background:#d8e8d4}
+.ritual-progress-bars>div{grid-template-columns:minmax(0,1fr) minmax(40px,1fr) auto}
+.ritual-progress-bars small{white-space:nowrap}
+@media(max-width:600px){.ritual-insights-button{font-size:10px;padding:2px 4px;gap:3px}.daily-rituals header{flex-wrap:wrap}.ritual-count{white-space:nowrap}.ritual-progress-link{font-size:10px}}

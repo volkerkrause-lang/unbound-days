@@ -6,7 +6,7 @@ export const calendarDayHelp = Object.freeze({
   close: {title:'Close the Day',text:'Celebrate completed tasks, carry unfinished work forward, and reflect on how your day went.'},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
   writing: {title:'Writing tools',text:'Choose Pen to handwrite with a stylus, Dictate to speak, or Type to use the keyboard. Select the field you want to fill.'},
-  rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. For a habit you do several times a day, tick one box each time. Tap a ritual to edit it or use the arrow to collapse this section.'},
+  rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. For a habit you do several times a day, tick one box each time. Tap Progress to see weekly and monthly results, streaks and trends. Tap a ritual to edit it or use the arrow to collapse this section.'},
   agenda: {title:'On the agenda',text:'View your appointments, reminders and birthdays. Tap an entry to open or edit it. Tap a location to open Google Maps. Add an appointment to plan something new.'},
   timeline: {title:'List or Timeline',text:'Choose List for a compact schedule or Timeline to see appointments in time order. Your chosen view is remembered.'},
   meal: {title:'Plan a meal',text:'Choose a saved recipe, create one with your preferred AI or find one online. Schedule it for this day. Use the shopping icon to open the ingredients for your planned meals.'},

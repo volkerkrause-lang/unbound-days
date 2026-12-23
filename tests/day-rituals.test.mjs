@@ -160,3 +160,26 @@ test('weekly worlds have unique focal compositions, seasonal movement and an ind
  assert.equal(ritualSceneFor('2026-12-14').motif,'winter-aurora');
  assert.equal(ritualSceneFor('2026-12-28').motif,'new-year');
 });
+
+import {weekReviewDay,weekRitualPeriod,weekRitualSummary} from '../day-rituals.js';
+test('weekly review defaults to Friday, can be Sunday, and uses a Monday key across the year boundary',()=>{
+ assert.equal(weekReviewDay(undefined),'friday');assert.equal(weekReviewDay('sunday'),'sunday');
+ const fri=weekRitualPeriod('2027-01-01','friday','2027-01-02');
+ assert.equal(fri.start,'2026-12-28');assert.equal(fri.end,'2027-01-03');assert.equal(fri.reviewEnd,'2027-01-01');assert.equal(fri.through,'2027-01-01');
+ assert.equal(fri.keys.focus,'week:2026-12-28:ritual-focus');
+ const sun=weekRitualPeriod('2027-01-01','sunday','2027-01-02');
+ assert.equal(sun.reviewEnd,'2027-01-03');assert.equal(sun.through,'2027-01-02');
+ assert.equal(weekRitualPeriod('2027-01-04','friday','2027-01-02').through,null);
+});
+test('weekly review counts actual completed tasks once, priorities and repetitions, not future due days',()=>{
+ const p=weekRitualPeriod('2026-12-25','friday','2026-12-25');
+ const tasks=[{id:'t',title:'Done',date:'2026-12-20',done:true,completedOn:'2026-12-23'},{id:'partial',title:'Future',date:'2026-12-26',done:true,completedOn:'2026-12-26'},{id:'deleted',date:'2026-12-23',done:true,deleted:true}];
+ const habits=[{id:'h',title:'Water',frequency:'daily',startDate:'2026-12-21',checks:['2026-12-23'],dailyTargets:{'2026-12-21':2},occurrenceChanges:{'2026-12-23:2':{done:true}}}];
+ const entries={'day:2026-12-23:priority:1':'Done','day:2026-12-23:priority:1:taskId':'t','day:2026-12-24:priority:1':'Walk','day:2026-12-24:priority:1:done':'true'};
+ const s=weekRitualSummary(p,tasks,habits,entries);
+ assert.equal(s.completed.length,1);assert.equal(s.priorities.length,2);assert.equal(s.done,2);assert.equal(s.due,10);assert.equal(s.percent,20);assert.equal(s.badges.length,3);
+ const sunday=weekRitualSummary(weekRitualPeriod('2026-12-27','sunday','2026-12-27'),tasks,habits,entries);
+ assert.equal(sunday.due,14);assert.equal(sunday.completed.length,2);
+ const empty=weekRitualSummary(weekRitualPeriod('2027-01-04','friday','2026-12-25'),tasks,habits,entries);
+ assert.equal(empty.percent,null);assert.equal(empty.badges.length,0);
+});
