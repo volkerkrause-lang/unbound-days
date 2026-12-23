@@ -22094,3 +22094,20 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 @media (prefers-reduced-motion: reduce) {
   .planner-landing .planner-landing-card { transition: none; transform: none; }
 }
+
+/* Flexible rituals: small visible squares with distinct, non-overlapping tap zones. */
+.ritual-interval{display:flex;align-items:center;gap:9px;margin-top:10px;font:inherit}
+.ritual-interval[hidden]{display:none!important}
+.ritual-interval input,.ritual-target input{width:5.5rem;min-width:0;text-align:center;font:inherit}
+#ritual-form .ritual-target{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px}
+.ritual-target small{grid-column:1/-1;font-size:12px;color:#64735e}
+.ritual-row.multi-ritual{grid-template-columns:minmax(0,1fr) auto auto}
+.ritual-row.multi-ritual .ritual-tick-list{grid-column:1/-1}
+.ritual-tick-list{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;padding:4px 0}
+.ritual-tick-list small{font-size:11px;color:#536b50;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ritual-tick-grid{display:flex;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%}
+.daily-rituals .ritual-row .ritual-tick-grid .ritual-check,.week-period .week-ritual-row .ritual-tick-grid .ritual-check{width:22px;height:22px;min-width:22px;min-height:22px;margin:4px;display:grid;place-items:center;box-shadow:none}
+.daily-rituals .ritual-row .ritual-tick-grid .ritual-check::after,.week-period .week-ritual-row .ritual-tick-grid .ritual-check::after{inset:-6px}
+.week-ritual-row.multi-ritual{display:grid;grid-template-columns:minmax(0,1fr)}
+.week-ritual-row.multi-ritual .ritual-tick-grid{gap:3px}
+@media(max-width:600px){.ritual-row.multi-ritual{grid-template-columns:minmax(0,1fr) auto}.ritual-row.multi-ritual .ritual-progress-link{grid-column:1/-1}}

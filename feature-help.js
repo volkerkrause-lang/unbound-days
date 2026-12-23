@@ -6,7 +6,7 @@ export const calendarDayHelp = Object.freeze({
   close: {title:'Close the Day',text:'Celebrate completed tasks, carry unfinished work forward, and reflect on how your day went.'},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
   writing: {title:'Writing tools',text:'Choose Pen to handwrite with a stylus, Dictate to speak, or Type to use the keyboard. Select the field you want to fill.'},
-  rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. Tap a ritual to edit it or use the arrow to collapse this section.'},
+  rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. For a habit you do several times a day, tick one box each time. Tap a ritual to edit it or use the arrow to collapse this section.'},
   agenda: {title:'On the agenda',text:'View your appointments, reminders and birthdays. Tap an entry to open or edit it. Tap a location to open Google Maps. Add an appointment to plan something new.'},
   timeline: {title:'List or Timeline',text:'Choose List for a compact schedule or Timeline to see appointments in time order. Your chosen view is remembered.'},
   meal: {title:'Plan a meal',text:'Choose a saved recipe, create one with your preferred AI or find one online. Schedule it for this day. Use the shopping icon to open the ingredients for your planned meals.'},
@@ -35,7 +35,7 @@ export const settingsHelp=Object.freeze({
 export const plannerFeatureHelp=Object.freeze({
   'todo-task':{title:'Task',text:'Add something you want to get done. Choose today, tomorrow or another date to put it in the calendar, or leave the date blank to keep it only in this task list.'},
   'todo-reminder':{title:'Reminder',text:'Add something you need to remember, choose a date and time, and save it to your calendar. You can review it on the day it is due.'},
-  'todo-ritual':{title:'Ritual',text:'Create a habit you want to repeat. Choose when it starts and how often it repeats, then tick it off in Daily Rituals on the calendar.'},
+  'todo-ritual':{title:'Ritual',text:'Create a habit you want to repeat. Choose when it starts, how often it repeats (including every few days), and how many times per scheduled day. Tick each repetition in Daily Rituals on the calendar.'},
   'recipe-shopping-add':{title:'Add ingredients to Shopping List',text:'Add the ingredients you still need to your main Shopping List, alongside your other groceries. Items already in My kitchen or already on your list are not added again. This does not create a separate list.'},
   'recipe-shopping-share':{title:'Share meal shopping list',text:'Create a separate tickable list for this meal only, using the chosen portions. Share its photo and link via WhatsApp or email. Choose Can edit if others should tick or add items. Your main Shopping List stays unchanged.'},
   'recipe-ai':{title:'Create recipe with AI',text:'Tap Copy recipe prompt & open AI. Tell your AI what you would like to cook. Copy the recipe it creates, return to Ringbound and tap Paste recipe. Review it and save it to My cookbook.'},

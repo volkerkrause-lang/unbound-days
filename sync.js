@@ -1,4 +1,4 @@
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.369';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.370';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -37,7 +37,13 @@ export function mergeNotebook(base,local,remote){
   // This timestamp describes all budget changes. It is never a competing edit.
   if(path.length===3&&path[0]==='entries'&&/^budget:.+:data$/.test(path[1])&&path[2]==='updatedAt'&&typeof l==='string'&&typeof r==='string')return l>r?l:r;
   if(path[0]==='habits'&&path[2]==='checks'&&Array.isArray(l)&&Array.isArray(r))return [...new Set([...l,...r])].sort();
-  if(path[0]==='habits'&&path[2]==='completionChanges'&&path.length===4&&l&&r&&typeof l==='object'&&typeof r==='object'){
+  // Merge independently recorded repetition slots and dates, even when both
+  // devices create the map for the first time. Same-slot decisions use the
+  // existing completion-change timestamp/device tie-break.
+  if(path[0]==='habits'&&['completionChanges','occurrenceChanges','dailyTargets'].includes(path[2])&&path.length===3&&l&&r&&typeof l==='object'&&typeof r==='object'){
+   const result={};for(const k of new Set([...Object.keys(b||{}),...Object.keys(l),...Object.keys(r)])){const v=merge(b?.[k],l[k],r[k],[...path,k]);if(v!==undefined)result[k]=v;}return result;
+  }
+  if(path[0]==='habits'&&['completionChanges','occurrenceChanges'].includes(path[2])&&path.length===4&&l&&r&&typeof l==='object'&&typeof r==='object'){
    const lt=Date.parse(l.updatedAt||'')||0,rt=Date.parse(r.updatedAt||'')||0;
    if(lt!==rt)return copy(lt>rt?l:r);
    return copy(String(l.deviceId||'')>=String(r.deviceId||'')?l:r);
