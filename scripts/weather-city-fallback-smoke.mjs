@@ -22,16 +22,16 @@ async function open(width,height,seed){
   return r.abort();
  });
  await page.goto(url.href);await page.locator('.cover-tab[data-section=calendar]').click();
- await page.getByRole('button',{name:/Open the day/}).click();
- return {page,outgoing,errors,horizon:page.locator('[data-ritual-weather]')};
+ return {page,outgoing,errors,horizon:page.locator('.weather-popover')};
 }
 try{
  for(const [width,height] of [[390,844],[834,1194],[1194,834],[1440,900]]){
   if(process.env.UNBOUND_TEST_WIDTH&&Number(process.env.UNBOUND_TEST_WIDTH)!==width)continue;
   const fresh=await open(width,height,null),{page,horizon,outgoing,errors}=fresh;
-  await horizon.getByText(/Choose a city below/).waitFor();
-  await page.locator('[data-ritual-weather-city]').fill('London');
-  await page.getByRole('button',{name:'Use city',exact:true}).click();
+  await page.locator('.day-weather').click();
+  await horizon.getByRole('button',{name:'Choose city'}).click();
+  await page.locator('[data-weather-city-input]').fill('London');
+  await horizon.getByRole('button',{name:'Search',exact:true}).click();
   await horizon.getByText(/London, England, United Kingdom/).waitFor();
   assert.match(await horizon.innerText(),/4°–9°C/);
   const seed=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
@@ -39,11 +39,13 @@ try{
   assert.equal(outgoing.length,1);assert.equal(outgoing[0].searchParams.get('latitude'),'51.51');
   assert.deepEqual(errors,[]);await page.close();
   const second=await open(width,height,seed);
+  await second.page.locator('.day-weather').getByText('9°C',{exact:true}).waitFor();
+  await second.page.locator('.day-weather').click();
   await second.horizon.getByText(/London, England, United Kingdom/).waitFor();
   assert.match(await second.horizon.innerText(),/4°–9°C/);
   assert.equal(await second.page.evaluate(()=>window.gpsRequests),0,'Saved city works without geolocation or local forecast cache');
   assert.equal(second.outgoing.length,1);
   assert.deepEqual(second.errors,[]);await second.page.close();
-  console.log(width+'×'+height+': city chosen inside the morning page; new device auto-loads without location permission');
+  console.log(width+'×'+height+': city chosen from the calendar forecast; new device auto-loads without location permission');
  }
 }finally{await browser.close();}

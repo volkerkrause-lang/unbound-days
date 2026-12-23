@@ -1,29 +1,29 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.372';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.372';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.372';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.372';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.372';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.372';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.372';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.372';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.373';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.373';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.373';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.373';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.373';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.373';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.373';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.373';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.372';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.372';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.372';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.372';
+} from './templates.js?v=0.4.373';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.373';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.373';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.373';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.372';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.372';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.372';
+} from './shared-notes.js?v=0.4.373';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.373';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.373';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.372';
+} from './calendar-weather.js?v=0.4.373';
 import {
   newCovers,
   coverById,
@@ -41,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.372';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.372';
+} from './cover-library.js?v=0.4.373';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.373';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.372';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.372';
+} from './note-media.js?v=0.4.373';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.373';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.372';
-import { createTaskSync } from './google-tasks.js?v=0.4.372';
+} from './event-colours.js?v=0.4.373';
+import { createTaskSync } from './google-tasks.js?v=0.4.373';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.372';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.372';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.372';
-import { createTaskView } from './task-view.js?v=0.4.372';
-import { createTaskWidget } from './task-widget.js?v=0.4.372';
-import { createDictation } from './dictation.js?v=0.4.372';
-import * as Accounts from './accounts.js?v=0.4.372';
-import { mountAccounts } from './account-ui.js?v=0.4.372';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.372';
-import * as Gym from './gym.js?v=0.4.372';
-import * as PackGo from './pack-go.js?v=0.4.372';
-import { createMatrix } from './matrix.js?v=0.4.372';
+} from './tasks.js?v=0.4.373';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.373';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.373';
+import { createTaskView } from './task-view.js?v=0.4.373';
+import { createTaskWidget } from './task-widget.js?v=0.4.373';
+import { createDictation } from './dictation.js?v=0.4.373';
+import * as Accounts from './accounts.js?v=0.4.373';
+import { mountAccounts } from './account-ui.js?v=0.4.373';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.373';
+import * as Gym from './gym.js?v=0.4.373';
+import * as PackGo from './pack-go.js?v=0.4.373';
+import { createMatrix } from './matrix.js?v=0.4.373';
 import {
   dateKey,
   parseDate,
@@ -114,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.372';
-import * as Google from './google.js?v=0.4.372';
+} from './calendar.js?v=0.4.373';
+import * as Google from './google.js?v=0.4.373';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,23 +125,23 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.372';
+} from './backup-recovery.js?v=0.4.373';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.372';
-import * as Dropbox from './dropbox.js?v=0.4.372';
-import * as Box from './box.js?v=0.4.372';
-import { cloudConfig } from './cloud-config.js?v=0.4.372';
+} from './backup-reminder.js?v=0.4.373';
+import * as Dropbox from './dropbox.js?v=0.4.373';
+import * as Box from './box.js?v=0.4.373';
+import { cloudConfig } from './cloud-config.js?v=0.4.373';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.372';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.372';
+} from './sync.js?v=0.4.373';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.373';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -163,7 +163,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.372';
+} from './planning-builder.js?v=0.4.373';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -177,7 +177,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.372';
+} from './idea-workspace.js?v=0.4.373';
 import {
   isScheduled,
   isComplete,
@@ -187,23 +187,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.372';
+} from './rituals.js?v=0.4.373';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.372';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.372';
-import * as TravelPlanner from './travel-planner.js?v=0.4.372';
-import * as MealPlanner from './meal-planner.js?v=0.4.372';
+} from './quick-capture.js?v=0.4.373';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.373';
+import * as TravelPlanner from './travel-planner.js?v=0.4.373';
+import * as MealPlanner from './meal-planner.js?v=0.4.373';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.372';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.372';
+} from './budget-planner.js?v=0.4.373';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.373';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -476,12 +476,7 @@ let weatherMode = 'day',
 function preferredWeatherCity(){return weatherSessionGps?null:weatherCityPreference(weatherCityOverride||state.settings.weatherCity);}
 function displayedWeather(){const city=preferredWeatherCity();return city&&!weatherMatchesCity(weatherData,city)?null:weatherData;}
 const weatherLocationKey=()=>{const city=preferredWeatherCity();return city?`${city.lat},${city.lon}:${city.location}`:'device-location';};
-function paintRitualWeather(){
- const horizon=modal.open&&dayRitualSession?.mode==='open'&&modal.querySelector('[data-ritual-weather]');
- if(horizon)horizon.innerHTML=dayRitualWeather(dayRitualSession.day);
-}
 function paintWeatherViews(){
- paintRitualWeather();
  if(closed||section!=='calendar'||!['day','week'].includes(view))return;
  // No redraw of the notebook or interruption of writing while weather arrives.
  if(weatherOpen&&!modal.open){render();return;}
@@ -500,7 +495,7 @@ async function ensureWeatherForDay(day=date,{allowPrompt=false}={}){
  weatherAutoChecking=true;
  try{
   if(preferredWeatherCity()||weatherData||readWeatherCache()){await loadWeather(null,null,'',day);return;}
-  // A direct press of Open the day can request location without waiting on a
+  // A direct weather request can request location without waiting on a
   // permissions API that some desktop/tablet browsers leave unresolved.
   if(allowPrompt&&!weatherAutoPrompted){weatherAutoPrompted=true;await loadWeather(null,null,'',day);return;}
   // Auto-refresh a previously allowed location, but do not repeatedly ask
@@ -581,8 +576,7 @@ async function loadWeather(lat = null, lon = null, label = '', requestedDay = nu
   // the browser's cache belongs to a different location.
   if(lat===null&&city&&!weatherMatchesCity(saved,city)){lat=city.lat;lon=city.lon;label=city.location;}
   if(!weatherData&&saved)weatherData=saved;
-  paintRitualWeather();
-  try {
+   try {
     if (lat === null) {
       if (Number.isFinite(saved?.lat) && Number.isFinite(saved?.lon) && (!city||weatherMatchesCity(saved,city))) {
         if (Date.now() - saved.savedAt < 45 * 60 * 1000 && (!requestedDay||weatherHasDay(saved,requestedDay))) {
@@ -660,8 +654,8 @@ async function loadWeather(lat = null, lon = null, label = '', requestedDay = nu
 
 async function chooseWeatherCity(input,status){
  const query=input?.value.trim();if(!query)return;
- const panel=input.closest('.weather-city-entry,.ritual-weather-location');
- const button=panel?.querySelector('[data-action="weather-search"],[data-action="ritual-weather-search"]');
+ const panel=input.closest('.weather-city-entry');
+ const button=panel?.querySelector('[data-action="weather-search"]');
  if(button?.disabled)return;
  if(button)button.disabled=true;
  if(status)status.textContent='Finding city…';
@@ -3948,17 +3942,6 @@ function dayAgendaModeControl() {
   const timeline=state.settings.dayScheduleMode==='timeline';
   return `<div class="day-agenda-mode" role="group" aria-label="Day schedule view"><button type="button" data-day-schedule-mode="list" aria-pressed="${!timeline}" title="List view, with its own highlights">☷ List</button><button type="button" data-day-schedule-mode="timeline" aria-pressed="${timeline}" title="Time-based agenda, with its own highlights">▥ Timeline</button></div>`;
 }
-function dayRitualWeather(day){
-  const w=displayedWeather(),i=w?.dates?.indexOf(day)??-1;
-  if(!weatherHasDay(w,day)){
-    if(!weatherForecastDay(day,dateKey(new Date())))return '<span>Forecast unavailable for this date.</span>';
-    if(weatherLoading)return '<span>Loading forecast…</span>';
-    return preferredWeatherCity()?`<span>Forecast for ${esc(preferredWeatherCity().location)} unavailable. It will retry automatically.</span>`:'<span>Choose a city below to load your forecast automatically.</span>';
-  }
-  const label=w.codes?.[i]===undefined?'Forecast':weatherCodeLabel(w.codes[i]);
-  const stale=Date.now()-w.savedAt>=45*60*1000;
-  return `${weatherCodeIcon(w.codes?.[i])}<span>${esc(label)} · ${w.min[i]}°–${w.max[i]}°C${w.location?' · '+esc(w.location):''}${weatherLoading?' · Updating…':stale?' · Saved forecast':''}</span>`;
-}
 function dayRitualTaskRows(tasks, mode, session){
   const pending=tasks.filter(t=>!session.dismissed.has(t.id));
   if(!pending.length)return '<p class="ritual-complete">Nothing to carry forward.</p>';
@@ -4100,7 +4083,8 @@ function openDayRitual(mode, keepSession=false) {
   const friday=!morning&&ritualWeekday(date)===5,prefs=ritualStripPrefs(mode,state.settings.dayRitualStrips);
   const strip=(key,markup)=>`<div data-ritual-strip="${key}" ${!markup?'data-ritual-strip-empty="true"':''} ${!markup||!prefs[key]?'hidden':''}>${markup}</div>`;
   const customise=`<details class="ritual-customise"><summary>Customise this page</summary><div class="ritual-customise-choices">${Object.entries(ritualStripChoices(mode)).map(([key,name])=>`<label><input type="checkbox" data-ritual-strip-toggle="${key}" ${prefs[key]?'checked':''}> ${name}</label>`).join('')}<label class="ritual-motion-option"><input type="checkbox" data-ritual-motion ${session.motion!==false?'checked':''}> Animate landscape</label></div><small>Optional strips appear when relevant. Your original notebook entries are kept.</small></details>`;
-  const agenda=events.map(e=>`<div class="ritual-agenda-line"><time>${esc(e.time||'All day')}</time><span>${birthdayEntryMarkup(e,date)}</span></div>`).join('')||'<p class="ritual-complete">A day with room to breathe.</p>';
+  const reminderCount=events.filter(isNotebookReminder).length,appointmentCount=events.length-reminderCount;
+  const agenda=events.map(e=>`<div class="ritual-agenda-line"><time>${esc(e.time||'All day')}</time><span>${isNotebookReminder(e)?'<span class="ritual-reminder-mark">'+eventIcons('bell')+' Reminder: </span>':''}${birthdayEntryMarkup(e,date)}</span></div>`).join('')||'<p class="ritual-complete">A day with room to breathe.</p>';
   const priorities=keys.priorities.map((k,i)=>`<div class="ritual-priority"><span>${i+1}.</span><input type="text" data-entry="${esc(k)}" aria-label="Priority ${i+1}" value="${esc(priorityValue(k))}" placeholder="One thing that matters" ${linkedPriority(k)?'readonly data-no-writing-tools data-no-quick-delete':''}>${priorityReturnControl(k,!!entry(k+':taskId'))}</div>`).join('');
   const remaining=tasks.unfinished.filter(t=>!priorityTaskSlot(t,state.entries)).map(t=>`<div class="ritual-task-line ritual-planning-task"><span>${esc(t.title)}</span><div class="ritual-task-actions"><button type="button" data-action="ritual-prioritise-task" data-day-ritual-task="${esc(t.id)}" aria-label="Make ${esc(t.title)} a priority" ${ritualPriorityPatch(t,date,state.entries)?'':'disabled'}><span aria-hidden="true">◎</span> Prioritise</button></div></div>`).join('')||'<p class="ritual-complete">No unfinished tasks scheduled for this day.</p>';
   const completedPriorityKeys=keys.priorities.filter(k=>priorityValue(k).trim()&&priorityComplete(k)),completedPriorities=completedPriorityKeys.length;
@@ -4109,9 +4093,9 @@ function openDayRitual(mode, keepSession=false) {
   const done=doneTasks+(completedPriorities?`<h4>Priorities ticked</h4>${completedPriorityKeys.map(k=>`<div class="ritual-done-row"><span aria-hidden="true">✓</span><span>${esc(priorityValue(k))}</span></div>`).join('')}`:'');
   const step=(n,title,body,sub='',optional='')=>`<section class="ritual-step ritual-step-${n}" ${optional?`data-ritual-strip="${optional}" ${!prefs[optional]?'hidden':''}`:''}><div class="ritual-step-head"><span class="ritual-step-number" aria-label="Step ${n}">${n}</span><div class="ritual-step-text"><h3>${title}</h3>${sub?`<p class="ritual-step-description">${sub}</p>`:''}</div><span class="ritual-step-icon">${dayRitualStepIcon(mode,n)}</span></div><div class="ritual-step-body">${body}</div></section>`;
   const greeting=isToday?(morning?'A fresh page':'Take a breath'):(morning?'Plan this day':'Review this day');
-  const summary=morning?`<div class="ritual-summary"><span>${events.length} appointment${events.length===1?'':'s'}</span><span>${tasks.unfinished.length} task${tasks.unfinished.length===1?'':'s'} to do</span></div>`:`<div class="ritual-summary"><span>${tasks.completed.length} task${tasks.completed.length===1?'':'s'} ticked off</span><span>${completedPriorities}/3 priorities ticked</span></div>`;
+  const summary=morning?`<div class="ritual-summary"><span>${appointmentCount} appointment${appointmentCount===1?'':'s'}${reminderCount?' · '+reminderCount+' reminder'+(reminderCount===1?'':'s'):''}</span><span>${tasks.unfinished.length} task${tasks.unfinished.length===1?'':'s'} to do</span></div>`:`<div class="ritual-summary"><span>${tasks.completed.length} task${tasks.completed.length===1?'':'s'} ticked off</span><span>${completedPriorities}/3 priorities ticked</span></div>`;
   openModal(morning?'Open the day':'Close the day',`<div class="day-ritual-sheet ${morning?'morning-sheet':'evening-sheet'}" data-day-ritual-sheet><header class="ritual-paper-cover"><div class="ritual-hero-art">${dayRitualArt(mode,date)}</div><div class="ritual-hero-top"><div class="ritual-hero-copy"><p class="ritual-kicker">${morning?'Morning pages':'Evening pages'}</p><p class="ritual-date">${esc(label)}</p><h2>${greeting}</h2></div></div><p class="ritual-intro">${esc(dayRitualLine(date,mode))}</p>${summary}</header>${customise}
-    ${morning?step(1,isToday?"What's on today":"What's on this day",strip('weather',`<div class="ritual-horizon" data-ritual-weather role="status" aria-live="polite">${dayRitualWeather(date)}</div><details class="ritual-weather-location" ${!weatherHasDay(displayedWeather(),date)?'open':''}><summary>Weather location</summary><div class="ritual-weather-controls"><label>City<input data-ritual-weather-city data-no-writing-tools data-no-quick-delete placeholder="e.g. London" value="${esc(preferredWeatherCity()?.location||'')}" autocomplete="off"></label><button type="button" class="secondary" data-action="ritual-weather-search">Use city</button><button type="button" class="quiet-button" data-action="ritual-weather-locate">Use my location</button></div><small role="status" data-ritual-weather-status>Choose a city once, and your notebook remembers it.</small></details>`)+strip('weekly',renderRitualWeekGlance(date))+strip('meal',ritualMealStrip(date))+strip('habits',ritualHabitStrip(date))+agenda,'Get a feel for the day before planning it.')+
+    ${morning?step(1,isToday?"What's on today":"What's on this day",strip('weekly',renderRitualWeekGlance(date))+strip('meal',ritualMealStrip(date))+strip('habits',ritualHabitStrip(date))+agenda,'Get a feel for the day before planning it.')+
       step(2,'From yesterday',dayRitualTaskRows(tasks.yesterday,mode,session),'Bring forward only what still needs you.')+
       step(3,'Make a plan',`<div class="ritual-plan-tasks">${remaining}</div><h4>Your three priorities</h4>${priorities}<label>Intention (optional)${ruled(keys.intention,'How would you like this day to feel?')}</label>`,'Pick what matters most. You can make a task a priority or write your own.')
       :step(1,'What you accomplished',done+strip('habits',ritualHabitStrip(date))+strip('meal',ritualMealStrip(date)),'Take a moment to notice what you did.')+
@@ -4120,7 +4104,6 @@ function openDayRitual(mode, keepSession=false) {
     <div class="ritual-footer"><button type="button" class="secondary ritual-back" data-action="close-modal">Back to calendar</button>${morning?'<button type="button" class="primary" data-action="ritual-finish">Begin my day</button>':'<button type="button" class="primary" data-action="ritual-finish">Finish my day</button><button type="button" class="secondary ritual-close-book" data-action="ritual-close-notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h13a1 1 0 0 1 1 1v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Z M8 3v17 M5 17h14"/><path d="M15 6a3 3 0 1 0 1.8 5.3A3.3 3.3 0 0 1 15 6Z"/></svg><span>Close the book</span><small>Return to your cover</small></button>'}</div></div>`);
   modal.classList.add('day-ritual-modal');
   modal.scrollTop=previousScroll;
-  if(morning&&prefs.weather)ensureWeatherForDay(session.day,{allowPrompt:true});
   const currentSheet=modal.querySelector('[data-day-ritual-sheet]');
   const lookahead=currentSheet?.querySelector('.appointment-lookahead');
   lookahead?.addEventListener('toggle',()=>{if(dayRitualSession===session){session.lookahead.open=lookahead.open;if(lookahead.open)loadLookaheadGoogle(session);}});
@@ -4128,14 +4111,13 @@ function openDayRitual(mode, keepSession=false) {
     const checkbox=event.target,key=checkbox.dataset.ritualStripToggle;
     if(checkbox.hasAttribute('data-ritual-motion')&&dayRitualSession===session){session.motion=checkbox.checked;return;}
     if(!key||!Object.hasOwn(ritualStripChoices(mode),key)||dayRitualSession!==session)return;
-    const old=ritualStripPrefs(mode,state.settings.dayRitualStrips),next={...(state.settings.dayRitualStrips||{}),[mode]:{...old,[key]:checkbox.checked}};
+    const old=ritualStripPrefs(mode,state.settings.dayRitualStrips),next={...(state.settings.dayRitualStrips||{}),[mode]:{...state.settings.dayRitualStrips?.[mode],...old,[key]:checkbox.checked}};
     checkbox.disabled=true;
     const saved=await saveNotebookPatch({}, {dayRitualStrips:next});
     if(!currentSheet.isConnected||dayRitualSession!==session)return;
     checkbox.disabled=false;
     if(!saved){checkbox.checked=old[key];toast('Could not save the page preference. Try again.');return;}
     currentSheet.querySelectorAll('[data-ritual-strip="'+key+'"]').forEach(el=>{el.hidden=!checkbox.checked||el.hasAttribute('data-ritual-strip-empty');});
-    if(key==='weather'&&checkbox.checked)ensureWeatherForDay(session.day,{allowPrompt:true});
   });
   if(morning)modal.querySelector('[data-day-ritual-sheet]')?.addEventListener('input',()=>queueMicrotask(()=>{
     if(dayRitualSession!==session)return;
@@ -6247,12 +6229,6 @@ document.addEventListener('click', async (e) => {
       weatherOpen = false;
       render();
       return;
-    }
-    if(data.action==='ritual-weather-locate'){
-      requestWeatherLocation(modal.querySelector('[data-ritual-weather-status]'));return;
-    }
-    if(data.action==='ritual-weather-search'){
-      await chooseWeatherCity(modal.querySelector('[data-ritual-weather-city]'),modal.querySelector('[data-ritual-weather-status]'));return;
     }
     if (data.action === 'weather-locate') {
       requestWeatherLocation();return;
@@ -10896,7 +10872,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.372')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.373')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11126,7 +11102,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.372').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.373').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,

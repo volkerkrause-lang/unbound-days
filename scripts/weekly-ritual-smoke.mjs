@@ -23,7 +23,7 @@ try {
   await page.addInitScript(()=>{
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    if(localStorage.getItem('unbound-days-v1'))return;
-   localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[{id:'christmas',title:'Christmas',date:'2026-12-25',lastDate:'2026-12-26',category:'personal'},{id:'birthday',title:'Birthday',date:'2026-01-10',repeat:'yearly',category:'family'},{id:'weekend',title:'Cinema trip',date:'2026-12-27',time:'20:00',category:'personal'}],notes:[],habits:[{id:'water',title:'Drink water',frequency:'daily',startDate:'2026-12-21',checks:[]}],entries:{'week:2026-12-21:ritual-focus':'Keep this previous note'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+   localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[{id:'reminder',title:'Call dentist',date:'2026-12-23',time:'14:30',source:'notebook-reminder',category:'personal'},{id:'christmas',title:'Christmas',date:'2026-12-25',lastDate:'2026-12-26',category:'personal'},{id:'birthday',title:'Birthday',date:'2026-01-10',repeat:'yearly',category:'family'},{id:'weekend',title:'Cinema trip',date:'2026-12-27',time:'20:00',category:'personal'}],notes:[],habits:[{id:'water',title:'Drink water',frequency:'daily',startDate:'2026-12-21',checks:[]}],entries:{'week:2026-12-21:ritual-focus':'Keep this previous note'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   });
   const enter=async()=>{await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();await page.locator('.day-spread').waitFor()};
   const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
@@ -33,6 +33,10 @@ try {
   assert.equal(await page.locator('[data-action="open-week-ritual"],[data-action="close-week-ritual"]').count(),0);
   assert.equal(await page.locator('.day-countdown-strip').count(),0);
   await page.locator('[data-action="open-day-ritual"]').click();
+  assert.equal(await sheet.locator('[data-ritual-weather],[data-ritual-strip-toggle=weather],.ritual-weather-location').count(),0);
+  await sheet.locator('.ritual-agenda-line').filter({hasText:'Reminder: Call dentist'}).waitFor();
+  await sheet.getByText('0 appointments · 1 reminder',{exact:true}).waitFor();
+  assert.ok(await sheet.getByText('Habits',{exact:true}).isVisible());
   await look.getByText('Next 7 days · 2 appointments',{exact:true}).waitFor();
   await look.locator('summary').first().click();
   await look.getByRole('button',{name:'Pin Christmas as countdown'}).click();
@@ -63,7 +67,7 @@ try {
   await strip.getByRole('button',{name:'Unpin Christmas'}).click();
   await strip.getByText('Christmas',{exact:true}).waitFor({state:'detached'});
   assert.equal((await stored()).entries['week:2026-12-21:ritual-focus'],'Keep this previous note');
-  assert.equal((await stored()).events.length,3);
+  assert.equal((await stored()).events.length,4);
   await page.locator('[data-view="week"]:visible,[data-mobile-view="week"]:visible').first().click();
   await page.locator('.week-period').waitFor();
   assert.equal(await page.locator('[data-action="open-week-ritual"],[data-action="close-week-ritual"]').count(),0);
