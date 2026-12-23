@@ -72,7 +72,7 @@ test('Friday carry is explicit, only moves an unfinished task to Monday, and cro
 });
 test('optional strips have separate morning and evening defaults and hide rather than delete',()=>{
  const prefs={open:{weather:false},close:{reflection:false,tomorrow:false}};
- assert.deepEqual(ritualStripPrefs('open',prefs),{weather:false,meal:true,habits:true,weekly:true});
+ assert.deepEqual(ritualStripPrefs('open',prefs),{meal:true,habits:true,weekly:true});
  assert.deepEqual(ritualStripPrefs('close',prefs),{meal:true,habits:true,tomorrow:false,reflection:false});
  assert.equal(prefs.open.weather,false);
 });

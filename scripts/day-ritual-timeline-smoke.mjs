@@ -64,11 +64,7 @@ try {
   await sheet.getByText('Yesterday unfinished',{exact:true}).waitFor();
   await sheet.locator('.ritual-landscape').waitFor();
   await sheet.locator('.ritual-customise summary').click();
-  const weatherToggle=sheet.locator('[data-ritual-strip-toggle="weather"]');
-  await weatherToggle.uncheck();
-  await sheet.locator('[data-ritual-strip="weather"]').waitFor({state:'hidden'});
-  await weatherToggle.check();
-  await sheet.locator('[data-ritual-strip="weather"]').waitFor();
+  assert.equal(await sheet.locator('[data-ritual-strip-toggle="weather"],[data-ritual-weather],.ritual-weather-location').count(),0);
   await sheet.locator('.ritual-customise summary').click();
   const morningColours=await sheet.evaluate(el=>({hero:getComputedStyle(el.querySelector('.ritual-paper-cover')).backgroundImage,steps:Array.from(el.querySelectorAll('.ritual-step-head'),x=>getComputedStyle(x).backgroundImage),width:el.clientWidth,scrollWidth:el.scrollWidth}));
   assert.equal(new Set(morningColours.steps).size,3);assert.ok(morningColours.scrollWidth<=morningColours.width+2);

@@ -35,8 +35,7 @@ try{
   const mode=name=>pop.getByRole('button',{name,exact:true});
   const dismiss=()=>pop.getByRole('button',{name:'Close forecast'}).click();
   await page.getByRole('button',{name:/Open the day/}).click();
-  await page.locator('[data-ritual-weather]').getByText(/London/).waitFor();
-  assert.match(await page.locator('[data-ritual-weather]').innerText(),/2°–11°C/);
+  assert.equal(await page.locator('[data-ritual-weather]').count(),0);
   assert.equal(outgoing.length,0,'fresh weather appears automatically from cache');
   await page.getByRole('button',{name:'Back to calendar'}).click();
   await badge.click();
@@ -92,13 +91,11 @@ try{
   if(await calendarCover.isVisible())await calendarCover.click();
   await todayButton.click();
   await page.getByRole('button',{name:/Open the day/}).click();
-  const horizon=page.locator('[data-ritual-weather]');
-  await horizon.getByText(/Updating/).waitFor();
+  assert.equal(await page.locator('[data-ritual-weather]').count(),0);
   await page.getByRole('dialog',{name:'Open the day'}).getByRole('textbox',{name:'Priority 1'}).fill('Synthetic priority while forecast loads');
   for(let n=0;n<100&&!releaseForecast;n++)await new Promise(resolve=>setTimeout(resolve,25));
   assert.equal(typeof releaseForecast,'function');delayForecast=false;releaseForecast();
-  await page.waitForFunction(()=>!document.querySelector('[data-ritual-weather]')?.textContent.includes('Updating'));
-  assert.match(await horizon.innerText(),/2°–11°C/);
+  await page.waitForFunction(()=>Date.now()-JSON.parse(localStorage.getItem('unbound-weather-cache-v1')).savedAt<60000);
   assert.equal(await page.getByRole('dialog',{name:'Open the day'}).getByRole('textbox',{name:'Priority 1'}).inputValue(),'Synthetic priority while forecast loads');
   assert.equal(outgoing.length,before+1,'stale weather automatically refreshes exactly once');
   console.log(`${width}×${height}: selected dates, Day/Week defaults, dated rows, GPS and manual city, and forecast limits passed`);
