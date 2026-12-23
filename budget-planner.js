@@ -1,5 +1,5 @@
-import {projectDebt,debtOverview,repaymentTimeline,monthlyRepayment} from './debt-tracker.js?v=0.4.367';
-import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js?v=0.4.367';
+import {projectDebt,debtOverview,repaymentTimeline,monthlyRepayment} from './debt-tracker.js?v=0.4.368';
+import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js?v=0.4.368';
 const FREQUENCIES=['One-off','Weekly','Fortnightly','Every four weeks','Monthly','Quarterly','Every six months','Annually','Custom'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const uuid=()=>crypto.randomUUID();
@@ -732,7 +732,7 @@ export function createBudgetPlanner({entries,form,save,render:renderApp,esc,toas
  function scheduleDue(){
   const m=active();if(typeof schedule!=='function')return;
   let count=0;for(const c of m.categories)for(const i of c.items)if(i.dueDate&&i.status!=='paid'){schedule({title:'Payment due',date:i.dueDate,source:'budget:'+form()+':'+i.id});count++;}
-  toast(count?'Payment reminders added to your Unbound calendar.':'No payment dates are set in this month.');
+  toast(count?'Payment reminders added to your Ringbound calendar.':'No payment dates are set in this month.');
  }
  return {render,handle,changed:fieldChanged,input:inputChanged,textInputChanged,scheduleDue,initialise(){const d=read();if(entries()[key()]==null&&!cloudInitialising&&canInitialise())persist(d);return cloudInitialising?null:d;}};
 }

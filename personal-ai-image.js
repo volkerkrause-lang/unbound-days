@@ -1,5 +1,5 @@
-import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.367';
-import {createDictation,pageDictation} from './dictation.js?v=0.4.367';
+import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.368';
+import {createDictation,pageDictation} from './dictation.js?v=0.4.368';
 
 const maxImage=16*1024*1024;
 const imageTypes=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/heic','image/heif'];
@@ -8,25 +8,25 @@ let activeDialog;
 function dialog(title,body){
  if(activeDialog?.open)activeDialog.close();
  const d=document.createElement('dialog');d.className='personal-ai-dialog';d.setAttribute('aria-label',title);
- d.innerHTML='<header><div><p class="personal-ai-kicker">UNBOUND · MY AI</p><h2></h2></div><button type="button" class="personal-ai-close" aria-label="Close">×</button></header>'+body;
+ d.innerHTML='<header><div><p class="personal-ai-kicker">RINGBOUND · MY AI</p><h2></h2></div><button type="button" class="personal-ai-close" aria-label="Close">×</button></header>'+body;
  d.querySelector('h2').textContent=title;
  d.querySelector('.personal-ai-close').addEventListener('click',()=>d.close());
  d.addEventListener('close',()=>{if(activeDialog===d)activeDialog=null;d.remove();},{once:true});
  document.body.append(d);activeDialog=d;d.showModal();return d;
 }
 export function openPersonalAISettings(onSaved){
- const d=dialog('My AI',`<p>Choose the AI Unbound opens for you. You’ll use the account you’re already signed in to. No API key or account connection is needed.</p>
+ const d=dialog('My AI',`<p>Choose the AI Ringbound opens for you. You’ll use the account you’re already signed in to. No API key or account connection is needed.</p>
  <form class="personal-ai-form"><label>Default AI on this device<select name="provider">${personalAIOptions(getPersonalAIProvider())}</select></label><button type="submit" class="personal-ai-primary">Save choice</button></form>
  <p class="personal-ai-small">For images, choose an AI that can generate them, such as ChatGPT or Gemini.</p><p role="status" data-ai-setting-status></p>`);
  d.querySelector('form').addEventListener('submit',e=>{
   e.preventDefault();
   const id=e.currentTarget.elements.provider.value;
-  if(setPersonalAIProvider(id)){d.querySelector('[data-ai-setting-status]').textContent=id?personalAIProviders[id].name+' is your default on this device.':'Unbound will ask which AI to open.';onSaved?.();}
+  if(setPersonalAIProvider(id)){d.querySelector('[data-ai-setting-status]').textContent=id?personalAIProviders[id].name+' is your default on this device.':'Ringbound will ask which AI to open.';onSaved?.();}
  });
 }
 function imagePrompt(description){
- if(!description)return 'Help me create an image for Unbound. Ask me what I want the image to show, then generate it. I will copy the image itself, or download it, and add it to Unbound.';
- return 'Create an image for Unbound based on this description:\n\n'+description+'\n\nGenerate and display the actual image inline, not a text description, code block, or link. I’ll use your built-in image Copy or Download action to add it to Unbound.';
+ if(!description)return 'Help me create an image for Ringbound. Ask me what I want the image to show, then generate it. I will copy the image itself, or download it, and add it to Ringbound.';
+ return 'Create an image for Ringbound based on this description:\n\n'+description+'\n\nGenerate and display the actual image inline, not a text description, code block, or link. I’ll use your built-in image Copy or Download action to add it to Ringbound.';
 }
 function normaliseImage(file){
  if(!file||file.size===0||file.size>maxImage)throw Error('Choose a photo under 16 MB.');

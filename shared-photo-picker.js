@@ -17,12 +17,12 @@ function send(url){
  if(pending)return;
  pending=true;status.textContent='Returning photo to your note…';
  window.opener.postMessage({type:'unbound-photo-selected',key,url},location.origin);
- timer=setTimeout(()=>{pending=false;status.textContent='Could not reach your note. Open the photo finder again from Unbound.';},5000);
+ timer=setTimeout(()=>{pending=false;status.textContent='Could not reach your note. Open the photo finder again from Ringbound.';},5000);
 }
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==window.opener||e.data?.key!==key||!pending)return;
  if(e.data.type==='unbound-photo-received'){
-  clearTimeout(timer);status.textContent='Photo sent to Unbound. Return to your note to check it.';window.close();
+  clearTimeout(timer);status.textContent='Photo sent to Ringbound. Return to your note to check it.';window.close();
  }else if(e.data.type==='unbound-photo-target-closed'){
   clearTimeout(timer);pending=false;status.textContent='The note is no longer open. Open the photo finder again from the note.';
  }
@@ -59,7 +59,7 @@ async function search(reset){
   for(const p of (data.query?.pages||[]).sort((a,b)=>a.index-b.index))card(p);
   status.textContent=results.children.length?'Choose a photo to add it to your note.':continuation?'No reusable photos on this page. Try More photos or a broader search.':'No reusable photos found. Try another search.';
   more.hidden=!continuation;
- }catch{if(controller===request){status.textContent='Photo search is unavailable. Try again, paste a direct image address or choose a saved photo in Unbound.';more.hidden=!continuation;}}
+ }catch{if(controller===request){status.textContent='Photo search is unavailable. Try again, paste a direct image address or choose a saved photo in Ringbound.';more.hidden=!continuation;}}
  finally{clearTimeout(timeout);}
 }
 by('image-search').addEventListener('submit',e=>{e.preventDefault();void search(true);});

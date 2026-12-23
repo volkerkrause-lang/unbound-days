@@ -42,7 +42,7 @@ try{
   await createMain.waitFor();
   assert.equal(await createMain.locator('svg').count(),1);
   assert.ok(await createMain.evaluate(el=>el.classList.contains('learning-primary')&&!!el.closest('.learning-shortcuts')&&!el.closest('.learning-hero')));
-  assert.match(await createMain.textContent(),/how many cards\. Then paste the cards into Unbound\./);
+  assert.match(await createMain.textContent(),/how many cards\. Then paste the cards into Ringbound\./);
   assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await sheet.getByText('Continue flashcard import',{exact:true}).click();
   assert.ok(await button('Paste cards').isVisible());

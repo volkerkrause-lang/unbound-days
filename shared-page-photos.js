@@ -1,4 +1,4 @@
-import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.367';
+import {imageProfiles,optimiseImage,optimiseDecodedImage,readImageData} from './image-optimisation.js?v=0.4.368';
 async function jpegData(blob){
  const data=(await readImageData(blob)).split(',')[1];
  if(!data?.startsWith('/9j/')||data.length>245760)throw Error('This photo is too large. Try a smaller one.');
@@ -20,7 +20,7 @@ export async function compactSharedWebPhoto(raw){
  try{
   await new Promise((ok,no)=>{
    const clear=()=>{clearTimeout(timer);image.onload=image.onerror=null;};
-   const fail=()=>{clear();no(Error('This site won’t let Unbound import the image directly. Save it in your browser and choose Photos or files instead.'));};
+   const fail=()=>{clear();no(Error('This site won’t let Ringbound import the image directly. Save it in your browser and choose Photos or files instead.'));};
    const timer=setTimeout(fail,12000);
    image.onload=()=>{clear();ok();};image.onerror=fail;image.src=url.href;
   });

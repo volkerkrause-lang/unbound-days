@@ -41,7 +41,7 @@ try{
   await add.click();
   await options.click();assert.equal(await by('Use at a supermarket').count(),0);await options.click();
   const beforeShare=(await read()).tasks;
-  await share.click();await modal.getByText('Sign in to Unbound first to create a shared checklist.').waitFor();await by('Close',modal).click();
+  await share.click();await modal.getByText('Sign in to Ringbound first to create a shared checklist.').waitFor();await by('Close',modal).click();
   assert.deepEqual((await read()).tasks,beforeShare);
   await page.screenshot({path:'/tmp/shopping-share-layout-'+width+'.png'});
 

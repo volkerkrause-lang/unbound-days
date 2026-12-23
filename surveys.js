@@ -1,6 +1,6 @@
-import {summarizeSurvey} from './survey-summary.js?v=0.4.367';
-import {surveyTemplates,templateDraft,privateTemplate,editableTemplateCopy} from './survey-templates.js?v=0.4.367';
-import {surveyInvitation,surveyInvitationEmail,responseCell,surveyCsv,surveyDay,filterSurveyRows,surveyDayTotals} from './survey-distribution.js?v=0.4.367';
+import {summarizeSurvey} from './survey-summary.js?v=0.4.368';
+import {surveyTemplates,templateDraft,privateTemplate,editableTemplateCopy} from './survey-templates.js?v=0.4.368';
+import {surveyInvitation,surveyInvitationEmail,responseCell,surveyCsv,surveyDay,filterSurveyRows,surveyDayTotals} from './survey-distribution.js?v=0.4.368';
 const panel=document.querySelector('#survey-content');
 const status=document.querySelector('#survey-status');
 const heading=document.querySelector('h1');
@@ -28,10 +28,10 @@ const action=(label,mode)=>`<button type="button" class="quiet" data-mode="${mod
 const backControl=document.querySelector('#survey-back');
 const listBack=document.querySelector('#survey-list-back');
 const labels=q=>q.kind==='rating'?['1','2','3','4','5']:q.options;
-const onlineOnly='Could not reach Unbound Surveys. Check your connection and try again.';
-const {accountConfig}=await import('./account-config.js?v=0.4.367');
+const onlineOnly='Could not reach Ringbound Surveys. Check your connection and try again.';
+const {accountConfig}=await import('./account-config.js?v=0.4.368');
 function failure(error){
- if(error?.code==='PGRST202'||error?.code==='42P01'||error?.code==='PGRST205')return 'Sharing is not enabled on this Unbound environment yet. You can still design and preview a survey.';
+ if(error?.code==='PGRST202'||error?.code==='42P01'||error?.code==='PGRST205')return 'Sharing is not enabled on this Ringbound environment yet. You can still design and preview a survey.';
  if(error?.message==='survey_unavailable')return 'This survey is closed, full or unavailable.';
  if(error?.message==='survey_limit')return 'This account has reached the 20-survey limit.';
  if(error?.message==='draft_limit')return 'Drafts and private templates share a 20-item limit. Remove an unused draft or template first.';
@@ -227,7 +227,7 @@ if(shared!==null){
   }
  }catch(error){setScreen('Survey unavailable','');notice(failure(error));}
 }else{
- account=await import('./accounts.js?v=0.4.367');
+ account=await import('./accounts.js?v=0.4.368');
  let contractVersion=1,managementAvailable=false;
  if(account.user){
   await Promise.all([
@@ -482,7 +482,7 @@ if(shared!==null){
    <path d="m459 188 39-86" stroke="#193e3e" stroke-width="9" stroke-linecap="round"/><path d="m490 119 8-17m-42 91 6-7" stroke="#bd8f47" stroke-width="5" stroke-linecap="round"/></g>
  </svg>`;
  function welcome(){
-  return `<div class="studio-welcome"><div class="welcome-card">${dashboardArt}<div><p class="eyebrow">UNBOUND · SURVEY STUDIO</p><h2>Create a new survey</h2><p>Collect feedback, run evaluations and turn responses into action.</p><div class="survey-actions studio-entry"><button type="button" class="studio-primary" data-mode="edit">Create a survey <span aria-hidden="true">→</span></button><button type="button" class="subtle small-action" data-mode="example">View an example</button></div></div></div><section aria-label="Survey overview" id="library-overview"><p class="muted">${account.user?'Loading your survey totals…':'Sign in to see survey totals.'}</p></section></div>
+  return `<div class="studio-welcome"><div class="welcome-card">${dashboardArt}<div><p class="eyebrow">RINGBOUND · SURVEY STUDIO</p><h2>Create a new survey</h2><p>Collect feedback, run evaluations and turn responses into action.</p><div class="survey-actions studio-entry"><button type="button" class="studio-primary" data-mode="edit">Create a survey <span aria-hidden="true">→</span></button><button type="button" class="subtle small-action" data-mode="example">View an example</button></div></div></div><section aria-label="Survey overview" id="library-overview"><p class="muted">${account.user?'Loading your survey totals…':'Sign in to see survey totals.'}</p></section></div>
   <ol class="workflow-cards" aria-label="How it works"><li><b>01</b><strong>Design</strong><span>Give your survey a purpose.</span></li><li><b>02</b><strong>Add questions</strong><span>Choose what to ask.</span></li><li><b>03</b><strong>Preview</strong><span>See what recipients will see.</span></li><li><b>04</b><strong>Publish & share</strong><span>Send a blank link and gather replies.</span></li></ol>`;
  }
  async function list(responsesOnly=false,focus=false){
@@ -552,7 +552,7 @@ if(shared!==null){
   const shareUrl=new URL('./surveys.html',location.href);shareUrl.hash='s='+id+(survey.contract>=2?'&v='+survey.contract:'');
   const link=shareUrl.href, invite=surveyInvitation(survey,link);
   activeInvite={link,...invite};
-  const sharing=!survey.archived_at&&survey.open&&survey.responses<250&&!expired(survey)?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2>${scheduled(survey)?`<p class="muted">Opens ${escape(new Date(survey.opens_at).toLocaleString())}</p>`:''}${survey.closes_at?`<p class="muted">Closes ${escape(new Date(survey.closes_at).toLocaleString())}</p>`:''}<article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without an Unbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${action('Copy illustrated email','copy-email')}${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><p class="muted email-copy-guide">Paste the illustrated invitation into a formatted email, or use Share by email for plain text.</p><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
+  const sharing=!survey.archived_at&&survey.open&&survey.responses<250&&!expired(survey)?`<section class="survey-panel sharing no-print"><p class="eyebrow">READY TO SEND</p><h2>Share your blank survey</h2>${scheduled(survey)?`<p class="muted">Opens ${escape(new Date(survey.opens_at).toLocaleString())}</p>`:''}${survey.closes_at?`<p class="muted">Closes ${escape(new Date(survey.closes_at).toLocaleString())}</p>`:''}<article class="invite-card"><img src="./assets/survey-invitation-v3.jpg" alt="" width="1200" height="630"><div><h3>${escape(survey.title)}</h3>${survey.intro?`<p>${escape(survey.intro)}</p>`:''}<p class="invite-detail">${escape(invite.detail)}</p></div></article><p class="muted share-guide">Recipients can answer without a Ringbound account. Replies stay private to you.</p><div class="survey-actions invitation-actions"><a class="survey-btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite.message)}">Share via WhatsApp</a><a class="survey-btn quiet" href="mailto:?subject=${encodeURIComponent(survey.title)}&amp;body=${encodeURIComponent(invite.message)}">Share by email</a>${action('Copy illustrated email','copy-email')}${typeof navigator.share==='function'?action('More sharing options','share-native'):''}</div><p class="muted email-copy-guide">Paste the illustrated invitation into a formatted email, or use Share by email for plain text.</p><label><span>Survey link</span><input id="survey-link" readonly value="${escape(link)}"></label><div class="survey-actions">${action('Copy link','copy')}${action('Copy invitation','copy-invite')}${action('Show QR code','show-qr')}<button type="button" data-mode="close" class="subtle">Close responses</button></div><div class="qr-preview" hidden></div></section>`:'<p class="no-print">This survey is no longer accepting responses.</p>';
   setScreen(survey.title,`<div class="share-workspace">${sharing}<div class="survey-actions">${action('View responses','view-current-responses')}${draftReady?action('Save as private template','save-published-template'):''}${managementAvailable?action(survey.archived_at?'Restore survey':'Archive survey',survey.archived_at?'restore-survey':'archive-survey'):''}</div></div>`,{studio:'share',kicker:'PUBLISH & SHARE',backToList:true,focus:true});
  }
  function timeline(rows){
@@ -740,7 +740,7 @@ if(shared!==null){
    if(!preview.hidden){preview.hidden=true;button.textContent='Show QR code';return;}
    button.disabled=true;
    try{
-    const {drawSurveyQr}=await import('./survey-qr.js?v=0.4.367');
+    const {drawSurveyQr}=await import('./survey-qr.js?v=0.4.368');
     if(!preview.isConnected||activeInvite!==invite)return;
     if(!preview.firstChild){
      const canvas=document.createElement('canvas');
@@ -761,7 +761,7 @@ if(shared!==null){
    const title=selected.title,scope=pdfScope,summary=summarizeSurvey(selected.questions,selectedResponses);
    button.disabled=true;button.textContent='Preparing PDF…';
    try{
-    const {surveyReportPdf}=await import('./survey-report-pdf.js?v=0.4.367');
+    const {surveyReportPdf}=await import('./survey-report-pdf.js?v=0.4.368');
     const file=await surveyReportPdf({title,summary,scope});
     if(!button.isConnected)return;
     const href=URL.createObjectURL(file),anchor=document.createElement('a');
@@ -777,7 +777,7 @@ if(shared!==null){
   if(mode==='print'){window.print();return;}
   operation(button,async()=>{
    if(mode==='publish'){
-    if(!account.user){notice('Sign in to Unbound before publishing. Your preview is not a shared survey.');return;}
+    if(!account.user){notice('Sign in to Ringbound before publishing. Your preview is not a shared survey.');return;}
     const data=definition();
     if(!confirm('Publish this survey? Anyone with its link can read the questions and respond. Your notebook and survey results will stay private. The published questions cannot be changed.'))return;
     await flushDraft();

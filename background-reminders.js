@@ -29,13 +29,13 @@ export function renderBackgroundReminderSettings(_settings, escape = value => va
     escape(label) + '</label></div>';
   return '<section class="settings-section" aria-label="Background notifications">' +
     '<h3>Background notifications</h3>' +
-    '<p class="scratch-note"><strong>Setup required.</strong> Notifications when Unbound is closed are not available yet.</p>' +
+    '<p class="scratch-note"><strong>Setup required.</strong> Notifications when Ringbound is closed are not available yet.</p>' +
     '<fieldset disabled aria-label="Background notification options">' +
     offToggle('Background notifications') +
     offToggle('Appointment reminders') +
     offToggle('Birthday reminders') +
     '</fieldset>' +
-    '<p class="scratch-note">Your usual reminders still work while Unbound is open. ' +
-    'On iPhone and iPad, background notifications will require adding Unbound to your Home Screen and granting permission.</p>' +
+    '<p class="scratch-note">Your usual reminders still work while Ringbound is open. ' +
+    'On iPhone and iPad, background notifications will require adding Ringbound to your Home Screen and granting permission.</p>' +
     '</section>';
 }

@@ -1,7 +1,7 @@
 // Keep capture state outside rendered page markup. Existing recordings are only
 // replaced after a non-empty recording has been completely read.
 export function microphoneMessage(error){
- if(error?.name==='NotAllowedError'||error?.name==='SecurityError')return 'Microphone access was blocked. Allow microphone access for Unbound in your browser or device settings, then try again.';
+ if(error?.name==='NotAllowedError'||error?.name==='SecurityError')return 'Microphone access was blocked. Allow microphone access for Ringbound in your browser or device settings, then try again.';
  if(error?.name==='NotFoundError')return 'No microphone was found. Connect or enable a microphone, then try again.';
  if(error?.name==='NotReadableError')return 'The microphone is unavailable. Close other apps using it and try again.';
  return error?.message||'Recording failed. Your previous voice memo has been kept.';

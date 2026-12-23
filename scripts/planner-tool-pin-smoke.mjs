@@ -39,7 +39,7 @@ try{
   }
   for(const [,label,id,selector] of tabs){
    await tab(id).click();await page.locator(selector).first().waitFor();
-   if(id==='learning')await page.getByText('Unbound Flashcard Studio',{exact:true}).waitFor();
+   if(id==='learning')await page.getByText('Ringbound Flashcard Studio',{exact:true}).waitFor();
   }
   const pins=(await state()).settings.plannerToolTabs;assert.equal(Object.values(pins).filter(v=>v==='visible').length,8);
   await page.reload();await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();

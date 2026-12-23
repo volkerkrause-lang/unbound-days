@@ -100,8 +100,8 @@ test('explicit task recovery never applies a pending deletion and rejects change
  const state={settings:{taskView:{list:'all',filter:'today',opening:'today'}},tasks:[task]};
  let account='a',writes=0,allowed=true,html='';
  const view=createTaskView({getState:()=>state,save:()=>{writes++;return allowed;},render:()=>{},esc:String,today:()=> '2040-05-01',openModal:(_title,body)=>html=body,closeModal:()=>{},toast:()=>{},identity:()=>account});
- view.click({taskReview:'pending'});assert.match(html,/Restore Google task to Unbound/);
- assert.doesNotMatch(html,/Keep Unbound fields/);
+ view.click({taskReview:'pending'});assert.match(html,/Restore Google task to Ringbound/);
+ assert.doesNotMatch(html,/Keep Ringbound fields/);
  view.click({taskResolve:'pending',choice:'local'});assert.equal(writes,0);
  task.taskConflict.etag='2';view.click({taskResolve:'pending',choice:'restore'});assert.equal(writes,0);
  view.click({taskReview:'pending'});account='b';view.click({taskResolve:'pending',choice:'restore'});assert.equal(writes,0);

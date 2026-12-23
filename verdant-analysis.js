@@ -50,12 +50,12 @@ export function buildPlantPrompt({mode = 'identify',context = {},photoTypes = []
     ? '{"cause":"Likely cause or uncertain","confidence":35,"actions":["Action"],"prevention":["Tip"],"evidence":"Visible clues and alternatives"}'
     : '{"common":"Common name","scientific":"Scientific name","toxicity":"Possible risk","light":"...","humidity":"...","temperature":"...","soil":"...","growth":"...","waterDays":7,"feedDays":28,"mistDays":0,"repot":"...","candidates":[{"common":"...","scientific":"...","confidence":60}],"evidence":"Visible clues"}';
   return [
-    'Plant by Plant (Unbound). Analyse the actual plant photo(s) I send. If none arrived, ask me to take a picture with your camera or attach it now, then wait. Photos are not automatically transferred when opening AI. Once received, answer directly; no further questions unless evidence is inadequate.',
+    'Plant by Plant (Ringbound). Analyse the actual plant photo(s) I send. If none arrived, ask me to take a picture with your camera or attach it now, then wait. Photos are not automatically transferred when opening AI. Once received, answer directly; no further questions unless evidence is inadequate.',
     'Observations only: '+JSON.stringify({context,photoTypes}),
     diagnose ? 'Give likely causes, observable clues, safe reversible actions and prevention. No pesticide without confirmed pests.' : 'Identify the most plausible species and up to two distinct lookalikes. Give approximate confidence estimates and practical UK care; watering/feeding days are check reminders, not automatic instructions. Use 0 for no misting.',
     'Never infer edibility or guaranteed safety. Flag toxicity uncertainty; verify the species around pets/children. If ingestion is suspected, seek medical/vet help.',
     'If the photo is inadequate, return {"needsBetterPhoto":true,"photoAdvice":"What to photograph next"}; do not guess care. Otherwise return ONE copyable JSON code block, no URLs or photos, in this structure: '+format,
-    'Say: Copy the JSON, return to Unbound and tap Paste result.'
+    'Say: Copy the JSON, return to Ringbound and tap Paste result.'
   ].join('\n');
 }
 

@@ -24,7 +24,7 @@ test('template transfer preserves supported layout and strips unrelated data at 
 });
 test('template import rejects invalid files and strips external references or unknown values',()=>{
  assert.throws(()=>importTemplateFile('not json'),/not a readable/);
- assert.throws(()=>importTemplateFile('{"format":"unbound-smart-form-template","version":42}'),/exported from Unbound/);
+ assert.throws(()=>importTemplateFile('{"format":"unbound-smart-form-template","version":42}'),/exported from Ringbound/);
  assert.throws(()=>importTemplateFile(' '.repeat(256*1024+1)),/256 KB/);
  const json=JSON.parse(exportTemplateFile({name:'Safe test',definition:layout}));
  json.template.definition.components[5].formula.right='external-record-id';

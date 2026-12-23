@@ -21925,3 +21925,17 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .calendar-provider-logo {display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;color:white;background:#356d95;margin-right:5px}
 .samsung-logo {background:#246a72}
 .calendar-outlook-mark {display:inline-flex;align-items:center;justify-content:center;font:600 10px/1 var(--ui);width:15px;height:15px;vertical-align:middle;background:#e5edf7;color:#245b88;border:1px solid #afc7df;border-radius:3px;margin-right:4px}
+
+/* Ringbound: preserve the existing header and cover geometry, but use a compact
+   scalable stationery mark and a readable wordmark. The tagline is desktop-only
+   to leave space for the existing controls and narrow landscape layouts. */
+.app-bar .brand-symbol { border: 0 !important; line-height: 1; flex: 0 0 auto; display: inline-flex; align-items: center; }
+.app-bar .brand-symbol svg { width: .85em; height: .85em; display: block; }
+.app-bar .brand-name { white-space: nowrap; letter-spacing: -.035em; }
+.app-bar .brand .beta { font: italic 12px var(--serif); letter-spacing: 0; margin-left: 2px; white-space: nowrap; }
+@media (max-width: 1100px), (max-height: 520px) { .app-bar .brand .beta { display: none !important; } }
+.cover-book .cover-brand { display: flex; align-items: center; justify-content: center; gap: .22em; letter-spacing: .025em !important; white-space: nowrap; }
+.cover-book .cover-brand svg { flex: 0 0 auto; width: 1.15em; height: 1.15em; filter: drop-shadow(.3px .5px .3px #160c0866); }
+
+.form-wordmark { display: inline-flex; align-items: center; gap: .35em; }
+.form-wordmark svg { width: 1.45em; height: 1.45em; }

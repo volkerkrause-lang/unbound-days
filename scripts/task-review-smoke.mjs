@@ -31,7 +31,7 @@ try{
   await modal.getByRole('button',{name:'Task sync details'}).click();
   await modal.locator('.task-sync-diagnostics').getByRole('button',{name:'Review sync'}).click();
   await modal.getByText('Reconnect the matching Google account',{exact:false}).waitFor();
-  assert.equal(await modal.getByRole('button',{name:'Restore Google task to Unbound'}).count(),0);
+  assert.equal(await modal.getByRole('button',{name:'Restore Google task to Ringbound'}).count(),0);
   await modal.getByRole('button',{name:'Close'}).click();
   await page.getByRole('button',{name:'Show all tasks',exact:true}).click();
   await page.getByRole('button',{name:'Edit Future example'}).waitFor();
@@ -83,7 +83,7 @@ try{
    await actions.tap();await toolbar.getByTitle('Show active tasks').tap();
    await page.getByRole('button',{name:'Edit Future example'}).waitFor();
    await actions.tap();await toolbar.getByRole('button',{name:'Add list'}).tap();
-   await modal.getByRole('heading',{name:'New Unbound list'}).waitFor();
+   await modal.getByRole('heading',{name:'New Ringbound list'}).waitFor();
    await modal.getByRole('button',{name:'Close'}).click();
    await actions.tap();await toolbar.getByRole('button',{name:'Edit lists'}).tap();
    await page.getByRole('button',{name:'Finish editing lists'}).filter({visible:true}).tap();
@@ -191,11 +191,11 @@ try{
   assert.equal(await sandbox.getAttribute('data-saved'),null);
   await sandbox.locator('[data-task-review="missing"]').click();
   await sandbox.getByRole('dialog').getByText('That does not confirm it was deleted.',{exact:false}).waitFor();
-  assert.equal(await sandbox.getByRole('button',{name:'Restore Google task to Unbound'}).count(),0);
+  assert.equal(await sandbox.getByRole('button',{name:'Restore Google task to Ringbound'}).count(),0);
   assert.equal(await sandbox.getAttribute('data-saved'),null);
   await sandbox.getByRole('button',{name:'Open sync details'}).click();
   await sandbox.locator('[data-task-review="pending"]').click();
-  await sandbox.getByRole('button',{name:'Restore Google task to Unbound'}).click();
+  await sandbox.getByRole('button',{name:'Restore Google task to Ringbound'}).click();
   await page.getByRole('button',{name:'Edit Google version'}).waitFor();
   assert.equal(await sandbox.getAttribute('data-saved'),'1');
   assert.equal(await sandbox.locator('[data-task-review]').count(),0);

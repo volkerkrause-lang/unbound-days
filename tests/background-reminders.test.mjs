@@ -37,7 +37,7 @@ test('restored settings cannot claim delivery or turn on absent transport', () =
   });
   assert.match(html, /Setup required/);
   assert.match(html, /not available yet/);
-  assert.match(html, /usual reminders still work while Unbound is open/);
+  assert.match(html, /usual reminders still work while Ringbound is open/);
   assert.match(html, /Home Screen/);
   assert.match(html, /granting permission/);
   assert.equal((html.match(/type="checkbox" disabled/g) || []).length, 3);

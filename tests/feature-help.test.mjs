@@ -35,7 +35,7 @@ test('settings help has static copy and accessible grouped headings',()=>{for(co
 
 test('task and flashcard help uses accessible separate controls',()=>{for(const key of ['todo-task','todo-reminder','todo-ritual','flashcards-ai']){assert.ok(plannerFeatureHelp[key].text.length>50);assert.match(featureHelpIcon(key),/aria-haspopup="dialog"/);}});
 
-test("recipe instructions describe both copy-and-paste workflows without exposing data",()=>{for(const id of ["recipe-ai","recipe-web"]){assert.match(featureHelpIcon(id), /aria-haspopup="dialog"/);assert.match(plannerFeatureHelp[id].text,/return to Unbound/i);}assert.match(plannerFeatureHelp["recipe-ai"].text,/Copy recipe prompt & open AI/);assert.match(plannerFeatureHelp["recipe-web"].text,/Paste link & import/);});
+test("recipe instructions describe both copy-and-paste workflows without exposing data",()=>{for(const id of ["recipe-ai","recipe-web"]){assert.match(featureHelpIcon(id), /aria-haspopup="dialog"/);assert.match(plannerFeatureHelp[id].text,/return to Ringbound/i);}assert.match(plannerFeatureHelp["recipe-ai"].text,/Copy recipe prompt & open AI/);assert.match(plannerFeatureHelp["recipe-web"].text,/Paste link & import/);});
 
 test("shopping action help distinguishes the main list and one-meal sharing",()=>{assert.match(plannerFeatureHelp["recipe-shopping-add"].text,/main Shopping List/);assert.match(plannerFeatureHelp["recipe-shopping-share"].text,/this meal only/);assert.match(featureHelpIcon("recipe-shopping-add"),/data-feature-help="recipe-shopping-add"/);assert.match(featureHelpIcon("recipe-shopping-share"),/data-feature-help="recipe-shopping-share"/);});
 

@@ -8,10 +8,10 @@ export function parseLearningClipboard(text){
  if(typeof text!=='string'||!text.trim())return fail('The clipboard is empty. Copy the flashcards from your AI chat first.');
  if(text.length>MAX_TEXT)return fail('Those cards are too large to paste all at once. Split them into smaller batches.');
  const value=text.trimStart();
- if(/^Create flashcards for Unbound (?:about|from) the topic/i.test(value)){
+ if(/^Create flashcards for (?:Unbound|Ringbound) (?:about|from) the topic/i.test(value)){
   return fail('You copied the AI instructions. Copy the TSV block from the AI’s reply instead.');
  }
- if(/^(?:Create an image for Unbound based on this description:|Help me create an image for Unbound[.])/i.test(value)&&!value.includes('\t')){
+ if(/^(?:Create an image for (?:Unbound|Ringbound) based on this description:|Help me create an image for (?:Unbound|Ringbound)[.])/i.test(value)&&!value.includes('\t')){
   return fail('That is an image prompt, not flashcards. Open Create flashcards with AI, then copy the TSV block from the reply.');
  }
  // Copying a whole chat reply may include a sentence around its one TSV block.

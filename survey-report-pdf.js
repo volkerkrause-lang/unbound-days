@@ -8,10 +8,13 @@ const sampleLimit=3, excerptLimit=280;
 const countLabel=(n,label)=>n+' '+label+(n===1?'':'s');
 function bookMark(ctx,x,y,size){
  ctx.save();ctx.translate(x,y);ctx.scale(size/128,size/128);
- ctx.fillStyle='#342820';ctx.beginPath();ctx.roundRect(0,0,128,128,28);ctx.fill();
- ctx.strokeStyle='#d9b785';ctx.lineWidth=8;ctx.lineCap='round';
- ctx.stroke(new Path2D('M36 34v38c0 32 56 32 56 0V34'));
- ctx.fillStyle='#d9b785';ctx.fill(new Path2D('M88 26v22l-8-5-8 5V26'));ctx.restore();
+ ctx.fillStyle='#193b35';ctx.beginPath();ctx.roundRect(0,0,128,128,28);ctx.fill();
+ ctx.translate(13,12);ctx.scale(.8,.8);
+ ctx.fillStyle='#b99a61';
+ ctx.fill(new Path2D('M40 14h54a13 13 0 0 1 13 13v58a13 13 0 0 1-13 13H40a13 13 0 0 1-13-13V27a13 13 0 0 1 13-13ZM41 34a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 0 0 41 34Zm0 28a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 0 0 41 62Z'),'evenodd');
+ ctx.strokeStyle='#b99a61';ctx.lineWidth=5.5;
+ ctx.stroke(new Path2D('M25 35h16a5.4 5.4 0 0 1 0 10.8H25a5.4 5.4 0 0 1 0-10.8Zm0 28h16a5.4 5.4 0 0 1 0 10.8H25a5.4 5.4 0 0 1 0-10.8Z'));
+ ctx.fill(new Path2D('M45 100h21v18l-10.5-8-10.5 8Z'));ctx.restore();
 }
 function wax(ctx,x,y){
  ctx.save();ctx.translate(x,y);ctx.beginPath();
@@ -24,7 +27,7 @@ function wax(ctx,x,y){
  tint.addColorStop(0,'#af6756');tint.addColorStop(.64,'#803b32');tint.addColorStop(1,'#4f251f');
  ctx.shadowBlur=5;ctx.shadowColor='#893e3850';ctx.shadowOffsetY=3;ctx.fillStyle=tint;ctx.fill();ctx.shadowColor='transparent';
  for(const [rad,colour] of [[20,'#5d2b26'],[17.5,'#cc8a70']]){ctx.strokeStyle=colour;ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,rad,0,Math.PI*2);ctx.stroke();}
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 21px Georgia, serif';ctx.fillStyle='#efb99b';ctx.fillText('U',0,1);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 21px Georgia, serif';ctx.fillStyle='#efb99b';ctx.fillText('R',0,1);
  ctx.restore();
 }
 function jpeg(canvas){
@@ -95,7 +98,7 @@ export async function surveyReportPdf({title,summary,scope='',date=new Date()}){
   ctx.fillStyle=C.dark;ctx.fillRect(0,0,W,7);
   ctx.fillStyle=C.rule;ctx.fillRect(0,7,W,2);
   bookMark(ctx,M,31,29);
-  label('UNBOUND',M+41,52,sans(12,'bold'),C.dark);
+  label('RINGBOUND',M+41,52,sans(12,'bold'),C.dark);
   label('SURVEY STUDIO  /  RESPONSE REPORT',R,50,sans(8,'bold'),C.gold,'right');
   rule(68);y=91;
   if(page>1){

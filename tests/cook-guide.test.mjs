@@ -33,7 +33,7 @@ test('render preserves text safely, exposes both views and no invented time butt
   assert.match(html,/&lt;herbs&gt;/);
   assert.match(html,/data-cg-seconds="300"/);
   assert.equal((html.match(/data-cg-timer=/g)||[]).length,1);
-  assert.match(html,/Keep Unbound open and awake/);
+  assert.match(html,/Keep Ringbound open and awake/);
 });
 test('AI prefixes feed setup checklists without duplicating cooking steps',()=>{
   const guide=buildCookGuide({instructions:['Equipment: oven, roasting tin, knife','Prepare: Chop potatoes.','Preheat oven to 190°C fan.','Roast for 25 minutes until tender.']});

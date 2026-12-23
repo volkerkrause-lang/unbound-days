@@ -150,7 +150,7 @@ try{
   await sheet.getByText('Create flashcards with AI',{exact:true}).click();
   await sheet.getByText(/The flashcard prompt is ready in ChatGPT/).waitFor();
   const flashcards=await page.evaluate(()=>navigator.clipboard.readText());
-  assert.match(flashcards,/^Create flashcards for Unbound/);assert.match(flashcards,/copyable code block labelled tsv/);
+  assert.match(flashcards,/^Create flashcards for Ringbound/);assert.match(flashcards,/copyable code block labelled tsv/);
   assert.doesNotMatch(flashcards,/labelled diagram of the liver/);
   assert.equal((await opened()).searchParams.get('q'),flashcards);
   // Even without clipboard access, ChatGPT receives the correct prompt in the launch link.

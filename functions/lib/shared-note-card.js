@@ -1,7 +1,7 @@
 import { art, glyphs } from './shared-note-card-data.js';
 
 export const width=800, height=420, fallback='Shared note';
-export const description='Open the shared note in Unbound. No account needed.';
+export const description='Open the shared note in Ringbound. No account needed.';
 export const cleanTitle=value=>Array.from(String(value||'').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/gu,' ').trim()).slice(0,120).join('')||fallback;
 export const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export function invitationMeta(url){
@@ -12,7 +12,7 @@ export function invitationMeta(url){
  const canonical=new URL('/shared-note',url.origin);
  canonical.searchParams.set('title',title);
  if(url.searchParams.get('card')==='2')canonical.searchParams.set('card','2');
- const props={'og:type':'website','og:site_name':'Unbound','og:title':title,'og:description':description,'og:url':canonical.href,'og:image':image.href,'og:image:alt':title+' · Unbound Shared Notes','og:image:type':'image/png','og:image:width':width,'og:image:height':height};
+ const props={'og:type':'website','og:site_name':'Ringbound','og:title':title,'og:description':description,'og:url':canonical.href,'og:image':image.href,'og:image:alt':title+' · Ringbound Shared Notes','og:image:type':'image/png','og:image:width':width,'og:image:height':height};
  return Object.entries(props).map(([k,v])=>`<meta property="${k}" content="${escapeHtml(v)}">`).join('')+'<meta name="twitter:card" content="summary_large_image">';
 }
 const signature=new Uint8Array([137,80,78,71,13,10,26,10]);
