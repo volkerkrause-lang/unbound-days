@@ -1,29 +1,29 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.377';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.377';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.377';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.377';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.377';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.377';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.377';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.377';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.378';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.378';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.378';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.378';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.378';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.378';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.378';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.378';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.377';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.377';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.377';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.377';
+} from './templates.js?v=0.4.378';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.378';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.378';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.378';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.377';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.377';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.377';
+} from './shared-notes.js?v=0.4.378';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.378';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.378';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.377';
+} from './calendar-weather.js?v=0.4.378';
 import {
   newCovers,
   coverById,
@@ -41,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.377';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.377';
+} from './cover-library.js?v=0.4.378';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.378';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.377';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.377';
+} from './note-media.js?v=0.4.378';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.378';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.377';
-import { createTaskSync } from './google-tasks.js?v=0.4.377';
+} from './event-colours.js?v=0.4.378';
+import { createTaskSync } from './google-tasks.js?v=0.4.378';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.377';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.377';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.377';
-import { createTaskView } from './task-view.js?v=0.4.377';
-import { createTaskWidget } from './task-widget.js?v=0.4.377';
-import { createDictation } from './dictation.js?v=0.4.377';
-import * as Accounts from './accounts.js?v=0.4.377';
-import { mountAccounts } from './account-ui.js?v=0.4.377';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.377';
-import * as Gym from './gym.js?v=0.4.377';
-import * as PackGo from './pack-go.js?v=0.4.377';
-import { createMatrix } from './matrix.js?v=0.4.377';
+} from './tasks.js?v=0.4.378';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.378';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.378';
+import { createTaskView } from './task-view.js?v=0.4.378';
+import { createTaskWidget } from './task-widget.js?v=0.4.378';
+import { createDictation } from './dictation.js?v=0.4.378';
+import * as Accounts from './accounts.js?v=0.4.378';
+import { mountAccounts } from './account-ui.js?v=0.4.378';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.378';
+import * as Gym from './gym.js?v=0.4.378';
+import * as PackGo from './pack-go.js?v=0.4.378';
+import { createMatrix } from './matrix.js?v=0.4.378';
 import {
   dateKey,
   parseDate,
@@ -114,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.377';
-import * as Google from './google.js?v=0.4.377';
+} from './calendar.js?v=0.4.378';
+import * as Google from './google.js?v=0.4.378';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,28 +125,30 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.377';
+} from './backup-recovery.js?v=0.4.378';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.377';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.377';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.377';
-import * as OneDrive from './onedrive.js?v=0.4.377';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.377';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.377';
-import * as Dropbox from './dropbox.js?v=0.4.377';
-import * as Box from './box.js?v=0.4.377';
-import { cloudConfig } from './cloud-config.js?v=0.4.377';
+} from './backup-reminder.js?v=0.4.378';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.378';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.378';
+import * as OneDrive from './onedrive.js?v=0.4.378';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.378';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.378';
+import * as Dropbox from './dropbox.js?v=0.4.378';
+import * as Box from './box.js?v=0.4.378';
+import { cloudConfig } from './cloud-config.js?v=0.4.378';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.377';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory } from './storage.js?v=0.4.377';
+  createBackupReviewState,
+  backupConflictLabel,
+} from './sync.js?v=0.4.378';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory } from './storage.js?v=0.4.378';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -168,7 +170,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.377';
+} from './planning-builder.js?v=0.4.378';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -182,7 +184,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.377';
+} from './idea-workspace.js?v=0.4.378';
 import {
   isScheduled,
   isComplete,
@@ -192,23 +194,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.377';
+} from './rituals.js?v=0.4.378';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.377';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.377';
-import * as TravelPlanner from './travel-planner.js?v=0.4.377';
-import * as MealPlanner from './meal-planner.js?v=0.4.377';
+} from './quick-capture.js?v=0.4.378';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.378';
+import * as TravelPlanner from './travel-planner.js?v=0.4.378';
+import * as MealPlanner from './meal-planner.js?v=0.4.378';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.377';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.377';
+} from './budget-planner.js?v=0.4.378';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.378';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -1041,7 +1043,7 @@ function updateSaveStatus() {
                 : 'Saved locally · cloud connected'
             : 'Saved locally · cloud disconnected';
   if (formDirty) text = 'Unsaved draft · choose Save to keep it';
-  if (syncConflict) text = 'Saved locally · sync needs review';
+  if (legacyReviewPending()&&!storageError&&!storageCorrupt&&!externalChange&&!formDirty) text = 'Saved locally · sync needs review';
   if (cloudFailure) text = 'Saved locally · backup needs attention';
   if (Accounts.user && accountManager && !storageError && !externalChange && !formDirty)
     text = accountManager.cloudStatus();
@@ -1056,7 +1058,7 @@ function updateSaveStatus() {
         ? 'Reload needed'
         : formDirty
           ? 'Draft not saved'
-          : syncConflict || cloudFailure || /retry needed|conflict/i.test(accountText)
+          : legacyReviewPending() || cloudFailure || /retry needed|conflict/i.test(accountText)
             ? 'Sync needs attention'
             : !navigator.onLine
               ? 'Offline · saved locally'
@@ -1073,8 +1075,12 @@ function updateSaveStatus() {
           ? confirmed
             ? 'Saved to cloud'
             : accountText || 'Checking cloud…'
-          : 'Saved on this device';
+          : legacyReviewPending() ? 'Sync review needed' : 'Saved on this device';
   }
+  const reviewPending=legacyReviewPending();
+  const settingsButton=document.querySelector('.app-bar [data-action="settings"]');
+  if(settingsButton){settingsButton.toggleAttribute('data-backup-review-needed',reviewPending);settingsButton.title=reviewPending?'Settings · backup changes need review':'Settings';}
+  document.querySelectorAll('[data-backup-review]').forEach(el=>{el.hidden=!reviewPending;});
   document.querySelectorAll('[data-saving-status]').forEach((x) => (x.textContent = text));
   const budgetSyncStatus = document.querySelector('[data-budget-save-state]');
   if (budgetSyncStatus) {
@@ -1094,7 +1100,7 @@ function updateSaveStatus() {
   if (backupStatus)
     backupStatus.textContent =
       'Notebook backup: ' +
-      (cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account');
+      (reviewPending?'Changes need review · both copies kept':cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account');
   const accountStatus = document.querySelector('#account-backup-status');
   if (accountStatus)
     accountStatus.textContent = 'Account sync: ' + (accountText || 'Not signed in');
@@ -1119,7 +1125,7 @@ function queueCloudBackup(changed = false) {
     !cloudConnected() ||
     cloudTimer ||
     cloudBusy ||
-    syncConflict ||
+    legacyReviewPending() ||
     cloudFailure ||
     !navigator.onLine
   )
@@ -1271,10 +1277,12 @@ async function runAuthenticatedDriveBackup(force = false) {
   });
 }
 
-let syncConflict = false,
-  cloudFailure = false,
+let cloudFailure = false,
   writingSequence = 0,
   formDirty = false;
+const backupReviewState=createBackupReviewState(localStorage);
+const legacyReviewPending=()=>!Accounts.user&&backupReviewState.pending(KEY,state.settings.backupProvider);
+let legacyPullBusy=false;
 let seenCloud = new Set(),
   syncBase = null;
 function cloudJournal() {
@@ -1310,77 +1318,106 @@ async function saveJournal() {
     localStorage.removeItem(key);
   } catch {}
 }
-async function pullCloud() {
-  if (inkDrawing || pendingIdeaSave) return;
-  if (storageCorrupt || Accounts.user) return; // Drive is recovery only for authenticated cloud notebooks.
+// Background checks may detect real conflicts, but must never open a
+// dialogue, interrupt writing, or repeatedly reread the same old archives.
+async function pullCloud({review=false,reviewActive=()=>true}={}) {
+  if (accountLocked || storageCorrupt || externalChange || Accounts.user || inkDrawing || pendingIdeaSave || pendingNotebookPatch || formDirty) return 'skipped';
+  if (legacyReviewPending()&&!review) return 'pending';
+  if (legacyPullBusy) return 'busy';
   if (!cloudConnected()) throw Error('Reconnect your backup account first.');
-  if (syncConflict) return;
-  await loadJournal();
-  const startGeneration = saveGeneration,
-    initialSeen = new Set(seenCloud);
-  const provider = cloudProvider(),
-    copies = (await provider.listBackups()).filter((x) => !seenCloud.has(x.id)).reverse();
-  let working = notebookContent(state),
-    changed = false;
-  for (const c of copies) {
-    const record = await provider.readBackup(c.id),
-      remote = unwrapBackup(record);
-    validateBackup(remote);
-    if (record.format !== 'unbound-days-snapshot-v2') {
-      seenCloud.add(c.id);
-      continue;
+  legacyPullBusy=true;
+  const scope=KEY, notebook=state, providerName=state.settings.backupProvider,
+    provider=cloudProvider(), identity=provider===Google?Google.calendarIdentity():null,
+    startGeneration=saveGeneration;
+  const active=()=>KEY===scope&&state===notebook&&!Accounts.user&&!accountLocked&&!externalChange&&!storageCorrupt&&state.settings.backupProvider===providerName&&cloudConnected()&&(provider!==Google||Google.calendarIdentity()===identity);
+  const unchanged=()=>active()&&saveGeneration===startGeneration&&!inkDrawing&&!pendingIdeaSave&&!pendingNotebookPatch&&!formDirty;
+  try{
+    await loadJournal();
+    if(!unchanged())return 'skipped';
+    const checked=new Set(seenCloud);
+    const copies=(await provider.listBackups()).filter(x=>!checked.has(x.id)).reverse();
+    if(!unchanged())return 'skipped';
+    const local=notebookContent(state);
+    let working=local;
+    for(const c of copies){
+      const record=await provider.readBackup(c.id);
+      if(!unchanged())return 'skipped';
+      const remote=unwrapBackup(record);validateBackup(remote);
+      if(record.format!=='unbound-days-snapshot-v2'){checked.add(c.id);continue;}
+      const content=notebookContent(remote);
+      const merged=mergeNotebook(record.base||notebookContent(emptyState()),working,content);
+      if(merged.conflicts.length){
+        backupReviewState.mark(scope,providerName);
+        updateSaveStatus();
+        if(review&&reviewActive())showBackupConflictReview({merged,local:working,remote:content,checked,copy:c,unchanged,active,scope,providerName});
+        return 'pending';
+      }
+      working=merged.data;
+      checked.add(c.id);
     }
-    const merged = mergeNotebook(
-      record.base || notebookContent(emptyState()),
-      working,
-      notebookContent(remote),
-    );
-    if (merged.conflicts.length) {
-      syncConflict = true;
-      updateSaveStatus();
-      openModal(
-        'Review changes from another device',
-        `<p>Both copies are safe. Choose which version to use for each conflicting field. Closing this window leaves your notebook unchanged.</p><form id="sync-review">${merged.conflicts.map((x, i) => `<fieldset class="sync-conflict"><legend>${esc(x.path.join(' / '))}</legend><label><input type="radio" name="conflict-${i}" value="local" checked> This device<pre>${esc(JSON.stringify(x.local ?? '(deleted)', null, 2))}</pre></label><label><input type="radio" name="conflict-${i}" value="remote"> Other device<pre>${esc(JSON.stringify(x.remote ?? '(deleted)', null, 2))}</pre></label></fieldset>`).join('')}<div class="modal-footer"><button type="button" class="secondary" data-action="export-backup">Export this device first</button><button class="primary" type="submit">Apply chosen versions</button></div></form>`,
-      );
-      document.querySelector('#sync-review').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const values = new FormData(e.target);
-        merged.conflicts.forEach((x, i) =>
-          resolveConflict(merged.data, x, values.get('conflict-' + i)),
-        );
-        snapshot();
-        applyCloudContent(merged.data);
-        seenCloud.add(c.id);
-        await saveJournal();
-        syncConflict = false;
-        cloudFailure = false;
-        save();
-        closeModal();
-        render();
-        await pullCloud();
-      });
-      return;
+    if(!unchanged())return 'skipped';
+    if(!sameNotebookValue(local,working)){
+      if(!await snapshot())throw Error('Could not keep a local recovery copy. No backup changes were applied.');
+      if(!unchanged())return 'skipped';
+      applyCloudContent(working);
+      save({skipDriveBackup:true,skipGoogleTaskSync:true});
+      await mirrorQueue;
+      if(!active()||storageError)throw Error('Could not confirm saving the merged notebook. Both cloud copies are kept.');
+      cloudDirty=true;
+      render();
+      toast('Changes from your other device have been saved here.');
     }
-    changed ||= JSON.stringify(working) !== JSON.stringify(merged.data);
-    working = merged.data;
-    seenCloud.add(c.id);
-  }
-  if (saveGeneration !== startGeneration) {
-    seenCloud = initialSeen;
-    throw Error(
-      'New writing saved while checking cloud copies. Retry sync when you finish writing.',
-    );
-  }
-  if (changed) {
-    snapshot();
-    applyCloudContent(working);
-    save();
-    render();
-    toast('Changes from your other device have been saved here.');
-  }
-  await saveJournal();
+    if(!active())return 'skipped';
+    seenCloud=checked;
+    await saveJournal();
+    backupReviewState.clear(scope,providerName);
+    cloudFailure=false;updateSaveStatus();
+    return 'checked';
+  }finally{legacyPullBusy=false;}
 }
+function showBackupConflictReview({merged,local,remote,checked,copy,unchanged,active,scope,providerName}){
+  if(!unchanged())return;
+  const preview=value=>{
+    if(value===undefined)return '<span class="backup-review-deleted">Deleted</span>';
+    if(value&&typeof value==='object'&&!Array.isArray(value)&&(value.title||value.name)){
+      const title=value.title||value.name;
+      return `<div class="backup-review-preview"><strong>${esc(String(title))}</strong><small>${esc([value.date,value.time,value.done===true?'Completed':value.done===false?'Not completed':''].filter(Boolean).join(' · '))}</small>${value.notes?`<p>${esc(String(value.notes))}</p>`:''}</div><details class="backup-review-detail"><summary>Full details</summary><pre>${esc(JSON.stringify(value,null,2))}</pre></details>`;
+    }
+    return `<pre>${esc(typeof value==='string'?value:JSON.stringify(value,null,2))}</pre>`;
+  };
+  openModal('Review backup changes',`<p>Your notebook and a saved cloud copy have different versions of some entries. Neither copy has been deleted. Choose which version to keep, or review later and continue using this notebook.</p><form id="sync-review" class="backup-review-form">${merged.conflicts.map((x,i)=>`<fieldset class="sync-conflict"><legend>${esc(backupConflictLabel(x,local,remote))}</legend><label><input type="radio" name="conflict-${i}" value="local" required> This device</label>${preview(x.local)}<label><input type="radio" name="conflict-${i}" value="remote" required> Saved cloud copy</label>${preview(x.remote)}</fieldset>`).join('')}<p id="backup-review-error" role="alert" class="error-text"></p><div class="modal-footer"><button type="button" class="secondary" data-action="export-backup">Export notebook</button><button type="button" class="secondary" data-action="close-modal">Review later</button><button class="primary" type="submit">Apply chosen versions</button></div></form>`);
+  const form=document.querySelector('#sync-review');
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();e.stopPropagation();
+    const submit=form.querySelector('[type="submit"]'),error=form.querySelector('#backup-review-error');
+    const values=new FormData(form);
+    if(!unchanged()){error.textContent='Your notebook changed during review. Close this window and review again. No choices were applied.';return;}
+    if(merged.conflicts.some((_,i)=>!['local','remote'].includes(values.get('conflict-'+i))))return;
+    submit.disabled=true;
+    try{
+      // Verify the local recovery checkpoint before applying any selection.
+      if(!await snapshot())throw Error('Could not keep a local recovery copy. No choices were applied.');
+      if(!unchanged()||!form.isConnected)throw Error('Your notebook changed during review. Close and review again.');
+      const resolved=structuredClone(merged.data);
+      merged.conflicts.forEach((x,i)=>resolveConflict(resolved,x,values.get('conflict-'+i)));
+      applyCloudContent(resolved);
+      save({skipDriveBackup:true,skipGoogleTaskSync:true});
+      await mirrorQueue;
+      if(!active()||storageError)throw Error('Could not confirm local saving. The cloud copy is still available.');
+      checked.add(copy.id);
+      seenCloud=checked;
+      await saveJournal();
+      backupReviewState.clear(scope,providerName);
+      cloudFailure=false;
+      cloudDirty=true;
+      if(form.isConnected)closeModal();
+      updateSaveStatus();render();queueCloudBackup();
+      toast('Chosen versions saved. Other changes will be checked in the background.');
+    }catch(err){if(form.isConnected)error.textContent=err.message;else toast(err.message);}
+    finally{if(form.isConnected)submit.disabled=false;}
+  });
+}
+
 function applyCloudContent(content) {
   const deviceSettings = {
     taskView: state.settings.taskView,
@@ -1421,7 +1458,7 @@ function applyCloudContent(content) {
     .forEach((node) => node.dispatchEvent(new Event('notebook-content-updated')));
 }
 async function runCloudBackup(force = false) {
-  if (accountLocked || storageCorrupt || cloudBusy || syncConflict || externalChange) return;
+  if (accountLocked || storageCorrupt || cloudBusy || legacyReviewPending() || externalChange) return;
   if (!cloudConnected()) throw Error('Reconnect your backup account to continue.');
   if (!cloudDirty && !force) return;
   if (!force && lastCloud && Date.now() - lastCloud < AUTO_INTERVAL_MS) {
@@ -1439,9 +1476,9 @@ async function runCloudBackup(force = false) {
       return;
     }
     // Preserve the legacy signed-out merge protocol (immutable IDs and bases).
-    await loadJournal();
-    await pullCloud();
-    if (syncConflict) return;
+    if(Accounts.user)await loadJournal();
+    else if(await pullCloud()!=='checked')return;
+    if(legacyReviewPending())return;
     const generation = saveGeneration,
       copy = structuredClone(state),
       content = notebookContent(copy);
@@ -1591,7 +1628,6 @@ function closeModal() {
   quickCaptureController = null;
   document.body.classList.remove('quick-capture-launch');
   dictation.dismiss();
-  syncConflict = false;
   formDirty = false;
   modal.classList.remove('ritual-modal', 'ritual-progress-modal','day-ritual-modal');
   modal.close();
@@ -5155,7 +5191,8 @@ function settings() {
     </section>
     ${calendarProviderCards()}
     <section class="hub-card hub-gold hub-wide">${settingsHeading('settings-backup','Backup & device continuity','backup')}
-      <p id="backup-status" class="backup-status" role="status">Notebook backup: ${esc(cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account')}</p>
+      <p id="backup-status" class="backup-status" role="status">Notebook backup: ${esc(legacyReviewPending()?'Changes need review · both copies kept':cloudConnected() ? cloudStatus : 'Disconnected — choose a backup account')}</p>
+      <div class="backup-review-notice" data-backup-review ${legacyReviewPending()?'':'hidden'}><strong>Saved backup changes need review</strong><p>Keep using your notebook. Automatic backup reconciliation is paused until you choose which versions to keep.</p><button type="button" class="secondary" data-action="review-backup-conflicts">Review changes</button></div>
       <p class="backup-status" data-backup-reminder hidden>No connected cloud backup. It has been over two weeks without a recent export. <button type="button" class="text-action" data-action="export-backup">Export backup now</button></p>
       ${Accounts.user && accountManager ? `<p id="account-backup-status" class="backup-status" role="status">Account sync: ${esc(accountManager.cloudStatus())}</p>` : ''}
       <div class="hub-actions"><button class="secondary" data-action="backup-setup">Set up backup</button><button class="secondary" data-action="sync-now">Check other devices</button><button class="secondary" data-action="cloud-backup" ${!cloudConnected() ? 'disabled' : ''}>Back up now</button><button class="secondary" data-action="cloud-copies" ${!cloudConnected() ? 'disabled' : ''}>Cloud saved copies</button><button class="secondary" data-action="export-backup">Export notebook</button><button class="secondary" data-action="import-backup">Restore from file</button></div>
@@ -5167,7 +5204,7 @@ function settings() {
       <div class="hub-actions"><button class="secondary" data-action="how-to-use">How to Use</button><button class="secondary" data-action="ribbons">Named ribbons</button></div>
     </section></div>`,
   );
-  updateBackupReminder();
+  updateSaveStatus();
 }
 
 let queuedGoogleRefresh=false,calendarRefreshFailed=false;
@@ -7146,6 +7183,7 @@ document.addEventListener('click', async (e) => {
       case 'private-connect-dropbox':
         await Dropbox.connect('private-backup',KEY);break;
       case 'cloud-backup':
+        if(legacyReviewPending()){await pullCloud({review:true,reviewActive:()=>b.isConnected&&modal.open});break;}
         await runCloudBackup(true);
         settings();
         break;
@@ -7172,14 +7210,16 @@ document.addEventListener('click', async (e) => {
       case 'backup-choose-dropbox':
         await Dropbox.connect(state.settings.backupProvider==='dropbox'?'backup':'private-backup',KEY);
         break;
+      case 'review-backup-conflicts':
       case 'sync-now':
         if (Accounts.user) {
           closeModal();
           await accountManager.refresh();
           toast(accountManager.cloudStatus());
         } else {
-          await pullCloud();
-          toast('Notebook checked for changes from other devices.');
+          const result=await pullCloud({review:true,reviewActive:()=>b.isConnected&&modal.open});
+          if(result==='checked'){toast('Notebook checked for changes from other devices.');updateSaveStatus();}
+          else if(result==='busy'||result==='skipped')toast('Finish editing or wait for the current backup, then review again.');
         }
         break;
       case 'ribbons':
@@ -8553,7 +8593,7 @@ setInterval(() => {
     !document.activeElement.matches('textarea,input') &&
     cloudConnected() &&
     !cloudBusy &&
-    !syncConflict
+    !legacyReviewPending()
   ) {
     if (cloudFailure) {
       cloudFailure = false;
@@ -11012,7 +11052,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.377')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.378')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11242,7 +11282,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.377').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.378').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,

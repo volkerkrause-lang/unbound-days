@@ -1,5 +1,5 @@
-import {accountConfig} from './account-config.js?v=0.4.377';
-import {authStorage,googleLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.377';
+import {accountConfig} from './account-config.js?v=0.4.378';
+import {authStorage,googleLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.378';
 let providerCredentials=null,providerAccount='';
 const captureProvider=(account,tokens)=>{providerAccount=account;providerCredentials=tokens;};
 export const googleCredentials=()=>providerAccount===user?.id?providerCredentials:null;
@@ -10,7 +10,7 @@ let sdkError='';
 export let localOnlyAuth=false;
 if(configured){
  try{
- const {createClient}=await import('./supabase-client.js?v=0.4.377');
+ const {createClient}=await import('./supabase-client.js?v=0.4.378');
  const key='sb-'+new URL(accountConfig.supabaseUrl).hostname.split('.')[0]+'-auth-token';
  const readExisting=()=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
  const before=readExisting();

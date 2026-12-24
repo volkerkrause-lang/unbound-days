@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {mergeNotebook,resolveConflict,notebookContent,unwrapBackup} from '../sync.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {mergeNotebook,resolveConflict,notebookContent,unwrapBackup,createBackupReviewState,backupConflictLabel} from '../sync.js';
 test('cleared task warnings stay cleared when cloud JSON key order changes; actual remote edits still require review',()=>{
  const base={tasks:[{id:'task',title:'Writing',taskConflict:{reason:'changed',remote:{title:'Google',deleted:true},etag:'1'}}]};
  const local={tasks:[{id:'task',title:'Writing'}]};
@@ -61,4 +61,23 @@ test('archive deletion tombstone survives an offline edit to the old form',()=>{
   assert.equal(data.entries['form:other:answer'],'unrelated edit');
   assert.deepEqual(conflicts,[]);
  }
+});
+
+test('legacy review pause persists across reloads, is scoped, and clears only explicitly',()=>{
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const a=createBackupReviewState(storage);a.mark('notebook-a','google');
+ assert.ok(a.pending('notebook-a','google'));
+ assert.ok(createBackupReviewState(storage).pending('notebook-a','google'));
+ assert.equal(a.pending('notebook-b','google'),false);assert.equal(a.pending('notebook-a','dropbox'),false);
+ assert.deepEqual([...values.values()],['pending']);
+ a.clear('notebook-a','google');assert.equal(createBackupReviewState(storage).pending('notebook-a','google'),false);
+});
+test('an unavailable settings store still pauses review for this session',()=>{
+ const blocked={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')},removeItem(){throw Error('blocked')}};
+ const a=createBackupReviewState(blocked);a.mark('notebook','google');assert.ok(a.pending('notebook','google'));a.clear('notebook','google');assert.equal(a.pending('notebook','google'),false);
+});
+test('backup review labels identify conflicting task without opaque identifier',()=>{
+ const remote={tasks:[{id:'opaque-id',title:'Return library book'}]};
+ assert.equal(backupConflictLabel({path:['tasks','opaque-id'],local:undefined,remote:remote.tasks[0]}, {tasks:[]},remote),'Task: Return library book');
+ assert.equal(backupConflictLabel({path:['tasks','opaque-id','date'],local:'2026-12-24',remote:'2026-12-25'}, {tasks:[]},remote),'Task: Return library book · date');
 });
