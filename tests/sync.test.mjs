@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {mergeNotebook,resolveConflict,notebookContent,unwrapBackup,createBackupReviewState,backupConflictLabel,mergeLegacyBackup,preserveLegacyAlternatives,legacyAlternativesPrefix} from '../sync.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {mergeNotebook,resolveConflict,notebookContent,unwrapBackup,createBackupReviewState,backupConflictLabel,mergeLegacyBackup,preserveLegacyAlternatives,legacyAlternativesPrefix,observeLegacyEdits,recordLegacyEdits,reconcileLegacyEdits} from '../sync.js';
 test('cleared task warnings stay cleared when cloud JSON key order changes; actual remote edits still require review',()=>{
  const base={tasks:[{id:'task',title:'Writing',taskConflict:{reason:'changed',remote:{title:'Google',deleted:true},etag:'1'}}]};
  const local={tasks:[{id:'task',title:'Writing'}]};
@@ -103,4 +103,79 @@ test('legacy conflicting alternatives are archived, verified and deduplicated be
  assert.equal(map.get(key).conflicts[0].localDeleted,true);assert.equal(map.get(key).conflicts[0].remote.title,'Edited task');
  assert.equal(await preserveLegacyAlternatives(args),key);assert.equal(writes,1);
  await assert.rejects(preserveLegacyAlternatives({...args,scope:'another-device',write:async()=>{}}),/could not verify/i);
+});
+
+const exampleNotebook=(events=[],tasks=[],settings={})=>({events,tasks,settings,entries:{},trash:[]});
+const oldEvent={id:'appointment',title:'Appointment',date:'2026-12-24',lastDate:'2026-12-24',time:'10:00',endTime:'11:00'};
+const oldTask={id:'task',title:'Task',date:'2026-12-24',listId:'local',done:false};
+const editAt=(before,after,ledger,device,at)=>recordLegacyEdits(observeLegacyEdits(before),observeLegacyEdits(after),ledger,device,at);
+test('historical snapshots cannot replay old appointment dates or resurrect tasks even without trash receipts',()=>{
+ const current=exampleNotebook([{...oldEvent,date:'2026-12-28',lastDate:'2026-12-28'}],[],{taskListOrder:['B','A']});
+ const old=exampleNotebook([oldEvent],[oldTask],{taskListOrder:['A','B']});
+ const r=reconcileLegacyEdits(current,current,old,undefined,undefined);
+ assert.deepEqual(r.data.events,current.events);
+ assert.deepEqual(r.data.tasks,[]);
+ assert.deepEqual(r.data.settings.taskListOrder,['B','A']);
+});
+test('explicit calendar deletion survives old and newer unrelated copies, newer explicit restoration works',()=>{
+ const original=exampleNotebook([oldEvent]),gone=exampleNotebook(),restored=exampleNotebook([{...oldEvent,date:'2026-12-29',lastDate:'2026-12-29'}]);
+ const removed=editAt(original,gone,undefined,'phone',1000);
+ const rec=reconcileLegacyEdits(original,original,gone,undefined,removed);
+ assert.deepEqual(rec.data.events,[]);
+ const stale=reconcileLegacyEdits(original,rec.data,original,rec.ledger,undefined);
+ assert.deepEqual(stale.data.events,[]);
+ const added=editAt(gone,restored,removed,'ipad',2000);
+ const returned=reconcileLegacyEdits(gone,stale.data,restored,stale.ledger,added);
+ assert.equal(returned.data.events[0].date,'2026-12-29');
+});
+test('latest explicit reschedule wins and keeps the appointment ID and interval together',()=>{
+ const start=exampleNotebook([oldEvent]),phone=exampleNotebook([{...oldEvent,date:'2026-12-25',lastDate:'2026-12-25'}]),ipad=exampleNotebook([{...oldEvent,date:'2026-12-28',lastDate:'2026-12-29',time:'13:00',endTime:'14:00'}]);
+ const first=editAt(start,phone,undefined,'phone',1000),second=editAt(phone,ipad,first,'ipad',2000);
+ const merged=reconcileLegacyEdits(start,phone,ipad,first,second);
+ assert.deepEqual(merged.data.events,ipad.events);assert.equal(merged.data.events[0].id,oldEvent.id);
+ assert.deepEqual(reconcileLegacyEdits(start,merged.data,phone,merged.ledger,first).data.events,ipad.events);
+});
+test('unrelated task edits and newer ordering merge independently',()=>{
+ const a={id:'A',title:'A'},b={id:'B',title:'B'},start=exampleNotebook([],[a,b],{taskListOrder:['A','B']});
+ const renamed=exampleNotebook([],[{...a,title:'Renamed'},b],{taskListOrder:['A','B']});
+ const reordered=exampleNotebook([],[b,a],{taskListOrder:['B','A']});
+ const l=editAt(start,renamed,undefined,'phone',1000),r=editAt(start,reordered,undefined,'desktop',2000);
+ const merged=reconcileLegacyEdits(start,renamed,reordered,l,r);
+ assert.deepEqual(merged.data.tasks.map(t=>t.id),['B','A']);assert.equal(merged.data.tasks[1].title,'Renamed');
+ assert.deepEqual(merged.data.settings.taskListOrder,['B','A']);
+});
+test('new tasks created on another device appear and explicit list moves win',()=>{
+ const empty=exampleNotebook(),created=exampleNotebook([],[oldTask]),moved=exampleNotebook([],[{...oldTask,listId:'work'}]);
+ const first=editAt(empty,created,undefined,'phone',1000),second=editAt(created,moved,first,'desktop',2000);
+ const remote=reconcileLegacyEdits(empty,empty,created,undefined,first);
+ assert.equal(remote.data.tasks[0].id,oldTask.id);
+ const next=reconcileLegacyEdits(empty,remote.data,moved,remote.ledger,second);
+ assert.equal(next.data.tasks[0].listId,'work');
+ assert.equal(reconcileLegacyEdits(empty,next.data,created,next.ledger,first).data.tasks[0].listId,'work');
+});
+test('Google-linked task records are not rewritten by old backup archives',()=>{
+ const google={...oldTask,googleTask:{id:'g',account:'google'}};
+ const current=exampleNotebook([],[google]),old=exampleNotebook([],[{...google,date:'2026-12-21'}]);
+ assert.deepEqual(reconcileLegacyEdits(current,current,old,undefined,undefined).data.tasks,[google]);
+});
+
+test('plain three-way merge keeps the remote entity order when only the remote reordered',()=>{
+ const A={id:'A',title:'A'},B={id:'B',title:'B'};
+ const r=mergeNotebook({tasks:[A,B]},{tasks:[{...A,title:'Renamed'},B]},{tasks:[B,A]});
+ assert.deepEqual(r.data.tasks,[B,{...A,title:'Renamed'}]);
+ assert.equal(r.conflicts.length,0);
+});
+
+test('an old app changing a snapshot without updating its edit stamp cannot replay stale operation values',()=>{
+ const start=exampleNotebook([oldEvent]),next=exampleNotebook([{...oldEvent,date:'2026-12-25',lastDate:'2026-12-25'}]);
+ const ledger=editAt(start,next,undefined,'phone',1000);
+ const altered=exampleNotebook([{...oldEvent,date:'2026-12-28',lastDate:'2026-12-28'}]);
+ const merged=reconcileLegacyEdits(start,start,altered,undefined,ledger);
+ assert.equal(merged.data.events[0].date,'2026-12-24');
+});
+
+test('Google linking is not recorded as a local task deletion',()=>{
+ const start=exampleNotebook([],[oldTask]),linked=exampleNotebook([],[{...oldTask,googleTask:{id:'google-task'}}]);
+ const ledger=editAt(start,linked,undefined,'phone',1000);
+ assert.equal(ledger.edits[JSON.stringify(['tasks',oldTask.id,'$present'])],undefined);
 });
