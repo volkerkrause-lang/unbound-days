@@ -387,9 +387,16 @@
 
 /* One compact calendar countdown strip, kept outside the handwriting surface. */
 .day-countdown-strip{border:1px solid #c9c3a2;background:linear-gradient(120deg,#f5e8ce,#fdf9ee);border-radius:10px;padding:6px 9px;margin:5px 0 8px;color:#685431}
-.day-countdown-strip>header{display:flex;align-items:center;gap:6px;margin-bottom:5px}
-.day-countdown-strip>header strong{font:600 14px var(--serif)}
-.day-countdown-strip>header>span{font-size:17px;color:#94743e}
+.day-countdown-strip>summary{display:flex;align-items:center;gap:6px;min-height:26px;cursor:pointer;list-style:none;border-radius:5px}
+.day-countdown-strip>summary::-webkit-details-marker{display:none}
+.day-countdown-strip>summary::marker{content:''}
+.day-countdown-strip[open]>summary{margin-bottom:5px}
+.day-countdown-strip>summary:focus-visible{outline:2px solid #94743e;outline-offset:2px}
+.day-countdown-strip>summary strong{font:600 14px var(--serif)}
+.countdown-clock{font-size:17px;color:#94743e}
+.countdown-count{display:inline-grid;place-items:center;min-width:22px;padding:2px 6px;border-radius:12px;background:#efe0b7;color:#70521b;font:600 11px var(--ui)}
+.countdown-chevron{margin-left:auto;font:600 20px/1 var(--ui);color:#94743e}
+.day-countdown-strip[open]>summary .countdown-chevron{transform:rotate(90deg)}
 .day-countdown-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:5px}
 .day-countdown-card{display:flex;gap:8px;align-items:center;background:#fffdf6;border:1px solid #d6c7a1;border-radius:8px;padding:6px 7px;min-width:0}
 .countdown-number{display:grid;place-items:center;flex:none;min-width:52px;border-radius:6px;background:#efe0b7;color:#70521b;padding:6px 5px;font:600 13px var(--ui);font-variant-numeric:tabular-nums;white-space:nowrap}

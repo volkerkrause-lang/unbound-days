@@ -83,6 +83,22 @@ try {
   assert.ok(await strip.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+2));
   await page.screenshot({path:'/tmp/countdown-day-'+name+'.png'});
   assert.equal(Object.keys((await stored()).entries).filter(k=>k.startsWith('countdown:v1:')).length,2);
+  // Opening/closing the whole strip must not alter pins or require a cloud save.
+  const countdownSummary=strip.locator(':scope > summary');
+  assert.equal(await countdownSummary.locator('.countdown-count').innerText(),'2');
+  await countdownSummary.click();
+  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-countdowns-collapsed')==='1');
+  assert.equal(await strip.evaluate(el=>el.open),false);
+  assert.equal(await strip.locator('.day-countdown-card').first().isVisible(),false);
+  await page.getByRole('button',{name:'Next day',exact:true}).click();
+  assert.equal(await strip.evaluate(el=>el.open),false);
+  await page.reload();await enter();
+  assert.equal(await strip.evaluate(el=>el.open),false);
+  assert.equal(await countdownSummary.locator('.countdown-count').innerText(),'2');
+  await countdownSummary.click();
+  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-countdowns-collapsed')==='0');
+  assert.equal(await strip.evaluate(el=>el.open),true);
+  assert.equal(await strip.locator('.day-countdown-card').count(),2);
   // Navigate without changing the device clock. Counts must follow the page.
   const christmas=strip.locator('.day-countdown-card').filter({hasText:'Christmas'});
   const birthday=strip.locator('.day-countdown-card').filter({hasText:'Birthday'});
