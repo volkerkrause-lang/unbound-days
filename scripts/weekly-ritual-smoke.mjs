@@ -83,6 +83,26 @@ try {
   assert.ok(await strip.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+2));
   await page.screenshot({path:'/tmp/countdown-day-'+name+'.png'});
   assert.equal(Object.keys((await stored()).entries).filter(k=>k.startsWith('countdown:v1:')).length,2);
+  // Navigate without changing the device clock. Counts must follow the page.
+  const christmas=strip.locator('.day-countdown-card').filter({hasText:'Christmas'});
+  const birthday=strip.locator('.day-countdown-card').filter({hasText:'Birthday'});
+  const next=page.getByRole('button',{name:'Next day',exact:true});
+  const previous=page.getByRole('button',{name:'Previous day',exact:true});
+  await next.click();
+  assert.match(await christmas.innerText(),/1\s+day/);
+  assert.match(await birthday.innerText(),/17\s+days/);
+  await next.click();
+  assert.match(await christmas.innerText(),/On this day/);
+  await next.click();
+  await christmas.waitFor({state:'detached'});
+  await previous.click();
+  assert.match(await christmas.innerText(),/On this day/);
+  await previous.click();await previous.click();await previous.click();
+  assert.match(await christmas.innerText(),/3\s+days/);
+  assert.match(await birthday.innerText(),/19\s+days/);
+  await page.locator('.bookmark-today').click();
+  assert.match(await christmas.innerText(),/2\s+days/);
+  assert.equal(Object.keys((await stored()).entries).filter(k=>k.startsWith('countdown:v1:')).length,2);
   await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'));
   await page.reload();await enter();
   assert.match(await strip.locator('.day-countdown-card').filter({hasText:'Christmas'}).innerText(),/1\s+day/);
