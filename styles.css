@@ -22150,32 +22150,81 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
  .bright-ideas-enhanced .idea-native-toolbar .idea-size-popover{position:absolute}
 }
 
-/* One quiet stationery control system for the Day headers. */
+/* Satin notebook hardware: identical dimensions and bevels, distinct metals.
+   All colours are local to the Day page; notebook content and controls are unchanged. */
 .section-calendar.view-day{
- --day-header-control-bg:#e6efe2;
- --day-header-control-border:#b6c9b0;
- --day-header-control-ink:#3f6247;
- --day-header-control-selected:#cfe2c9;
+ --day-metal-brass-top:#fff6d9;
+ --day-metal-brass-mid:#ead5a4;
+ --day-metal-brass-base:#ccb17a;
+ --day-metal-brass-rim:#ae935d;
+ --day-metal-brass-ink:#48351d;
+ --day-metal-steel-top:#f2f7fb;
+ --day-metal-steel-mid:#cdddea;
+ --day-metal-steel-base:#aebfce;
+ --day-metal-steel-rim:#899eae;
+ --day-metal-steel-ink:#294354;
+ --day-metal-silver-top:#f5f3ee;
+ --day-metal-silver-mid:#e2ded6;
+ --day-metal-silver-base:#cac4b9;
+ --day-metal-silver-rim:#a69d8e;
+ --day-metal-silver-ink:#3e3932;
 }
 .section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action,.day-agenda-mode){
  display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;
- min-height:29px;padding:3px 7px;border:1px solid var(--day-header-control-border);
- border-radius:6px;background:var(--day-header-control-bg);color:var(--day-header-control-ink);
+ min-height:29px;padding:3px 7px;border:1px solid var(--metal-rim);
+ border-radius:6px;color:var(--metal-ink);
  font:600 11px var(--ui);text-decoration:none;
 }
-.section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action):hover{
- background:var(--day-header-control-selected)
+.section-calendar.view-day :is(.ritual-insights-button,.ritual-progress-link,.ritual-add-small){
+ --metal-top:var(--day-metal-brass-top);
+ --metal-mid:var(--day-metal-brass-mid);
+ --metal-base:var(--day-metal-brass-base);
+ --metal-rim:var(--day-metal-brass-rim);
+ --metal-ink:var(--day-metal-brass-ink);
 }
-.section-calendar.view-day .day-agenda-mode{padding:2px;gap:2px}
+.section-calendar.view-day .day-task-heading>.text-action{
+ --metal-top:var(--day-metal-steel-top);
+ --metal-mid:var(--day-metal-steel-mid);
+ --metal-base:var(--day-metal-steel-base);
+ --metal-rim:var(--day-metal-steel-rim);
+ --metal-ink:var(--day-metal-steel-ink);
+}
+.section-calendar.view-day .day-agenda-mode{
+ --metal-top:var(--day-metal-silver-top);
+ --metal-mid:var(--day-metal-silver-mid);
+ --metal-base:var(--day-metal-silver-base);
+ --metal-rim:var(--day-metal-silver-rim);
+ --metal-ink:var(--day-metal-silver-ink);
+ padding:2px;gap:2px;
+ background:linear-gradient(180deg,#c9c3b7,#e2ded5);
+ box-shadow:inset 0 1px 2px #70665641,0 1px 0 #fffdf6;
+}
+.section-calendar.view-day :is(.ritual-insights-button,.ritual-progress-link,.ritual-add-small,.day-task-heading>.text-action,.day-agenda-mode button){
+ border:1px solid var(--metal-rim);color:var(--metal-ink);
+ background:
+  repeating-linear-gradient(0deg,#ffffff0b 0 1px,#00000005 1px 2px),
+  linear-gradient(180deg,var(--metal-top) 0%,var(--metal-mid) 48%,var(--metal-base) 100%);
+ box-shadow:inset 0 1px 0 #ffffffd9,inset 0 -1px 0 #675d3c2c,0 1px 2px #51453232;
+ text-shadow:0 1px 0 #ffffff50;
+}
 .section-calendar.view-day .day-agenda-mode button{
- min-height:23px;padding:2px 6px;border:0;border-radius:4px;
- background:transparent;color:var(--day-header-control-ink);font:600 11px var(--ui)
+ min-height:23px;padding:2px 5px;border-radius:4px;font:600 11px var(--ui);
+ background:linear-gradient(180deg,#edeae3,#d8d3c9);
+ border-color:#bcb4a7;box-shadow:inset 0 1px 0 #ffffffa0,0 1px 1px #544c3e25;
 }
 .section-calendar.view-day .day-agenda-mode button[aria-pressed=true]{
- background:var(--day-header-control-selected);color:#315138;box-shadow:inset 0 0 0 1px #9bb495
+ background:
+  repeating-linear-gradient(0deg,#ffffff0b 0 1px,#00000005 1px 2px),
+  linear-gradient(180deg,#6e7478,#535b60 45%,#3f484d);
+ border-color:#4b555b;box-shadow:inset 0 1px 0 #ffffff53,inset 0 -1px 0 #1c262b70,0 1px 2px #473b2d4a;
+ color:#fffdf2;text-shadow:0 1px 1px #151d22a0;
 }
-.section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action,.day-agenda-mode button):focus-visible{
- outline:2px solid #587c59;outline-offset:2px
+.section-calendar.view-day :is(.ritual-insights-button,.ritual-progress-link,.ritual-add-small,.day-task-heading>.text-action,.day-agenda-mode button):hover{filter:brightness(1.035)}
+.section-calendar.view-day :is(.ritual-insights-button,.ritual-progress-link,.ritual-add-small,.day-task-heading>.text-action,.day-agenda-mode button):active{
+ box-shadow:inset 0 1px 2px #675a3f50;transform:translateY(1px)
+}
+.section-calendar.view-day :is(.ritual-insights-button,.ritual-progress-link,.ritual-add-small,.day-task-heading>.text-action,.day-agenda-mode button):focus-visible{
+ outline:2px solid #75644b;outline-offset:2px
 }
 @media(max-width:600px){
  .section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action,.day-agenda-mode){font-size:10px;padding:2px 5px;gap:3px}
