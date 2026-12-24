@@ -438,3 +438,49 @@
 
 .ritual-reminder-mark{color:var(--step-accent,#54705f);font-weight:600}
 .ritual-reminder-mark svg{width:13px;height:13px;vertical-align:-2px;margin-right:2px}
+
+/* Look ahead is a dedicated, compact destination rather than a tiny agenda link. */
+.day-ritual-sheet{min-width:0;width:100%;box-sizing:border-box}
+#modal.day-ritual-modal{box-sizing:border-box;max-inline-size:calc(100vw - 16px)}
+#modal.day-ritual-modal .modal-body{min-width:0;box-sizing:border-box}
+.morning-sheet [data-ritual-strip="weekly"]{margin-top:10px;min-width:0}
+.appointment-lookahead{
+ margin:0;border:1px solid #9ebdb0;border-radius:12px;
+ background:#f8fcf8;color:#245b4b;box-shadow:0 2px 5px #305b3e12;min-width:0;
+}
+.appointment-lookahead>summary{
+ display:grid;grid-template-columns:42px minmax(0,1fr) 25px;align-items:center;
+ gap:10px;padding:10px 12px;min-height:64px;border-radius:11px;
+ background:linear-gradient(105deg,#d4ebe1,#eef5e8);
+}
+.appointment-lookahead>summary::-webkit-details-marker{display:none}
+.appointment-lookahead>summary:after,.appointment-lookahead[open]>summary:after{content:none}
+.appointment-lookahead>summary:focus-visible{outline:2px solid #246b53;outline-offset:2px}
+.appointment-lookahead>summary .lookahead-summary-icon{
+ width:42px;height:42px;display:grid;place-items:center;
+ background:#34765f;color:#fff;border-radius:10px;box-shadow:0 2px 4px #28584522;
+}
+.lookahead-summary-icon svg{width:25px;height:25px}
+.lookahead-copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.lookahead-copy strong{font:600 20px/1.15 var(--serif);color:#255645}
+.appointment-lookahead .ritual-week-count{font:650 12px/1.35 var(--ui);color:#315b4b}
+.lookahead-copy small{font:500 11px/1.3 var(--ui);color:#496559}
+.lookahead-chevron{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#ffffffad;font:700 17px/1 var(--ui);transition:transform .15s}
+.appointment-lookahead[open]>summary{border-radius:11px 11px 0 0;border-bottom:1px solid #b5cec0}
+.appointment-lookahead[open]>summary .lookahead-chevron{transform:rotate(180deg)}
+.appointment-lookahead .lookahead-body{padding:10px 12px 12px}
+.lookahead-modes button{min-height:40px}
+.lookahead-modes button[aria-pressed=true]{background:#34765f;color:white}
+.lookahead-pin{min-height:40px}
+.lookahead-range input{box-sizing:border-box;max-width:100%}
+.ritual-customise-choices label{white-space:normal;min-width:0}
+.ritual-customise summary{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:600px){
+ .appointment-lookahead>summary{grid-template-columns:36px minmax(0,1fr) 24px;gap:8px;padding:9px 10px}
+ .appointment-lookahead>summary .lookahead-summary-icon{width:36px;height:36px}
+ .lookahead-summary-icon svg{width:22px;height:22px}
+ .lookahead-copy strong{font-size:18px}
+ .appointment-lookahead .lookahead-body{padding:8px 10px 10px}
+ .lookahead-modes button,.lookahead-pin{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.lookahead-chevron{transition:none}}
