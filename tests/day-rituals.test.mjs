@@ -187,6 +187,7 @@ test('countdown pins are independent notebook strings, track edit date, and neve
  const e={id:'xmas',title:'Christmas',date:'2026-12-25',recurring:false,external:false},key=countdownPinKey(e);
  assert.equal(countdownPins({[key]:JSON.stringify(e),bad:'ignore'}).length,1);
  assert.equal(resolveCountdownPin(e,[e],'2026-12-23').days,2);
+ for(const [day,expected] of [['2026-12-22',3],['2026-12-24',1],['2026-12-25',0],['2026-12-26',-1]])assert.equal(resolveCountdownPin(e,[e],day).days,expected);
  assert.equal(resolveCountdownPin(e,[{...e,date:'2026-12-26'}],'2026-12-23').days,3);
  assert.equal(resolveCountdownPin(e,[],'2026-12-23').unavailable,true);
  assert.equal(resolveCountdownPin({...e,external:true},[],'2026-12-23').savedDate,true);

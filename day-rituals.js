@@ -1,4 +1,4 @@
-import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.380';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.381';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -71,7 +71,7 @@ export function ritualPriorityPatch(task, day, entries={}) {
 }
 
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.380';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.381';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;
@@ -114,9 +114,9 @@ export function ritualStripPrefs(mode,value){return Object.fromEntries(Object.ke
 
 // Compare calendar dates rather than elapsed milliseconds: DST and year
 // boundaries must never produce an off-by-one countdown.
-export function countdownDays(target,today){
- if(!validDate(target)||!validDate(today))return null;
- return Math.round((Date.parse(target+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
+export function countdownDays(target,day){
+ if(!validDate(target)||!validDate(day))return null;
+ return Math.round((Date.parse(target+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000);
 }
 export function appointmentLookahead(day,mode='week',from=day,to=day){
  if(!validDate(day))return null;
@@ -157,11 +157,11 @@ export function countdownPins(entries={}){
  }
  return rows;
 }
-export function resolveCountdownPin(pin,events,today,authoritative=false){
+export function resolveCountdownPin(pin,events,day,authoritative=false){
  const event=(events||[]).find(e=>e.id===pin.id);
  if(event?.deleted)return {...pin,unavailable:true,days:null};
  if(event&&pin.recurring&&(!event.repeat||event.repeat==='none'||!validDate(pin.date)||!eventOnDate(event,pin.date)))return {...pin,unavailable:true,days:null};
  if(!event&&(!pin.external||authoritative))return {...pin,unavailable:true,days:null};
  const date=event&&!pin.recurring&&validDate(event.date)?event.date:pin.date;
- return {...pin,date,title:event?.title||pin.title,days:countdownDays(date,today),savedDate:!event};
+ return {...pin,date,title:event?.title||pin.title,days:countdownDays(date,day),savedDate:!event};
 }
