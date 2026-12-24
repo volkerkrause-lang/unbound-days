@@ -88,6 +88,8 @@ try{
     assert.equal(cloudReads,1);assert.equal(cloudWrites,0);
    }
    await page.getByRole('button',{name:'Recent saved copies'}).click();
+   // IndexedDB history is read asynchronously; wait for the new recovery view.
+   await page.getByRole('dialog').getByText('No saved copies yet.',{exact:true}).waitFor();
    assert.match(await page.getByRole('dialog').textContent(),/No saved copies/);
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),bad);
   }
