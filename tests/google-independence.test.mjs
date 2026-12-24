@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createQuotaSafeAuthFetch,localUserAfterAuthOutage,googleScopes} from '../google-session.js';
-import {createIndependentGoogle} from '../google-broker-client.js';
+import {createIndependentGoogle,googleCallbackMessage} from '../google-broker-client.js';
 import * as Google from '../google.js';
 const uid='11111111-1111-4111-8111-111111111111';
 test('quota-restricted Auth becomes retryable while database status and actual invalid credentials are unchanged',async()=>{
@@ -56,4 +56,12 @@ test('quota renewal failure cools down instead of repeatedly polling provider',a
  assert.equal(attempts,1);
  await assert.rejects(s.restore(true),/temporarily paused/);
  t+=300001;await assert.rejects(s.restore(),/could not be restored/);assert.equal(attempts,2);
+});
+
+test('independent callback messages use a fixed allowlist and never echo provider data',()=>{
+ assert.match(googleCallbackMessage('client-rejected'),/security credentials/);
+ assert.match(googleCallbackMessage('permissions-missing'),/Calendar and Tasks/);
+ assert.match(googleCallbackMessage('state-expired'),/same browser tab/);
+ assert.equal(googleCallbackMessage('private-token-value'),'Independent Google authorisation was not completed.');
+ assert.equal(googleCallbackMessage('__proto__'),'Independent Google authorisation was not completed.');
 });

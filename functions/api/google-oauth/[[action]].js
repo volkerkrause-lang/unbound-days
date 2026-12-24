@@ -82,7 +82,13 @@ async function googleFetch(fetcher,url,options={}){
 async function token(fetcher,cfg,params){
  const r=await googleFetch(fetcher,'https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cfg.clientId,client_secret:cfg.secret,...params})});
  const v=await r.json();
- if(!r.ok)return {invalid:r.status===400&&v.error==='invalid_grant'};
+ if(!r.ok){
+  const invalid=r.status===400&&v.error==='invalid_grant';
+  // Fixed, non-sensitive outcome codes only: never copy Google's error text,
+  // callback parameters, credentials or account identifiers into the redirect.
+  const reason=v.error==='invalid_client'||v.error==='unauthorized_client'?'client-rejected':invalid?'code-rejected':'provider-unavailable';
+  return {invalid,reason};
+ }
  if(!validToken(v.access_token,8192)||!Number.isFinite(v.expires_in)||v.expires_in<=0)return {};
  return {value:v};
 }
@@ -115,21 +121,27 @@ export function createGoogleOAuthBroker({fetcher=fetch,now=Date.now}={}){
    if(req.method!=='GET')return response(405,{status:'method'});
    const state=await unseal(cfg,STATE,readCookie(req,STATE),now);
    const code=url.searchParams.get('code'),returned=url.searchParams.get('state');
-   if(!state||!validToken(state.verifier,128)||!validToken(state.csrf,128)||returned!==state.csrf||!validToken(code,4096)||url.searchParams.has('error'))
-    return redirect(cfg.origin,'reconnect',[expiredState]);
+   if(!state||!validToken(state.verifier,128)||!validToken(state.csrf,128)||returned!==state.csrf)
+    return redirect(cfg.origin,'state-expired',[expiredState]);
+   if(url.searchParams.has('error'))return redirect(cfg.origin,url.searchParams.get('error')==='access_denied'?'consent-denied':'provider-unavailable',[expiredState]);
+   if(!validToken(code,4096))return redirect(cfg.origin,'code-rejected',[expiredState]);
    if(!rateAllowed(req,action))return response(429,{status:'retry'});
+   let stage='provider-unavailable';
    try{
     const result=await token(fetcher,cfg,{grant_type:'authorization_code',code,redirect_uri:cfg.callback,code_verifier:state.verifier});
-    if(!result.value)return redirect(cfg.origin,'reconnect',[expiredState]);
+    if(!result.value)return redirect(cfg.origin,result.reason||'provider-unavailable',[expiredState]);
+    stage='identity-unavailable';
     const t=result.value,sub=await identity(fetcher,t.access_token),old=await getSession();
-    if(!sub||(state.expectedSub&&sub!==state.expectedSub)||(old?.sub&&old.sub!==sub))
+    if(!sub)return redirect(cfg.origin,'identity-unavailable',[expiredState]);
+    if((state.expectedSub&&sub!==state.expectedSub)||(old?.sub&&old.sub!==sub))
      return redirect(cfg.origin,'account-mismatch',[expiredState]);
     const scopes=permittedScopes(t.scope),refresh=t.refresh_token||(old?.sub===sub?old.refreshToken:'');
-    if(!REQUIRED.every(s=>scopes.includes(s))||!validToken(refresh))
-     return redirect(cfg.origin,'reconnect',[expiredState]);
+    if(!REQUIRED.every(s=>scopes.includes(s)))return redirect(cfg.origin,'permissions-missing',[expiredState]);
+    if(!validToken(refresh))return redirect(cfg.origin,'renewal-not-issued',[expiredState]);
     const record={v:1,sub,refreshToken:refresh,scopes,exp:now()+SESSION_TTL*1000};
+    stage='secure-session-failed';
     return redirect(cfg.origin,'connected',[expiredState,cookie(SESSION,await seal(cfg,SESSION,record),SESSION_TTL)]);
-   }catch{return redirect(cfg.origin,'retry',[expiredState]);}
+   }catch{return redirect(cfg.origin,stage,[expiredState]);}
   }
   if(!['/start','/refresh','/disconnect'].includes(action))return response(404,{status:'unavailable'});
   if(req.method!=='POST')return response(405,{status:'method'});
