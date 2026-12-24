@@ -1,5 +1,5 @@
-import {projectDebt,debtOverview,repaymentTimeline,monthlyRepayment} from './debt-tracker.js?v=0.4.383';
-import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js?v=0.4.383';
+import {projectDebt,debtOverview,repaymentTimeline,monthlyRepayment} from './debt-tracker.js?v=0.4.384';
+import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js?v=0.4.384';
 const FREQUENCIES=['One-off','Weekly','Fortnightly','Every four weeks','Monthly','Quarterly','Every six months','Annually','Custom'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const uuid=()=>crypto.randomUUID();

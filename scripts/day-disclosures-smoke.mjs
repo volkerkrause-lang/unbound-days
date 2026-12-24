@@ -30,6 +30,12 @@ try{
   const stored=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   await page.goto(url);await enter();
   const before=(await stored()).ink[legacyKey];
+  const buttons=await page.evaluate(()=>['.ritual-insights-button','.day-task-heading>.text-action','.day-agenda-mode button[aria-pressed=true]'].map(sel=>{const e=document.querySelector(sel),c=getComputedStyle(e);return{background:c.backgroundImage,shadow:c.boxShadow,color:c.color,right:e.getBoundingClientRect().right}}));
+  assert.equal(new Set(buttons.map(b=>b.background)).size,3,'Distinct brass, blue steel and silver finishes');
+  assert.ok(buttons.every(b=>b.background.includes('linear-gradient')&&b.shadow!=='none'&&b.right<=width+1),'Raised, visible controls');
+  await page.locator('.day-agenda-header').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'/tmp/ringbound-metal-'+name+'.png'});
+
   assert.equal(await page.locator('[data-action="highlight-toggle"]').count(),0);
   assert.equal(await page.locator('#calendar-highlight-canvas').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
   const disclosure=async(selector,label,action)=>{
