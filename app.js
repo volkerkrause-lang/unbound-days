@@ -1,29 +1,29 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.373';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.373';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.373';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.373';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.373';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.373';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.373';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.373';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.374';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.374';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.374';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.374';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.374';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.374';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.374';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.374';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.373';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.373';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.373';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.373';
+} from './templates.js?v=0.4.374';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.374';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.374';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.374';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.373';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.373';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.373';
+} from './shared-notes.js?v=0.4.374';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.374';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.374';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.373';
+} from './calendar-weather.js?v=0.4.374';
 import {
   newCovers,
   coverById,
@@ -41,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.373';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.373';
+} from './cover-library.js?v=0.4.374';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.374';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.373';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.373';
+} from './note-media.js?v=0.4.374';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.374';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.373';
-import { createTaskSync } from './google-tasks.js?v=0.4.373';
+} from './event-colours.js?v=0.4.374';
+import { createTaskSync } from './google-tasks.js?v=0.4.374';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.373';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.373';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.373';
-import { createTaskView } from './task-view.js?v=0.4.373';
-import { createTaskWidget } from './task-widget.js?v=0.4.373';
-import { createDictation } from './dictation.js?v=0.4.373';
-import * as Accounts from './accounts.js?v=0.4.373';
-import { mountAccounts } from './account-ui.js?v=0.4.373';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.373';
-import * as Gym from './gym.js?v=0.4.373';
-import * as PackGo from './pack-go.js?v=0.4.373';
-import { createMatrix } from './matrix.js?v=0.4.373';
+} from './tasks.js?v=0.4.374';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.374';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.374';
+import { createTaskView } from './task-view.js?v=0.4.374';
+import { createTaskWidget } from './task-widget.js?v=0.4.374';
+import { createDictation } from './dictation.js?v=0.4.374';
+import * as Accounts from './accounts.js?v=0.4.374';
+import { mountAccounts } from './account-ui.js?v=0.4.374';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.374';
+import * as Gym from './gym.js?v=0.4.374';
+import * as PackGo from './pack-go.js?v=0.4.374';
+import { createMatrix } from './matrix.js?v=0.4.374';
 import {
   dateKey,
   parseDate,
@@ -114,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.373';
-import * as Google from './google.js?v=0.4.373';
+} from './calendar.js?v=0.4.374';
+import * as Google from './google.js?v=0.4.374';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,23 +125,28 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.373';
+} from './backup-recovery.js?v=0.4.374';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.373';
-import * as Dropbox from './dropbox.js?v=0.4.373';
-import * as Box from './box.js?v=0.4.373';
-import { cloudConfig } from './cloud-config.js?v=0.4.373';
+} from './backup-reminder.js?v=0.4.374';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.374';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.374';
+import * as OneDrive from './onedrive.js?v=0.4.374';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.374';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.374';
+import * as Dropbox from './dropbox.js?v=0.4.374';
+import * as Box from './box.js?v=0.4.374';
+import { cloudConfig } from './cloud-config.js?v=0.4.374';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.373';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook } from './storage.js?v=0.4.373';
+} from './sync.js?v=0.4.374';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory } from './storage.js?v=0.4.374';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -163,7 +168,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.373';
+} from './planning-builder.js?v=0.4.374';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -177,7 +182,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.373';
+} from './idea-workspace.js?v=0.4.374';
 import {
   isScheduled,
   isComplete,
@@ -187,23 +192,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.373';
+} from './rituals.js?v=0.4.374';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.373';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.373';
-import * as TravelPlanner from './travel-planner.js?v=0.4.373';
-import * as MealPlanner from './meal-planner.js?v=0.4.373';
+} from './quick-capture.js?v=0.4.374';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.374';
+import * as TravelPlanner from './travel-planner.js?v=0.4.374';
+import * as MealPlanner from './meal-planner.js?v=0.4.374';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.373';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.373';
+} from './budget-planner.js?v=0.4.374';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.374';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -736,13 +741,11 @@ function toast(message) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove('show'), 4000);
 }
+const notebookHistory=createNotebookHistory({key:HISTORY,storage:localStorage});
 function snapshot() {
-  try {
-    const records = JSON.parse(localStorage.getItem(HISTORY) || '[]');
-    records.unshift({ time: new Date().toISOString(), data: state });
-    localStorage.setItem(HISTORY, JSON.stringify(records.slice(0, 5)));
-    lastSnapshot = Date.now();
-  } catch {}
+  if(accountLocked)return Promise.resolve(false);
+  lastSnapshot=Date.now();
+  return notebookHistory.append(state);
 }
 let taskSyncTimer,
   taskSyncSaving = false,
@@ -943,6 +946,39 @@ async function saveNotebookPatch(changes, settingChanges = {}, {mirrorFirst=fals
     .catch(() => {});
   commit();
   return true;
+}
+let personalBackupBusy=false,personalBackupSelection=null;
+async function personalBackupSession(provider){
+ const notebook=state,account=Accounts.user?.id,scope=KEY;
+ const active=()=>state===notebook&&Accounts.user?.id===account&&KEY===scope&&!accountLocked&&!externalChange&&!storageCorrupt;
+ if(!active()||!navigator.onLine)throw Error('Connect to the internet and recover this notebook before making a private backup.');
+ const session=provider==='google'?await Google.openPersonalBackupSession(active):provider==='onedrive'?await OneDrive.openPersonalBackupSession(scope,active):await Dropbox.openPersonalBackupSession(active);
+ const adapter=provider==='google'?createDriveBackupAdapter(session):provider==='onedrive'?createOneDriveBackupAdapter(session):createDropboxBackupAdapter(session);
+ return {writer:createPersonalBackupWriter({provider:adapter,scope,active}),active};
+}
+async function privateBackupSave(provider){
+ if(personalBackupBusy)return;personalBackupBusy=true;
+ try{
+  const {writer,active}=await personalBackupSession(provider),generation=saveGeneration;
+  await mirrorQueue.catch(()=>{});
+  if(!active()||storageError)throw Error('Save or export your notebook locally before backing up.');
+  const result=await writer.save(structuredClone(state));
+  if(!active())return;
+  if(result.status!=='saved'&&result.status!=='unchanged')throw Error('Private backup not confirmed.');
+  toast((result.status==='unchanged'?'Existing private copy verified':'Private copy saved and verified')+(generation!==saveGeneration?' · newer edits are still on this device':''));
+ }finally{personalBackupBusy=false;}
+}
+async function privateBackupCopies(provider){
+ const {writer,active}=await personalBackupSession(provider),files=await writer.list();if(!active())return;
+ personalBackupSelection={writer,active,files};
+ openModal('Private saved copies','<p>These separate, verified copies do not depend on your notebook cloud. Restoring requires confirmation, and a local pre-restore copy is kept.</p><div class="backup-list">'+(files.map((file,i)=>'<button type="button" data-private-copy="'+i+'">'+esc(new Date(file.createdTime).toLocaleString())+'</button>').join('')||'<p>No private copies yet.</p>')+'</div><div class="modal-footer"><button class="secondary" data-action="settings">Back to settings</button></div>');
+}
+async function privateBackupRestore(index){
+ const selected=personalBackupSelection;
+ if(!selected?.active()||!selected.files[index])throw Error('Choose a private saved copy again.');
+ const record=await selected.writer.read(selected.files[index]);if(!selected.active())throw Error('Notebook changed.');
+ const restored=restorePayload({...record,format:RECOVERY_FORMAT});validateBackup(restored);
+ confirmAction('Restore this private notebook copy?','This replaces the current notebook. Export a file first to keep a separate copy. A local recovery copy will also be kept. The usual cloud conflict checks will apply if notebook sync is connected.',async()=>{if(!selected.active())throw Error('Notebook changed.');await applyVerifiedRestore(restored);});
 }
 function cloudProvider() {
   return state.settings.backupProvider === 'dropbox' ? Dropbox : Google;
@@ -4582,9 +4618,9 @@ function eventForm(
           ? 'Appointment'
           : 'New appointment',
     `
- <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}" data-google-etag="${esc(e.google?.etag || '')}">
+ <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}" data-google-etag="${esc(e.google?.etag || '')}" data-operation-id="${id()}">
   ${linked ? `<div class="event-editor-source">${eventIcons('date')}<span>Google Calendar${e.google.recurring ? ' · Changes apply to this occurrence only.' : '.'}</span></div>` : ''}
-  <div class="event-editor-source event-connection-recovery" data-event-connection hidden><span data-event-connection-status role="status">Google Calendar needs to reconnect before you can save.</span><button type="button" class="secondary" data-event-reconnect>Reconnect Google Calendar</button></div>
+  <div class="event-editor-source event-connection-recovery" data-event-connection hidden><span data-event-connection-status role="status">Google Calendar needs to reconnect before you can save.</span><button type="button" class="secondary" data-event-reconnect>Reconnect Google Calendar</button><button type="button" class="secondary" data-event-direct>Connect directly (this session)</button></div>
   <div class="form-grid event-editor-grid">
    ${!isMealEvent ? `<label class="wide event-editor-title">Title<input name="title" type="text" required maxlength="200" value="${esc(e.title)}" placeholder="What’s happening?" autofocus></label>` : ''}
    ${isMealEvent ? mealPlanner.calendarFields(e, { recipeRequired: mealByDefault && !eventId }) : ''}
@@ -4754,6 +4790,7 @@ function eventForm(
   form.addEventListener('input', update);
   form.addEventListener('change', update);
   form.querySelector('[data-event-reconnect]').addEventListener('click', () => reconnectEventEditor(form));
+  form.querySelector('[data-event-direct]')?.addEventListener('click', () => reconnectEventDirect(form));
   form.addEventListener('change', () => showEventConnection(form));
   update();
   showEventConnection(form);
@@ -4764,13 +4801,78 @@ function eventForm(
   }
 }
 const eventReconnectFields = ['title','date','endDate','time','endTime','location','notes','destination','repeat','reminder','reminderChannel','category','titleColour','birthYear','mealRecipeId','mealSlot','mealPortions'];
+const pendingGoogleEvents=createGoogleEventDrafts({read:readMirror,write:writeMirror,scope:()=>KEY,active:()=>!accountLocked&&!storageCorrupt&&!externalChange});
+function makePendingGoogleDraft(form,destination){
+ const values=Object.fromEntries(eventReconnectFields.filter(k=>form.elements[k]&&!form.elements[k].disabled).map(k=>[k,String(form.elements[k].value)]));
+ return {id:form.dataset.operationId,eventId:form.dataset.id||'',etag:form.dataset.googleEtag||'',expected:expectedGoogleIdentity()||Google.calendarIdentity(),destination,values,planningSource:form.dataset.planningSource||'',meal:!!form.elements.mealRecipeId};
+}
+let pendingGoogleSelection=[];
+async function showPendingGoogleEvents(){
+ pendingGoogleSelection=await pendingGoogleEvents.list();
+ openModal('Pending Google appointments','<p>These saved drafts stay on this device until you review and retry them. An uncertain Google write is never replayed automatically.</p><div class="backup-list">'+(pendingGoogleSelection.map((d,i)=>'<div class="hub-actions"><button type="button" data-google-draft="'+i+'" class="secondary">'+esc(d.values.title||'Appointment')+' · '+esc(d.values.date||'')+'</button><button type="button" data-discard-google-draft="'+i+'" class="text-action">Discard draft</button></div>').join('')||'<p>No pending Google appointment drafts.</p>')+'</div><div class="hub-actions"><button type="button" data-action="google-export-drafts" class="secondary">Export pending drafts</button></div>');
+}
+async function reviewPendingGoogleEvent(index){
+ const d=pendingGoogleSelection[index];if(!d||accountLocked)return;
+ const expected=expectedGoogleIdentity()||Google.calendarIdentity();
+ if(d.expected&&expected!==d.expected)throw Error('Reconnect the original Google account before reviewing this draft.');
+ const old=d.eventId?findEvent(d.eventId):null;
+ if(d.eventId&&!old)throw Error('The original event is not loaded. Refresh Google Calendar first.');
+ if(old?.google&&d.etag&&old.google.etag!==d.etag)throw Error('Google changed the original appointment. Review the current event before editing or discarding this draft.');
+ if(/^\d{4}-\d{2}-\d{2}$/.test(d.values.date||''))date=d.values.date;
+ closed=false;section='calendar';view='day';render();eventForm(d.eventId||null,{mealByDefault:d.meal});
+ const form=document.querySelector('#event-form');
+ form.dataset.operationId=d.id;form.dataset.draftDestination=d.destination;form.dataset.draftKept='true';
+ if(d.planningSource)form.dataset.planningSource=d.planningSource;
+ for(const [name,value] of Object.entries(d.values)){const f=form.elements[name];if(f&&!f.disabled&&typeof value==='string')f.value=value;}
+ form.dispatchEvent(new Event('change',{bubbles:true}));formDirty=true;updateSaveStatus();
+ form.querySelector('#form-error').textContent='Saved local draft. Review and save when the correct Google account is connected.';
+}
 const eventReconnectDraftKey = KEY + '-event-reconnect-draft';
 function showEventConnection(form, force = false, message = '') {
   const panel = form.querySelector('[data-event-connection]');
   if (!panel) return;
   const google = form.dataset.googleLinked === 'true' || form.elements.destination?.value !== 'local';
   panel.hidden = !google || (!force && Google.connected());
+  if(force){const direct=form.querySelector('[data-event-direct]');if(direct)direct.hidden=false;}
   if (message) panel.querySelector('[data-event-connection-status]').textContent = message;
+}
+// Google grants are independent of notebook cloud availability. Direct mode
+// is explicit and memory-only. Bind to the previously linked Google identity,
+// not the Ringbound account ID (which is a different identifier).
+function expectedGoogleIdentity(){
+ const cached=String(state.googleCacheAccount||'');
+ const login=Accounts.user?.identities?.find(i=>i.provider==='google')?.identity_data?.sub||'';
+ const linked=[...new Set((state.settings.taskLists||[]).map(l=>l.googleList?.account).filter(Boolean))];
+ if(cached&&login&&cached!==login)throw Error('The cached calendar and account have different Google identities. Review the existing connection before connecting directly.');
+ if(cached)return cached;
+ if(login)return login;
+ if(linked.length===1)return linked[0];
+ if(linked.length>1)throw Error('More than one Google identity is linked. Review the existing connection before connecting directly.');
+ return '';
+}
+const independentGoogle=createIndependentGoogle({scope:()=>KEY,active:()=>!accountLocked&&!storageCorrupt&&!externalChange,expected:expectedGoogleIdentity});
+async function connectDirectGoogle({backup=false,active=()=>true}={}){
+ if(accountLocked||storageCorrupt||externalChange||!navigator.onLine)throw Error('Reconnect to the internet or recover this notebook before connecting Google.');
+ const notebook=state,account=Accounts.user?.id,expected=expectedGoogleIdentity();
+ const current=()=>active()&&state===notebook&&Accounts.user?.id===account&&!accountLocked&&!externalChange&&!storageCorrupt;
+ if(!expected&&!confirm('Connect the Google account you choose to this notebook for this browser session? No notebook cloud account will be changed.'))return false;
+ await Google.connect(state.settings.googleClientId||cloudConfig.googleClientId,backup,{expectedAccount:expected,active:current});
+ if(!current())throw Error('Notebook changed; Google connection cancelled.');
+ googleRestoreError='';googleRestoreNotified=false;
+ // Do not wait on Supabase or a notebook backup before exposing Calendar.
+ return true;
+}
+async function reconnectEventDirect(form){
+ if(!form.isConnected)return;
+ const button=form.querySelector('[data-event-direct]'),status=form.querySelector('[data-event-connection-status]');
+ if(button.disabled)return;button.disabled=true;
+ try{
+  status.textContent='Connecting directly to Google…';
+  if(!await connectDirectGoogle({active:()=>form.isConnected}))return;
+  if(form.isConnected){status.textContent='Connected directly to Google. Save your appointment when ready.';form.querySelector('#form-error').textContent='';form.querySelector('[data-event-reconnect]').hidden=true;button.hidden=true;}
+  // Keep the open appointment editor intact while remote data is refreshed.
+  void Promise.allSettled([refreshGoogle(),Google.tasksConnected()?syncTasks():Promise.resolve()]);
+ }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
 }
 async function reconnectEventEditor(form) {
   if (!form.isConnected || accountLocked || storageCorrupt || externalChange) return;
@@ -4780,6 +4882,10 @@ async function reconnectEventEditor(form) {
   status.textContent = 'Checking your Google connection…';
   try {
     if (!navigator.onLine) throw Error('You are offline. Connect to the internet and try again; your edits are still here.');
+    if (Google.directConnection()) {
+      if(await connectDirectGoogle({active:()=>form.isConnected})){status.textContent='Connected directly to Google. Save your appointment when ready.';form.querySelector('#form-error').textContent='';button.hidden=true;}
+      return;
+    }
     if (Accounts.user && Accounts.client) {
       if (await Google.restoreConnection(true)) {
         if (form.isConnected) {
@@ -4793,7 +4899,7 @@ async function reconnectEventEditor(form) {
       // OAuth navigation must not discard the appointment. Keep only form
       // values in the same tab, scoped to this notebook account, never tokens.
       const values = Object.fromEntries(eventReconnectFields.filter(k => form.elements[k] && !form.elements[k].disabled).map(k => [k,String(form.elements[k].value)]));
-      const draft = {account:Accounts.user.id,at:Date.now(),id:form.dataset.id || '',etag:form.dataset.googleEtag || '',values,planningSource:form.dataset.planningSource || '',meal:!!form.elements.mealRecipeId};
+      const draft = {account:Accounts.user.id,at:Date.now(),id:form.dataset.id || '',etag:form.dataset.googleEtag || '',values,planningSource:form.dataset.planningSource || '',meal:!!form.elements.mealRecipeId,operationId:form.dataset.operationId};
       try { sessionStorage.setItem(eventReconnectDraftKey,JSON.stringify(draft)); }
       catch { throw Error('Could not protect this draft before sign-in. Keep this editor open and try again.'); }
       status.textContent = 'Your draft is protected in this tab. Reconnect to Google, then review and save it.';
@@ -5025,13 +5131,14 @@ function settings() {
       ${Accounts.client?'<p class="hub-hint">Matches contact names and dates, without creating events.</p>':''}<p class="hub-hint" data-birthday-import-status role="status">${esc(birthdayImportStatus)}</p>
     </section>
     <section class="hub-card hub-blue hub-wide">${settingsHeading('settings-google','Google Calendar, Tasks & Drive','google')}
-      <p class="hub-connection ${Google.connected()?'is-connected':''}">${Google.connected()?'● Connected':'○ Not connected'}</p>
+      <p class="hub-connection ${Google.connected()?'is-connected':''}">${Google.connected()?(Google.directConnection()?'● Connected directly for this session':Google.independentConnection()?'● Connected independently':'● Connected'):'○ Not connected'}</p>
       ${Accounts.client ? '' : `<label class="scratch-note" for="google-client">Google OAuth client ID</label><input type="text" id="google-client" data-no-writing-tools value="${esc(state.settings.googleClientId)}" placeholder="…apps.googleusercontent.com" autocomplete="off">`}
       <div class="hub-actions"><button class="primary" data-action="google-connect" ${googleBusy ? 'disabled' : ''}>${Google.connected() ? 'Reconnect Google' : 'Connect Google Calendar, Tasks & Drive'}</button><button class="secondary" data-action="google-refresh" ${!Google.connected() || googleBusy ? 'disabled' : ''}>Refresh events</button></div>
       <label class="check-label"><input type="checkbox" id="google-backup" checked> Automatically back up my whole notebook to my Google account</label>
+      <details class="hub-details" ${Google.directConnection()?'open':''}><summary>Google without notebook cloud</summary><p class="hub-hint">If notebook cloud sync is unavailable, connect directly to Google. Calendar and Tasks can sync independently for this browser session. Reconnect after the short-lived Google grant expires; your existing connection is not removed. Automatic independent renewal requires a configured Google OAuth broker.</p><div class="hub-actions"><button class="secondary" data-action="google-direct-connect">${Google.directConnection()?'Renew direct connection':'Connect directly to Google'}</button>${Google.directConnection()?'<button class="secondary" data-action="google-direct-stop">End direct session</button>':''}<button class="secondary" data-action="google-independent-start">Set up automatic independent renewal</button><button class="secondary" data-action="google-independent-stop">Clear independent session</button></div></details>
       <div id="google-error" class="error-text" role="alert">${esc(googleRestoreError)}</div>
       ${state.googleCalendars.length?`<details class="hub-details"><summary>Calendars & default calendar</summary><div>${state.googleCalendars.map((c) => `<div class="calendar-option"><label><input type="checkbox" data-calendar-toggle="${esc(c.id)}" ${state.settings.selectedCalendars.includes(c.id) ? 'checked' : ''}>${esc(c.summary)}</label><small>${c.accessRole === 'reader' ? 'Read only' : ''}</small></div>`).join('')}</div><label class="check-label">Default calendar <select id="default-calendar">${state.googleCalendars.filter((c) => ['owner', 'writer'].includes(c.accessRole)).map((c)=>`<option value="${esc(c.id)}" ${state.settings.defaultCalendar === c.id ? 'selected' : ''}>${esc(c.summary)}</option>`).join('')}</select></label></details>`:''}
-      <details class="hub-details sync-diagnostics"><summary>Google sync diagnostics</summary><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre>${Google.connected()?'<button class="text-action hub-danger" data-action="google-disconnect">Disconnect &amp; clear cached events</button>':''}</details>
+      <details class="hub-details sync-diagnostics"><summary>Google sync diagnostics</summary><button type="button" class="secondary" data-action="google-pending-events">Pending appointment drafts</button><pre>${esc(Google.syncDiagnostics() ? JSON.stringify(Google.syncDiagnostics(), null, 2) : 'No Google request errors this session.')}</pre>${Google.connected()?'<button class="text-action hub-danger" data-action="google-disconnect">Disconnect &amp; clear cached events</button>':''}</details>
     </section>
     ${calendarProviderCards()}
     <section class="hub-card hub-gold hub-wide">${settingsHeading('settings-backup','Backup & device continuity','backup')}
@@ -5039,6 +5146,7 @@ function settings() {
       <p class="backup-status" data-backup-reminder hidden>No connected cloud backup. It has been over two weeks without a recent export. <button type="button" class="text-action" data-action="export-backup">Export backup now</button></p>
       ${Accounts.user && accountManager ? `<p id="account-backup-status" class="backup-status" role="status">Account sync: ${esc(accountManager.cloudStatus())}</p>` : ''}
       <div class="hub-actions"><button class="secondary" data-action="backup-setup">Set up backup</button><button class="secondary" data-action="sync-now">Check other devices</button><button class="secondary" data-action="cloud-backup" ${!cloudConnected() ? 'disabled' : ''}>Back up now</button><button class="secondary" data-action="cloud-copies" ${!cloudConnected() ? 'disabled' : ''}>Cloud saved copies</button><button class="secondary" data-action="export-backup">Export notebook</button><button class="secondary" data-action="import-backup">Restore from file</button></div>
+      <details class="hub-details"><summary>Personal storage · private backup</summary><p class="hub-hint">Save verified, separate notebook copies to your own cloud without waiting for Ringbound account sync. Your existing backup provider stays unchanged. Copies are manual, not live cross-device sync. Private photos stored outside the notebook and linked attachments need separate backup.</p><div class="hub-actions"><button class="secondary" data-action="private-save-google" ${Google.backupConnected()?'':'disabled'}>Save to Google Drive</button><button class="secondary" data-action="private-list-google" ${Google.backupConnected()?'':'disabled'}>Drive copies</button><button class="secondary" data-action="private-connect-dropbox">${Dropbox.connected()?'Reconnect Dropbox':'Connect Dropbox'}</button><button class="secondary" data-action="private-save-dropbox" ${Dropbox.connected()?'':'disabled'}>Save to Dropbox</button><button class="secondary" data-action="private-list-dropbox" ${Dropbox.connected()?'':'disabled'}>Dropbox copies</button></div><div class="hub-actions"><button class="secondary" data-action="private-connect-onedrive" ${OneDrive.configured()?'':'disabled'}>${OneDrive.connected(KEY)?'Reconnect OneDrive':'Connect OneDrive'}</button><button class="secondary" data-action="private-save-onedrive" ${OneDrive.connected(KEY)?'':'disabled'}>Save to OneDrive</button><button class="secondary" data-action="private-list-onedrive" ${OneDrive.connected(KEY)?'':'disabled'}>OneDrive copies</button></div><p class="hub-hint">${OneDrive.configured()?'OneDrive uses its private app folder.':'OneDrive is prepared; Microsoft application registration is needed before connecting.'} Box requires a verified API entitlement. No automatic switch or fallback to paid storage.</p></details>
       <details class="hub-details"><summary>More recovery & export tools</summary><div class="hub-actions"><button class="secondary" data-action="export-before-restore">Download pre-restore recovery</button><button class="secondary" data-action="protect-storage">Protect device storage</button><button class="secondary" data-action="snapshots">Recent saved copies</button><button class="secondary" data-action="trash">Recently deleted</button><button class="secondary" data-action="export-ics">Export calendar (.ics)</button></div></details>
     </section>
     ${notifications}
@@ -6750,22 +6858,14 @@ document.addEventListener('click', async (e) => {
       return;
     }
     if (data.snapshot !== undefined) {
-      const s = notebookSnapshots()[Number(data.snapshot)];
+      const s = displayedSnapshots[Number(data.snapshot)];
       if (!s) return;
       confirmAction(
         'Restore saved copy?',
         `Replace this notebook with the copy saved ${new Date(s.time).toLocaleString('en-GB')}? Export your current notebook first if you need to keep it.`,
         async () => {
-          await keepUnreadableCopy();
-          if (!storageCorrupt) snapshot();
-          state = {
-            ...emptyState(),
-            ...s.data,
-            settings: { ...emptyState().settings, ...s.data.settings },
-          };
-          storageCorrupt = false;
-          save();
-          render();
+          const restored=structuredClone(s.data);validateBackup(restored);
+          await applyVerifiedRestore(restored);
         },
       );
       return;
@@ -6827,6 +6927,9 @@ document.addEventListener('click', async (e) => {
       }
       return;
     }
+    if(Object.hasOwn(data,'googleDraft')){await reviewPendingGoogleEvent(Number(data.googleDraft));return;}
+    if(Object.hasOwn(data,'discardGoogleDraft')){const draft=pendingGoogleSelection[Number(data.discardGoogleDraft)];if(draft&&confirm('Discard this local appointment draft? This does not delete any Google event.')){await pendingGoogleEvents.remove(draft.id);await showPendingGoogleEvents();}return;}
+    if (Object.hasOwn(data,'privateCopy')) {await privateBackupRestore(Number(data.privateCopy));return;}
     if (data.cloudCopy) {
       const record = data.recoveryCopy
         ? await readBackupValue(await Google.readRecoveryBackup(data.cloudCopy))
@@ -7022,6 +7125,13 @@ document.addEventListener('click', async (e) => {
         closed = false;
         render();
         break;
+      case 'private-save-google': case 'private-save-dropbox': case 'private-save-onedrive':
+        b.disabled=true;try{await privateBackupSave(data.action.replace('private-save-',''));}finally{b.disabled=false;}break;
+      case 'private-list-google': case 'private-list-dropbox': case 'private-list-onedrive':
+        await privateBackupCopies(data.action.replace('private-list-',''));break;
+      case 'private-connect-onedrive': if(OneDrive.configured())await OneDrive.connect(KEY);break;
+      case 'private-connect-dropbox':
+        await Dropbox.connect('private-backup',KEY);break;
       case 'cloud-backup':
         await runCloudBackup(true);
         settings();
@@ -7044,14 +7154,10 @@ document.addEventListener('click', async (e) => {
         closeModal();
         break;
       case 'backup-choose-google':
-        state.settings.backupProvider = 'google';
-        save();
         settings();
         break;
       case 'backup-choose-dropbox':
-        state.settings.backupProvider = 'dropbox';
-        save();
-        await Dropbox.connect();
+        await Dropbox.connect(state.settings.backupProvider==='dropbox'?'backup':'private-backup',KEY);
         break;
       case 'sync-now':
         if (Accounts.user) {
@@ -7299,7 +7405,7 @@ document.addEventListener('click', async (e) => {
         download('Unbound-Days.ics', toICS(state.events), 'text/calendar');
         break;
       case 'snapshots':
-        showSnapshots();
+        await showSnapshots();
         break;
       case 'trash':
         showTrash();
@@ -7316,6 +7422,29 @@ document.addEventListener('click', async (e) => {
       case 'microsoft-refresh': await refreshMicrosoftVisible(true);break;
       case 'microsoft-disconnect': microsoftCalendar.disconnect();settings();break;
       case 'samsung-calendar-help': samsungCalendarHelp();break;
+      case 'google-pending-events': await showPendingGoogleEvents();break;
+      case 'google-export-drafts': download('ringbound-google-appointment-drafts.json',JSON.stringify(await pendingGoogleEvents.list(),null,2),'application/json');break;
+      case 'google-independent-start':
+        if(!expectedGoogleIdentity()&&!confirm('Connect the Google account you choose to this notebook independently?'))break;
+        await independentGoogle.start({drive:state.settings.backupProvider==='google'&&!!document.querySelector('#google-backup')?.checked});break;
+      case 'google-independent-stop':
+        if(!confirm('End independent Google renewal on this device? Your calendar cache and existing notebook account will remain.'))break;
+        await independentGoogle.disconnect();Google.useIndependentConnection();settings();break;
+      case 'google-direct-connect': {
+        b.disabled=true;
+        try {
+          const backup=state.settings.backupProvider==='google'&&!!document.querySelector('#google-backup')?.checked;
+          if(!await connectDirectGoogle({backup,active:()=>b.isConnected}))break;
+          const result=await Promise.allSettled([refreshGoogle(),Google.tasksConnected()?syncTasks():Promise.resolve()]);
+          const error=result.find(r=>r.status==='rejected');
+          if(error)googleRestoreError=error.reason.message;
+          settings();
+        }catch(error){const el=document.querySelector('#google-error');if(el)el.textContent=error.message;else toast(error.message);}
+        finally{b.disabled=false;}
+        break;
+      }
+      case 'google-direct-stop':
+        Google.stopDirectConnection();googleRestoreError='Direct session ended. Your existing notebook and Google grant have not been deleted.';settings();break;
       case 'google-connect': {
         if (Accounts.client) {
           await Accounts.signInGoogle(true);
@@ -7366,7 +7495,8 @@ document.addEventListener('click', async (e) => {
         }
         break;
       case 'google-disconnect':
-        await Google.disconnectAccount();
+        if(Google.independentConnection()){await independentGoogle.disconnect();Google.useIndependentConnection();}
+        else await Google.disconnectAccount();
         state.cachedGoogle = [];
         state.googleUpdatedAt = '';
         state.googleCacheAccount = '';
@@ -7569,22 +7699,13 @@ async function downloadRecoveryCloud() {
   validateBackup(copy);
   download('unbound-cloud-recovery.json', JSON.stringify(copy, null, 2), 'application/json');
 }
-function notebookSnapshots() {
-  try {
-    const records = JSON.parse(localStorage.getItem(HISTORY) || '[]');
-    return Array.isArray(records)
-      ? records.filter((r) => validNotebook(r?.data) && Number.isFinite(Date.parse(r.time)))
-      : [];
-  } catch {
-    return [];
-  }
-}
-function showSnapshots() {
-  const records = notebookSnapshots();
-  openModal(
-    'Recent saved copies',
-    `<p>Up to five copies are kept locally. Exported backups are safer if browser data is cleared.</p><div class="backup-list">${records.map((r, i) => `<button data-snapshot="${i}">${new Date(r.time).toLocaleString('en-GB')} · ${r.data.events.length} events · ${r.data.tasks.length} tasks</button>`).join('') || '<p>No saved copies yet.</p>'}</div>`,
-  );
+let displayedSnapshots=[];
+function notebookSnapshots(){return notebookHistory.list();}
+async function showSnapshots(){
+ const records=await notebookSnapshots();if(accountLocked)return;
+ displayedSnapshots=records;
+ openModal('Recent saved copies',
+ `<p>Normally five recent copies, with any migrated history kept. Exported backups are safer if browser data is cleared.</p><div class="backup-list">${records.map((r,i)=>`<button data-snapshot="${i}">${new Date(r.time).toLocaleString('en-GB')} · ${r.data.events.length} events · ${r.data.tasks.length} tasks</button>`).join('')||'<p>No saved copies yet.</p>'}</div>`);
 }
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -8059,7 +8180,11 @@ document.addEventListener('submit', async (e) => {
           throw Error('The recipe could not be saved to My cookbook. Try again.');
         let calendarEventId = event.id;
         if (destination !== 'local') {
-          const result = await Google.saveEvent(event, destination);
+          if(form.dataset.draftDestination&&form.dataset.draftDestination!==destination)throw Error('This pending save belongs to another calendar. Review or discard the draft before changing its destination.');
+          const draft=makePendingGoogleDraft(form,destination);
+          await pendingGoogleEvents.keep(draft);form.dataset.draftKept='true';form.dataset.draftDestination=destination;
+          if(!form.isConnected||accountLocked||externalChange)throw Error('Notebook changed. Your appointment draft is kept locally.');
+          const result = await Google.saveEvent(event, destination,{operationId:draft.id,expectedAccount:draft.expected});
           const converted = Google.fromGoogle(result, destination);
           calendarEventId = converted.id;
           if (form.dataset.planningSource)
@@ -8104,7 +8229,8 @@ document.addEventListener('submit', async (e) => {
           });
         if (titleColour !== undefined)
           setEventColour(state.entries, event.title, titleColour || '');
-        save();
+        const savedEvent=save();
+        if(destination!=='local'&&savedEvent)try{await pendingGoogleEvents.remove(form.dataset.operationId);}catch{/* Keep a redundant draft rather than risk losing a pending write. */}
         date = data.date;
         render();
         closeModal();
@@ -8192,7 +8318,7 @@ document.addEventListener('submit', async (e) => {
     }
   } catch (err) {
     const error = form.querySelector('#form-error');
-    if (error) error.textContent = err.message;
+    if (error) error.textContent = err.message+(form.id==='event-form'&&form.dataset.draftKept==='true'?' Appointment draft kept on this device; review it in Settings → Google sync diagnostics.':'');
     else toast(err.message);
     if (form.id === 'event-form' && (err.code === 'GOOGLE_RECONNECT' || /could not be restored/i.test(err.message))) {
       const button=form.querySelector('[data-event-reconnect]');
@@ -8477,15 +8603,16 @@ closed = true;
 section = 'calendar';
 view = 'day';
 date = TODAY;
-Dropbox.finishAuth()
+OneDrive.finishAuth(KEY).then(done=>{if(done){toast('OneDrive connected for private backups. Existing backup provider unchanged.');settings();}}).catch(e=>toast(e.message));
+Dropbox.finishAuth(KEY)
   .then(async (purpose) => {
     if (purpose) {
       if (purpose === 'backup') {
-        state.settings.backupProvider = 'dropbox';
-        save();
-        await runCloudBackup(true);
+        if(state.settings.backupProvider==='dropbox')await runCloudBackup(true);
+        else toast('Dropbox connected; existing backup provider retained. Use Private backup to verify a copy first.');
         settings();
-      } else toast('Dropbox connected. Reopen the booking attachment picker to upload your file.');
+      } else if(purpose==='private-backup'){toast('Dropbox connected for private backups. Existing backup provider unchanged.');settings();}
+      else toast('Dropbox connected. Reopen the booking attachment picker to upload your file.');
     }
   })
   .catch((e) => toast(e.message))
@@ -10872,7 +10999,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.373')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.374')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11102,7 +11229,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.373').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.374').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
@@ -11823,7 +11950,7 @@ accountManager = mountAccounts({
     }
     updateSaveStatus();
   },
-  finishLocal: () => mirrorQueue.catch(() => {}),
+  finishLocal: () => Promise.all([mirrorQueue.catch(()=>{}),notebookHistory.settled()]),
   blocked: () => externalChange || accountLocked || storageCorrupt || Boolean(pendingNotebookPatch),
   editing: () =>
     googleTaskSync.busy ||
@@ -11855,8 +11982,9 @@ accountManager = mountAccounts({
     microsoftCalendar.disconnect();
     accountLocked = true;
     clearTimeout(taskSyncTimer);
+    if(independentGoogle.selected())void independentGoogle.disconnect().catch(()=>{});
     Google.disconnect();
-    Dropbox.disconnect();
+    Dropbox.disconnect();OneDrive.disconnect();
     document.querySelector('#app').inert = true;
     document.querySelector('#modal').inert = true;
   },
@@ -11893,6 +12021,8 @@ try {
 } catch {}
 
 startupReady = true;
+// Migrate previously stored recovery history without blocking first paint.
+void notebookHistory.list().catch(()=>{});
 if (captureQuery.has('shopping') && !launchQuickCapture && !accountLocked) {
   history.replaceState(null, '', location.pathname + location.hash);
   openShoppingList();
@@ -11927,25 +12057,26 @@ let restoringGoogle = false,
 let lastSuccessfulGoogleCheck=0;
 async function restoreAccountGoogle() {
   if(Google.connected()&&lastSuccessfulGoogleCheck&&Date.now()-lastSuccessfulGoogleCheck<15000)return;
-  if (restoringGoogle || accountLocked || !Accounts.user || !navigator.onLine) return;
+  if (restoringGoogle || accountLocked || (!Accounts.user&&!Google.directConnection()&&!Google.independentConnection()) || !navigator.onLine) return;
   restoringGoogle = true;
   try {
     if (!(await Google.restoreConnection())) {
       googleRestoreError =
-        'Google access needs consent. Choose Connect Google Calendar, Tasks & Drive in Settings.';
+        Google.directConnection()?'Direct Google session expired. Choose Connect directly to Google in Settings.':'Google access needs consent. Choose Connect Google Calendar, Tasks & Drive in Settings.';
       return;
     }
     googleRestoreError = '';
     googleRestoreNotified = false;
-    state.settings.backupProvider = 'google';
+    // Refreshing a calendar must not change the user's backup provider.
     clearMismatchedCalendar();
     // A calendar or backup error must not prevent the Tasks refresh.
     const results = await Promise.allSettled([
       refreshGoogle(),
       Google.tasksConnected() ? syncTasks() : Promise.resolve(),
     ]);
-    if (Google.backupConnected()) {
-      if (authenticatedDrive()) {
+    if (Google.backupConnected() && state.settings.backupProvider==='google') {
+      if (Google.directConnection()) { /* Independent personal backups are separate from confirmed account recovery. */ }
+      else if (authenticatedDrive()) {
         await loadRecoveryJournal();
         accountCloudStatusChanged();
         queueCloudBackup();
@@ -11976,6 +12107,7 @@ async function restoreAccountGoogle() {
 }
 if (Accounts.client && Accounts.user) {
   Google.configureAccountConnection({
+    retryMs:60000,
     enabled: () => !accountLocked && !!Accounts.user,
     cacheScope: () => Accounts.user?.id || '',
     credentials: Accounts.googleCredentials,
@@ -11989,15 +12121,20 @@ if (Accounts.client && Accounts.user) {
     },
   });
   recoverEventAfterGoogleReconnect();
-  restoreAccountGoogle().finally(recoverEventAfterGoogleReconnect);
-  window.addEventListener('online', restoreAccountGoogle);
+}
+Google.configureIndependentConnection({retryMs:60000,cacheScope:()=>Accounts.user?.id||'',enabled:independentGoogle.enabled,invoke:independentGoogle.invoke});
+const independentCallback=new URLSearchParams(location.search).get('google-broker');
+if(independentCallback){
+ const clean=new URL(location.href);clean.searchParams.delete('google-broker');history.replaceState(null,'',clean);
+ independentGoogle.finish(independentCallback).then(ready=>{if(ready){Google.useIndependentConnection();return restoreAccountGoogle();}}).catch(e=>{googleRestoreError=e.message;toast(e.message);});
+}else if(Accounts.user||Google.independentConnection())restoreAccountGoogle().finally(recoverEventAfterGoogleReconnect);
+window.addEventListener('online', restoreAccountGoogle);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') restoreAccountGoogle();
   });
   setInterval(() => {
     if (document.visibilityState === 'visible') restoreAccountGoogle();
   }, 60000);
-}
 
 /* Hover help follows icon controls across views without adding visible labels. */
 {

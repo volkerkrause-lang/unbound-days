@@ -1,5 +1,5 @@
-import {accountConfig} from './account-config.js?v=0.4.373';
-import {authStorage,googleLoginOptions} from './google-session.js?v=0.4.373';
+import {accountConfig} from './account-config.js?v=0.4.374';
+import {authStorage,googleLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.374';
 let providerCredentials=null,providerAccount='';
 const captureProvider=(account,tokens)=>{providerAccount=account;providerCredentials=tokens;};
 export const googleCredentials=()=>providerAccount===user?.id?providerCredentials:null;
@@ -7,15 +7,20 @@ export const clearGoogleCredentials=expected=>{if(!expected||providerCredentials
 export const configured=!!(accountConfig.supabaseUrl&&accountConfig.supabasePublishableKey);
 export let client=null,user=null,verified=false,recovery=false;
 let sdkError='';
+export let localOnlyAuth=false;
 if(configured){
  try{
- const {createClient}=await import('./supabase-client.js?v=0.4.373');
- client=createClient(accountConfig.supabaseUrl,accountConfig.supabasePublishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage(localStorage,captureProvider)}});
- client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')clearGoogleCredentials();});
- const {data,error}=await client.auth.getSession();if(error)throw error;user=data.session?.user||null;
+ const {createClient}=await import('./supabase-client.js?v=0.4.374');
+ const key='sb-'+new URL(accountConfig.supabaseUrl).hostname.split('.')[0]+'-auth-token';
+ const readExisting=()=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
+ const before=readExisting();
+ client=createClient(accountConfig.supabaseUrl,accountConfig.supabasePublishableKey,{global:{fetch:createQuotaSafeAuthFetch({url:accountConfig.supabaseUrl})},auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage(localStorage,captureProvider)}});
+ client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')clearGoogleCredentials();if(session?.user?.id===user?.id&&event==='TOKEN_REFRESHED'){localOnlyAuth=false;}});
+ const {data,error}=await client.auth.getSession();
+ if(error){user=localUserAfterAuthOutage({error,before,after:readExisting()});if(!user)throw error;localOnlyAuth=true;sdkError='Notebook account service unavailable; local notebook retained.';}else user=data.session?.user||null;
  // The persisted session already identifies the local account scope. Verify it
  // in the background so a network round trip cannot hold the notebook screen.
- if(user&&navigator.onLine){
+ if(user&&navigator.onLine&&!localOnlyAuth){
   const sessionUser=user;
   client.auth.getUser().then(async result=>{
    if(result.error){if(result.error.status===401||result.error.status===403){if(user?.id===sessionUser.id)user=null;await client.auth.signOut({scope:'local'});return;}throw result.error;}

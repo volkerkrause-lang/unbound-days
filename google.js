@@ -1,27 +1,71 @@
-import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.373';
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.373';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.373';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.373';
-let persistent=null,persistentEnabled=false,calendarScope=()=>'';
+import {googleInsertId} from './google-event-drafts.js?v=0.4.374';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.374';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.374';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.374';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.374';
+let persistent=null,independent=null,independentSelected=()=>false,persistentEnabled=false,calendarScope=()=>'',directMode=false,connectAttempt=0,restoreGeneration=0;
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
+export const directConnection=()=>directMode;
+export const independentConnection=()=>!directMode&&!!independent&&independentSelected();
+export function configureIndependentConnection(options){independentSelected=options.enabled;calendarScope=options.cacheScope||calendarScope;independent=createGoogleSession(options);}
+const sessionManager=()=>independentConnection()?independent:persistent;
+export function useIndependentConnection(){stopDirectConnection();connectionGeneration++;connectAttempt++;restoreGeneration++;responses.clear();flights.clear();limits.clear();persistent?.clear();independent?.clear();accessToken='';expires=0;googleAccount='';backupGranted=false;tasksGranted=false;contactsGranted=false;}
+
 export async function restoreConnection(force=false){
- if(!persistent)return false;const session=await persistent.restore(force);
- if(!session){await eventWindows.clear(calendarScope());accessToken='';expires=0;backupGranted=false;tasksGranted=false;contactsGranted=false;googleAccount='';return false;}
- if(googleAccount&&googleAccount!==session.account){connectionGeneration++;responses.clear();flights.clear();limits.clear();await eventWindows.clear(calendarScope());}
+ // Explicit direct mode never consults the notebook account service, even
+ // after token expiry. Only the user can reconnect the short-lived grant.
+ if(directMode)return connected();
+ const manager=sessionManager();if(!manager)return false;
+ const generation=restoreGeneration,session=await manager.restore(force);
+ if(generation!==restoreGeneration||directMode||manager!==sessionManager())return connected();
+ if(!session){await eventWindows.clear(calendarScope());if(generation!==restoreGeneration||directMode||manager!==sessionManager())return connected();accessToken='';expires=0;backupGranted=false;tasksGranted=false;contactsGranted=false;googleAccount='';return false;}
+ if(googleAccount&&googleAccount!==session.account){connectionGeneration++;responses.clear();flights.clear();limits.clear();await eventWindows.clear(calendarScope());if(generation!==restoreGeneration||directMode||manager!==sessionManager())return connected();}
  accessToken=session.accessToken;expires=session.expiresAt;googleAccount=session.account;backupGranted=session.scopes.includes('https://www.googleapis.com/auth/drive.file');tasksGranted=session.scopes.includes('https://www.googleapis.com/auth/tasks');contactsGranted=session.scopes.includes(birthdayContactsScope);return true;
 }
 export async function disconnectAccount(){await disconnect();if(persistent)await persistent.disconnect();}
-async function ensureConnection(){if(persistent&&(!connected()||expires<Date.now()+90000))await restoreConnection(!connected());}
+async function ensureConnection(){
+ if(directMode){if(!connected()){const e=Error('Direct Google session expired. Reconnect Google directly; your unsaved changes are still here.');e.code='GOOGLE_RECONNECT';throw e;}return;}
+ if(sessionManager()&&(!connected()||expires<Date.now()+90000)){
+  // A transient broker outage must not discard a still-valid Google token.
+  try{await restoreConnection(!connected());}catch(error){if(!connected())throw error;}
+ }
+}
 let accessToken='',expires=0,client=null,backupGranted=false,tasksGranted=false,contactsGranted=false,googleAccount='',connectionGeneration=0;
 export const connected=()=>!!accessToken&&Date.now()<expires;
-export async function connect(clientId,withBackup=false){
-  const generation=++connectionGeneration;accessToken='';googleAccount='';tasksGranted=false;contactsGranted=false;
-  if(!clientId)throw new Error('Add a Google OAuth client ID in Settings first.');
-  if(!window.google?.accounts?.oauth2){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.onload=resolve;script.onerror=()=>reject(new Error('Google sign-in could not load. Check your connection.'));document.head.append(script);});}
-  return new Promise((resolve,reject)=>{client=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'openid email https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly'+(withBackup?' https://www.googleapis.com/auth/drive.file':''),callback:async r=>{if(generation!==connectionGeneration)return reject(Error('Google connection cancelled.'));if(r.error)return reject(new Error(r.error_description||r.error));backupGranted=google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file');accessToken=r.access_token;expires=Date.now()+Number(r.expires_in)*1000;tasksGranted=google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/tasks');try{const response=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:`Bearer ${accessToken}`}});if(!response.ok)throw Error('Google identity could not be verified.');const identity=(await response.json()).sub;if(generation!==connectionGeneration)return reject(Error('Google connection cancelled.'));googleAccount=identity;if(!googleAccount)throw Error('Google identity missing.');resolve();}catch(e){if(generation===connectionGeneration){accessToken='';googleAccount='';}reject(e);}},error_callback:e=>reject(new Error(e.type==='popup_closed'?'Sign-in cancelled.':'Google sign-in was blocked. Allow pop-ups and try again.'))});client.requestAccessToken({prompt:'select_account'});});
+export async function connect(clientId,withBackup=false,{expectedAccount='',active=()=>true}={}){
+ const attempt=++connectAttempt,initialGeneration=connectionGeneration;
+ const current=()=>attempt===connectAttempt&&initialGeneration===connectionGeneration&&active();
+ if(!clientId)throw new Error('Add a Google OAuth client ID in Settings first.');
+ if(!window.google?.accounts?.oauth2){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.onload=resolve;script.onerror=()=>reject(new Error('Google sign-in could not load. Check your connection.'));document.head.append(script);});}
+ if(!current())throw Error('Google connection cancelled.');
+ return new Promise((resolve,reject)=>{
+  client=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'openid email https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly'+(withBackup?' https://www.googleapis.com/auth/drive.file':''),callback:async r=>{
+   if(!current())return reject(Error('Google connection cancelled.'));
+   if(r.error)return reject(Error(r.error_description||r.error));
+   try{
+    const oauth=google.accounts.oauth2,token=r.access_token,expiry=Date.now()+Number(r.expires_in)*1000;
+    if(!token||!Number.isFinite(expiry)||expiry<=Date.now())throw Error('Invalid Google token response.');
+    if(!oauth.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.calendarlist.readonly'))throw Error('Allow Calendar access to connect directly.');
+    const response=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+    if(!response.ok)throw Error('Google identity could not be verified.');
+    const identity=(await response.json()).sub;
+    if(!current())throw Error('Google connection cancelled.');
+    if(!identity)throw Error('Google identity missing.');
+    if(expectedAccount&&identity!==expectedAccount)throw Error('Choose the same Google account already linked to this notebook. Nothing was changed.');
+    // Commit only after scope and identity checks. A cancelled popup or a
+    // different Google account leaves the prior connection/cache unchanged.
+    restoreGeneration++;persistent?.clear();independent?.clear();connectionGeneration++;responses.clear();flights.clear();limits.clear();
+    accessToken=token;expires=expiry;googleAccount=identity;tasksGranted=oauth.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/tasks');
+    backupGranted=oauth.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file');contactsGranted=oauth.hasGrantedAllScopes(r,birthdayContactsScope);
+    directMode=true;resolve(identity);
+   }catch(error){reject(error);}
+  },error_callback:e=>reject(Error(e.type==='popup_closed'?'Sign-in cancelled.':'Google sign-in was blocked. Allow pop-ups and try again.'))});
+  client.requestAccessToken({prompt:'select_account'});
+ });
 }
-export function disconnect(){connectionGeneration++;responses.clear();flights.clear();const cleared=eventWindows.clear(calendarScope());limits.clear();persistent?.clear();if(!persistentEnabled&&accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,()=>{});accessToken='';expires=0;backupGranted=false;tasksGranted=false;contactsGranted=false;googleAccount='';return cleared;}
+export function stopDirectConnection(){if(!directMode)return;connectionGeneration++;connectAttempt++;restoreGeneration++;responses.clear();flights.clear();limits.clear();persistent?.clear();independent?.clear();accessToken='';expires=0;googleAccount='';backupGranted=false;tasksGranted=false;contactsGranted=false;directMode=false;}
+export function disconnect(){connectionGeneration++;connectAttempt++;restoreGeneration++;responses.clear();flights.clear();const cleared=eventWindows.clear(calendarScope());limits.clear();persistent?.clear();independent?.clear();if(!persistentEnabled&&accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,()=>{});directMode=false;accessToken='';expires=0;backupGranted=false;tasksGranted=false;contactsGranted=false;googleAccount='';return cleared;}
 // One request gate per service/account. Never retry a possibly committed mutation.
 const flights=new Map(),responses=new Map(),limits=new Map();let lastFailure=null;
 export const syncDiagnostics=()=>lastFailure?structuredClone(lastFailure):null;
@@ -40,7 +84,7 @@ export async function googleRequest(service,url,options={},fetcher=fetch){
  const e=Error(details?.message||'Google '+service+' request failed.');e.status=r.status;e.service=service;e.endpoint=new URL(url).pathname;lastFailure={service,endpoint:e.endpoint,status:r.status,reason:details?.errors?.map(x=>x.reason).join(', ')||details?.status||details?.message||'Request failed',time:new Date().toISOString()};
  if(rate){const attempt=(limit?.attempt||0)+1,retry=r.headers.get('Retry-After'),seconds=Number(retry),specified=retry?(Number.isFinite(seconds)?seconds*1000:Date.parse(retry)-Date.now()):0;
  const until=Date.now()+Math.max(specified||0,Math.min(3600000,60000*2**Math.min(attempt-1,6))+Math.random()*1000);limits.set(scope,{attempt,until});e.retryAt=until;lastFailure.retryAt=new Date(until).toISOString();e.message='Google '+service+' quota pause · changes kept locally';}
- if(r.status===401){const sent=requestOptions.headers?.Authorization;if(!sent||sent===`Bearer ${accessToken}`){persistent?.invalidate(accessToken);accessToken='';expires=0;googleAccount='';}e.code='GOOGLE_RECONNECT';e.message='Google session expired. Your changes have not been saved. Reconnect and try again.';}if(r.status===412&&service==='Calendar')e.message='This event changed in Google. Refresh the calendar before editing it again.';throw e;}
+ if(r.status===401){const sent=requestOptions.headers?.Authorization;if(!sent||sent===`Bearer ${accessToken}`){sessionManager()?.invalidate(accessToken);accessToken='';expires=0;googleAccount='';}e.code='GOOGLE_RECONNECT';e.message=directMode?'Direct Google session expired. Reconnect Google directly; your changes have not been saved.':'Google session expired. Your changes have not been saved. Reconnect and try again.';}if(r.status===412&&service==='Calendar')e.message='This event changed in Google. Refresh the calendar before editing it again.';throw e;}
  limits.delete(scope);const value=r.status===204?null:responseMode==='blob'?await r.blob():responseMode==='metadata'?{...await r.json(),etag:r.headers.get('ETag')||null}:await r.json();
  if(read&&!fresh&&responseMode==='json')responses.set(key,{value:structuredClone(value),until:Date.now()+60000});else if(!read)for(const k of responses.keys())if(k.startsWith(scope+':'))responses.delete(k);
  return value;
@@ -59,7 +103,7 @@ export async function api(path,options={}){
   // might have succeeded. Only this response is safe to retry once, keeping
   // the original ETag, request body and Google identity. Never retry network,
   // quota, conflicts, or other ambiguous mutation failures.
-  if(error.status!==401||!persistent||generation!==connectionGeneration)throw error;
+  if(error.status!==401||!sessionManager()||directMode||generation!==connectionGeneration)throw error;
   await ensureConnection();
   if(!connected()||generation!==connectionGeneration||googleAccount!==account)throw unavailable();
   const result=await send(true);if(options.method&&options.method!=='GET')eventWindows.markDirty();return result;
@@ -100,7 +144,14 @@ export function googleEventPatch(e){
  if(e.google){const obsolete=e.time?'date':'dateTime';body.start[obsolete]=null;body.end[obsolete]=null;}
  return body;
 }
-export async function saveEvent(e,calendar){const existing=e.google;return api(`calendars/${encodeURIComponent(existing?.calendar||calendar)}/events${existing?'/'+encodeURIComponent(existing.id):''}`,{method:existing?'PATCH':'POST',headers:existing?.etag?{'If-Match':existing.etag}:{},body:JSON.stringify(googleEventPatch(e))});}
+export async function saveEvent(e,calendar,{operationId,expectedAccount}={}){
+ await ensureConnection();
+ if(expectedAccount&&calendarIdentity()!==expectedAccount)throw Error('Connect the original Google account before saving this appointment.');
+ const existing=e.google,body=googleEventPatch(e),stableId=!existing&&googleInsertId(operationId);
+ if(stableId)body.id=stableId;
+ try{return await api(`calendars/${encodeURIComponent(existing?.calendar||calendar)}/events${existing?'/'+encodeURIComponent(existing.id):''}`,{method:existing?'PATCH':'POST',headers:existing?.etag?{'If-Match':existing.etag}:{},body:JSON.stringify(body)});}
+ catch(error){if(stableId&&error.status===409)error.message='Google already has an appointment with this save reference. Refresh Google Calendar and review it before discarding or editing this draft; no duplicate was created.';throw error;}
+}
 // The recurring instance and the parent series have different IDs and ETags.
 export function googleDeletionTarget(e,scope='occurrence'){
  if(!e?.google?.calendar||!e.google.id)throw Error('This Google appointment has no editable reference.');
@@ -180,6 +231,7 @@ async function privateDriveSession(isActive){
  };
  return {identity,active,request};
 }
+export const openPersonalBackupSession=privateDriveSession;
 export async function uploadPrivateNoteAttachment(file,isActive,existing=[]){return uploadPrivateMedia(file,{...await privateDriveSession(isActive),existing});}
 export async function downloadPrivateNoteAttachment(ref,isActive){return downloadPrivateMedia(ref,await privateDriveSession(isActive));}
 
@@ -253,7 +305,7 @@ export async function readBirthdayContacts(){
   const send=()=>googleRequest('Birthday contacts','https://people.googleapis.com/v1/people/me/connections?'+params,{fresh:true,headers:{Authorization:'Bearer '+accessToken}});
   let result;
   try{result=await send();}
-  catch(error){if(error.status!==401||!persistent||generation!==connectionGeneration)throw error;await ensureConnection();if(!same())throw error;result=await send();}
+  catch(error){if(error.status!==401||!sessionManager()||directMode||generation!==connectionGeneration)throw error;await ensureConnection();if(!same())throw error;result=await send();}
   if(!same())throw Error('Google account changed during contact import.');
   people.push(...(result.connections||[]));pageToken=result.nextPageToken||'';
  }while(pageToken);
