@@ -43,6 +43,7 @@ async function sync(page){await open(page);const panel=page.locator('.desk-sync-
 try{
  const phone=await device({width:390,height:844}),ipad=await device({width:834,height:1194}),desktop=await device({width:1440,height:1024});
  await open(phone.page);
+ assert.ok(await phone.page.locator('.desk-sync-panel').evaluate(el=>Boolean(el.compareDocumentPosition(el.parentElement.querySelector('.desk-personal'))&Node.DOCUMENT_POSITION_FOLLOWING)));
  const image=await phone.page.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=450;const ctx=c.getContext('2d');ctx.fillStyle='#8b6442';ctx.fillRect(0,0,640,450);return c.toDataURL('image/jpeg');});
  await phone.page.locator('.desk-menu input[type=file]').setInputFiles({name:'Private test desk.jpg',mimeType:'image/jpeg',buffer:Buffer.from(image.split(',')[1],'base64')});
  await phone.page.locator('.desk-menu').waitFor({state:'hidden'});

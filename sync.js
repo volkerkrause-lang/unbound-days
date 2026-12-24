@@ -1,4 +1,4 @@
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.379';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.380';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -50,7 +50,11 @@ export function mergeNotebook(base,local,remote){
   }
   if(Array.isArray(l)&&Array.isArray(r)&&Array.isArray(b)&&[...b,...l,...r].every(x=>x&&typeof x==='object'&&typeof x.id==='string')){
    const bm=new Map(b.map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x]));
-   return [...new Set([...lm.keys(),...rm.keys(),...bm.keys()])].map(k=>merge(bm.get(k),lm.get(k),rm.get(k),[...path,k])).filter(x=>x!==undefined);
+   const shared=new Set([...bm.keys()].filter(k=>lm.has(k)&&rm.has(k)));
+   const relative=m=>[...m.keys()].filter(k=>shared.has(k));
+   const remoteReordered=same(relative(bm),relative(lm))&&!same(relative(bm),relative(rm));
+   const first=remoteReordered?rm:lm,second=remoteReordered?lm:rm;
+   return [...new Set([...first.keys(),...second.keys(),...bm.keys()])].map(k=>merge(bm.get(k),lm.get(k),rm.get(k),[...path,k])).filter(x=>x!==undefined);
   }
   if(b&&l&&r&&![b,l,r].some(Array.isArray)&&[b,l,r].every(x=>typeof x==='object')){
    const result={};for(const k of new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)])){const v=merge(b[k],l[k],r[k],[...path,k]);if(v!==undefined)result[k]=v;}return result;
@@ -149,4 +153,178 @@ export async function preserveLegacyAlternatives({scope,provider,source,conflict
  await write(record,key);
  if(!sameNotebookValue(await read(key),record))throw Error('Could not verify recovery alternatives. No backup changes were applied.');
  return key;
+}
+
+// Legacy archives do not establish which device edit happened last. From this
+// release, calendar/tasks/list changes record explicit operations in the
+// existing v2 snapshot (optional metadata, ignored by previous readers).
+// A monotonic hybrid clock advances after observed remote edits. Unknown old
+// archived values cannot change these domains; original archives stay intact.
+const legacyEditGroups=['events','tasks','taskLists'];
+const editRows=(s,g)=>g==='taskLists'?s.settings?.taskLists||[]:s[g]||[];
+const validId=id=>typeof id==='string'&&id.length>0&&id.length<=256;
+const eligible=(g,row)=>row&&validId(row.id)&&(g!=='tasks'||(!row.googleTask&&!String(row.listId||'').startsWith('gt:')))&&(g!=='taskLists'||(!row.googleList&&!String(row.id).startsWith('gt:')));
+const fieldOK=f=>typeof f==='string'&&f.length>0&&f.length<=128&&!['__proto__','prototype','constructor','id'].includes(f)&&!f.startsWith('$');
+const stampOK=s=>Array.isArray(s)&&Number.isSafeInteger(s[0])&&s[0]>0&&s[0]<=Date.now()+86400000&&typeof s[1]==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(s[1]);
+const stampCompare=(a,b)=>!a?(!b?0:-1):!b?1:a[0]-b[0]||a[1].localeCompare(b[1]);
+const legacySchedule=new Set(['date','lastDate','endDate','time','endTime','allDay','repeat','repeatUntil','recurrence']);
+const editKey=(...p)=>JSON.stringify(p);
+const orderKeys=['taskListOrder','taskListPins'];
+function parseEditKey(k){
+ try{
+  const p=JSON.parse(k);
+  if(!Array.isArray(p))return null;
+  if(p.length===2&&p[0]==='settings'&&orderKeys.includes(p[1]))return p;
+  if(p.length===1&&p[0]==='task-order')return p;
+  if(p.length===3&&legacyEditGroups.includes(p[0])&&validId(p[1])&&(p[2]==='$present'||p[2]==='$schedule'||fieldOK(p[2])))return p;
+ }catch{}
+ return null;
+}
+function cleanVersionLedger(raw){
+ const edits=Object.create(null);
+ if(raw?.v===1&&raw.edits&&typeof raw.edits==='object'&&!Array.isArray(raw.edits)){
+  for(const [k,v] of Object.entries(raw.edits)){
+   const p=parseEditKey(k);if(!p||!v||!stampOK(v.stamp)||typeof v.present!=='boolean')continue;
+   if(v.present&&!Object.hasOwn(v,'value'))continue;
+   if(p[2]==='$present'&&(!v.present||typeof v.value!=='boolean'))continue;
+   if((p[0]==='settings'||p[0]==='task-order')&&v.present&&(!Array.isArray(v.value)||v.value.some(x=>!validId(x))))continue;
+   edits[k]={stamp:[...v.stamp],present:v.present,...(v.present?{value:copy(v.value)}:{})};
+  }
+ }
+ const clock=Object.values(edits).reduce((max,x)=>Math.max(max,x.stamp[0]),Number.isSafeInteger(raw?.clock)&&raw.clock>=0&&raw.clock<=Date.now()+86400000?raw.clock:0);
+ return {v:1,clock,edits};
+}
+export function observeLegacyEdits(s){
+ const fields=Object.create(null);
+ for(const g of legacyEditGroups){
+  for(const row of editRows(s,g)){
+   if(!row||!validId(row.id))continue;
+   if(!eligible(g,row)){fields[editKey(g,row.id,'$external')]=true;continue;}
+   fields[editKey(g,row.id,'$present')]=!row.deleted;
+   if(row.deleted)continue;
+   const schedule={};
+   for(const [f,v] of Object.entries(row)){
+    if(!fieldOK(f)||f==='deleted'||v===undefined)continue;
+    if((g==='events'||g==='tasks')&&legacySchedule.has(f)){schedule[f]=copy(v);continue;}
+    fields[editKey(g,row.id,f)]=copy(v);
+   }
+   if(g==='events'||g==='tasks')fields[editKey(g,row.id,'$schedule')]=schedule;
+  }
+ }
+ for(const k of orderKeys)if(Array.isArray(s.settings?.[k]))fields[editKey('settings',k)]=[...s.settings[k]];
+ fields[editKey('task-order')]=editRows(s,'tasks').filter(x=>eligible('tasks',x)&&!x.deleted).map(x=>x.id);
+ return fields;
+}
+export function recordLegacyEdits(before,after,raw,device,now=Date.now()){
+ const ledger=cleanVersionLedger(raw),stamp=[Math.max(Math.trunc(now),ledger.clock+1),device];
+ for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
+  const p=parseEditKey(key);if(!p)continue;
+  if(p.length===3&&(before[editKey(p[0],p[1],'$external')]||after[editKey(p[0],p[1],'$external')]))continue;
+  let a=before[key],b=after[key];
+  if(p[2]==='$present'){a=!!a;b=!!b;}
+  if(p.length===3&&p[2]!=='$present'&&!after[editKey(p[0],p[1],'$present')])continue;
+  if(sameNotebookValue(a,b))continue;
+  if(p[0]==='task-order'){
+   const common=new Set((a||[]).filter(id=>(b||[]).includes(id)));
+   if(sameNotebookValue((a||[]).filter(id=>common.has(id)),(b||[]).filter(id=>common.has(id))))continue;
+  }
+  ledger.edits[key]={stamp,present:b!==undefined,...(b!==undefined?{value:copy(b)}:{})};
+  if(p[2]==='$present'&&b===false)for(const k of Object.keys(ledger.edits)){const q=parseEditKey(k);if(q?.[0]===p[0]&&q?.[1]===p[1]&&q?.[2]!=='$present')delete ledger.edits[k];}
+  ledger.clock=stamp[0];
+ }
+ return ledger;
+}
+function setProtectedRow(data,g,id,row){
+ const list=editRows(data,g),index=list.findIndex(x=>x?.id===id);
+ if(row===undefined){if(index>=0)list.splice(index,1);}
+ else if(index>=0)list[index]=row;
+ else list.push(row);
+ if(g==='taskLists')data.settings.taskLists=list;
+}
+function applyTaskOrder(data,ids){
+ const tasks=data.tasks||[],rank=new Map(ids.map((id,i)=>[id,i]));
+ const ordered=tasks.filter(t=>rank.has(t.id)&&eligible('tasks',t)).sort((a,b)=>rank.get(a.id)-rank.get(b.id));
+ let i=0;data.tasks=tasks.map(t=>rank.has(t.id)&&eligible('tasks',t)?ordered[i++]:t);
+}
+export function reconcileLegacyEdits(base,local,remote,localRaw,remoteRaw){
+ // Calendar/task rows in historic snapshots are recovery data, not operations.
+ // Continue the existing non-calendar merge without allowing those archives to
+ // resurrect entries, move dates backwards, or revert the current list order.
+ const protectedCopy=s=>({...s,events:local.events,tasks:local.tasks,settings:{...s.settings,taskLists:local.settings.taskLists,taskListOrder:local.settings.taskListOrder,taskListPins:local.settings.taskListPins},});
+ const merged=mergeLegacyBackup(protectedCopy(base),local,protectedCopy(remote));
+ // Keep conflicting values from pre-version archives available in the recovery
+ // shelf, but never apply their calendar/task changes to the active notebook.
+ if(remoteRaw?.v!==1){
+  const protectedOnly=s=>({events:s.events||[],tasks:s.tasks||[],trash:s.trash||[],settings:{taskLists:s.settings?.taskLists,taskListOrder:s.settings?.taskListOrder,taskListPins:s.settings?.taskListPins}});
+  const historical=mergeLegacyBackup(protectedOnly(base),protectedOnly(local),protectedOnly(remote));
+  merged.conflicts.push(...historical.conflicts.filter(x=>x.path[0]!=='trash'));
+ }
+ const ledger=cleanVersionLedger(localRaw),incoming=cleanVersionLedger(remoteRaw);
+ ledger.clock=Math.max(ledger.clock,incoming.clock);
+ const accepted=new Map(),remoteObserved=observeLegacyEdits(remote);
+ for(const [k,v] of Object.entries(incoming.edits)){
+  const p=parseEditKey(k);
+  if(p.length===3&&remoteObserved[editKey(p[0],p[1],'$external')])continue;
+  // An older app may save a snapshot after altering a row without updating
+  // its operation metadata. Never interpret that stale stamp as a new edit.
+  let matches;
+  if(p[2]==='$present')matches=!!remoteObserved[k]===v.value;
+  else if(p[0]==='task-order'&&v.present){
+   const order=remoteObserved[k]||[],common=new Set(v.value.filter(id=>order.includes(id)));
+   matches=sameNotebookValue(v.value.filter(id=>common.has(id)),order.filter(id=>common.has(id)));
+  }else matches=v.present?sameNotebookValue(v.value,remoteObserved[k]):remoteObserved[k]===undefined;
+  if(matches&&stampCompare(v.stamp,ledger.edits[k]?.stamp)>0)accepted.set(k,v);
+ }
+ const preserve=(p,a,b)=>{if(!sameNotebookValue(a,b))merged.conflicts.push({path:p,local:copy(a),remote:copy(b)});};
+ // Presence is explicit and separate from content: editing a deleted record
+ // cannot implicitly restore it. A newer explicit restoration can.
+ for(const [k,v] of accepted){
+  const p=parseEditKey(k);if(p[2]!=='$present')continue;
+  const [g,id]=p,old=editRows(merged.data,g).find(x=>x?.id===id);
+  if(old&&!eligible(g,old))continue;
+  if(v.value===false){
+   if(old&&!old.deleted){preserve([g,id],old,undefined);setProtectedRow(merged.data,g,id,undefined);}
+   ledger.edits[k]=v;
+   for(const key of Object.keys(ledger.edits)){const q=parseEditKey(key);if(q?.[0]===g&&q?.[1]===id&&q?.[2]!=='$present')delete ledger.edits[key];}
+  }else if(!old||old.deleted){
+   // A known deletion receipt without a version is ambiguous during migration.
+   if(!ledger.edits[k]&&(local.trash||[]).some(x=>x.collection===g&&x.item?.id===id))continue;
+   const source=editRows(remote,g).find(x=>x?.id===id&&!x.deleted&&eligible(g,x));
+   if(!source)continue;
+   setProtectedRow(merged.data,g,id,copy(source));ledger.edits[k]=v;
+  }else ledger.edits[k]=v;
+ }
+ for(const [k,v] of accepted){
+  const p=parseEditKey(k);if(p[2]==='$present')continue;
+  if(p[0]==='settings'){
+   const old=merged.data.settings[p[1]],next=v.present?v.value:undefined;
+   preserve(p,old,next);
+   if(v.present)merged.data.settings[p[1]]=copy(v.value);else delete merged.data.settings[p[1]];
+   ledger.edits[k]=v;continue;
+  }
+  if(p[0]==='task-order'){
+   if(v.present)applyTaskOrder(merged.data,v.value);ledger.edits[k]=v;continue;
+  }
+  const [g,id,f]=p,row=editRows(merged.data,g).find(x=>x?.id===id&&!x.deleted&&eligible(g,x));
+  if(!row)continue;
+  const presence=ledger.edits[editKey(g,id,'$present')];
+  if(presence?.value===false||stampCompare(v.stamp,presence?.stamp)<0)continue;
+  if(f==='$schedule'){
+   if(!v.present||!v.value||typeof v.value!=='object'||Array.isArray(v.value)||Object.keys(v.value).some(x=>!legacySchedule.has(x)))continue;
+   const old=Object.fromEntries([...legacySchedule].filter(x=>Object.hasOwn(row,x)).map(x=>[x,row[x]]));
+   if(g==='events'&&!/^\d{4}-\d{2}-\d{2}$/.test(v.value.date||''))continue;
+   preserve([g,id,'$schedule'],old,v.value);
+   for(const x of legacySchedule)delete row[x];Object.assign(row,copy(v.value));
+  }else{
+   if(f==='deleted'||g==='tasks'&&['googleTask','taskConflict','taskSyncUncertain','taskSyncError'].includes(f))continue;
+   if(f==='title'&&(!v.present||typeof v.value!=='string'))continue;
+   preserve(p,row[f],v.present?v.value:undefined);
+   if(v.present)row[f]=copy(v.value);else delete row[f];
+  }
+  ledger.edits[k]=v;
+ }
+ // Order is applied last because a single backup may add a new task and reorder
+ // existing ones. New/unmentioned records are retained.
+ const order=accepted.get(editKey('task-order'));if(order?.present)applyTaskOrder(merged.data,order.value);
+ return {...merged,ledger};
 }

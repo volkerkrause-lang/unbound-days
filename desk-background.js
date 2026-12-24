@@ -1,7 +1,7 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.379';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.379';
-import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.379';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.379';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.380';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.380';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.380';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.380';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -217,7 +217,7 @@ body.desk-enabled .desk-button{touch-action:manipulation}
 document.head.append(style);
 const button=document.createElement('button');button.className='desk-button';button.textContent='Desk background';button.setAttribute('aria-label','Choose desk background');
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
-menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><details class="desk-sync-panel"><summary>Sync my desk photographs</summary><p>Keep your saved photographs on all devices using your own Google Drive, not Ringbound storage.</p><button type="button" data-desk-sync="run">Enable desk sync</button><button type="button" data-desk-sync="pause" hidden>Pause sync</button><button type="button" data-desk-sync="settings" hidden>Open Google settings</button><small role="status" data-desk-sync-status>Stored locally only.</small></details><div class="desk-choices" role="group" aria-label="Built-in desk photographs"></div><button data-desk="restore" hidden>Restore removed desks</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Built-in desks show only the tabletop in portrait, and realistic desk scenes in landscape.</small>`;
+menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><details class="desk-sync-panel"><summary>Sync my desk photographs</summary><p>Enable on each device with the same Google account. Your photographs are combined via your own Google Drive and kept locally for offline use.</p><button type="button" data-desk-sync="run">Enable desk sync</button><button type="button" data-desk-sync="pause" hidden>Pause sync</button><button type="button" data-desk-sync="settings" hidden>Open Google settings</button><small role="status" data-desk-sync-status>Stored locally only.</small></details><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><div class="desk-choices" role="group" aria-label="Built-in desk photographs"></div><button data-desk="restore" hidden>Restore removed desks</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Built-in desks show only the tabletop in portrait, and realistic desk scenes in landscape.</small>`;
 document.body.append(button,menu);
 const photoDialog=document.createElement('dialog');photoDialog.className='desk-photo-dialog';
 photoDialog.setAttribute('aria-labelledby','desk-photo-dialog-title');
