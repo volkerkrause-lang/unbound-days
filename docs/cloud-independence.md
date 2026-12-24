@@ -39,3 +39,31 @@ To disable the independent broker, turn off only the development feature flag (o
 ## Rollback
 
 Keep old preview URL and v1 account keys. Export a verified notebook and any separate device-only gallery assets first. To revert this development release, use a new revert commit on the same branch, preserving concurrent changes; do not reset or force-push an unrelated revision. No server data migration is required. Disable the optional broker before rolling back if it has been activated. Older clients ignore the new local private draft and backup selectors; do not clear site storage. Recover pending drafts through the current preview before reinstalling or switching origins. Recent recovery history may be in IndexedDB rather than legacy localStorage after verified migration; retain the current preview and export any copies needed before reverting.
+
+### Private desk photograph sync (development 0.4.376)
+
+The desk picker has an optional **Sync my desk photographs** panel. Enable on
+each browser after explicitly confirming the upload of its local gallery to the
+connected Google account. It uses the existing scoped Drive session and
+private files in that account, never Supabase image storage. Built-in desk
+artwork is part of the app; the selected desk and built-in renames/visibility
+retain their existing behaviour. Each device can choose its own desk.
+
+The original local IndexedDB stores and photograph SHA-256 IDs remain intact.
+Content is uploaded only when the cloud has not seen that hash; edits append
+small parent-linked metadata records. An explicit local removal writes a
+tombstone, not a destructive cloud delete; remote removals preserve a private
+local archive. A missing local image without a tombstone is restored. Concurrent
+different changes are surfaced without overwriting either copy. The historic
+metadata/listing is bounded and large legacy photographs above 5 MB remain
+local for review. Pausing sync keeps all local and cloud copies. A browser linked
+to a different Google identity refuses transfer. Google Drive access is
+required; no new authorisation scope or automatic notebook backup is enabled
+by the desk control. No personal images have been used for development testing.
+
+The transport is a first scoped pilot, not whole-notebook synchronisation.
+Synthetic multi-device tests do not establish real account transfer. Use the
+same Google identity and connected app across devices. If needed, pause the
+gallery feature before reverting through a development-only commit. Do not
+clear IndexedDB or delete Drive files to roll back. Existing gallery storage and
+notebook backups are unchanged.

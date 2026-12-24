@@ -1,6 +1,7 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.375';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.375';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.375';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.376';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.376';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.376';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.376';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -31,7 +32,7 @@ async function storeImage(blob,name='Saved photograph',{select=true}={}){
   // Preserve the original name/date when choosing an already saved image.
   const req=store.get(photoPrefix+id);
   req.onsuccess=()=>{if(!req.result)store.put({id,name:String(name).slice(0,100)||'Saved photograph',createdAt:Date.now(),blob},photoPrefix+id);};
-  if(select){store.put(blob,'selected');store.put(id,'selected-id');}
+  if(select){store.put(blob,'selected');store.put(id,'selected-id');const choice=readDeskSyncChoice();if(choice)store.delete('desk-sync-tombstone:'+choice.namespace+':'+id);}
   await done;
   return id;
  }finally{db.close();}
@@ -85,6 +86,7 @@ async function deletePhoto(id){
  try{
   const tx=db.transaction('images','readwrite'),done=transactionDone(tx),store=tx.objectStore('images');
   store.delete(photoPrefix+id);
+  const choice=readDeskSyncChoice();if(choice)store.put({id,deleted:true},'desk-sync-tombstone:'+choice.namespace+':'+id);
   const req=store.get('selected-id');
   req.onsuccess=()=>{if(req.result===id||(!req.result&&legacyID===id)){store.delete('selected');store.delete('selected-id');}};
   await done;
@@ -115,6 +117,78 @@ function restoreBuiltins(){
  const next=readBuiltinPrefs();for(const id of Object.keys(next))next[id].hidden=false;
  localStorage.setItem(builtinKey,JSON.stringify(next));builtinPrefs=next;
 }
+// Sync is explicitly enabled per browser and bound to the chosen Google
+// identity. Existing personal photographs are never published or added to
+// Supabase. A remote removal archives the bytes privately on this device.
+const deskSyncKey='ringbound-desk-sync-choice-v1';
+function readDeskSyncChoice(){try{const c=JSON.parse(localStorage.getItem(deskSyncKey)||'null');return c&&/^[a-f0-9]{64}$/.test(c.namespace)&&typeof c.enabled==='boolean'?c:null;}catch{return null;}}
+let deskSyncBusy=false,deskSyncTimer=0,deskSyncLast=0,deskSyncWait=0,deskSyncEpoch=0,deskSyncMessage='';
+function deskSyncStatus(message){
+ if(message!==undefined)deskSyncMessage=message;
+ const choice=readDeskSyncChoice(),run=menu.querySelector('[data-desk-sync=run]'),pause=menu.querySelector('[data-desk-sync=pause]');
+ menu.querySelector('[data-desk-sync=settings]').hidden=!deskSyncMessage.includes('Connect Google Drive in Settings');
+ run.textContent=choice?.enabled?'Sync now':'Enable desk sync';run.disabled=deskSyncBusy;pause.hidden=!choice?.enabled;
+ menu.querySelector('[data-desk-sync-status]').textContent=deskSyncMessage||(choice?.enabled?'Automatic sync enabled.':'Stored locally only.');
+}
+function deskSession(active){return new Promise((resolve,reject)=>{const detail={active,resolve,reject,handled:false};window.dispatchEvent(new CustomEvent('unbound:desk-drive-session',{detail}));if(!detail.handled)reject(Error('Open Ringbound before connecting Google Drive.'));});}
+async function readDeskTombstones(namespace){const db=await openDB();try{const prefix='desk-sync-tombstone:'+namespace+':';return await requestResult(db.transaction('images','readonly').objectStore('images').getAll(IDBKeyRange.bound(prefix,prefix+'\uffff')));}finally{db.close();}}
+async function readDeskBase(namespace){const db=await openDB();try{return await requestResult(db.transaction('images','readonly').objectStore('images').get('desk-sync-base:'+namespace))||{};}finally{db.close();}}
+async function writeDeskBase(namespace,base,active){const db=await openDB();try{if(!active())throw Error('Desk sync paused.');const tx=db.transaction('images','readwrite'),done=transactionDone(tx);tx.objectStore('images').put(base,'desk-sync-base:'+namespace);await done;}finally{db.close();}}
+const equalDeskMeta=(a,b)=>JSON.stringify(deskMeta(a))===JSON.stringify(deskMeta(b));
+async function applyDeskRecord(namespace,id,previous,data,blob,active){
+ const legacy=await readSelection(),legacyID=!legacy.id&&legacy.blob instanceof Blob?await photoID(legacy.blob):null;
+ const db=await openDB();let applied=false,cleared=false;
+ try{
+  if(!active())return false;
+  const tx=db.transaction('images','readwrite'),done=transactionDone(tx),store=tx.objectStore('images'),req=store.get(photoPrefix+id),key='desk-sync-tombstone:'+namespace+':'+id;
+  req.onsuccess=()=>{
+   const tomb=store.get(key);tomb.onsuccess=()=>{
+    const current=req.result||tomb.result;
+    if(!active()||!equalDeskMeta(current,previous)||!!current?.deleted!==!!previous?.deleted)return;
+    if(data.deleted){
+     if(req.result){store.put(req.result,'desk-sync-archive:'+namespace+':'+id);store.delete(photoPrefix+id);}
+     store.put({id,deleted:true},key);
+     const selected=store.get('selected-id');selected.onsuccess=()=>{if(selected.result===id||(!selected.result&&legacyID===id)){store.delete('selected');store.delete('selected-id');cleared=true;}};
+    }else{store.put({...req.result,id,name:data.name,description:data.description,createdAt:req.result?.createdAt||Date.now(),blob},photoPrefix+id);store.delete(key);}
+    applied=true;
+   };
+  };await done;
+ }finally{db.close();}
+ if(cleared&&activeMode==='custom'&&(!activePhotoID||activePhotoID===id)){++selectionVersion;activePhotoID='';apply(fallbackDesk());}
+ return applied;
+}
+async function runDeskSync({enable=false,force=false}={}){
+ if(deskSyncBusy||(!enable&&!readDeskSyncChoice()?.enabled))return;
+ if(!navigator.onLine){deskSyncStatus('Offline · photographs saved on this device.');return;}
+ if(!force&&Date.now()<deskSyncWait)return;
+ if(!force&&Date.now()-deskSyncLast<120000)return;
+ if(enable&&!confirm('Sync your saved desk photographs privately to the Google Drive account connected to Ringbound? They will be available on other devices where you enable desk sync with the same Google account.'))return;
+ deskSyncBusy=true;const epoch=deskSyncEpoch;deskSyncStatus('Checking Google Drive…');
+ try{
+  const current=()=>deskSyncEpoch===epoch;
+  const session=await deskSession(current),namespace=await deskCloudNamespace(session.identity),choice=readDeskSyncChoice();
+  if(choice&&choice.namespace!==namespace)throw Error('This desk gallery is linked to another Google account. No photographs were transferred.');
+  if(enable){localStorage.setItem(deskSyncKey,JSON.stringify({namespace,enabled:true}));}
+  const active=()=>current()&&session.active()&&readDeskSyncChoice()?.enabled===true&&readDeskSyncChoice()?.namespace===namespace;
+  if(!active())return;
+  const drive=createDeskDrive({session,namespace}),{records}=await readGallery(),base=await readDeskBase(namespace);
+  const local=new Map(records.map(r=>[r.id,r]));for(const t of await readDeskTombstones(namespace))if(!local.has(t.id))local.set(t.id,t);
+  const result=await syncDeskGallery({drive,local,base,active,apply:(id,previous,data,blob)=>applyDeskRecord(namespace,id,previous,data,blob,active)});
+  await writeDeskBase(namespace,result.base,active);
+  deskSyncLast=Date.now();deskSyncWait=0;
+  deskSyncStatus(result.conflicts?'Synced other photographs · '+result.conflicts+' photograph(s) need review and were kept safely on this device.':'Desk photographs synced with Google Drive.');
+  if(!menu.hidden)void renderGallery();
+ }catch(error){
+  deskSyncWait=Date.now()+300000;
+  if(epoch===deskSyncEpoch)deskSyncStatus(error?.message?.includes('Connect Google')?'Connect Google Drive in Settings first. Your photographs are saved locally.':(error?.message||'Sync not confirmed. Local photographs are kept.'));
+ }finally{deskSyncBusy=false;deskSyncStatus();}
+}
+function lockedDeskSync(options){return navigator.locks?navigator.locks.request('ringbound-desk-sync',()=>runDeskSync(options)):runDeskSync(options);}
+function queueDeskSync(delay=180000,changed=false){if(!readDeskSyncChoice()?.enabled||document.hidden)return;clearTimeout(deskSyncTimer);deskSyncTimer=setTimeout(()=>void lockedDeskSync({force:changed&&Date.now()>=deskSyncWait}).catch(()=>{}),delay);}
+window.addEventListener('online',()=>queueDeskSync(5000));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueDeskSync(5000);});
+window.addEventListener('storage',e=>{if(e.key===deskSyncKey){deskSyncEpoch++;deskSyncStatus();}});
+setInterval(()=>queueDeskSync(1000),300000);
 const fallbackDesk=()=>builtinPrefs.wood?.hidden?'none':'wood';
 const shownDesk=mode=>builtinPrefs[mode]?.hidden?fallbackDesk():mode;
 let imageURL,activeMode='wood',propsLayer,propsFrame=0,coverControls=null;
@@ -137,12 +211,13 @@ body.desk-enabled .desk-button{touch-action:manipulation}
 .desk-menu[hidden]{display:none!important}
 .desk-menu label{display:block;margin:10px 0 4px}.desk-menu input[type=range]{width:100%}
 .desk-menu button{display:block;padding:9px;margin:3px 0;width:100%;text-align:left;border-radius:6px;background:#eee4d6}
+.desk-sync-panel{margin:10px 0;padding:9px;border:1px solid #c4d4bf;border-radius:8px;background:#eef4e9;color:#394d36}.desk-sync-panel summary{cursor:pointer;font-weight:600}.desk-sync-panel p{margin:6px 0;font-size:13px}.desk-sync-panel button{background:#dce9d7}.desk-sync-panel button[hidden]{display:none}.desk-sync-panel small{display:block;margin-top:5px}
 @media(max-width:700px){.desk-button{right:8px;bottom:calc(76px + env(safe-area-inset-bottom, 0px));padding:5px 8px;font-size:11px}}
 `;
 document.head.append(style);
 const button=document.createElement('button');button.className='desk-button';button.textContent='Desk background';button.setAttribute('aria-label','Choose desk background');
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
-menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><div class="desk-choices" role="group" aria-label="Built-in desk photographs"></div><button data-desk="restore" hidden>Restore removed desks</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Built-in desks show only the tabletop in portrait, and realistic desk scenes in landscape.</small>`;
+menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><details class="desk-sync-panel"><summary>Sync my desk photographs</summary><p>Keep your saved photographs on all devices using your own Google Drive, not Ringbound storage.</p><button type="button" data-desk-sync="run">Enable desk sync</button><button type="button" data-desk-sync="pause" hidden>Pause sync</button><button type="button" data-desk-sync="settings" hidden>Open Google settings</button><small role="status" data-desk-sync-status>Stored locally only.</small></details><div class="desk-choices" role="group" aria-label="Built-in desk photographs"></div><button data-desk="restore" hidden>Restore removed desks</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Built-in desks show only the tabletop in portrait, and realistic desk scenes in landscape.</small>`;
 document.body.append(button,menu);
 const photoDialog=document.createElement('dialog');photoDialog.className='desk-photo-dialog';
 photoDialog.setAttribute('aria-labelledby','desk-photo-dialog-title');
@@ -254,6 +329,7 @@ function managePhoto(record,removing=false){
    }else if(record.builtin)updateBuiltin(record.id,{name,description:nextDescription});
    else await renamePhoto(record.id,name,nextDescription);
    photoDialog.close();
+   queueDeskSync(15000,true);
    if(!menu.hidden){
     renderBuiltins();await renderGallery();
     (removing?menu.querySelector('[data-desk=upload]'):menu.querySelector(`[data-photo-action=edit][data-manage-photo="${record.id}"]`))?.focus();
@@ -266,14 +342,14 @@ function managePhoto(record,removing=false){
  if(removing)cancel.focus();else{field.focus();field.select();}
 }
 function closeMenu(){menu.hidden=true;button.setAttribute('aria-expanded','false');clearGallery();}
-function toggleMenu(){if(!menu.hidden){closeMenu();return;}menu.hidden=false;button.setAttribute('aria-expanded','true');renderBuiltins();void renderGallery();}
+function toggleMenu(){if(!menu.hidden){closeMenu();return;}menu.hidden=false;button.setAttribute('aria-expanded','true');renderBuiltins();void renderGallery();deskSyncStatus();queueDeskSync(1000);}
 async function selectPhoto(blob,name,version){
  // Commit the gallery record and current selection together before claiming
  // success. Existing photos are never removed when a new one is chosen.
  try{activePhotoID=await storeImage(blob,name);}
  catch(error){console.warn('Desk photo storage unavailable',error);alert('Could not save this photograph. Your previously saved photos are unchanged. Please free some browser storage and try again.');return false;}
  if(version!==selectionVersion)return false;
- apply('custom',blob);broadcast('custom');closeMenu();return true;
+ apply('custom',blob);broadcast('custom');queueDeskSync(15000,true);closeMenu();return true;
 }
 window.addEventListener('unbound:desk-state',async e=>{
  const d=e.detail;if(!d||!isDeskMode(d.mode))return;
@@ -288,6 +364,10 @@ window.addEventListener('unbound:desk-state',async e=>{
 });
 button.onclick=toggleMenu;
 menu.onclick=async e=>{
+ const sync=e.target.closest('[data-desk-sync]')?.dataset.deskSync;
+ if(sync==='run'){void lockedDeskSync({enable:!readDeskSyncChoice()?.enabled,force:true}).catch(()=>{});return;}
+ if(sync==='settings'){closeMenu();window.dispatchEvent(new Event('unbound:desk-google-settings'));return;}
+ if(sync==='pause'){const choice=readDeskSyncChoice();if(choice){deskSyncEpoch++;clearTimeout(deskSyncTimer);localStorage.setItem(deskSyncKey,JSON.stringify({...choice,enabled:false}));deskSyncStatus('Paused · photographs remain on this device and in Drive.');}return;}
  const manage=e.target.closest('[data-photo-action]');
  if(manage){const record=manage.dataset.builtin==='true'?builtinRecord(manage.dataset.managePhoto):galleryRecords.get(manage.dataset.managePhoto);if(record)managePhoto(record);return;}
  const saved=e.target.closest('[data-photo-id]')?.dataset.photoId;
@@ -316,7 +396,7 @@ input.onchange=async()=>{
  }catch(error){console.error('Desk photograph upload failed',error);alert('Could not save this photograph: '+(error?.message||String(error)));}
 };
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.composedPath().includes(menu)&&e.target!==button&&!e.composedPath().includes(photoDialog)&&!e.target.closest?.('.personal-ai-dialog'))closeMenu();});
-(async()=>{const version=selectionVersion;let mode='wood';try{mode=localStorage.getItem(KEY)||'wood';}catch{}if(mode==='custom'){try{const blob=await readImage();if(version===selectionVersion)apply(blob?'custom':'wood',blob);}catch{if(version===selectionVersion)apply('wood');}}else apply(mode);window.dispatchEvent(new Event('unbound:desk-request'));})();
+(async()=>{const version=selectionVersion;let mode='wood';try{mode=localStorage.getItem(KEY)||'wood';}catch{}if(mode==='custom'){try{const blob=await readImage();if(version===selectionVersion)apply(blob?'custom':'wood',blob);}catch{if(version===selectionVersion)apply('wood');}}else apply(mode);window.dispatchEvent(new Event('unbound:desk-request'));deskSyncStatus();queueDeskSync(15000);})();
 style.textContent+=`
 .cover-controls .desk-button,.cover-controls .quiet-button[data-action="gallery"]{background:rgba(244,238,228,.72)!important;border:1px solid rgba(110,91,72,.22)!important;color:#544a40!important;box-shadow:0 1px 3px #34241712!important;font-size:12px!important;font-weight:400!important;padding:6px 10px!important}
 .cover-controls .desk-button:hover,.cover-controls .quiet-button[data-action="gallery"]:hover{background:rgba(244,238,228,.92)!important}
