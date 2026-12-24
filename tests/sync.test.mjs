@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {mergeNotebook,resolveConflict,notebookContent,unwrapBackup,createBackupReviewState,backupConflictLabel} from '../sync.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {mergeNotebook,resolveConflict,notebookContent,unwrapBackup,createBackupReviewState,backupConflictLabel,mergeLegacyBackup,preserveLegacyAlternatives,legacyAlternativesPrefix} from '../sync.js';
 test('cleared task warnings stay cleared when cloud JSON key order changes; actual remote edits still require review',()=>{
  const base={tasks:[{id:'task',title:'Writing',taskConflict:{reason:'changed',remote:{title:'Google',deleted:true},etag:'1'}}]};
  const local={tasks:[{id:'task',title:'Writing'}]};
@@ -80,4 +80,27 @@ test('backup review labels identify conflicting task without opaque identifier',
  const remote={tasks:[{id:'opaque-id',title:'Return library book'}]};
  assert.equal(backupConflictLabel({path:['tasks','opaque-id'],local:undefined,remote:remote.tasks[0]}, {tasks:[]},remote),'Task: Return library book');
  assert.equal(backupConflictLabel({path:['tasks','opaque-id','date'],local:'2026-12-24',remote:'2026-12-25'}, {tasks:[]},remote),'Task: Return library book · date');
+});
+
+test('legacy conflicts keep active deletion and merge unrelated changes',()=>{
+ const task={id:'task-one',title:'Old task'};
+ const base={tasks:[task],notes:[],entries:{a:'original'}};
+ const local={tasks:[],notes:[],entries:{a:'local'}};
+ const remote={tasks:[{...task,title:'Edited old task'}],notes:[],entries:{a:'original',b:'remote'}};
+ const merged=mergeLegacyBackup(base,local,remote);
+ assert.deepEqual(merged.data.tasks,[]);assert.deepEqual(merged.data.entries,{a:'local',b:'remote'});
+ assert.equal(merged.conflicts[0].remote.title,'Edited old task');
+});
+test('known local deletion cannot be restored by an old archive with an empty base',()=>{
+ const item={id:'task-one',title:'Deleted task'};
+ const merged=mergeLegacyBackup({tasks:[],trash:[]},{tasks:[],trash:[{id:'receipt',collection:'tasks',item}]},{tasks:[item],trash:[]});
+ assert.deepEqual(merged.data.tasks,[]);assert.equal(merged.conflicts[0].remote.id,item.id);
+});
+test('legacy conflicting alternatives are archived, verified and deduplicated before acknowledgement',async()=>{
+ const map=new Map();let writes=0;
+ const args={scope:'private-device',provider:'google',source:{id:'test-source',createdTime:'2026-12-24T12:00:00Z'},conflicts:[{path:['tasks','task-one'],local:undefined,remote:{id:'task-one',title:'Edited task'}}],read:async key=>map.get(key),write:async(value,key)=>{writes++;map.set(key,structuredClone(value));},digest:async()=> 'a'.repeat(64)};
+ const key=await preserveLegacyAlternatives(args);assert.ok(key.startsWith(legacyAlternativesPrefix('private-device','google')));
+ assert.equal(map.get(key).conflicts[0].localDeleted,true);assert.equal(map.get(key).conflicts[0].remote.title,'Edited task');
+ assert.equal(await preserveLegacyAlternatives(args),key);assert.equal(writes,1);
+ await assert.rejects(preserveLegacyAlternatives({...args,scope:'another-device',write:async()=>{}}),/could not verify/i);
 });
