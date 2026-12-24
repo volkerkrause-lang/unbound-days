@@ -1,4 +1,4 @@
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.378';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.379';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -112,4 +112,41 @@ export function backupConflictLabel(conflict,local,remote){
  const field=fields.length?fields.at(-1):group==='settings'?id:'';
  const friendly=typeof field==='string'?field.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' ').toLowerCase():'';
  return name+(title?': '+title:'')+(friendly?' · '+friendly:'');
+}
+
+// Legacy snapshot conflicts carry no reliable shared server revision. Keep the
+// active version, including deliberate absence, and durably preserve both
+// alternatives before acknowledging that immutable source. Never choose a
+// conflicting remote value automatically based on potentially skewed clocks.
+export function mergeLegacyBackup(base,local,remote){
+ const merged=mergeNotebook(base,local,remote);
+ // A known local deletion must not be resurrected by an older snapshot whose
+ // base lacks the record (which would otherwise look like a new addition).
+ for(const receipt of local.trash||[]){
+  const group=receipt?.collection,id=receipt?.item?.id;
+  if(!['tasks','events','notes','collections','habits','bookmarks'].includes(group)||typeof id!=='string')continue;
+  if(!Array.isArray(local[group])||!Array.isArray(merged.data[group])||local[group].some(x=>x?.id===id))continue;
+  const candidate=merged.data[group].find(x=>x?.id===id);
+  if(!candidate)continue;
+  merged.data[group]=merged.data[group].filter(x=>x?.id!==id);
+  if(!merged.conflicts.some(x=>x.path.length===2&&x.path[0]===group&&x.path[1]===id))merged.conflicts.push({path:[group,id],local:undefined,remote:copy(candidate)});
+ }
+ return merged;
+}
+export const legacyAlternativesPrefix=(scope,provider)=>scope+'-legacy-alternatives-v1-'+(provider==='dropbox'?'dropbox':'google')+':';
+export async function preserveLegacyAlternatives({scope,provider,source,conflicts,read,write,digest}){
+ if(!Array.isArray(conflicts)||!conflicts.length)return null;
+ const day=Number.isFinite(Date.parse(source.createdTime))?new Date(source.createdTime).toISOString().slice(0,10):'unknown';
+ const record={format:'ringbound-legacy-alternatives-v1',source:{id:source.id,createdTime:source.createdTime??null},conflicts:conflicts.map(x=>({path:[...x.path],localDeleted:x.local===undefined,remoteDeleted:x.remote===undefined,...(x.local!==undefined?{local:copy(x.local)}:{}),...(x.remote!==undefined?{remote:copy(x.remote)}:{})}))};
+ const hash=await digest(JSON.stringify(record));
+ if(!/^[a-f0-9]{64}$/i.test(hash))throw Error('Could not identify the backup alternatives.');
+ const key=legacyAlternativesPrefix(scope,provider)+day+':'+hash;
+ const prior=await read(key);
+ if(prior!==undefined&&prior!==null){
+  if(!sameNotebookValue(prior,record))throw Error('Existing recovery alternatives did not match. No backup changes were applied.');
+  return key;
+ }
+ await write(record,key);
+ if(!sameNotebookValue(await read(key),record))throw Error('Could not verify recovery alternatives. No backup changes were applied.');
+ return key;
 }

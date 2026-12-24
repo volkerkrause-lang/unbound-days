@@ -166,3 +166,15 @@ export function createNotebookHistory({key,storage,read=readMirror,write=writeMi
   settled:()=>tail
  };
 }
+
+// List only keys matching this private notebook's recovery prefix; do not read
+// or materialise large alternative values until the owner requests an export.
+export async function listMirrorKeys(prefix){
+ if(typeof prefix!=='string'||!prefix)throw Error('A recovery key prefix is required.');
+ const db=await open();
+ return new Promise((resolve,reject)=>{
+  const request=db.transaction('copies').objectStore('copies').getAllKeys(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+  request.onsuccess=()=>resolve(request.result.filter(k=>typeof k==='string'&&k.startsWith(prefix)));
+  request.onerror=()=>reject(request.error);
+ });
+}
