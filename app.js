@@ -1,29 +1,29 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.375';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.375';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.375';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.375';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.375';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.375';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.375';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.375';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.376';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.376';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.376';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.376';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.376';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.376';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.376';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.376';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.375';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.375';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.375';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.375';
+} from './templates.js?v=0.4.376';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.376';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.376';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.376';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.375';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.375';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.375';
+} from './shared-notes.js?v=0.4.376';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.376';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.376';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.375';
+} from './calendar-weather.js?v=0.4.376';
 import {
   newCovers,
   coverById,
@@ -41,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.375';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.375';
+} from './cover-library.js?v=0.4.376';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.376';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.375';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.375';
+} from './note-media.js?v=0.4.376';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.376';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.375';
-import { createTaskSync } from './google-tasks.js?v=0.4.375';
+} from './event-colours.js?v=0.4.376';
+import { createTaskSync } from './google-tasks.js?v=0.4.376';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.375';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.375';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.375';
-import { createTaskView } from './task-view.js?v=0.4.375';
-import { createTaskWidget } from './task-widget.js?v=0.4.375';
-import { createDictation } from './dictation.js?v=0.4.375';
-import * as Accounts from './accounts.js?v=0.4.375';
-import { mountAccounts } from './account-ui.js?v=0.4.375';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.375';
-import * as Gym from './gym.js?v=0.4.375';
-import * as PackGo from './pack-go.js?v=0.4.375';
-import { createMatrix } from './matrix.js?v=0.4.375';
+} from './tasks.js?v=0.4.376';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.376';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.376';
+import { createTaskView } from './task-view.js?v=0.4.376';
+import { createTaskWidget } from './task-widget.js?v=0.4.376';
+import { createDictation } from './dictation.js?v=0.4.376';
+import * as Accounts from './accounts.js?v=0.4.376';
+import { mountAccounts } from './account-ui.js?v=0.4.376';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.376';
+import * as Gym from './gym.js?v=0.4.376';
+import * as PackGo from './pack-go.js?v=0.4.376';
+import { createMatrix } from './matrix.js?v=0.4.376';
 import {
   dateKey,
   parseDate,
@@ -114,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.375';
-import * as Google from './google.js?v=0.4.375';
+} from './calendar.js?v=0.4.376';
+import * as Google from './google.js?v=0.4.376';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,28 +125,28 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.375';
+} from './backup-recovery.js?v=0.4.376';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.375';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.375';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.375';
-import * as OneDrive from './onedrive.js?v=0.4.375';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.375';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.375';
-import * as Dropbox from './dropbox.js?v=0.4.375';
-import * as Box from './box.js?v=0.4.375';
-import { cloudConfig } from './cloud-config.js?v=0.4.375';
+} from './backup-reminder.js?v=0.4.376';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.376';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.376';
+import * as OneDrive from './onedrive.js?v=0.4.376';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.376';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.376';
+import * as Dropbox from './dropbox.js?v=0.4.376';
+import * as Box from './box.js?v=0.4.376';
+import { cloudConfig } from './cloud-config.js?v=0.4.376';
 import {
   notebookContent,
   mergeNotebook,
   resolveConflict,
   sameNotebookValue,
   unwrapBackup,
-} from './sync.js?v=0.4.375';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory } from './storage.js?v=0.4.375';
+} from './sync.js?v=0.4.376';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory } from './storage.js?v=0.4.376';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -168,7 +168,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.375';
+} from './planning-builder.js?v=0.4.376';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -182,7 +182,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.375';
+} from './idea-workspace.js?v=0.4.376';
 import {
   isScheduled,
   isComplete,
@@ -192,23 +192,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.375';
+} from './rituals.js?v=0.4.376';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.375';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.375';
-import * as TravelPlanner from './travel-planner.js?v=0.4.375';
-import * as MealPlanner from './meal-planner.js?v=0.4.375';
+} from './quick-capture.js?v=0.4.376';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.376';
+import * as TravelPlanner from './travel-planner.js?v=0.4.376';
+import * as MealPlanner from './meal-planner.js?v=0.4.376';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.375';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.375';
+} from './budget-planner.js?v=0.4.376';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.376';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -956,6 +956,16 @@ async function personalBackupSession(provider){
  const adapter=provider==='google'?createDriveBackupAdapter(session):provider==='onedrive'?createOneDriveBackupAdapter(session):createDropboxBackupAdapter(session);
  return {writer:createPersonalBackupWriter({provider:adapter,scope,active}),active};
 }
+// A separate, explicitly opted-in desk gallery uses the existing private
+// Drive session. No notebook backup, provider switch or Supabase write.
+window.addEventListener('unbound:desk-google-settings',()=>settings());
+window.addEventListener('unbound:desk-drive-session',e=>{
+ const d=e.detail;if(!d||typeof d.resolve!=='function'||typeof d.reject!=='function'||typeof d.active!=='function')return;
+ d.handled=true;const notebook=state,account=Accounts.user?.id,scope=KEY;
+ const active=()=>d.active()&&state===notebook&&Accounts.user?.id===account&&KEY===scope&&!accountLocked&&!externalChange&&!storageCorrupt;
+ if(!active()||!navigator.onLine){d.reject(Error('Connect to the internet and recover your notebook before syncing desks.'));return;}
+ Google.openPersonalBackupSession(active).then(d.resolve,d.reject);
+});
 async function privateBackupSave(provider){
  if(personalBackupBusy)return;personalBackupBusy=true;
  try{
@@ -10999,7 +11009,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.375')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.376')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11229,7 +11239,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.375').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.376').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
