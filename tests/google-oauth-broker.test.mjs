@@ -5,14 +5,15 @@ const origin='https://unbound-development.pages.dev';
 const env={RINGBOUND_GOOGLE_BROKER_ENABLED:'true',RINGBOUND_GOOGLE_BROKER_ORIGIN:origin,RINGBOUND_GOOGLE_CLIENT_ID:'mock-client',RINGBOUND_GOOGLE_CLIENT_SECRET:'mock-secret',RINGBOUND_GOOGLE_COOKIE_KEY:Buffer.alloc(32,7).toString('base64url')};
 const scopes='openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/tasks';
 function setup(){
- let ms=1700000000000,sub='111',invalid=false,backendFail=false,rotated=false,scopeOverride;
+ let ms=1700000000000,sub='111',invalid=false,backendFail=false,rotated=false,scopeOverride,tokenError,omitRefresh=false;
  const calls=[];
  const broker=createGoogleOAuthBroker({now:()=>ms,fetcher:async (url,opt)=>{
   calls.push({url,opt});
   if(url.endsWith('/token')){
+   if(tokenError)return Response.json({error:tokenError,error_description:'PRIVATE_DIAGNOSTIC_DO_NOT_EXPOSE'},{status:401});
    if(backendFail)return Response.json({error:'unavailable'},{status:503});
    if(invalid)return Response.json({error:'invalid_grant'},{status:400});
-   return Response.json({access_token:'access-xyz',expires_in:3599,scope:scopeOverride??scopes,...(opt.body.get('grant_type')==='authorization_code'?{refresh_token:'SECRET_REFRESH'}:rotated?{refresh_token:'ROTATED_REFRESH'}:{})});
+   return Response.json({access_token:'access-xyz',expires_in:3599,scope:scopeOverride??scopes,...(opt.body.get('grant_type')==='authorization_code'&&!omitRefresh?{refresh_token:'SECRET_REFRESH'}:rotated?{refresh_token:'ROTATED_REFRESH'}:{})});
   }
   return Response.json({sub});
  }});
@@ -30,7 +31,7 @@ function setup(){
   assert.equal(auth.searchParams.get('redirect_uri'),origin+'/api/google-oauth/callback');
   return {start,auth,stateCookie,callback:(state=auth.searchParams.get('state'),cookie=stateCookie)=>broker(new Request(origin+'/api/google-oauth/callback?'+new URLSearchParams({code:'one-time-code',state}),{headers:{Cookie:cookie}}),env)};
  }
- return {broker,post,getCookie,authorize,calls,setSub:v=>sub=v,advance:v=>ms+=v,invalid:()=>invalid=true,backendFail:()=>backendFail=true,rotate:()=>rotated=true,overrideScope:v=>scopeOverride=v};
+ return {broker,post,getCookie,authorize,calls,setSub:v=>sub=v,advance:v=>ms+=v,invalid:()=>invalid=true,backendFail:()=>backendFail=true,rotate:()=>rotated=true,overrideScope:v=>scopeOverride=v,error:v=>tokenError=v,omitRefresh:()=>omitRefresh=true};
 }
 test('disabled or wrong origin/config never invokes Google',async()=>{
  const x=setup();
@@ -51,8 +52,8 @@ test('cross-origin, GET refresh and invalid requests fail closed',async()=>{
 });
 test('state, expiry, PKCE verifier and exact account protect authorization',async()=>{
  const x=setup(),a=await x.authorize();
- assert.match((await a.callback('wrong')).headers.get('Location'),/reconnect$/);
- assert.match((await a.callback(undefined,a.stateCookie.slice(0,-3)+'ZZZ')).headers.get('Location'),/reconnect$/);
+ assert.match((await a.callback('wrong')).headers.get('Location'),/state-expired$/);
+ assert.match((await a.callback(undefined,a.stateCookie.slice(0,-3)+'ZZZ')).headers.get('Location'),/state-expired$/);
  assert.equal(x.calls.length,0);
  x.setSub('222');assert.match((await a.callback()).headers.get('Location'),/account-mismatch$/);
  assert.equal(x.calls[0].opt.body.get('grant_type'),'authorization_code');
@@ -60,7 +61,7 @@ test('state, expiry, PKCE verifier and exact account protect authorization',asyn
  const challenge=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))).toString('base64url');
  assert.equal(challenge,a.auth.searchParams.get('code_challenge'));
  x.advance(601000);const count=x.calls.length;
- assert.match((await a.callback()).headers.get('Location'),/reconnect$/);assert.equal(x.calls.length,count);
+ assert.match((await a.callback()).headers.get('Location'),/state-expired$/);assert.equal(x.calls.length,count);
 });
 test('session is authenticated cookie, refresh credentials stay sealed and Google outage does not delete grant',async()=>{
  const x=setup(),a=await x.authorize(),cb=await a.callback();
@@ -93,5 +94,18 @@ test('invalid grant prompts reconnect; disconnect clears only local broker cooki
 test('partial required scopes do not create a connected session',async()=>{
  const x=setup();x.overrideScope('openid email');
  const cb=await (await x.authorize()).callback();
- assert.match(cb.headers.get('Location'),/reconnect$/);assert.equal(x.getCookie(cb,'__Host-ringbound-google-session'),'');
+ assert.match(cb.headers.get('Location'),/permissions-missing$/);assert.equal(x.getCookie(cb,'__Host-ringbound-google-session'),'');
+});
+
+test('callback reports only fixed safe reasons for credential rejection or missing renewal access',async()=>{
+ const x=setup(),a=await x.authorize();
+ x.error('invalid_client');
+ const bad=await a.callback();
+ assert.equal(bad.headers.get('Location'),origin+'/?google-broker=client-rejected');
+ assert.equal(x.getCookie(bad,'__Host-ringbound-google-session'),'');
+ assert.equal(await bad.text(),'');
+ const y=setup();y.omitRefresh();
+ const cb=await (await y.authorize()).callback();
+ assert.equal(cb.headers.get('Location'),origin+'/?google-broker=renewal-not-issued');
+ assert.equal(y.getCookie(cb,'__Host-ringbound-google-session'),'');
 });
