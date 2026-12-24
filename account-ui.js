@@ -1,17 +1,20 @@
-import {settingsHeading} from './feature-help.js?v=0.4.373';
-import * as Accounts from './accounts.js?v=0.4.373';
-import {accountConfig} from './account-config.js?v=0.4.373';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.373';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.373';
-import {resolveConflict} from './sync.js?v=0.4.373';
+import {settingsHeading} from './feature-help.js?v=0.4.374';
+import * as Accounts from './accounts.js?v=0.4.374';
+import {accountConfig} from './account-config.js?v=0.4.374';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.374';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.374';
+import {resolveConflict} from './sync.js?v=0.4.374';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
+ const pauseKey=scopeKey(bootId)+'-pause-notebook-sync';let paused=false;
+ try{paused=!!bootId&&localStorage.getItem(pauseKey)==='true';}catch{}
+ const PAUSED='Saved locally · notebook sync paused';if(paused)cloudText=PAUSED;
  const active=()=>!stopped&&!!bootId&&!blocked();
  // Blurring a field during a tap can run before the target receives click.
  // Avoid repaint until the pressed control has had time to handle the action.
  const presses=new Set();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,cacheIdentity:bootId,getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes:()=>presses.size===0&&canReceiveRecipes(),active:()=>!stopped&&!!bootId,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,cacheIdentity:bootId,retryStorage:localStorage,getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes:()=>presses.size===0&&canReceiveRecipes(),active:()=>!stopped&&!!bootId&&!paused,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=paused?PAUSED:text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);
@@ -42,7 +45,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   openModal('My Account',`<div class="settings-hub account-sections">
    <section class="hub-card hub-blue hub-wide account-section">${settingsHeading('account-sync','Sync & Backup','sync')}
     <div id="account-sync-state" class="hub-sync-state" role="status"></div>
-    <div class="hub-actions"><button type="button" class="secondary" data-action="calendar-task-sync-check">Sync check</button></div>
+    <div class="hub-actions"><button type="button" class="secondary" data-action="calendar-task-sync-check">Sync check</button><button type="button" class="secondary" id="account-pause-sync">${paused?'Resume notebook sync':'Pause notebook sync'}</button></div><p class="hub-hint">Pause only this device’s notebook cloud sync. Keep writing locally; Google and personal backups can still work. Other devices will not receive notebook changes until you resume.</p>
     <details id="account-sync-usage" class="hub-details"><summary>Sync usage on this device</summary><p class="scratch-note" id="account-sync-usage-text"></p></details>
    </section>
    <section class="hub-card hub-green account-section">${settingsHeading('account-backup','Notebook copies','backup')}
@@ -58,6 +61,12 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    </section></div><p id="account-message" role="status"></p><p id="account-role" class="account-role"></p>`);
 
   const statusEl=document.querySelector('#account-sync-state');if(statusEl)renderSyncState(statusEl);
+  document.querySelector('#account-pause-sync')?.addEventListener('click',()=>{
+   const next=!paused;try{localStorage.setItem(pauseKey,String(next));}catch{message('Could not save the device preference.');return;}
+   paused=next;cloudText=paused?PAUSED:'Checking cloud…';
+   const b=document.querySelector('#account-pause-sync');if(b)b.textContent=paused?'Resume notebook sync':'Pause notebook sync';
+   if(statusEl)renderSyncState(statusEl);onStatus();if(!paused)void sync?.sync({force:true,manual:true});
+  });
   const usageDetails=document.querySelector('#account-sync-usage');
   usageDetails?.addEventListener('toggle',()=>{if(usageDetails.open)renderUsage();});
   Accounts.role().then(r=>{const el=document.querySelector('#account-role');if(el)el.textContent=r==='admin'?'Access: Administrator':'';}).catch(()=>{});
@@ -69,20 +78,36 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  function renderUsage(){
   const target=document.querySelector('#account-sync-usage-text'),usage=sync?.usage;if(!target||!usage)return;
   const format=n=>n<1000?n+' B':n<1000000?(n/1000).toFixed(1)+' KB':(n/1000000).toFixed(2)+' MB';
-  target.textContent='This session: '+usage.metadataReads+' revision checks, '+usage.notebookReads+' notebook downloads, '+usage.writes+' saves, '+usage.receiptConfirmed+'/'+usage.receiptChecks+' verified by small receipts; '+usage.learningReads+' incremental read attempts and '+usage.learningWrites+' incremental write attempts, '+usage.reopenReuse+' reopened from a verified cloud copy. Estimated JSON: '+format(usage.downloadBytes)+' received, '+format(usage.uploadBytes)+' sent. Not a billing meter; excludes compression, other services and requests outside notebook sync.';
+  const warning=usage.downloadBytes+usage.uploadBytes>=50e6?' · High transfer estimate for this session; investigate large changes or repeated downloads.':'';
+  target.textContent='This session: '+usage.metadataReads+' revision checks, '+usage.notebookReads+' notebook downloads, '+usage.writes+' saves, '+usage.receiptConfirmed+'/'+usage.receiptChecks+' verified by small receipts; '+usage.learningReads+' incremental read attempts and '+usage.learningWrites+' incremental write attempts, '+usage.reopenReuse+' reopened from a verified cloud copy. Estimated JSON: '+format(usage.downloadBytes)+' received, '+format(usage.uploadBytes)+' sent. '+usage.failedAttempts+' failed sync attempts; '+usage.pausedChecks+' automatic/manual checks skipped during a pause.'+warning+' Not a billing meter; excludes compression, other services and requests outside notebook sync.';
+ }
+ function retryNote(){
+  const pause=sync?.retry;if(!pause)return '';
+  const kind=pause.kind==='quota'?'The notebook cloud service reported a usage or rate limit.':pause.kind==='access'?'The notebook cloud service rejected access.':'The notebook cloud service did not respond successfully.';
+  const until=new Date(pause.until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  return kind+' Automatic checks are paused until '+until+'; your notebook remains on this device.';
+ }
+ async function retryNow(){
+  if(!sync)throw Error('Cloud sync is unavailable.');
+  const result=await sync.sync({manual:true});
+  if(result?.paused)message('Cloud checks are still paused. Automatic sync will retry later.');
+  if(result?.error)throw result.error;
  }
  function renderSyncState(el){
   if(document.querySelector('#account-sync-usage')?.open)renderUsage();
   const state=typeof cloudText==='string'?cloudText:'';
-  el.dataset.tone=conflicts||state==='Cloud conflict · review in My Account'||state==='Saving failed – retry required'?'attention':state==='Saved to cloud'?'good':'neutral';
+  el.dataset.tone=conflicts||state==='Cloud conflict · review in My Account'||state==='Saving failed – retry required'||state==='Saved locally · cloud retry needed'?'attention':state==='Saved to cloud'?'good':'neutral';
+  if(paused){el.innerHTML='<strong>Notebook sync paused on this device</strong><p>Your changes stay local until you resume. Google and private backups can work independently.</p>';return;}
   if(conflicts||state==='Cloud conflict · review in My Account'){
    el.innerHTML='<strong>Some changes need attention</strong><p>Changes on this device and in the cloud differ. Choose which version to keep for each item.</p>';
+   if(sync?.usage.retryActive){const note=document.createElement('p');note.className='scratch-note';note.textContent=retryNote();el.append(note);}
    if(conflicts){el.insertAdjacentHTML('beforeend','<div class="account-controls"><button class="secondary" id="account-conflict-summary">Sync Summary</button><button class="secondary" id="account-conflicts">Review Changes</button></div>');el.querySelector('#account-conflict-summary').onclick=conflictSummary;el.querySelector('#account-conflicts').onclick=review;}
    return;
   }
-  if(state==='Saving failed – retry required'){
-   el.innerHTML='<strong>Some changes need attention</strong><p>Your changes are saved on this device, but could not be confirmed in the cloud.</p><button class="secondary" id="account-sync-retry">Try Again</button>';
-   el.querySelector('#account-sync-retry').onclick=()=>run(async()=>{if(!sync)throw Error('Cloud sync is unavailable.');const result=await sync.sync();if(result?.error)throw result.error;});return;
+  if(state==='Saving failed – retry required'||state==='Saved locally · cloud retry needed'){
+   el.innerHTML='<strong>Some changes need attention</strong><p>Your changes remain on this device, but could not be confirmed in the cloud.</p><p class="scratch-note" id="account-retry-note"></p><button class="secondary" id="account-sync-retry">Try Again</button>';
+   el.querySelector('#account-retry-note').textContent=state==='Saved locally · cloud retry needed'?retryNote():'';
+   el.querySelector('#account-sync-retry').onclick=()=>run(retryNow);return;
   }
   if(state==='local'){el.innerHTML='<strong>Notebook is saved on this device</strong><p class="scratch-note">Sign in to sync changes across devices.</p>';return;}
   if(state==='New account · import or start writing'){el.innerHTML='<strong>Cloud notebook not created yet</strong><p class="scratch-note">Start writing or import a notebook to create it.</p>';return;}
@@ -104,7 +129,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.373');try{await deleteMirror(scopeKey(bootId));}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.374');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
@@ -153,8 +178,8 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  }
  // Empty accounts are not uploaded automatically before the owner has a chance
  // to import their legacy data. Explicit Sync Now can create an empty notebook.
- const ready=sync?sync.sync():Promise.resolve();
- if(sync){const check=()=>sync.sync();
+ const ready=sync&&!paused?sync.sync():Promise.resolve();
+ if(sync){const check=()=>paused?Promise.resolve():sync.sync();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
   window.addEventListener('online',check);
   window.addEventListener('pageshow',event=>{if(event.persisted)check();});
@@ -174,12 +199,13 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   document.addEventListener('focusout',afterEditor);
   document.querySelector('#modal').addEventListener('close',afterEditor);
   timer=setInterval(()=>{if(document.visibilityState==='visible')check();},20000);}
+ window.addEventListener('storage',e=>{if(e.key===pauseKey){paused=e.newValue==='true';cloudText=paused?PAUSED:'Checking cloud…';onStatus();if(!paused&&!stopped)void sync?.sync();}});
  if(Accounts.recovery)setTimeout(recoveryForm,0);
  const file=document.createElement('input');file.type='file';file.accept='.json,.json.gz,.gz,application/json,application/gzip';file.hidden=true;document.body.append(file);
  file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const record=await readBackupValue(f);const data=backupData(record);await importData(record?.format===RECOVERY_FORMAT?validationNotebook(data,empty()):data);file.value='';});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
- return {ready,show,check:()=>sync?.sync(),refresh:()=>sync?.sync({force:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
+ return {ready,show,check:()=>paused?Promise.resolve():sync?.sync(),refresh:()=>paused?Promise.resolve():sync?.sync({force:true,manual:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId&&!paused)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
 }
 function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function loadCaptcha(){if(window.turnstile)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=resolve;s.onerror=()=>reject(Error('Could not load sign-in verification.'));document.head.append(s);});}

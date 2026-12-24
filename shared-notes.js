@@ -1,7 +1,7 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.373';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.373';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.373';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.373';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.374';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.374';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.374';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.374';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -64,10 +64,49 @@ export async function fillSharedChecklist(id,items,read,add,active=()=>true,onPr
  }
  return active();
 }
-export function createSharedNotes({openModal,modal,accounts:Accounts}) {
+// The shared-note transport has its own pause: failures never imply that a
+// note or personal pin was removed, and no mutation is automatically replayed.
+export function sharedCloudFailure(error,status){
+ const http=Number(status??error?.status),message=String(error?.message||error||'');
+ if(http===402||http===429||/quota|rate.?limit|payment required|resource.?exhausted|usage limit|too many requests|bandwidth limit/i.test(message))return 'quota';
+ if(http===0||http===408||http>=500||['AbortError','TimeoutError'].includes(error?.name)||/failed to fetch|fetch failed|network|load failed|timed? ?out|service unavailable|bad gateway|gateway timeout|connection interrupted/i.test(message))return 'network';
+ return null;
+}
+export function createSharedCloudGate(now=Date.now){
+ let until=0,kind=null,attempts=0,probe=false,failedAt=-1;
+ const error=(unsent=false)=>Object.assign(new Error(kind==='quota'?'Shared Notes cloud usage limit. Automatic checks are paused; please try again later.':'Shared Notes cloud unavailable. Automatic checks are paused; please try again later.'),{sharedPaused:true,unsent,retryAt:until});
+ const fail=(reason,source)=>{
+  const at=now();if(kind!==reason)attempts=0;
+  // Concurrent read requests can fail in the same poll. They constitute one
+  // outage attempt, not a reason to multiply the delay four times.
+  if(kind!==reason||at>=until||failedAt<0)attempts++;
+  kind=reason;failedAt=at;
+  let seconds=Number(source?.retryAfter);if(!Number.isFinite(seconds)&&typeof source?.retryAfter==='string')seconds=(Date.parse(source.retryAfter)-at)/1000;
+  const delay=Math.min(86400000,Math.max(Number.isFinite(seconds)?seconds*1000:0,Math.min(reason==='quota'?7200000:1800000,(reason==='quota'?300000:24000)*2**Math.min(16,Math.max(0,attempts-1)))));
+  until=Math.max(until,at+delay);
+ };
+ return {get paused(){return now()<until||probe;},get needsProbe(){return !!kind;},message:()=>error().message,
+  async run(request){
+   if(now()<until||probe)throw error(true);
+   const probing=!!kind,started=now();if(probing)probe=true;
+   try{
+    const query=request();const result=await (typeof query?.retry==='function'?query.retry(false):query);
+    const reason=result?.error&&sharedCloudFailure(result.error,result.status);
+    if(reason){fail(reason,{...result.error,retryAfter:result.error.retryAfter??result.headers?.get?.('Retry-After')});throw error();}
+    // Another in-flight request can have discovered an outage after this one
+    // began. An older successful response must not clear that newer pause.
+    if(probing&&started>=failedAt){until=0;kind=null;attempts=0;failedAt=-1;}
+    return result;
+   }catch(err){if(err?.sharedPaused)throw err;const reason=sharedCloudFailure(err);if(!reason)throw err;fail(reason,err);throw error();}
+   finally{if(probing)probe=false;}
+  }
+ };
+}
+export function createSharedNotes({openModal,modal,accounts:Accounts,now=Date.now}) {
  let mode="text",panel="",seenInviteFor=null;
  let owner=null,cache=[],current=null,screen=null,request=0,last=0,busy=false,loading=null,cacheEpoch=0;
  const shoppingViews=new Map(),shoppingExpanded=new Set(),shoppingLoads=new Set(),shoppingWrites=new Set(),shoppingEpochs=new Map();
+ let cloudGate=createSharedCloudGate(now);
  const guestLinks=new Map();
  const historyByNote=new Map();
  const invitationFiles=new WeakMap();
@@ -84,9 +123,9 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  const root=()=>modal.querySelector('[data-shared-root]');
  const pageActions=new Set(['photo','settings','heading','attach']);
  const api=async (a,p={})=>{
-  const uid=Accounts.user?.id;
+  const uid=scope();
   if(!uid||!Accounts.client)throw Error('Sign in to your Ringbound account to use Shared Notes.');
-  const res=a==='deleteNote'?await Accounts.client.rpc('unbound_shared_delete_note',{note_id:p.id}):await Accounts.client.rpc(a.startsWith('cover:')?'unbound_shared_cover':a.startsWith('guest:')?'unbound_shared_guest_link':['details','add_child','delete_entry','restore_entry'].includes(a)?'unbound_shared_page_items':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')||a.startsWith('cover:')?a.slice(6):a,p});
+  const res=await cloudGate.run(()=>a==='deleteNote'?Accounts.client.rpc('unbound_shared_delete_note',{note_id:p.id}):Accounts.client.rpc(a.startsWith('cover:')?'unbound_shared_cover':a.startsWith('guest:')?'unbound_shared_guest_link':['details','add_child','delete_entry','restore_entry'].includes(a)?'unbound_shared_page_items':pageActions.has(a)?'unbound_shared_page':'unbound_shared_note',{a:a.startsWith('guest:')||a.startsWith('cover:')?a.slice(6):a,p}));
   if(Accounts.user?.id!==uid)throw Error('Account changed. Open Shared Notes again.');
   if(res.error){
    if(res.error.code==='PGRST202'||res.error.code==='42883')throw Error('Shared Notes is not enabled on this server yet.');
@@ -97,7 +136,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  };
  function scope(){
   const id=Accounts.user?.id??null;
-  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;guestLinks.clear();historyByNote.clear();shoppingViews.clear();shoppingExpanded.clear();shoppingLoads.clear();shoppingWrites.clear();shoppingEpochs.clear();clearSharedPhotoCache();coverArt=null;cache=[];current=null;screen=null;last=0;loading=null;request++;}
+  if(id!==owner){if(root()&&modal.open)modal.close();owner=id;cloudGate=createSharedCloudGate(now);guestLinks.clear();historyByNote.clear();shoppingViews.clear();shoppingExpanded.clear();shoppingLoads.clear();shoppingWrites.clear();shoppingEpochs.clear();clearSharedPhotoCache();coverArt=null;cache=[];current=null;screen=null;last=0;loading=null;request++;}
   return id;
  }
  function paintPins(){
@@ -106,7 +145,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    const hasHub=[...document.querySelectorAll('[data-shared-shopping-day]')].some(x=>x.dataset.sharedShoppingDay===day);
    const pins=pinsForDate(cache,day).filter(n=>!hasHub||!isShoppingPin(n));
    el.hidden=!pins.length;
-   el.innerHTML=pins.length?`<section class="shared-calendar"><strong>${gift} Shared Notes</strong>${pins.map(n=>`<div class="shared-calendar-pin"><button type="button" data-shared-open="${esc(n.id)}">${esc(n.title)} <span aria-hidden="true">›</span></button><button type="button" class="shared-unpin" data-shared-unpin="${esc(n.id)}" aria-label="Remove ${esc(n.title)} from calendar" title="Remove from calendar">×</button></div>`).join('')}</section>`:'';
+   el.innerHTML=pins.length?`<section class="shared-calendar"><strong>${gift} Shared Notes</strong>${cloudGate.paused?'<small role="status">Shared updates paused · showing last checked pins</small>':''}${pins.map(n=>`<div class="shared-calendar-pin"><button type="button" data-shared-open="${esc(n.id)}">${esc(n.title)} <span aria-hidden="true">›</span></button><button type="button" class="shared-unpin" data-shared-unpin="${esc(n.id)}" aria-label="Remove ${esc(n.title)} from calendar" title="Remove from calendar">×</button></div>`).join('')}</section>`:'';
   });
   document.querySelectorAll('[data-shared-shopping-day]').forEach(el=>{
    const pins=pinsForDate(cache,el.dataset.sharedShoppingDay).filter(isShoppingPin);
@@ -138,14 +177,14 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   });
  }
  async function loadShoppingPin(id){
-  if(shoppingLoads.has(id)||shoppingWrites.has(id)||!scope())return;
+  if(shoppingLoads.has(id)||shoppingWrites.has(id)||!scope()||cloudGate.paused)return;
   const uid=owner,epoch=shoppingEpochs.get(id)||0;shoppingLoads.add(id);
   try{
    const note=await readPage(id);
    if(owner!==uid||Accounts.user?.id!==uid||(shoppingEpochs.get(id)||0)!==epoch)return;
    let cover=shoppingViews.get(id)?.cover;
    if(cover===undefined){
-    try{const result=await api('cover:read',{id});cover=result?.jpeg?'data:image/jpeg;base64,'+result.jpeg:'';}catch{cover='';}
+    try{const result=await api('cover:read',{id});cover=result?.jpeg?'data:image/jpeg;base64,'+result.jpeg:'';}catch(error){if(!error?.sharedPaused)cover='';}
    }
    if(owner!==uid||Accounts.user?.id!==uid||(shoppingEpochs.get(id)||0)!==epoch)return;
    if(shoppingViews.size>=12&&!shoppingViews.has(id))shoppingViews.delete(shoppingViews.keys().next().value);
@@ -175,13 +214,16 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  async function refreshPins(force=false){
   if(!scope()){paintPins();return;}
   if(loading){paintPins();return loading;}
-  if(!force&&Date.now()-last<30000){paintPins();return;}
+  if(cloudGate.paused){paintPins();return;}
+  if(!force&&now()-last<30000){paintPins();return;}
   const uid=owner,epoch=cacheEpoch;
-  const p=api('list').then(next=>{if(scope()===uid&&epoch===cacheEpoch){cache=next;last=Date.now();paintPins();}}).catch(()=>{if(scope()===uid&&epoch===cacheEpoch){cache=[];last=Date.now();paintPins();}}).finally(()=>{if(loading===p)loading=null;});
+  const p=api('list').then(next=>{if(scope()===uid&&epoch===cacheEpoch){cache=next;last=now();paintPins();}}).catch(error=>{if(scope()===uid&&epoch===cacheEpoch){if(!error?.sharedPaused)cache=[];last=now();paintPins();}}).finally(()=>{if(loading===p)loading=null;});
   loading=p;return p;
  }
  async function readPage(id){
-  const [note,extra]=await Promise.all([api('read',{id}),api('details',{id})]);
+  // After a pause let one read probe the service first; only load details
+  // when that succeeds. Normal connected reads still execute in parallel.
+  const [note,extra]=cloudGate.needsProbe?[await api('read',{id}),await api('details',{id})]:await Promise.all([api('read',{id}),api('details',{id})]);
   return {...note,...extra,pinMode:note.mode};
  }
  const controls=(e,editable=true)=>`<details class="shared-item-menu"><summary aria-label="Entry options" title="Entry options">⋯</summary><div>${editable?`<button type="button" data-s-note="edit" data-entry-id="${esc(e.id)}">Edit</button>`:''}<button type="button" data-s-note="delete_entry" data-entry-id="${esc(e.id)}">Remove</button></div></details>`;
@@ -388,8 +430,8 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
   try {
    const data=id?await readPage(id):await api('list');
    if(turn!==request||!root()||!modal.open)return;
-   if(id){current=data;detailView(data);void loadCover(id,turn);}else{cache=data;last=Date.now();listView();paintPins();}
-  }catch(e){if(turn===request&&root()&&modal.open)notice(e.message);}
+   if(id){current=data;detailView(data);void loadCover(id,turn);}else{cache=data;last=now();listView();paintPins();}
+  }catch(e){if(turn===request&&root()&&modal.open){if(!id&&e?.sharedPaused&&cache.length)listView();notice(e.message);}}
  }
  function openChecklist(title,items,{coverPhoto='',day='',recipe=null,recipes=[]}={}){
   const pinDay=/^\d{4}-\d{2}-\d{2}$/u.test(day)&&Number.isFinite(Date.parse(day))?day:'';
@@ -456,6 +498,7 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
    }catch(e){
     if(active()){
      if(noteId){notice('The note was created, but not all items or the calendar pin could be confirmed. Retry to finish, or open the saved note.');button.textContent='Retry setup';}
+     else if(e?.unsent){creationAttempted=false;notice(e.message);}
      else notice('Creation could not be confirmed. Check Shared Notes before trying again, to avoid creating a duplicate.');
     }
    }finally{busy=false;creating=false;if(active()){button.disabled=creationAttempted&&!noteId;openButton.disabled=false;}void refreshPins(true);}
@@ -463,11 +506,12 @@ export function createSharedNotes({openModal,modal,accounts:Accounts}) {
  }
  async function poll(){
   if(!modal.open||!root()||!current||busy||document.hidden)return;
-  if(!scope())return;
+  if(!scope()||cloudGate.paused)return;
   const id=current.id,turn=request;
   try{
    const changed=await readPage(id);
    if(turn!==request||busy||!root()||!modal.open)return;
+   if(root().querySelector('[data-shared-status]')?.textContent?.startsWith('Shared Notes cloud'))notice('Shared Notes connection restored.');
    const lists=[...root().querySelectorAll('[data-shared-rows]')];
    if(lists.every(list=>!list.contains(document.activeElement)&&!list.querySelector('form[data-shared-form=edit],details.shared-nested-tools[open]'))&&JSON.stringify(current.entries)!==JSON.stringify(changed.entries)){
     current.entries=changed.entries;current.blocks=changed.blocks;current.parents=changed.parents;for(const list of lists)list.innerHTML=rows(changed);bindPhotos();

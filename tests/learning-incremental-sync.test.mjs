@@ -63,9 +63,10 @@ test('real SQL migration: isolated accounts, atomic receipt, two devices, old-ve
     throw Error('unexpected rpc');
    }catch(e){return {error:e};}
   }};
+  let syncNow=1700000000000;
   function device(){
    let state=empty(),conflicts=[];
-   const eng=createSync({client,getState:()=>state,empty,setCloud:m=>state._cloud=m,apply:(d,m)=>state={...d,_cloud:m},persist:async()=>{},status:()=>{},conflict:c=>conflicts=c.conflicts});
+   const eng=createSync({client,now:()=>syncNow,getState:()=>state,empty,setCloud:m=>state._cloud=m,apply:(d,m)=>state={...d,_cloud:m},persist:async()=>{},status:()=>{},conflict:c=>conflicts=c.conflicts});
    return {eng,get state(){return state;},get conflicts(){return conflicts;}};
   }
   const d1=device(),d2=device();await d1.eng.sync();await d2.eng.sync();
@@ -74,7 +75,7 @@ test('real SQL migration: isolated accounts, atomic receipt, two devices, old-ve
   assert(d1.eng.usage.learningWrites===1);
   calls.length=0;await d2.eng.sync();assert(calls.includes('read_learning_changes'));assert(!calls.includes('data,revision'));assert.equal(d2.state.entries[key('a')].sides[0],'from desktop');
   // Device 2 makes an offline edit; desktop deletes a different card.
-  d2.state.entries[key('b')]=card('b','offline phone');offline=true;assert((await d2.eng.sync())?.error);offline=false;
+  d2.state.entries[key('b')]=card('b','offline phone');offline=true;assert((await d2.eng.sync())?.error);offline=false;syncNow+=20000;
   d1.state.entries[key('a')].deleted=true;await d1.eng.sync();
   await d2.eng.sync();await d1.eng.sync();assert.equal(d1.state.entries[key('b')].sides[0],'offline phone');assert.equal(d2.state.entries[key('a')].deleted,true);
   // A legacy full save leaves a journal gap: old/new client compatibility.
@@ -87,7 +88,7 @@ test('real SQL migration: isolated accounts, atomic receipt, two devices, old-ve
   d2.state.entries[key('b')]=card('b','pending');offline=true;calls.length=0;assert((await d2.eng.sync())?.error);
   assert(calls.includes('patch_learning_records'));assert(!calls.includes('save_notebook'));
   assert.equal((await db.query('select revision from public.notebooks')).rows[0].revision,remote);
-  offline=false;await d2.eng.sync();assert.equal(d2.state.entries[key('b')].sides[0],'pending');
+  offline=false;syncNow+=20000;await d2.eng.sync();assert.equal(d2.state.entries[key('b')].sides[0],'pending');
   await db.exec('reset role;set role anon');
   await assert.rejects(db.query('select public.read_learning_changes(1)'),/permission denied/);
  }finally{await db.close();delete globalThis.navigator;}

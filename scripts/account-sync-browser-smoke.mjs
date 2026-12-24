@@ -57,6 +57,8 @@ async function scenario({name,initialState,read,holdFirstRead=false,holdSecondRe
   blockedExternal.push(u.origin+u.pathname);return route.abort();
  });
  try{
+  // Install the clock before the module captures its Date.now dependency.
+  await page.clock.setFixedTime(new Date());
   await page.goto(origin,{waitUntil:'commit'});
   await page.locator('#account-open').waitFor();
   if(holdFirstRead)releaseFirst();
@@ -87,11 +89,24 @@ try{
   assert.match(await status.innerText(),/Some changes need attention/);
   const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
   assert.equal(stored.tasks[0].title,writing);assert.equal(stored.entries['synthetic-note'],writing);
+  assert.match(await status.innerText(),/Automatic checks are paused/);
+  // Clicking immediately must not generate traffic. Advance time without
+  // firing polling timers before retrying the deliberately failed request.
   await page.getByRole('button',{name:'Try Again'}).click();
+  assert.equal(counts().reads,1,'manual retry obeys cooldown');
+  const allowRetry=async attempts=>{
+    await page.waitForFunction(({key,attempts})=>JSON.parse(localStorage.getItem(key+'-cloud-retry-v1')||'null')?.attempts===attempts,{key:storageKey,attempts});
+    const at=await page.evaluate(key=>JSON.parse(localStorage.getItem(key+'-cloud-retry-v1')).manualAfter,storageKey);
+    await page.clock.setFixedTime(new Date(at+1));
+  };
+  await allowRetry(1);
+  await page.getByRole('button',{name:'Try Again'}).click();
+  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key+'-cloud-retry-v1')||'null')?.attempts===2,storageKey);
   await page.getByRole('button',{name:'Try Again'}).waitFor();
   assert.equal(counts().reads,2,'each retry performs exactly one request');
   assert.match(await status.innerText(),/Some changes need attention/);
   const stillStored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);assert.equal(stillStored.entries['synthetic-note'],writing);
+  await allowRetry(2);
   await page.getByRole('button',{name:'Try Again'}).click();
   await page.getByText('Everything is up to date',{exact:false}).waitFor();
   assert.equal(counts().reads,4,'the confirmed write includes a read-back verification');assert.equal(counts().rpcs,1);

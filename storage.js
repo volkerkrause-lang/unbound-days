@@ -73,8 +73,96 @@ export async function writeMirror(data,key='latest',options={}){
     }
     put();
    };
+  }else if(Object.hasOwn(options,'expectedHistoryRevision')){
+   const read=store.get(key);
+   read.onsuccess=()=>{
+    const expected=options.expectedHistoryRevision,current=read.result;
+    const matches=expected===null?current===undefined||current===null:
+     current?.format===LOCAL_HISTORY_FORMAT&&current.revision===expected;
+    if(!matches){refused=Object.assign(Error('Recent saved copies changed in another tab'),{code:'newer_local_history'});t.abort();return;}
+    put();
+   };
   }else put();
  });
 }
 
 export async function deleteMirror(key){const db=await open();return new Promise((resolve,reject)=>{const t=db.transaction('copies','readwrite');t.objectStore('copies').delete(key);t.oncomplete=resolve;t.onabort=t.onerror=()=>reject(t.error||Error('Could not delete local recovery copy'));});}
+
+// Recent saved copies are separate from the primary notebook and cloud data.
+// Keep the same account-specific history key in the recovery database; never
+// read or write another account's history from this controller.
+export const LOCAL_HISTORY_FORMAT='unbound-local-history-v1';
+const validHistoryRecord=row=>validNotebook(row?.data)&&Number.isFinite(Date.parse(row?.time));
+const historyRecords=value=>Array.isArray(value)?value.filter(validHistoryRecord):[];
+function exactHistoryRecord(row){return String(row.time)+'\n'+JSON.stringify(row.data);}
+function mergeHistory(...groups){
+ const byValue=new Map();
+ for(const group of groups)for(const row of historyRecords(group)){const key=exactHistoryRecord(row);if(!byValue.has(key))byValue.set(key,row);}
+ return [...byValue.values()].sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
+}
+const validEnvelope=value=>value?.format===LOCAL_HISTORY_FORMAT&&typeof value.revision==='string'&&value.revision&&
+ Array.isArray(value.records)&&value.records.every(validHistoryRecord);
+function sameHistory(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+export function createNotebookHistory({key,storage,read=readMirror,write=writeMirror,now=Date.now,revision=()=>crypto.randomUUID()}){
+ if(typeof key!=='string'||!key)throw Error('A notebook history key is required');
+ let tail=Promise.resolve(),known=[];
+ const queue=work=>{const pending=tail.then(work,work);tail=pending.catch(()=>{});return pending;};
+ function legacy(){
+  try{
+   const raw=storage.getItem(key);if(raw===null)return {raw,records:[],safe:true};
+   const value=JSON.parse(raw);
+   return {raw,records:historyRecords(value),safe:Array.isArray(value)&&value.every(validHistoryRecord)};
+  }catch{return {raw:null,records:[],safe:false};}
+ }
+ // Fallback when IndexedDB is full/unavailable: respect the existing five-copy
+ // limit and never overwrite corrupt or concurrently updated legacy records.
+ function fallback(row){
+  const old=legacy(),available=mergeHistory(known,old.records);
+  if(!row||!old.safe)return {records:available,confirmed:false};
+  try{
+   if(storage.getItem(key)!==old.raw)return {records:available,confirmed:false};
+   const records=mergeHistory([row],old.records).slice(0,5),raw=JSON.stringify(records);
+   storage.setItem(key,raw);
+   const confirmed=storage.getItem(key)===raw;
+   return {records:confirmed?mergeHistory(records,known).slice(0,5):available,confirmed};
+  }catch{return {records:available,confirmed:false};}
+ }
+ async function reconcileHistory(row){
+  for(let attempt=0;attempt<3;attempt++){
+   const old=legacy();let remote;
+   try{remote=await read(key);}catch{return fallback(row);}
+   // Never replace a history slot in an unknown/damaged format.
+   if(remote!=null&&!validEnvelope(remote))return fallback(row);
+   const existing=remote?.records||[];
+   const merged=mergeHistory(row?[row]:[],existing,old.records);
+   // Migration alone must preserve every distinct existing valid copy. The
+   // existing five-copy retention rule resumes when the user takes a new one.
+   const records=row?merged.slice(0,5):merged;
+   known=existing;
+   if(!row&&(old.raw===null||!old.safe&&sameHistory(records,existing)))return {records,confirmed:!!remote};
+   const envelope={format:LOCAL_HISTORY_FORMAT,revision:revision(),records};
+   try{
+    await write(envelope,key,{expectedHistoryRevision:remote?.revision??null});
+    const verified=await read(key);
+    if(!validEnvelope(verified)||verified.revision!==envelope.revision||!sameHistory(verified.records,records))return fallback(row);
+    // Only retire the legacy bytes if they were fully parsed and the exact
+    // raw string is still present after a transaction and durable readback.
+    if(old.safe&&old.raw!==null){try{if(storage.getItem(key)===old.raw)storage.removeItem(key);}catch{}}
+    known=records;return {records,confirmed:true};
+   }catch(error){if(error?.code==='newer_local_history')continue;return fallback(row);}
+  }
+  return fallback(row);
+ }
+ return {
+  list:()=>queue(async()=>(await reconcileHistory(null)).records),
+  // The capture is synchronous. Existing destructive editors may continue
+  // immediately; their pre-change state is already isolated from later edits.
+  append(data){
+   let row;
+   try{if(!validNotebook(data))return Promise.resolve(false);row={time:new Date(now()).toISOString(),data:structuredClone(data)};}
+   catch{return Promise.resolve(false);}
+   return queue(async()=>(await reconcileHistory(row)).confirmed);
+  },
+  settled:()=>tail
+ };
+}

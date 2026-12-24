@@ -33,7 +33,7 @@ async function installedResourceURLs(){
  let pending;listeners.install({waitUntil(promise){pending=promise}});
  await pending;
  assert.equal(installed,true);
- return {core,artwork};
+ return {core,artwork,listeners};
 }
 
 test('offline shell precaches each absolute core URL once; no desk or cover artwork is requested',async()=>{
@@ -47,7 +47,7 @@ test('offline shell precaches each absolute core URL once; no desk or cover artw
 
 test('offline shell contains exactly the active relative resource graph, without dead version aliases',async()=>{
  const {core}=await installedResourceURLs();
- const entries=['index.html','quick-capture.html','surveys.html','shared-note.html','shared-photo-picker.html','microsoft-calendar-return.html'];
+ const entries=['index.html','quick-capture.html','surveys.html','shared-note.html','shared-photo-picker.html','microsoft-calendar-return.html','onedrive-return.html'];
  const expected=new Set();
  const builtModules=new Set(['supabase-client.js','travel-extractor.js','survey-qr.js']);
  async function visit(specifier,base=root){
@@ -100,4 +100,11 @@ test('the desk availability probe does not request a second version of the image
  const desk=await readFile(new URL('../desk-background.js',import.meta.url),'utf8');
  assert.doesNotMatch(desk,/deskProbe\.src\s*=\s*deskAsset\s*\+/);
  assert.match(desk,/button\.addEventListener\('click',\(\)=>\{if\(!deskProbe\.hasAttribute\('src'\)\)deskProbe\.src=deskAsset;/);
+});
+
+test('OAuth callback and broker routes never use service-worker response cache',async()=>{
+ const {listeners}=await installedResourceURLs();
+ for(const path of ['api/google-oauth/callback?code=one&state=two','api/google-oauth/callback','?google-broker=connected','onedrive-return.html?code=one&state=two']){
+  let intercepted=false;listeners.fetch({request:new Request(root+path),respondWith(){intercepted=true;}});assert.equal(intercepted,false,path);
+ }
 });

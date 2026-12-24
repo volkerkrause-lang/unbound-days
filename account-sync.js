@@ -1,5 +1,5 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.373';
-import {shoppingListName} from './tasks.js?v=0.4.373';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.374';
+import {shoppingListName} from './tasks.js?v=0.4.374';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 // Keep the on-disk meal JSON string unchanged; decode validated records only for a three-way merge.
 const mealKey='meal-planner:data';
@@ -189,24 +189,88 @@ export function reconstructNotebookSectionDelta(base,revision,minRevision,value)
 }
 const missingLearningRPC=error=>['PGRST202','42883'].includes(error?.code);
 export const cloudSaveDelay=(first,now)=>Math.max(0,Math.min(3000,10000-(now-first)));
-export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null}){
+// Classify only transport/auth/quota failures here. A database validation or
+// revision conflict is NOT a transport outage and keeps its original semantics.
+export function cloudFailureKind(error,status){
+ const code=String(error?.code||''),http=Number(status??error?.status??error?.statusCode),message=String(error?.message||error||'');
+ if(http===402||http===429||/quota|rate.?limit|payment required|resource.?exhausted|usage limit|too many requests|bandwidth limit/i.test(message))return 'quota';
+ if(http===401||http===403||['PGRST301','PGRST302','PGRST303'].includes(code)||/jwt expired|invalid jwt|access token expired/i.test(message))return 'access';
+ if(http===0||http===408||http>=500||error?.name==='AbortError'||/failed to fetch|fetch failed|network|load failed|timed? ?out|service unavailable|bad gateway|gateway timeout|connection interrupted/i.test(message))return 'network';
+ return null;
+}
+const retryBounds={quota:[300000,7200000],access:[60000,1800000],network:[20000,1800000]};
+const maxRetryDelay=86400000;
+// Device/account scoped operational state only: no notebook bytes, tokens,
+// request URLs or provider error text. A reload must not reset a quota pause.
+function createCloudRetry({storage,key,now}){
+ let record=null;
+ const read=()=>{
+  if(!storage||!key)return;
+  try{
+   const value=JSON.parse(storage.getItem(key)||'null'),at=now();
+   if(!value||!Object.hasOwn(retryBounds,value.kind)||!Number.isInteger(value.attempts)||value.attempts<1||value.attempts>16||
+      !Number.isFinite(value.observedAt)||!Number.isFinite(value.until)||value.observedAt>at+60000||
+      value.until<=value.observedAt||value.until-value.observedAt>maxRetryDelay)return;
+   if(!record||value.observedAt>record.observedAt||value.observedAt===record.observedAt&&value.until>record.until)record=value;
+  }catch{/* private storage unavailable; use process-local pause */}
+ };
+ const write=value=>{record=value;try{if(storage&&key){if(value)storage.setItem(key,JSON.stringify(value));else storage.removeItem(key);}}catch{}};
+ const failure=(kind,error)=>{
+  read();const at=now(),attempts=Math.min(16,record?.kind===kind?(record.attempts||0)+1:1),[base,max]=retryBounds[kind];
+  let retryAfter=Number(error?.retryAfter);
+  if(!Number.isFinite(retryAfter)&&typeof error?.retryAfter==='string')retryAfter=(Date.parse(error.retryAfter)-at)/1000;
+  const absolute=Number(error?.retryAt);
+  const requested=Math.max(0,Number.isFinite(retryAfter)?retryAfter*1000:0,Number.isFinite(absolute)?absolute-at:0);
+  const delay=Math.min(maxRetryDelay,Math.max(requested,Math.min(max,base*2**(attempts-1))));
+  const manualAfter=at+Math.min(delay,Math.max(15000,Math.min(requested,maxRetryDelay)));
+  write({kind,attempts,observedAt:at,until:at+delay,manualAfter});
+ };
+ return {failure,success:startedAt=>{read();if(record&&record.observedAt<=startedAt)write(null);},get state(){read();return record&&{...record};},allowed(manual=false){
+  read();const at=now();return !record||at>=record.until||(manual&&at>=Math.max(record.observedAt+15000,Number(record.manualAfter)||0));
+ }};
+}
+
+export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null,retryStorage=null,now=Date.now}){
  let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true,expandedEntries=true,sectionProtocol=!!cacheIdentity;
  // Last validated server snapshot, scoped to this active sync engine only.
  // In a conflict the durable acknowledged base MUST stay at its old revision;
  // this separate in-memory copy avoids repeatedly downloading the same remote.
  let lastRemote=null;
  // Counts and estimated uncompressed JSON bytes only; never retain payloads or send analytics.
- const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,reopenReuse:0,downloadBytes:0,uploadBytes:0};
+ const usage={metadataReads:0,notebookReads:0,writes:0,receiptChecks:0,receiptConfirmed:0,learningReads:0,learningWrites:0,reopenReuse:0,downloadBytes:0,uploadBytes:0,failedAttempts:0,pausedChecks:0};
+ const retry=createCloudRetry({storage:retryStorage,key:cacheIdentity?scopeKey(cacheIdentity)+'-cloud-retry-v1':null,now});
+ const pauseStatus='Saved locally · cloud retry needed';
+ function transportError(result){
+  if(!result?.error)return;
+  const kind=cloudFailureKind(result.error,result.status);if(!kind)return;
+  throw Object.assign(new Error(result.error.message||'Cloud service unavailable'),{cloudKind:kind,status:result.status??result.error.status,code:result.error.code,retryAfter:result.error.retryAfter??result.headers?.get?.('Retry-After'),retryAt:result.error.retryAt});
+ }
+ async function cloudRequest(request){
+  try{const query=request();
+   // Supabase SDK 2.117 retries HTTP 503/520 and failed fetches by default.
+   // The notebook circuit owns retries instead; one attempt per operation.
+   const result=await (typeof query?.retry==='function'?query.retry(false):query);transportError(result);return result;}
+  catch(error){const kind=error?.cloudKind||cloudFailureKind(error);if(!kind||error?.cloudKind)throw error;
+   throw Object.assign(new Error(error?.message||'Cloud service unavailable'),{cloudKind:kind,status:error?.status,code:error?.code,retryAfter:error?.retryAfter,retryAt:error?.retryAt});
+  }
+ }
+ function handleFailure(error,label='Saving failed – retry required'){
+  if(!active()||blocked())return {error};
+  usage.failedAttempts++;const kind=error?.cloudKind;
+  if(kind){retry.failure(kind,error);lastStage='cloud paused · '+kind;status(label.startsWith('Cloud conflict')?label:pauseStatus);}
+  else status(label);
+  return {error};
+ }
  const bytes=value=>{try{return new TextEncoder().encode(JSON.stringify(value)??'').byteLength;}catch{return 0;}};
  async function selectNotebook(columns,kind){
   usage[kind]++;
-  const result=await client.from('notebooks').select(columns).limit(1);
+  const result=await cloudRequest(()=>client.from('notebooks').select(columns).limit(1));
   usage.downloadBytes+=bytes(result.data);
   return result;
  }
  async function writeNotebook(args,name='save_notebook'){
   usage.writes++;if(name==='patch_learning_records')usage.learningWrites++;usage.uploadBytes+=bytes(args);
-  const result=await client.rpc(name,args);
+  const result=await cloudRequest(()=>client.rpc(name,args));
   usage.downloadBytes+=bytes(result.data);
   return result;
  }
@@ -215,7 +279,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
  // Fall back to the old full comparison on missing/unsupported/stale receipts.
  async function verifySave(revision,requestId,content){
   let receipt;
-  try{receipt=await selectNotebook('revision,last_request','receiptChecks');}catch{}
+  try{receipt=await selectNotebook('revision,last_request','receiptChecks');}catch(error){if(error?.cloudKind)throw error;}
   const row=receipt?.data?.[0];
   if(!receipt?.error&&row&&Number(row.revision)===revision&&row.last_request===requestId&&
    (!Object.hasOwn(row,'data')||sameNotebookValue(row.data,storedContent(content)))){
@@ -259,7 +323,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     try{
      usage.learningReads++;
      const params={p_base_revision:Number(cached.revision)};usage.uploadBytes+=bytes(params);
-     delta=await client.rpc('read_learning_changes',params);
+     delta=await cloudRequest(()=>client.rpc('read_learning_changes',params));
      usage.downloadBytes+=bytes(delta.data);
      if(missingLearningRPC(delta.error))learningProtocol=false;
      if(!delta.error){
@@ -270,7 +334,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
        requireFullRead=false;if(verifiedReopen)usage.reopenReuse++;lastRemote=reconstructed;return reconstructed;
       }
      }
-    }catch{/* Read-only capability probe failed. Full read is always safe. */}
+    }catch(error){if(error?.cloudKind)throw error;/* Unsupported/invalid delta: use the compatible full read. */}
    }
   }
   const {data:rows,error}=await selectNotebook('data,revision','notebookReads');if(error)throw error;
@@ -284,12 +348,14 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   if(!active()||blocked())return;
   flushRender();if(!globalThis.navigator?.onLine)return;
   clearTimeout(timer);queuedAt=null;
-  if(busy){again=true;return;}busy=true;status('Checking cloud…');
-  let rounds=0;
+  if(busy){again=true;return;}
+  if(!retry.allowed(options.manual===true||options.force===true)){usage.pausedChecks++;lastStage='cloud paused · '+retry.state.kind;status(pauseStatus);return {paused:true,retryAt:retry.state.until};}
+  const startedAt=now();busy=true;status('Checking cloud…');
+  let rounds=0,failed=false,serviceRead=false;
   try{
    do{
     if(++rounds>3){status('Cloud busy · retry shortly');break;}
-      again=false;lastStage='read notebook';const remote=await readRemote(options.force===true);
+      again=false;lastStage='read notebook';const remote=await readRemote(options.force===true);serviceRead=true;
     if(!active())return;
     if(blocked()){status('Offline – changes pending');return;}
     if(remote){lastStage='validate notebook';validate(remote.data);}
@@ -336,7 +402,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
        await persist();if(!active()||blocked())return;
        pendingRender=true;flushRender();
        again=true;continue;
-      }catch(error){if(active()&&!blocked())status(result.conflicts.length?'Cloud conflict · review in My Account':'Saving failed – retry required');return {error};}
+      }catch(error){failed=true;return handleFailure(error,result.conflicts.length?'Cloud conflict · review in My Account':'Saving failed – retry required');}
     }
     if(result.conflicts.length){
      const additions=independentDatedTasks(getState(),remote);
@@ -363,10 +429,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
         await persist();
        }
        again=true;continue;
-      }catch(error){
-       if(active()&&!blocked())status('Cloud conflict · review in My Account');
-       return {error};
-      }
+      }catch(error){failed=true;return handleFailure(error,'Cloud conflict · review in My Account');}
      }
      // A receiving device may have its own, unrelated notebook conflict.
      // Bring in only tasks that are new since its acknowledged base and
@@ -441,16 +504,16 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     again=!sameNotebookValue(cloudContent(getState()),content);
     status(again?'Cloud save pending':'Saved to cloud');
    }while(again&&active());
-  }catch(e){status('Saving failed – retry required');return {error:e};}
-  finally{busy=false;}
+  }catch(e){failed=true;return handleFailure(e);}
+  finally{if(serviceRead&&!failed&&active()&&!blocked())retry.success(startedAt);busy=false;}
  }
  function queue(){
-  status(globalThis.navigator?.onLine===false?'Offline – changes pending':'Saving…');
+  status(globalThis.navigator?.onLine===false?'Offline – changes pending':!retry.allowed()?pauseStatus:'Saving…');
   const now=performance.now();queuedAt??=now;clearTimeout(timer);
   // Writes are already local. Coalesce bursts but never postpone cloud work indefinitely.
   timer=setTimeout(sync,cloudSaveDelay(queuedAt,now));
  }
- return {sync,queue,flushRender,stop(){clearTimeout(timer);queuedAt=null;pendingRender=false;lastRemote=null;},get usage(){return {...usage};},get busy(){return busy;},get checked(){return checked;},get stage(){return lastStage;}};
+ return {sync,queue,flushRender,stop(){clearTimeout(timer);queuedAt=null;pendingRender=false;lastRemote=null;},get usage(){const pause=retry.state;return {...usage,retryActive:!!pause&&now()<pause.until};},get retry(){return retry.state;},get busy(){return busy;},get checked(){return checked;},get stage(){return lastStage;}};
 }
 
 // Restore device-only defaults before validating a cloud snapshot.
