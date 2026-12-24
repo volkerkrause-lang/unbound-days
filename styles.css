@@ -22126,3 +22126,59 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .backup-review-notice{margin:8px 0;padding:10px 12px;border-radius:9px;border:1px solid #dfc694;background:#fff4dc;color:#714b1f}
 .backup-review-notice[hidden]{display:none}
 .backup-review-notice p{font-size:12px;margin:4px 0 8px;line-height:1.4}
+
+/* Day disclosures share a left arrow and a full-width tappable heading.
+   Nested add, help, mode, progress and editing controls remain independent. */
+.section-calendar.view-day [data-day-section-header]{cursor:pointer}
+.section-calendar.view-day [data-day-section-header] .day-task-collapse{flex:0 0 26px;width:26px;min-width:26px;height:28px;padding:0;color:#687d70;background:transparent;border:0;font:20px/1 var(--serif)}
+.section-calendar.view-day .day-spread .day-agenda-header .day-heading-help::before{display:none}
+.section-calendar.view-day .day-spread .day-agenda-section.is-collapsed .day-agenda-header{margin-bottom:0}
+.section-calendar.view-day :is(#day-agenda-content,#day-notes-content,#day-empty-ritual-add,.ritual-add-small)[hidden]{display:none!important}
+.section-calendar.view-day .day-ink-section>.day-heading-help{display:flex;align-items:center;gap:6px;width:100%}
+.section-calendar.view-day .day-spread .empty-rituals>header{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0;width:100%}
+.section-calendar.view-day .day-spread .empty-rituals .ritual-hide{margin-left:auto}
+.idea-native-toolbar .idea-highlight-tool{width:52px;min-width:52px;color:#98702e;background:#f9edc8;border-radius:7px}
+.idea-native-toolbar .idea-highlight-tool.active{background:#efcd76;color:#76511c}
+.idea-native-toolbar .idea-highlight-tool small{font-size:10px}
+
+/* Keep the preserved calendar strokes out of the way while a previously
+   fixed-height agenda or notes area is folded. Expanding restores the ink. */
+.section-calendar.view-day .calendar-highlight-surface:has(.day-agenda-section.is-collapsed,.day-ink-section.is-collapsed)>#calendar-highlight-canvas{visibility:hidden}
+@media(max-width:600px){
+ .bright-ideas-enhanced .idea-native-toolbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .bright-ideas-enhanced .idea-native-toolbar :is(.idea-tool,.idea-colour,.paper-picker){width:100%;min-width:0;height:36px}
+ .bright-ideas-enhanced .idea-native-toolbar .idea-size-popover{position:absolute}
+}
+
+/* One quiet stationery control system for the Day headers. */
+.section-calendar.view-day{
+ --day-header-control-bg:#e6efe2;
+ --day-header-control-border:#b6c9b0;
+ --day-header-control-ink:#3f6247;
+ --day-header-control-selected:#cfe2c9;
+}
+.section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action,.day-agenda-mode){
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;
+ min-height:29px;padding:3px 7px;border:1px solid var(--day-header-control-border);
+ border-radius:6px;background:var(--day-header-control-bg);color:var(--day-header-control-ink);
+ font:600 11px var(--ui);text-decoration:none;
+}
+.section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action):hover{
+ background:var(--day-header-control-selected)
+}
+.section-calendar.view-day .day-agenda-mode{padding:2px;gap:2px}
+.section-calendar.view-day .day-agenda-mode button{
+ min-height:23px;padding:2px 6px;border:0;border-radius:4px;
+ background:transparent;color:var(--day-header-control-ink);font:600 11px var(--ui)
+}
+.section-calendar.view-day .day-agenda-mode button[aria-pressed=true]{
+ background:var(--day-header-control-selected);color:#315138;box-shadow:inset 0 0 0 1px #9bb495
+}
+.section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action,.day-agenda-mode button):focus-visible{
+ outline:2px solid #587c59;outline-offset:2px
+}
+@media(max-width:600px){
+ .section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action,.day-agenda-mode){font-size:10px;padding:2px 5px;gap:3px}
+ .section-calendar.view-day .day-agenda-mode{padding:2px;gap:2px}
+ .section-calendar.view-day .day-agenda-mode button{font-size:10px;padding:2px 4px}
+}

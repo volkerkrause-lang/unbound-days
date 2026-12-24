@@ -34,7 +34,7 @@ try {
     localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
     if(localStorage.getItem('unbound-days-v1'))return;
     localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:fixtures,events,notes:[],habits:[{id:'habit',title:'Synthetic habit',startDate:'2026-12-21',frequency:'daily',checks:[]}],entries:{},
-      ink:{['calendar-highlight:day:'+today]:[{color:'#91a58f',points:[{x:.1,y:.1,p:.5},{x:.2,y:.1,p:.5}]}]},
+      ink:{['calendar-highlight:day:'+today]:[{color:'#91a58f',points:[{x:.1,y:.1,p:.5},{x:.2,y:.1,p:.5}]}],['calendar-highlight:day:'+today+':timeline']:[{color:'#f4d36c',points:[{x:.2,y:.2,p:.5},{x:.4,y:.2,p:.5}]}]},
       settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   },{fixtures,events,today});
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
@@ -56,7 +56,7 @@ try {
   assert.equal(await page.locator('.agenda-item').count(),4);
   const central=page.locator('.day-ritual-centrepiece');
   assert.ok(await central.isVisible());
-  const geometry=await central.evaluate(el=>{const [a,b]=Array.from(el.children,x=>x.getBoundingClientRect());return {a:a.top,b:b.top,left:a.left,right:b.right,width:innerWidth,height:el.getBoundingClientRect().height,above:el.getBoundingClientRect().bottom<=document.querySelector('.calendar-highlight-tools').getBoundingClientRect().top}});
+  const geometry=await central.evaluate(el=>{const [a,b]=Array.from(el.children,x=>x.getBoundingClientRect());return {a:a.top,b:b.top,left:a.left,right:b.right,width:innerWidth,height:el.getBoundingClientRect().height,above:el.getBoundingClientRect().bottom<=document.querySelector('.calendar-highlight-surface').getBoundingClientRect().top}});
   assert.ok(Math.abs(geometry.a-geometry.b)<3&&geometry.left>=0&&geometry.right<=geometry.width+1&&geometry.above,'Both rituals form one central row outside the highlight surface');
   if(name==='mobile')assert.ok(geometry.height<=75,'Phone row remains compact');
   if(name==='desktop'||name==='ipad-portrait'||name==='mobile')await page.screenshot({path:'/tmp/day-central-'+name+'.png'});
@@ -144,30 +144,13 @@ try {
   assert.equal(await page.locator('#event-form [name="title"]').inputValue(),'Morning meeting');
   await page.locator('#modal-content .modal-head [data-action="close-modal"]').click();
   await page.locator('#event-form').waitFor({state:'hidden'});
-  // Draw into the separate timeline surface, never the legacy List key.
-  const toggle=page.locator('[data-action="highlight-toggle"]');
-  await toggle.click();
-  await page.getByRole('button',{name:'Sage highlight',exact:true}).click();
+  // Day highlight creation has moved to Notes & Ideas. Old List and Timeline strokes remain available to view.
+  assert.equal(await page.locator('[data-action="highlight-toggle"]').count(),0);
   const canvas=page.locator('#calendar-highlight-canvas');
-  // In landscape the notebook's fixed chrome may partly cover the canvas.
-  // Hit-test an actually exposed canvas region instead of clicking its nominal
-  // bounding-box corner (which can be a notebook navigation control).
-  const point=await canvas.evaluate(c=>{
-    const r=c.getBoundingClientRect();
-    for(let y=Math.max(12,r.top+12);y<Math.min(innerHeight-12,r.bottom-12);y+=8){
-      for(let x=Math.max(12,r.left+12);x+80<Math.min(innerWidth-12,r.right-12);x+=8){
-        if([0,20,40,60,80].every(dx=>document.elementFromPoint(x+dx,y)===c))return {x,y};
-      }
-    }
-    return null;
-  });
-  assert.ok(point,'Expected an exposed 80px highlight canvas area');
-  const {x,y}=point;
-  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+80,y,{steps:8});await page.mouse.up();
-  await toggle.click();
+  assert.equal(await canvas.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
   const ink=(await saved()).ink;
   assert.deepEqual(ink[listKey],stroke,'The prior List highlight is untouched');
-  assert.ok(ink[timelineKey]?.length,'The timeline has its own highlight storage');
+  assert.equal(ink[timelineKey][0].color,'#f4d36c','The prior Timeline highlight is untouched');
   await clickAction('next');
   assert.equal(await timeline.locator('.day-timeline-now').evaluate(e=>e.hidden),true);
   await page.reload();await enterDay();

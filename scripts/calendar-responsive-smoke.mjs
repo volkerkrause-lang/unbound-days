@@ -14,6 +14,9 @@ try {
   await page.locator('[data-action="open"]').click();
   await page.locator('.bookmark-today').click();
   await page.getByLabel('Priority 1',{exact:true}).fill('Responsive writing');
+  assert.equal(await page.locator('[data-action="highlight-toggle"]').count(),0);
+  const weekView=page.locator('[data-mobile-view="week"]:visible,[data-view="week"]:visible').first();
+  await weekView.click();
   const picker=page.locator('#calendar-highlight-picker'),toggle=page.locator('[data-action="highlight-toggle"]');
   assert.equal(await picker.isVisible(),false);
   assert.ok((await page.locator('.calendar-highlight-tools').boundingBox()).height<60);
@@ -25,12 +28,13 @@ try {
   await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'false');
   await toggle.click();await page.keyboard.press('Escape');assert.equal(await picker.isVisible(),false);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
-  const key=Object.keys(saved.ink).find(k=>k.startsWith('calendar-highlight:day:'));
+  const key=Object.keys(saved.ink).find(k=>k.startsWith('calendar-highlight:week:'));
   assert.equal(saved.ink[key].at(-1).color,'#91a58f');
   await page.reload();
   await page.locator('[data-action="open"]').click();
   await page.locator('.bookmark-today').click();
   assert.equal(await page.getByLabel('Priority 1',{exact:true}).inputValue(),'Responsive writing');
+  await weekView.click();
   // Ink reload is painted on requestAnimationFrame after the canvas is sized.
   // Wait for the actual pixels (not a fixed sleep); still fail if ink never returns.
   await page.waitForFunction(()=>{

@@ -109,13 +109,15 @@ try{
    }
    await page.locator('[data-section="calendar"]').click();
    await page.locator('[data-view="day"]:visible,[data-mobile-view="day"]:visible').first().click();
+   assert.equal(await page.locator('[data-action="highlight-toggle"]').count(),0);
+   await page.locator('[data-view="week"]:visible,[data-mobile-view="week"]:visible').first().click();
    await page.locator('[data-action="highlight-toggle"]').click();
    await page.locator('[data-highlight-swatch]').first().click();
    const highlight=page.locator('#calendar-highlight-canvas');
    await penStroke(page,cdp,highlight);
    console.log('Calendar stroke done');
-   await page.waitForFunction(KEY=>Object.keys(JSON.parse(localStorage.getItem(KEY)).ink).some(k=>k.startsWith('calendar-highlight:day:')),KEY);
-   const calendarKey=Object.keys(await readInk(page)).find(k=>k.startsWith('calendar-highlight:day:'));
+   await page.waitForFunction(KEY=>Object.keys(JSON.parse(localStorage.getItem(KEY)).ink).some(k=>k.startsWith('calendar-highlight:week:')),KEY);
+   const calendarKey=Object.keys(await readInk(page)).find(k=>k.startsWith('calendar-highlight:week:'));
    await waitCount(page,calendarKey,1);
    line=(await saved(page,calendarKey))[0].points;
    assert.ok(line.length>=2);
@@ -135,6 +137,7 @@ try{
    await page.locator('[data-action="highlight-toggle"]').click();
    let dayKey;
    if(process.env.UNBOUND_TEST_EXTRA_INK==='1'){
+   await page.locator('[data-view="day"]:visible,[data-mobile-view="day"]:visible').first().click();
    const dayToggle=page.locator('[data-toggle-day-ink]');
    await dayToggle.click();
    const dayCanvas=page.locator('#day-ink-canvas');
