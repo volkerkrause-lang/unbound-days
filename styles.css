@@ -22119,3 +22119,19 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .ritual-progress-bars>div{grid-template-columns:minmax(0,1fr) minmax(40px,1fr) auto}
 .ritual-progress-bars small{white-space:nowrap}
 @media(max-width:600px){.ritual-insights-button{font-size:10px;padding:2px 4px;gap:3px}.daily-rituals header{flex-wrap:wrap}.ritual-count{white-space:nowrap}.ritual-progress-link{font-size:10px}}
+
+/* A paused legacy backup review is discoverable without interrupting editing. */
+.app-bar [data-action='settings'][data-backup-review-needed]{position:relative}
+.app-bar [data-action='settings'][data-backup-review-needed]::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;background:#eab454;border:1px solid #77521f;border-radius:50%;pointer-events:none}
+.backup-review-notice{margin:8px 0;padding:10px 12px;border-radius:9px;border:1px solid #dfc694;background:#fff4dc;color:#714b1f}
+.backup-review-notice[hidden]{display:none}
+.backup-review-notice p{font-size:12px;margin:4px 0 8px;line-height:1.4}
+.backup-review-form .sync-conflict{min-width:0;overflow-wrap:anywhere}
+.backup-review-form .sync-conflict legend{font:600 15px/1.35 var(--ui);color:#45634f;max-width:100%}
+.backup-review-form .sync-conflict label{display:flex;align-items:center;gap:8px;min-height:36px;margin:2px 0;font-weight:600}
+.backup-review-form .sync-conflict input[type=radio]{flex:none;width:19px;height:19px;accent-color:#436d57}
+.backup-review-preview,.backup-review-deleted,.backup-review-form .sync-conflict>pre{display:block;padding:8px 10px;border-radius:7px;background:#f1f3eb;color:#344b3b;margin:0 0 7px}
+.backup-review-preview small{display:block;font:11px var(--ui);color:#666d62;margin-top:3px}
+.backup-review-preview p{margin:4px 0 0}
+.backup-review-deleted{color:#81582d;background:#fcf1dc}
+.backup-review-detail summary{font-size:11px;cursor:pointer;color:#647660;margin:4px 0 9px}

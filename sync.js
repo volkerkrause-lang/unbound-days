@@ -1,4 +1,4 @@
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.377';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.378';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -89,3 +89,27 @@ export function resolveConflict(data,conflict,choice){
 }
 export const unwrapBackup=x=>x?.format==='unbound-days-snapshot-v2'?x.data:x;
 
+
+// A legacy Drive/Dropbox archive is not a live revision journal. Pause its
+// automatic reconciliation after an ambiguous change until explicit review.
+// The marker contains no notebook data and is local to this notebook/provider.
+export function createBackupReviewState(storage){
+ const memory=new Set();
+ const key=(scope,provider)=>scope+'-legacy-backup-review-v1-'+(provider==='dropbox'?'dropbox':'google');
+ return {
+  pending(scope,provider){const k=key(scope,provider);try{return memory.has(k)||storage.getItem(k)==='pending';}catch{return memory.has(k);}},
+  mark(scope,provider){const k=key(scope,provider);memory.add(k);try{storage.setItem(k,'pending');}catch{}},
+  clear(scope,provider){const k=key(scope,provider);memory.delete(k);try{storage.removeItem(k);}catch{}}
+ };
+}
+
+export function backupConflictLabel(conflict,local,remote){
+ const [group,id,...fields]=conflict.path;
+ const names={tasks:'Task',events:'Appointment',notes:'Note',collections:'Collection',habits:'Ritual',bookmarks:'Bookmark',settings:'Setting',entries:'Notebook entry',ink:'Handwriting',travel:'Travel',trash:'Recently deleted'};
+ const name=names[group]||'Notebook change';
+ const item=[conflict.local,conflict.remote,Array.isArray(local?.[group])&&local[group].find(x=>x?.id===id),Array.isArray(remote?.[group])&&remote[group].find(x=>x?.id===id)].find(x=>x&&typeof x==='object'&&typeof (x.title||x.name)==='string');
+ const title=item&&(item.title||item.name);
+ const field=fields.length?fields.at(-1):group==='settings'?id:'';
+ const friendly=typeof field==='string'?field.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' ').toLowerCase():'';
+ return name+(title?': '+title:'')+(friendly?' · '+friendly:'');
+}
