@@ -7,7 +7,7 @@ const root=fileURLToPath(new URL('../_site/',import.meta.url));
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4212/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try {
- for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['desktop',1440,1000,false]]){
+ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',390,844,true],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['desktop',1440,1000,false]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
   await page.route('**/*',async r=>{
@@ -38,6 +38,13 @@ try {
   await sheet.getByText('0 appointments · 1 reminder',{exact:true}).waitFor();
   assert.ok(await sheet.locator('.ritual-extra-strip').getByText('Habits',{exact:true}).isVisible());
   await look.getByText('Next 7 days · 2 appointments',{exact:true}).waitFor();
+  assert.ok(await look.getByText('Look ahead',{exact:true}).isVisible());
+  assert.ok(await look.getByText('Choose dates · Pin countdowns',{exact:true}).isVisible());
+  assert.equal(await look.evaluate(el=>el.open),false);
+  assert.ok(await look.evaluate(el=>el.getBoundingClientRect().top<el.closest('[data-day-ritual-sheet]').querySelector('.ritual-step-1').getBoundingClientRect().top));
+  const fits=()=>sheet.evaluate(el=>{const modal=el.closest('dialog');return {fits:el.scrollWidth<=el.clientWidth+2&&modal.scrollWidth<=modal.clientWidth+2,modal:[modal.scrollWidth,modal.clientWidth],sheet:[el.scrollWidth,el.clientWidth]}});
+  let layout=await fits();assert.ok(layout.fits,JSON.stringify(layout));
+  await page.screenshot({path:'/tmp/lookahead-closed-'+name+'.png'});
   await look.locator('summary').first().click();
   await look.getByRole('button',{name:'Pin Christmas as countdown'}).click();
   await look.getByRole('button',{name:'Unpin Christmas as countdown'}).waitFor();
@@ -47,11 +54,26 @@ try {
   await look.getByRole('button',{name:'Unpin Birthday as countdown'}).waitFor();
   await page.screenshot({path:'/tmp/countdown-lookahead-'+name+'.png'});
   await look.getByRole('button',{name:'Custom',exact:true}).click();
+  layout=await fits();assert.ok(layout.fits,JSON.stringify(layout));
   await look.getByLabel('Look ahead from').fill('2027-01-01');
   await look.getByLabel('Look ahead to').fill('2027-01-15');
   await look.getByRole('button',{name:'Show',exact:true}).click();
   await look.getByText('Selected dates · 1 appointment',{exact:true}).waitFor();
   assert.equal(await look.getByRole('button',{name:'Unpin Christmas as countdown'}).count(),0);
+  await sheet.locator('.ritual-customise summary').click();
+  await sheet.getByLabel('Open Look ahead by default').check();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).settings.dayRitualStrips?.open?.weeklyExpanded===true);
+  await sheet.getByRole('button',{name:'Back to calendar'}).click();
+  await page.locator('[data-action="open-day-ritual"]').click();
+  assert.equal(await look.evaluate(el=>el.open),true);
+  await sheet.locator('.ritual-customise summary').click();
+  await sheet.getByLabel('Open Look ahead by default').uncheck();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).settings.dayRitualStrips?.open?.weeklyExpanded===false);
+  await sheet.getByLabel('Look ahead (appointments)',{exact:true}).uncheck();
+  await look.waitFor({state:'hidden'});
+  await sheet.getByLabel('Look ahead (appointments)',{exact:true}).check();
+  await look.waitFor({state:'visible'});
+  assert.equal(await look.evaluate(el=>el.open),false);
   await sheet.getByRole('button',{name:'Back to calendar'}).click();
   const strip=page.locator('.day-countdown-strip');
   await strip.getByText('Christmas',{exact:true}).waitFor();
