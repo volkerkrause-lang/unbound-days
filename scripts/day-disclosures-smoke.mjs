@@ -32,6 +32,9 @@ try{
   const before=(await stored()).ink[legacyKey];
   const buttons=await page.evaluate(()=>['.ritual-insights-button','.day-task-heading>.text-action','.day-agenda-mode button[aria-pressed=true]'].map(sel=>{const e=document.querySelector(sel),c=getComputedStyle(e);return{background:c.backgroundImage,shadow:c.boxShadow,color:c.color,right:e.getBoundingClientRect().right}}));
   assert.equal(new Set(buttons.map(b=>b.background)).size,3,'Distinct brass, blue steel and silver finishes');
+  const dimensions=await page.evaluate(()=>['.ritual-insights-button','.day-task-heading>.text-action'].map(sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{width:r.width,height:r.height}}));
+  assert.deepEqual(dimensions[0],dimensions[1],'Progress and Task buttons have identical dimensions');
+
   assert.ok(buttons.every(b=>b.background.includes('linear-gradient')&&b.shadow!=='none'&&b.right<=width+1),'Raised, visible controls');
   await page.locator('.day-agenda-header').scrollIntoViewIfNeeded();
   await page.screenshot({path:'/tmp/ringbound-metal-'+name+'.png'});
