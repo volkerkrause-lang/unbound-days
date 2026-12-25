@@ -53,3 +53,10 @@ test('unconfirmed file never gets a notebook reference',async()=>{
  let posts=0;const f={identity:'a',active:()=>true,request:async(path,options)=>{if(path.includes('generateIds'))return {ids:['x']};if(options.method==='POST'){posts++;throw Error('network');}throw Error('offline');}};
  await assert.rejects(uploadPrivateMedia(file,f),/could not be confirmed/);assert.equal(posts,1);
 });
+test('opaque diary media is permitted only with the encrypted container header',async()=>{
+ const encrypted=new File(['RBV1',new Uint8Array(48)],'ringbound-diary-example.rbvault',{type:'application/octet-stream'});
+ assert.doesNotThrow(()=>checkPrivateMediaFile(encrypted));
+ let calls=0;const request=async()=>{calls++;throw Error('unexpected');};
+ await assert.rejects(uploadPrivateMedia(new File(['plain private text'],'ringbound-diary-example.rbvault',{type:'application/octet-stream'}),{request,active:()=>true,identity:'a'}),/not encrypted/);assert.equal(calls,0);
+ assert.throws(()=>checkPrivateMediaFile(new File(['RBV1'],'arbitrary.bin',{type:'application/octet-stream'})),/supported image/);
+});
