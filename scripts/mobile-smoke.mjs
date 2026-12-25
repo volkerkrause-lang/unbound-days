@@ -32,7 +32,7 @@ try{
  await page.getByRole('button',{name:'Settings',exact:true}).click();
  assert.equal(await page.locator('#modal [data-action="personalize"]').count(),0);
  await page.getByRole('button',{name:'How to Use',exact:true}).click();
- await page.getByRole('heading',{name:'How to Use',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'How to use Ringbound',exact:true}).waitFor();
  await page.getByRole('button',{name:'Close',exact:true}).click();
  assert.equal(await page.locator('[data-action="fullscreen"]').count(),0);
  await page.getByRole('button',{name:'Close notebook and show cover',exact:true}).click();await page.locator('[data-action="open"]').waitFor();
