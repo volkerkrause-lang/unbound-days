@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDictation} from '../dictation.js';
+import {createDictation,prefersKeyboardDictation,keyboardDictationHint} from '../dictation.js';
 class Element extends EventTarget{
  constructor(){super();this.value='';this.isConnected=true;this.classes=new Set();this.classList={add:(...xs)=>xs.forEach(x=>this.classes.add(x)),remove:(...xs)=>xs.forEach(x=>this.classes.delete(x)),toggle:(x,on)=>on?this.classes.add(x):this.classes.delete(x)};this.style={};this.children=new Map();}
  setAttribute(){}setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b;}focus(){this.focusCount=(this.focusCount||0)+1;}remove(){this.isConnected=false;}contains(){return false;}
@@ -147,5 +147,25 @@ test('iPad field handoff waits for an asynchronous microphone release and ignore
   api.stop();api.start(b,button,opts);assert.equal(starts,2);
   await new Promise(resolve=>setTimeout(resolve,130));assert.equal(starts,3);
   rec.onresult(result('again'));assert.equal(b.value,'Second again');
+ }finally{api.destroy();}
+});
+
+
+test('Apple touch devices use keyboard dictation without starting browser recognition and retain the selected field',()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};
+ assert.equal(prefersKeyboardDictation({userAgent:'iPhone'}),true);
+ assert.equal(prefersKeyboardDictation({userAgent:'Safari',platform:'MacIntel',maxTouchPoints:5}),true);
+ assert.equal(prefersKeyboardDictation({userAgent:'Safari',platform:'MacIntel',maxTouchPoints:0}),false);
+ assert.equal(prefersKeyboardDictation({userAgent:'Android',platform:'Linux',maxTouchPoints:5}),false);
+ let constructors=0,message='',states=[];
+ const a=new Element(),b=new Element(),button=new Element();a.value='Existing text';
+ const api=createDictation({toast:m=>message=m,identity:()=>1,Recognition:()=>{constructors++;throw Error('Browser microphone should not start');}});
+ try{
+  const opts={preferNative:true,focusField:false,onStateChange:s=>states.push(s)};
+  assert.equal(api.start(a,button,opts),'native');assert.equal(a.focusCount,1);
+  assert.equal(api.start(b,button,opts),'native');assert.equal(b.focusCount,1);
+  assert.equal(api.start(a,button,opts),'native');assert.equal(a.focusCount,2);
+  assert.equal(constructors,0);assert.equal(a.value,'Existing text');assert.equal(b.value,'');
+  assert.equal(states.at(-1),'native');assert.equal(message,keyboardDictationHint);
  }finally{api.destroy();}
 });

@@ -148,11 +148,17 @@ try{
    await page.locator('[data-section="tasks"]').click();
    const taskNotes=page.locator('[data-task-notes="task-pencil-smoke"]');
    await taskNotes.focus();
-   await page.locator('.shared-write-tools [data-action="pencil"]').click();
+   await page.locator('.shared-write-tools:visible [data-action="pencil"]').click();
    const taskCanvas=page.locator('[data-task-note-canvas="task-pencil-smoke"]');
+   const toolbar=page.locator('.shared-write-tools:visible');
+   const boxes=await taskNotes.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.querySelector('canvas').getBoundingClientRect(),c=document.querySelector('.shared-write-tools:not([hidden])').getBoundingClientRect();return {canvasAligned:Math.abs(a.top-b.top)<2,toolbarAbove:c.bottom<=a.top};});
+   assert.deepEqual(boxes,{canvasAligned:true,toolbarAbove:true});
    await penStroke(page,cdp,taskCanvas);
    await waitCount(page,'task:task-pencil-smoke:ink',1);
    assert.equal(await taskNotes.inputValue(),'Original typed note');
+   assert.ok(await toolbar.isVisible(),'inking keeps the contextual controls available');
+   await toolbar.getByRole('button',{name:'Type',exact:true}).click();
+   assert.equal(await taskCanvas.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
    }
    await page.reload({waitUntil:'commit'});
    console.log('Reloaded');
