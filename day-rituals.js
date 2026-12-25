@@ -1,5 +1,5 @@
-import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.402';
-import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS} from './tasks.js?v=0.4.402';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.403';
+import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS} from './tasks.js?v=0.4.403';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -31,6 +31,21 @@ export function ritualTaskDate(task, day, mode, destination='next') {
 export function dayRitualKeys(day,entries={}) {
   if(!validDate(day))return null;
   return {priorities:Array.from({length:prioritySlotCount(day,entries)},(_,i)=>`day:${day}:priority:${i+1}`),intention:`day:${day}:intention`,evening:`day:${day}:evening-note`,opened:`day:${day}:ritual-opened`,closed:`day:${day}:ritual-closed`};
+}
+
+// Read the original date-bound fields directly. Intention and reflection
+// are not duplicated into the editable Notes value, so later edits remain
+// automatically reflected without losing existing writing.
+export function dailyDiarySections(day,entries={}){
+ const keys=dayRitualKeys(day,entries);if(!keys)return [];
+ return [["Morning intention",keys.intention],["Notes",`day:${day}:notes`],["Evening reflection",keys.evening]].flatMap(([label,key])=>{
+  const text=typeof entries[key]==='string'?entries[key].trim():'';return text?[{label,key,text}]:[];
+ });
+}
+export function dailyDiaryText(day,entries={},hasHandwriting=false){
+ const sections=dailyDiarySections(day,entries).map(({label,text})=>`${label}\n${text}`);
+ if(hasHandwriting)sections.push('Handwritten notes remain on the original calendar day.');
+ return sections.join('\n\n');
 }
 
 // Short, original notebook prompts; no quotes, AI calls or productivity scores.
@@ -75,7 +90,7 @@ export function ritualPriorityPatch(task, day, entries={}) {
 }
 
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.402';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.403';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;

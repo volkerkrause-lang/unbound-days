@@ -11,20 +11,20 @@ test('pinning, completing and archiving a form preserve writing and round-trip a
 
 test('unified application library preserves all routes and original artwork',()=>{
  const c=harness();c.shoppingIcon=()=>'<svg></svg>';
- assert.equal(templates.availableApplications.length,14);
+ assert.equal(templates.availableApplications.length,15);
  assert.deepEqual(templates.plannerCategories.map(c=>c.title),['Food & Cooking','Home & Garden','Travel','Finances','Health & Fitness','Learning','Planning & Projects']);
  const html=vm.runInContext('plannerCatalogue()',c);
- assert.equal((html.match(/data-library-open=/g)||[]).length,14);
+ assert.equal((html.match(/data-library-open=/g)||[]).length,15);
  for(const tool of templates.availableApplications){
   assert.ok(html.includes('data-library-open="'+tool.id+'"'));
   if(tool.picture){const bytes=fs.readFileSync(new URL('../'+tool.picture,import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.ok(bytes.length<80000);assert.ok(html.includes(tool.picture));}
  }
- assert.equal((html.match(/data-library-favourite=/g)||[]).length,14);
+ assert.equal((html.match(/data-library-favourite=/g)||[]).length,15);
  assert.equal(templates.legacyPlanningForms.length,38);
  assert.ok(!html.includes('My Favourites')&&!html.includes('Recently Used'));
 });
 test('search across categories, filters and shared membership',()=>{
- for(const [query,id] of [['watering','verdant'],['flowers','verdant'],['dinner','meal-week'],['budgeting','household-budget'],['saving money','savings-finder'],['memorising','learning-trainer']]){
+ for(const [query,id] of [['watering','verdant'],['flowers','verdant'],['dinner','meal-week'],['budgeting','household-budget'],['saving money','savings-finder'],['memorising','learning-trainer'],['journal','diary']]){
   assert.ok(templates.libraryApplications(query).some(t=>t.id===id),query);
  }
  assert.ok(templates.libraryApplications('', 'home').some(t=>t.id==='diy-workshop'));
@@ -52,11 +52,11 @@ test('every legacy form has an actual editable flow and a nonempty category',()=
  }
 });
 test('original twelve art assets and the existing dedicated routes remain unchanged',()=>{
- const expected={verdant:'verdant','savings-finder':'savings','diy-workshop':'diy','learning-trainer':'learning','shopping-list':'shopping','travel-planner':'travel','meal-week':'meals'};
+ const expected={verdant:'verdant','savings-finder':'savings','diy-workshop':'diy','learning-trainer':'learning','shopping-list':'shopping','travel-planner':'travel','meal-week':'meals',diary:'diary'};
  for(const [id,mode] of Object.entries(expected))assert.equal(templates.applicationRegistry.find(t=>t.id===id).route.mode,mode);
  for(const id of ['pack-go','moving-planner','household-budget','gym'])assert.equal(templates.applicationRegistry.find(t=>t.id===id).route.template,id);
  assert.equal(templates.applicationRegistry.find(t=>t.id==='survey-studio').route.href,'./surveys.html');
- assert.equal(templates.applicationRegistry.filter(t=>t.picture).length,12);
+ assert.equal(templates.applicationRegistry.filter(t=>t.picture).length,13);
 });
 test('preferences reject unknown and duplicated IDs as well as malformed values',()=>{
  assert.deepEqual(templates.libraryPreferences({favourites:['none','gym','gym'],recent:['gym',null],sort:'bad',savedOpen:1}),{favourites:['gym'],recent:['gym'],sort:'alphabetical',savedOpen:false});

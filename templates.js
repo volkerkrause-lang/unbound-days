@@ -1281,6 +1281,7 @@ export const plannerIcons = {
     '<path d="M12 6.4C9.6 4.5 6.9 4.3 3.5 5.3v13.2c3.4-1 6.1-.8 8.5 1.1 2.4-1.9 5.1-2.1 8.5-1.1V5.3c-3.4-1-6.1-.8-8.5 1.1Zm0 0v13.2M6.4 9h2.8m6 0H18M6.4 12h2.8m6 0H18"/>',
 };
 export const plannerCatalogueTools = {
+  diary: { title:'Diary', summary:'A personal journal for memories, intentions, reflections and photos.', mode:'diary', search:'journal diary memories writing reflection daily notes mood gratitude' },
   verdant: {
     title: 'Plant by Plant',
     summary: 'Identify plants, explore rescue plans and build a personal garden care diary.',
@@ -1370,6 +1371,7 @@ const categoryDefinitions = [
   ['planning', 'Planning & Projects'],
 ];
 const applicationPlacement = {
+  diary: ['planning', [], 'journal diary memories reflection gratitude daily writing mood'],
   verdant: ['home', [], 'flowers watering gardening houseplants'],
   'savings-finder': ['money', [], 'saving money discounts bills budgeting bargains'],
   'diy-workshop': ['home', ['learning'], 'practical skills repair woodworking decorating'],

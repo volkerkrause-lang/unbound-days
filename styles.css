@@ -22593,3 +22593,12 @@ button.narration-icon-button[hidden]{display:none!important}
 .section-calendar.view-day .day-meal-section .empty-note{margin:2px 0 0;padding:3px 0;font-size:12px}
 @media(max-width:760px){.section-calendar.view-day .day-spread .day-meal-section{padding:9px;margin-bottom:10px}}
 @media(max-width:600px){.section-calendar.view-day .day-meal-plan-button{flex-basis:76px;width:76px;min-width:76px;max-width:76px;font-size:10px}}
+
+/* Morning and evening use the same canonical text in the Day notes and diary. */
+.section-calendar.view-day .day-ink-section>.day-heading-help{flex-wrap:wrap}
+.day-diary-copy{margin-left:auto;background:linear-gradient(#f6e4d9,#d9b7a7);border:1px solid #b48974;border-radius:6px;padding:4px 8px;min-height:30px;font:600 11px var(--ui);color:#5e3936;box-shadow:inset 0 1px #fff9,0 1px 2px #51453228;white-space:nowrap}
+.day-linked-reflections{display:grid;gap:6px;margin:5px 0 8px;min-width:0}.day-linked-reflections[hidden]{display:none!important}
+.day-linked-reflection{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;padding:8px;border:1px solid #e3cea9;border-radius:8px;background:#fcf3df;color:#644a2a}
+.day-linked-reflection.evening{background:#edf0f7;border-color:#c7d0e1;color:#354b70}
+.day-linked-reflection strong{font:600 12px var(--ui)}.day-linked-reflection p{grid-column:1/-1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.35 var(--ui)}
+.day-linked-reflection .text-action{grid-column:2;grid-row:1;justify-self:end;font:600 11px var(--ui);color:inherit}

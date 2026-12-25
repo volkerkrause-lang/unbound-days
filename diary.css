@@ -1,0 +1,32 @@
+.rb-diary{--ink:#382e2a;--paper:#fcf8ee;color:var(--ink);max-width:920px;margin:auto;padding:clamp(.6rem,2.5vw,1.5rem);box-sizing:border-box}
+.rb-diary *{box-sizing:border-box}.rb-diary-hero{display:flex;align-items:end;min-height:130px;padding:1.15rem 1.35rem;border-radius:14px;background:linear-gradient(90deg,#342529f0 12%,#533744e0 45%,#74495b4b),url('assets/planner-art/diary.webp') center 56%/cover,linear-gradient(120deg,#513244,#a66f73);color:#fff5e8;box-shadow:0 .35rem .85rem #361a2a20}
+.rb-diary small{font-size:.73rem;letter-spacing:.04em}.rb-diary h1{font:normal clamp(2rem,5vw,3.5rem)/1 Georgia,serif;margin:.4rem 0}.rb-diary p{margin:.3rem 0}.rb-diary nav{display:flex;gap:.4rem;margin:.8rem 0 .35rem;flex-wrap:wrap}
+.rb-diary button,.rb-diary-attach{background:#f7eadf;color:#594039;border:1px solid #d8bdad;border-radius:8px;font:inherit;padding:.48rem .76rem;min-height:42px;cursor:pointer}
+.rb-diary button:is(:hover,:focus-visible),.rb-diary-attach:focus-within{outline:2px solid #815967;outline-offset:2px}.rb-diary button[aria-pressed=true],.rb-diary .rb-diary-save{background:#78505f;color:#fff8ed;border-color:#78505f}
+.rb-diary-paper{border:1px solid #e3d3bf;border-radius:12px;background:linear-gradient(90deg,#f0e0ce 0,transparent .85rem),var(--paper);box-shadow:0 .28rem .7rem #52352415;padding:clamp(.8rem,3vw,1.4rem);min-width:0}
+.rb-diary-date,.rb-diary-extras{display:flex;align-items:center;gap:.65rem;justify-content:space-between;flex-wrap:wrap;color:#683e52}
+.rb-diary-date strong,.rb-diary h2{font:600 clamp(1.15rem,3vw,1.55rem)/1.2 Georgia,serif}
+.rb-diary form{display:grid;gap:.72rem;margin-top:.65rem}.rb-diary label{display:block;font-weight:600;min-width:0}.rb-diary label span{font-weight:400;color:#705854}.rb-diary :is(input:not([type=checkbox]),textarea,select){max-width:100%;padding:.52rem;font:inherit;color:#382e2a;border:1px solid #dcc5b4;border-radius:7px;background:#fffaf2}
+.rb-diary :is(input:not([type=checkbox]):not([type=date]):not([type=month]),textarea){display:block;width:100%;margin-top:.22rem}.rb-diary textarea{resize:vertical;min-height:8rem;line-height:1.65;background:repeating-linear-gradient(#fffaf2 0,#fffaf2 1.6em,#ece0d0 1.65em);background-attachment:local}
+.rb-diary details summary{cursor:pointer;padding:.4rem 0}.rb-diary .rb-diary-save{justify-self:start}.rb-diary [data-diary-status]:empty{display:none}.rb-diary [data-diary-status]{color:#694a56;font-size:.86rem}
+.rb-diary-files,.rb-diary-snapshot{margin-top:1rem;padding-top:.45rem;border-top:1px solid #e4d1c3}.rb-diary-files p,.rb-diary-snapshot small{font-size:.82rem;color:#725b53}.rb-diary-snapshot p{white-space:pre-wrap;overflow-wrap:anywhere}.rb-diary-attach{display:inline-block;position:relative}.rb-diary-attach input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0!important}
+.rb-diary .rb-diary-file{display:block;max-width:100%;margin:.35rem 0;overflow-wrap:anywhere;text-align:left}.rb-diary-timeline{display:grid;gap:.55rem;margin-top:.8rem}.rb-diary-timeline button{display:grid;text-align:left;gap:.22rem;overflow-wrap:anywhere}
+@media(max-width:540px){.rb-diary-hero{min-height:110px;padding:.8rem}.rb-diary-date{gap:.24rem}.rb-diary input:not([type=checkbox]),.rb-diary textarea,.rb-diary select{font-size:16px}.rb-diary-date label{font-size:.85rem}.rb-diary .rb-diary-save{justify-self:stretch}}
+
+.rb-diary-file img{width:55px;height:48px;object-fit:cover;vertical-align:middle;margin-inline-end:.45rem;border-radius:4px}
+.rb-diary-preview{max-width:min(90vw,780px);max-height:90svh;border:1px solid #d8bdad;border-radius:12px;background:#fcf8ee;color:#382e2a;padding:.8rem}
+.rb-diary-preview img{display:block;width:auto;max-width:100%;max-height:68svh;margin:0 auto .6rem}.rb-diary-preview button{font:inherit;margin:.2rem;padding:.5rem .8rem}
+
+/* Show the original illustration fully, like a keepsake notebook cover. */
+.rb-diary-hero{align-items:center;justify-content:space-between;gap:0;background:linear-gradient(110deg,#472735 0%,#755061 57%,#f4e6d1 100%);min-height:160px;padding:10px 12px 10px 20px;overflow:hidden}
+.rb-diary-hero>div{flex:1 1 auto;min-width:0}.rb-diary-hero img{width:clamp(110px,31%,175px);height:auto;border-radius:10px;object-fit:contain;flex:none}
+.rb-diary .rb-diary-dictation-hint{font-size:12px;line-height:1.4;color:#725b53;margin:0}
+.rb-diary-file-actions{display:flex;flex-wrap:wrap;gap:6px}.rb-diary-prompt{padding:7px 10px;border:1px solid #ddc5b4;border-radius:8px;background:#fbf0e3;color:#694454}
+.rb-diary-prompt summary{font-size:13px;font-weight:600}.rb-diary-prompt p{font:italic 15px/1.4 Georgia,serif}
+.rb-diary-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0;padding:8px;border:1px solid #e1cbbd;border-radius:10px;background:#fff8eb}
+.rb-diary-weekday{text-align:center;font:600 11px var(--ui);color:#805565}.rb-diary .rb-diary-calendar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px;min-height:38px;border-color:transparent;background:#fffaf3;color:#51382f;font:600 13px var(--ui)}
+.rb-diary .rb-diary-calendar button.has-entry{background:#efdde4;border-color:#d6b1c0}.rb-diary-calendar button i{width:5px;height:5px;border-radius:50%;background:#884865}.rb-diary .rb-diary-calendar button[aria-current=date]{outline:2px solid #95663c;outline-offset:-2px}
+@media(max-width:540px){.rb-diary-hero{min-height:115px;padding:8px 10px}.rb-diary-hero img{width:43%;max-width:145px}.rb-diary-hero h1{font-size:2rem}.rb-diary-calendar{gap:2px;padding:5px}.rb-diary-calendar button{min-height:35px}.rb-diary-weekday{font-size:10px}}
+.rb-diary-file-row{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.rb-diary-file-row>.rb-diary-file{flex:1;min-width:0}
+.rb-diary-file-row>[data-diary-backup]{font-size:.8rem;padding:.35rem .6rem}

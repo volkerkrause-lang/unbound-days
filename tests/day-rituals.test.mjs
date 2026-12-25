@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs, ritualSceneFor, ritualScenes } from '../day-rituals.js';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs, ritualSceneFor, ritualScenes } from '../day-rituals.js';
 
 test('daily pages use exact scheduled dates and exclude archived/deleted items, without mutating tasks',()=>{
  const day='2026-12-20', tasks=[
@@ -209,4 +209,12 @@ test('extended priority slots are backward compatible, keep full titles and link
  delete entries['day:'+day+':priority-count'];assert.equal(prioritySlotCount(day,entries),4,'existing extra priorities survive missing count metadata');
  assert.equal(isPrioritySlot(prefix+50),true);assert.equal(isPrioritySlot(prefix+51),false);
  assert.equal(prioritySlotCount('2026-12-21',entries),3,'another date starts with three slots');
+});
+
+test('Diary copies date-bound notes and live intention/reflection without overwriting or duplicating free writing',()=>{
+ const day='2026-12-25',entries={'day:2026-12-25:intention':'Enjoy the day','day:2026-12-25:notes':'My original note','day:2026-12-25:evening-note':'Good dinner','day:2026-12-26:intention':'Different date'};
+ assert.deepEqual(dailyDiarySections(day,entries).map(x=>x.label),['Morning intention','Notes','Evening reflection']);
+ assert.equal(dailyDiaryText(day,entries),'Morning intention\nEnjoy the day\n\nNotes\nMy original note\n\nEvening reflection\nGood dinner');
+ entries['day:2026-12-25:intention']='Updated intention';assert.match(dailyDiaryText(day,entries,true),/Updated intention[\s\S]*Handwritten notes remain/);assert.equal(entries['day:2026-12-25:notes'],'My original note');
+ assert.equal(dailyDiaryText('2026-12-24',entries),'');
 });

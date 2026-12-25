@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
+const day='2026-12-25';
+for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['small-phone',320,720,true],['phone-landscape',844,390,true]]){
+ if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
+ try{
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
+  await page.addInitScript(()=>{const k='unbound-days-v1';localStorage.setItem(k+'-backup-onboarding','deferred');if(localStorage.getItem(k))return;localStorage.setItem(k,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'day:2026-12-25:notes':'A walk in the park'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));});
+  const enter=async()=>{await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();};
+  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+  const note=()=>page.locator('.day-ink-section');
+  await page.goto(base,{waitUntil:'domcontentloaded'});await enter();
+  await page.locator('.day-ritual-card[data-action=open-day-ritual]').click();
+  await page.locator('#modal textarea[data-entry="day:2026-12-25:intention"]').fill('Be present');
+  await page.getByRole('button',{name:'Begin my day',exact:true}).click();
+  await note().getByText('Be present',{exact:true}).waitFor();
+  await page.locator('.day-ritual-card[data-action=close-day-ritual]').click();
+  await page.locator('#modal textarea[data-entry="day:2026-12-25:evening-note"]').fill('A lovely evening');
+  await page.getByRole('button',{name:'Finish my day',exact:true}).click();
+  await note().getByText('A lovely evening',{exact:true}).waitFor();
+  assert.equal((await read()).entries['day:2026-12-25:notes'],'A walk in the park');
+  await note().locator('[data-action=copy-day-to-diary]').click();
+  const diary=page.locator('[data-diary]'),field=diary.locator('textarea[name=text]'),snap=diary.locator('.rb-diary-snapshot');
+  await field.waitFor();assert.match(await snap.innerText(),/Be present/);assert.match(await snap.innerText(),/A lovely evening/);assert.match(await snap.innerText(),/A walk in the park/);
+  assert.equal(await field.getAttribute('data-private-dictation'),'');
+  await diary.locator('[name=title]').fill('Christmas memories');
+  await field.fill('My own diary writing');
+  await diary.getByText('Mood, tags and favourite',{exact:true}).click();
+  await diary.locator('[name=mood]').selectOption('Calm');
+  await diary.locator('[name=tags]').fill('family, holiday');
+  await diary.locator('[name=favourite]').check();
+  await diary.getByRole('button',{name:'Save entry',exact:true}).click();
+  await page.waitForFunction(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['note:diary:2026-12-25']||'{}').text==='My own diary writing');
+  await diary.locator('input[data-diary-files]').first().setInputFiles({name:'memory.txt',mimeType:'text/plain',buffer:Buffer.from('Private attachment content')});
+  await diary.getByText('memory.txt',{exact:false}).waitFor();
+  const saved=JSON.parse((await read()).entries['note:diary:'+day]);
+  assert.equal(saved.attachments.length,1);assert.equal(saved.attachments[0].name,'memory.txt');assert.ok(!JSON.stringify(saved).includes('Private attachment content'));
+  const content=await page.evaluate(async id=>{const db=await new Promise((res,rej)=>{let r=indexedDB.open('ringbound-diary-files-v1',1);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});const blob=await new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(JSON.stringify(['unbound-days-v1',id]));r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});db.close();return blob?.text();},saved.attachments[0].id);
+  assert.equal(content,'Private attachment content');
+  assert.ok(await diary.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  if(name==='small-phone'||name==='ipad-portrait')await page.screenshot({path:'/tmp/ringbound-diary-'+name+'.png',fullPage:true});
+  await diary.locator('[data-diary-view=calendar]').click();
+  await diary.locator('[data-diary-day="'+day+'"].has-entry').waitFor();
+  await diary.locator('[data-diary-view=timeline]').click();
+  await diary.locator('[name=query]').fill('family');await diary.getByRole('button',{name:'Show entries'}).click();
+  await diary.getByRole('button',{name:/Christmas memories/}).click();assert.equal(await field.inputValue(),'My own diary writing');
+  await diary.locator('[data-diary-calendar]').click();await note().locator('[data-action=copy-day-to-diary]').click();await field.waitFor();
+  assert.equal(await snap.count(),1);assert.equal(await field.inputValue(),'My own diary writing');
+  await page.reload();await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await field.waitFor();
+  assert.equal(await field.inputValue(),'My own diary writing');assert.equal(await snap.count(),1);assert.equal((await read()).entries['day:'+day+':notes'],'A walk in the park');
+  assert.deepEqual(errors,[]);console.log(name+': diary, daily links, private file, search, calendar and reload passed');
+ }finally{await browser.close();}
+}
