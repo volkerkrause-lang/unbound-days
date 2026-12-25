@@ -8,7 +8,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
   try{
-  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'allow'});
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:process.env.UNBOUND_TEST_MOTION||'reduce',serviceWorkers:'allow'});
   page.setDefaultTimeout(20000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
@@ -72,7 +72,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   for(const [time,target] of [[45,'today'],[50,'tasks'],[56.5,'rituals'],[67,'yesterday'],[76.6,'plan'],[79,'priorities'],[92,'intention'],[108,'finish']]){
     await assertRitualGuideTarget(page,sheet,'open',time,target);
   }
-  await assertRitualHelpGeometry(sheet,width,height);
+  await assertRitualHelpGeometry(sheet,width,height,true);
   const intention=sheet.locator('[data-ritual-guide-target=intention] textarea');
   await intention.focus();await page.evaluate(()=>{const modal=document.querySelector('#modal'),scrollBy=modal.scrollBy.bind(modal);window.guideScrollCalls=0;modal.scrollBy=(...args)=>{window.guideScrollCalls++;return scrollBy(...args);};});
   await assertRitualGuideTarget(page,sheet,'open',67.4,'yesterday');
@@ -81,7 +81,10 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await page.getByRole('button',{name:'Stop narration',exact:true}).filter({visible:true}).count(),1);
   await stickyStop.click();
   assert.equal(await sheet.locator('.ritual-guide-pointer,.ritual-guide-current').count(),0);
+  await assertRitualHelpGeometry(sheet,width,height);
   await listen(panel.getByRole('button',{name:'Listen',exact:true}));
+  await assertRitualHelpGeometry(sheet,width,height,true);
+  await stickyStop.click();
   await panel.getByRole('button',{name:'Close explanation'}).click();await assertRitualHelpClosed(sheet);
   assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused));
   await page.locator('#modal .modal-head [data-action=close-modal]').click();

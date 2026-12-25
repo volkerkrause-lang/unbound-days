@@ -1,8 +1,8 @@
 // Private, immutable user-owned backups. No automatic restore, provider switch,
 // canonical account-revision edit, source deletion, or central-storage fallback.
-import {canonicalJSON,digestText,encodeRecovery,readBackupValue} from './backup-recovery.js?v=0.4.400';
-import {cloudContent,storedContent} from './account-sync.js?v=0.4.400';
-import {validNotebook} from './storage.js?v=0.4.400';
+import {canonicalJSON,digestText,encodeRecovery,readBackupValue} from './backup-recovery.js?v=0.4.401';
+import {cloudContent,storedContent} from './account-sync.js?v=0.4.401';
+import {validNotebook} from './storage.js?v=0.4.401';
 export const PERSONAL_BACKUP_FORMAT='unbound-days-private-backup-v1';
 const marker='1',hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const backupName=(checksum,suffix)=>'ringbound-private-'+checksum+suffix;

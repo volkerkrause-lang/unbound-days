@@ -8,7 +8,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
  if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
  try{
-  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'allow'});
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:process.env.UNBOUND_TEST_MOTION||'reduce',serviceWorkers:'allow'});
   page.setDefaultTimeout(20000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
   await page.clock.setFixedTime(new Date('2026-12-25T21:00:00Z'));
@@ -63,8 +63,10 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   // Follow the evening reflection while the recorded guide continues.
   await sheet.getByLabel('What went well? What will you take from today?',{exact:true}).click();
   assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused&&!!window.recordings.at(-1).getAttribute('src')));
+  await assertRitualHelpGeometry(sheet,width,height,true);
+  await page.locator('#modal .ritual-header-stop').click();assert.ok(await stopped());
   await assertRitualHelpGeometry(sheet,width,height);
-  await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await stopped());await assertRitualHelpClosed(sheet);
+  await panel.getByRole('button',{name:'Close explanation'}).click();await assertRitualHelpClosed(sheet);
   await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await page.locator('.app-bar [data-action=how-to-use]').click();
   const guide=page.locator('.notebook-guide');
