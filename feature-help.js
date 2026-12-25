@@ -1,8 +1,27 @@
 // Contextual help is static copy only: no notebook data is spoken or sent.
+export const OPEN_DAY_AUDIO=new URL("./assets/narration/open-the-day.mp3?v=580c3d04",import.meta.url).href;
+export const OPEN_DAY_TRANSCRIPT=Object.freeze([
+  "Let's start by having a look at how to use your calendar in Ringbound.",
+  "When you tap on Today, your notebook opens on the day view. The idea here is to start your morning with a little routine that we call Open the Day.",
+  "The first thing you might want to do is look ahead.",
+  "If you've connected Ringbound to Google Calendar, or one of the other supported calendars, your appointments will automatically appear in your notebook.",
+  "The Look Ahead feature allows you to see what's coming up over the next week, the next month, or any period of time you choose.",
+  "If there's a particular event that's important to you, you can pin it to your day page. Ringbound will then display a countdown, showing you how much time you have until that event. I think this is a particularly nice way of keeping important upcoming events in focus.",
+  "Next, we move on to What's on Today.",
+  "Here, you can see your appointments in the calendar, the tasks you've set yourself for today, any reminders you've previously set, and your daily rituals.",
+  "Daily rituals are things you'd like to turn into habits over time. This could be going to the gym three times a week, reading a few pages of a book, or simply taking some time for yourself.",
+  "We then have a look at yesterday. Perhaps there were a few things you didn't quite manage to finish. You can review those tasks and decide which ones you'd like to carry forward into today.",
+  "Next, it's time to make a plan.",
+  "In Ringbound, we encourage you to choose three priorities for the day. These are the three things you'd particularly like to achieve. Of course, you may have many other things to do, but choosing just three helps you focus on what really matters.",
+  "And finally, there's your intention for the day.",
+  "This is a little opportunity to think about what you'd like your day to look like. It doesn't necessarily have to be something you want to achieve. It could simply be how you'd like to approach the day, how you'd like to feel, or something you'd like to be more mindful of.",
+  "And that's it. You've opened your day.",
+  "It only takes a few minutes, but the idea is to start your day with a little more clarity, a sense of direction, and, hopefully, a little less stress."
+]);
 export const calendarDayHelp = Object.freeze({
   date: {title:'Date and Today',text:'Use the arrows to move between days. Tap the Today bookmark to return to today. Choose Week, Month or Year to look further ahead.'},
   weather: {title:'Weather',text:'See the forecast for your chosen location. Tap the weather badge to change the location or see more detail.'},
-  open: {title:'Open the Day',text:'Take a moment to look ahead. Review your schedule for the week, month or your own date range. Pin appointments as countdowns on the day page, then choose your priorities and plan what matters today. Start with three and add more if needed.'},
+  open: {title:'Open the Day',text:'Start your morning with Look Ahead, today’s appointments, tasks, reminders and Daily Rituals. Carry forward unfinished tasks, choose three priorities and set an intention for the day.',audio:OPEN_DAY_AUDIO,transcript:OPEN_DAY_TRANSCRIPT},
   close: {title:'Close the Day',text:'Celebrate completed tasks, carry unfinished work forward, and reflect on how your day went.'},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
   writing: {title:'Writing tools',text:'Tap a writing field for Pen, Dictate and Type. On iPad or iPhone, tap Dictate and then the microphone on the system keyboard. On supported other browsers, Dictate starts the microphone.'},
@@ -68,43 +87,76 @@ export function featureHelpIcon(id, extraClass='') {
   if(!item)return '';
   return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></button>`;
 }
-// The UI depends only on this adapter; an audio-file adapter can replace it.
+// Only an explicitly chosen recording creates an Audio instance. All other
+// explanations retain the existing browser speech synthesis behaviour.
 export function createHelpNarrator(host=globalThis,onState=()=>{}) {
   const engine=host.speechSynthesis, Speech=host.SpeechSynthesisUtterance;
   const supported=!!(engine&&Speech);
   let active=null, state='idle';
   const set=value=>{state=value;onState(value);};
-  const stop=()=>{const was=active;active=null;if(was){try{engine.cancel();}catch{}}set('idle');};
-  function play(text){
+  const supports=audio=>audio?typeof host.Audio==='function':supported;
+  const stop=()=>{
+    const was=active;active=null;
+    if(was){try{
+      if(was.kind==='audio'){was.media.pause();was.media.removeAttribute('src');was.media.load();}
+      else engine.cancel();
+    }catch{}}
+    set('idle');
+  };
+  function play(text,audio=null){
     stop();
-    if(!supported){set('unavailable');return false;}
+    if(!supports(audio)){set('unavailable');return false;}
     try{
-      const utterance=new Speech(text);active=utterance;utterance.lang='en-GB';utterance.rate=.94;
-      utterance.onstart=()=>{if(active===utterance)set('playing');};
-      utterance.onend=()=>{if(active===utterance){active=null;set('ended');}};
-      utterance.onerror=()=>{if(active===utterance){active=null;set('unavailable');}};
+      if(audio){
+        const media=new host.Audio(),record={kind:'audio',media};active=record;
+        media.preload='none';media.src=audio;
+        media.onplaying=()=>{if(active===record)set('playing');};
+        media.onended=()=>{if(active===record){active=null;set('ended');}};
+        media.onerror=()=>{if(active===record){active=null;set('unavailable');}};
+        set('loading');
+        const result=media.play();
+        result?.then?.(()=>{if(active===record&&state==='loading')set('playing');}).catch(()=>{if(active===record){active=null;set('unavailable');}});
+        return true;
+      }
+      const utterance=new Speech(text),record={kind:'speech',media:utterance};active=record;utterance.lang='en-GB';utterance.rate=.94;
+      utterance.onstart=()=>{if(active===record)set('playing');};
+      utterance.onend=()=>{if(active===record){active=null;set('ended');}};
+      utterance.onerror=()=>{if(active===record){active=null;set('unavailable');}};
       if(engine.paused)engine.resume();set('playing');engine.speak(utterance);return true;
     }catch{active=null;set('unavailable');return false;}
   }
-  function pause(){if(!active||state!=='playing')return;try{engine.pause();set('paused');}catch{stop();}}
-  function resume(){if(!active||state!=='paused')return;try{engine.resume();set('playing');}catch{stop();}}
-  return {play,stop,pause,resume,get isPlaying(){return state==='playing';},get state(){return state;},isSupported:supported};
+  function pause(){if(!active||state!=='playing')return;try{if(active.kind==='audio')active.media.pause();else engine.pause();set('paused');}catch{stop();}}
+  function resume(){
+    if(!active||state!=='paused')return;
+    const record=active;
+    try{
+      if(record.kind==='audio'){set('loading');record.media.play()?.then?.(()=>{if(active===record)set('playing');}).catch(()=>{if(active===record){active=null;set('unavailable');}});}
+      else{engine.resume();set('playing');}
+    }catch{stop();}
+  }
+  return {play,stop,pause,resume,supports,get isPlaying(){return state==='playing'||state==='loading';},get state(){return state;},isSupported:supported};
+}
+export function helpTranscriptMarkup(paragraphs){
+  return '<details class="help-transcript"><summary>Read full transcript</summary><div>'+paragraphs.map(text=>'<p>'+escapeText(text)+'</p>').join('')+'</div></details>';
 }
 export function installFeatureHelp(doc=document,win=window) {
   let anchor=null,panel=null,overlay=null,pinned=false,closeTimer=0,ignoreFocus=false,mobile=false;
   const narrator=createHelpNarrator(win,updateAudio);
   const selector='[data-feature-help]';
   const within=(node,target)=>!!node&&!!target&&node.contains(target);
-  const narrow=()=>win.matchMedia('(max-width: 600px)').matches;
+  // A short touch landscape phone needs a bottom sheet as much as a
+  // portrait phone. A desktop popover can cover its own tap target between
+  // focus and the synthesized click, immediately dismissing the explanation.
+  const narrow=()=>win.matchMedia('(max-width: 600px), (max-height: 500px) and (any-pointer: coarse)').matches;
   const hover=()=>win.matchMedia('(any-hover: hover)').matches;
   function updateAudio(state){
     if(!panel)return;
     const status=panel.querySelector('[data-help-status]'), listen=panel.querySelector('[data-help-listen]'), pause=panel.querySelector('[data-help-pause]'),stop=panel.querySelector('[data-help-stop]');
-    const unavailable=state==='unavailable'||!narrator.isSupported;
-    status.textContent=unavailable?'Audio is unavailable. You can still read the explanation.':state==='playing'?'Playing explanation':state==='paused'?'Paused':state==='ended'?'Finished. Listen again if you like.':'';
-    listen.hidden=unavailable||state==='playing'||state==='paused';listen.textContent=state==='ended'?'Replay':'Listen';
+    const unavailable=state==='unavailable'||!narrator.supports(helpContent[anchor?.dataset.featureHelp]?.audio);
+    status.textContent=unavailable?'Audio is unavailable. You can still read the explanation.':state==='loading'?'Loading explanation…':state==='playing'?'Playing explanation':state==='paused'?'Paused':state==='ended'?'Finished. Listen again if you like.':'';
+    listen.hidden=unavailable||['loading','playing','paused'].includes(state);listen.textContent=state==='ended'?'Replay':'Listen';
     pause.hidden=unavailable||!['playing','paused'].includes(state);pause.textContent=state==='paused'?'Resume':'Pause';
-    stop.hidden=unavailable||!['playing','paused'].includes(state);
+    stop.hidden=unavailable||!['loading','playing','paused'].includes(state);
   }
   function position(){
     if(!panel||!anchor||mobile)return;
@@ -127,20 +179,21 @@ export function installFeatureHelp(doc=document,win=window) {
     panel=doc.createElement('section');panel.className='feature-help-panel'+(mobile?' feature-help-sheet':'');panel.id='feature-help-popover';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','feature-help-title');panel.setAttribute('aria-describedby','feature-help-description');
     const container=button.closest('dialog[open]')||doc.body;
     if(mobile){panel.setAttribute('aria-modal','true');overlay=doc.createElement('div');overlay.className='feature-help-scrim';overlay.addEventListener('click',()=>close(true));container.append(overlay);}
-    panel.innerHTML=`<div class="feature-help-head"><span class="feature-help-kicker">Your Ringbound guide</span><button type="button" data-help-close aria-label="Close explanation">×</button></div><h2 id="feature-help-title">${escapeText(item.title)}</h2><p id="feature-help-description">${escapeText(item.text)}</p><div class="feature-help-audio"><button type="button" data-help-listen>Listen</button><button type="button" data-help-pause hidden>Pause</button><button type="button" data-help-stop hidden>Stop</button></div><div class="feature-help-status" data-help-status role="status" aria-live="polite"></div>`;
+    panel.innerHTML=`<div class="feature-help-head"><span class="feature-help-kicker">Your Ringbound guide</span><button type="button" data-help-close aria-label="Close explanation">×</button></div><h2 id="feature-help-title">${escapeText(item.title)}</h2><p id="feature-help-description">${escapeText(item.text)}</p><div class="feature-help-audio"><button type="button" data-help-listen>Listen</button><button type="button" data-help-pause hidden>Pause</button><button type="button" data-help-stop hidden>Stop</button></div><div class="feature-help-status" data-help-status role="status" aria-live="polite"></div>${item.transcript?helpTranscriptMarkup(item.transcript):''}`;
     container.append(panel);
     if(container!==doc.body&&typeof panel.showPopover==='function'){
       panel.setAttribute('popover','manual');try{panel.showPopover();}catch{panel.removeAttribute('popover');}
     }
     anchor.setAttribute('aria-controls',panel.id);anchor.setAttribute('aria-expanded','true');
     panel.querySelector('[data-help-close]').addEventListener('click',()=>close(true));
-    panel.querySelector('[data-help-listen]').addEventListener('click',()=>{pinned=true;narrator.play(item.text);});
+    panel.querySelector('[data-help-listen]').addEventListener('click',()=>{pinned=true;narrator.play(item.text,item.audio);});
     panel.querySelector('[data-help-pause]').addEventListener('click',()=>narrator.state==='paused'?narrator.resume():narrator.pause());
     panel.querySelector('[data-help-stop]').addEventListener('click',()=>narrator.stop());
+    panel.addEventListener('toggle',position,true);
     panel.addEventListener('pointerenter',()=>win.clearTimeout(closeTimer));
     panel.addEventListener('pointerleave',e=>{if(!within(anchor,e.relatedTarget))scheduleClose();});
-    updateAudio(narrator.isSupported?'idle':'unavailable');position();
-    if(auto)narrator.play(item.text);
+    updateAudio(narrator.supports(item.audio)?'idle':'unavailable');position();
+    if(auto&&!item.audio)narrator.play(item.text);
     if(mobile)panel.querySelector('[data-help-close]').focus({preventScroll:true});
   }
   function scheduleClose(){win.clearTimeout(closeTimer);if(!pinned)closeTimer=win.setTimeout(()=>{if(!within(panel,doc.activeElement)&&doc.activeElement!==anchor)close();},260);}
@@ -156,7 +209,7 @@ export function installFeatureHelp(doc=document,win=window) {
     if(!panel)return;
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);return;}
     if(e.key==='Tab'&&mobile){
-      const buttons=[...panel.querySelectorAll('button:not([hidden])')],first=buttons[0],last=buttons.at(-1);
+      const buttons=[...panel.querySelectorAll('button:not([hidden]),summary')],first=buttons[0],last=buttons.at(-1);
       if(e.shiftKey&&doc.activeElement===first){e.preventDefault();last.focus();}
       else if(!e.shiftKey&&doc.activeElement===last){e.preventDefault();first.focus();}
     }

@@ -11,7 +11,7 @@ async function installedResourceURLs(){
  let installed=false;
  const self={location:{href:root+'sw.js'},addEventListener(type,handler){listeners[type]=handler},skipWaiting(){installed=true}};
  const caches={async open(key){
-  assert.match(key,/^unbound-days-/);
+  assert.match(key,/^(?:unbound-days-|ringbound-narration-)/);
   if(!cacheData.has(key)){
    const entries=new Map();
    cacheData.set(key,{
@@ -28,6 +28,7 @@ async function installedResourceURLs(){
  }, async keys(){return [...cacheData.keys()];}};
  runInNewContext(source,{self,caches,URL,Request,Response,fetch:async request=>{
   artwork.add(request.url);
+  if(request.url.includes('/narration/')){assert.equal(request.headers.get('Range'),null,'network obtains the whole recording');return new Response('0123456789',{headers:{'Content-Type':'audio/mpeg'}});}
   return new Response('cover',{headers:{'Content-Type':'image/webp'}});
  }});
  let pending;listeners.install({waitUntil(promise){pending=promise}});
@@ -120,4 +121,17 @@ test('the founder portrait is only downloaded on demand and cached for repeat vi
  }
  assert.deepEqual([...artwork],[portrait]);
  assert.ok((await readFile(new URL('../assets/ringbound-founder.webp',import.meta.url))).length<120*1024);
+});
+
+test('Open the Day recording is fetched lazily once and serves valid cached byte ranges',async()=>{
+ const {core,artwork,listeners}=await installedResourceURLs();
+ const audio=root+'assets/narration/open-the-day.mp3?v=580c3d04';
+ assert.equal(core.has(audio),false);assert.equal(artwork.has(audio),false);
+ const request=async range=>{let pending;listeners.fetch({request:new Request(audio,{headers:range?{Range:range}:{}}),respondWith(value){pending=value;}});return await pending;};
+ const first=await request('bytes=0-1');assert.equal(first.status,206);assert.equal(first.headers.get('Content-Range'),'bytes 0-1/10');assert.equal(await first.text(),'01');
+ const seek=await request('bytes=4-');assert.equal(seek.status,206);assert.equal(seek.headers.get('Content-Length'),'6');assert.equal(await seek.text(),'456789');
+ const tail=await request('bytes=-3');assert.equal(tail.status,206);assert.equal(await tail.text(),'789');
+ const invalid=await request('bytes=10-');assert.equal(invalid.status,416);assert.equal(invalid.headers.get('Content-Range'),'bytes */10');
+ const full=await request();assert.equal(full.status,200);assert.equal(await full.text(),'0123456789');
+ assert.deepEqual([...artwork],[audio],'one whole audio fetch; subsequent range reads use the cache');
 });

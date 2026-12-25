@@ -1,7 +1,7 @@
 // A deliberately read-only Microsoft Graph adapter. No event copies are added
 // to the notebook, no tokens are sent to Supabase/Drive, and Google is untouched.
 // Browser tab sessions are scoped to the current Unbound notebook.
-import {dateKey,addDays} from './calendar.js?v=0.4.396';
+import {dateKey,addDays} from './calendar.js?v=0.4.397';
 
 const AUTH='https://login.microsoftonline.com/common/oauth2/v2.0/';
 const GRAPH='https://graph.microsoft.com/v1.0/';

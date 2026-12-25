@@ -22548,3 +22548,11 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
  .about-founder-note h2{font-size:21px;}
  .about-ringbound-heading{padding:12px}
 }
+
+/* Recorded guidance stays compact until the user chooses to read the full script. */
+.help-transcript{margin-top:10px;color:var(--ink);font:400 14px/1.55 var(--ui,system-ui,sans-serif)}
+.help-transcript>summary{cursor:pointer;font-weight:600;color:#526f57;padding:6px 0;min-height:32px}
+.help-transcript>div{margin-top:7px}
+.help-transcript p,.feature-help-panel .help-transcript p{margin:0 0 10px;overflow-wrap:anywhere}
+.guide-card-body .guide-overview{font:14px/1.5 var(--ui);margin:0 0 10px}
+.guide-card-body .help-transcript{max-width:64ch}
