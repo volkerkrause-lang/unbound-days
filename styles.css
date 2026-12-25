@@ -22453,3 +22453,69 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .week-highlight-mode {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;}
 .week-highlight-mode small {font:11px var(--ui);color:var(--muted);}
 #calendar-highlight-canvas[hidden]{display:none!important;}
+
+/* Keep the header about navigating the notebook. Routine save state is
+   available from Settings / My Account, not an always-visible message. */
+#save-status[hidden] {display:none!important;}
+.book-shell > .section-tabs > .section-tab.section-tab-manage {
+  flex:0 0 84px!important;
+  width:84px!important;
+  min-width:84px!important;
+  color:#fff!important;
+  background-color:#544737!important;
+  font:600 12px/1.2 var(--ui)!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+}
+.notebook-status-details {margin-top:8px;}
+
+/* A single reusable, readable help guide: the notebook's own book icon,
+   a quick start at the top, and colour-coded expandable topics. */
+.app-bar .notebook-help-button {flex:0 0 38px;width:38px;height:38px;min-width:38px;}
+.app-bar .notebook-help-button svg {display:block;pointer-events:none;}
+@media(max-width:767px){
+ .app-bar .notebook-help-button{flex:0 0 32px;width:32px!important;min-width:32px;height:34px!important;padding:0!important;}
+ .app-bar .notebook-help-button svg{width:20px;height:20px;}
+}
+.notebook-guide {display:grid;gap:12px;min-width:0;}
+.guide-hero {display:flex;gap:14px;align-items:center;padding:16px;border-radius:13px;background:linear-gradient(135deg,#e3d2a8,#fff9ec 68%);border:1px solid #d7c298;color:#56442b;}
+.guide-hero-icon {display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;border-radius:12px;color:#795e30;background:#fff8e6;border:1px solid #c6ae76;box-shadow:inset 0 1px 0 white,0 2px 4px #58412522;}
+.guide-hero-icon svg {width:34px;height:34px;}
+.guide-kicker {font:600 10px/1.3 var(--ui);letter-spacing:1.5px;margin:0 0 4px;}
+.guide-hero h2 {font:600 25px/1.2 var(--serif);margin:0 0 5px;}
+.guide-hero p:last-child {font:13px/1.4 var(--ui);margin:0;}
+.guide-steps {list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0;margin:0;}
+.guide-steps li {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:6px;row-gap:3px;padding:9px 7px;border:1px solid #dcd2bf;background:#fcf8ef;border-radius:9px;}
+.guide-steps li span {grid-row:1 / 3;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#bd8d45;color:white;font:650 12px var(--ui);}
+.guide-steps li:nth-child(2) span{background:#65856c}.guide-steps li:nth-child(3) span{background:#546f93}
+.guide-steps strong{font:650 12px/1.25 var(--ui);white-space:normal;}
+.guide-steps small {font:11px/1.25 var(--ui);color:#6c665d;}
+.guide-intro {margin:0;color:var(--muted);font:13px/1.45 var(--ui);}
+.guide-sections {display:grid;gap:8px;}
+.guide-card{--guide-accent:#806239;--guide-tint:#f8eed5;--guide-line:#deceb1;border:1px solid var(--guide-line);border-radius:10px;background:#fffdf8;overflow:hidden;}
+.guide-sunrise{--guide-accent:#9b692c;--guide-tint:#f9e6bf;--guide-line:#ead6ae}
+.guide-blue{--guide-accent:#42627f;--guide-tint:#e4edf5;--guide-line:#cbdbe7}
+.guide-sage{--guide-accent:#466b54;--guide-tint:#e5efe0;--guide-line:#cadfc8}
+.guide-violet{--guide-accent:#67538a;--guide-tint:#eee8f5;--guide-line:#d9cee8}
+.guide-terracotta{--guide-accent:#9d5840;--guide-tint:#f6e6dc;--guide-line:#ebd4c7}
+.guide-gold{--guide-accent:#806239;--guide-tint:#f6eed7;--guide-line:#e2d6ba}
+.guide-slate{--guide-accent:#485f72;--guide-tint:#e9eeee;--guide-line:#d1dcdf}
+.guide-card summary {list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;color:var(--guide-accent);background:var(--guide-tint);}
+.guide-card summary::-webkit-details-marker{display:none}
+.guide-card-icon{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:8px;background:#fff9;border:1px solid var(--guide-line);}
+.guide-card-icon svg{width:23px;height:23px;}
+.guide-card summary strong{flex:1;font:600 17px/1.2 var(--serif);}
+.guide-chevron{font-size:19px;transition:transform .15s}.guide-card[open] .guide-chevron{transform:rotate(90deg);}
+.guide-card-body{padding:10px 13px 12px;color:#49473e;}
+.guide-card-body ul{padding:0 0 0 20px;margin:0 0 10px;display:grid;gap:8px;font:14px/1.5 var(--ui);}
+.guide-listen{font:600 12px var(--ui);min-height:32px;padding:5px 12px;}
+.guide-audio-status{font:11px var(--ui);color:var(--muted);padding-left:5px;}
+@media(max-width:520px){
+ .guide-steps li{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:7px;}
+ .guide-card summary strong{font-size:16px}
+ .guide-hero{padding:12px;gap:9px}
+ .guide-hero-icon{width:42px;height:42px;flex-basis:42px}
+ .guide-hero-icon svg{width:27px;height:27px}
+ .guide-card-body ul{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.guide-chevron{transition:none}}

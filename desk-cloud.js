@@ -1,7 +1,7 @@
 // Opt-in private Google Drive desk gallery. Original photographs are stored
 // once; only tiny immutable metadata records are appended on edits. A graph
 // of parent IDs detects concurrent edits without trusting device clocks.
-import {sha256} from './private-media.js?v=0.4.393';
+import {sha256} from './private-media.js?v=0.4.394';
 const types=new Set(['image/jpeg','image/png','image/webp']);
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const safeId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test(s);

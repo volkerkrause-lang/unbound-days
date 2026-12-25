@@ -2,10 +2,10 @@
 export const calendarDayHelp = Object.freeze({
   date: {title:'Date and Today',text:'Use the arrows to move between days. Tap the Today bookmark to return to today. Choose Week, Month or Year to look further ahead.'},
   weather: {title:'Weather',text:'See the forecast for your chosen location. Tap the weather badge to change the location or see more detail.'},
-  open: {title:'Open the Day',text:'Take a moment to look ahead. Review your schedule for the week, month or your own date range. Pin appointments as countdowns on the day page, then choose three priorities and plan what matters today.'},
+  open: {title:'Open the Day',text:'Take a moment to look ahead. Review your schedule for the week, month or your own date range. Pin appointments as countdowns on the day page, then choose your priorities and plan what matters today. Start with three and add more if needed.'},
   close: {title:'Close the Day',text:'Celebrate completed tasks, carry unfinished work forward, and reflect on how your day went.'},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
-  writing: {title:'Writing tools',text:'Choose Pen to handwrite with a stylus, Dictate to speak, or Type to use the keyboard. Select the field you want to fill.'},
+  writing: {title:'Writing tools',text:'Tap a writing field for Pen, Dictate and Type. On iPad or iPhone, tap Dictate and then the microphone on the system keyboard. On supported other browsers, Dictate starts the microphone.'},
   rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. For a habit you do several times a day, tick one box each time. Tap Progress to see weekly and monthly results, streaks and trends. Tap a ritual to edit it or use the arrow to collapse this section.'},
   agenda: {title:'On the agenda',text:'View your appointments, reminders and birthdays. Tap an entry to open or edit it. Tap a location to open Google Maps. Add an appointment to plan something new.'},
   timeline: {title:'List or Timeline',text:'Choose List for a compact schedule or Timeline to see appointments in time order. Your chosen view is remembered.'},
