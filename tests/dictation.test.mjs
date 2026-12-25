@@ -102,3 +102,26 @@ test('iPad-compatible single utterance recognition restarts while accumulating a
   api.stop();assert.equal(button.classes.has('recording'),false);
  }finally{api.destroy();}
 });
+
+test('switching fields while recording aborts the previous microphone and rejects stale callbacks',async()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};globalThis.innerHeight=800;
+ const a=new Element(),b=new Element(),button=new Element();let rec,busy=false;
+ class Recognition{
+  constructor(){rec=this;}
+  start(){if(busy)throw Object.assign(new Error('Previous microphone releasing'),{name:'InvalidStateError'});this.onstart?.();}
+  abort(){this.aborted=true;busy=true;setTimeout(()=>busy=false,100);}
+ }
+ const api=createDictation({toast(){},identity:()=>1,Recognition:()=>Recognition});
+ const result=phrase=>({results:[Object.assign([{transcript:phrase}],{isFinal:true})]});
+ try{
+  api.start(a,button);const previous=rec,stale=rec.onresult;
+  stale(result('First priority'));api.start(b,button);
+  assert.ok(previous.aborted);assert.ok(button.classes.has('reconnecting'));
+  stale(result('Wrong field'));
+  await new Promise(resolve=>setTimeout(resolve,320));
+  assert.notEqual(rec,previous);assert.ok(button.classes.has('recording'));
+  rec.onresult(result('Second priority'));
+  assert.equal(a.value,'First priority');assert.equal(b.value,'Second priority');
+  api.start(b,button);assert.ok(!button.classes.has('recording'));
+ }finally{api.destroy();}
+});

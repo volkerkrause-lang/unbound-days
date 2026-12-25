@@ -61,6 +61,7 @@ jobs:
           run_check "Smart Form styling" node scripts/smart-form-styles-smoke.mjs
           run_check "Smart Form sections" node scripts/smart-form-sections-smoke.mjs
           run_check "Dictation" node scripts/dictation-regression.mjs
+          run_check "Contextual field dictation" npm run test:browser:contextual-dictation
           run_check "Mobile and dictation" node scripts/mobile-and-dictation-smoke.mjs
           run_check "Mobile refinements" node scripts/mobile-refinements-smoke.mjs
           run_check "Voice recorder" node scripts/voice-recorder-smoke.mjs
