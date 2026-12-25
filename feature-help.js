@@ -87,10 +87,10 @@ export function settingsHeading(id,title,glyph){
  return `<div class="hub-heading"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><h3>${escapeText(title)}</h3>${featureHelpIcon(id)}</div>`;
 }
 const escapeText = input => String(input).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function featureHelpIcon(id, extraClass='', {inline=false}={}) {
+export function featureHelpIcon(id, extraClass='', {inline=false,label=''}={}) {
   const item=helpContent[id];
   if(!item)return '';
-  return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" ${inline?'data-inline-feature-help':'aria-haspopup="dialog"'} aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></button>`;
+  return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" ${inline?'data-inline-feature-help':'aria-haspopup="dialog"'} aria-expanded="false">${label?`<span class="ritual-guide-label">${escapeText(label)}</span>`:''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></button>`;
 }
 // Only an explicitly chosen recording creates an Audio instance. All other
 // explanations retain the existing browser speech synthesis behaviour.
@@ -223,7 +223,7 @@ export function installFeatureHelp(doc=document,win=window) {
     guideTarget=target;target.classList.add('ritual-guide-current');
     guideMarker=doc.createElement('div');guideMarker.className='ritual-guide-pointer';
     guideMarker.setAttribute('role','status');guideMarker.setAttribute('aria-live','polite');
-    guideMarker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m-6-6 6 6 6-6"/></svg><span>Now explaining: '+escapeText(cue.label)+'</span>';
+    guideMarker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m-6-6 6 6 6-6"/></svg><span>Now explaining: '+escapeText(cue.label)+'</span>';
     target.before(guideMarker);
     const editing=doc.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
     const recentScroll=win.performance.now()<manualScrollUntil;
@@ -251,10 +251,16 @@ export function installFeatureHelp(doc=document,win=window) {
     const item=helpContent[anchor?.dataset.featureHelp],unavailable=state==='unavailable'||!narrator.supports(item?.audio);
     if(inlineSlot){
       const playing=['loading','playing'].includes(state);
+      const focusWasListen=doc.activeElement===listen,focusWasStop=doc.activeElement===headerStop;
       updateHeaderStop(playing&&!unavailable);
-      // One active Stop stays in the existing sticky title bar, reachable
-      // while following the lower steps; do not duplicate it in the page.
+      // Collapse the entire inline listening region once playback begins.
+      // Its accessible text and Listen action return on Stop/end/error.
+      // The sole active Stop remains reachable in the sticky title bar.
+      inlineSlot.hidden=playing&&!unavailable;
+      if(playing&&!unavailable)panel.querySelector('.ritual-inline-written').open=false;
       listen.hidden=unavailable||playing;listen.textContent='Listen';
+      if(playing&&focusWasListen)headerStop?.focus({preventScroll:true});
+      else if(!playing&&focusWasStop&&!unavailable)listen.focus({preventScroll:true});
       listen.setAttribute('aria-label','Listen');listen.setAttribute('aria-pressed','false');
       status.textContent=unavailable?'Audio unavailable. Read the explanation.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':state==='ended'?'Finished':'';
       if(state==='playing'){if(!guideTimer){followGuide();guideTimer=win.setInterval(followGuide,180);}}

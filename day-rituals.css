@@ -506,9 +506,13 @@
 
 /* The ritual narration belongs to the notebook: a compact control in flow,
    with no second window covering the page the user is following. */
-.ritual-paper-cover>.ritual-guide-link{position:relative;justify-content:flex-end;margin-top:5px;margin-left:auto;max-width:max-content;gap:6px;padding:2px 3px 2px 7px;border-radius:20px;background:#fff8;color:#354e3c}
-.evening-sheet .ritual-paper-cover>.ritual-guide-link{background:#203254ad;color:#fff6e8}
-.ritual-paper-cover>.ritual-guide-link .feature-help-trigger{color:inherit}
+.ritual-paper-cover>.ritual-guide-link{position:relative;justify-content:flex-end;margin-top:7px;margin-left:auto;max-width:max-content}
+/* The whole prominent pill is the info trigger, not only its small icon. */
+#modal .ritual-guide-link .feature-help-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-width:0;min-height:44px;height:auto;padding:7px 11px;border:1px solid #365946;border-radius:9px;background:#315a46;color:#fffdf5;box-shadow:0 2px 5px #243b332e,inset 0 1px #ffffff38;font:700 13px/1.25 var(--ui);white-space:normal;text-align:right}
+#modal .ritual-guide-link .feature-help-trigger svg{width:24px;height:24px;flex:none}
+#modal .ritual-guide-link .feature-help-trigger:hover,#modal .ritual-guide-link .feature-help-trigger[aria-expanded=true]{background:#234636}
+#modal .evening-sheet .ritual-guide-link .feature-help-trigger{background:#e8d8a2;color:#233551;border-color:#b2a06c;box-shadow:0 2px 5px #101b3c45,inset 0 1px #fff9}
+#modal .evening-sheet .ritual-guide-link .feature-help-trigger:hover,#modal .evening-sheet .ritual-guide-link .feature-help-trigger[aria-expanded=true]{background:#fff0bb}
 .ritual-main-content,.ritual-help-slot{min-width:0}
 .ritual-help-slot[hidden]{display:none!important}
 .ritual-help-slot:not([hidden]){margin:7px 0}
@@ -519,13 +523,16 @@
 .ritual-inline-controls [data-help-close]{flex:none;border:none;background:transparent;font:400 20px/1 var(--ui);padding:4px 8px;margin-left:auto}
 .ritual-inline-written>summary{cursor:pointer;color:#526f57;font:600 12px/1.5 var(--ui);padding:4px 0 2px}
 .ritual-inline-written[open]>div{padding:4px 2px}
-.ritual-guide-pointer{display:flex;align-items:center;gap:5px;min-height:21px;padding:1px 4px;margin-top:4px;color:#8b652d;font:600 11px/1.2 var(--ui);pointer-events:none;scroll-margin-top:76px}
-.ritual-guide-pointer svg{flex:none;width:20px;height:20px;animation:ritual-guide-bob .75s ease-in-out infinite alternate}
-.ritual-guide-current{outline:2px solid #c9a35c;outline-offset:2px;border-radius:9px}
-.evening-sheet .ritual-guide-pointer{color:#536c96}
-.evening-sheet .ritual-guide-current{outline-color:#8298bd}
-@keyframes ritual-guide-bob{from{transform:translateY(-2px)}to{transform:translateY(3px)}}
-@media(prefers-reduced-motion:reduce){.ritual-guide-pointer svg{animation:none}}
+/* A distinct, directional badge and a slow pulsing outline make each cue
+   unmistakable without covering text or affecting the target's layout. */
+.ritual-guide-pointer{--guide-accent:#98610e;--guide-accent-dark:#704309;display:flex;align-items:center;gap:9px;min-height:42px;padding:3px 5px;margin:7px 0 3px;color:var(--guide-accent-dark);font:700 13px/1.3 var(--ui);pointer-events:none;scroll-margin-top:76px}
+.ritual-guide-pointer svg{flex:none;box-sizing:border-box;width:36px;height:36px;padding:5px;border-radius:50%;background:var(--guide-accent);color:#fffdf6;box-shadow:0 2px 4px #65431842;animation:ritual-guide-bob .85s ease-in-out infinite alternate}
+.ritual-guide-current{--guide-frame:#a66b0e;--guide-frame-light:#d9a33f;outline:3px solid var(--guide-frame);outline-offset:2px;border-radius:9px;animation:ritual-guide-frame 1.8s ease-in-out infinite alternate}
+.evening-sheet .ritual-guide-pointer{--guide-accent:#365c8f;--guide-accent-dark:#294871}
+.evening-sheet .ritual-guide-current{--guide-frame:#3b6097;--guide-frame-light:#78a0d1}
+@keyframes ritual-guide-bob{from{transform:translateY(-3px)}to{transform:translateY(4px)}}
+@keyframes ritual-guide-frame{from{outline-color:var(--guide-frame);outline-offset:2px}to{outline-color:var(--guide-frame-light);outline-offset:4px}}
+@media(prefers-reduced-motion:reduce){.ritual-guide-pointer svg,.ritual-guide-current{animation:none}}
 @media(max-width:600px),(max-height:500px) and (any-pointer:coarse){
   .ritual-inline-controls [data-help-listen],.ritual-inline-controls [data-help-close]{min-height:44px;min-width:44px}
 }
