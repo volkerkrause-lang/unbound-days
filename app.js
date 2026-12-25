@@ -1,11 +1,11 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.390';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.390';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.390';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.390';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.390';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.390';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.390';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.390';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.391';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.391';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.391';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.391';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.391';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.391';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.391';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.391';
 import {
   plannerTemplates,
   plannerCategories,
@@ -15,17 +15,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.390';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.390';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.390';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.390';
+} from './templates.js?v=0.4.391';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.391';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.391';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.391';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.390';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.390';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.390';
+} from './shared-notes.js?v=0.4.391';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.391';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.391';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -35,7 +35,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.390';
+} from './calendar-weather.js?v=0.4.391';
 import {
   newCovers,
   coverById,
@@ -43,22 +43,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.390';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.390';
+} from './cover-library.js?v=0.4.391';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.391';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.390';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.390';
+} from './note-media.js?v=0.4.391';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.391';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.390';
-import { createTaskSync } from './google-tasks.js?v=0.4.390';
+} from './event-colours.js?v=0.4.391';
+import { createTaskSync } from './google-tasks.js?v=0.4.391';
 import {
   lists as taskLists,
   setTaskDone,
@@ -75,18 +75,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.390';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.390';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.390';
-import { createTaskView } from './task-view.js?v=0.4.390';
-import { createTaskWidget } from './task-widget.js?v=0.4.390';
-import { createDictation } from './dictation.js?v=0.4.390';
-import * as Accounts from './accounts.js?v=0.4.390';
-import { mountAccounts } from './account-ui.js?v=0.4.390';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.390';
-import * as Gym from './gym.js?v=0.4.390';
-import * as PackGo from './pack-go.js?v=0.4.390';
-import { createMatrix } from './matrix.js?v=0.4.390';
+} from './tasks.js?v=0.4.391';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.391';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.391';
+import { createTaskView } from './task-view.js?v=0.4.391';
+import { createTaskWidget } from './task-widget.js?v=0.4.391';
+import { createDictation } from './dictation.js?v=0.4.391';
+import * as Accounts from './accounts.js?v=0.4.391';
+import { mountAccounts } from './account-ui.js?v=0.4.391';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.391';
+import * as Gym from './gym.js?v=0.4.391';
+import * as PackGo from './pack-go.js?v=0.4.391';
+import { createMatrix } from './matrix.js?v=0.4.391';
 import {
   dateKey,
   parseDate,
@@ -116,8 +116,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.390';
-import * as Google from './google.js?v=0.4.390';
+} from './calendar.js?v=0.4.391';
+import * as Google from './google.js?v=0.4.391';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -127,21 +127,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.390';
+} from './backup-recovery.js?v=0.4.391';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.390';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.390';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.390';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.390';
-import * as OneDrive from './onedrive.js?v=0.4.390';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.390';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.390';
-import * as Dropbox from './dropbox.js?v=0.4.390';
-import * as Box from './box.js?v=0.4.390';
-import { cloudConfig } from './cloud-config.js?v=0.4.390';
+} from './backup-reminder.js?v=0.4.391';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.391';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.391';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.391';
+import * as OneDrive from './onedrive.js?v=0.4.391';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.391';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.391';
+import * as Dropbox from './dropbox.js?v=0.4.391';
+import * as Box from './box.js?v=0.4.391';
+import { cloudConfig } from './cloud-config.js?v=0.4.391';
 import {
   notebookContent,
   sameNotebookValue,
@@ -152,8 +152,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.390';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.390';
+} from './sync.js?v=0.4.391';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.391';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -175,7 +175,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.390';
+} from './planning-builder.js?v=0.4.391';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -189,7 +189,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.390';
+} from './idea-workspace.js?v=0.4.391';
 import {
   isScheduled,
   isComplete,
@@ -199,23 +199,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.390';
+} from './rituals.js?v=0.4.391';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.390';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.390';
-import * as TravelPlanner from './travel-planner.js?v=0.4.390';
-import * as MealPlanner from './meal-planner.js?v=0.4.390';
+} from './quick-capture.js?v=0.4.391';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.391';
+import * as TravelPlanner from './travel-planner.js?v=0.4.391';
+import * as MealPlanner from './meal-planner.js?v=0.4.391';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.390';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.390';
+} from './budget-planner.js?v=0.4.391';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.391';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -5473,6 +5473,8 @@ function startDictation(field, button) {
     continuous:true,
     singleUtterance:appleTouch,
     inactivityMs:25000,
+    focusField:!appleTouch,
+    awaitRelease:appleTouch,
     toolbarHost:toolbar,
     isActive:()=>!toolbar||writingTargets.get(toolbar)===field,
     onStateChange:(status)=>{
@@ -5482,6 +5484,7 @@ function startDictation(field, button) {
       else if(status==='idle'||status==='error')setWritingMode(toolbar,'keyboard');
       button.setAttribute('aria-label',recording?'Stop dictation':'Dictate');
       button.title=recording?'Stop dictation':'Dictate';
+      if(status==='error'&&field.isConnected&&writingTargets.get(toolbar)===field)field.focus({preventScroll:true});
     }
   });
 }
@@ -7442,7 +7445,7 @@ document.addEventListener('click', async (e) => {
       case 'keyboard': {
         dictation.dismiss();
         const field=chooseWritingField(b);
-        if(field)writingModes.set(field,'keyboard');
+        if(field){writingModes.set(field,'keyboard');field.focus({preventScroll:true});showMobileWritingKeyboard(field);}
         document.body.classList.remove('pencil-mode');
         document
           .querySelectorAll('[data-action=pencil]')
@@ -8648,6 +8651,14 @@ modal.addEventListener('cancel', (e) => {
     document.querySelector('[data-qc-action="cancel"],[data-qc-action="shopping-done"]')?.click();
   }
 });
+app.addEventListener('click',event=>{
+ const summary=event.target.closest('.day-countdown-strip > summary');
+ if(!summary)return;
+ const panel=summary.parentElement;
+ event.preventDefault();
+ panel.open=!panel.open;
+ rememberCountdownCollapsed(!panel.open);
+});
 app.addEventListener('toggle',event=>{
  const panel=event.target;
  if(panel instanceof HTMLDetailsElement&&panel.isConnected&&panel.classList.contains('day-countdown-strip'))rememberCountdownCollapsed(!panel.open);
@@ -8840,95 +8851,104 @@ function attachWritingTools(root) {
     )
       parent.remove();
   });
-  const fields = writingFields(root);
-  if (!fields.length) return;
-  const holder = document.createElement('div');
-  holder.className = 'write-tools shared-write-tools';
+  const holder = document.createElement('span');
+  holder.className = 'write-tools shared-write-tools inline-writing-tools';
   holder.setAttribute('role','toolbar');
   holder.setAttribute('aria-label','Writing controls');
   holder.innerHTML = tools().replace('<div class="write-tools">', '').replace('</div>', '');
-  fields.forEach((field) => {
-    field.dataset.writingKey = 'writing-' + ++writingSequence;
-    field.setAttribute('autocapitalize', 'sentences');
-  });
+  holder.querySelectorAll('button').forEach(button=>button.type='button');
+  holder.hidden=true;
   root.append(holder);
-  holder.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) e.preventDefault();
-  });
-  if (focusField&&!focusField.isConnected) focusField = null;
-  holder.hidden = true;
-  const hostDialog = root.closest('dialog');
-  const position = (allowAdjust=false) => {
+  let placement=null, interacting=false, interactionTimer=null;
+  const hostDialog=root.closest('dialog');
+  const fieldMatches=field=>field?.matches?.('textarea,input:not([type]),input[type="text"],input[type="search"]')&&!field.disabled&&!field.readOnly&&!field.hasAttribute('data-no-writing-tools')&&!field.closest('[inert]');
+  const removePlacement=()=>{placement?.classList.remove('inline-writing-priority');placement=null;};
+  const hide=()=>{
     const field=writingTargets.get(holder);
-    if(holder.hidden||!field?.isConnected)return;
-    if(document.querySelector('dialog[open]')&&!hostDialog?.open){holder.hidden=true;return;}
-    const r=field.getBoundingClientRect(),v=window.visualViewport;
-    const viewportTop=v?.offsetTop||0,viewportLeft=v?.offsetLeft||0;
-    const viewportBottom=viewportTop+(v?.height||innerHeight),viewportRight=viewportLeft+(v?.width||innerWidth);
-    const bounds=hostDialog?.getBoundingClientRect()||root.getBoundingClientRect();
-    const top=Math.max(viewportTop+6,hostDialog?.querySelector('.modal-head')?.getBoundingClientRect().bottom+4||0,bounds.top+4);
-    const bottom=Math.min(viewportBottom-6,bounds.bottom);
-    const left=Math.max(viewportLeft+6,bounds.left+4),right=Math.min(viewportRight-6,bounds.right-4);
-    const width=holder.offsetWidth,height=holder.offsetHeight,gap=5;
-    if(r.bottom<=top||r.top>=bottom||r.width===0){holder.style.visibility='hidden';return;}
-    let x=Math.max(left,Math.min(r.right-width,right-width)),y;
-    // Never cover the active input. Prefer above, except where the
-    // neighbouring input can be reached more easily from below.
-    const quickEntry=innerWidth<=650&&field.closest('#task-quick,#reminder-quick,#ritual-quick');
-    if(quickEntry&&r.bottom+gap+height<=bottom)y=r.bottom+gap;
-    else if(r.top-gap-height>=top)y=r.top-gap-height;
-    else if(r.bottom+gap+height<=bottom)y=r.bottom+gap;
-    else if(r.right+gap+width<=right){x=r.right+gap;y=Math.max(top,Math.min(r.top,bottom-height));}
-    else if(r.left-gap-width>=left){x=r.left-gap-width;y=Math.max(top,Math.min(r.top,bottom-height));}
-    else{
-      // A software keyboard can leave too little space on either side.
-      // Only adjust scrolling when focus or the viewport changes, never
-      // while the user is manually scrolling the notebook.
-      if(allowAdjust===true&&bottom-top>=height+gap+22){
-        const move=r.top-(top+height+gap);
-        if(move<0){
-          let scroller=field.parentElement;
-          while(scroller&&scroller!==document.body&&!(scroller.scrollHeight>scroller.clientHeight&&/auto|scroll/.test(getComputedStyle(scroller).overflowY)))scroller=scroller.parentElement;
-          (scroller&&scroller!==document.body?scroller:document.scrollingElement)?.scrollBy({top:move,behavior:'instant'});
-          requestAnimationFrame(()=>position());
-        }
-      }
-      holder.style.visibility='hidden';return;
-    }
-    holder.style.visibility='';
-    holder.style.setProperty('left',x+'px','important');
-    holder.style.setProperty('top',y+'px','important');
+    if(field)dictation.dismissField(field);
+    holder.hidden=true;removePlacement();
+    writingTargets.delete(holder);
+    if(holder.parentElement!==root)root.append(holder);
+  };
+  const revealField=(field)=>{
+    if(holder.hidden||!field.isConnected||writingTargets.get(holder)!==field)return;
+    const v=window.visualViewport,top=(v?.offsetTop||0)+8,bottom=(v?.offsetTop||0)+(v?.height||innerHeight)-8;
+    const a=holder.getBoundingClientRect(),b=field.getBoundingClientRect();
+    const safeTop=Math.max(top,hostDialog?.querySelector('.modal-head')?.getBoundingClientRect().bottom+4||0);
+    if(a.top>=safeTop&&b.top+Math.min(b.height,30)<=bottom)return;
+    // Keep the controls and top of the active field together when the
+    // keyboard opens. Never move the whole notebook or resize the canvas.
+    let scroller=field.parentElement;
+    while(scroller&&scroller!==document.body&&!(scroller.scrollHeight>scroller.clientHeight&&/auto|scroll/.test(getComputedStyle(scroller).overflowY)))scroller=scroller.parentElement;
+    if(!scroller||scroller===document.body)return;
+    const delta=a.top<safeTop?a.top-safeTop:b.top+Math.min(b.height,30)-bottom;
+    if(Math.abs(delta)>2)scroller.scrollBy({top:delta,behavior:'auto'});
   };
   const activate=field=>{
-    if(document.querySelector('dialog[open]')&&!hostDialog?.open)return;
+    if(!fieldMatches(field)||!root.contains(field)||document.querySelector('dialog[open]')&&!hostDialog?.open)return;
     const previous=writingTargets.get(holder);
-    if(previous!==field){
-      if(previous)dictation.dismissField(previous);
+    if(previous!==field||holder.hidden){
+      if(previous&&previous!==field)dictation.dismissField(previous);
+      removePlacement();
       writingTargets.set(holder,field);
       const mode=writingModes.get(field)||'keyboard';
       document.body.classList.toggle('pencil-mode',mode==='pencil');
       setWritingMode(holder,mode);
+      const parent=field.parentElement,style=getComputedStyle(parent);
+      // Priorities keep their number, text and return button in the same row.
+      // For compact horizontal groups, place the toolbar directly above the
+      // group rather than forcing the field into a different width.
+      if(parent.classList.contains('ritual-priority')){
+        placement=parent;parent.classList.add('inline-writing-priority');field.before(holder);
+      }else if(parent!==root&&(style.display.includes('grid')||(style.display.includes('flex')&&!style.flexDirection.startsWith('column')))&&!parent.matches('td,th,li')){
+        parent.before(holder);
+      }else field.before(holder);
+      holder.hidden=false;
+      requestAnimationFrame(()=>revealField(field));
     }
     focusField=field;
-    holder.hidden=false;
-    position(true);
-    requestAnimationFrame(()=>position(true));
+    field.dataset.writingKey||='writing-'+ ++writingSequence;
+    field.setAttribute('autocapitalize','sentences');
   };
-  fields.forEach(field=>{
-    field.addEventListener('focus',()=>activate(field),{signal});
-    field.addEventListener('pointerdown',()=>activate(field),{signal});
-    field.addEventListener('blur',e=>{
-      if(holder.contains(e.relatedTarget))return;
-      holder.hidden=true;
-    },{signal});
-  });
-  // Track keyboard navigation between the controls and active field.
-  holder.addEventListener('focusout',e=>{
-    if(!holder.contains(e.relatedTarget)&&e.relatedTarget!==writingTargets.get(holder))holder.hidden=true;
+  // Delegated listeners cover fields inserted later by individual tools.
+  // An iPad touch can blur a field with a null relatedTarget before click.
+  // Keep the toolbar attached until a real outside interaction/field switch.
+  const target=e=>e.target.closest?.('textarea,input:not([type]),input[type="text"],input[type="search"]');
+  root.addEventListener('focusin',e=>{const field=target(e);if(field)activate(field);},{signal});
+  root.addEventListener('click',e=>{const field=target(e);if(field)activate(field);},{signal});
+  const beginControl=e=>{
+    if(!e.target.closest('button'))return;
+    interacting=true;clearTimeout(interactionTimer);interactionTimer=setTimeout(()=>interacting=false,700);
+    if(e.cancelable)e.preventDefault();
+  };
+  holder.addEventListener('pointerdown',beginControl,{signal});
+  holder.addEventListener('mousedown',beginControl,{signal});
+  // The fallback touch listener must not prevent the button's generated
+  // click; it only protects the null-relatedTarget blur on Safari.
+  holder.addEventListener('touchstart',()=>{interacting=true;clearTimeout(interactionTimer);interactionTimer=setTimeout(()=>interacting=false,700);},{passive:true,signal});
+  document.addEventListener('pointerdown',e=>{
+    const field=writingTargets.get(holder);
+    if(!field||holder.contains(e.target)||field.contains(e.target)||target(e)===field)return;
+    // Release recognition as soon as the user leaves the field, but don't
+    // remove an in-flow toolbar until click; doing so on pointerdown moves
+    // a Save button before the pointer's click is delivered.
+    dictation.dismissField(field);
+  },{capture:true,signal});
+  document.addEventListener('click',e=>{
+    const field=writingTargets.get(holder);
+    if(!field||holder.contains(e.target)||target(e)===field)return;
+    if(fieldMatches(target(e))&&root.contains(target(e)))return;
+    hide();
   },{signal});
-  const observer=new ResizeObserver(position);
-  observer.observe(holder);
-  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  document.addEventListener('focusin',e=>{
+    const field=writingTargets.get(holder);
+    if(!field||holder.contains(e.target)||e.target===field||interacting)return;
+    if(fieldMatches(target(e))&&root.contains(target(e)))return;
+    // A keyboard Tab or a pointer focus on another action may be followed
+    // by that action's click. Retain layout until the click.
+    dictation.dismissField(field);
+  },{signal});
+  signal.addEventListener('abort',()=>{clearTimeout(interactionTimer);removePlacement();holder.remove();},{once:true});
   holder.addEventListener(
     'click',
     (e) => {
@@ -8953,12 +8973,9 @@ function attachWritingTools(root) {
     },
     { signal },
   );
-  root.addEventListener('scroll', position, { passive: true, capture: true, signal });
-  // A dialog scroll is on the ancestor, not the body content root.
-  hostDialog?.addEventListener('scroll', position, { passive: true, signal });
-  window.addEventListener('resize', ()=>position(true), { passive: true, signal });
-  window.visualViewport?.addEventListener('resize', ()=>position(true), { passive: true, signal });
-  window.visualViewport?.addEventListener('scroll', position, { passive: true, signal });
+  window.visualViewport?.addEventListener('resize',()=>{const field=writingTargets.get(holder);if(field)requestAnimationFrame(()=>revealField(field));},{passive:true,signal});
+  const active=document.activeElement;if(fieldMatches(active)&&root.contains(active))activate(active);
+
 }
 function chooseWritingField(button) {
   const root = button.closest('#modal-content') || app;
@@ -8983,7 +9000,7 @@ function chooseWritingField(button) {
     const select = root.querySelector('.writing-target');
     if (select) select.value = focusField.dataset.writingKey;
     focusField.setAttribute('inputmode', 'text');
-    if(document.activeElement!==focusField)focusField.focus({ preventScroll: true });
+    if(document.activeElement!==focusField&&button.dataset.action!=='dictate')focusField.focus({ preventScroll: true });
   }
   return focusField;
 }
@@ -11198,7 +11215,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.390')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.391')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11425,7 +11442,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.390').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.391').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,

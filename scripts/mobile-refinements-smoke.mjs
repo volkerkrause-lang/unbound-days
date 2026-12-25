@@ -17,7 +17,7 @@ try{
  assert.ok(geometry.width<200&&geometry.x>=0&&geometry.right<=width+1,JSON.stringify(geometry));assert.equal(geometry.labelDisplay,'none');assert.deepEqual(geometry.labels,['Pen','Dictate','Type']);assert.deepEqual(await page.locator('.shared-write-tools:visible button').evaluateAll(ns=>ns.map(n=>n.getAttribute('aria-label'))),['Pen','Dictate','Type']);
  await page.locator('.shared-write-tools:visible [data-action="pencil"]').click();assert.equal(await field.evaluate(el=>el===document.activeElement),true);
  await page.locator('.shared-write-tools:visible [data-action="dictate"]').click();assert.match(await field.inputValue(),/Dictated test/);
- await field.blur();assert.equal(await page.locator('.shared-write-tools:visible').count(),0);
+ await field.blur();assert.equal(await page.locator('.shared-write-tools:visible').count(),1);await page.locator('.book-head').click();assert.equal(await page.locator('.shared-write-tools:visible').count(),0);
  await page.locator('[data-section="tasks"]').first().click();
  if(await page.locator('[data-task-panel="task"][aria-expanded="false"]').isVisible())await page.locator('[data-task-panel="task"][aria-expanded="false"]').click();
  await page.locator('.task-ribbon-scroll').evaluate(el=>{el.scrollLeft=400;el.dispatchEvent(new Event('scroll'));});
