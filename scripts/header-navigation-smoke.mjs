@@ -28,7 +28,8 @@ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',39
   await guide.getByText('Start here',{exact:true}).waitFor();
   assert.equal(await guide.locator('.guide-card').count(),8);
   const first=guide.locator('.guide-card').filter({has:page.getByText('Calendar & appointments',{exact:true})});await first.locator('summary').click();await first.getByRole('button',{name:'Listen',exact:true}).click();
-  assert.equal(await page.evaluate(()=>window.guideSpeech.spoken.length),1);
+  await page.waitForFunction(()=>window.guideSpeech.spoken.length===1);
+  assert.match(await page.evaluate(()=>window.guideSpeech.spoken[0]),/^Calendar & appointments/);
   await first.locator('summary').click();await page.waitForFunction(()=>window.guideSpeech.stopped>0);
   const next=guide.locator('.guide-card').filter({has:page.getByText('Tasks, reminders & rituals',{exact:true})});await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
   await guide.getByRole('button',{name:'Back to my notebook'}).click();await page.waitForFunction(()=>window.guideSpeech.stopped>=2);
