@@ -66,7 +66,10 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await close.getByRole('button',{name:'Listen: Close the Day'}).isVisible(),false);
   await close.locator('summary').click();await written(close);assert.equal(await count(),3);
   const guideSpeaker=close.getByRole('button',{name:'Listen: Close the Day',exact:true});await play(guideSpeaker,closeURL);
-  await close.locator('summary').click();assert.ok(await stopped(),'folding the guide stops playback');
+  await close.locator('summary').click();
+  // Native details emits toggle on a later task; verify actual teardown.
+  await page.waitForFunction(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));
+  assert.equal(await close.getAttribute('open'),null,'the guide is folded');
   await close.locator('summary').click();await play(guideSpeaker,closeURL);
   // Starting Open directly while Close plays must stop Close immediately.
   const open=guide.locator('.guide-card').filter({has:page.getByText('Open the Day',{exact:true})});

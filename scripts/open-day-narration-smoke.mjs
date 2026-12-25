@@ -69,7 +69,11 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await first.locator('.help-transcript summary').click();assert.equal(await first.locator('.help-transcript p').count(),16);
   await first.locator('.help-transcript summary').click();
   await listen(first.getByRole('button',{name:'Listen',exact:true}));
-  await first.locator('summary').first().click();assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused),'folding guide stops audio');
+  await first.locator('summary').first().click();
+  // Native details delivers toggle asynchronously after the click. Wait for
+  // the real media teardown rather than racing the browser's toggle task.
+  await page.waitForFunction(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));
+  assert.equal(await first.getAttribute('open'),null,'the guide is folded');
   const next=guide.locator('.guide-card').filter({has:page.getByText('Calendar & appointments',{exact:true})});await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
   assert.ok(await page.evaluate(()=>window.syntheses.at(-1).startsWith('Calendar & appointments')),'unrelated narration still uses browser speech');
   assert.deepEqual(errors,[]);
