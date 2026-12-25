@@ -18437,16 +18437,6 @@ body.quick-capture-launch .quick-capture-closed a {
   }
 }
 
-/* Keep collection dialog actions tappable while writing tools are visible. */
-#modal-content:has(#idea-collection-rename) > .shared-write-tools {
-  position: static !important;
-  margin: 0 16px 14px !important;
-}
-#modal-content:has(#idea-collection-rename) > .shared-write-tools[hidden] {
-  display: flex !important;
-  visibility: hidden;
-}
-
 .custom-website,
 .custom-information-editor {
   display: grid;
@@ -22305,3 +22295,54 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 @media(max-width:600px){.planner-library .library-grid{gap:8px}.planner-library .library-grid .planner-card[data-illustrated]{padding:7px}.library-favourite{right:9px;top:9px;width:34px;height:34px}.planner-library .library-filter{padding:5px 8px}.planner-library .library-grid .planner-card[data-illustrated]>strong{font-size:.92rem}}
 
 .library-pin-spacer{display:block;min-height:26px}
+
+/* Keep contextual writing and correction controls together above the active
+   field, including inside modal dialogs. The geometry is set by the shared
+   controller against the visible keyboard viewport. */
+#app .shared-write-tools,
+#modal-content > .shared-write-tools {
+  position: fixed !important;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: max-content !important;
+  max-width: calc(100vw - 12px) !important;
+  min-width: 0 !important;
+  background: linear-gradient(155deg,#fbf7ee,#d8cdb7) !important;
+  border: 1px solid #a9926d;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 6px #45351f38,inset 0 1px #fff;
+  z-index: 96;
+}
+#app .shared-write-tools[hidden],
+#modal-content > .shared-write-tools[hidden] { display: none !important; }
+.shared-write-tools > button {
+  color: #554a38;
+  background: linear-gradient(#fffaf0,#dcd2be);
+  border: 1px solid #aa9a7d;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 #fff,0 1px 2px #4b3d2b35;
+}
+.shared-write-tools > button[aria-pressed='true'] {
+  background: linear-gradient(#e3cf99,#bda36a);
+  border-color: #9c8455;
+  box-shadow: inset 0 1px 3px #735e3730;
+}
+.shared-write-tools > .dictation-tools {
+  position: static;
+  flex: none;
+  padding: 1px;
+  gap: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.shared-write-tools > .dictation-tools button {
+  width: 32px !important;
+  min-width: 32px !important;
+  flex-basis: 32px !important;
+  background: transparent;
+}
+.shared-write-tools > .dictation-tools button:disabled { display: none !important; }
+
+.shared-write-tools > button[data-action='dictate'][aria-pressed='true']::after { content: 'Stop'; }

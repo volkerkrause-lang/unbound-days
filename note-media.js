@@ -1,6 +1,6 @@
-import {privateMediaItems,privateMediaKey} from './private-media.js?v=0.4.389';
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.389';
-import {createVoiceRecorder} from './voice-recorder.js?v=0.4.389';
+import {privateMediaItems,privateMediaKey} from './private-media.js?v=0.4.390';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.390';
+import {createVoiceRecorder} from './voice-recorder.js?v=0.4.390';
 export const readFile=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(Error('Could not read this file.'));r.readAsDataURL(file);});
 const notebookFileTypes=['application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 const notebookFormImages=['image/jpeg','image/png','image/webp','image/gif','image/avif'];

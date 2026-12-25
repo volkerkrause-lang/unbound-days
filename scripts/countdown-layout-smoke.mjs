@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-const root=fileURLToPath(new URL('../_site/',import.meta.url)),url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4212/';
+const root=fileURLToPath(new URL('../_site/',import.meta.url)),url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const key='unbound-days-v1',day='2026-12-23';
 const events=[
  ['Christmas','2026-12-25'],['Collect luggage','2026-12-24'],['Birthday dinner','2026-12-26'],['Theatre tickets','2026-12-27'],['Train to Cambridge','2026-12-28'],
