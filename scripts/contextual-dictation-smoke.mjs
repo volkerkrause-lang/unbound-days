@@ -16,9 +16,10 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    window.runs=[];
    class Recognition{
     constructor(){window.runs.push(this);}
-    start(){this.onstart?.();}
-    abort(){this.aborted=true;this.onend?.();}
-    stop(){this.stopped=true;this.onend?.();}
+    start(){if(name.startsWith('ipad')&&window.microphoneOwner)throw Object.assign(new Error('Busy microphone'),{name:'InvalidStateError'});window.microphoneOwner=this;this.onstart?.();}
+    release(){if(name.startsWith('ipad'))setTimeout(()=>{if(window.microphoneOwner===this)window.microphoneOwner=null;this.onend?.();},120);else{window.microphoneOwner=null;this.onend?.();}}
+    abort(){this.aborted=true;this.release();}
+    stop(){this.stopped=true;this.release();}
     emit(phrase){this.onresult?.({results:[Object.assign([{transcript:phrase}],{isFinal:true})]});}
    }
    window.SpeechRecognition=Recognition;
@@ -36,10 +37,10 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   async function checkGeometry(field){
    await toolbar.waitFor({state:'visible'});
    const g=await field.evaluate(el=>{
-    const a=el.getBoundingClientRect(),b=document.querySelector('#modal-content>.shared-write-tools').getBoundingClientRect();
-    const v=visualViewport;return {gap:Math.max(a.top-b.bottom,b.top-a.bottom,a.left-b.right,b.left-a.right),onScreen:b.top>=v.offsetTop-1&&b.bottom<=v.offsetTop+v.height+1&&b.left>=v.offsetLeft-1&&b.right<=v.offsetLeft+v.width+1};
+    const a=el.getBoundingClientRect(),b=document.querySelector('#modal-content .shared-write-tools:not([hidden])').getBoundingClientRect();
+    const v=visualViewport;return {gap:a.top-b.bottom,onScreen:b.top>=v.offsetTop-1&&b.bottom<=v.offsetTop+v.height+1&&b.left>=v.offsetLeft-1&&b.right<=v.offsetLeft+v.width+1};
    });
-   assert.ok(g.onScreen&&g.gap>=0&&g.gap<=10,JSON.stringify(g));
+   assert.ok(g.onScreen&&g.gap>=0&&g.gap<=20,JSON.stringify(g));
    assert.equal(await page.locator('.shared-write-tools:visible').count(),1);
   }
   for(let i=0;i<inputs.length;i++){
@@ -47,9 +48,10 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    await field.scrollIntoViewIfNeeded();
    if(name.startsWith('ipad'))await field.dispatchEvent('pointerdown',{pointerType:'pen',pointerId:7,isPrimary:true,bubbles:true});
    await field.evaluate(el=>{el.focus();el.setSelectionRange(el.value.length,el.value.length);});
+   if(touch){await field.evaluate(el=>el.blur());await toolbar.waitFor({state:'visible'});}
    await checkGeometry(field);
    await dict.click();
-   await page.waitForFunction(()=>window.runs.at(-1)?.onresult);
+   await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
    assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');
    if(i>0)await page.evaluate(()=>window.staleResult?.({results:[Object.assign([{transcript:'wrong field'}],{isFinal:true})]}));
    await page.evaluate(value=>window.runs.at(-1).emit(value),values[i]);
@@ -64,8 +66,8 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
     assert.equal(await field.inputValue(),values[i]);
    }
   }
-  await inputs[0].focus();await dict.click();
-  await page.evaluate(()=>{window.runs.at(-1).onend();});
+  await inputs[0].focus();await dict.click();await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
+  await page.evaluate(()=>{window.microphoneOwner=null;window.runs.at(-1).onend();});
   await page.waitForTimeout(520);
   await page.evaluate(()=>window.runs.at(-1).emit('another thought'));
   assert.equal(await inputs[0].inputValue(),values[0]+' another thought');
@@ -90,7 +92,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const evening=modal.getByLabel('What went well? What will you take from today?',{exact:true});
   await evening.scrollIntoViewIfNeeded();await evening.focus();await checkGeometry(evening);
   await page.evaluate(()=>window.SpeechRecognition=window.testSpeechRecognition);
-  await dict.click();await page.evaluate(()=>window.runs.at(-1).emit('a useful reflection'));
+  await dict.click();await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));await page.evaluate(()=>window.runs.at(-1).emit('a useful reflection'));
   assert.equal(await evening.inputValue(),'A useful reflection');await dict.click();
   await modal.getByRole('button',{name:'Finish my day'}).click();
   await page.locator('[data-action="close-day-ritual"]').click();

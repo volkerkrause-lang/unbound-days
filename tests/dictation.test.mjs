@@ -125,3 +125,27 @@ test('switching fields while recording aborts the previous microphone and reject
   api.start(b,button);assert.ok(!button.classes.has('recording'));
  }finally{api.destroy();}
 });
+
+test('iPad field handoff waits for an asynchronous microphone release and ignores late callbacks',async()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};
+ const a=new Element(),b=new Element(),button=new Element();let rec,busy=false,starts=0;
+ class Recognition{
+  constructor(){rec=this;}
+  start(){assert.equal(busy,false,'do not start before old microphone has released');busy=true;starts++;this.onstart?.();}
+  abort(){setTimeout(()=>{busy=false;this.onend?.();},90);}
+  stop(){this.abort();}
+ }
+ const api=createDictation({toast(){},identity:()=>1,Recognition:()=>Recognition});
+ const opts={focusField:false,awaitRelease:true,singleUtterance:true,continuous:true};
+ const result=phrase=>({results:[Object.assign([{transcript:phrase}],{isFinal:true})]});
+ try{
+  api.start(a,button,opts);let old=rec,late=rec.onresult;late(result('First'));
+  api.dismissField(a);api.start(b,button,opts);assert.equal(starts,1);
+  late(result('Wrong'));await new Promise(resolve=>setTimeout(resolve,130));
+  assert.equal(starts,2);assert.notEqual(rec,old);rec.onresult(result('Second'));
+  assert.equal(a.value,'First');assert.equal(b.value,'Second');
+  api.stop();api.start(b,button,opts);assert.equal(starts,2);
+  await new Promise(resolve=>setTimeout(resolve,130));assert.equal(starts,3);
+  rec.onresult(result('again'));assert.equal(b.value,'Second again');
+ }finally{api.destroy();}
+});
