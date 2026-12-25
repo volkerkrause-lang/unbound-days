@@ -36,7 +36,7 @@ try {
   assert.equal(await sheet.locator('[data-ritual-weather],[data-ritual-strip-toggle=weather],.ritual-weather-location').count(),0);
   await sheet.locator('.ritual-agenda-line').filter({hasText:'Reminder: Call dentist'}).waitFor();
   await sheet.getByText('0 appointments · 1 reminder',{exact:true}).waitFor();
-  assert.ok(await sheet.locator('.ritual-extra-strip').getByText('Habits',{exact:true}).isVisible());
+  assert.ok(await sheet.locator('.ritual-extra-strip').getByText('Daily Rituals',{exact:true}).isVisible());
   await look.getByText('Next 7 days · 2 appointments',{exact:true}).waitFor();
   assert.ok(await look.getByText('Look ahead',{exact:true}).isVisible());
   assert.ok(await look.getByText('Choose dates · Pin countdowns',{exact:true}).isVisible());

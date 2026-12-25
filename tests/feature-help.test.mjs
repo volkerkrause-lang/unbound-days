@@ -44,3 +44,40 @@ test('Plant by Plant help explains real care versus automatic watering and the A
  assert.match(plannerFeatureHelp['verdant-care'].text,/Still damp/);
  assert.match(plannerFeatureHelp['verdant-ai'].text,/Paste result/);
 });
+
+test('Open the Day shares a versioned static recording and complete readable transcript',async()=>{
+ const {OPEN_DAY_AUDIO,OPEN_DAY_TRANSCRIPT,helpTranscriptMarkup}=await import('../feature-help.js');
+ const {readFile}=await import('node:fs/promises');
+ const {createHash}=await import('node:crypto');
+ assert.equal(calendarDayHelp.open.audio,OPEN_DAY_AUDIO);
+ assert.equal(calendarDayHelp.open.transcript,OPEN_DAY_TRANSCRIPT);
+ const url=new URL(OPEN_DAY_AUDIO);assert.match(url.pathname,/assets\/narration\/open-the-day\.mp3$/);
+ const bytes=await readFile(url);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'580c3d04fcaf20e59a6997959bebd1e0451b80c4827ad2f161019dab1de6945e');
+ assert.match(url.search,/580c3d04/);
+ assert.match(OPEN_DAY_TRANSCRIPT.join(' '),/tasks you've set yourself for today, any reminders you've previously set, and your daily rituals/);
+ assert.match(helpTranscriptMarkup(OPEN_DAY_TRANSCRIPT),/<details class="help-transcript"><summary>Read full transcript<\/summary>/);
+ assert.equal(OPEN_DAY_TRANSCRIPT.filter(x=>x.trim()).length,16);
+ assert.equal(Object.values(calendarDayHelp).filter(help=>!!help.audio).length,1);
+});
+
+test('static recording starts only on play, chooses Audio not TTS, pauses/resumes and cancels on stop',async()=>{
+ const {OPEN_DAY_AUDIO}=await import('../feature-help.js');
+ let instances=[],spoken=0,cancelled=0;
+ class Audio{constructor(){instances.push(this);}play(){this.playCount=(this.playCount||0)+1;return Promise.resolve();}pause(){this.paused=true;}removeAttribute(key){if(key==='src')this.src='';}load(){this.loaded=true;}}
+ const n=createHelpNarrator({Audio,SpeechSynthesisUtterance:class{},speechSynthesis:{speak(){spoken++},cancel(){cancelled++}}});
+ assert.equal(instances.length,0,'no audio prefetch or constructor on startup');
+ assert.ok(n.play('fallback text',OPEN_DAY_AUDIO));await Promise.resolve();
+ assert.equal(instances[0].src,OPEN_DAY_AUDIO);assert.equal(spoken,0);assert.equal(n.state,'playing');
+ n.pause();assert.ok(instances[0].paused);n.resume();await Promise.resolve();assert.equal(instances[0].playCount,2);
+ n.stop();assert.equal(instances[0].src,'');assert.ok(instances[0].loaded);assert.equal(cancelled,0);
+ instances[0].onended();assert.equal(n.state,'idle');
+ n.play('other explanation');assert.equal(spoken,1);n.stop();assert.equal(cancelled,1);
+});
+
+test('recorded explanation remains playable when browser speech synthesis is unavailable',async()=>{
+ class Audio{play(){return Promise.reject(new Error('no audio'));}}
+ const n=createHelpNarrator({Audio});
+ assert.equal(n.isSupported,false);assert.equal(n.supports('recording.mp3'),true);
+ n.play('read instead','recording.mp3');await new Promise(resolve=>setImmediate(resolve));assert.equal(n.state,'unavailable');
+});
