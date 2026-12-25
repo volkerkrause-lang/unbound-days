@@ -194,15 +194,35 @@ export function setTaskDone(task,done,day){
 
 // A focus slot is a view of the original task, never another task or a
 // Google deletion. Stale links (rescheduled/deleted records) do not hide work.
+export const MAX_PRIORITY_SLOTS=50;
+export const priorityCountKey=day=>'day:'+day+':priority-count';
+export function isPrioritySlot(key){
+ const match=/^day:\d{4}-\d{2}-\d{2}:priority:([1-9]\d*)$/.exec(key||'');
+ return !!match&&Number(match[1])<=MAX_PRIORITY_SLOTS;
+}
+export function prioritySlotCount(day,entries={}){
+ const saved=Number(entries[priorityCountKey(day)]),prefix='day:'+day+':priority:';
+ let count=Number.isInteger(saved)?Math.max(3,Math.min(MAX_PRIORITY_SLOTS,saved)):3;
+ // An older or partially synchronised notebook must never hide existing
+ // extra priorities when its slot-count metadata is missing or stale.
+ for(let n=count+1;n<=MAX_PRIORITY_SLOTS;n++){
+  const key=prefix+n;
+  if(Object.hasOwn(entries,key)||Object.hasOwn(entries,key+':taskId')||Object.hasOwn(entries,key+':done'))count=n;
+ }
+ return count;
+}
 export function priorityTaskSlot(task,entries={}){
  if(!task||task.deleted||task.archived||!task.date||typeof task.id!=='string')return null;
- for(let n=1;n<=3;n++){const key=`day:${task.date}:priority:${n}`;
+ // Bound lookups, including an extra entry ahead of the count metadata.
+ for(let n=1;n<=MAX_PRIORITY_SLOTS;n++){const key=`day:${task.date}:priority:${n}`;
   if(entries[key+':taskId']===task.id&&String(entries[key]||'').trim())return key;
  }return null;
 }
 export function priorityTaskFor(tasks,entries,key){
- if(!/^day:\d{4}-\d{2}-\d{2}:priority:[1-3]$/.test(key||''))return null;
- return (tasks||[]).find(t=>priorityTaskSlot(t,entries)===key)||null;
+ if(!isPrioritySlot(key))return null;
+ const id=entries[key+':taskId'];if(!id)return null;
+ const task=(tasks||[]).find(t=>t.id===id);
+ return priorityTaskSlot(task,entries)===key?task:null;
 }
 export function taskHiddenByPriority(task,entries,today){
  // Unfinished priorities from earlier dates reappear as overdue tasks.

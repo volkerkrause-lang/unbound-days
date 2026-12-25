@@ -755,13 +755,14 @@ button svg {
   align-items: center;
   gap: 12px;
   border-bottom: 1px solid var(--line);
-  height: 40px;
+  min-height: 40px;
+  height: auto;
 }
 .priority-input span {
   font: 13px var(--ui);
   color: #9a9988;
 }
-.priority-input input {
+.priority-input textarea {
   width: 100%;
   font: 24px var(--hand);
   border: 0;
@@ -4202,7 +4203,7 @@ textarea[data-writing-key] {
 .priority-input {
   gap: 9px;
 }
-.priority-input input.priority-completed {
+.priority-input textarea.priority-completed {
   text-decoration: line-through;
   color: #89877e;
   opacity: 0.7;
@@ -6604,7 +6605,7 @@ body:has(dialog[open]) #app .shared-write-tools {
   .priority-input {
     gap: 10px;
   }
-  .priority-input input {
+  .priority-input textarea {
     min-width: 0;
     width: 100%;
   }
@@ -7516,17 +7517,17 @@ body:has(dialog[open]) #app .shared-write-tools {
   border-left: 3px solid var(--accent-gold);
   padding-left: 8px;
 }
-.day-spread .priority-input:has(> input[data-entry$=":priority:2"]) {
+.day-spread .priority-input:nth-child(3n+2) {
   border-left-color: var(--accent-sage);
 }
-.day-spread .priority-input:has(> input[data-entry$=":priority:3"]) {
+.day-spread .priority-input:nth-child(3n+3) {
   border-left-color: var(--accent-lavender);
 }
 .day-spread .priority-input > span:first-child {
   flex: 0 0 13px;
   text-align: center;
 }
-.day-spread .priority-input > input {
+.day-spread .priority-input > textarea {
   flex: 1 1 0;
   min-width: 0;
   width: 0;
@@ -22384,7 +22385,7 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   grid-row:1;
 }
 .ritual-priority.inline-writing-priority > span:not(.inline-writing-tools) {grid-column:1;grid-row:2;}
-.ritual-priority.inline-writing-priority > input {grid-column:2;grid-row:2;width:100%;min-width:0;}
+.ritual-priority.inline-writing-priority > textarea {grid-column:2;grid-row:2;width:100%;min-width:0;}
 .ritual-priority.inline-writing-priority > button {grid-row:2;grid-column:3;}
 
 /* On iPad/iPhone the system keyboard owns dictation and shows its own live
@@ -22400,3 +22401,55 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   white-space: normal;
 }
 .shared-write-tools .native-dictation-hint[hidden]{display:none!important;}
+
+/* Priority text is a wrapping notebook field, not a one-line input. Rows
+   expand with the whole message and remain aligned with Done/return actions. */
+.priority-input,.ritual-priority {align-items: flex-start;}
+.priority-input > span:first-child,.ritual-priority > span:first-child {margin-top: 9px;}
+.priority-input > button,.ritual-priority > button {margin-top: 3px;}
+.priority-input textarea.priority-text,.ritual-priority textarea.priority-text {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 37px;
+  max-height: none;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.32;
+  padding: 5px 2px;
+}
+.ritual-priority textarea.priority-text {font: inherit; font-size:16px; line-height:1.32;background:transparent;}
+.priority-input textarea.priority-completed {text-decoration:line-through;color:#89877e;opacity:.7;}
+.priority-add-actions {display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:5px;}
+.priority-add-actions .text-action {font:600 12px var(--ui);min-height:32px;padding:4px 8px;border-radius:6px;}
+.priority-add-actions .priority-from-tasks {color:#536d65;}
+.priority-task-picker {display:grid;gap:8px;}
+.priority-task-picker button {white-space:normal;overflow-wrap:anywhere;text-align:left;}
+
+/* The week reads left-to-right, top-to-bottom in Monday-to-Sunday order;
+   a shorter day does not stretch all the notebook's rows to viewport height.
+   Old annotated weeks retain their original paper geometry when requested. */
+.week-period .weekly-grid.chronological-week-order {
+  min-height:0;
+  flex:0 0 auto;
+  grid-template-rows:none;
+  grid-auto-rows:minmax(96px,auto);
+  align-content:start;
+  align-items:stretch;
+}
+.week-period .chronological-week-order > .week-day {order:0!important;min-width:0;}
+.week-period .chronological-week-order > .week-notes {grid-column:auto;}
+@media(min-width:768px){
+  .week-period .weekly-grid.chronological-week-order {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;
+  }
+}
+@media(max-width:767px), (max-height:500px) and (pointer:coarse){
+  .week-period .weekly-grid.chronological-week-order {display:flex!important;flex-direction:column;gap:8px;}
+  .week-period .chronological-week-order > .week-day {min-height:0;}
+}
+.week-highlight-mode {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;}
+.week-highlight-mode small {font:11px var(--ui);color:var(--muted);}
+#calendar-highlight-canvas[hidden]{display:none!important;}

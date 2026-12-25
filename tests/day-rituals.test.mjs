@@ -41,7 +41,7 @@ test('prioritising uses only a vacant slot and never changes or duplicates the o
  assert.equal(ritualPriorityPatch(task,day,{...entries,...patch}),null);
  assert.equal(ritualPriorityPatch({...task,done:true},day,entries),null);
  assert.equal(ritualPriorityPatch(task,'2026-12-21',entries),null);
- assert.equal(ritualPriorityPatch(task,day,Object.fromEntries(keys.priorities.map(k=>[k,'Filled']))),null);
+ assert.deepEqual(ritualPriorityPatch(task,day,Object.fromEntries(keys.priorities.map(k=>[k,'Filled']))),{['day:'+day+':priority-count']:'4',['day:'+day+':priority:4']:task.title,['day:'+day+':priority:4:done']:'false',['day:'+day+':priority:4:taskId']:task.id});
 });
 
 test('morning and evening illustrations are distinct, decorative inline vectors',()=>{
@@ -194,4 +194,19 @@ test('countdown pins are independent notebook strings, track edit date, and neve
  const r={...e,recurring:true};
  assert.equal(resolveCountdownPin(r,[{...e,repeat:'yearly',exdates:['2026-12-25']}],'2026-12-23').unavailable,true);
  assert.equal(countdownPinKey(r)!==key,true);
+});
+
+
+test('extended priority slots are backward compatible, keep full titles and link tasks without duplication',async()=>{
+ const {prioritySlotCount,priorityTaskSlot,priorityTaskFor,taskHiddenByPriority,isPrioritySlot}=await import('../tasks.js');
+ const day='2026-12-20',prefix='day:'+day+':priority:',entries={[prefix+1]:'First',[prefix+2]:'Second',[prefix+3]:'Third'};
+ const task={id:'extra',date:day,title:'A long priority '+ 'with all the details '.repeat(15),done:false};
+ const patch=ritualPriorityPatch(task,day,entries);Object.assign(entries,patch);
+ assert.equal(prioritySlotCount(day,entries),4);assert.equal(entries[prefix+4],task.title.trim());
+ assert.equal(dayRitualKeys(day,entries).priorities.length,4);
+ assert.equal(priorityTaskSlot(task,entries),prefix+4);assert.equal(priorityTaskFor([task],entries,prefix+4),task);
+ assert.equal(taskHiddenByPriority(task,entries,day),true);assert.equal(ritualPriorityPatch(task,day,entries),null);
+ delete entries['day:'+day+':priority-count'];assert.equal(prioritySlotCount(day,entries),4,'existing extra priorities survive missing count metadata');
+ assert.equal(isPrioritySlot(prefix+50),true);assert.equal(isPrioritySlot(prefix+51),false);
+ assert.equal(prioritySlotCount('2026-12-21',entries),3,'another date starts with three slots');
 });

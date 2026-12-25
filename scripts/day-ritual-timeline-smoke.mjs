@@ -91,7 +91,7 @@ try {
   const rows=await page.locator('.priorities .priority-input').evaluateAll(nodes=>nodes.map(row=>({
     border:getComputedStyle(row).borderLeftWidth,colour:getComputedStyle(row).borderLeftColor,
     number:row.querySelector('span').getBoundingClientRect().left,
-    text:row.querySelector('input').getBoundingClientRect().left,
+    text:row.querySelector('.priority-text').getBoundingClientRect().left,
     done:row.querySelector('.priority-done').getBoundingClientRect().left
   })));
   assert.equal(rows.length,3);assert.ok(rows.every(r=>r.border==='3px'));
