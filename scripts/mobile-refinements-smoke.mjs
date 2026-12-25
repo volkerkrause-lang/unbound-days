@@ -25,15 +25,15 @@ try{
  await page.locator('#task-quick input[name="title"]').fill('Tab persistence check');await page.locator('#task-quick button[type=submit]').click();
  assert.ok(Math.abs(await page.locator('.task-ribbon-scroll').evaluate(el=>el.scrollLeft)-left)<2);
  await page.screenshot({path:`test-results/refinements-${name}-tasks.png`,fullPage:true});
- await page.locator('[data-section="goals"]').first().click();await page.locator('[data-planner-choice="forms"]').click();await page.locator('[data-planner-manage]').click();
+ await page.locator('[data-section="goals"]').first().click();await page.locator('#planner-catalogue').waitFor();await page.locator('[data-planner-manage]').click();
  await page.locator('[data-template-new-folder]').click();await page.locator('[name="name"]').fill('Work');await page.locator('#template-library-form [type="submit"]').click();
  await page.locator('.folder-art').waitFor();await page.screenshot({path:`test-results/refinements-${name}-folders.png`,fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.locator('[data-planner-manage-back]').click();
  await page.locator('#planner-search').fill('holiday');
  await page.locator('#planner-catalogue [data-planner-choice="travel"]').waitFor();
- assert.equal(await page.locator('[data-planner-template="holiday"]').count(),0);
- await page.locator('[data-planner-open="legacy-holiday"]').first().click();
+ assert.equal(await page.locator('[data-planner-template="holiday"]').count(),1);
+ await page.locator('[data-library-saved]>summary').click();await page.locator('[data-planner-open="legacy-holiday"]').first().click();
  await page.locator('.planner-table').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.screenshot({path:`test-results/refinements-${name}-form.png`,fullPage:true});
  assert.deepEqual(errors,[]);console.log(name+' toolbar, pencil target, task scroll, folders and overflow passed');

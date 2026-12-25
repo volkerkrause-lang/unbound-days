@@ -39,7 +39,7 @@ try{
  await page.locator('#modal button[data-action="close-modal"]').first().click();
  const cover=page.locator('[data-action=open]');if(await cover.isVisible())await cover.click();
  await page.locator('.section-tabs [data-section=goals]').click();
- await page.locator('[data-planner-choice=forms]').click();
+ await page.locator('#planner-catalogue').waitFor();
  await page.locator('#planner-catalogue [data-planner-category=learning]').click();
  await page.getByRole('button',{name:'Pin to tabs: Flashcard Studio',exact:true}).click();
  const tab=page.locator('.section-tabs [data-nav-tab-id="tool:learning"]');

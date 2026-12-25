@@ -1,4 +1,4 @@
-import {dateKey} from './calendar.js?v=0.4.386';
+import {dateKey} from './calendar.js?v=0.4.387';
 // Google fields and Unbound metadata deliberately have separate representations.
 export const fields=t=>({title:t.title||'',notes:t.notes||'',date:t.date||'',done:!!t.done,parentId:t.parentId||'',deleted:!!t.deleted});
 export const remoteFields=t=>({title:t.title||'',notes:t.notes||'',date:t.due?.slice(0,10)||'',done:t.status==='completed',parentId:t.parent||'',deleted:!!t.deleted});

@@ -34,23 +34,19 @@ try{
   const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
   await planning.click();
-  await page.locator('[data-planner-choice="forms"]').click();
-  await button('Back to Planning Tools').click();
-  await page.locator('[data-planner-choice="forms"]').click();
+  await page.locator('#planner-catalogue').waitFor();
   const category=id=>page.locator(`#planner-catalogue .planner-category-card[data-planner-category="${id}"]`);
   for(const [id,tools] of [
-   ['growth',[['DIY Workshop','Back to Self Improvement']]],
-   ['learning',[['Flashcard Studio','Back to Category']]],
-   ['travel',[['Travel Planner','Back to Holiday and Travel'],['Packing List','Back to Holiday and Travel']]],
-   ['home',[['Shopping List','Back to Home'],['Moving Planner','Back to Home Folder']]],
-   ['cooking',[['Meal & Recipe Planner','Back to Cooking & Food']]],
-   ['health',[['Gym Workout Planner','Back to Health and Fitness']]],
-   ['money',[['Budget Planner','Back to Money and Finances']]]
+   ['home',[['DIY Workshop','Back to Planning Tools']]],
+   ['learning',[['Flashcard Studio','Back to Planning Tools']]],
+   ['travel',[['Travel Planner','Back to Planning Tools'],['Packing List','Back to Planning Tools']]],
+   ['home',[['Moving Planner','Back to Planning Tools']]],
+   ['cooking',[['Meal & Recipe Planner','Back to Planning Tools'],['Shopping List','Back to Planning Tools']]],
+   ['health',[['Gym Workout Planner','Back to Planning Tools']]],
+   ['money',[['Budget Planner','Back to Planning Tools']]]
   ]){
    await category(id).click();
-   await button('Back to Categories').waitFor();
-   assert.equal(await button('Back to Planning Tools').count(),0);
-   if(id==='growth')assert.equal(await page.locator('[data-planner-choice=learning]').count(),0);
+
    for(const [tool,back] of tools){
     await page.locator('#planner-catalogue .planner-card').filter({has:page.getByText(tool,{exact:true})}).click();
     if(id==='money'){
@@ -61,7 +57,7 @@ try{
     await button(back).click();
     await page.locator('#planner-catalogue .planner-card').filter({has:page.getByText(tool,{exact:true})}).waitFor();
    }
-   await button('Back to Categories').click();
+
    await category(id).waitFor();
   }
   const pinned=page.locator('.section-tabs [data-planner-open="budget-test"]');

@@ -22,11 +22,11 @@ try{
    await cover.or(planning).first().waitFor();
    if(await cover.isVisible())await cover.click();
    await planning.click();
-   await page.locator('[data-planner-choice="forms"]').click();
+   await page.locator('#planner-catalogue').waitFor();
   };
   await page.goto(url);
   await catalogue();
-  await page.locator('[data-planner-open="old-pack"]').first().click();
+  await page.locator('[data-library-saved]>summary').click();await page.locator('[data-planner-open="old-pack"]').first().click();
   const view=page.locator('.pack-go');
   await view.first().waitFor();
   await page.locator('[data-pack-view=packing]').first().click();

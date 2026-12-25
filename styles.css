@@ -22247,3 +22247,61 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 .connection-setup .modal-footer{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 .connection-setup .hub-actions>button{white-space:normal}
 @media(max-width:600px){.connection-setup .hub-actions{display:flex;flex-wrap:wrap}.connection-setup .hub-actions>button{flex:1 1 auto;min-width:0}.connection-setup .modal-footer>button{flex:1 1 auto}}
+
+/* Planning Tools library: original illustrations, compact filters and stationery cards.
+   Container sizing follows the open notebook rather than the window width. */
+.planner-library{container-type:inline-size;max-width:1200px;margin-inline:auto}
+.planner-library .planner-explore-forms{margin:0;padding:0;border:0;min-width:0}
+.planner-library .library-search input{width:100%;border:1px solid #aaa994;border-radius:12px;box-shadow:0 2px 6px #574a3010}
+.planner-library .library-search{margin:0 0 12px}
+.library-controls{display:flex;align-items:center;justify-content:space-between;gap:7px 12px;flex-wrap:wrap;margin-block:8px}
+.library-filters{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.planner-library .library-filter{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:32px;padding:5px 10px;border:1px solid #c8c8b9;border-radius:20px;background:#f8f6ef;color:#44574b;font:600 .78rem/1.2 var(--ui);box-shadow:none;white-space:nowrap}
+.planner-library .library-filter[aria-pressed=true]{background:#436352;color:#fffdf5;border-color:#436352}
+.planner-library .library-filter[aria-pressed=true]:hover{background:#365445}
+.library-sort{display:flex;align-items:center;gap:6px;font:500 .78rem var(--ui);color:#546055}
+.library-sort select{font:inherit;border:1px solid #c8c8b9;background:#fffdf7;border-radius:7px;padding:5px 7px;min-height:30px}
+.library-shortcuts{margin:12px 0;padding:8px 10px;background:#e9eee4;border:1px solid #d2dccb;border-radius:11px}
+.library-shortcuts h2{font:600 1rem var(--ui);color:#405b48;margin:0 0 6px}
+.library-shortcuts>div{display:flex;flex-wrap:wrap;gap:6px}
+.library-shortcut{border:1px solid #c9d2bf;background:#fffdf7;border-radius:8px;padding:6px 9px;color:#375341;font:600 .78rem/1.25 var(--ui);min-height:32px;text-align:left}
+.library-shortcut span{color:#7a8c6c}
+.planner-library .planner-catalogue-heading{margin-top:10px;align-items:center}
+.planner-library .planner-catalogue-title{font:600 1.05rem var(--ui);color:#3e5143;margin:0}
+.planner-library .planner-result-count{font:.76rem var(--ui)}
+.planner-library .library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px;margin:10px 0 14px}
+.planner-library .library-tile{position:relative;gap:3px;min-width:0}
+.planner-library .library-grid .planner-card[data-illustrated]{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;min-height:0;height:auto;gap:3px;padding:8px;border-radius:12px;text-align:left}
+.planner-library .library-grid .planner-tool-art,.planner-library .library-existing-art{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1.18;overflow:hidden;border-radius:8px;background:#f6f1e7;margin:0 0 5px}
+.library-tool-picture{width:100%;height:100%;min-height:0;object-fit:contain;display:block}
+.library-existing-art .planner-landing-art{display:grid;place-items:center;width:100%;height:100%;max-width:none;margin:0;position:relative}
+.library-existing-art .planner-landing-art::before{display:none}
+.library-existing-art svg{width:100%;height:100%;max-width:100%}
+.planner-library .library-grid .planner-card[data-illustrated]>strong{font:600 clamp(.9rem,2.5cqi,1.13rem)/1.23 var(--ui);margin:0;overflow-wrap:anywhere;color:#2d4033}
+.planner-library .library-grid .planner-card[data-illustrated]>span:not(.planner-tool-art):not(.library-existing-art){font:400 .78rem/1.4 var(--ui);color:#596052;overflow-wrap:anywhere}
+.planner-library .library-grid .planner-card[data-illustrated] .planner-card-footer{margin-top:auto;padding:6px 0 0;gap:4px;font:500 .67rem/1.2 var(--ui)}
+.planner-library .library-grid .planner-card[data-illustrated] .planner-card-open{font:600 .7rem/1.2 var(--ui);padding:3px 6px;border:0;background:transparent;color:#375c42}
+.library-favourite{position:absolute;right:12px;top:12px;z-index:1;display:grid;place-items:center;width:35px;height:35px;border:1px solid #c8c0a8;border-radius:50%;background:#fffdf4ec;color:#6d705d;box-shadow:0 2px 5px #38392220}
+.library-favourite svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.library-favourite[aria-pressed=true]{color:#9c6c19;background:#fff6de}
+.library-favourite[aria-pressed=true] svg{fill:#d9ac55;stroke:#856022}
+.library-favourite:focus-visible,.library-filter:focus-visible,.library-shortcut:focus-visible{outline:2px solid #375e44;outline-offset:3px}
+.planner-library .library-tile>.tab-pin-action{margin:0;padding:3px 5px;min-height:26px;font-size:.67rem}
+.library-saved,.library-form-templates{border:1px solid #d8d2c5;border-radius:10px;background:#fffdf7;padding:10px;margin-top:12px}
+.library-saved-heading{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.library-saved-heading details{min-width:0;flex:1}
+.library-saved-heading summary,.library-form-templates summary{font:600 .95rem/1.4 var(--ui);color:#405847;cursor:pointer;padding:3px 0}
+.library-saved-heading summary small,.library-form-templates summary small{font:.75rem var(--ui);color:#727968;margin-left:4px}
+.library-saved-heading>.text-action{flex:none;margin:0;font-size:.78rem}
+.library-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px;padding-top:9px}
+.library-form-card{display:flex;align-items:flex-start;gap:8px;border:1px solid #e2ded2;border-radius:8px;padding:9px;background:#fff;color:#34463a;text-align:left;min-width:0}
+.library-form-card .planner-choice-icon{flex:none;width:30px;height:30px;margin:0;font-size:17px}
+.library-form-card strong,.library-form-card small{display:block;overflow-wrap:anywhere}
+.library-form-card strong{font:600 .85rem/1.25 var(--ui)}
+.library-form-card small{font:.73rem/1.35 var(--ui);color:#63695f;margin-top:3px}
+@container (min-width:560px){.planner-library .library-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (min-width:790px){.planner-library .library-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:305px){.planner-library .library-grid{grid-template-columns:1fr}.library-saved-heading{flex-wrap:wrap}}
+@media(max-width:600px){.planner-library .library-grid{gap:8px}.planner-library .library-grid .planner-card[data-illustrated]{padding:7px}.library-favourite{right:9px;top:9px;width:34px;height:34px}.planner-library .library-filter{padding:5px 8px}.planner-library .library-grid .planner-card[data-illustrated]>strong{font-size:.92rem}}
+
+.library-pin-spacer{display:block;min-height:26px}

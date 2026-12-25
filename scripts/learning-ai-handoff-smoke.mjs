@@ -16,7 +16,7 @@ try{
   const open=async()=>{
    const cover=page.locator('[data-action=open]'),planning=page.locator('.section-tabs [data-section=goals]');
    await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
-   await planning.click();await page.locator('[data-planner-choice=forms]').click();await page.locator('[data-planner-category=learning]').click();
+   await planning.click();await page.locator('#planner-catalogue').waitFor();await page.locator('[data-planner-category=learning]').click();
    await page.locator('[data-planner-choice=learning]').click();
   };
   await page.goto(url);await open();

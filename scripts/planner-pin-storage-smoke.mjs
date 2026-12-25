@@ -22,7 +22,7 @@ try{
  const cover=page.locator('[data-action=open]'),planning=page.locator('.section-tabs [data-section=goals]');
  const show=async id=>{
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.tap();
-  await planning.tap();await page.locator('[data-planner-choice=forms]').tap();await page.locator(`#planner-catalogue [data-planner-category="${id}"]`).tap();
+  await planning.tap();await page.locator('#planner-catalogue').waitFor();await page.locator(`#planner-catalogue [data-planner-category="${id}"]`).tap();
  };
  const button=name=>page.getByRole('button',{name,exact:true});
  const tab=id=>page.locator(`.section-tabs [data-nav-tab-id="tool:${id}"]`);
@@ -36,9 +36,9 @@ try{
   await tab('learning').waitFor();assert.equal((await read()).settings.plannerToolTabs.learning,'visible');
   await page.reload();await show('learning');await tab('learning').waitFor();
   await button('Unpin tab: Flashcard Studio').tap();await tab('learning').waitFor({state:'detached'});
-  await button('Back to Categories').tap();await page.locator('#planner-catalogue [data-planner-category=surveys]').tap();
+  await page.locator('#planner-catalogue [data-planner-category=planning]').tap();
   await button('Pin to tabs: Surveys').tap();await tab('surveys').waitFor();
-  await button('Back to Categories').tap();await page.locator('#planner-catalogue [data-planner-category=travel]').tap();
+  await page.locator('#planner-catalogue [data-planner-category=travel]').tap();
   await page.evaluate(()=>{window.blockPinRecovery=true;});
   await button('Pin to tabs: Packing List').tap();
   await page.locator('#toast').getByText('Could not save the tab. Your notebook content is unchanged.',{exact:true}).waitFor();

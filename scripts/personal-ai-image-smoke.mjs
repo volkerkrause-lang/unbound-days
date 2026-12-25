@@ -25,7 +25,7 @@ try{
    return planning;
   };
   const studio=async()=>{
-   const planning=await notebook();await planning.click();await page.locator('[data-planner-choice=forms]').click();
+   const planning=await notebook();await planning.click();await page.locator('#planner-catalogue').waitFor();
    await page.locator('[data-planner-category=learning]').click();await page.locator('[data-planner-choice=learning]').click();
   };
   await page.goto(base);await notebook();

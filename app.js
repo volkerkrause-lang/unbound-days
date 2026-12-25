@@ -1,29 +1,31 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.386';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.386';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.386';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.386';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.386';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.386';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.386';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.386';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.387';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.387';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.387';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.387';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.387';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.387';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.387';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.387';
 import {
   plannerTemplates,
   plannerCategories,
-  plannerIcons,
-  plannerCatalogueTools,
+  availableApplications,
+  libraryApplications,
+  libraryPreferences,
+  libraryCategory,
+  legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.386';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.386';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.386';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.386';
+} from './templates.js?v=0.4.387';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.387';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.387';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.387';
 import {
   createSharedNotes,
-  sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.386';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.386';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.386';
+} from './shared-notes.js?v=0.4.387';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.387';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.387';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +35,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.386';
+} from './calendar-weather.js?v=0.4.387';
 import {
   newCovers,
   coverById,
@@ -41,22 +43,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.386';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.386';
+} from './cover-library.js?v=0.4.387';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.387';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.386';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.386';
+} from './note-media.js?v=0.4.387';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.387';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.386';
-import { createTaskSync } from './google-tasks.js?v=0.4.386';
+} from './event-colours.js?v=0.4.387';
+import { createTaskSync } from './google-tasks.js?v=0.4.387';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +75,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.386';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.386';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.386';
-import { createTaskView } from './task-view.js?v=0.4.386';
-import { createTaskWidget } from './task-widget.js?v=0.4.386';
-import { createDictation } from './dictation.js?v=0.4.386';
-import * as Accounts from './accounts.js?v=0.4.386';
-import { mountAccounts } from './account-ui.js?v=0.4.386';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.386';
-import * as Gym from './gym.js?v=0.4.386';
-import * as PackGo from './pack-go.js?v=0.4.386';
-import { createMatrix } from './matrix.js?v=0.4.386';
+} from './tasks.js?v=0.4.387';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.387';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.387';
+import { createTaskView } from './task-view.js?v=0.4.387';
+import { createTaskWidget } from './task-widget.js?v=0.4.387';
+import { createDictation } from './dictation.js?v=0.4.387';
+import * as Accounts from './accounts.js?v=0.4.387';
+import { mountAccounts } from './account-ui.js?v=0.4.387';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.387';
+import * as Gym from './gym.js?v=0.4.387';
+import * as PackGo from './pack-go.js?v=0.4.387';
+import { createMatrix } from './matrix.js?v=0.4.387';
 import {
   dateKey,
   parseDate,
@@ -114,8 +116,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.386';
-import * as Google from './google.js?v=0.4.386';
+} from './calendar.js?v=0.4.387';
+import * as Google from './google.js?v=0.4.387';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,21 +127,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.386';
+} from './backup-recovery.js?v=0.4.387';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.386';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.386';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.386';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.386';
-import * as OneDrive from './onedrive.js?v=0.4.386';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.386';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.386';
-import * as Dropbox from './dropbox.js?v=0.4.386';
-import * as Box from './box.js?v=0.4.386';
-import { cloudConfig } from './cloud-config.js?v=0.4.386';
+} from './backup-reminder.js?v=0.4.387';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.387';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.387';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.387';
+import * as OneDrive from './onedrive.js?v=0.4.387';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.387';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.387';
+import * as Dropbox from './dropbox.js?v=0.4.387';
+import * as Box from './box.js?v=0.4.387';
+import { cloudConfig } from './cloud-config.js?v=0.4.387';
 import {
   notebookContent,
   sameNotebookValue,
@@ -150,8 +152,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.386';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.386';
+} from './sync.js?v=0.4.387';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.387';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -173,7 +175,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.386';
+} from './planning-builder.js?v=0.4.387';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -187,7 +189,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.386';
+} from './idea-workspace.js?v=0.4.387';
 import {
   isScheduled,
   isComplete,
@@ -197,23 +199,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.386';
+} from './rituals.js?v=0.4.387';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.386';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.386';
-import * as TravelPlanner from './travel-planner.js?v=0.4.386';
-import * as MealPlanner from './meal-planner.js?v=0.4.386';
+} from './quick-capture.js?v=0.4.387';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.387';
+import * as TravelPlanner from './travel-planner.js?v=0.4.387';
+import * as MealPlanner from './meal-planner.js?v=0.4.387';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.386';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.386';
+} from './budget-planner.js?v=0.4.387';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.387';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2170,7 +2172,7 @@ function renderShoppingList() {
     : `<p class="shopping-empty">${bought.length ? 'Everything’s ticked off.' : 'Nothing to buy yet. Add items here or from Quick Notes.'}</p>`;
   const addOpen = shoppingFolds.add === true;
   return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
- <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar ? (isToday ? 'Back to Today' : 'Back to Calendar') : 'Back to Cooking & Food'}"><span>${shoppingFromCalendar ? (isToday ? 'Today' : 'Calendar') : 'Back to Cooking & Food'}</span></button></div>
+ <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar ? (isToday ? 'Back to Today' : 'Back to Calendar') : 'Back to Planning Tools'}"><span>${shoppingFromCalendar ? (isToday ? 'Today' : 'Calendar') : 'Back to Planning Tools'}</span></button></div>
  ${photo ? coverDisplayMarkup(`<img class="shopping-cover-image" src="${esc(photo)}" alt="Shopping list cover">`) : ''}
  <div class="shopping-header-controls"><div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>
  <div class="shopping-quick-options"><button type="button" data-shopping-cover>${shoppingPhotoGlyph()}${photo ? 'Change cover photo' : 'Add cover photo'}</button>
@@ -2322,7 +2324,7 @@ function shoppingClick(d, button) {
       plannerMode = null;
     } else {
       plannerMode = 'forms';
-      plannerCategory = 'cooking';
+      plannerCategory = null;
       plannerSearch = '';
     }
     render();
@@ -6594,6 +6596,9 @@ document.addEventListener('click', async (e) => {
       if (data.section === 'goals') {
         plannerMode = null;
         plannerPage = null;
+        plannerCategory = null;
+        plannerSearch = '';
+        plannerManagingForms = false;
       }
       plannerPinned = false;
       closed = false;
@@ -10966,7 +10971,7 @@ function plannerTitle() {
       : plannerMode === 'custom'
         ? 'Build Your Own'
         : plannerMode === 'forms'
-          ? 'Choose Your Planning Tool'
+          ? 'Planning Tools'
           : 'Planning Tools';
 }
 function plannerField(field, label, type = 'text') {
@@ -11139,7 +11144,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.386')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.387')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11290,11 +11295,8 @@ function getMovingPlanner() {
 function plannerBackButton(action, label) {
   return `<button type="button" class="notebook-back" data-${action}>${esc(label)}</button>`;
 }
-function plannerCategoryBack(id, label) {
-  const category = plannerCategories.find((item) => item.id === id);
-  return category
-    ? `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="${esc(id)}">${esc(label || 'Back to ' + category.title)}</button></div>`
-    : '';
+function plannerCategoryBack() {
+  return `<div class="planner-toolbar">${plannerBackButton('planner-root', 'Back to Planning Tools')}</div>`;
 }
 const plannerReminderMarkup = new WeakMap();
 function refreshPlannerReminders() {
@@ -11369,7 +11371,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.386').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.387').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
@@ -11392,7 +11394,7 @@ function renderPlanner() {
   if (plannerMode === 'learning') {
     const studio = getLearningTrainer();
     return (
-      (studio.isHome() ? plannerCategoryBack('learning', 'Back to Category') : '') + studio.render()
+      (studio.isHome() ? plannerCategoryBack() : '') + studio.render()
     );
   }
   if (plannerMode === 'shopping') return renderShoppingList();
@@ -11407,7 +11409,7 @@ function renderPlanner() {
     );
   if (record?.template.id === 'moving-planner')
     return (
-      plannerCategoryBack('home', 'Back to Home Folder') +
+      plannerCategoryBack() +
       `<div class="planner-toolbar dedicated-planner-tab-action">${deleteFormButton(record.key)}</div>` +
       getMovingPlanner().render()
     );
@@ -11432,18 +11434,18 @@ function renderPlanner() {
     });
   if (record?.template.id === 'gym')
     return compactFormToolbar(
-      `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="health">Back to Health and Fitness</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Routine / session name')}</div>${gym.render()}`,
+      `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-root>Back to Planning Tools</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Routine / session name')}</div>${gym.render()}`,
     );
   if (record?.template.id === 'pack-go')
     return compactFormToolbar(
-      `<div class="planner-toolbar">${packingTripReturn?.formKey===record.key&&packingTripReturn.tripId?`<button type="button" class="notebook-back" data-open-trip-event="${esc(packingTripReturn.tripId)}">Back to Trip</button>`:'<button type="button" class="notebook-back" data-planner-choice="forms" data-planner-category="travel">Back to Holiday and Travel</button>'}<button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Packing list name')}</div>${packing.render()}`,
+      `<div class="planner-toolbar">${packingTripReturn?.formKey===record.key&&packingTripReturn.tripId?`<button type="button" class="notebook-back" data-open-trip-event="${esc(packingTripReturn.tripId)}">Back to Trip</button>`:'<button type="button" class="notebook-back" data-planner-root>Back to Planning Tools</button>'}<button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Packing list name')}</div>${packing.render()}`,
     );
   if (record) {
     const t = record.template,
       f = plannerFlows[t.id],
       count = Math.min(100, Math.max(4, Number(entry(plannerKey('rows'))) || 4));
     return compactFormToolbar(
-      `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-home>Back to ${plannerPinned ? 'My Forms' : 'Choose Your Planning Tool'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Name this form')}${plannerField('date', t.group === 'plan' ? 'Target date (optional)' : 'Review date (optional)', 'date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'), f.contextTitle, 'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: count }, (_, r) => `<tr class="${entry(plannerKey('flow-done-' + r)) === 'yes' ? 'planner-row-done' : ''}"><td><button class="habit-check ${entry(plannerKey('flow-done-' + r)) === 'yes' ? 'checked' : ''}" data-planner-done="${r}" aria-label="Mark row ${r + 1} done" aria-pressed="${entry(plannerKey('flow-done-' + r)) === 'yes'}">${entry(plannerKey('flow-done-' + r)) === 'yes' ? '✓' : ''}</button></td>${f.columns.map((c, i) => `<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`), `${c}, row ${r + 1}`, 'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count < 100 ? '<button class="text-action" data-planner-row>Add a row</button>' : ''}</section><details class="planner-extra" ${entry(plannerKey('flow-note')) ? 'open' : ''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'), f.noteTitle, 'data-no-quick-delete')}</details>${plannerPrevious(record, count)}<details class="planner-extra" ${entry(plannerKey('next')) ? 'open' : ''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'), 'Action to schedule', 'data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`,
+      `<div class="planner-toolbar"><button type="button" class="notebook-back" data-planner-home>Back to ${plannerPinned ? 'My Forms' : 'Planning Tools'}</button><button class="secondary" data-planner-copy="${record.key}">Copy into Build Your Own</button>${deleteFormButton(record.key)}</div><div class="planner-meta">${plannerField('title', 'Name this form')}${plannerField('date', t.group === 'plan' ? 'Target date (optional)' : 'Review date (optional)', 'date')}</div><section class="planner-section"><h2>1. ${esc(f.contextTitle)}</h2><p class="planner-guide">${esc(f.contextGuide)}</p>${ruled(plannerKey('flow-context'), f.contextTitle, 'data-no-quick-delete')}</section><section class="planner-register"><h2>2. ${esc(f.tableTitle)}</h2><p class="planner-guide">One item per row. Fill only what helps; add rows as you need them. Tick a row when finished.</p><div class="planner-table-scroll"><table class="planner-table"><thead><tr><th scope="col">Done</th>${f.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: count }, (_, r) => `<tr class="${entry(plannerKey('flow-done-' + r)) === 'yes' ? 'planner-row-done' : ''}"><td><button class="habit-check ${entry(plannerKey('flow-done-' + r)) === 'yes' ? 'checked' : ''}" data-planner-done="${r}" aria-label="Mark row ${r + 1} done" aria-pressed="${entry(plannerKey('flow-done-' + r)) === 'yes'}">${entry(plannerKey('flow-done-' + r)) === 'yes' ? '✓' : ''}</button></td>${f.columns.map((c, i) => `<td data-label="${esc(c)}">${ruled(plannerKey(`flow-cell-${r}-${i}`), `${c}, row ${r + 1}`, 'data-no-quick-delete')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${count < 100 ? '<button class="text-action" data-planner-row>Add a row</button>' : ''}</section><details class="planner-extra" ${entry(plannerKey('flow-note')) ? 'open' : ''}><summary>3. ${esc(f.noteTitle)} (optional)</summary><p class="planner-guide">${esc(f.noteGuide)}</p>${ruled(plannerKey('flow-note'), f.noteTitle, 'data-no-quick-delete')}</details>${plannerPrevious(record, count)}<details class="planner-extra" ${entry(plannerKey('next')) ? 'open' : ''}><summary>Create a task or reserve time</summary><p class="planner-guide">Choose an action from your list to send to your to-do list or calendar.</p>${ruled(plannerKey('next'), 'Action to schedule', 'data-no-quick-delete')}<div class="planner-toolbar"><button class="secondary" data-planner-task>Make a task</button><button class="secondary" data-planner-event>Schedule time</button><span class="planner-saving" data-saving-status></span></div></details>`,
     );
   }
   if (plannerPinned) {
@@ -11457,11 +11459,8 @@ function renderPlanner() {
       records: savedPlanningForms(records.filter((r) => r.template.id === 'custom')),
       esc,
     });
-  if (!plannerMode)
-    return `<section class="planner-landing" aria-label="Planning Tools">${sharedNotesLauncher(plannerLandingArt("shared"))}<div class="planner-choice"><button type="button" class="planner-landing-card planner-landing-build" data-planner-choice="custom"><span class="planner-landing-copy"><strong>Build Your Own</strong><span>Create a page with notes, lists, sketches and more.</span><span class="planner-landing-action">Build a page <span aria-hidden="true">→</span></span></span>${plannerLandingArt("build")}</button><button type="button" class="planner-landing-card planner-landing-explore" data-planner-choice="forms"><span class="planner-landing-copy"><strong>Choose Your Planning Tool</strong><span>Explore ready-made tools for work, home and life.</span><span class="planner-landing-action">Explore tools <span aria-hidden="true">→</span></span></span>${plannerLandingArt("explore")}</button></div></section><div data-planner-reminders>${renderFormNotebookReminders({ records, entry, esc })}</div>`;
-
   plannerPage = null;
-  const templateRecords = savedPlanningForms(records.filter((r) => r.template.id !== 'custom')),
+  const templateRecords = savedPlanningForms(records),
     active = templateRecords
       .filter((r) => !r.archived)
       .sort((a, b) => Number(b.pinned) - Number(a.pinned)),
@@ -11469,17 +11468,14 @@ function renderPlanner() {
   if (plannerManagingForms) {
     const activeCards = `<div class="planner-saved-list">${active.map((record) => renderSavedFormCard({ record, esc, kind: 'planner-saved-item', search: true, selectable: true, subtitle: record.template.title + (entry(`form:${record.key}:date`) ? ' · ' + entry(`form:${record.key}:date`) : '') })).join('') || '<p class="planner-guide">No forms saved yet. Forms you start using will appear here.</p>'}<p id="planner-saved-no-match" class="planner-guide" hidden>No saved forms match this search.</p></div>`;
     const archivedCards = `<div class="planner-saved-list">${archived.map((record) => renderSavedFormCard({ record, esc, kind: 'planner-saved-item', selectable: true })).join('')}</div>`;
-    return `<div class="planner-hub planner-management"><div class="planner-toolbar">${plannerBackButton('planner-manage-back', 'Back to Categories')}</div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label>${renderFormBatch({ records: active, cards: activeCards })}${archived.length ? `<details data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({ records: archived, archived: true, cards: archivedCards })}</details>` : ''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></section>${templateLibrary.html()}</div>`;
+    return `<div class="planner-hub planner-management"><div class="planner-toolbar">${plannerBackButton('planner-manage-back', 'Back to Planning Tools')}</div><section class="my-forms-management"><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p><label class="planner-search-label">Search saved forms<input type="search" id="planner-saved-search" data-no-writing-tools placeholder="Search saved forms..." autocomplete="off" value="${esc(plannerSavedSearch)}"></label>${renderFormBatch({ records: active, cards: activeCards })}${archived.length ? `<details data-planner-archive-list><summary>Archived forms (${archived.length})</summary>${renderFormBatch({ records: archived, archived: true, cards: archivedCards })}</details>` : ''}<button class="text-action planner-legacy" data-planner-legacy>Your existing goals</button></section>${templateLibrary.html()}</div>`;
   }
-  const recent = active
-    .slice()
-    .sort((a, b) =>
-      (entry(`form:${b.key}:accessed`) || entry(`form:${b.key}:edited`) || '').localeCompare(
-        entry(`form:${a.key}:accessed`) || entry(`form:${a.key}:edited`) || '',
-      ),
-    )
-    .slice(0, 3);
-  return `<div class="planner-hub planner-explore"><div class="planner-toolbar">${plannerCategory ? plannerBackButton('planner-categories', 'Back to Categories') : plannerBackButton('planner-root', 'Back to Planning Tools')}</div><section class="planner-my-forms"><div class="planner-section-heading"><div><h2>My Forms</h2><p class="planner-guide">Your saved forms and plans. Pick up where you left off.</p></div><button class="text-action" data-planner-manage>${active.length ? 'View All' : 'Manage My Forms'}</button></div>${recent.length ? `<div class="planner-recent-list">${recent.map((record) => renderSavedFormCard({ record, esc, kind: 'planner-recent-item', subtitle: plannerEditedLabel(record.key), icon: plannerToolIcon(record.template.id, plannerHomeCategory(record.template)?.id) })).join('')}</div>${active.length > 3 ? '<button class="text-action planner-manage-link" data-planner-manage>View All My Forms</button>' : ''}` : '<p class="planner-empty">No forms saved yet <small>Forms you start using will appear here.</small></p>'}</section><section class="planner-explore-forms"><h2 id="planner-explore-heading" tabindex="-1">Explore Forms</h2><p class="planner-guide">Ready-made forms for everyday planning.</p><label class="planner-search-label"><span class="sr-only">Search forms</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search forms..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section></div>`;
+  const prefs = getLibraryPreferences();
+  const recent = active.slice().sort((a,b)=>
+    (entry(`form:${b.key}:accessed`) || entry(`form:${b.key}:edited`) || '').localeCompare(
+    entry(`form:${a.key}:accessed`) || entry(`form:${a.key}:edited`) || '')).slice(0,3);
+  return `<div class="planner-hub planner-explore planner-library"><section class="planner-explore-forms"><h2 class="sr-only" id="planner-explore-heading" tabindex="-1">Planning Tools library</h2><label class="planner-search-label library-search"><span class="sr-only">Search planning tools</span><input type="search" id="planner-search" data-no-writing-tools placeholder="Search your tools..." autocomplete="off" value="${esc(plannerSearch)}"></label><div id="planner-catalogue">${plannerCatalogue()}</div></section><section class="planner-my-forms library-saved"><div class="library-saved-heading"><details data-library-saved ${prefs.savedOpen?'open':''}><summary>My Saved Forms &amp; Plans <small>${active.length}</small></summary>${recent.length?`<div class="planner-recent-list">${recent.map(record=>renderSavedFormCard({record,esc,kind:'planner-recent-item',subtitle:plannerEditedLabel(record.key),icon:plannerToolIcon(record.template.id,plannerHomeCategory(record.template)?.id)})).join('')}</div>`:'<p class="planner-empty">Your saved forms will appear here.</p>'}</details><button class="text-action" data-planner-manage>Manage forms</button></div></section><div data-planner-reminders>${renderFormNotebookReminders({records,entry,esc})}</div></div>`;
+
 }
 
 // Three small editorial stationery scenes for the planning front page.
@@ -11536,7 +11532,7 @@ function plannerLandingArt(kind) {
 }
 
 function plannerHomeCategory(t) {
-  return plannerCategories.find((c) => c.templates.includes(t.id));
+  return plannerCategories.find(c=>c.id===availableApplications.find(tool=>tool.id===t.id)?.primaryCategory || c.id===legacyPlanningForms.find(form=>form.id===t.id)?.category);
 }
 const plannerToolEmojis = {
   'survey-studio': '📊',
@@ -11589,11 +11585,11 @@ function plannerToolIcon(id, category) {
     return `<span class="planner-choice-icon tool-icon tool-icon-home shopping-tool-icon">${shoppingIcon()}</span>`;
   return `<span class="planner-choice-icon tool-icon tool-icon-${esc(category || 'personal')}" aria-hidden="true">${plannerToolEmojis[id] || '✦'}</span>`;
 }
-// Art is decorative, locally packaged and requested only when a tool card is visible.
-const plannerArtIDs=new Set(['verdant','learning-trainer','gym','meal-week','shopping-list','moving-planner','household-budget','savings-finder','travel-planner','pack-go','diy-workshop','survey-studio']);
-function plannerToolIllustration(id,category,fallbackId=id){
-  if(!plannerArtIDs.has(id))return plannerToolIcon(fallbackId,category);
-  return `<span class="planner-tool-art" aria-hidden="true"><span class="planner-tool-art-fallback">${plannerToolIcon(fallbackId,category)}</span><span class="planner-tool-art-picture" style="--planner-art:url('./assets/planner-art/${id}.webp')"></span></span>`;
+// Preserve the original asset bytes and full image proportions.
+function plannerToolIllustration(tool){
+  if(tool.existingArt) return `<span class="library-existing-art">${plannerLandingArt(tool.existingArt)}</span>`;
+  if(!tool.picture)return plannerToolIcon(tool.icon||tool.id,tool.primaryCategory);
+  return `<span class="planner-tool-art" aria-hidden="true"><img class="library-tool-picture" src="${esc(tool.picture)}" alt="" loading="lazy" decoding="async"></span>`;
 }
 function plannerEditedLabel(key) {
   const value = entry(`form:${key}:edited`);
@@ -11603,38 +11599,63 @@ function plannerEditedLabel(key) {
   const days = Math.floor((Date.now() - d.getTime()) / 86400000);
   return days < 1 ? 'Edited today' : days === 1 ? 'Edited yesterday' : `Edited ${days} days ago`;
 }
-function plannerCategoryIcon(category) {
-  return `<span class="planner-category-medallion"><svg class="planner-category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${plannerIcons[category.id]}</svg></span>`;
+// These are small device preferences, not notebook content. No cloud writes.
+let libraryPrefsCache;
+function getLibraryPreferences(){
+  if(!libraryPrefsCache){
+    try {libraryPrefsCache=libraryPreferences(JSON.parse(localStorage.getItem(KEY+'-planning-library-v1')||'null'));}
+    catch {libraryPrefsCache=libraryPreferences(null);}
+  }
+  return libraryPrefsCache;
+}
+function setLibraryPreferences(patch){
+  libraryPrefsCache=libraryPreferences({...getLibraryPreferences(),...patch});
+  try {localStorage.setItem(KEY+'-planning-library-v1',JSON.stringify(libraryPrefsCache));}catch{}
+}
+function recordLibraryUse(id){
+  if(!availableApplications.some(tool=>tool.id===id))return;
+  const current=getLibraryPreferences().recent;
+  setLibraryPreferences({recent:[id,...current.filter(item=>item!==id)]});
 }
 function plannerCatalogue() {
-  const query = plannerSearch.toLowerCase().trim(),
-    category = plannerCategories.find((c) => c.id === plannerCategory);
-  const style = (c) => `--category-ink:${c.ink};--category-tint:${c.tint}`;
-  const count = (n) => `${n} ${n === 1 ? 'tool' : 'tools'}`;
-  if (!query && !category)
-    return `<div class="planner-category-grid">${plannerCategories.map((c) => `<button type="button" class="planner-category-card category-${c.id}" data-planner-category="${c.id}" style="${style(c)}"><span class="planner-category-heading">${plannerCategoryIcon(c)}<strong>${esc(c.title)}</strong></span><small>${c.templates.length ? count(c.templates.length) : 'Explore category'} <span aria-hidden="true">›</span></small></button>`).join('')}</div>`;
-  const cards = (query ? plannerCategories : [category])
-    .flatMap((home) => home.templates.map((id) => ({ id, home, ...plannerCatalogueTools[id] })))
-    .filter((tool) => {
-      if (!query) return true;
-      const searchable = [tool.title, tool.summary, tool.search, tool.home.title]
-        .join(' ')
-        .toLowerCase();
-      return query.split(/\s+/).every((word) => searchable.includes(word));
-    });
-  const form = (tool) => {
-    const footer = `<small class="planner-card-footer"><span>${esc(tool.home.title)}</span><span class="planner-card-open">Open tool <span aria-hidden="true">→</span></span></small>`;
-    if (tool.href)
-      return `<div class="planner-tool-tile"><a class="planner-card planner-survey-card" data-illustrated href="${esc(tool.href)}">${plannerToolIllustration(tool.id,tool.home.id)}<strong>${esc(tool.title)}</strong><span>${esc(tool.summary)}</span>${footer}</a>${toolTabPin('surveys', true)}</div>`;
-    const pin = catalogueToolPin(tool.mode || tool.id, tool.title);
-    const card = `<button type="button" class="planner-card" data-illustrated ${tool.mode ? `data-planner-choice="${tool.mode}"` : `data-planner-template="${tool.id}"`}>${plannerToolIllustration(tool.id,tool.home.id,tool.icon||tool.id)}<strong>${esc(tool.title)}</strong><span>${esc(tool.summary)}</span>${footer}</button>`;
-    return pin ? `<div class="planner-tool-tile">${card}${pin}</div>` : card;
+  const query=plannerSearch.trim(), category=libraryCategory(plannerCategory), prefs=getLibraryPreferences();
+  const cards=libraryApplications(query,category,prefs);
+  const activeIds=new Set(prefs.favourites);
+  const form=tool=>{
+    const route=tool.route;
+    const attrs=route.href?`href="${esc(route.href)}"`:route.shared?'data-shared-open=""':route.mode?`data-planner-choice="${esc(route.mode)}"`:`data-planner-template="${esc(route.template)}"`;
+    const tag=route.href?'a':'button';
+    const pin=tool.id==='survey-studio'?toolTabPin('surveys',true):catalogueToolPin(tool.mode||tool.id,tool.title);
+    const selected=activeIds.has(tool.id);
+    return `<div class="planner-tool-tile library-tile"><${tag} ${tag==='button'?'type="button"':''} class="planner-card" data-illustrated data-library-open="${esc(tool.id)}" ${attrs}>${plannerToolIllustration(tool)}<strong>${esc(tool.title)}</strong><span>${esc(tool.summary)}</span><small class="planner-card-footer"><span>${esc(plannerCategories.find(c=>c.id===tool.primaryCategory)?.title||'')}</span><span class="planner-card-open">Open <span aria-hidden="true">→</span></span></small></${tag}><button type="button" class="library-favourite" data-library-favourite="${esc(tool.id)}" aria-pressed="${selected}" aria-label="${selected?'Remove':'Add'} ${esc(tool.title)} ${selected?'from':'to'} favourites" title="${selected?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9z"/></svg></button>${pin||'<span class="library-pin-spacer" aria-hidden="true"></span>'}</div>`;
   };
-  const empty = query
-    ? '<p class="empty-note">No matching tools. Try “travel”, “packing” or “budget”. Your existing sheets are in My Forms.</p>'
-    : `<div class="planner-category-empty" style="${style(category)}">${plannerCategoryIcon(category)}<p>No pre-made tools in this category. You can build a page of your own.</p><button type="button" class="secondary" data-planner-choice="custom">Build Your Own</button></div>`;
-  return `<div class="planner-catalogue-heading">${query && !category ? plannerBackButton('planner-categories', 'Back to Categories') : ''}<h2 class="planner-catalogue-title">${query ? 'Search results' : esc(category.title)}</h2><span class="planner-result-count" role="status">${count(cards.length)}${query ? ' across all sections' : ''}</span></div>${!query ? `<p class="planner-guide">${esc(category.summary)}</p>` : ''}${cards.length ? `<div class="planner-cards">${cards.map(form).join('')}</div>` : empty}`;
+  const shortcuts=(title,ids,kind)=>{
+    const tools=ids.map(id=>availableApplications.find(tool=>tool.id===id)).filter(Boolean);
+    return tools.length?`<section class="library-shortcuts" aria-label="${title}"><h2>${title}</h2><div>${tools.map(tool=>`<button type="button" data-library-shortcut="${esc(tool.id)}" class="library-shortcut">${esc(tool.title)} <span aria-hidden="true">→</span></button>`).join('')}</div></section>`:'';
+  };
+  const filters=[{id:'all',title:'All Tools'},...plannerCategories].map(c=>`<button type="button" class="library-filter planner-category-card" data-planner-category="${c.id}" aria-pressed="${(category||'all')===c.id}">${esc(c.title)}</button>`).join('');
+  const words=query.toLowerCase().split(/\s+/).filter(Boolean);
+  const forms=legacyPlanningForms.filter(t=>(!category||t.category===category)&&words.every(w=>[t.title,t.summary,plannerCategories.find(c=>c.id===t.category)?.title].join(' ').toLowerCase().includes(w)));
+  return `${!query&&!category?shortcuts('My Favourites',prefs.favourites,'favourites')+shortcuts('Recently Used',prefs.recent.slice(0,4),'recent'):''}<div class="library-controls"><div class="library-filters" aria-label="Filter planning tools">${filters}</div><label class="library-sort">Sort <select data-library-sort aria-label="Sort tools"><option value="alphabetical" ${prefs.sort==='alphabetical'?'selected':''}>A–Z</option><option value="recent" ${prefs.sort==='recent'?'selected':''}>Recently used</option></select></label></div><div class="planner-catalogue-heading"><h2 class="planner-catalogue-title">${query?'Search results':category?esc(plannerCategories.find(c=>c.id===category)?.title):'All Tools'}</h2><span class="planner-result-count" role="status">${cards.length} ${cards.length===1?'tool':'tools'}</span></div>${cards.length?`<div class="planner-cards library-grid">${cards.map(form).join('')}</div>`:'<p class="empty-note">No matching applications. Try another search or choose All Tools.</p>'}${forms.length?`<details class="library-form-templates" ${query?'open':''}><summary>Ready-made planning forms <small>${forms.length}</small></summary><div class="library-form-grid">${forms.map(t=>`<button type="button" data-planner-template="${esc(t.id)}" class="library-form-card">${plannerToolIcon(t.id,t.category)}<span><strong>${esc(t.title)}</strong><small>${esc(t.summary)}</small></span></button>`).join('')}</div></details>`:''}`;
 }
+function refreshLibrary(focusSelector){
+  const catalogue=document.querySelector('#planner-catalogue');
+  if(!catalogue)return;
+  catalogue.innerHTML=plannerCatalogue();
+  if(focusSelector)catalogue.querySelector(focusSelector)?.focus({preventScroll:true});
+}
+document.addEventListener('toggle',e=>{
+  if(e.target.matches?.('[data-library-saved]'))setLibraryPreferences({savedOpen:e.target.open});
+},true);
+document.addEventListener('change',e=>{
+  if(e.target.matches?.('[data-library-sort]')){
+    setLibraryPreferences({sort:e.target.value}); refreshLibrary('[data-library-sort]');
+  }
+});
+document.addEventListener('click',e=>{
+  const card=e.target.closest?.('[data-library-open]');
+  if(card)recordLibraryUse(card.dataset.libraryOpen);
+},true);
 function plannerFilterSaved() {
   const query = (plannerManagingForms ? plannerSavedSearch : plannerSearch).toLowerCase().trim(),
     buttons = app.querySelectorAll('[data-saved-match]');
@@ -11697,6 +11718,13 @@ document.addEventListener('change', (e) => {
     plannerUpdateBatch(e.target.closest('[data-planner-batch]'));
 });
 function plannerClick(data, button) {
+  const openedTool=availableApplications.find(tool=>
+    (data.plannerChoice && (tool.route.mode===data.plannerChoice || tool.route.template===data.plannerChoice)) ||
+    (data.plannerTemplate && (tool.id===data.plannerTemplate)) ||
+    (data.plannerOpen && (tool.id===plannerRecords().find(r=>r.key===data.plannerOpen)?.template.id))
+  );
+  if(openedTool) recordLibraryUse(openedTool.id);
+
   if(plannerMode==='verdant'){
     if('vdRetry' in data){loadVerdant();render();return true;}
     if(verdantInstance?.handle(data,button))return true;
@@ -11747,6 +11775,7 @@ function plannerClick(data, button) {
     return true;
   }
   if ('plannerManage' in data) {
+    plannerMode = 'forms';
     plannerManagingForms = true;
     plannerSavedSearch = '';
     plannerCategory = null;
@@ -11799,7 +11828,7 @@ function plannerClick(data, button) {
     plannerPage = null;
     if (plannerMode === 'meals') mealPlanner.open();
     if (plannerMode === 'forms' && data.plannerCategory) {
-      plannerCategory = data.plannerCategory;
+      plannerCategory = libraryCategory(data.plannerCategory);
       plannerSearch = '';
     }
     render();
@@ -11877,12 +11906,23 @@ function plannerClick(data, button) {
     return true;
   }
 
+  if (data.libraryFavourite) {
+    const id=data.libraryFavourite, prefs=getLibraryPreferences();
+    if(availableApplications.some(tool=>tool.id===id)){
+      setLibraryPreferences({favourites:prefs.favourites.includes(id)?prefs.favourites.filter(item=>item!==id):[...prefs.favourites,id]});
+      refreshLibrary(`[data-library-favourite="${id}"]`);
+    }
+    return true;
+  }
+  if(data.libraryShortcut){
+    if(availableApplications.some(tool=>tool.id===data.libraryShortcut))document.querySelector(`[data-library-open="${data.libraryShortcut}"]`)?.click();
+    return true;
+  }
   if (data.plannerCategory) {
     plannerPinned = false;
-    plannerCategory = data.plannerCategory;
-    plannerSearch = '';
+    plannerCategory = libraryCategory(data.plannerCategory);
     plannerPage = null;
-    render();
+    refreshLibrary(`[data-planner-category="${plannerCategory||'all'}"]`);
     return true;
   }
   if ('plannerCategories' in data) {
@@ -12019,7 +12059,8 @@ function plannerClick(data, button) {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'planner-search') {
     plannerSearch = e.target.value;
-    document.querySelector('#planner-catalogue').innerHTML = plannerCatalogue();
+    plannerCategory = null;
+    refreshLibrary();
     plannerFilterSaved();
   }
   if (e.target.id === 'planner-saved-search') {

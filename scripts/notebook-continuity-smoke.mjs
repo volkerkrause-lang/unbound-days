@@ -74,8 +74,9 @@ async function openBudget(page){
  const pinned=page.locator('[data-planner-open="qa"]:visible').first();
  if(!await pinned.count()){
   await page.locator('[data-section="goals"]:visible').first().click();
-  await page.locator('[data-planner-choice="forms"]:visible').first().click();
+  await page.locator('#planner-catalogue').waitFor();
  }
+ if(!await pinned.isVisible())await page.locator('[data-library-saved]>summary').click();
  await pinned.click();await page.getByLabel('Budget month',{exact:true}).waitFor();
 }
 async function resume(page){

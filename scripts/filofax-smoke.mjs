@@ -27,8 +27,8 @@ try{
   await page.locator('[data-section="goals"]').first().click();
   assert.equal(await page.getByRole('button',{name:'Monthly Reflection',exact:true}).count(),0);
   await page.getByText('Build Your Own',{exact:true}).waitFor();
-  await page.getByText('Choose Your Planning Tool',{exact:true}).waitFor();
-  await page.getByRole('button',{name:/Choose Your Planning Tool/}).click();
+
+  await page.locator('#planner-catalogue').waitFor();
   await page.locator('#planner-search').waitFor();
   assert.equal(await page.locator('.writing-target').count(),0);
   assert.equal(await page.locator('.section-tabs [data-section="habits"]').count(),0,'the separate Habits tab is removed');

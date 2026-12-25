@@ -24,7 +24,7 @@ try{
   await page.goto(url);
   const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
-  const library=async()=>{await planning.click();await page.locator('[data-planner-choice="forms"]').click();await page.locator('[data-planner-manage]').click();};
+  const library=async()=>{await planning.click();await page.locator('#planner-catalogue').waitFor();await page.locator('[data-planner-manage]').click();};
   const entries=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries);
   await planning.click();await page.locator('[data-planner-choice="custom"]').click();
   await page.locator('[data-planner-open="example"]').click();

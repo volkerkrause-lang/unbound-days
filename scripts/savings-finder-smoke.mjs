@@ -15,7 +15,7 @@ try{
   const enter=async()=>{
    await p.locator('[data-action=open]').click();
    await p.locator('.section-tabs [data-section=goals]').click();
-   await p.locator('[data-planner-choice=forms]').click();
+   await p.locator('#planner-catalogue').waitFor();
    await p.locator('.planner-category-card[data-planner-category=money]').click();
    await p.locator('.planner-card[data-planner-choice=savings]').click();
   };

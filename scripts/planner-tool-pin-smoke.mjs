@@ -13,14 +13,14 @@ try{
   const cover=page.locator('[data-action=open]'),planning=page.locator('.section-tabs [data-section=goals]');
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
   await planning.click();
-  await page.locator('[data-planner-choice=forms]').click();
+  await page.locator('#planner-catalogue').waitFor();
   const root=page.locator('#planner-catalogue');
   const category=id=>root.locator(`.planner-category-card[data-planner-category="${id}"]`);
   const tabs=[
    ['travel','Travel Planner','travel','.travel-planner'],
    ['travel','Packing List','pack-go','.pack-go'],
    ['home','Moving Planner','moving-planner','.moving-planner,.move-v2,.move-planner'],
-   ['home','Shopping List','shopping','.shopping-sheet'],
+   ['cooking','Shopping List','shopping','.shopping-sheet'],
    ['health','Gym Workout Planner','gym','[data-gym-add]'],
    ['cooking','Meal & Recipe Planner','meals','.meal-planner'],
    ['learning','Flashcard Studio','learning','[data-learning-sheet]'],
@@ -35,7 +35,7 @@ try{
    await tab(id).waitFor();
    await tile.getByRole('button',{name:'Unpin tab: '+label,exact:true}).waitFor();
    assert.equal(Object.keys((await state()).entries).filter(k=>/^form:.*:type$/.test(k)).length,0,'pinning the tool must not create a blank form');
-   await button('Back to Categories').click();
+
   }
   for(const [,label,id,selector] of tabs){
    await tab(id).click();await page.locator(selector).first().waitFor();
@@ -44,15 +44,15 @@ try{
   const pins=(await state()).settings.plannerToolTabs;assert.equal(Object.values(pins).filter(v=>v==='visible').length,8);
   await page.reload();await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
   for(const [,,id] of tabs)await tab(id).waitFor();
-  await planning.click();await page.locator('[data-planner-choice=forms]').click();await category('travel').click();
+  await planning.click();await page.locator('#planner-catalogue').waitFor();await category('travel').click();
   const before=(await state()).entries;
   await root.getByRole('button',{name:'Unpin tab: Packing List',exact:true}).click();
   assert.equal(await tab('pack-go').count(),0);
   assert.deepEqual((await state()).entries,before,'unpinning must not delete saved form content');
-  await button('Back to Categories').click();
-  await category('surveys').click();await root.locator('a.planner-survey-card').click();
-  await page.getByRole('link',{name:'Back to Categories',exact:true}).click();
-  await category('surveys').waitFor();await category('learning').waitFor();
+
+  await category('planning').click();await root.locator('a[data-library-open=survey-studio]').click();
+  await page.getByRole('link',{name:'Back to Planning Tools',exact:true}).click();
+  await category('planning').waitFor();await category('learning').waitFor();
   assert.deepEqual(errors,[]);
   console.log(width+': eight pins persist and open their tools; unpin preserves data; Survey Studio returns to categories.');
   await page.close();

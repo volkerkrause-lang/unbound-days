@@ -22,7 +22,7 @@ try{
   const nav=()=>page.locator('.section-tabs');
   const launch=async()=>{
    await nav().locator('[data-section=goals]').click();
-   await page.locator('[data-planner-choice=forms]').click();
+   await page.locator('#planner-catalogue').waitFor();
    const back=page.locator('[data-planner-categories]');if(await back.isVisible())await back.click();
   };
   const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));

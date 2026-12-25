@@ -18,7 +18,7 @@ try{
    await cover.or(planning).first().waitFor();
    if(await cover.isVisible())await cover.click();
    await planning.click();
-   await page.locator('[data-planner-choice="forms"]').first().click();
+   await page.locator('#planner-catalogue').waitFor();
   };
   await page.goto(url);await catalogue();
   await page.locator('[data-planner-category="travel"]').click();
