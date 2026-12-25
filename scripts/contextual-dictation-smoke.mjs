@@ -52,7 +52,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   },{name});
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('[data-action="open"]').click();
-  await page.locator('[data-action="open-day-ritual"]').click();
+  await page.locator('.day-ritual-card[data-action="open-day-ritual"]').click();
   const local=name.startsWith('ipad');
   const modal=page.locator('#modal');
   const inputs=['Priority 1','Priority 2','Priority 3','How would you like this day to feel?'].map(label=>modal.getByLabel(label,{exact:true}));
@@ -123,14 +123,14 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await inputs[3].inputValue(),values[3]);await toolbar.getByRole('button',{name:'Type',exact:true}).click();
   await page.setViewportSize({width,height});
   await modal.getByRole('button',{name:'Begin my day'}).click();await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="open"]').click();await page.locator('[data-action="open-day-ritual"]').click();
+  await page.locator('[data-action="open"]').click();await page.locator('.day-ritual-card[data-action="open-day-ritual"]').click();
   assert.equal(await inputs[0].inputValue(),values[0]+' another thought');
   for(let i=1;i<inputs.length;i++)assert.equal(await inputs[i].inputValue(),values[i]);
   await page.evaluate(()=>{window.testSpeechRecognition=window.SpeechRecognition;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
   if(!local){await inputs[2].focus();await dict.click();await page.getByText(/Speech dictation is unavailable/).waitFor();}
   assert.equal(await inputs[2].inputValue(),values[2]);
   await modal.getByRole('button',{name:'Back to calendar'}).click();
-  await page.locator('[data-action="close-day-ritual"]').click();
+  await page.locator('.day-ritual-card[data-action="close-day-ritual"]').click();
   const evening=modal.getByLabel('What went well? What will you take from today?',{exact:true});
   await evening.scrollIntoViewIfNeeded();await evening.focus();await checkGeometry(evening);
   await page.evaluate(()=>window.SpeechRecognition=window.testSpeechRecognition);
@@ -139,7 +139,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   else {await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));await page.evaluate(()=>window.runs.at(-1).emit('a useful reflection'));await dict.click();}
   assert.equal(await evening.inputValue(),'A useful reflection');
   await modal.getByRole('button',{name:'Finish my day'}).click();
-  await page.locator('[data-action="close-day-ritual"]').click();
+  await page.locator('.day-ritual-card[data-action="close-day-ritual"]').click();
   assert.equal(await evening.inputValue(),'A useful reflection');
   await modal.getByRole('button',{name:'Back to calendar'}).click();
   console.log(name+': priorities, intention, restart, keyboard viewport and evening reflection passed');
