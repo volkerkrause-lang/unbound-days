@@ -22373,6 +22373,16 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
 }
 #app .inline-writing-tools[hidden],
 #modal-content .inline-writing-tools[hidden] {display:none!important}
+/* Quick-add cards must keep their exact grid position and size on focus.
+   Anchor the contextual controls just above the active card, outside flow. */
+#app .todo-view .task-entry-panel {position:relative!important;overflow:visible;}
+#app .todo-view .task-entry-panel > .inline-writing-tools.shared-write-tools {
+  position:absolute!important;
+  inset:auto 6px calc(100% + 4px) auto!important;
+  margin:0!important;
+  max-width:calc(100% - 12px)!important;
+  z-index:5;
+}
 .ritual-priority.inline-writing-priority {
   display:grid!important;
   grid-template-columns:auto minmax(0,1fr) auto;
