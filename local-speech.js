@@ -1,118 +1,165 @@
-// Independent on-device speech engine for Apple touch browsers. Only the
-// explicitly selected input receives text. Audio remains in RAM, never in
-// storage or a network request; the worker downloads public model weights.
-export const supportsLocalSpeech=()=>typeof Worker==='function'&&typeof DecompressionStream==='function'&&typeof MediaRecorder==='function'&&typeof (window.AudioContext||window.webkitAudioContext)==='function'&&!!navigator.mediaDevices?.getUserMedia;
-export function createLocalSpeechEngine({
- workerFactory=()=>{const url=new URL('./speech/runtime-worker.mjs',import.meta.url);url.search=new URL(import.meta.url).search;return new Worker(url,{type:'module'});},
- getStream=()=>navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false}),
- Recorder=globalThis.MediaRecorder,
- Context=globalThis.AudioContext||globalThis.webkitAudioContext,
- setTimer=setTimeout,clearTimer=clearTimeout,
-}={}){
- let worker=null,ready=null,next=0,pending=new Map(),idle=null;
- const terminate=()=>{
-  if(idle)clearTimer(idle);idle=null;
-  worker?.terminate();worker=null;ready=null;
-  for(const {reject} of pending.values())reject(new Error('Speech preparation cancelled'));
-  pending.clear();
- };
- const keepAlive=()=>{
-  if(idle)clearTimer(idle);idle=setTimer(terminate,180000);
- };
- const call=(type,pcm)=>{
-  if(!worker){
-   const w=workerFactory();worker=w;
-   w.onmessage=event=>{
-    const msg=event.data,p=pending.get(msg.id);if(!p)return;
-    pending.delete(msg.id);msg.error?p.reject(new Error(msg.error)):p.resolve(msg.text);
-   };
-   w.onerror=()=>terminate();
-  }
-  const id=++next;
-  return new Promise((resolve,reject)=>{
-   pending.set(id,{resolve,reject});
-   try{worker.postMessage({id,type,pcm},pcm?[pcm.buffer]:[]);}
-   catch(e){pending.delete(id);reject(e);}
-  });
- };
- const prepare=()=>{
-  if(idle)clearTimer(idle);idle=null;
-  if(!ready)ready=call('prepare').catch(e=>{ready=null;throw e;});
-  return ready;
- };
- // Each instance is exclusively held by one field. The shared dictation
- // controller owns cancellation, identity checks, caret and text persistence.
- return class LocalRecognition{
-  local=true;phase='idle';onstart=null;onend=null;onerror=null;onresult=null;onprepare=null;
-  start(){
-   if(this.phase!=='idle')throw Object.assign(new Error('Speech already running'),{name:'InvalidStateError'});
-   this.phase='preparing';this.cancelled=false;if(!ready)this.onprepare?.();
-   // Open the audio context within the gesture, but do not acquire a
-   // microphone until the model is ready. Cancelling here never records.
-   try{this.context=new Context();this.context.resume?.().catch(()=>{});}catch{return this.fail();}
-   void this.begin();
-  }
-  async begin(){
-   try{
-    await prepare();if(this.cancelled)return;
-    this.stream=await getStream();
-    if(this.cancelled){this.releaseMic();return;}
-    const recorder=this.recorder=new Recorder(this.stream),chunks=this.chunks=[];
-    recorder.ondataavailable=e=>{if(!this.cancelled&&e.data?.size)chunks.push(e.data);};
-    recorder.onerror=()=>this.fail();
-    recorder.onstop=()=>void this.transcribe();
-    recorder.start();this.phase='recording';this.onstart?.();
-    this.limit=setTimer(()=>this.stop(),60000);
-   }catch(e){if(!this.cancelled)this.fail(e);}
-  }
-  releaseMic(){this.stream?.getTracks().forEach(track=>track.stop());this.stream=null;}
-  closeContext(){try{this.context?.close()?.catch(()=>{});}catch{}this.context=null;}
-  stop(){
-   if(this.phase!=='recording'){this.abort();return;}
-   clearTimer(this.limit);this.phase='transcribing';this.onprocessing?.();
-   try{this.recorder.stop();}catch{this.releaseMic();this.fail();return;}
-   this.releaseMic();
-  }
-  async transcribe(){
-   try{
-    if(this.cancelled)return;
-    const blob=new Blob(this.chunks,{type:this.recorder?.mimeType||this.chunks[0]?.type});
-    this.chunks=[];this.recorder=null;
-    const buffer=await this.context.decodeAudioData(await blob.arrayBuffer());this.closeContext();
-    if(this.cancelled)return;
-    const pcm=normaliseAudio(buffer);
-    if(pcm.length>=2400&&pcm.some(v=>Math.abs(v)>.003)){
-     const text=await call('transcribe',pcm);
-     if(this.cancelled)return;
-     if(typeof text==='string'&&text.trim())this.onresult?.({resultIndex:0,results:[Object.assign([{transcript:text}],{isFinal:true})]});
-     else this.onerror?.({error:'no-speech'});
-    }else this.onerror?.({error:'no-speech'});
-    if(!this.cancelled){this.phase='finished';this.onend?.();keepAlive();}
-   }catch(e){if(!this.cancelled)this.fail(e);}
-  }
-  fail(e){
-   if(this.cancelled)return;
-   this.abort(false);
-   this.onerror?.({error:e?.name==='NotAllowedError'?'not-allowed':'local-speech',message:'Device transcription could not finish. Your text is kept.'});
-  }
-  abort(notify=true){
-   if(this.cancelled)return;
-   this.cancelled=true;clearTimer(this.limit);
-   const old=this.phase;this.phase='finished';
-   if(this.recorder){this.recorder.onstop=this.recorder.ondataavailable=this.recorder.onerror=null;try{if(this.recorder.state!=='inactive')this.recorder.stop();}catch{}}
-   this.recorder=null;this.chunks=[];this.releaseMic();this.closeContext();
-   if(['preparing','transcribing'].includes(old))terminate();else keepAlive();
-   if(notify)this.onend?.();
-  }
- };
+// Private phrase-by-phrase recognition. The microphone and model warm up in
+// parallel. Public weights are cached; no audio leaves the device.
+export const supportsLocalSpeech=()=>typeof Worker==='function'&&typeof DecompressionStream==='function'&&typeof (globalThis.AudioContext||globalThis.webkitAudioContext)==='function'&&!!globalThis.navigator?.mediaDevices?.getUserMedia;
+const SAMPLE_RATE=16000,MIN_VOICE=2400,MAX_PHRASE=72000,PAUSE=5600,PRE_ROLL=4000;
+const combine=(parts,length)=>{const output=new Float32Array(length);let i=0;for(const part of parts){output.set(part,i);i+=part.length;}return output;};
+// A quiet boundary is preferable to cutting across a word. A bounded chunk
+// still delivers text in long uninterrupted speech. Silence is never sent.
+export function createPhraseBuffer(emit){
+ let parts=[],size=0,voice=0,quiet=0,pre=new Float32Array(0);
+ const flush=()=>{if(voice>=MIN_VOICE&&size)emit(combine(parts,size));parts=[];size=voice=quiet=0;};
+ return {push(pcm){
+   if(!pcm?.length)return;
+   let energy=0;for(const v of pcm)energy+=v*v;
+   const spoken=Math.sqrt(energy/pcm.length)>.007;
+   if(!voice&&!spoken){
+    const joined=combine([pre,pcm],pre.length+pcm.length);pre=joined.slice(-PRE_ROLL);return;
+   }
+   if(!size&&pre.length){parts.push(pre);size+=pre.length;pre=new Float32Array(0);}
+   parts.push(pcm);size+=pcm.length;
+   if(spoken){voice+=pcm.length;quiet=0;}else quiet+=pcm.length;
+   if(size>=MAX_PHRASE||(voice>=MIN_VOICE&&quiet>=PAUSE))flush();
+  },flush,reset(){parts=[];size=voice=quiet=0;pre=new Float32Array(0);}};
 }
 export function normaliseAudio(buffer){
  const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
- const rate=buffer.sampleRate,count=Math.floor(buffer.length*16000/rate),out=new Float32Array(count);
+ const rate=buffer.sampleRate,count=Math.floor(buffer.length*SAMPLE_RATE/rate),out=new Float32Array(count);
  for(let i=0;i<count;i++){
-  const pos=i*rate/16000,a=Math.floor(pos),b=Math.min(buffer.length-1,a+1),f=pos-a;
+  const pos=i*rate/SAMPLE_RATE,a=Math.floor(pos),b=Math.min(buffer.length-1,a+1),f=pos-a;
   let sample=0;for(const channel of channels)sample+=channel[a]*(1-f)+channel[b]*f;
   out[i]=sample/channels.length;
  }
  return out;
+}
+function monoPCM(samples,rate){return rate===SAMPLE_RATE?new Float32Array(samples):normaliseAudio({numberOfChannels:1,sampleRate:rate,length:samples.length,getChannelData:()=>samples});}
+export async function capturePCM(context,stream,onPCM){
+ const source=context.createMediaStreamSource(stream),silent=context.createGain();silent.gain.value=0;
+ let node=null,worklet=false;
+ try{
+  if(context.audioWorklet&&typeof AudioWorkletNode==='function'){
+   const url=new URL('./speech/capture-worklet.js',import.meta.url);url.search=new URL(import.meta.url).search;
+   await context.audioWorklet.addModule(url);
+   node=new AudioWorkletNode(context,'ringbound-speech-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});worklet=true;
+   node.port.onmessage=e=>{if(e.data?.pcm)onPCM(monoPCM(e.data.pcm,context.sampleRate));};
+  }
+ }catch{node=null;worklet=false;}
+ if(!node){
+  // An older WebKit implementation may only offer ScriptProcessor. This
+  // callback copies small frames; recognition remains in a separate worker.
+  node=context.createScriptProcessor(2048,1,1);
+  node.onaudioprocess=e=>onPCM(normaliseAudio(e.inputBuffer));
+ }
+ source.connect(node);node.connect(silent);silent.connect(context.destination);
+ let closed=false;
+ return {stop(){
+  if(closed)return Promise.resolve();closed=true;
+  if(!worklet){node.onaudioprocess=null;source.disconnect();node.disconnect();silent.disconnect();return Promise.resolve();}
+  // Flush the last small PCM frame even if the user stops mid-phrase.
+  return new Promise(resolve=>{
+   let timer;const finish=()=>{clearTimeout(timer);node.port.onmessage=null;try{source.disconnect();node.disconnect();silent.disconnect();}catch{}resolve();};
+   node.port.onmessage=e=>{if(e.data?.pcm)onPCM(monoPCM(e.data.pcm,context.sampleRate));if(e.data?.flushed)finish();};
+   timer=setTimeout(finish,150);try{node.port.postMessage('flush');}catch{finish();}
+  });
+ }};
+}
+export function createLocalSpeechEngine({
+ workerFactory=()=>{const url=new URL('./speech/runtime-worker.mjs',import.meta.url);url.search=new URL(import.meta.url).search;return new Worker(url,{type:'module'});},
+ getStream=()=>navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false}),
+ Context=globalThis.AudioContext||globalThis.webkitAudioContext,
+ capture=capturePCM,setTimer=setTimeout,clearTimer=clearTimeout,
+}={}){
+ let worker=null,ready=null,next=0,pending=new Map(),idle=null,users=0,serial=Promise.resolve();
+ const terminate=()=>{clearTimer(idle);idle=null;worker?.terminate();worker=null;ready=null;
+  for(const {reject} of pending.values())reject(new Error('Speech worker stopped'));pending.clear();};
+ const keepAlive=()=>{clearTimer(idle);idle=null;if(!users)idle=setTimer(terminate,10*60*1000);};
+ const call=(type,pcm)=>{
+  if(!worker){
+   const w=workerFactory();worker=w;
+   w.onmessage=event=>{if(worker!==w)return;const msg=event.data,p=pending.get(msg.id);if(!p)return;pending.delete(msg.id);msg.error?p.reject(new Error(msg.error)):p.resolve(msg.text);};
+   w.onerror=()=>{if(worker===w)terminate();};
+  }
+  const id=++next;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});try{worker.postMessage({id,type,pcm},pcm?[pcm.buffer]:[]);}catch(e){pending.delete(id);reject(e);}});
+ };
+ const prepare=()=>{clearTimer(idle);idle=null;if(!ready)ready=Promise.resolve().then(()=>call('prepare')).catch(e=>{ready=null;throw e;});return ready;};
+ const transcribe=(pcm,active)=>{const run=serial.then(async()=>{if(!active())return '';await prepare();if(!active())return '';return call('transcribe',pcm);});serial=run.catch(()=>{});return run;};
+ return class LocalRecognition{
+  static warm(){return prepare().finally(keepAlive);}
+  static releaseIdle(){if(!users)terminate();}
+  local=true;streaming=true;phase='idle';epoch=0;results=[];jobs=Promise.resolve();queued=0;lastDrain=Promise.resolve();
+  onstart=null;onend=null;onerror=null;onresult=null;onprepare=null;onprocessing=null;
+  start(){
+   if(this.phase!=='idle')throw Object.assign(new Error('Speech already running'),{name:'InvalidStateError'});
+   this.cancelled=false;users++;this.owned=true;this.phase='starting';
+   try{localStorage.setItem('ringbound-private-speech-used','1');}catch{}
+   // Prepare weights without blocking microphone permission or capture.
+   if(!ready)this.onprepare?.();void prepare().catch(e=>this.fail(e));
+   this.begin();
+  }
+  resume(){
+   if(this.cancelled||this.phase!=='finishing')return false;
+   this.phase='starting';this.begin();return true;
+  }
+  begin(){
+   const epoch=++this.epoch;
+   // Preserve the gesture for microphone permission and AudioContext.resume,
+   // including a rapid Stop -> Dictate while the previous tail is decoding.
+   let context,streamPromise;
+   try{context=new Context();this.context=context;const resumed=context.resume?.();resumed?.catch?.(()=>{});streamPromise=Promise.resolve(getStream());}
+   catch(e){this.fail(e);return;}
+   void (async()=>{
+    let stream,cap;
+    try{
+     stream=await streamPromise;
+     if(this.cancelled||this.epoch!==epoch){stream.getTracks().forEach(t=>t.stop());return;}
+     this.stream=stream;for(const track of stream.getTracks())track.addEventListener?.('ended',()=>{if(!this.cancelled&&this.epoch===epoch&&this.phase==='recording')this.stop();},{once:true});await this.lastDrain;
+     if(this.cancelled||this.epoch!==epoch){stream.getTracks().forEach(t=>t.stop());return;}
+     const buffer=createPhraseBuffer(pcm=>this.enqueue(pcm));this.buffer=buffer;
+     cap=await capture(context,stream,pcm=>{if(!this.cancelled&&this.buffer===buffer)buffer.push(pcm);});
+     if(this.cancelled||this.epoch!==epoch){await cap.stop();return;}
+     this.capture=cap;this.phase='recording';this.onstart?.();
+     // Bounded memory and microphone lifetime, not a hidden one-minute cap.
+     this.limit=setTimer(()=>this.stop(),15*60*1000);
+    }catch(e){if(!this.cancelled&&this.epoch===epoch)this.fail(e);}
+   })();
+  }
+  enqueue(pcm){
+   if(this.cancelled)return;
+   this.queued+=pcm.length;
+   const duration=pcm.length;
+   const run=this.jobs.then(async()=>{
+    if(this.cancelled)return;
+    let text;try{text=await transcribe(pcm,()=>!this.cancelled);}finally{this.queued-=duration;}
+    if(this.cancelled||typeof text!=='string'||!text.trim())return;
+    this.results.push(Object.assign([{transcript:text.trim()}],{isFinal:true}));
+    this.onresult?.({resultIndex:this.results.length-1,results:this.results.slice()});
+   });
+   this.jobs=run.catch(e=>this.fail(e));
+   // If a very slow/freezing device cannot keep up, finish the captured
+   // phrases honestly, rather than accumulating unbounded raw audio.
+   if(this.queued>90*SAMPLE_RATE&&this.phase==='recording'){this.onbacklog?.();this.stop();}
+  }
+  releaseMic(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;}
+  teardown(){
+   const context=this.context,cap=this.capture,buffer=cap?this.buffer:null,prior=this.lastDrain;
+   this.context=this.capture=null;clearTimer(this.limit);this.releaseMic();
+   const drained=(async()=>{try{await prior;await cap?.stop();if(!this.cancelled)buffer?.flush();}finally{if(this.buffer===buffer)this.buffer=null;try{await context?.close();}catch{}}})();
+   this.lastDrain=drained.catch(()=>{});return this.lastDrain;
+  }
+  stop(){
+   if(!['starting','recording'].includes(this.phase))return;
+   const epoch=++this.epoch;if(!this.capture){this.buffer?.reset();this.buffer=null;}this.phase='finishing';this.onprocessing?.();
+   // Stops capture immediately. Only the already-captured tail is decoded.
+   const drain=this.teardown();
+   void (async()=>{await drain;await this.jobs;if(!this.cancelled&&this.epoch===epoch&&this.phase==='finishing'){
+    if(!this.results.length)this.onerror?.({error:'no-speech'});
+    this.phase='finished';this.releaseOwner();this.onend?.();
+   }})();
+  }
+  releaseOwner(){if(this.owned){this.owned=false;users--;keepAlive();}}
+  fail(e){if(this.cancelled||this.phase==='finished')return;this.abort(false);this.onerror?.({error:e?.name==='NotAllowedError'?'not-allowed':'local-speech',message:'Device transcription could not finish. Your visible text is kept.'});}
+  abort(notify=true){
+   if(this.cancelled||this.phase==='finished')return;this.cancelled=true;this.epoch++;this.phase='finished';
+   this.buffer?.reset();void this.teardown();this.releaseOwner();if(notify)this.onend?.();
+  }
+ };
 }

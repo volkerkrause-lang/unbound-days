@@ -107,11 +107,11 @@ export function createDiary({getDiary,saveEntry,render:refresh=()=>{},toast=()=>
   <p role="status" data-diary-status>${escapeHtml(message||(draftFor(key(date))?'Unsaved draft recovered':''))}</p>
   ${view==='write'?`<div class="rb-diary-paper"><div class="rb-diary-date"><strong>${escapeHtml(pretty(date))}</strong><label>Change date <input data-no-writing-tools aria-label="Diary date" type="date" data-diary-date value="${date}"></label></div>
   <form data-diary-write>
-  <label>Title <span>(optional)</span><input name="title" placeholder="Give today a title" value="${escapeHtml(e.title)}" maxlength="160"></label>
-  <label>Entry<textarea aria-label="Diary entry" data-private-dictation name="text" rows="9" placeholder="What would you like to remember today?">${escapeHtml(e.text)}</textarea></label><p class="rb-diary-dictation-hint">Tap the entry for Pen, Dictate or Type. Private dictation runs on this device: speak for up to one minute, then tap Stop. For native keyboard dictation, choose Type and use your keyboard microphone.</p><details class="rb-diary-prompt"><summary>Need a little inspiration?</summary><p>${escapeHtml(promptFor(date))}</p></details>
+  <label>Title <span>(optional)</span><input name="title" data-private-dictation placeholder="Give today a title" value="${escapeHtml(e.title)}" maxlength="160"></label>
+  <label>Entry<textarea aria-label="Diary entry" data-private-dictation name="text" rows="9" placeholder="What would you like to remember today?">${escapeHtml(e.text)}</textarea></label><p class="rb-diary-dictation-hint">Tap the entry for Pen, Dictate or Type. Private dictation shows words as you speak. Tap Dictate again to stop; the last phrase may take a moment. For keyboard dictation, choose Type and use its microphone.</p><details class="rb-diary-prompt"><summary>Need a little inspiration?</summary><p>${escapeHtml(promptFor(date))}</p></details>
   <details><summary>Mood, tags and favourite</summary><div class="rb-diary-extras">
   <label>Mood <select name="mood"><option value="">No mood</option>${moods.map(m=>`<option${m===e.mood?' selected':''}>${m}</option>`).join('')}</select></label>
-  <label>Tags <input data-no-writing-tools name="tags" maxlength="250" placeholder="Family, holiday…" value="${escapeHtml(e.tags.join(', '))}"></label>
+  <label>Tags <input data-private-dictation name="tags" maxlength="250" placeholder="Family, holiday…" value="${escapeHtml(e.tags.join(', '))}"></label>
   <label><input type="checkbox" name="favourite"${e.favourite?' checked':''}> Favourite</label></div></details>
   <button type="submit" class="rb-diary-save">Save entry</button>
   </form>

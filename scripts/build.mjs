@@ -2,6 +2,7 @@ import {build} from 'esbuild';
 import {mkdir,copyFile,cp,rm,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {sourceRelease,verifyPackagedGraph,renderServiceWorker} from './release-assets.mjs';
+import {assembleStreamingSpeech} from './assemble-streaming-speech.mjs';
 import {assemblePrivateSpeechModel} from './assemble-private-speech-model.mjs';
 
 const {version}=JSON.parse(await readFile('package.json','utf8'));
@@ -16,6 +17,9 @@ await copyFile('docs/THIRD_PARTY_SURVEY_QR.md','_site/THIRD_PARTY_SURVEY_QR.md')
 // Private speech is optional and intentionally excluded from install-time
 // service-worker precaching. The public model weights are separate, compressed assets.
 await mkdir('_site/speech',{recursive:true});
+await copyFile('speech-capture-worklet.js','_site/speech/capture-worklet.js');
+await assembleStreamingSpeech('_site/speech/vosk');
+await copyFile('docs/VOSK_APACHE_2_LICENSE.txt','_site/speech/vosk/LICENSE.txt');
 await assemblePrivateSpeechModel('speech-model','_site/speech/models/Xenova/whisper-tiny.en');
 await build({entryPoints:['local-speech-worker.mjs'],outfile:'_site/speech/runtime-worker.mjs',bundle:true,format:'esm',platform:'browser',minify:true});
 for(const entry of ['ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.jsep.wasm','ort-wasm-simd-threaded.jsep.mjs']){
