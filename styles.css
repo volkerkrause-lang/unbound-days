@@ -22519,3 +22519,32 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
  .guide-card-body ul{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.guide-chevron{transition:none}}
+
+/* A small founder's letter, in the same paper and brass style as the notebook. */
+.about-settings-card{background:linear-gradient(135deg,#f2e5cc,#fbf6eb);border-color:#ddc9a6;color:#6c512c}
+.about-settings-card h3{color:#6c512c;}
+.ringbound-about{display:grid;gap:16px;min-width:0;}
+.about-ringbound-heading{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;background:linear-gradient(125deg,#e9d8b2,#fff9ed 72%);border:1px solid #ddc8a3;color:#654d2a;}
+.about-ringbound-mark{flex:0 0 45px;width:45px;height:45px;display:grid;place-items:center;border:1px solid #c6a977;background:#fff8e6;border-radius:10px;box-shadow:0 2px 4px #604b2c24,inset 0 1px #fff;}
+.about-ringbound-mark svg{width:31px;height:31px;}
+.about-ringbound-heading p{font:600 25px/1.1 var(--serif);margin:0 0 4px;}
+.about-ringbound-heading small{font:500 12px/1.3 var(--ui);color:#6d604b;}
+.about-founder{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr);gap:18px;align-items:start;}
+.about-founder-photo{margin:0;min-width:0;}
+.about-founder-photo img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:3/4;object-fit:contain;border-radius:10px;border:3px solid #f9f2e3;box-shadow:0 3px 11px #41351e2b;}
+.about-founder-photo figcaption{font:600 16px/1.35 var(--serif);color:#574b39;margin:8px 0 0;text-align:center;}
+.about-founder-photo figcaption small{font:500 11px/1.3 var(--ui);color:var(--muted);}
+.about-founder-note{min-width:0;color:var(--ink);}
+.about-kicker{font:650 10px/1.2 var(--ui);letter-spacing:1.4px;color:#96743f;margin:0 0 6px;}
+.about-founder-note h2{font:600 23px/1.2 var(--serif);margin:0 0 12px;color:#614d2f;}
+.about-founder-note p:not(.about-kicker){font:14px/1.58 var(--ui);margin:0 0 11px;}
+.about-founder-note .about-signoff span{font:30px/1.2 var(--hand);color:#6b502f;}
+.about-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #dfd1b6;padding-top:12px;flex-wrap:wrap;}
+.about-footer small{font:12px/1.3 var(--ui);color:var(--muted);}
+@media(max-width:520px){
+ .ringbound-about{gap:12px;}
+ .about-founder{grid-template-columns:1fr;gap:16px;}
+ .about-founder-photo{width:min(100%,240px);justify-self:center;}
+ .about-founder-note h2{font-size:21px;}
+ .about-ringbound-heading{padding:12px}
+}

@@ -44,10 +44,18 @@ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',39
   assert.ok(await status.locator('[data-saving-status]').isVisible());
   assert.match(await status.locator('[data-saving-status]').innerText(),/saved|cloud|offline|checking/i);
   assert.equal(await page.locator('#save-status').isVisible(),false);
+  await page.getByRole('button',{name:'About Ringbound',exact:true}).click();
+  const about=page.getByRole('dialog',{name:'About Ringbound'});await about.getByRole('heading',{name:'Why I created Ringbound'}).waitFor();
+  assert.match(await about.innerText(),/I wanted to bring the feeling of a real notebook/);
+  const portrait=about.locator('img');await page.waitForFunction(el=>el.complete&&el.naturalWidth===600&&el.naturalHeight===800,await portrait.elementHandle());
+  const photo=await portrait.evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {ratio:r.width/r.height,fit:s.objectFit};});
+  assert.ok(Math.abs(photo.ratio-.75)<.03&&photo.fit==='contain',JSON.stringify(photo));
+  assert.ok(await about.locator('.ringbound-about').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  await about.getByRole('button',{name:'Back to settings'}).click();
   await page.getByRole('button',{name:'How to Use',exact:true}).click();await page.getByRole('dialog',{name:'How to use Ringbound'}).waitFor();
   await page.getByRole('button',{name:'Back to my notebook'}).click();
   await page.locator('.home-button').click();assert.ok(await cover.locator('[data-action="gallery"]').isVisible());
   assert.deepEqual(errors,[]);
-  console.log(name+': clear edit-tabs control, hidden routine status, accessible saving details and cover controls passed');
+  console.log(name+': clear edit-tabs control, hidden routine status, accessible saving details, uncropped About portrait, and cover controls passed');
  }finally{await browser.close();}
 }

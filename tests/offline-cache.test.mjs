@@ -108,3 +108,16 @@ test('OAuth callback and broker routes never use service-worker response cache',
   let intercepted=false;listeners.fetch({request:new Request(root+path),respondWith(){intercepted=true;}});assert.equal(intercepted,false,path);
  }
 });
+
+
+test('the founder portrait is only downloaded on demand and cached for repeat viewing',async()=>{
+ const {core,artwork,listeners}=await installedResourceURLs(),portrait=root+'assets/ringbound-founder.webp';
+ assert.equal(core.has(portrait),false);
+ assert.equal(artwork.has(portrait),false);
+ for(let i=0;i<2;i++){
+  let response;listeners.fetch({request:new Request(portrait),respondWith(value){response=value;},waitUntil(){}});
+  assert.equal((await response).headers.get('Content-Type'),'image/webp');
+ }
+ assert.deepEqual([...artwork],[portrait]);
+ assert.ok((await readFile(new URL('../assets/ringbound-founder.webp',import.meta.url))).length<120*1024);
+});
