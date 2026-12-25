@@ -169,3 +169,10 @@ test('Apple touch devices use keyboard dictation without starting browser recogn
   assert.equal(states.at(-1),'native');assert.equal(message,keyboardDictationHint);
  }finally{api.destroy();}
 });
+
+test('private-only diary dictation never silently falls back to browser speech',()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};globalThis.innerHeight=800;
+ const field=new Element(),button=new Element(),messages=[];let browserCalls=0;
+ const api=createDictation({toast:m=>messages.push(m),identity:()=> 'diary',LocalRecognition:()=>null,Recognition:()=>{browserCalls++;return null;}});
+ api.start(field,button,{preferLocal:true,requireLocal:true});assert.equal(browserCalls,0);assert.match(messages.at(-1),/Private dictation is unavailable/);api.destroy();
+});

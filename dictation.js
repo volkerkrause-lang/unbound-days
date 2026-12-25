@@ -1,4 +1,4 @@
-import {createLocalSpeechEngine,supportsLocalSpeech} from './local-speech.js?v=0.4.402';
+import {createLocalSpeechEngine,supportsLocalSpeech} from './local-speech.js?v=0.4.403';
 const owners=new WeakMap();
 export function pageDictation(){return owners.get(document);}
 // WebKit bug 321436: repeated speech-recognition runs on iOS/iPadOS may
@@ -114,7 +114,7 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    update();
   };
   recognition.onerror=e=>{if(session!==s)return;
-   if(recognition.local){if(e.error==='no-speech'){tell(op,'No clear speech detected. Tap Dictate and try again.');return;}if(e.error!=='not-allowed')localUnavailable=true;fail(e.error==='not-allowed'?'Allow microphone access to use Dictate.':'Private device transcription is unavailable. Tap Dictate again to try the browser microphone, or use Type.');return;}
+   if(recognition.local){if(e.error==='no-speech'){tell(op,'No clear speech detected. Tap Dictate and try again.');return;}if(e.error!=='not-allowed'&&!op.requireLocal)localUnavailable=true;fail(e.error==='not-allowed'?'Allow microphone access to use Dictate.':op.requireLocal?'Private transcription could not finish. Tap Dictate to retry, or choose Type for your keyboard microphone.':'Private device transcription is unavailable. Tap Dictate again to try the browser microphone, or use Type.');return;}
    if(op.awaitRelease&&!s.finalReceived&&['aborted','audio-capture'].includes(e.error)&&attempt<2){
     session=null;clearRunTimers(s);release(s,true);
     op.button?.classList.add('reconnecting');state(op,'reconnecting');update();
@@ -135,13 +135,13 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    }
    fail(e.name==='NotAllowedError'?'Allow microphone and speech recognition in browser settings.':'Speech recognition could not start. Use the keyboard microphone.');}
  }
- function start(field,button,{focusField=true,awaitRelease=false,preferNative=false,preferLocal=false,onStateChange=null,onMessage=null,toolbarHost=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=12000}={}){if(dictationRequested&&review?.field===field&&review.button===button){if(session?.recognition.local&&session.recognition.phase==='recording'){session.recognition.stop();return;}stop();return;}if(review&&review.field!==field)dismiss();else if(dictationRequested)stop();if(!field?.isConnected){toast('Tap a writing field first.');return;}
+ function start(field,button,{focusField=true,awaitRelease=false,preferNative=false,preferLocal=false,requireLocal=false,onStateChange=null,onMessage=null,toolbarHost=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=12000}={}){if(dictationRequested&&review?.field===field&&review.button===button){if(session?.recognition.local&&session.recognition.phase==='recording'){session.recognition.stop();return;}stop();return;}if(review&&review.field!==field)dismiss();else if(dictationRequested)stop();if(!field?.isConnected){toast('Tap a writing field first.');return;}
  if(preferNative){
   dismiss();field.setAttribute('inputmode','text');field.focus({preventScroll:true});
   button?.setAttribute('aria-pressed','false');state({onStateChange},'native');
   tell({onMessage},keyboardDictationHint);return 'native';
  }
- let Constructor;try{if(preferLocal&&!localUnavailable)Constructor=LocalEngine??=(LocalRecognition()||null);Constructor||=Recognition();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,onStateChange,onMessage,toolbarHost,isActive,maxLength,continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
+ let Constructor;try{if((preferLocal||requireLocal)&&(requireLocal||!localUnavailable))Constructor=LocalEngine??=(LocalRecognition()||null);if(!requireLocal)Constructor||=Recognition();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},requireLocal?'Private dictation is unavailable on this device. Choose Type and use your keyboard microphone if you wish.':'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,preferLocal,requireLocal,onStateChange,onMessage,toolbarHost,isActive,maxLength,continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
  const id=requestId;
  if(releasing){
   button?.classList.add('reconnecting');state(op,'reconnecting');update();

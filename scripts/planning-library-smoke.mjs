@@ -15,8 +15,8 @@ try{
   const open=async()=>{await page.goto(url,{waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().waitFor();if(firstOpen){assert.equal(artRequests.length,0,'fresh closed cover does not request library artwork');firstOpen=false;}await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('.planner-library').waitFor();};
   await open();
   const root=page.locator('#planner-catalogue'),cards=root.locator('[data-library-open]');
-  assert.equal(await cards.count(),14);assert.equal(await root.locator('.library-filter').count(),8);
-  assert.equal(await root.locator('.library-tool-picture').count(),12);
+  assert.equal(await cards.count(),15);assert.equal(await root.locator('.library-filter').count(),8);
+  assert.equal(await root.locator('.library-tool-picture').count(),13);
   assert.equal(await root.locator('.library-shortcuts').count(),0);
   assert.equal(await page.locator('[data-library-saved]').getAttribute('open'),null);
   for(const tool of availableApplications.filter(t=>t.picture)){
@@ -59,7 +59,7 @@ try{
   // Verify all other entry points in one full desktop run. The fixture deliberately
   // uses a fresh guest notebook; real account credentials are never read.
   if(width===1440){
-   const checks={gym:'.gym-planner','pack-go':'.pack-go','moving-planner':'.moving-planner,.move-v2,.move-planner','household-budget':'.budget-planner','meal-week':'.meal-planner','shopping-list':'.shopping-sheet','savings-finder':'.savings-finder','learning-trainer':'[data-learning-sheet]','diy-workshop':'.diy-workshop','travel-planner':'.travel-planner',custom:'.custom-library'};
+   const checks={diary:'.rb-diary [data-diary-write]',gym:'.gym-planner','pack-go':'.pack-go','moving-planner':'.moving-planner,.move-v2,.move-planner','household-budget':'.budget-planner','meal-week':'.meal-planner','shopping-list':'.shopping-sheet','savings-finder':'.savings-finder','learning-trainer':'[data-learning-sheet]','diy-workshop':'.diy-workshop','travel-planner':'.travel-planner',custom:'.custom-library'};
    for(const tool of availableApplications.filter(t=>!['verdant','survey-studio','shared-notes'].includes(t.id))){
       await page.locator('.section-tabs [data-section=goals]').click();
       await root.locator('[data-library-open="'+tool.id+'"]').click();
