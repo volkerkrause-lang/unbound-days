@@ -502,3 +502,37 @@
 
 .ritual-today-habits .ritual-task-preview li{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 .ritual-preview-progress{white-space:nowrap;font-weight:600;color:#526f57;font-variant-numeric:tabular-nums}
+
+
+/* The ritual narration belongs to the notebook: a compact control in flow,
+   with no second window covering the page the user is following. */
+.ritual-paper-cover>.ritual-guide-link{position:relative;justify-content:flex-end;margin-top:5px;margin-left:auto;max-width:max-content;gap:6px;padding:2px 3px 2px 7px;border-radius:20px;background:#fff8;color:#354e3c}
+.evening-sheet .ritual-paper-cover>.ritual-guide-link{background:#203254ad;color:#fff6e8}
+.ritual-paper-cover>.ritual-guide-link .feature-help-trigger{color:inherit}
+.ritual-main-content,.ritual-help-slot{min-width:0}
+.ritual-help-slot[hidden]{display:none!important}
+.ritual-help-slot:not([hidden]){margin:7px 0}
+#modal .ritual-help-slot .feature-help-inline{position:static;inset:auto;z-index:auto;width:100%;min-width:0;max-width:none;max-height:none;overflow:visible;box-sizing:border-box;padding:7px 9px;border-radius:9px;box-shadow:none;background:#fffdf8;border:1px solid #d6c8ae}
+.ritual-inline-controls{display:flex;align-items:center;gap:8px;min-width:0}
+.ritual-inline-controls [data-help-listen]{flex:none;background:#526f57;color:white;border-color:#526f57}
+.ritual-inline-controls [data-help-status]{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.ritual-inline-controls [data-help-close]{flex:none;border:none;background:transparent;font:400 20px/1 var(--ui);padding:4px 8px;margin-left:auto}
+.ritual-inline-written>summary{cursor:pointer;color:#526f57;font:600 12px/1.5 var(--ui);padding:4px 0 2px}
+.ritual-inline-written[open]>div{padding:4px 2px}
+.ritual-guide-pointer{display:flex;align-items:center;gap:5px;min-height:21px;padding:1px 4px;margin-top:4px;color:#8b652d;font:600 11px/1.2 var(--ui);pointer-events:none;scroll-margin-top:76px}
+.ritual-guide-pointer svg{flex:none;width:20px;height:20px;animation:ritual-guide-bob .75s ease-in-out infinite alternate}
+.ritual-guide-current{outline:2px solid #c9a35c;outline-offset:2px;border-radius:9px}
+.evening-sheet .ritual-guide-pointer{color:#536c96}
+.evening-sheet .ritual-guide-current{outline-color:#8298bd}
+@keyframes ritual-guide-bob{from{transform:translateY(-2px)}to{transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.ritual-guide-pointer svg{animation:none}}
+@media(max-width:600px),(max-height:500px) and (any-pointer:coarse){
+  .ritual-inline-controls [data-help-listen],.ritual-inline-controls [data-help-close]{min-height:44px;min-width:44px}
+}
+
+#modal.day-ritual-modal .modal-head:has(.ritual-header-stop){gap:7px}
+#modal.day-ritual-modal .ritual-header-stop{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;margin-left:auto;min-height:30px;padding:4px 8px;color:#fffdf7;background:#8a5247;border:1px solid #704139;border-radius:7px;font:600 12px/1.25 var(--ui);white-space:nowrap}
+#modal.day-ritual-modal .ritual-header-stop svg{width:16px;height:16px;flex:none}
+@media(max-width:600px),(max-height:500px) and (any-pointer:coarse){
+  #modal.day-ritual-modal .ritual-header-stop{min-height:36px;padding:4px 6px}
+}
