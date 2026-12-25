@@ -60,7 +60,9 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await panel.locator('.ritual-inline-written summary').click();await written(panel);await panel.locator('.ritual-inline-written summary').click();
   assert.equal(await count(),2);await assertRitualHelpGeometry(sheet,width,height);await play(panel.getByRole('button',{name:'Listen',exact:true}),closeURL);
   for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[43,'finish']])await assertRitualGuideTarget(page,sheet,'close',time,target);
-  // Follow the evening reflection while the recorded guide continues.
+  // Return to the reflection cue before editing, leaving ample audio time
+  // even on a slow browser runner after exercising the final footer cue.
+  await assertRitualGuideTarget(page,sheet,'close',26,'reflection');
   await sheet.getByLabel('What went well? What will you take from today?',{exact:true}).click();
   assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused&&!!window.recordings.at(-1).getAttribute('src')));
   await assertRitualHelpGeometry(sheet,width,height,true);
