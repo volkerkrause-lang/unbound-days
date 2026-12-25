@@ -543,3 +543,14 @@
 @media(max-width:600px),(max-height:500px) and (any-pointer:coarse){
   #modal.day-ritual-modal .ritual-header-stop{min-height:36px;padding:4px 6px}
 }
+
+/* One readable row per unfinished item, with optional controls revealed inline. */
+.ritual-evening-pending.ritual-task-line{grid-template-columns:minmax(0,1fr)}
+.ritual-evening-pending .ritual-task-actions{justify-content:flex-start;align-items:flex-start}
+.ritual-pending-option{max-width:100%;min-width:0}
+.ritual-pending-option>summary{cursor:pointer;padding:5px 8px;min-height:34px;display:flex;align-items:center;font:650 .7rem var(--ui);color:var(--step-accent);border:1px solid var(--step-rule);border-radius:6px;background:var(--step-button)}
+.ritual-pending-option[open]{flex-basis:100%;padding-bottom:.35rem}
+.ritual-pending-option[open]>summary{margin-bottom:.35rem}
+.ritual-pending-option label,.ritual-pending-option p{display:block;margin:.35rem 0;font:.8rem var(--ui);max-width:100%}
+.ritual-pending-option input[type=date]{display:block;font:inherit;margin:.3rem 0;max-width:100%}
+.ritual-evening-pending .ritual-task-actions .ritual-pending-option button:last-child{background:var(--step-button);border:1px solid var(--step-rule)}
