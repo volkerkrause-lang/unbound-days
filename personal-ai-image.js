@@ -1,5 +1,5 @@
-import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.404';
-import {createDictation,pageDictation} from './dictation.js?v=0.4.404';
+import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.405';
+import {createDictation,pageDictation} from './dictation.js?v=0.4.405';
 
 const maxImage=16*1024*1024;
 const imageTypes=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/heic','image/heif'];

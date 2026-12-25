@@ -1,5 +1,5 @@
-import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.404';
-import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS} from './tasks.js?v=0.4.404';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.405';
+import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS, priorityTaskFor} from './tasks.js?v=0.4.405';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -89,8 +89,43 @@ export function ritualPriorityPatch(task, day, entries={}) {
  return {[priorityCountKey(day)]:String(count),[extra]:title,[extra+':done']:'false',[extra+':taskId']:task.id};
 }
 
+// Distinguish unfinished written priorities from linked tasks. A stale link
+// must never turn into a new task when an older notebook is reopened.
+export function unfinishedRitualPriorities(day,tasks,entries={}){
+ const keys=dayRitualKeys(day,entries);
+ if(!keys)return [];
+ return keys.priorities.flatMap(key=>{
+  const linked=priorityTaskFor(tasks,entries,key),linkedId=entries[key+':taskId'];
+  if(linkedId&&!linked)return [];
+  const title=String(linked?.title||entries[key]||'').trim();
+  if(!title||(linked?linked.done:entries[key+':done']==='true'))return [];
+  return [{key,title,task:linked||null}];
+ });
+}
+
+// Move a priority as a priority, not a duplicate ordinary task. Never
+// overwrite existing writing on the destination page.
+export function ritualPriorityMovePatch(key,day,target,tasks,entries={}){
+ if(!validDate(target)||target<=day)return null;
+ const item=unfinishedRitualPriorities(day,tasks,entries).find(row=>row.key===key);
+ if(!item)return null;
+ const next=dayRitualKeys(target,entries);
+ let slot=next.priorities.find(k=>!String(entries[k]||'').trim()&&!entries[k+':taskId']);
+ const patch={[key]:undefined,[key+':done']:undefined,[key+':taskId']:undefined};
+ if(!slot){
+  if(next.priorities.length>=MAX_PRIORITY_SLOTS)return null;
+  const count=next.priorities.length+1;
+  patch[priorityCountKey(target)]=String(count);
+  slot='day:'+target+':priority:'+count;
+ }
+ patch[slot]=item.title;
+ patch[slot+':done']='false';
+ if(item.task)patch[slot+':taskId']=item.task.id;
+ return {patch,task:item.task};
+}
+
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.404';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.405';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;

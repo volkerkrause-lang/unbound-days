@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs, ritualSceneFor, ritualScenes } from '../day-rituals.js';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs, ritualSceneFor, ritualScenes } from '../day-rituals.js';
 
 test('daily pages use exact scheduled dates and exclude archived/deleted items, without mutating tasks',()=>{
  const day='2026-12-20', tasks=[
@@ -217,4 +217,21 @@ test('Diary copies date-bound notes and live intention/reflection without overwr
  assert.equal(dailyDiaryText(day,entries),'Morning intention\nEnjoy the day\n\nNotes\nMy original note\n\nEvening reflection\nGood dinner');
  entries['day:2026-12-25:intention']='Updated intention';assert.match(dailyDiaryText(day,entries,true),/Updated intention[\s\S]*Handwritten notes remain/);assert.equal(entries['day:2026-12-25:notes'],'My original note');
  assert.equal(dailyDiaryText('2026-12-24',entries),'');
+});
+
+test('evening review includes written and linked unfinished priorities without reviving stale links',()=>{
+ const day='2026-12-31',target='2027-01-01',keys=dayRitualKeys(day).priorities,base='day:'+day+':priority:',entries={
+ [keys[0]]:'Written priority',[keys[1]]:'Old title',[keys[1]+':taskId']:'linked',[keys[2]]:'Finished',[keys[2]+':done']:'true',
+ [base+'4']:'Stale',[base+'4:taskId']:'stale',[base+'5']:'Fifth priority',
+ ['day:'+target+':priority:1']:'Keep existing text',
+ };
+ const tasks=[{id:'linked',date:day,title:'Updated title',googleTask:{id:'g'},done:false},{id:'stale',date:target,title:'Moved elsewhere'}];
+ assert.deepEqual(unfinishedRitualPriorities(day,tasks,entries).map(row=>row.title),['Written priority','Updated title','Fifth priority']);
+ const moved=ritualPriorityMovePatch(keys[1],day,target,tasks,entries);
+ assert.equal(moved.task,tasks[0]);assert.deepEqual(moved.patch,{[keys[1]]:undefined,[keys[1]+':done']:undefined,[keys[1]+':taskId']:undefined,['day:'+target+':priority:2']:'Updated title',['day:'+target+':priority:2:done']:'false',['day:'+target+':priority:2:taskId']:'linked'});
+ assert.equal(ritualPriorityMovePatch(base+'4',day,target,tasks,entries),null);
+ assert.equal(ritualPriorityMovePatch(keys[0],day,'2027-02-30',tasks,entries),null);
+ assert.equal(ritualPriorityMovePatch(keys[0],day,day,tasks,entries),null);
+ assert.equal(entries['day:'+target+':priority:1'],'Keep existing text');
+ assert.equal(tasks[0].date,day);
 });
