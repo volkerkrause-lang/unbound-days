@@ -3,16 +3,18 @@
 const types=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
 export const privateMediaAccept=[...types].join(',');
 export const privateMediaLimit=16*1024*1024;
+const diaryCipher=(type,name)=>type==='application/octet-stream'&&typeof name==='string'&&/^ringbound-diary-[a-zA-Z0-9_-]{1,100}\.rbvault$/.test(name);
+const allowedType=(type,name)=>types.has(type)||diaryCipher(type,name);
 const safeId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,150}$/.test(value);
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 export async function sha256(data){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');}
 export const privateMediaAccount=identity=>sha256(new TextEncoder().encode('unbound-drive-v1:'+identity));
 export function checkPrivateMediaFile(file){
- if(!file||!types.has(file.type)||!Number.isSafeInteger(file.size)||file.size<1||file.size>privateMediaLimit)throw Error('Choose a supported image, PDF, text or Word file under 16 MB.');
+ if(!file||!allowedType(file.type,file.name)||!Number.isSafeInteger(file.size)||file.size<1||file.size>privateMediaLimit)throw Error('Choose a supported image, PDF, text or Word file under 16 MB.');
  return file;
 }
 export function validPrivateMedia(value){
- return !!value&&value.version===1&&value.provider==='google-drive'&&safeId(value.id)&&safeId(value.fileId)&&digest(value.account)&&digest(value.sha256)&&types.has(value.type)&&typeof value.name==='string'&&value.name.length>0&&value.name.length<=240&&Number.isSafeInteger(value.size)&&value.size>0&&value.size<=privateMediaLimit;
+ return !!value&&value.version===1&&value.provider==='google-drive'&&safeId(value.id)&&safeId(value.fileId)&&digest(value.account)&&digest(value.sha256)&&allowedType(value.type,value.name)&&typeof value.name==='string'&&value.name.length>0&&value.name.length<=240&&Number.isSafeInteger(value.size)&&value.size>0&&value.size<=privateMediaLimit;
 }
 export const privateMediaKey=(note,id)=>`idea:${note}:drive-file:${id}`;
 export function privateMediaItems(entries,note){
@@ -28,6 +30,7 @@ function matching(meta,ref){
 }
 export async function uploadPrivateMedia(file,{identity,request,active,existing=[],id=()=>crypto.randomUUID()}){
  checkPrivateMediaFile(file);
+ if(diaryCipher(file.type,file.name)){const prefix=new Uint8Array(await file.slice(0,4).arrayBuffer());if(String.fromCharCode(...prefix)!=='RBV1')throw Error('Diary attachment was not encrypted.');}
  if(!identity||!active())throw Error('Connect Google Drive to attach a private file.');
  const bytes=await file.arrayBuffer(),hash=await sha256(bytes),account=await privateMediaAccount(identity);
  if(!active())throw Error('Notebook or Google account changed. No attachment was uploaded.');

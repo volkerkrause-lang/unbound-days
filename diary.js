@@ -58,7 +58,7 @@ function localFile(key,file){
   };
  });
 }
-export function createDiary({getDiary,saveEntry,render:refresh=()=>{},toast=()=>{},openCalendar,media,scope=()=>''}){
+export function createDiary({getDiary,saveEntry,render:refresh=()=>{},toast=()=>{},openCalendar,media,scope=()=>'',readOnly=false}){
  let date=diaryToday(),view='write',queue=Promise.resolve(),message='',month=date.slice(0,7),query='',favourites=false,visibleCount=30;
  const drafts=new Map(), durableDrafts=new Set(), timers=new Map(), revisions=new Map(), bound=new WeakSet();
  const store=(day,update)=>{
@@ -107,17 +107,17 @@ export function createDiary({getDiary,saveEntry,render:refresh=()=>{},toast=()=>
   <p role="status" data-diary-status>${escapeHtml(message||(draftFor(key(date))?'Unsaved draft recovered':''))}</p>
   ${view==='write'?`<div class="rb-diary-paper"><div class="rb-diary-date"><strong>${escapeHtml(pretty(date))}</strong><label>Change date <input data-no-writing-tools aria-label="Diary date" type="date" data-diary-date value="${date}"></label></div>
   <form data-diary-write>
-  <label>Title <span>(optional)</span><input name="title" data-private-dictation placeholder="Give today a title" value="${escapeHtml(e.title)}" maxlength="160"></label>
-  <label>Entry<textarea aria-label="Diary entry" data-private-dictation name="text" rows="9" placeholder="What would you like to remember today?">${escapeHtml(e.text)}</textarea></label><p class="rb-diary-dictation-hint">Tap the entry for Pen, Dictate or Type. Private dictation shows words as you speak. Tap Dictate again to stop; the last phrase may take a moment. For keyboard dictation, choose Type and use its microphone.</p><details class="rb-diary-prompt"><summary>Need a little inspiration?</summary><p>${escapeHtml(promptFor(date))}</p></details>
+  <label>Title <span>(optional)</span><input name="title" ${readOnly?'readonly':''} data-private-dictation placeholder="Give today a title" value="${escapeHtml(e.title)}" maxlength="160"></label>
+  <label>Entry<textarea aria-label="Diary entry" data-private-dictation name="text" ${readOnly?'readonly':''} rows="9" placeholder="What would you like to remember today?">${escapeHtml(e.text)}</textarea></label><p class="rb-diary-dictation-hint">Tap the entry for Pen, Dictate or Type. Private dictation shows words as you speak. Tap Dictate again to stop; the last phrase may take a moment. For keyboard dictation, choose Type and use its microphone.</p><details class="rb-diary-prompt"><summary>Need a little inspiration?</summary><p>${escapeHtml(promptFor(date))}</p></details>
   <details><summary>Mood, tags and favourite</summary><div class="rb-diary-extras">
-  <label>Mood <select name="mood"><option value="">No mood</option>${moods.map(m=>`<option${m===e.mood?' selected':''}>${m}</option>`).join('')}</select></label>
-  <label>Tags <input data-private-dictation name="tags" maxlength="250" placeholder="Family, holiday…" value="${escapeHtml(e.tags.join(', '))}"></label>
-  <label><input type="checkbox" name="favourite"${e.favourite?' checked':''}> Favourite</label></div></details>
-  <button type="submit" class="rb-diary-save">Save entry</button>
+  <label>Mood <select name="mood" ${readOnly?'disabled':''}><option value="">No mood</option>${moods.map(m=>`<option${m===e.mood?' selected':''}>${m}</option>`).join('')}</select></label>
+  <label>Tags <input data-private-dictation name="tags" ${readOnly?'readonly':''} maxlength="250" placeholder="Family, holiday…" value="${escapeHtml(e.tags.join(', '))}"></label>
+  <label><input type="checkbox" name="favourite" ${readOnly?'disabled':''}${e.favourite?' checked':''}> Favourite</label></div></details>
+  ${readOnly?'<p>Previous diary · read only. Copy your entries into the encrypted diary to edit them.</p>':'<button type="submit" class="rb-diary-save">Save entry</button>'}
   </form>
-  <section class="rb-diary-files"><h2>Photos &amp; attachments</h2><div class="rb-diary-file-actions"><label class="rb-diary-attach">Add photos or files<input type="file" multiple data-diary-files aria-label="Attach diary photos or files"></label><label class="rb-diary-attach">Take photo<input type="file" accept="image/*" capture="environment" data-diary-files aria-label="Take a diary photo"></label></div>
+  <section class="rb-diary-files"><h2>Photos &amp; attachments</h2><div class="rb-diary-file-actions" ${readOnly?'hidden':''}><label class="rb-diary-attach">Add photos or files<input type="file" multiple data-diary-files aria-label="Attach diary photos or files"></label><label class="rb-diary-attach">Take photo<input type="file" accept="image/*" capture="environment" data-diary-files aria-label="Take a diary photo"></label></div>
   <p>File contents stay off Ringbound’s servers. ${media?.connected?.()?'Supported files up to 16 MB are also copied to your Google Drive.':'Connect Google Drive in Settings to keep private cloud copies. Until then files stay on this device.'} Export entries does not include the attachment files themselves.</p>
-  ${e.attachments.map(f=>`<div class="rb-diary-file-row"><button type="button" class="rb-diary-file" data-diary-file="${escapeHtml(f.id)}">${/^image\//.test(f.type||'')?'<img hidden alt="" data-diary-thumbnail>':'↧ '} ${escapeHtml(f.name)} <small>${f.cloud?'Private Drive copy':'On this device'}</small></button>${!f.cloud&&media?.connected?.()&&f.bytes<=16*1024*1024?`<button type="button" data-diary-backup="${escapeHtml(f.id)}">Back up to Drive</button>`:''}</div>`).join('')}
+  ${e.attachments.map(f=>`<div class="rb-diary-file-row"><button type="button" class="rb-diary-file" data-diary-file="${escapeHtml(f.id)}">${/^image\//.test(f.type||'')?'<img hidden alt="" data-diary-thumbnail>':'↧ '} ${escapeHtml(f.name)} <small>${f.cloud?'Private Drive copy':'On this device'}</small></button>${!readOnly&&!f.cloud&&media?.connected?.()&&f.bytes<=16*1024*1024?`<button type="button" data-diary-backup="${escapeHtml(f.id)}">Back up to Drive</button>`:''}</div>`).join('')}
   </section>
   ${memories.length?`<details class="rb-diary-prompt"><summary>On this day in past years</summary><div class="rb-diary-timeline">${memories.map(d=>`<button type="button" data-diary-day="${d.date}">${escapeHtml(pretty(d.date))} · ${escapeHtml(d.title||'Diary entry')}</button>`).join('')}</div></details>`:''}
   ${(current.snapshots||[]).map(s=>`<details class="rb-diary-snapshot" open><summary>${escapeHtml(s.title||'Day note')} <small>Copied from calendar</small></summary><p>${escapeHtml(s.text)}</p></details>`).join('')}
@@ -156,7 +156,7 @@ export function createDiary({getDiary,saveEntry,render:refresh=()=>{},toast=()=>
     if(date===day&&key(day)===k&&view==='write')say(root,durableDrafts.has(k)?'Not synced. Your draft is on this device.':'Entry not saved. Keep this page open and retry Save entry.');
    }
   }
-  const remember=e=>{
+  const remember=e=>{if(readOnly)return;
    const form=e.target.closest('[data-diary-write]');if(!form)return;
    const day=date,k=key(day),draft=take(form),revision=(revisions.get(k)||0)+1;
    rememberDraft(k,draft);revisions.set(k,revision);clearTimeout(timers.get(k));
@@ -210,7 +210,7 @@ export function createDiary({getDiary,saveEntry,render:refresh=()=>{},toast=()=>
   });
   root.addEventListener('change',async e=>{
    if(e.target.matches('[data-diary-date]')&&open(e.target.value)){refresh();return;}
-   if(!e.target.matches('[data-diary-files]'))return;
+   if(readOnly||!e.target.matches('[data-diary-files]'))return;
    const day=date,identity=scope(),files=[...e.target.files];e.target.value='';
    let skipped=0,local=0;
    try{
@@ -235,7 +235,7 @@ export function createDiary({getDiary,saveEntry,render:refresh=()=>{},toast=()=>
    if(e.target.matches('[data-diary-search]')){
     e.preventDefault();e.stopPropagation();visibleCount=30;query=e.target.elements.query.value;favourites=e.target.elements.favourites.checked;month=e.target.elements.month?.value??month;refresh();return;
    }
-   if(!e.target.matches('[data-diary-write]'))return;
+   if(!e.target.matches('[data-diary-write]'))return;if(readOnly){e.preventDefault();e.stopPropagation();return;}
    e.preventDefault();e.stopPropagation();
    const form=e.target,day=date,k=key(day),draft=take(form),revision=(revisions.get(k)||0)+1;
    rememberDraft(k,draft);revisions.set(k,revision);clearTimeout(timers.get(k));timers.delete(k);

@@ -1,0 +1,89 @@
+/* The personal diary is a book within the notebook. These rules do not
+   change the main notebook, original cover catalogue or calendar geometry. */
+.rb-personal-diary{--book-ink:#382d29;--book-burgundy:#663d50;--book-gold:#a7814f;max-width:1100px;margin:auto;padding:clamp(.25rem,2vw,1.1rem);color:var(--book-ink)}
+.rb-personal-diary .rb-book-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d8c5a7;padding:.35rem .2rem .8rem;margin-bottom:.5rem}
+.rb-book-top small{font:600 10px var(--ui);letter-spacing:.19em;color:#986b49}
+.rb-personal-diary .rb-book-top h1{font:normal clamp(1.6rem,4vw,2.5rem)/1.2 Georgia,serif;color:#684250;margin:.25rem 0}
+.rb-personal-diary button,.rb-personal-diary .rb-file-btn{border:1px solid #d5bda7;border-radius:8px;background:linear-gradient(#fffcf4,#eee0ce);color:#513a30;font:600 .84rem var(--ui);padding:.55rem .72rem;min-height:42px;cursor:pointer;box-shadow:0 1px 2px #5c3b2420}
+.rb-personal-diary button:disabled{opacity:.4;cursor:default}
+.rb-personal-diary button:focus-visible,.rb-personal-diary input:focus-visible,.rb-personal-diary textarea:focus-visible,.rb-personal-diary select:focus-visible{outline:2px solid #9b7046;outline-offset:2px}
+.rb-book-status{color:#6b5746;font-size:.8rem;min-height:0;margin:.35rem 0}.rb-book-status:empty{display:none}
+.rb-book-nav,.rb-book-bottom,.rb-book-cover-actions,.rb-page-actions,.rb-book-media-actions,.rb-ink-tools,.rb-book-turns{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.rb-book-nav{margin:.45rem 0 .85rem}.rb-book-nav button{flex:1 1 auto;min-width:0;white-space:nowrap}
+.rb-book-cover-scene{display:grid;place-items:center;perspective:1000px;padding:clamp(.5rem,4vw,2.5rem);background:radial-gradient(ellipse at 50% 60%,#c9aa8c33,transparent 70%);min-height:280px}
+.rb-personal-diary .rb-book-cover{position:relative;width:min(88%,370px);aspect-ratio:.73;max-height:67vh;min-height:245px;display:flex;flex-direction:column;justify-content:center;align-items:center;isolation:isolate;overflow:visible;padding:1rem;background:#542c3a;border:1px solid #3b1c22;border-radius:8px 19px 19px 8px;box-shadow:8px 12px 0 -4px #e8d9bf,13px 15px 0 -5px #ad8c6a,17px 22px 34px #3a231d42,inset 3px 0 8px #1a111544;color:#e7c87e}
+.rb-book-cover-art,.rb-book-cover>[data-book-cover-photo]{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;z-index:-2}
+.rb-book-cover>[data-book-cover-photo]{z-index:-1}
+.rb-book-cover-border{position:absolute;inset:14px 13px 14px 17px;border:1px solid #dfbd785e;border-radius:5px 12px 12px 5px;box-shadow:inset 0 0 0 4px #17100d0d;z-index:-1}
+.rb-book-lettering{font:600 clamp(1.5rem,5vw,2.7rem)/1.1 Georgia,serif;max-width:90%;overflow-wrap:anywhere;text-align:center;color:#f1d598;text-shadow:0 1px 0 #8f601d,0 2px 1px #30150d,0 -1px 0 #ffecb8,1px 1px 3px #241108}
+.rb-book-cover.material-cloth .rb-book-lettering{color:#f5e2bb;text-shadow:1px 1px #6c5337,2px 2px #453121,-1px -1px #fff5d4;text-decoration:underline dashed #bda47b;text-underline-offset:7px}
+.rb-book-cover small{margin-top:1rem;text-shadow:0 1px 2px #281b11;letter-spacing:.18em;color:#f4dfb1}
+.rb-book-open{position:absolute;bottom:1.2rem;left:50%;transform:translateX(-50%);padding:.4rem .7rem;background:#261a16a0;color:#fff5e4;border:1px solid #e2c28d73;border-radius:18px;white-space:nowrap}
+.rb-book-cover-ribbon{position:absolute;width:22px;height:40px;bottom:-34px;left:48%;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);background:var(--ribbon,#75384a);box-shadow:2px 2px 3px #0003;z-index:-3}
+.ribbon-burgundy{--ribbon:#84364d}.ribbon-gold{--ribbon:#b18c45}.ribbon-sage{--ribbon:#738d6d}.ribbon-navy{--ribbon:#385471}.ribbon-rose{--ribbon:#bb7c88}
+.rb-cover-intro{text-align:center;color:#80614f;max-width:480px;margin:.75rem auto!important;font:italic 1rem Georgia,serif}
+.rb-book-cover-actions{justify-content:center}
+.rb-lock-panel{max-width:460px;margin:1rem auto!important;padding:1rem;border:1px solid #d8c4ac;border-radius:12px;background:#fff9eb;box-shadow:0 8px 18px #532a1911}
+.rb-lock-panel h2,.rb-sheet h2{font:normal 1.5rem Georgia,serif;color:#754c5a;margin:.2rem 0 .6rem}
+.rb-lock-panel p,.rb-recovery p{font-size:.9rem;color:#6f594a}
+.rb-personal-diary form label{font-weight:600;font-size:.84rem}.rb-personal-diary form input,.rb-personal-diary form select{font:inherit}
+.rb-book-check{display:flex!important;align-items:center;gap:.45rem;line-height:1.4}
+.rb-recovery code{display:block;user-select:all;overflow-wrap:anywhere;border:1px dashed #bb9a72;padding:1rem;background:#fff5dd;border-radius:8px;font:1rem monospace;color:#422f21}
+.rb-sheet{background:#fff9eb;border:1px solid #dac6a7;border-radius:8px;padding:clamp(.65rem,2.5vw,1.35rem);min-width:0;box-shadow:0 5px 14px #5f423518}
+.rb-sheet form{display:grid;gap:.7rem;margin-top:.5rem}
+.rb-sheet details{border-top:1px solid #bda98b58;padding:.5rem 0;margin-top:.5rem}
+.rb-sheet summary{font:600 .87rem var(--ui);color:inherit;cursor:pointer;padding:.35rem 0}
+.rb-cover-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:.55rem;max-height:290px;overflow-y:auto;padding:.2rem}
+.rb-cover-choice{display:grid!important;justify-items:center;gap:.2rem;cursor:pointer;text-align:center;font-size:.7rem!important;padding:.3rem;border:1px solid transparent;border-radius:6px}
+.rb-cover-choice:has(input:checked){border-color:#9d6b4f;background:#f4e2d2}.rb-cover-choice img{width:62px;height:86px;object-fit:cover;border-radius:4px 8px 8px 4px;box-shadow:2px 3px 4px #37221b40}
+.rb-pref-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.6rem}
+.rb-book-shell{position:relative;padding-right:19px;perspective:1200px}
+.rb-book-spread{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;min-height:520px;gap:0;animation:rb-book-open .3s ease-out;box-shadow:0 8px 22px #4b2e2320}
+@keyframes rb-book-open{from{opacity:.7;transform:translateX(4px) rotateY(-1deg)}to{opacity:1;transform:none}}
+.rb-book-spread .rb-active-page{border-radius:9px 2px 2px 9px;box-shadow:inset -10px 0 12px -12px #6c4a28,0 4px 0 -1px #d3bd99,0 6px 0 -1px #c5ad87;min-width:0}
+.rb-facing-page{border:1px solid #d7c6ad;border-left:0;border-radius:2px 10px 10px 2px;padding:1.3rem 1rem;box-shadow:inset 8px 0 14px -8px #6c4a2860,0 4px 0 -1px #d3bd99,0 6px 0 -1px #c5ad87;overflow-wrap:anywhere;min-width:0}
+.rb-facing-page>small{font:600 11px var(--ui);letter-spacing:.1em;opacity:.75}.rb-facing-page>p{white-space:pre-wrap;font:1.35rem/1.55 var(--hand);max-height:36rem;overflow:hidden}
+.rb-facing-page img,.rb-blank img{max-width:85%;width:180px;display:block;margin:3rem auto 1rem;border-radius:14px;box-shadow:0 5px 15px #63452620}
+.rb-month-tabs{position:absolute;right:-2px;top:8px;display:flex;flex-direction:column;gap:3px;z-index:2;max-height:94%;overflow:auto}
+.rb-personal-diary .rb-month-tabs button{writing-mode:vertical-rl;text-orientation:mixed;font-size:10px;min-height:49px;padding:.4rem .2rem;border-radius:0 4px 4px 0;background:#e4d0af;white-space:nowrap}
+.rb-personal-diary .rb-book-ribbon{position:absolute;right:45px;top:-6px;background:var(--ribbon);color:#fff4dc;border:0;border-radius:0;box-shadow:0 2px 3px #512d2530;z-index:2;min-height:26px;font-size:10px;padding:.25rem .5rem}
+.rb-page-date{display:flex;justify-content:space-between;align-items:center;gap:.4rem;flex-wrap:wrap;padding-top:.35rem}
+.rb-page-date strong{font:600 clamp(.95rem,2.4vw,1.25rem) Georgia,serif;color:inherit}
+.rb-page-date label{font-size:.7rem!important}.rb-page-date input{font:.78rem var(--ui)!important}
+.rb-personal-diary [data-book-writing] [name=title]{font:600 1.22rem Georgia,serif;color:inherit;border:0;border-bottom:1px solid #bda98b60;background:transparent;padding:.35rem 0}
+.rb-personal-diary [data-book-writing] textarea{font-family:var(--hand);font-size:var(--diary-size,22px);line-height:var(--diary-spacing,1.55);color:var(--diary-ink,#382e2a);border:0;border-radius:0;background:transparent;padding:.2rem .05rem;min-height:240px;resize:vertical;line-break:normal}
+.rb-personal-diary .font-serif [data-book-writing] textarea{font-family:Georgia,serif}.rb-personal-diary .font-sans [data-book-writing] textarea{font-family:var(--ui)}
+.rb-personal-diary .rb-book-save{justify-self:start;background:linear-gradient(#81576a,#674052);color:#fff9ed;border-color:#673c50}
+.rb-personal-diary .rb-book-prompt{background:#e9cfa62e;border-radius:7px;padding:.45rem .55rem}.rb-book-prompt p{font:italic 1rem Georgia,serif}
+.rb-personal-diary canvas[data-book-ink]{display:block;width:100%;aspect-ratio:1.7;border:1px dashed #b599785b;background:transparent;touch-action:none;cursor:crosshair;border-radius:5px}
+.rb-ink-tools label{display:flex!important;align-items:center;gap:4px;font-size:11px!important}.rb-ink-tools input[type=range]{width:65px}
+.rb-ink-tools select{padding:.3rem}.rb-personal-diary .rb-ink-tools button{min-height:34px;padding:.2rem .4rem;font-size:11px}
+.rb-book-media{margin-top:1rem;border-top:1px solid #c2a87a66;padding-top:.65rem}.rb-book-media h3{font:normal 1.1rem Georgia,serif;margin:.3rem 0 .5rem}
+.rb-file-btn{display:inline-flex!important;align-items:center;position:relative;overflow:hidden}.rb-file-btn input{opacity:0;position:absolute;inset:0;cursor:pointer;width:100%;height:100%}
+.rb-diary-photo{max-width:100%;margin:.8rem auto;padding:.35rem;display:grid;gap:3px;break-inside:avoid}
+.rb-diary-photo.align-left{margin-left:0}.rb-diary-photo.align-right{margin-right:0}.rb-diary-photo.width-small{width:45%}.rb-diary-photo.width-medium{width:70%}.rb-diary-photo.width-full{width:100%}
+.rb-diary-photo.frame-print{background:#fffdfa;border:1px solid #decebd;box-shadow:2px 3px 5px #31221422}
+.rb-diary-photo.frame-polaroid{background:#fffef4;border:1px solid #d8cab7;padding:.55rem .55rem .85rem;box-shadow:2px 5px 6px #31221425;transform:rotate(-.35deg)}
+.rb-diary-photo img{width:100%;height:auto;object-fit:contain;display:block}.rb-diary-photo img[hidden]{display:none}
+.rb-diary-photo input{font:1.1rem var(--hand)!important;text-align:center;background:transparent!important;border:0!important}
+.rb-diary-photo [data-book-placeholder]{font-size:.75rem;color:inherit;opacity:.75}
+.rb-book-attachment{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin:.4rem 0;overflow-wrap:anywhere}
+.rb-page-actions button{min-height:36px;font-size:.74rem}.rb-page-number{text-align:center;font:italic 11px Georgia;color:inherit;opacity:.7;margin-top:1rem}
+.rb-book-turns{justify-content:space-between;padding:.8rem .25rem .4rem;font-size:.75rem}.rb-book-bottom{justify-content:center}
+.rb-book-memories{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.6rem;margin:.85rem 0}
+.rb-book-memories article>button:first-child{width:100%;display:grid;text-align:left;gap:.4rem;white-space:normal;overflow-wrap:anywhere;background:#f8ead7;padding:.8rem;border:1px solid #d7bc9e}
+.rb-book-memories strong{font:600 1.15rem Georgia,serif}.rb-book-memories span{font:.9rem var(--ui);color:#775b46}
+.rb-copy-section{display:grid!important;grid-template-columns:auto 1fr;gap:.4rem;border:1px solid #d6bea2;border-radius:7px;padding:.6rem}.rb-copy-section span{grid-column:2;white-space:pre-wrap;font-weight:400;overflow-wrap:anywhere}
+.rb-blank{text-align:center}.rb-blank img{margin:1rem auto}
+.paper-ivory{--page-bg:#fffff0;background-color:#fffff0}.paper-cream{--page-bg:#fff7e4;background-color:#fff7e4}.paper-white{--page-bg:#fff;background-color:#fff}.paper-recycled{--page-bg:#e9e1cc;background-color:#e9e1cc;background-image:radial-gradient(#85734b21 .7px,transparent .8px);background-size:11px 9px}.paper-cotton{--page-bg:#faf4e5;background-color:#faf4e5;background-image:repeating-linear-gradient(35deg,#c4b18d0e 0 1px,transparent 1px 4px)}.paper-parchment{--page-bg:#f1dfb8;background-color:#f1dfb8;background-image:radial-gradient(ellipse at center,#fff6d880 15%,#b98c4f14 100%)}.paper-watercolour{--page-bg:#fbf9ed;background-color:#fbf9ed;background-image:radial-gradient(#bfa77b16 1px,transparent 1px);background-size:5px 7px}.paper-rose{--page-bg:#f7e5e8;background-color:#f7e5e8}.paper-sage{--page-bg:#e8efdc;background-color:#e8efdc}.paper-dark{--page-bg:#302a39;background-color:#302a39;color:#fbefd9!important}.paper-dark input,.paper-dark textarea,.paper-dark select{color:#fbefd9!important;background-color:#ffffff09!important;border-color:#a895a766!important}.paper-dark textarea::placeholder,.paper-dark input::placeholder{color:#e0d4c0a0}.paper-dark select option{color:#302a39;background:#faf0db}.paper-dark .rb-diary-photo{color:#332923}.paper-dark .rb-diary-photo input{color:#332923!important}
+.rb-personal-diary .rule-lined [data-book-writing] textarea,.rb-facing-page.rule-lined{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--diary-size,22px)*var(--diary-spacing,1.55) - 1px),#8e756a26 calc(var(--diary-size,22px)*var(--diary-spacing,1.55) - 1px),#8e756a26 calc(var(--diary-size,22px)*var(--diary-spacing,1.55)))}
+.rb-personal-diary .rule-squared [data-book-writing] textarea,.rb-facing-page.rule-squared{background-image:linear-gradient(#8e756a24 1px,transparent 1px),linear-gradient(90deg,#8e756a24 1px,transparent 1px);background-size:20px 20px}
+.rb-personal-diary .rule-dotted [data-book-writing] textarea,.rb-facing-page.rule-dotted{background-image:radial-gradient(#8e756a60 .7px,transparent .8px);background-size:16px 16px}
+.rb-diary-print{display:none}
+@media print{body:has(.rb-diary-print)>:not(.rb-diary-print){display:none!important}.rb-diary-print{display:block!important;color:#382d29}.rb-diary-print article{break-after:page;padding:1.5cm;min-height:25cm;print-color-adjust:exact;-webkit-print-color-adjust:exact}.rb-print-text{font:22px/1.55 var(--hand);white-space:pre-wrap}.rb-diary-print img{display:block;max-width:80%;height:auto;margin:1rem auto}.rb-diary-print canvas{max-width:100%;height:auto}}
+@media(max-width:900px){.rb-book-spread{grid-template-columns:minmax(0,1fr)}.rb-facing-page{display:none}.rb-book-spread .rb-active-page{border-radius:8px}.rb-book-shell{padding-right:0}.rb-month-tabs{position:static;flex-direction:row;overflow-x:auto;max-width:100%;margin:0 0 .4rem;padding:.2rem 0}.rb-personal-diary .rb-month-tabs button{writing-mode:horizontal-tb;min-height:32px;border-radius:6px;padding:.3rem .5rem}.rb-personal-diary .rb-book-ribbon{top:34px;right:14px}}
+@media(max-width:540px){.rb-personal-diary{padding:.1rem 0}.rb-personal-diary .rb-book-top{padding:0 .1rem .4rem}.rb-personal-diary .rb-book-nav{gap:.25rem}.rb-personal-diary .rb-book-nav button{flex:1 1 30%;min-height:36px;padding:.3rem .35rem;font-size:.73rem}.rb-book-shell{padding:0}.rb-sheet{padding:.7rem;border-radius:7px}.rb-book-cover-scene{padding:1rem .35rem}.rb-personal-diary .rb-book-cover{max-width:280px;max-height:none;min-height:0}.rb-book-date{padding-top:.75rem}.rb-book-memories{grid-template-columns:1fr}.rb-personal-diary .rb-book-turns button{padding:.35rem .4rem;font-size:.76rem}.rb-personal-diary [data-book-writing] textarea{min-height:240px}.rb-pref-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.rb-book-spread{animation:none}.rb-personal-diary *{scroll-behavior:auto!important}}
+.rb-diary-marker{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:#895f46;font-size:15px;padding:1px 4px;line-height:1;cursor:pointer;min-width:25px;min-height:25px}.rb-diary-marker:focus-visible{outline:2px solid #a7814f}
+@media(max-width:540px){.rb-book-open{bottom:2.9rem!important}}
+.rb-book-attachment audio{display:block;max-width:100%;width:250px;margin:.25rem 0}
