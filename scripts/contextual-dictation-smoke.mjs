@@ -23,13 +23,37 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
     emit(phrase){this.onresult?.({results:[Object.assign([{transcript:phrase}],{isFinal:true})]});}
    }
    window.SpeechRecognition=Recognition;
+   if(name.startsWith('ipad')){
+    window.localTracks=[];window.localWorkers=0;
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
+     const track={stopped:false,stop(){this.stopped=true;}};
+     window.localTracks.push(track);return {getTracks:()=>[track]};
+    }});
+    class Recorder{
+     constructor(){this.state='inactive';this.mimeType='audio/wav';}
+     start(){this.state='recording';}
+     stop(){this.state='inactive';this.ondataavailable?.({data:new Blob(['synthetic audio'])});this.onstop?.();}
+    }
+    class Context{
+     resume(){return Promise.resolve();}
+     close(){return Promise.resolve();}
+     decodeAudioData(){return Promise.resolve({numberOfChannels:1,sampleRate:16000,length:4000,getChannelData:()=>new Float32Array(4000).fill(.1)});}
+    }
+    const RealWorker=window.Worker;
+    window.Worker=class{
+     constructor(url,...args){if(!String(url).includes('runtime-worker.mjs'))return new RealWorker(url,...args);window.localWorkers++;}
+     postMessage(msg){queueMicrotask(()=>this.onmessage?.({data:{id:msg.id,text:msg.type==='transcribe'?window.nextTranscript:undefined}}));}
+     terminate(){this.terminated=true;}
+    }
+    window.MediaRecorder=Recorder;window.AudioContext=Context;
+   }
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[{id:'inline-writing-task',title:'Fictional writing task',notes:'Original typed note',date:'2026-12-25',done:false}],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}}));
   },{name});
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('[data-action="open"]').click();
   await page.locator('[data-action="open-day-ritual"]').click();
-  const native=name.startsWith('ipad');
+  const local=name.startsWith('ipad');
   const modal=page.locator('#modal');
   const inputs=['Priority 1','Priority 2','Priority 3','How would you like this day to feel?'].map(label=>modal.getByLabel(label,{exact:true}));
   const toolbar=modal.getByRole('toolbar',{name:'Writing controls'});
@@ -52,13 +76,14 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    if(touch){await field.evaluate(el=>el.blur());await toolbar.waitFor({state:'visible'});}
    await checkGeometry(field);
    await dict.click();
-   if(native){
-    assert.ok(await field.evaluate(el=>el===document.activeElement),'native Dictate focuses only the selected field');
-    assert.ok(await toolbar.getByText(/Tap the microphone on your device/).isVisible());
-    assert.equal(await page.evaluate(()=>window.runs.length),0,'Apple uses the keyboard, not the defective Web Speech recognizer');
-    // Native keyboard speech is supplied as ordinary text input by the OS.
-    // Simulate that event here; physical microphone hardware is not simulated.
-    await page.keyboard.insertText(values[i]);
+   if(local){
+    await page.waitForFunction(()=>window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);
+    assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');
+    await page.evaluate(value=>window.nextTranscript=value,values[i]);
+    await dict.click();
+    await page.waitForFunction(()=>window.localTracks.at(-1).stopped);
+    await field.waitFor();await page.waitForFunction(value=>Array.from(document.querySelectorAll('#modal textarea,#modal input')).some(el=>el.value===value),values[i]);
+    assert.equal(await page.evaluate(()=>window.runs.length),0,'Apple uses independent on-device speech');
    }else{
     await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
     assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');
@@ -76,10 +101,11 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    }
   }
   await inputs[0].evaluate(el=>{el.focus();el.setSelectionRange(el.value.length,el.value.length);});await dict.click();
-  if(native){
-   assert.ok(await inputs[0].evaluate(el=>el===document.activeElement));
-   await page.keyboard.insertText(' another thought');
-   assert.equal(await page.evaluate(()=>window.runs.length),0);
+  if(local){
+   await page.waitForFunction(()=>window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);
+   await page.evaluate(()=>window.nextTranscript='another thought');
+   await dict.click();await page.waitForFunction(()=>window.localTracks.at(-1).stopped);
+   await page.waitForFunction(()=>document.querySelector('#modal [aria-label="Priority 1"]').value.includes('another thought'));
   }else{
    await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
    await page.evaluate(()=>{window.microphoneOwner=null;window.runs.at(-1).onend();});
@@ -101,7 +127,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await inputs[0].inputValue(),values[0]+' another thought');
   for(let i=1;i<inputs.length;i++)assert.equal(await inputs[i].inputValue(),values[i]);
   await page.evaluate(()=>{window.testSpeechRecognition=window.SpeechRecognition;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
-  await inputs[2].focus();await dict.click();if(native)await toolbar.getByText(/Tap the microphone on your device/).waitFor();else await page.getByText(/Speech dictation is unavailable/).waitFor();
+  if(!local){await inputs[2].focus();await dict.click();await page.getByText(/Speech dictation is unavailable/).waitFor();}
   assert.equal(await inputs[2].inputValue(),values[2]);
   await modal.getByRole('button',{name:'Back to calendar'}).click();
   await page.locator('[data-action="close-day-ritual"]').click();
@@ -109,7 +135,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await evening.scrollIntoViewIfNeeded();await evening.focus();await checkGeometry(evening);
   await page.evaluate(()=>window.SpeechRecognition=window.testSpeechRecognition);
   await dict.click();
-  if(native){assert.ok(await evening.evaluate(el=>el===document.activeElement));await page.keyboard.insertText('A useful reflection');}
+  if(local){await page.waitForFunction(()=>window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);await page.evaluate(()=>window.nextTranscript='a useful reflection');await dict.click();await page.waitForFunction(()=>document.querySelector('#modal [aria-label="What went well? What will you take from today?"]').value==='A useful reflection');}
   else {await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));await page.evaluate(()=>window.runs.at(-1).emit('a useful reflection'));await dict.click();}
   assert.equal(await evening.inputValue(),'A useful reflection');
   await modal.getByRole('button',{name:'Finish my day'}).click();
@@ -143,7 +169,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    assert.equal(await taskNote.inputValue(),'Original typed note');
   }
   assert.deepEqual(errors,[]);
-  console.log(name+': '+(native?'native keyboard field focus, simulated OS text input, no browser microphone, ':'stale callback guard and speech restart, ')+'all priorities, intention, keyboard viewport, pen/type preservation and reload passed');
+  console.log(name+': '+(local?'local speech capture/stop, worker transcript, no browser recognizer, ':'stale callback guard and speech restart, ')+'all priorities, intention, keyboard viewport, pen/type preservation and reload passed');
   await page.close();
   }finally{await browser.close();}
  }
