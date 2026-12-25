@@ -71,13 +71,17 @@ async function device(width,height,beforeNotebookRead){
 async function openBudget(page){
  const open=page.locator('[data-action="open"]:visible').first();
  if(await open.count())await open.click();
- const pinned=page.locator('[data-planner-open="qa"]:visible').first();
- if(!await pinned.count()){
+ const pinned=page.locator('.section-tabs [data-planner-open="qa"]:visible').first();
+ if(await pinned.count())await pinned.click();
+ else {
   await page.locator('[data-section="goals"]:visible').first().click();
   await page.locator('#planner-catalogue').waitFor();
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)||'{}').entries?.['form:qa:type']==='household-budget','unbound-days-v1-account-'+user.id);
+  // The unified library has a direct Budget Planner launcher. Open the
+  // populated existing budget even if newer custom forms fill the shelf.
+  await page.locator('[data-library-open="household-budget"]').click();
  }
- if(!await pinned.isVisible())await page.locator('[data-library-saved]>summary').click();
- await pinned.click();await page.getByLabel('Budget month',{exact:true}).waitFor();
+ await page.getByLabel('Budget month',{exact:true}).waitFor();
 }
 async function resume(page){
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));

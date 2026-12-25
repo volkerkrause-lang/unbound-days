@@ -34,3 +34,25 @@ test('old and new personal AI prompts are not mistaken for flashcards',async()=>
     assert.match(image.errors[0],/image prompt, not flashcards/);
   }
 });
+
+test('Leather Edition is the browser and installed icon, with original app identities',()=>{
+ const app=JSON.parse(read('manifest.webmanifest')),quick=JSON.parse(read('quick-capture.webmanifest'));
+ for(const manifest of [app,quick]){
+  for(const size of [192,512]){
+   const file='assets/icon-leather-'+size+'.png';
+   assert.ok(manifest.icons.some(icon=>icon.src===file&&icon.sizes===size+'x'+size));
+   const png=readFileSync(new URL('../'+file,import.meta.url));
+   assert.equal(png.subarray(1,4).toString(),'PNG');
+   assert.equal(png.readUInt32BE(16),size);
+   assert.equal(png.readUInt32BE(20),size);
+  }
+ }
+ assert.match(read('assets/icon-leather.svg'),/<title>Ringbound<\/title>/);
+ assert.match(read('assets/icon-leather.svg'),/url\(#leather\)/);
+ for(const file of ['index.html','quick-capture.html','surveys.html','shared-note.html','shared-photo-picker.html'])
+  assert.match(read(file),/assets\/icon-leather\.svg/);
+ assert.match(read('index.html'),/rel="apple-touch-icon" href="assets\/icon-leather-192\.png"/);
+ assert.equal(app.shortcuts[0].icons[0].src,'assets/icon-leather-192.png');
+ assert.equal(app.start_url,'./');
+ assert.equal(quick.id,'./?quickCaptureApp=1');
+});

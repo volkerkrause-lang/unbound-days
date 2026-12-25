@@ -75,7 +75,7 @@ test('offline shell contains exactly the active relative resource graph, without
  // Non-import resources used by the offline shell or its existing tools:
  // manifest icons, notebook font, travel datasets
  // and the PDF worker.
- for(const specifier of ['','manifest.webmanifest','quick-capture.webmanifest','assets/recipe-thai-red-curry-paste.jpg','assets/planner-art/verdant.svg','assets/planner-art/verdant.webp','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/caveat.ttf','data/countries.json','data/destination-stories.json','data/weather-cities.json?v=1','pdf.worker.min.mjs'])await visit(specifier);
+ for(const specifier of ['','manifest.webmanifest','quick-capture.webmanifest','assets/recipe-thai-red-curry-paste.jpg','assets/planner-art/verdant.svg','assets/planner-art/verdant.webp','assets/icon-leather.svg','assets/icon-leather-192.png','assets/icon-leather-512.png','assets/caveat.ttf','data/countries.json','data/destination-stories.json','data/weather-cities.json?v=1','pdf.worker.min.mjs'])await visit(specifier);
  const missing=[...expected].filter(url=>!core.has(url));
  const obsolete=[...core].filter(url=>!expected.has(url));
  assert.deepEqual(missing,[],'Missing in offline precache');
