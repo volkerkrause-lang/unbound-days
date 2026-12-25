@@ -1,4 +1,4 @@
-import {readFormNumber,readFormDate,displayFormCalculation} from './form-calculations.js?v=0.4.393';
+import {readFormNumber,readFormDate,displayFormCalculation} from './form-calculations.js?v=0.4.394';
 
 export const TABLE_COLUMN_TYPES={text:'Text',number:'Number',calculated:'Calculated number',date:'Date',status:'Status'};
 export const TABLE_TOTALS={sum:'Total',average:'Average',min:'Minimum',max:'Maximum',count:'Count'};

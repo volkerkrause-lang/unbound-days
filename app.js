@@ -1,11 +1,11 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.393';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.393';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.393';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.393';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.393';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.393';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.393';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.393';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.394';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator} from './feature-help.js?v=0.4.394';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.394';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.394';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.394';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.394';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.394';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.394';
 import {
   plannerTemplates,
   plannerCategories,
@@ -15,17 +15,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.393';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.393';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.393';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.393';
+} from './templates.js?v=0.4.394';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.394';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.394';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.394';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.393';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.393';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.393';
+} from './shared-notes.js?v=0.4.394';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.394';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.394';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -35,7 +35,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.393';
+} from './calendar-weather.js?v=0.4.394';
 import {
   newCovers,
   coverById,
@@ -43,22 +43,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.393';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.393';
+} from './cover-library.js?v=0.4.394';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.394';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.393';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.393';
+} from './note-media.js?v=0.4.394';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.394';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.393';
-import { createTaskSync } from './google-tasks.js?v=0.4.393';
+} from './event-colours.js?v=0.4.394';
+import { createTaskSync } from './google-tasks.js?v=0.4.394';
 import {
   lists as taskLists,
   setTaskDone,
@@ -76,18 +76,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.393';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.393';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.393';
-import { createTaskView } from './task-view.js?v=0.4.393';
-import { createTaskWidget } from './task-widget.js?v=0.4.393';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.393';
-import * as Accounts from './accounts.js?v=0.4.393';
-import { mountAccounts } from './account-ui.js?v=0.4.393';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.393';
-import * as Gym from './gym.js?v=0.4.393';
-import * as PackGo from './pack-go.js?v=0.4.393';
-import { createMatrix } from './matrix.js?v=0.4.393';
+} from './tasks.js?v=0.4.394';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.394';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.394';
+import { createTaskView } from './task-view.js?v=0.4.394';
+import { createTaskWidget } from './task-widget.js?v=0.4.394';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.394';
+import * as Accounts from './accounts.js?v=0.4.394';
+import { mountAccounts } from './account-ui.js?v=0.4.394';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.394';
+import * as Gym from './gym.js?v=0.4.394';
+import * as PackGo from './pack-go.js?v=0.4.394';
+import { createMatrix } from './matrix.js?v=0.4.394';
 import {
   dateKey,
   parseDate,
@@ -117,8 +117,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.393';
-import * as Google from './google.js?v=0.4.393';
+} from './calendar.js?v=0.4.394';
+import * as Google from './google.js?v=0.4.394';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -128,21 +128,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.393';
+} from './backup-recovery.js?v=0.4.394';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.393';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.393';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.393';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.393';
-import * as OneDrive from './onedrive.js?v=0.4.393';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.393';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.393';
-import * as Dropbox from './dropbox.js?v=0.4.393';
-import * as Box from './box.js?v=0.4.393';
-import { cloudConfig } from './cloud-config.js?v=0.4.393';
+} from './backup-reminder.js?v=0.4.394';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.394';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.394';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.394';
+import * as OneDrive from './onedrive.js?v=0.4.394';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.394';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.394';
+import * as Dropbox from './dropbox.js?v=0.4.394';
+import * as Box from './box.js?v=0.4.394';
+import { cloudConfig } from './cloud-config.js?v=0.4.394';
 import {
   notebookContent,
   sameNotebookValue,
@@ -153,8 +153,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.393';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.393';
+} from './sync.js?v=0.4.394';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.394';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -176,7 +176,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.393';
+} from './planning-builder.js?v=0.4.394';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -190,7 +190,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.393';
+} from './idea-workspace.js?v=0.4.394';
 import {
   isScheduled,
   isComplete,
@@ -200,23 +200,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.393';
+} from './rituals.js?v=0.4.394';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.393';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.393';
-import * as TravelPlanner from './travel-planner.js?v=0.4.393';
-import * as MealPlanner from './meal-planner.js?v=0.4.393';
+} from './quick-capture.js?v=0.4.394';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.394';
+import * as TravelPlanner from './travel-planner.js?v=0.4.394';
+import * as MealPlanner from './meal-planner.js?v=0.4.394';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.393';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.393';
+} from './budget-planner.js?v=0.4.394';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.394';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -1613,6 +1613,7 @@ async function cloudCopies() {
   );
 }
 function openModal(title, body) {
+  howToUse.stop?.();
   dayFeatureHelp.close();
   stopShoppingVoice();
   modal.classList.remove('ritual-modal', 'ritual-progress-modal','day-ritual-modal');
@@ -1625,6 +1626,7 @@ function openModal(title, body) {
   fitPriorityFields(document.querySelector('#modal-content'));
 }
 function closeModal() {
+  howToUse.stop?.();
   dayFeatureHelp.close();
   const wasDayRitual=modal.classList.contains('day-ritual-modal');
   quickCaptureController?.destroy();
@@ -3100,7 +3102,7 @@ function render() {
               : `<button class="section-tab mobile-pinned-tab" data-nav-tab-id="${esc(tab.id)}" data-planner-open="${esc(tab.formKey)}" draggable="true" aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" ${tab.tone ? `data-tab-tone="${esc(tab.tone)}"` : ''} aria-current="${section === 'goals' && plannerPage === tab.formKey ? 'page' : 'false'}">${pinnedTabCaption(tab)}${navigationTabGrip()}</button>`,
       )
       .join('') +
-    '<button class="section-tab section-tab-manage" data-action="manage-tabs" aria-label="Manage notebook tabs" title="Tab settings">⚙</button>';
+    '<button class="section-tab section-tab-manage" data-action="manage-tabs" aria-label="Manage notebook tabs" title="Choose and arrange notebook tabs">Edit tabs</button>';
 
   app.innerHTML = `<div class="book-shell"><nav class="section-tabs" aria-label="Notebook sections">${orderedTabsMarkup}</nav><button class="bookmark-today" data-action="today" title="Go to today" aria-label="Go to today">TODAY</button><div class="book section-${section} view-${view} ${section === 'goals' && plannerMode ? `planner-mode-${plannerMode}` : ''} ${turn ? 'turning' : ''}" ${section === 'calendar' && view === 'day' ? 'data-day-swipe="true"' : ''}>${section === 'calendar' ? mobileViews : ''}<div class="book-head ${budgetPage ? 'budget-duplicate-heading' : ''} ${section === 'calendar' ? `calendar-page-head calendar-page-head-${view} month-tone-${month() + 1}` : ''}"><div><div class="eyebrow">${section === 'calendar' && view === 'week' ? `Week ${isoWeek(date).week} · ` : ''}Ringbound</div><h1>${titles[section]}</h1></div>${section === 'goals' && !budgetPage ? plannerHeaderPin() : ''}${section === 'calendar' ? '<div class="calendar-header-art" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}<div class="date-controls" ${!['calendar', 'habits', 'reflection'].includes(section) ? 'hidden' : ''}><button class="round-button" data-action="prev" aria-label="Previous ${view}">‹</button><select id="year-select" aria-label="Planner year">${Array.from(
     { length: 21 },
@@ -5176,12 +5178,58 @@ function personalize() {
       )}</select></label></div><div class="modal-footer"><button type="submit" class="primary">Save preferences</button></div></form>`,
   );
 }
+// Static, concise guidance only. No private writing is ever narrated.
+const notebookGuideSections=[
+ {tone:'sunrise',title:'Plan your day',glyph:'M12 3v3m0 12v3M3 12h3m12 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',lines:[
+  'Open the day: review appointments, reminders and rituals. Look ahead by week, month or custom dates and pin important events as countdowns.',
+  'Write a priority or move an existing task into your priorities. Start with three and use + Priority to add more. Tap Done when complete; the return arrow moves a linked task back to To-Do.',
+  'Close the day: see your accomplishments, move unfinished tasks forward and reflect. Close the book to finish. Tap section headings to fold or unfold them.']},
+ {tone:'blue',title:'Calendar & appointments',glyph:'M4 6h16v15H4zM8 3v6M16 3v6M4 11h16M8 15h3m2 0h3m-8 3h3',lines:[
+  'Use Today to return to the current date. Change between Day, Week, Month and Year, or move through dates with the arrows.',
+  'Tap Add an appointment to enter a time, location, reminder and repeat options. Tap an existing appointment to edit or delete it; repeating appointments may offer a choice of occurrence or series.',
+  'Choose List or Timeline on the Day page. Connect Google Calendar in Settings if you want to see and edit your Google appointments.']},
+ {tone:'sage',title:'Tasks, reminders & rituals',glyph:'M5 4h14v16H5zM8 8l1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3',lines:[
+  'To-Do: use a task for something to complete, a reminder for something to remember on a date, or a ritual for a repeating habit.',
+  'Set a date to see it on the calendar. Tap a tick box to record completion; set multiple daily ticks for habits such as drinking water.',
+  'Tap Progress in Daily Rituals to review your achievements. Choose a frequency that suits you.']},
+ {tone:'violet',title:'Write, draw or dictate',glyph:'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3',lines:[
+  'Tap a text field to bring Pen, Dictate and Type directly beside it. Type uses your normal keyboard. Pen uses your device’s handwriting input; use the sketch canvas for freehand drawings.',
+  'On iPad, enable Scribble in Apple Pencil settings. For dictation, tap Dictate and then the microphone on the iPad or iPhone keyboard. Apple’s browser microphone has a repeat-recording issue; the system keyboard is the safer route.',
+  'On other supported browsers, Dictate starts the browser microphone. Pause naturally, then tap Stop. If unavailable, use your device’s keyboard microphone.']},
+ {tone:'terracotta',title:'Notes, lists & planning tools',glyph:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',lines:[
+  'Notes & Ideas: make a new idea, choose paper or type a note. Quick Notes and Collections help you organise writing. Use the drawing tools for sketches and highlights.',
+  'Planning Tools opens the illustrated library. Search or filter by category, star favourites and tap a picture to open a tool. Recipes, shopping, budget, study, travel and home tools are organised there.',
+  'Shared Notes & Lists: create a checklist and use Share to send its link. In the Meal & Recipe Planner, turn ingredients into a shopping list or plan a saved recipe from the calendar. Where available, the AI tools let you use your own AI service and paste results back.']},
+ {tone:'gold',title:'Make it your notebook',glyph:'M12 3C6 3 3 7 3 12s4 9 9 9c2 0 3-1 3-2 0-2-2-2-2-4 0-1 1-2 3-2h3c1 0 2-1 2-2 0-5-4-8-9-8Zm-5 7h.01M10 7h.01M15 7h.01M6 14h.01',lines:[
+  'Tap Home or the Ringbound name to close the notebook. Choose and personalise the cover and desk background on the front page.',
+  'The Edit tabs button at the right of your notebook tabs lets you choose, arrange or hide tabs. Swipe the tab bar to see more on a phone.',
+  'Use Search to find your writing and the Settings gear to control your notebook preferences.']},
+ {tone:'slate',title:'Saving, syncing & getting started on another device',glyph:'M3 10a9 9 0 0 1 15-5l2 3M20 3v5h-5M21 14a9 9 0 0 1-15 5l-2-3M4 21v-5h5',lines:[
+  'Writing is saved on this device first. In Settings, open Notebook saving status to see the current state, or use My Account for sync checks.',
+  'Connect the same notebook account on each device for cross-device sync. Google Calendar and Tasks can connect separately; personal cloud backup is an additional recovery copy, not the same as live notebook synchronisation.',
+  'Use Settings → Manage connections to choose supported services. Export a backup before clearing browser data or changing the web address. If cloud sync is temporarily unavailable, changes may stay on this device until it returns.',
+  'To install on iPhone or iPad, open Ringbound in Safari, then choose Share → Add to Home Screen. On another browser, look for its install or Add to Home Screen option.']},
+];
 function howToUse() {
-  openModal(
-    'How to Use',
-    `<section class="settings-section"><h3>Writing</h3><p>Type with a keyboard, use Apple Pencil Scribble in any text field, or dictate. Text uses the notebook handwriting font.</p><p>On iPad, enable Settings → Apple Pencil → Scribble. For dictation, use the microphone on the iPad keyboard or the Dictate button. Use the sketch area for original handwriting.</p></section><section class="settings-section"><h3>Your notebook</h3><p>Tap Ringbound to return to the cover. Choose cover changes its appearance; Personalise changes its title, owner and ink. Use Day, Week, Month and Year to navigate, and Today to return to the current day. Swipe the bottom tabs on mobile to reach more sections and pinned forms.</p></section><section class="settings-section"><h3>Google & backup</h3><p>Connect Google in Settings for Calendar, Tasks and Drive. Choose the calendars to display and your default writable calendar. Refresh receives changes from elsewhere.</p><p>Writing saves automatically on this device. Connected Drive backup keeps the 20 most recent complete copies, saving after changes at most once a minute while the app is open. Use Backup in Settings to connect a provider, save a copy, export a notebook file or restore saved copies. Export before clearing browser data. Connect the same account on each device; conflicting writing requires review.</p></section><section class="settings-section"><h3>Install on iPad</h3><p>In Safari, tap Share, then Add to Home Screen to open Ringbound as its own app. Notebook pages work offline after the first visit.</p></section>`,
-  );
+  const icon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  openModal('How to use Ringbound',`<div class="notebook-guide">
+   <header class="guide-hero"><span class="guide-hero-icon">${icon('M12 5C9 3 5 3 3 5v14c2-2 6-2 9 0 3-2 7-2 9 0V5c-2-2-6-2-9 0Zm0 0v14')}</span><div><p class="guide-kicker">YOUR NOTEBOOK · YOUR WAY</p><h2>Start here</h2><p>Ringbound brings your calendar, tasks, ideas and planning tools into one notebook.</p></div></header>
+   <ol class="guide-steps"><li><span>1</span><strong>Open the day</strong><small>See what is ahead.</small></li><li><span>2</span><strong>Make a plan</strong><small>Choose what matters.</small></li><li><span>3</span><strong>Close the day</strong><small>Notice what you achieved.</small></li></ol>
+   <p class="guide-intro">Choose a topic to read or listen to a short explanation.</p>
+   <div class="guide-sections">${notebookGuideSections.map((part,i)=>`<details class="guide-card guide-${part.tone}" ${i===0?'open':''}><summary><span class="guide-card-icon">${icon(part.glyph)}</span><strong>${esc(part.title)}</strong><span class="guide-chevron" aria-hidden="true">›</span></summary><div class="guide-card-body"><ul>${part.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul><button type="button" class="secondary guide-listen" data-guide-listen="${i}" aria-pressed="false">Listen</button><small class="guide-audio-status" data-guide-audio-status="${i}" role="status"></small></div></details>`).join('')}</div>
+   <div class="modal-footer"><button type="button" class="primary" data-action="close-modal">Back to my notebook</button></div>
+  </div>`);
+  const guide=modal.querySelector('.notebook-guide');let active=-1;
+  const buttons=[...guide.querySelectorAll('[data-guide-listen]')];
+  const narrator=createHelpNarrator(window,status=>{
+    buttons.forEach((button,i)=>{const playing=i===active&&status==='playing';button.textContent=playing?'Stop listening':'Listen';button.setAttribute('aria-pressed',String(playing));const message=guide.querySelector('[data-guide-audio-status="'+i+'"]');message.textContent=i===active&&status==='unavailable'?'Audio unavailable; you can still read the guide.':playing?'Playing…':'';});
+  });
+  if(!narrator.isSupported)buttons.forEach(button=>{button.hidden=true;});
+  howToUse.stop=()=>{narrator.stop();active=-1;howToUse.stop=null;};
+  guide.addEventListener('click',event=>{const b=event.target.closest('[data-guide-listen]');if(!b)return;const next=Number(b.dataset.guideListen);if(active===next&&narrator.isPlaying){narrator.stop();active=-1;return;}narrator.stop();active=next;const part=notebookGuideSections[next];narrator.play([part.title,...part.lines].join('. '));});
+  guide.addEventListener('toggle',event=>{if(active>=0&&event.target.matches('.guide-card')&&!event.target.open&&event.target.contains(buttons[active])){narrator.stop();active=-1;}},true);
 }
+modal.addEventListener('close',()=>howToUse.stop?.());
 function birthdayYearsForm() {
   openModal(
     'Birthday ages',
@@ -5297,7 +5345,7 @@ function settings() {
   openModal(
     'Your notebook settings',
     `<div class="settings-hub notebook-settings-hub">
-    <section class="hub-card hub-blue hub-wide"><h3>Connected services &amp; your storage</h3><p class="hub-hint">Set up Google and your own storage in one place.</p><button class="primary" data-action="connections-setup">Manage connections</button></section>
+    <section class="hub-card hub-blue hub-wide"><h3>Connected services &amp; your storage</h3><p class="hub-hint">Set up Google and your own storage in one place.</p><button class="primary" data-action="connections-setup">Manage connections</button><details class="hub-details notebook-status-details"><summary>Notebook saving status</summary><p class="hub-hint" data-saving-status role="status"></p></details></section>
     <section class="hub-card hub-green">${settingsHeading('settings-handwriting','Handwriting','pen')}
       <div class="hub-actions"><button type="button" class="secondary" data-action="toggle-finger-drawing" aria-pressed="${fingerDrawingAllowed()}">${fingerDrawingAllowed()?'✓ Finger drawing on':'Allow finger drawing'}</button></div>
       <p class="hub-hint">Turn off for stylus palm rejection.</p>
@@ -11313,7 +11361,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.393')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.394')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11540,7 +11588,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.393').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.394').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
