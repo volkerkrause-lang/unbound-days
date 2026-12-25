@@ -28,7 +28,7 @@ async function installedResourceURLs(){
  }, async keys(){return [...cacheData.keys()];}};
  runInNewContext(source,{self,caches,URL,Request,Response,fetch:async request=>{
   artwork.add(request.url);
-  if(request.url.includes('/narration/')){assert.equal(request.headers.get('Range'),null,'network obtains the whole recording');return new Response('0123456789',{headers:{'Content-Type':'audio/mpeg'}});}
+  if(request.url.includes('/narration/')){assert.equal(request.headers.get('Range'),null,'network obtains the whole recording');return new Response(request.url.includes('close-the-day')?'abcdefghij':'0123456789',{headers:{'Content-Type':'audio/mpeg'}});}
   return new Response('cover',{headers:{'Content-Type':'image/webp'}});
  }});
  let pending;listeners.install({waitUntil(promise){pending=promise}});
@@ -134,4 +134,15 @@ test('Open the Day recording is fetched lazily once and serves valid cached byte
  const invalid=await request('bytes=10-');assert.equal(invalid.status,416);assert.equal(invalid.headers.get('Content-Range'),'bytes */10');
  const full=await request();assert.equal(full.status,200);assert.equal(await full.text(),'0123456789');
  assert.deepEqual([...artwork],[audio],'one whole audio fetch; subsequent range reads use the cache');
+});
+
+test('Open and Close recordings are lazy, cache independently, and never share in-flight data',async()=>{
+ const {core,artwork,listeners}=await installedResourceURLs();
+ const open=root+'assets/narration/open-the-day.mp3?v=580c3d04',close=root+'assets/narration/close-the-day.mp3?v=1a9d3cc2';
+ assert.equal(core.has(open),false);assert.equal(core.has(close),false);
+ const request=url=>{let pending;listeners.fetch({request:new Request(url,{headers:{Range:'bytes=0-2'}}),respondWith(value){pending=value;}});return pending;};
+ const [a,b]=await Promise.all([request(open),request(close)]);
+ assert.equal(a.status,206);assert.equal(b.status,206);assert.equal(await a.text(),'012');assert.equal(await b.text(),'abc');
+ assert.equal(await (await request(close)).text(),'abc');
+ assert.deepEqual(new Set(artwork),new Set([open,close]));
 });

@@ -58,7 +58,7 @@ test('Open the Day shares a versioned static recording and complete readable tra
  assert.match(OPEN_DAY_TRANSCRIPT.join(' '),/tasks you've set yourself for today, any reminders you've previously set, and your daily rituals/);
  assert.match(helpTranscriptMarkup(OPEN_DAY_TRANSCRIPT),/<details class="help-transcript"><summary>Read full transcript<\/summary>/);
  assert.equal(OPEN_DAY_TRANSCRIPT.filter(x=>x.trim()).length,16);
- assert.equal(Object.values(calendarDayHelp).filter(help=>!!help.audio).length,1);
+ assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','close']);
 });
 
 test('static recording starts only on play, chooses Audio not TTS, pauses/resumes and cancels on stop',async()=>{
@@ -80,4 +80,38 @@ test('recorded explanation remains playable when browser speech synthesis is una
  const n=createHelpNarrator({Audio});
  assert.equal(n.isSupported,false);assert.equal(n.supports('recording.mp3'),true);
  n.play('read instead','recording.mp3');await new Promise(resolve=>setImmediate(resolve));assert.equal(n.state,'unavailable');
+});
+
+test('Close the Day has the approved concise explanation and a distinct recorded asset',async()=>{
+ const {CLOSE_DAY_AUDIO,OPEN_DAY_AUDIO,helpCompactSummaryMarkup,narrationToggleMarkup}=await import('../feature-help.js');
+ const {readFile}=await import('node:fs/promises');
+ const {createHash}=await import('node:crypto');
+ const close=calendarDayHelp.close;
+ assert.equal(close.title,'Close the Day');assert.equal(close.audio,CLOSE_DAY_AUDIO);assert.notEqual(close.audio,OPEN_DAY_AUDIO);
+ assert.equal(close.text,'Take a few moments to bring your day to a thoughtful conclusion.');
+ assert.deepEqual(close.bullets,[
+  "Look back: Review and appreciate what you've accomplished.",
+  'Unfinished tasks: Carry them forward to tomorrow, move them to another day or simply let them go.',
+  'Reflect: Write a little something about your day. A single line to remember.'
+ ]);
+ assert.equal(close.ending,'Finish your day with a clearer mind and a sense of perspective.');
+ assert.equal(close.compactAudio,true);assert.equal(close.transcript,undefined);
+ assert.match(helpCompactSummaryMarkup(close),/<ul class="help-summary-points">/);
+ assert.match(narrationToggleMarkup('data-help-listen',close.title),/aria-label="Listen: Close the Day"/);
+ const url=new URL(CLOSE_DAY_AUDIO);assert.match(url.pathname,/assets\/narration\/close-the-day\.mp3$/);
+ assert.equal(createHash('sha256').update(await readFile(url)).digest('hex'),'1a9d3cc235ddb6504e53df7c1847ad83770e81db25d03af4e9cb779121cfc44e');
+ assert.match(url.search,/1a9d3cc2/);
+});
+
+test('starting any other narration immediately stops the previous recording even while loading',async()=>{
+ const {OPEN_DAY_AUDIO,CLOSE_DAY_AUDIO}=await import('../feature-help.js');
+ const media=[];
+ class Audio{constructor(){media.push(this);}play(){return new Promise(resolve=>{this.started=resolve;});}pause(){this.paused=true;}removeAttribute(){this.src='';}load(){this.reset=true;}}
+ let spoken=0;const host={Audio,SpeechSynthesisUtterance:class{},speechSynthesis:{speak(){spoken++;},cancel(){}}};
+ const a=createHelpNarrator(host),b=createHelpNarrator(host);
+ a.play('Close',CLOSE_DAY_AUDIO);assert.equal(a.state,'loading');
+ b.play('Open',OPEN_DAY_AUDIO);assert.equal(a.state,'idle');assert.ok(media[0].paused&&media[0].reset&&!media[0].src);
+ media[0].started();await Promise.resolve();assert.equal(a.state,'idle','stale callback cannot resume stopped narration');
+ a.play('Calendar');assert.equal(spoken,1);assert.ok(media[1].paused&&media[1].reset);
+ a.stop();b.stop();
 });

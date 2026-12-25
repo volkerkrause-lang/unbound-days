@@ -1,0 +1,83 @@
+// Real prerecorded playback against a synthetic guest notebook. No personal
+// data, real microphone, remote account, or external service is used.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
+for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['phone',390,844,true],['phone-landscape',844,390,true]]){
+ if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
+ try{
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'allow'});
+  page.setDefaultTimeout(20000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+  await page.clock.setFixedTime(new Date('2026-12-25T21:00:00Z'));
+  await page.addInitScript(()=>{
+   window.recordings=[];window.syntheses=[];
+   const NativeAudio=window.Audio;window.Audio=function(...args){const a=new NativeAudio(...args);window.recordings.push(a);return a;};
+   Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.syntheses.push(u.text);u.onstart?.();},cancel(){},pause(){},resume(){}}});
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
+   localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
+   if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}}));
+  });
+  const tap=locator=>touch?locator.tap():locator.click();
+  await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();
+  await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const closeURL=new URL('assets/narration/close-the-day.mp3?v=1a9d3cc2',base).href,openURL=new URL('assets/narration/open-the-day.mp3?v=580c3d04',base).href;
+  const count=()=>page.evaluate(()=>window.recordings.length);
+  const stopped=()=>page.evaluate(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));
+  const written=async box=>{
+   const content=await box.innerText();
+   assert.match(content,/Take a few moments to bring your day to a thoughtful conclusion\./);
+   assert.deepEqual(await box.locator('.help-summary-points li').allTextContents(),[
+    "Look back: Review and appreciate what you've accomplished.",
+    'Unfinished tasks: Carry them forward to tomorrow, move them to another day or simply let them go.',
+    'Reflect: Write a little something about your day. A single line to remember.'
+   ]);
+   assert.match(content,/Finish your day with a clearer mind and a sense of perspective\./);
+   assert.equal(await box.locator('audio,[data-help-pause],[data-help-stop],.help-transcript').count(),0);
+  };
+  const play=async(button,url)=>{
+   await button.click();await page.waitForFunction(()=>window.recordings.at(-1)?.currentTime>.1);
+   assert.equal(await page.evaluate(()=>window.recordings.at(-1).src),url);
+  };
+  assert.equal(await count(),0);
+  assert.equal(await page.evaluate(url=>caches.match(url).then(x=>!!x),closeURL),false);
+  await tap(page.locator('#app [data-feature-help=close]'));
+  const panel=page.locator('.feature-help-panel');await panel.waitFor();await written(panel);
+  const speaker=panel.getByRole('button',{name:'Listen: Close the Day',exact:true});
+  assert.equal(await speaker.textContent(),'');assert.equal(await speaker.locator('svg').count(),1);assert.equal(await count(),0,'no autoplay after opening the compact info');
+  await play(speaker,closeURL);const stop=panel.getByRole('button',{name:'Stop narration',exact:true});await stop.click();assert.ok(await stopped());
+  await play(speaker,closeURL);await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await stopped());
+  await page.waitForFunction(url=>caches.match(url).then(x=>!!x),closeURL);
+  await page.context().setOffline(true);
+  const res=await page.evaluate(async url=>{const r=await fetch(url,{headers:{Range:'bytes=0-15'}});return {status:r.status,n:(await r.arrayBuffer()).byteLength};},closeURL);
+  assert.deepEqual(res,{status:206,n:16});await page.context().setOffline(false);
+  assert.equal(await page.evaluate(url=>caches.match(url).then(x=>!!x),openURL),false,'opening Close has not fetched Open');
+  await page.locator('[data-action=close-day-ritual]').click();
+  const sheet=page.locator('[data-day-ritual-sheet]');await tap(sheet.locator('[data-feature-help=close]'));await panel.waitFor();await written(panel);
+  assert.equal(await count(),2);await play(speaker,closeURL);
+  await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await stopped());
+  await page.locator('#modal .modal-head [data-action=close-modal]').click();
+  await page.locator('.app-bar [data-action=how-to-use]').click();
+  const guide=page.locator('.notebook-guide');
+  assert.match(await guide.locator('.guide-card').nth(0).locator('summary').first().innerText(),/Open the Day/);
+  assert.match(await guide.locator('.guide-card').nth(1).locator('summary').first().innerText(),/Close the Day/);
+  const close=guide.locator('.guide-card').filter({has:page.getByText('Close the Day',{exact:true})});
+  assert.equal(await close.getByRole('button',{name:'Listen: Close the Day'}).isVisible(),false);
+  await close.locator('summary').click();await written(close);assert.equal(await count(),3);
+  const guideSpeaker=close.getByRole('button',{name:'Listen: Close the Day',exact:true});await play(guideSpeaker,closeURL);
+  await close.locator('summary').click();assert.ok(await stopped(),'folding the guide stops playback');
+  await close.locator('summary').click();await play(guideSpeaker,closeURL);
+  // Starting Open directly while Close plays must stop Close immediately.
+  const open=guide.locator('.guide-card').filter({has:page.getByText('Open the Day',{exact:true})});
+  assert.equal(await open.locator('.help-transcript p').count(),16);
+  await play(open.getByRole('button',{name:'Listen',exact:true}),openURL);
+  assert.ok(await page.evaluate(()=>window.recordings.at(-2).paused&&!window.recordings.at(-2).getAttribute('src')));
+  const next=guide.locator('.guide-card').filter({has:page.getByText('Calendar & appointments',{exact:true})});
+  await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
+  assert.ok(await stopped());assert.ok(await page.evaluate(()=>window.syntheses.at(-1).startsWith('Calendar & appointments')));
+  assert.deepEqual(errors,[]);
+  console.log(name+': Close recorded audio at all 3 entry points, exact concise summary, support for speaker/Stop, no autoplay, offline range and no overlapping audio; Open and other TTS remain intact');
+  await page.close();
+ }finally{await browser.close();}
+}

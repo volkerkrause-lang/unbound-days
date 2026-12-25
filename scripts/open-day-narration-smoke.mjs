@@ -70,7 +70,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await first.locator('.help-transcript summary').click();
   await listen(first.getByRole('button',{name:'Listen',exact:true}));
   await first.locator('summary').first().click();assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused),'folding guide stops audio');
-  const next=guide.locator('.guide-card').nth(1);await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
+  const next=guide.locator('.guide-card').filter({has:page.getByText('Calendar & appointments',{exact:true})});await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
   assert.ok(await page.evaluate(()=>window.syntheses.at(-1).startsWith('Calendar & appointments')),'unrelated narration still uses browser speech');
   assert.deepEqual(errors,[]);
   console.log(name+': all 3 recorded help locations, deliberate Listen, real MP3 playback, transcript, task summary, cached offline range and unchanged other TTS passed');

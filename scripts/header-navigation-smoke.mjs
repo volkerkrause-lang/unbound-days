@@ -26,11 +26,11 @@ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',39
   const guideButton=header.getByRole('button',{name:'How to use Ringbound'});assert.ok(await guideButton.isVisible());
   await guideButton.click();const guide=page.getByRole('dialog',{name:'How to use Ringbound'});
   await guide.getByText('Start here',{exact:true}).waitFor();
-  assert.equal(await guide.locator('.guide-card').count(),7);
-  const first=guide.locator('.guide-card').first();await first.getByRole('button',{name:'Listen',exact:true}).click();
+  assert.equal(await guide.locator('.guide-card').count(),8);
+  const first=guide.locator('.guide-card').filter({has:page.getByText('Calendar & appointments',{exact:true})});await first.locator('summary').click();await first.getByRole('button',{name:'Listen',exact:true}).click();
   assert.equal(await page.evaluate(()=>window.guideSpeech.spoken.length),1);
   await first.locator('summary').click();await page.waitForFunction(()=>window.guideSpeech.stopped>0);
-  await guide.locator('.guide-card').nth(1).locator('summary').click();await guide.locator('.guide-card').nth(1).getByRole('button',{name:'Listen',exact:true}).click();
+  const next=guide.locator('.guide-card').filter({has:page.getByText('Tasks, reminders & rituals',{exact:true})});await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
   await guide.getByRole('button',{name:'Back to my notebook'}).click();await page.waitForFunction(()=>window.guideSpeech.stopped>=2);
 
   await header.getByRole('button',{name:'Log In',exact:false}).waitFor();
@@ -46,7 +46,7 @@ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',39
   assert.equal(await page.locator('#save-status').isVisible(),false);
   await page.getByRole('button',{name:'About Ringbound',exact:true}).click();
   const about=page.getByRole('dialog',{name:'About Ringbound'});await about.getByRole('heading',{name:'Why I created Ringbound'}).waitFor();
-  assert.match(await about.innerText(),/I wanted to bring the feeling of a real notebook/);
+  const note=await about.locator('.about-founder-note').innerText();assert.match(note,/I have always liked the idea of a notebook/);assert.match(note,/They all belong\./);assert.match(note,/And that story is yours\./);assert.match(note,/— Volker/);
   const portrait=about.locator('img');await page.waitForFunction(el=>el.complete&&el.naturalWidth===600&&el.naturalHeight===800,await portrait.elementHandle());
   const photo=await portrait.evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {ratio:r.width/r.height,fit:s.objectFit};});
   assert.ok(Math.abs(photo.ratio-.75)<.03&&photo.fit==='contain',JSON.stringify(photo));
