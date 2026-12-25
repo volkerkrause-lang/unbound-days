@@ -44,7 +44,7 @@
 .ritual-task-actions button:disabled{opacity:.55}
 .ritual-priority{display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem}
 .ritual-priority>span{font:600 .78rem var(--serif);color:#a88651}
-.ritual-priority input{flex:1;min-width:0;border:0;border-bottom:1px solid #b29b7555;background:transparent;padding:.35rem .25rem;color:var(--ink)}
+.ritual-priority textarea{flex:1;min-width:0;border:0;border-bottom:1px solid #b29b7555;background:transparent;padding:.35rem .25rem;color:var(--ink)}
 .day-ritual-sheet textarea{width:100%;min-height:65px}
 .day-ritual-sheet .ritual-footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin-top:1rem}
 .day-ritual-sheet .ritual-complete{font-size:.82rem;line-height:1.45;color:var(--muted);padding:.2rem 0}
@@ -139,7 +139,7 @@
 .ritual-step-body .ritual-task-actions button,.ritual-step-body .ritual-planning-task .ritual-task-actions button:last-child{background:var(--step-button);color:var(--step-accent);border:1px solid var(--step-rule);font-weight:650;min-height:34px}
 .ritual-step-body .ritual-task-actions button:last-child:not(:only-child){background:transparent;color:var(--step-accent);border-color:transparent}
 .ritual-step-body .ritual-priority>span,.ritual-step-body h4{color:var(--step-accent)}
-.ritual-step-body .ritual-priority input{border-bottom-color:var(--step-rule)}
+.ritual-step-body .ritual-priority textarea{border-bottom-color:var(--step-rule)}
 .ritual-step-body textarea{background-color:#ffffff88;border-color:var(--step-rule)}
 .ritual-footer .primary{background:#357052;border-color:#357052}
 .evening-sheet .ritual-footer .primary{background:#465d90;border-color:#465d90}
@@ -302,8 +302,8 @@
 .page-content > .daily-rituals {margin:7px 2px 8px}
 .priority-return {flex:0 0 25px;display:grid;place-items:center;width:25px;min-height:30px;padding:2px;border:0;border-radius:5px;background:transparent;color:#6b806d;cursor:pointer}
 .priority-return:hover,.priority-return:focus-visible{background:#d6e4d655;outline:1px solid #8ba98c}
-.priority-input input[readonly],.ritual-priority input[readonly]{cursor:default}
-.ritual-priority input[readonly]{color:#405e49}
+.priority-input textarea[readonly],.ritual-priority textarea[readonly]{cursor:default}
+.ritual-priority textarea[readonly]{color:#405e49}
 
 .legacy-ritual-geometry{user-select:none}
 

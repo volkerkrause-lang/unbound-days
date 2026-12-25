@@ -1,4 +1,5 @@
-import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.392';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.393';
+import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS} from './tasks.js?v=0.4.393';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -27,9 +28,9 @@ export function ritualTaskDate(task, day, mode, destination='next') {
   return null; // stale, already moved or not part of this page
 }
 
-export function dayRitualKeys(day) {
+export function dayRitualKeys(day,entries={}) {
   if(!validDate(day))return null;
-  return {priorities:[1,2,3].map(n=>`day:${day}:priority:${n}`),intention:`day:${day}:intention`,evening:`day:${day}:evening-note`,opened:`day:${day}:ritual-opened`,closed:`day:${day}:ritual-closed`};
+  return {priorities:Array.from({length:prioritySlotCount(day,entries)},(_,i)=>`day:${day}:priority:${i+1}`),intention:`day:${day}:intention`,evening:`day:${day}:evening-note`,opened:`day:${day}:ritual-opened`,closed:`day:${day}:ritual-closed`};
 }
 
 // Short, original notebook prompts; no quotes, AI calls or productivity scores.
@@ -58,20 +59,23 @@ export function dayRitualLine(day,mode) {
 }
 // Link a task to a focus slot without duplicating, completing or deleting it.
 export function ritualPriorityPatch(task, day, entries={}) {
- const keys=dayRitualKeys(day);
+ const keys=dayRitualKeys(day,entries);
  if(!keys||!liveTask(task)||task.done||task.date!==day||!String(task.title||'').trim())return null;
- const title=String(task.title).trim().slice(0,200);
+ const title=String(task.title).trim();
  const canonical=value=>String(value||'').trim().replace(/\s+/gu,' ').toLocaleLowerCase('en-GB');
  if(keys.priorities.some(k=>entries[k+':taskId']===task.id))return null;
  const matching=keys.priorities.filter(k=>canonical(entries[k])===canonical(title));
  // Clicking Prioritise explicitly can link an older, unlinked copy in place.
  if(matching.length&&(matching.length!==1||entries[matching[0]+':taskId']||entries[matching[0]+':done']==='true'))return null;
  const key=matching[0]||keys.priorities.find(k=>!String(entries[k]||'').trim());
- return key?{[key]:title,[key+':done']:'false',[key+':taskId']:task.id}:null;
+ if(key)return {[key]:title,[key+':done']:'false',[key+':taskId']:task.id};
+ if(keys.priorities.length>=MAX_PRIORITY_SLOTS)return null;
+ const count=keys.priorities.length+1,extra=`day:${day}:priority:${count}`;
+ return {[priorityCountKey(day)]:String(count),[extra]:title,[extra+':done']:'false',[extra+':taskId']:task.id};
 }
 
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.392';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.393';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;

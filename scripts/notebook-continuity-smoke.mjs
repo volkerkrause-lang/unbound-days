@@ -267,7 +267,7 @@ try{
  assert.equal(await desktop.locator('[data-budget-row]').count(),0,'empty budget remained empty after logout and login');
  // Persist writing on a disconnected device, then recover it after restart.
  await mobile.locator('[data-section="calendar"]:visible').first().click();
- const priority=mobile.locator('input[data-entry$=":priority:1"]:visible').first();
+ const priority=mobile.locator('textarea[data-entry$=":priority:1"]:visible').first();
  await priority.waitFor();
  const priorityKey=await priority.getAttribute('data-entry');
  await mobile.context().setOffline(true);
@@ -281,7 +281,7 @@ try{
  await waitFor(async()=>(await cloud()).data.entries[priorityKey]==='Offline mobile writing','Mobile draft lost after restart');
  await desktop.locator('[data-section="calendar"]:visible').first().click();
  await resume(desktop);
- await desktop.waitForFunction(k=>document.querySelector('input[data-entry="'+k+'"]')?.value==='Offline mobile writing',priorityKey);
+ await desktop.waitForFunction(k=>document.querySelector('textarea[data-entry="'+k+'"]')?.value==='Offline mobile writing',priorityKey);
  assert(receiptReads>0,'At least one exact server receipt was requested');
  assert(budgetWrites>0,'Budget changes were written to real SQL using the snapshot path');
  assert(deltaWrites>0&&deltaReads>0,'Other notebook changes exercised the deployed incremental protocol');

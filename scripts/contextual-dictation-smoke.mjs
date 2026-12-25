@@ -133,12 +133,13 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    const taskNote=page.locator('[data-task-notes="inline-writing-task"]');
    await taskNote.scrollIntoViewIfNeeded();await taskNote.focus();
    const taskToolbar=page.locator('#app .shared-write-tools:visible');
-   await taskToolbar.getByRole('button',{name:'Pen',exact:true}).click();
+   const hitClick=async(button)=>{await button.scrollIntoViewIfNeeded();const p=await button.evaluate(el=>{const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,hit:el.contains(document.elementFromPoint(x,y))};});assert.ok(p.hit,'task writing control is unobstructed');await page.mouse.click(p.x,p.y);};
+   await hitClick(taskToolbar.getByRole('button',{name:'Pen',exact:true}));
    const canvas=page.locator('[data-task-note-canvas="inline-writing-task"]');
    const alignment=await taskNote.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.querySelector('canvas').getBoundingClientRect(),c=document.querySelector('#app .shared-write-tools:not([hidden])').getBoundingClientRect();return {canvas:Math.abs(a.top-b.top)<2,above:c.bottom<=a.top};});
    assert.deepEqual(alignment,{canvas:true,above:true});
    await canvas.dispatchEvent('click');assert.ok(await taskToolbar.isVisible());
-   await taskToolbar.getByRole('button',{name:'Type',exact:true}).click();assert.equal(await canvas.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+   await hitClick(taskToolbar.getByRole('button',{name:'Type',exact:true}));assert.equal(await canvas.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
    assert.equal(await taskNote.inputValue(),'Original typed note');
   }
   assert.deepEqual(errors,[]);

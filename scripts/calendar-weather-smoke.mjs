@@ -26,7 +26,7 @@ try{
   await page.locator('.cover-tab[data-section=calendar]').click();
   const pop=page.getByRole('dialog',{name:'Weather forecast'}),badge=page.locator('.book .day-weather');
   for(let n=1;n<=3;n++)await page.locator('.priorities').getByLabel('Priority '+n,{exact:true}).fill('Synthetic priority '+n);
-  const priorityLayout=await page.locator('.priorities .priority-input').evaluateAll(nodes=>nodes.map(row=>({border:getComputedStyle(row).borderLeftWidth,colour:getComputedStyle(row).borderLeftColor,x:row.querySelector('input').getBoundingClientRect().left,n:row.querySelector('span').getBoundingClientRect().left,done:row.querySelector('.priority-done').getBoundingClientRect().left})));
+  const priorityLayout=await page.locator('.priorities .priority-input').evaluateAll(nodes=>nodes.map(row=>({border:getComputedStyle(row).borderLeftWidth,colour:getComputedStyle(row).borderLeftColor,x:row.querySelector('.priority-text').getBoundingClientRect().left,n:row.querySelector('span').getBoundingClientRect().left,done:row.querySelector('.priority-done').getBoundingClientRect().left})));
   assert.equal(new Set(priorityLayout.map(r=>r.colour)).size,3);
   assert.ok(priorityLayout.every(r=>r.border==='3px'));
   for(const k of ['x','n','done'])assert.ok(Math.max(...priorityLayout.map(r=>r[k]))-Math.min(...priorityLayout.map(r=>r[k]))<=1);
