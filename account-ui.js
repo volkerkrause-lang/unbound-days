@@ -1,9 +1,9 @@
-import {settingsHeading} from './feature-help.js?v=0.4.385';
-import * as Accounts from './accounts.js?v=0.4.385';
-import {accountConfig} from './account-config.js?v=0.4.385';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.385';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.385';
-import {resolveConflict} from './sync.js?v=0.4.385';
+import {settingsHeading} from './feature-help.js?v=0.4.386';
+import * as Accounts from './accounts.js?v=0.4.386';
+import {accountConfig} from './account-config.js?v=0.4.386';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.386';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.386';
+import {resolveConflict} from './sync.js?v=0.4.386';
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -30,7 +30,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   if(!Accounts.configured||!Accounts.client){openModal('Account setup required','<p>Accounts are not configured for this development copy. Set the isolated Supabase project URL and public key in account-config.js after applying the database migration.</p>');return;}
   if(!bootId){
    const signup=mode==='signup',reset=mode==='reset';
-   openModal(signup?'Create account':reset?'Reset password':'Log in',`<form id="account-form"><label>Email<input name="email" type="email" required autocomplete="email"></label>${reset?'':`<label>Password<input name="password" type="password" minlength="12" required autocomplete="${signup?'new-password':'current-password'}"></label>`}<div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">${signup?'Create account':reset?'Send reset email':'Log in'}</button></form>${reset?'':'<button class="secondary" id="account-google">Continue with Google</button>'}<div><button class="text-action" id="account-signup">${signup?'Log in':'Create account'}</button><button class="text-action" id="account-reset">Forgot password?</button></div>`);
+   openModal(signup?'Create account':reset?'Reset password':'Log in',`<form id="account-form"><label>Email<input name="email" type="email" required autocomplete="email"></label>${reset?'':`<label>Password<input name="password" type="password" minlength="12" required autocomplete="${signup?'new-password':'current-password'}"></label>`}<div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">${signup?'Create account':reset?'Send reset email':'Log in'}</button></form>${reset?'':'<button class="secondary" id="account-google">Continue with Google</button><p class="hub-hint">After signing in, you can connect Google Calendar, Tasks and your own cloud storage.</p>'}<div><button class="text-action" id="account-signup">${signup?'Log in':'Create account'}</button><button class="text-action" id="account-reset">Forgot password?</button></div>`);
    let captchaToken='';
    if(accountConfig.captchaSiteKey){await loadCaptcha();window.turnstile.render('#account-captcha',{sitekey:accountConfig.captchaSiteKey,callback:token=>captchaToken=token,'expired-callback':()=>captchaToken=''});}
    document.querySelector('#account-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);run(async()=>{
@@ -40,9 +40,10 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
     else{await Accounts.result(Accounts.client.auth.signInWithPassword({email,password,options:{captchaToken:captcha}}));location.reload();}
    });};
    document.querySelector('#account-signup').onclick=()=>show(signup?'login':'signup').catch(e=>toast(e.message));document.querySelector('#account-reset').onclick=()=>show('reset').catch(e=>toast(e.message));
-   document.querySelector('#account-google')?.addEventListener('click',()=>run(()=>Accounts.signInGoogle()));return;
+   document.querySelector('#account-google')?.addEventListener('click',()=>run(()=>signup?Accounts.signInGoogleIdentity():Accounts.signInGoogle()));return;
   }
   openModal('My Account',`<div class="settings-hub account-sections">
+   <section class="hub-card hub-blue hub-wide"><h3>Connected services &amp; your storage</h3><p class="hub-hint">Connect Google independently and use your own cloud storage.</p><button class="primary" data-action="connections-setup">Manage connections</button></section>
    <section class="hub-card hub-blue hub-wide account-section">${settingsHeading('account-sync','Sync & Backup','sync')}
     <div id="account-sync-state" class="hub-sync-state" role="status"></div>
     <div class="hub-actions"><button type="button" class="secondary" data-action="calendar-task-sync-check">Sync check</button><button type="button" class="secondary" id="account-pause-sync">${paused?'Resume notebook sync':'Pause notebook sync'}</button></div><p class="hub-hint">Pause only this device’s notebook cloud sync. Keep writing locally; Google and personal backups can still work. Other devices will not receive notebook changes until you resume.</p>
@@ -129,7 +130,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.385');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.386');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){

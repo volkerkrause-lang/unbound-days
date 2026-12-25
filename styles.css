@@ -22237,3 +22237,13 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
  .section-calendar.view-day :is(.ritual-insights-button,.day-task-heading>.text-action){flex-basis:76px;width:76px;min-width:76px;max-width:76px}
  .section-calendar.view-day .day-agenda-mode button{font-size:10px;padding:2px 4px}
 }
+
+/* A compact, optional first-run connection guide. */
+.connection-setup .connection-setup-intro{grid-column:1/-1;margin:0 0 2px;color:var(--ink,#344439);font-size:.95rem}
+.connection-setup h3{margin:0 0 9px;font-size:1.05rem}
+.connection-setup-states{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+.connection-setup-status{display:inline-flex;align-items:center;min-height:27px;padding:3px 9px;border-radius:20px;border:1px solid #c9d0d6;background:#f5f6f7;color:#435160;font-size:.82rem}
+.connection-setup-status.is-ready{background:#e4efe1;border-color:#abc6a8;color:#31533b}
+.connection-setup .modal-footer{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.connection-setup .hub-actions>button{white-space:normal}
+@media(max-width:600px){.connection-setup .hub-actions{display:flex;flex-wrap:wrap}.connection-setup .hub-actions>button{flex:1 1 auto;min-width:0}.connection-setup .modal-footer>button{flex:1 1 auto}}
