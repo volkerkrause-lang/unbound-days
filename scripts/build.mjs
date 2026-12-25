@@ -2,6 +2,7 @@ import {build} from 'esbuild';
 import {mkdir,copyFile,cp,rm,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {sourceRelease,verifyPackagedGraph,renderServiceWorker} from './release-assets.mjs';
+import {assemblePrivateSpeechModel} from './assemble-private-speech-model.mjs';
 
 const {version}=JSON.parse(await readFile('package.json','utf8'));
 const graph=await sourceRelease('.',version);
@@ -12,6 +13,16 @@ await build({entryPoints:['sdk.js'],outfile:'_site/supabase-client.js',bundle:tr
 await build({entryPoints:['travel-document-extractor.js'],outfile:'_site/travel-extractor.js',bundle:true,format:'esm',platform:'browser',minify:true});
 await build({entryPoints:['survey-qr.js'],outfile:'_site/survey-qr.js',bundle:true,format:'esm',platform:'browser',minify:true,banner:{js:'/*! QR Code Generator: copyright 2009 Kazuhiko Arase, MIT. See THIRD_PARTY_SURVEY_QR.md. */'}});
 await copyFile('docs/THIRD_PARTY_SURVEY_QR.md','_site/THIRD_PARTY_SURVEY_QR.md');
+// Private speech is optional and intentionally excluded from install-time
+// service-worker precaching. The public model weights are separate, compressed assets.
+await mkdir('_site/speech',{recursive:true});
+await assemblePrivateSpeechModel('speech-model','_site/speech/models/Xenova/whisper-tiny.en');
+await build({entryPoints:['local-speech-worker.mjs'],outfile:'_site/speech/runtime-worker.mjs',bundle:true,format:'esm',platform:'browser',minify:true});
+for(const entry of ['ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.jsep.wasm','ort-wasm-simd-threaded.jsep.mjs']){
+ await copyFile('node_modules/onnxruntime-web/dist/'+entry,'_site/speech/'+entry);
+}
+await copyFile('node_modules/@huggingface/transformers/LICENSE','_site/speech/TRANSFORMERS-LICENSE');
+await copyFile('docs/THIRD_PARTY_PRIVATE_SPEECH.md','_site/speech/THIRD_PARTY_PRIVATE_SPEECH.md');
 await mkdir('_site/ocr/lang',{recursive:true});
 await mkdir('_site/ocr',{recursive:true});
 await Promise.all([

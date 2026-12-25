@@ -1,3 +1,4 @@
+import {createLocalSpeechEngine,supportsLocalSpeech} from './local-speech.js?v=0.4.396';
 const owners=new WeakMap();
 export function pageDictation(){return owners.get(document);}
 // WebKit bug 321436: repeated speech-recognition runs on iOS/iPadOS may
@@ -12,9 +13,10 @@ export const keyboardDictationHint='Tap the microphone on your device’s keyboa
 
 // Native browser speech recognition stays optional; microphone permission alone
 // does not guarantee that a recognition service is available.
-export function createDictation({toast,identity,Recognition=()=>window.SpeechRecognition||window.webkitSpeechRecognition}){
+export function createDictation({toast,identity,Recognition=()=>window.SpeechRecognition||window.webkitSpeechRecognition,LocalRecognition=()=>supportsLocalSpeech()?createLocalSpeechEngine():null}){
  owners.get(document)?.destroy();
  const controller=new AbortController(),signal=controller.signal;
+ let LocalEngine=null,localUnavailable=false;
  let session=null,review=null,toolbar=null,writing=false,dictationRequested=false,requestId=0,restartTimer=null,emptyEnds=0,releasing=null;
  const valid=s=>s?.field.isConnected&&s.identity===identity()&&(s.isActive?.()??true);
  const tell=(op,message)=>(op?.onMessage||toast)(message);
@@ -37,6 +39,7 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
  function release(s,abort){
   const r=s.recognition;
   r.onresult=r.onerror=r.onstart=null;
+  if(r.local){r.onend=null;r.abort();return;}
   if(s.op.awaitRelease){
    const item={r,timer:null,resume:null};
    releasing=item;
@@ -57,19 +60,25 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
   clearTimeout(restartTimer);restartTimer=null;
   if(releasing)releasing.resume=null;
   const s=session;session=null;
-  if(s){clearRunTimers(s);release(s,!refresh&&(s.op.focusField||s.op.awaitRelease));}
+  if(s){
+   clearRunTimers(s);
+   if(s.recognition.local&&['recording','transcribing'].includes(s.recognition.phase)&&!s.finalReceived)tell(op,'Recording cancelled before transcription. Your existing text is kept. Tap Stop before moving to another field.');
+   release(s,!refresh&&(s.op.focusField||s.op.awaitRelease));
+  }
   review?.button?.classList.remove('recording','reconnecting');state(op,'idle');if(refresh)update();
  }
  function dismiss(){stop(false);review=null;toolbar?.remove();toolbar=null;}
  function commit(s,value,start,end){writing=true;try{s.field.value=value;s.field.setSelectionRange(start,end);s.field.dispatchEvent(new Event('input',{bubbles:true}));s.lastValue=s.field.value;}finally{writing=false;}}
  function fail(message){dictationRequested=false;requestId++;clearTimeout(restartTimer);restartTimer=null;const s=session;session=null;if(s){clearRunTimers(s);release(s,true);}review?.button?.classList.remove('recording','reconnecting');state(review,'error');tell(review,message);update();}
- function finishRun(s){if(session!==s)return;session=null;clearRunTimers(s);s.button?.classList.remove('recording');s.recognition.onresult=s.recognition.onerror=s.recognition.onend=s.recognition.onstart=null;if(!dictationRequested){s.button?.classList.remove('reconnecting');state(s.op,'idle');update();return;}if(s.finalReceived)emptyEnds=0;else emptyEnds++;if(emptyEnds>=4){dictationRequested=false;s.button?.classList.remove('reconnecting');state(s.op,'error');tell(s.op,'Speech recognition paused without a transcript. Tap the microphone to try again.');update();return;}s.button?.classList.add('reconnecting');state(s.op,'reconnecting');update();const id=requestId;clearTimeout(restartTimer);restartTimer=setTimeout(()=>{restartTimer=null;if(dictationRequested&&id===requestId&&valid(s.op))launch(s.op,id,s.Constructor);},350);}
+ function finishRun(s){if(session!==s)return;session=null;clearRunTimers(s);s.button?.classList.remove('recording');s.recognition.onresult=s.recognition.onerror=s.recognition.onend=s.recognition.onstart=null;if(s.recognition.local){dictationRequested=false;s.button?.classList.remove('reconnecting');state(s.op,'idle');update();return;}if(!dictationRequested){s.button?.classList.remove('reconnecting');state(s.op,'idle');update();return;}if(s.finalReceived)emptyEnds=0;else emptyEnds++;if(emptyEnds>=4){dictationRequested=false;s.button?.classList.remove('reconnecting');state(s.op,'error');tell(s.op,'Speech recognition paused without a transcript. Tap the microphone to try again.');update();return;}s.button?.classList.add('reconnecting');state(s.op,'reconnecting');update();const id=requestId;clearTimeout(restartTimer);restartTimer=setTimeout(()=>{restartTimer=null;if(dictationRequested&&id===requestId&&valid(s.op))launch(s.op,id,s.Constructor);},350);}
  function launch(op,id,Constructor,attempt=0){if(!dictationRequested||id!==requestId||!valid(op))return;const field=op.field,before=field.value,startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;let recognition;try{recognition=new Constructor();}catch{fail('Speech recognition could not start in this browser. Use the keyboard microphone.');return;}const s={op,field,button:op.button,before,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:op.identity,recognition,Constructor,started:false,finalReceived:false,startTimer:null,activityTimer:null};session=s;recognition.lang='en-GB';recognition.continuous=op.continuous&&!op.singleUtterance;recognition.interimResults=true;
   const armActivityTimeout=()=>{
    clearTimeout(s.activityTimer);
    s.activityTimer=setTimeout(()=>{if(session===s)fail('Dictation stopped responding. Your words are kept. Tap Dictate to retry or use the keyboard microphone.');},op.inactivityMs);
   };
-  recognition.onstart=()=>{if(session!==s||!dictationRequested)return;s.started=true;clearTimeout(s.startTimer);armActivityTimeout();s.button?.classList.remove('reconnecting');s.button?.classList.add('recording');state(op,'listening');update();};
+  recognition.onstart=()=>{if(session!==s||!dictationRequested)return;s.started=true;clearTimeout(s.startTimer);if(!recognition.local)armActivityTimeout();s.button?.classList.remove('reconnecting');s.button?.classList.add('recording');state(op,'listening');update();};
+  recognition.onprepare=()=>{if(session!==s)return;state(op,'preparing');tell(op,'Preparing private speech on this device. First use downloads the speech model; the microphone is off until ready.');};
+  recognition.onprocessing=()=>{if(session!==s)return;clearRunTimers(s);s.button?.classList.remove('recording');s.button?.classList.add('reconnecting');state(op,'processing');s.activityTimer=setTimeout(()=>{if(session===s)fail('Device transcription took too long. Your previous writing is kept.');},120000);update();};
   recognition.onresult=e=>{
    if(session!==s||!dictationRequested)return;
    if(!valid(op)){dismiss();return;}
@@ -105,6 +114,7 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    update();
   };
   recognition.onerror=e=>{if(session!==s)return;
+   if(recognition.local){if(e.error==='no-speech'){tell(op,'No clear speech detected. Tap Dictate and try again.');return;}if(e.error!=='not-allowed')localUnavailable=true;fail(e.error==='not-allowed'?'Allow microphone access to use Dictate.':'Private device transcription is unavailable. Tap Dictate again to try the browser microphone, or use Type.');return;}
    if(op.awaitRelease&&!s.finalReceived&&['aborted','audio-capture'].includes(e.error)&&attempt<2){
     session=null;clearRunTimers(s);release(s,true);
     op.button?.classList.add('reconnecting');state(op,'reconnecting');update();
@@ -114,7 +124,7 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    const denied=e.error==='not-allowed'||e.error==='service-not-allowed',terminal=denied||['audio-capture','network','language-not-supported','bad-grammar'].includes(e.error);if(!terminal&&e.error!=='no-speech'){fail('Dictation was interrupted. Your words are kept. Tap Dictate to retry or use the keyboard microphone.');return;}if(terminal){const message=denied?'Allow microphone and speech recognition in browser settings, or use the keyboard microphone.':e.error==='audio-capture'?'The microphone is unavailable. Use the keyboard microphone or check microphone access.':e.error==='network'?'Speech recognition needs a working network connection.':'Speech recognition could not start in this browser. Use the keyboard microphone.';fail(message);}};
   recognition.onend=()=>finishRun(s);if(op.focusField)field.focus({preventScroll:true});ensureToolbar();update();
   // Arm before start: some engines dispatch onstart synchronously.
-  s.startTimer=setTimeout(()=>{if(session!==s||s.started)return;fail('Dictation did not start. Tap Dictate to retry or use the keyboard microphone.');},op.startTimeoutMs);
+  s.startTimer=setTimeout(()=>{if(session!==s||s.started)return;fail('Dictation did not start. Tap Dictate to retry or use the keyboard microphone.');},recognition.local?180000:op.startTimeoutMs);
   try{recognition.start();}catch(e){
    // A browser may still be releasing the previous microphone after a
    // field switch. Retry the same operation, never the preceding field.
@@ -125,13 +135,13 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    }
    fail(e.name==='NotAllowedError'?'Allow microphone and speech recognition in browser settings.':'Speech recognition could not start. Use the keyboard microphone.');}
  }
- function start(field,button,{focusField=true,awaitRelease=false,preferNative=prefersKeyboardDictation(),onStateChange=null,onMessage=null,toolbarHost=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=12000}={}){if(dictationRequested&&review?.field===field&&review.button===button){stop();return;}if(review&&review.field!==field)dismiss();else if(dictationRequested)stop();if(!field?.isConnected){toast('Tap a writing field first.');return;}
+ function start(field,button,{focusField=true,awaitRelease=false,preferNative=false,preferLocal=false,onStateChange=null,onMessage=null,toolbarHost=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=12000}={}){if(dictationRequested&&review?.field===field&&review.button===button){if(session?.recognition.local&&session.recognition.phase==='recording'){session.recognition.stop();return;}stop();return;}if(review&&review.field!==field)dismiss();else if(dictationRequested)stop();if(!field?.isConnected){toast('Tap a writing field first.');return;}
  if(preferNative){
   dismiss();field.setAttribute('inputmode','text');field.focus({preventScroll:true});
   button?.setAttribute('aria-pressed','false');state({onStateChange},'native');
   tell({onMessage},keyboardDictationHint);return 'native';
  }
- let Constructor;try{Constructor=Recognition();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,onStateChange,onMessage,toolbarHost,isActive,maxLength,continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
+ let Constructor;try{if(preferLocal&&!localUnavailable)Constructor=LocalEngine??=(LocalRecognition()||null);Constructor||=Recognition();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,onStateChange,onMessage,toolbarHost,isActive,maxLength,continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
  const id=requestId;
  if(releasing){
   button?.classList.add('reconnecting');state(op,'reconnecting');update();
