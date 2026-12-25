@@ -1,5 +1,14 @@
 const owners=new WeakMap();
 export function pageDictation(){return owners.get(document);}
+// WebKit bug 321436: repeated speech-recognition runs on iOS/iPadOS may
+// start successfully but produce no results, even after a clean release.
+// Native keyboard dictation is a separate OS service and does not depend on
+// the broken browser capture session. A website cannot activate its mic
+// programmatically; focus the intended field synchronously on the user's tap.
+export function prefersKeyboardDictation(nav=globalThis.navigator){
+ return !!nav&&(/iPad|iPhone|iPod/i.test(nav.userAgent||'')||(/Mac/i.test(nav.platform||'')&&nav.maxTouchPoints>1));
+}
+export const keyboardDictationHint='Tap the microphone on your device’s keyboard to dictate. Your words will appear here.';
 
 // Native browser speech recognition stays optional; microphone permission alone
 // does not guarantee that a recognition service is available.
@@ -116,7 +125,13 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    }
    fail(e.name==='NotAllowedError'?'Allow microphone and speech recognition in browser settings.':'Speech recognition could not start. Use the keyboard microphone.');}
  }
- function start(field,button,{focusField=true,awaitRelease=false,onStateChange=null,onMessage=null,toolbarHost=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=12000}={}){if(dictationRequested&&review?.field===field&&review.button===button){stop();return;}if(review&&review.field!==field)dismiss();else if(dictationRequested)stop();if(!field?.isConnected){toast('Tap a writing field first.');return;}let Constructor;try{Constructor=Recognition();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,onStateChange,onMessage,toolbarHost,isActive,maxLength,continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
+ function start(field,button,{focusField=true,awaitRelease=false,preferNative=prefersKeyboardDictation(),onStateChange=null,onMessage=null,toolbarHost=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=12000}={}){if(dictationRequested&&review?.field===field&&review.button===button){stop();return;}if(review&&review.field!==field)dismiss();else if(dictationRequested)stop();if(!field?.isConnected){toast('Tap a writing field first.');return;}
+ if(preferNative){
+  dismiss();field.setAttribute('inputmode','text');field.focus({preventScroll:true});
+  button?.setAttribute('aria-pressed','false');state({onStateChange},'native');
+  tell({onMessage},keyboardDictationHint);return 'native';
+ }
+ let Constructor;try{Constructor=Recognition();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,onStateChange,onMessage,toolbarHost,isActive,maxLength,continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
  const id=requestId;
  if(releasing){
   button?.classList.add('reconnecting');state(op,'reconnecting');update();

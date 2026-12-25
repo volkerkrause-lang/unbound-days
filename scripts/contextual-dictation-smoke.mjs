@@ -24,11 +24,12 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    }
    window.SpeechRecognition=Recognition;
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
-   if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}}));
+   if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[{id:'inline-writing-task',title:'Fictional writing task',notes:'Original typed note',date:'2026-12-25',done:false}],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}}));
   },{name});
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('[data-action="open"]').click();
   await page.locator('[data-action="open-day-ritual"]').click();
+  const native=name.startsWith('ipad');
   const modal=page.locator('#modal');
   const inputs=['Priority 1','Priority 2','Priority 3','How would you like this day to feel?'].map(label=>modal.getByLabel(label,{exact:true}));
   const toolbar=modal.getByRole('toolbar',{name:'Writing controls'});
@@ -51,13 +52,21 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    if(touch){await field.evaluate(el=>el.blur());await toolbar.waitFor({state:'visible'});}
    await checkGeometry(field);
    await dict.click();
-   await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
-   assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');
-   if(i>0)await page.evaluate(()=>window.staleResult?.({results:[Object.assign([{transcript:'wrong field'}],{isFinal:true})]}));
-   await page.evaluate(value=>window.runs.at(-1).emit(value),values[i]);
+   if(native){
+    assert.ok(await field.evaluate(el=>el===document.activeElement),'native Dictate focuses only the selected field');
+    assert.ok(await toolbar.getByText(/Tap the microphone on your device/).isVisible());
+    assert.equal(await page.evaluate(()=>window.runs.length),0,'Apple uses the keyboard, not the defective Web Speech recognizer');
+    // Native keyboard speech is supplied as ordinary text input by the OS.
+    // Simulate that event here; physical microphone hardware is not simulated.
+    await page.keyboard.insertText(values[i]);
+   }else{
+    await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
+    assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');
+    if(i>0)await page.evaluate(()=>window.staleResult?.({results:[Object.assign([{transcript:'wrong field'}],{isFinal:true})]}));
+    await page.evaluate(value=>window.runs.at(-1).emit(value),values[i]);
+    await page.evaluate(()=>{window.staleResult=window.runs.at(-1).onresult;});
+   }
    assert.equal(await field.inputValue(),values[i]);
-   // Do not tap Stop; selecting another field must automatically release the previous one.
-   await page.evaluate(()=>{window.staleResult=window.runs.at(-1).onresult;});
    if(i>0)assert.equal(await inputs[i-1].inputValue(),values[i-1]);
    if(i===inputs.length-1){
     await toolbar.getByRole('button',{name:'Type',exact:true}).click();
@@ -66,12 +75,19 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
     assert.equal(await field.inputValue(),values[i]);
    }
   }
-  await inputs[0].focus();await dict.click();await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
-  await page.evaluate(()=>{window.microphoneOwner=null;window.runs.at(-1).onend();});
-  await page.waitForTimeout(520);
-  await page.evaluate(()=>window.runs.at(-1).emit('another thought'));
+  await inputs[0].evaluate(el=>{el.focus();el.setSelectionRange(el.value.length,el.value.length);});await dict.click();
+  if(native){
+   assert.ok(await inputs[0].evaluate(el=>el===document.activeElement));
+   await page.keyboard.insertText(' another thought');
+   assert.equal(await page.evaluate(()=>window.runs.length),0);
+  }else{
+   await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));
+   await page.evaluate(()=>{window.microphoneOwner=null;window.runs.at(-1).onend();});
+   await page.waitForTimeout(520);
+   await page.evaluate(()=>window.runs.at(-1).emit('another thought'));
+   await dict.click();
+  }
   assert.equal(await inputs[0].inputValue(),values[0]+' another thought');
-  await dict.click();
   // Keyboard simulation: shrink the visible viewport and allow the field's
   // normal focus scrolling. Controls must remain adjacent, not cover text.
   await page.setViewportSize({width,height:Math.max(340,height-220)});
@@ -85,15 +101,17 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await inputs[0].inputValue(),values[0]+' another thought');
   for(let i=1;i<inputs.length;i++)assert.equal(await inputs[i].inputValue(),values[i]);
   await page.evaluate(()=>{window.testSpeechRecognition=window.SpeechRecognition;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
-  await inputs[2].focus();await dict.click();await page.getByText(/Speech dictation is unavailable/).waitFor();
+  await inputs[2].focus();await dict.click();if(native)await toolbar.getByText(/Tap the microphone on your device/).waitFor();else await page.getByText(/Speech dictation is unavailable/).waitFor();
   assert.equal(await inputs[2].inputValue(),values[2]);
   await modal.getByRole('button',{name:'Back to calendar'}).click();
   await page.locator('[data-action="close-day-ritual"]').click();
   const evening=modal.getByLabel('What went well? What will you take from today?',{exact:true});
   await evening.scrollIntoViewIfNeeded();await evening.focus();await checkGeometry(evening);
   await page.evaluate(()=>window.SpeechRecognition=window.testSpeechRecognition);
-  await dict.click();await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));await page.evaluate(()=>window.runs.at(-1).emit('a useful reflection'));
-  assert.equal(await evening.inputValue(),'A useful reflection');await dict.click();
+  await dict.click();
+  if(native){assert.ok(await evening.evaluate(el=>el===document.activeElement));await page.keyboard.insertText('A useful reflection');}
+  else {await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));await page.evaluate(()=>window.runs.at(-1).emit('a useful reflection'));await dict.click();}
+  assert.equal(await evening.inputValue(),'A useful reflection');
   await modal.getByRole('button',{name:'Finish my day'}).click();
   await page.locator('[data-action="close-day-ritual"]').click();
   assert.equal(await evening.inputValue(),'A useful reflection');
@@ -110,8 +128,21 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    await clickNoteDict();await page.evaluate(()=>window.runs.at(-1).emit('a useful idea'));
    assert.equal(await note.inputValue(),'A useful idea');await clickNoteDict();
   }
+  if(name==='ipad-portrait'||name==='mobile'){
+   await page.locator('.section-tabs [data-section="tasks"]').click();
+   const taskNote=page.locator('[data-task-notes="inline-writing-task"]');
+   await taskNote.scrollIntoViewIfNeeded();await taskNote.focus();
+   const taskToolbar=page.locator('#app .shared-write-tools:visible');
+   await taskToolbar.getByRole('button',{name:'Pen',exact:true}).click();
+   const canvas=page.locator('[data-task-note-canvas="inline-writing-task"]');
+   const alignment=await taskNote.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.querySelector('canvas').getBoundingClientRect(),c=document.querySelector('#app .shared-write-tools:not([hidden])').getBoundingClientRect();return {canvas:Math.abs(a.top-b.top)<2,above:c.bottom<=a.top};});
+   assert.deepEqual(alignment,{canvas:true,above:true});
+   await canvas.dispatchEvent('click');assert.ok(await taskToolbar.isVisible());
+   await taskToolbar.getByRole('button',{name:'Type',exact:true}).click();assert.equal(await canvas.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+   assert.equal(await taskNote.inputValue(),'Original typed note');
+  }
   assert.deepEqual(errors,[]);
-  console.log(name+': all priorities, intention, stale callback guard, restart, keyboard viewport, pen/type preservation, reload and unavailable speech passed');
+  console.log(name+': '+(native?'native keyboard field focus, simulated OS text input, no browser microphone, ':'stale callback guard and speech restart, ')+'all priorities, intention, keyboard viewport, pen/type preservation and reload passed');
   await page.close();
   }finally{await browser.close();}
  }

@@ -1,11 +1,11 @@
 // Plant by Plant stores each plant and journal entry in the existing scoped notebook.
 // No credentials or direct AI API calls. Explicit native sharing is user-mediated.
-import {featureHelpIcon} from './feature-help.js?v=0.4.391';
-import {samplePlants,analyzePlantImage,buildPlantPrompt,parsePlantAI} from './verdant-analysis.js?v=0.4.391';
-import {findPerfectPlants,plantMatchSafetyNote,plantMatchCatalog} from './verdant-match.js?v=0.4.391';
-import {dateKey,carePlan,plantTasks,applyCareAction} from './verdant-care.js?v=0.4.391';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.391';
-import {getPersonalAIProvider,personalAIProviders,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.391';
+import {featureHelpIcon} from './feature-help.js?v=0.4.392';
+import {samplePlants,analyzePlantImage,buildPlantPrompt,parsePlantAI} from './verdant-analysis.js?v=0.4.392';
+import {findPerfectPlants,plantMatchSafetyNote,plantMatchCatalog} from './verdant-match.js?v=0.4.392';
+import {dateKey,carePlan,plantTasks,applyCareAction} from './verdant-care.js?v=0.4.392';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.392';
+import {getPersonalAIProvider,personalAIProviders,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.392';
 const START='verdant:started',PLANT='verdant:plant:',JOURNAL='verdant:journal:';
 const tabs=[['tasks','Home','⌂'],['identify','Identify','⌕'],['diagnose','Diagnose','✚'],['garden','My Garden','♧']];
 const parts=['Full Plant','Leaf','Flower','Bark/Stem','Problem Area'];
