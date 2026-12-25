@@ -19,10 +19,10 @@ try {for(const [width,height] of [[390,844],[820,1180],[1180,820],[1366,900]]){
  await page.goto(url,{waitUntil:'domcontentloaded'});
  await page.getByRole('button',{name:'Open today',exact:true}).click();
  await page.locator('.section-tabs [data-section=goals]').click();
- await page.locator('[data-planner-choice=forms]').click();
+ await page.locator('#planner-catalogue').waitFor();
  await page.locator('[data-planner-category=cooking]').click();
  await page.locator('[data-planner-choice=shopping]').click();
- await page.getByRole('button',{name:'Back to Cooking & Food',exact:true}).click();
+ await page.getByRole('button',{name:'Back to Planning Tools',exact:true}).click();
  await page.locator('[data-planner-choice=shopping]').waitFor();
  await page.locator('[data-planner-choice=meals]').click();
  const mp=page.locator('.meal-planner');

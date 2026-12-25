@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {plannerTemplates,plannerCategories,plannerIcons,plannerCatalogueTools,plannerFlows} from '../templates.js';
+import {plannerTemplates,plannerCategories,plannerIcons,plannerCatalogueTools,plannerFlows,availableApplications} from '../templates.js';
 
 test('the template catalogue exports all existing IDs and keeps the current flow relationships',()=>{
  const ids=plannerTemplates.map(t=>t.id);
@@ -11,7 +11,7 @@ test('the template catalogue exports all existing IDs and keeps the current flow
   if(t.id!=='moving-planner')assert.equal(plannerFlows[t.id].columns.length,4);
  }
  for(const category of plannerCategories) {
-  assert.ok(plannerIcons[category.id]);
-  for(const tool of category.templates)assert.ok(plannerCatalogueTools[tool]);
+  assert.ok(category.templates.length);
+  for(const tool of category.templates)assert.ok(availableApplications.some(app=>app.id===tool));
  }
 });

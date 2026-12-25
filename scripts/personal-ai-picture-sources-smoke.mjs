@@ -96,7 +96,7 @@ try{
    if(await cover.isVisible())await cover.click();
    // The notebook remembers its last section, but planning catalogue is still reachable.
    await tabs.locator('[data-section=goals]').click();
-   const back=page.getByRole('button',{name:'Back to Cooking & Food',exact:true});
+   const back=page.getByRole('button',{name:'Back to Planning Tools',exact:true});
    if(await back.isVisible())await back.click();
    const previous=page.getByRole('button',{name:'Back to Categories',exact:true});
    if(await previous.isVisible())await previous.click();

@@ -92,7 +92,7 @@ try{
   assert.equal(await dragged.count(),0);
   assert.equal((await local()).entries['budget:qa:data'],dataBefore);
   await tab('goals').click();
-  await page.locator('[data-planner-choice="forms"]').click();
+  await page.locator('#planner-catalogue').waitFor();
   await page.locator('[data-planner-open="qa"]').first().click();
   assert.equal(await page.locator('[data-budget-field=planned][data-budget-item=train]').inputValue(),'40.00');
   assert.deepEqual(errors,[]);

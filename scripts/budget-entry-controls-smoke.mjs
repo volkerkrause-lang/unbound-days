@@ -26,7 +26,7 @@ try{
    await page.goto(url);
    const cover=page.locator('[data-action=open]'),planning=page.locator('.section-tabs [data-section=goals]');
    await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
-   await planning.click();await page.locator('[data-planner-choice=forms]').click();
+   await planning.click();await page.locator('#planner-catalogue').waitFor();
    await page.locator('[data-planner-open=qa]').first().click();
   };
   const read=()=>page.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['budget:qa:data']));

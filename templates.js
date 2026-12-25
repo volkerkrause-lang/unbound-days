@@ -1258,105 +1258,6 @@ export const plannerTemplates = [
     group: 'organise',
   },
 ];
-export const plannerCategories = [
-  {
-    id: 'surveys',
-    title: 'Create a Survey',
-    summary:
-      'Build a custom survey, send one link by WhatsApp or email, and see a private visual summary of the replies.',
-    templates: ['survey-studio'],
-    ink: '#28584c',
-    tint: '#dfefdc',
-  },
-  {
-    id: 'growth',
-    title: 'Self Improvement',
-    summary: 'Build better habits and work towards personal goals.',
-    templates: [],
-    ink: '#466452',
-    tint: '#e7efe2',
-  },
-  {
-    id: 'skills',
-    title: 'Skills',
-    summary: 'Learn practical skills one project at a time, starting with home DIY.',
-    templates: ['diy-workshop'],
-    ink: '#82543c',
-    tint: '#f4e5d8',
-  },
-  {
-    id: 'relationship',
-    title: 'Relationship',
-    summary: 'Make time for your relationship and the things you share.',
-    templates: [],
-    ink: '#81566a',
-    tint: '#f4e7ec',
-  },
-  {
-    id: 'family',
-    title: 'Friends and Family',
-    summary: 'Keep up with the people, occasions and plans that matter.',
-    templates: [],
-    ink: '#796044',
-    tint: '#f4ead9',
-  },
-  {
-    id: 'travel',
-    title: 'Holiday and Travel',
-    summary: 'Bring your itinerary and packing together before you go.',
-    templates: ['travel-planner', 'pack-go'],
-    ink: '#405d79',
-    tint: '#e4edf6',
-  },
-  {
-    id: 'money',
-    title: 'Money and Finances',
-    summary: 'Plan your spending, check repayments and find ways to save.',
-    templates: ['household-budget', 'savings-finder'],
-    ink: '#725d27',
-    tint: '#f3ecd6',
-  },
-  {
-    id: 'home',
-    title: 'Home',
-    summary: 'Organise your space, grow healthy plants and plan the next move.',
-    templates: ['verdant', 'moving-planner'],
-    ink: '#775542',
-    tint: '#f5e9df',
-  },
-  {
-    id: 'cooking',
-    title: 'Cooking & Food',
-    summary: 'Collect recipes, plan meals and organise ingredients for cooking.',
-    templates: ['meal-week', 'shopping-list'],
-    ink: '#985132',
-    tint: '#f8e7d9',
-  },
-  {
-    id: 'health',
-    title: 'Health and Fitness',
-    summary: 'Plan exercise and movement in a way that works for you.',
-    templates: ['gym'],
-    ink: '#416358',
-    tint: '#e3efe7',
-  },
-  {
-    id: 'work',
-    title: 'Career',
-    summary: 'Make room for career plans, work goals and next steps.',
-    templates: [],
-    ink: '#50587e',
-    tint: '#e9e9f5',
-  },
-  {
-    id: 'learning',
-    title: 'Learning',
-    summary: 'Organise what you want to learn and keep track of progress.',
-    templates: ['learning-trainer'],
-    ink: '#64527f',
-    tint: '#eee6f3',
-  },
-];
 export const plannerIcons = {
   skills:
     '<path d="M14 5a5 5 0 0 0-5 6.4L3.7 17a2.3 2.3 0 0 0 3.3 3.3l5.6-5.3A5 5 0 0 0 19 9l-3 3-3-3 3-3a5 5 0 0 0-2-1Z"/>',
@@ -1457,6 +1358,92 @@ export const plannerCatalogueTools = {
     search: 'fitness exercise gym workout training',
   },
 };
+// The catalogue is the single source of available applications. The older
+// form definitions remain intact for recovery and existing saved plans.
+const categoryDefinitions = [
+  ['cooking', 'Food & Cooking'],
+  ['home', 'Home & Garden'],
+  ['travel', 'Travel'],
+  ['money', 'Finances'],
+  ['health', 'Health & Fitness'],
+  ['learning', 'Learning'],
+  ['planning', 'Planning & Projects'],
+];
+const applicationPlacement = {
+  verdant: ['home', [], 'flowers watering gardening houseplants'],
+  'savings-finder': ['money', [], 'saving money discounts bills budgeting bargains'],
+  'diy-workshop': ['home', ['learning'], 'practical skills repair woodworking decorating'],
+  'learning-trainer': ['learning', [], 'revision studying memorising memorize memorise education exam'],
+  'shopping-list': ['cooking', [], 'food groceries ingredients grocery'],
+  'survey-studio': ['planning', [], 'questionnaire poll research'],
+  'travel-planner': ['travel', [], 'holiday flights vacation trips'],
+  'pack-go': ['travel', [], 'suitcase packing luggage'],
+  'household-budget': ['money', [], 'bills budgeting saving money expenses'],
+  'moving-planner': ['home', ['planning'], 'moving house relocation project'],
+  'meal-week': ['cooking', [], 'dinner lunch breakfast recipes cooking meals'],
+  gym: ['health', [], 'exercise workout fitness gym cardio'],
+};
+// Shared Notes and Build Your Own already use their own notebook illustrations;
+// reuse those exact scenes instead of creating new artwork.
+export const applicationRegistry = [
+  ...Object.entries(plannerCatalogueTools).map(([id, tool]) => {
+    const [primaryCategory, secondaryCategories, keywords] = applicationPlacement[id] || ['planning', [], ''];
+    return {...tool, id, title: id === 'survey-studio' ? 'Survey Studio' : tool.title,
+      primaryCategory, secondaryCategories, keywords,
+      picture: tool.picture || (Object.hasOwn(applicationPlacement,id) ? './assets/planner-art/' + id + '.webp' : null),
+      route: tool.href ? {href: tool.href} : tool.mode ? {mode: tool.mode} : {template: id},
+      available: true};
+  }),
+  {id:'shared-notes', title:'Shared Notes', summary:'Make lists, share photos and plan together.',
+    primaryCategory:'planning', secondaryCategories:[], keywords:'notes checklist wish list collaborate share family friends',
+    picture:null, existingArt:'shared', route:{shared:true}, available:true},
+  {id:'custom', title:'Build Your Own', summary:'Create a page with notes, lists, sketches and more.',
+    primaryCategory:'planning', secondaryCategories:[], keywords:'custom forms smart templates planner create build',
+    picture:null, existingArt:'build', route:{mode:'custom'}, available:true},
+];
+export const availableApplications = applicationRegistry.filter(tool => tool.available);
+export const plannerCategories = categoryDefinitions.map(([id,title])=>({
+  id,title,templates:availableApplications.filter(tool=>tool.primaryCategory===id||tool.secondaryCategories.includes(id)).map(tool=>tool.id),
+})).filter(category=>category.templates.length);
+export function libraryCategory(id) {
+  return ({skills:'home',surveys:'planning',growth:'planning',relationship:'planning',family:'planning',work:'planning'})[id] ||
+    (plannerCategories.some(c=>c.id===id)?id:null);
+}
+export function libraryPreferences(value) {
+  const ids=new Set(availableApplications.map(tool=>tool.id));
+  const clean=list=>Array.isArray(list)?[...new Set(list.filter(id=>ids.has(id)))]:[];
+  return {favourites:clean(value?.favourites), recent:clean(value?.recent),
+    sort:value?.sort==='recent'?'recent':'alphabetical', savedOpen:value?.savedOpen===true};
+}
+export function libraryApplications(query='', category=null, preferences={}) {
+  const prefs=libraryPreferences(preferences);
+  const words=query.toLocaleLowerCase('en-GB').trim().split(/\s+/).filter(Boolean);
+  const match=availableApplications.filter(tool=>{
+    const categories=[tool.primaryCategory,...tool.secondaryCategories];
+    if(category&&!categories.includes(category))return false;
+    const names=plannerCategories.filter(c=>categories.includes(c.id)).map(c=>c.title);
+    const searchable=[tool.title,tool.summary,tool.search,tool.keywords,...names].join(' ').toLocaleLowerCase('en-GB');
+    return words.every(word=>searchable.includes(word));
+  });
+  const recency=id=>{const index=prefs.recent.indexOf(id);return index<0?Infinity:index;};
+  return match.sort((a,b)=>(prefs.sort==='recent'?(recency(a.id)-recency(b.id)||0):0)||a.title.localeCompare(b.title,'en-GB'));
+}
+// Legacy generic forms are not separate apps. They retain stable IDs and
+// existing editable flow implementations, and are available under saved plans.
+const formCategories = {
+  holiday:'travel', celebration:'planning', project:'planning', move:'home',
+  'home-improvement':'home','learning-plan':'learning',presentation:'learning',
+  conference:'learning',weekend:'travel','family-event':'planning',purchase:'money',
+  garden:'home','fitness-project':'health',creative:'planning',volunteer:'planning',
+  'job-change':'planning','busy-period':'planning',season:'planning',
+  'normal-day':'planning',morning:'planning',evening:'planning','weekly-reset':'planning',
+  'time-audit':'planning',energy:'health','task-triage':'planning',desk:'home',
+  digital:'planning',email:'planning',paperwork:'planning',household:'home',
+  'meal-routine':'cooking','money-admin':'money','learning-log':'learning',
+  habit:'health',procrastination:'planning',decision:'planning',boundaries:'planning','monthly-review':'planning',
+};
+export const legacyPlanningForms = plannerTemplates.filter(t=>!availableApplications.some(tool=>tool.id===t.id))
+  .map(t=>({...t,category:formCategories[t.id]||'planning'}));
 export const plannerFlows = {
   gym: { columns: ['Exercise', 'Load / time', 'Reps / settings', 'Notes'] },
   'pack-go': { columns: ['Item', 'Quantity', 'Traveller', 'Bag'] },

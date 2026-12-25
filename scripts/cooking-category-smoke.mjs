@@ -16,17 +16,17 @@ try{
   const nav=page.locator('.section-tabs');
   const cover=page.locator('[data-action=open]'),planning=nav.locator('[data-section=goals]');
   const open=async()=>{await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();};
-  const catalogue=async()=>{await planning.click();await page.locator('[data-planner-choice=forms]').click();};
+  const catalogue=async()=>{await planning.click();await page.locator('#planner-catalogue').waitFor();};
   const root=page.locator('#planner-catalogue');
   await page.goto(url);await open();await catalogue();
   await root.locator('[data-planner-category=health]').click();
   assert.equal(await root.locator('[data-planner-template=gym]').count(),1);
   assert.equal(await root.locator('[data-planner-choice=meals]').count(),0);
-  await page.getByRole('button',{name:'Back to Categories',exact:true}).click();
+
   await root.locator('[data-planner-category=cooking]').click();
   await root.locator('[data-planner-choice=meals]').click();
   await page.locator('.mp-card-main').filter({hasText:storedRecipe.title}).waitFor();
-  await page.getByRole('button',{name:'Back to Cooking & Food',exact:true}).click();
+  await page.getByRole('button',{name:'Back to Planning Tools',exact:true}).click();
   await root.locator('[data-planner-choice=meals]').waitFor();
   const pin=root.locator('[data-pin-tool=meals]');
   await pin.click();

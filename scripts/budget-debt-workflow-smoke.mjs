@@ -27,7 +27,7 @@ try{
    await page.goto(url);
    const cover=page.locator('[data-action="open"]');if(await cover.isVisible())await cover.click();
    await page.locator('[data-section="goals"]').click();
-   await page.locator('[data-planner-choice="forms"]').click();
+   await page.locator('#planner-catalogue').waitFor();
    await page.locator('[data-planner-open="qa"]').first().click();
   };
   await open();

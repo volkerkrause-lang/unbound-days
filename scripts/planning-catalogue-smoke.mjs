@@ -19,27 +19,21 @@ try{
   await page.goto(url);
   const cover=page.locator('[data-action="open"]'),planning=page.locator('.section-tabs [data-section="goals"]');
   await cover.or(planning).first().waitFor();if(await cover.isVisible())await cover.click();
-  const catalogue=async()=>{await planning.click();await page.locator('[data-planner-choice="forms"]').click();};
+  const catalogue=async()=>{await planning.click();await page.locator('#planner-catalogue').waitFor();};
   await catalogue();
-  const names=await page.locator('#planner-catalogue .planner-category-heading strong').allTextContents();
-  assert.deepEqual(names,['Create a Survey','Self Improvement','Skills','Relationship','Friends and Family','Holiday and Travel','Money and Finances','Home','Cooking & Food','Health and Fitness','Career','Learning']);
-  const icons=await page.locator('#planner-catalogue .planner-category-icon').evaluateAll(svg=>svg.map(el=>el.innerHTML));
-  assert.equal(new Set(icons).size,12);
+  const names=await page.locator('#planner-catalogue .library-filter').allTextContents();
+  assert.deepEqual(names,['All Tools','Food & Cooking','Home & Garden','Travel','Finances','Health & Fitness','Learning','Planning & Projects']);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   const old=page.locator('[data-planner-open="old"]').first();
-  await old.click();await page.locator('[data-entry="form:old:flow-context"]').waitFor();
+  await page.locator('[data-library-saved]>summary').click();await old.click();await page.locator('[data-entry="form:old:flow-context"]').waitFor();
   assert.equal(await page.locator('[data-entry="form:old:flow-context"]').inputValue(),'Keep these edited details');
   assert.equal(await page.locator('[data-entry="form:old:section-0"]').inputValue(),'Keep the original writing');
   await catalogue();
-  const categories={
-   growth:[],skills:['DIY Workshop'],relationship:[],family:[],travel:['Travel Planner','Packing List'],money:['Budget Planner','Savings Finder'],home:['Shopping List','Moving Planner'],cooking:['Meal & Recipe Planner'],health:['Gym Workout Planner'],work:[],learning:['Flashcard Studio']
-  };
+  const categories={home:['DIY Workshop','Moving Planner','Plant by Plant'],travel:['Packing List','Travel Planner'],money:['Budget Planner','Savings Finder'],cooking:['Meal & Recipe Planner','Shopping List'],health:['Gym Workout Planner'],learning:['DIY Workshop','Flashcard Studio'],planning:['Build Your Own','Moving Planner','Shared Notes','Survey Studio']};
   const root=page.locator('#planner-catalogue');
   for(const [id,tools] of Object.entries(categories)){
    await root.locator(`[data-planner-category="${id}"]`).click();
-   assert.deepEqual(await root.locator('.planner-card strong').allTextContents(),tools);
-   if(!tools.length)await root.getByRole('button',{name:'Build Your Own',exact:true}).waitFor();
-   await page.getByRole('button',{name:'Back to Categories',exact:true}).click();
+   assert.deepEqual((await root.locator('.planner-card strong').allTextContents()).sort(),tools.sort());
   }
   for(const [query,id,view] of [
    ['travel booking','[data-planner-choice="travel"]','.travel-planner'],
@@ -54,8 +48,8 @@ try{
    await page.locator(view).first().waitFor();
    await catalogue();
   }
-  await page.locator('#planner-search').fill('normal day');
-  assert.equal(await root.locator('[data-planner-template="normal-day"]').count(),0);
+  await page.locator('#planner-search').fill('whole day');
+  assert.equal(await root.locator('[data-planner-template="normal-day"]').count(),1);
   const entries=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries);
   assert.equal(entries['form:old:section-0'],'Keep the original writing');
   assert.equal(entries['form:old:deleted'],undefined);

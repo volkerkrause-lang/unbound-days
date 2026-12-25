@@ -37,7 +37,7 @@ try{
   await check(form,'recipe-ai',/Copy recipe prompt & open AI/);await check(form,'recipe-web',/Paste link & import/);
   await form.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.locator('.section-tabs [data-section=goals]').click();
-  await page.locator('[data-planner-choice=forms]').click();
+  await page.locator('#planner-catalogue').waitFor();
   await page.locator('[data-planner-category=cooking]').click();
   await page.locator('[data-planner-choice=meals]').click();
   const planner=page.locator('.meal-planner');

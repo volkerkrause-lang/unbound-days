@@ -49,7 +49,7 @@ try{
   await page.getByRole('button',{name:'Done',exact:true}).click();
   await survey.click();
   await page.getByRole('heading',{name:'Survey Studio',exact:true}).waitFor();
-  await page.getByRole('link',{name:'Back to Categories'}).click();
+  await page.getByRole('link',{name:'Back to Planning Tools'}).click();
   const cover=page.locator('[data-action="open"]');
   await cover.or(manage).first().waitFor();
   if(await cover.isVisible())await cover.click();

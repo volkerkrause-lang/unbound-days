@@ -47,7 +47,7 @@ async function device(viewport,name){
 async function openStudio(page){
  const open=page.locator('[data-action="open"]:visible').first();if(await open.count())await open.click();
  await page.locator('[data-section="goals"]:visible').first().click();
- await page.locator('[data-planner-choice="forms"]:visible').first().click();
+ await page.locator('#planner-catalogue').waitFor();
  await page.locator('[data-planner-category="learning"]:visible').first().click();
  await page.locator('[data-planner-choice="learning"]:visible').first().click();
  const sheet=page.locator('[data-learning-sheet]');await sheet.waitFor();
@@ -88,8 +88,8 @@ try{
  async function openDiy(p){
   const open=p.locator('[data-action="open"]:visible').first();if(await open.count())await open.click();
   await p.locator('[data-section="goals"]:visible').first().click();
-  await p.locator('[data-planner-choice="forms"]:visible').first().click();
-  await p.locator('[data-planner-category="skills"]:visible').first().click();
+  await p.locator('#planner-catalogue').waitFor();
+  await p.locator('[data-planner-category="home"]:visible').first().click();
   await p.locator('#planner-catalogue [data-planner-choice=diy]').click();
   await p.locator('.diy-index-chapter[data-diy-open=measure]').click();
   return p.locator('.diy-workshop');

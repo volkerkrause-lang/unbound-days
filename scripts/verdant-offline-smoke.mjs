@@ -11,7 +11,7 @@ try{
  await page.goto(url.href);await page.locator('#app .cover-book').waitFor();
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('[data-action=open]').click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('[data-planner-choice=forms]').first().click();
+ await page.locator('[data-action=open]').click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-catalogue').waitFor();
  await page.locator('[data-planner-category=home]').first().click();await page.locator('[data-planner-choice=verdant]').click();
  const vd=page.locator('.verdant');await vd.getByRole('heading',{name:'Today’s tasks',exact:true}).waitFor();assert.equal(await vd.locator('.vd-preview-plant').count(),0);
  await vd.locator('[data-vd-action=add-plant-menu]').click();

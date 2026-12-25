@@ -74,7 +74,7 @@ try{
   assert.deepEqual((await read()).tasks.map(t=>t.title),draft.ingredients);
   await form.getByRole('button',{name:'Close',exact:true}).click();
   await page.locator('.section-tabs [data-section=goals]').click();
-  await page.locator('[data-planner-choice=forms]').click();
+  await page.locator('#planner-catalogue').waitFor();
   await page.locator('[data-planner-category=cooking]').click();
   await page.locator('[data-planner-choice=meals]').click();
   const mp=page.locator('.meal-planner');

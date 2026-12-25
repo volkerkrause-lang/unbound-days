@@ -18,14 +18,14 @@ try{
    await cover.or(planning).first().waitFor();
    if(await cover.isVisible())await cover.click();
    await planning.click();
-   await page.locator('[data-planner-choice="forms"]').first().click();
+   await page.locator('#planner-catalogue').waitFor();
    await page.locator('[data-planner-category="travel"]').first().click();
    await page.locator('[data-planner-choice="travel"]').click();
    await page.locator('#travel-my-trips').waitFor();
   };
   await page.goto(url);
   await travel();
-  await page.getByRole('button',{name:'Back to Holiday and Travel'}).click();
+  await page.getByRole('button',{name:'Back to Planning Tools'}).click();
   const tool=page.locator('[data-planner-choice="travel"]');
   await tool.waitFor();
   assert.equal(await page.getByText('Holiday and Travel',{exact:true}).filter({visible:true}).count()>0,true);

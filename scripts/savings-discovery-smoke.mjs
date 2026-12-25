@@ -9,7 +9,7 @@ try{
   await p.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await p.clock.setFixedTime(new Date('2026-12-19T10:00Z'));
   await p.addInitScript(()=>{const k='unbound-days-v1';localStorage.setItem(k+'-backup-onboarding','deferred');if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'savings:profile:nhs':'yes','savings:shortlist:nhs-discounts':'yes',keep:'intact'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));});
-  const open=async()=>{await p.locator('[data-action=open]').click();await p.locator('.section-tabs [data-section=goals]').click();await p.locator('[data-planner-choice=forms]').click();await p.locator('.planner-category-card[data-planner-category=money]').click();await p.locator('.planner-card[data-planner-choice=savings]').click();};
+  const open=async()=>{await p.locator('[data-action=open]').click();await p.locator('.section-tabs [data-section=goals]').click();await p.locator('#planner-catalogue').waitFor();await p.locator('.planner-category-card[data-planner-category=money]').click();await p.locator('.planner-card[data-planner-choice=savings]').click();};
   const f=p.locator('.savings-finder');
   await p.goto(url,{waitUntil:'domcontentloaded'});await open();
   assert.equal(await f.locator('.sf-category-tile').count(),6);
