@@ -1,29 +1,29 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.385';
-import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.385';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.385';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.385';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.385';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.385';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.385';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.385';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.386';
+import {featureHelpIcon,installFeatureHelp,settingsHeading} from './feature-help.js?v=0.4.386';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.386';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.386';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.386';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.386';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.386';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.386';
 import {
   plannerTemplates,
   plannerCategories,
   plannerIcons,
   plannerCatalogueTools,
   plannerFlows,
-} from './templates.js?v=0.4.385';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.385';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.385';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.385';
+} from './templates.js?v=0.4.386';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.386';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.386';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.386';
 import {
   createSharedNotes,
   sharedNotesLauncher,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.385';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.385';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.385';
+} from './shared-notes.js?v=0.4.386';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.386';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.386';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -33,7 +33,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.385';
+} from './calendar-weather.js?v=0.4.386';
 import {
   newCovers,
   coverById,
@@ -41,22 +41,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.385';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.385';
+} from './cover-library.js?v=0.4.386';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.386';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.385';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.385';
+} from './note-media.js?v=0.4.386';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.386';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.385';
-import { createTaskSync } from './google-tasks.js?v=0.4.385';
+} from './event-colours.js?v=0.4.386';
+import { createTaskSync } from './google-tasks.js?v=0.4.386';
 import {
   lists as taskLists,
   setTaskDone,
@@ -73,18 +73,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.385';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.385';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.385';
-import { createTaskView } from './task-view.js?v=0.4.385';
-import { createTaskWidget } from './task-widget.js?v=0.4.385';
-import { createDictation } from './dictation.js?v=0.4.385';
-import * as Accounts from './accounts.js?v=0.4.385';
-import { mountAccounts } from './account-ui.js?v=0.4.385';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.385';
-import * as Gym from './gym.js?v=0.4.385';
-import * as PackGo from './pack-go.js?v=0.4.385';
-import { createMatrix } from './matrix.js?v=0.4.385';
+} from './tasks.js?v=0.4.386';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.386';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.386';
+import { createTaskView } from './task-view.js?v=0.4.386';
+import { createTaskWidget } from './task-widget.js?v=0.4.386';
+import { createDictation } from './dictation.js?v=0.4.386';
+import * as Accounts from './accounts.js?v=0.4.386';
+import { mountAccounts } from './account-ui.js?v=0.4.386';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.386';
+import * as Gym from './gym.js?v=0.4.386';
+import * as PackGo from './pack-go.js?v=0.4.386';
+import { createMatrix } from './matrix.js?v=0.4.386';
 import {
   dateKey,
   parseDate,
@@ -114,8 +114,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.385';
-import * as Google from './google.js?v=0.4.385';
+} from './calendar.js?v=0.4.386';
+import * as Google from './google.js?v=0.4.386';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -125,20 +125,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.385';
+} from './backup-recovery.js?v=0.4.386';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.385';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.385';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.385';
-import * as OneDrive from './onedrive.js?v=0.4.385';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.385';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.385';
-import * as Dropbox from './dropbox.js?v=0.4.385';
-import * as Box from './box.js?v=0.4.385';
-import { cloudConfig } from './cloud-config.js?v=0.4.385';
+} from './backup-reminder.js?v=0.4.386';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.386';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.386';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.386';
+import * as OneDrive from './onedrive.js?v=0.4.386';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.386';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.386';
+import * as Dropbox from './dropbox.js?v=0.4.386';
+import * as Box from './box.js?v=0.4.386';
+import { cloudConfig } from './cloud-config.js?v=0.4.386';
 import {
   notebookContent,
   sameNotebookValue,
@@ -149,8 +150,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.385';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.385';
+} from './sync.js?v=0.4.386';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.386';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -172,7 +173,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.385';
+} from './planning-builder.js?v=0.4.386';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -186,7 +187,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.385';
+} from './idea-workspace.js?v=0.4.386';
 import {
   isScheduled,
   isComplete,
@@ -196,23 +197,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.385';
+} from './rituals.js?v=0.4.386';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.385';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.385';
-import * as TravelPlanner from './travel-planner.js?v=0.4.385';
-import * as MealPlanner from './meal-planner.js?v=0.4.385';
+} from './quick-capture.js?v=0.4.386';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.386';
+import * as TravelPlanner from './travel-planner.js?v=0.4.386';
+import * as MealPlanner from './meal-planner.js?v=0.4.386';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.385';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.385';
+} from './budget-planner.js?v=0.4.386';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.386';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -5180,6 +5181,43 @@ window.addEventListener('online',()=>{if(!closed&&section==='calendar')refreshMi
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!closed&&section==='calendar')refreshMicrosoftVisible();});
 setInterval(()=>{if(!document.hidden&&!closed&&section==='calendar')refreshMicrosoftVisible();},300000);
 
+// Set-up is deliberately optional. No permission request or provider change
+// happens until the owner taps a specific connection button.
+function connectedServicesSetup(message='') {
+  rememberConnections(KEY,localStorage);
+  openModal('Make Ringbound yours',connectionSetupMarkup({
+    calendar:Google.connected(),tasks:Google.tasksConnected(),drive:Google.backupConnected(),
+    independent:Google.independentConnection(),dropbox:Dropbox.connected(),
+    oneDrive:OneDrive.connected(KEY),oneDriveAvailable:OneDrive.configured(),
+    backupProvider:state.settings.backupProvider,message,escape:esc,
+  }));
+}
+function offerNewAccountConnections(){
+  if(modal.open||hasSharedInvite()||launchQuickCapture||captureQuery.has('shopping')||captureQuery.has('quickNotes')||captureQuery.has('planning'))return;
+  if(shouldOfferConnections({user:Accounts.user,scope:KEY,storage:localStorage,blocked:accountLocked||storageCorrupt||externalChange||Accounts.recovery||Accounts.localOnlyAuth||!navigator.onLine}))
+    connectedServicesSetup();
+}
+const connectionReturnKey=()=>KEY+'-connections-return-v1';
+async function startSetupGoogle(button,drive){
+  if(!navigator.onLine||accountLocked||storageCorrupt||externalChange)throw Error('Reconnect to the internet or recover your notebook before connecting Google.');
+  // The broker validates both the selected Google account and notebook scope.
+  if(!expectedGoogleIdentity()&&!confirm('Connect the Google account you choose to this notebook?'))return;
+  button.disabled=true;
+  const status=document.querySelector('[data-connection-setup-status]');
+  if(status)status.textContent='Opening secure Google approval…';
+  try{
+    sessionStorage.setItem(connectionReturnKey(),String(Date.now()));
+    await independentGoogle.start({drive});
+  }catch(error){
+    try{sessionStorage.removeItem(connectionReturnKey());}catch{}
+    if(status)status.textContent=error.message;else toast(error.message);
+    button.disabled=false;
+  }
+}
+function takeSetupReturn(){
+  try{const key=connectionReturnKey(),at=Number(sessionStorage.getItem(key));sessionStorage.removeItem(key);return at>0&&Date.now()-at>=0&&Date.now()-at<600000;}catch{return false;}
+}
+
 function settings() {
   if(microsoftCalendar.status().connected&&!microsoftCalendar.status().calendars.length&&navigator.onLine)queueMicrotask(()=>microsoftCalendar.refresh(year()).then(paintMicrosoftCard));
   const notifications=renderBackgroundReminderSettings(state.settings,esc)
@@ -5188,6 +5226,7 @@ function settings() {
   openModal(
     'Your notebook settings',
     `<div class="settings-hub notebook-settings-hub">
+    <section class="hub-card hub-blue hub-wide"><h3>Connected services &amp; your storage</h3><p class="hub-hint">Set up Google and your own storage in one place.</p><button class="primary" data-action="connections-setup">Manage connections</button></section>
     <section class="hub-card hub-green">${settingsHeading('settings-handwriting','Handwriting','pen')}
       <div class="hub-actions"><button type="button" class="secondary" data-action="toggle-finger-drawing" aria-pressed="${fingerDrawingAllowed()}">${fingerDrawingAllowed()?'✓ Finger drawing on':'Allow finger drawing'}</button></div>
       <p class="hub-hint">Turn off for stylus palm rejection.</p>
@@ -7353,6 +7392,10 @@ document.addEventListener('click', async (e) => {
       case 'ritual-close-notebook':
         await finishDayRitual(true,b);
         break;
+      case 'connections-setup':
+        connectedServicesSetup();break;
+      case 'connections-google-drive': case 'connections-google-only':
+        await startSetupGoogle(b,data.action==='connections-google-drive');break;
       case 'settings':
         settings();
         break;
@@ -11096,7 +11139,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.385')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.386')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11326,7 +11369,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.385').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.386').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:saveNotebookPatch,
@@ -12223,8 +12266,17 @@ Google.configureIndependentConnection({retryMs:60000,cacheScope:()=>Accounts.use
 const independentCallback=new URLSearchParams(location.search).get('google-broker');
 if(independentCallback){
  const clean=new URL(location.href);clean.searchParams.delete('google-broker');history.replaceState(null,'',clean);
- independentGoogle.finish(independentCallback).then(ready=>{if(ready){Google.useIndependentConnection();return restoreAccountGoogle();}}).catch(e=>{googleRestoreError=e.message;toast(e.message);});
-}else if(Accounts.user||Google.independentConnection())restoreAccountGoogle().finally(recoverEventAfterGoogleReconnect);
+ const showSetup=takeSetupReturn();
+ independentGoogle.finish(independentCallback).then(async ready=>{
+  if(ready){Google.useIndependentConnection();await restoreAccountGoogle();}
+  if(showSetup&&!accountLocked&&!modal.open)connectedServicesSetup(ready?(Google.connected()?'Google connection confirmed.':'Connection approved; Google is still checking access.'):'Google setup could not be completed on this notebook. Please start again.');
+ }).catch(e=>{googleRestoreError=e.message;if(showSetup&&!modal.open&&!accountLocked)connectedServicesSetup(e.message);else toast(e.message);});
+}else if(Accounts.user||Google.independentConnection()){
+ // Do not wait for an unavailable cloud service to show the optional guide.
+ offerNewAccountConnections();
+ restoreAccountGoogle().finally(recoverEventAfterGoogleReconnect);
+}
+
 window.addEventListener('online', restoreAccountGoogle);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') restoreAccountGoogle();

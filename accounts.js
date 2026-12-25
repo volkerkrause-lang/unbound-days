@@ -1,7 +1,14 @@
-import {accountConfig} from './account-config.js?v=0.4.385';
-import {authStorage,googleLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.385';
+import {accountConfig} from './account-config.js?v=0.4.386';
+import {authStorage,googleLoginOptions,googleIdentityLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.386';
 let providerCredentials=null,providerAccount='';
-const captureProvider=(account,tokens)=>{providerAccount=account;providerCredentials=tokens;};
+const identityOnlyKey='ringbound-google-identity-signup-v1';
+function clearIdentityOnly(){try{sessionStorage.removeItem(identityOnlyKey);}catch{}}
+const captureProvider=(account,tokens)=>{
+ // The new signup flow is only for authentication. Never hand its provider
+ // token to the legacy notebook-cloud Google service.
+ try{const at=Number(sessionStorage.getItem(identityOnlyKey));if(at>0&&Date.now()-at>=0&&Date.now()-at<600000)return;}catch{}
+ providerAccount=account;providerCredentials=tokens;
+};
 export const googleCredentials=()=>providerAccount===user?.id?providerCredentials:null;
 export const clearGoogleCredentials=expected=>{if(!expected||providerCredentials===expected){providerCredentials=null;providerAccount='';}};
 export const configured=!!(accountConfig.supabaseUrl&&accountConfig.supabasePublishableKey);
@@ -10,7 +17,7 @@ let sdkError='';
 export let localOnlyAuth=false;
 if(configured){
  try{
- const {createClient}=await import('./supabase-client.js?v=0.4.385');
+ const {createClient}=await import('./supabase-client.js?v=0.4.386');
  const key='sb-'+new URL(accountConfig.supabaseUrl).hostname.split('.')[0]+'-auth-token';
  const readExisting=()=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
  const before=readExisting();
@@ -34,4 +41,9 @@ export const redirectURL=()=>new URL('./',location.href).href;
 export const result=async promise=>{const r=await promise;if(r.error)throw r.error;return r.data;};
 export async function role(){if(!client||!user)return 'user';const data=await result(client.from('profiles').select('role').eq('id',user.id).single());return data.role;}
 
-export async function signInGoogle(consent=false,birthdayContacts=false){return result(client.auth.signInWithOAuth(googleLoginOptions(redirectURL(),user?.email,consent,birthdayContacts)));}
+export async function signInGoogle(consent=false,birthdayContacts=false){clearIdentityOnly();return result(client.auth.signInWithOAuth(googleLoginOptions(redirectURL(),user?.email,consent,birthdayContacts)));}
+
+export async function signInGoogleIdentity(){
+ try{sessionStorage.setItem(identityOnlyKey,String(Date.now()));}catch{}
+ try{return await result(client.auth.signInWithOAuth(googleIdentityLoginOptions(redirectURL())));}catch(error){clearIdentityOnly();throw error;}
+}

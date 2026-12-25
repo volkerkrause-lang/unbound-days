@@ -4,6 +4,11 @@ export const birthdayContactsScope='https://www.googleapis.com/auth/contacts.rea
 export function googleLoginOptions(redirectTo,email,consent=false,birthdayContacts=false){
  return {provider:'google',options:{redirectTo,scopes:[...googleScopes,...(birthdayContacts?[birthdayContactsScope]:[])].join(' '),queryParams:{access_type:'offline',include_granted_scopes:'true',...(consent?{prompt:'consent'}:{}),...(email?{login_hint:email}:{})}}};
 }
+// New account creation requests identity only. Calendar, Tasks and Drive use
+// a separate, optional direct authorisation during first-run setup.
+export function googleIdentityLoginOptions(redirectTo){
+ return {provider:'google',options:{redirectTo,scopes:'openid email profile',queryParams:{prompt:'select_account'}}};
+}
 // Supabase persists its own session, but Google credentials belong on the server.
 export function authStorage(storage,captureProvider=()=>{}){return {
  getItem:key=>storage.getItem(key),removeItem:key=>storage.removeItem(key),
