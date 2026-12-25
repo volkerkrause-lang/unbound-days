@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.403';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.404';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
@@ -333,11 +333,11 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
   const setDictationState = state => {
     dictationState = state;
     micButton.dataset.state = state;
-    const active = ['starting','listening','reconnecting'].includes(state);
+    const active = ['starting','preparing','listening','reconnecting'].includes(state);
     micButton.setAttribute('aria-pressed', String(active));
-    micButton.setAttribute('aria-label', active ? 'Stop dictation' : state === 'error' ? 'Retry dictation' : 'Start dictation');
-    micLabel.textContent = state === 'listening' ? 'Stop' : state === 'starting' ? 'Starting…' : state === 'reconnecting' ? 'Reconnecting…' : state === 'error' ? 'Retry' : 'Dictate';
-    speechStatus.textContent = state === 'starting' ? 'Allow the microphone if asked.' : state === 'reconnecting' ? 'Reconnecting. Your words are kept.' : state === 'error' ? 'Tap Retry or use the keyboard microphone.' : '';
+    micButton.setAttribute('aria-label', active ? 'Stop dictation' : state === 'processing' ? 'Dictate again' : state === 'error' ? 'Retry dictation' : 'Start dictation');
+    micLabel.textContent = state === 'listening' ? 'Stop' : state === 'starting'||state==='preparing' ? 'Starting…' : state === 'reconnecting' ? 'Reconnecting…' : state === 'processing' ? 'Dictate again' : state === 'error' ? 'Retry' : 'Dictate';
+    speechStatus.textContent = state === 'starting' ? 'Allow the microphone if asked.' : state==='preparing'?'Preparing recognition in the background.':state==='processing'?'Microphone off; finishing the last phrase. Tap again to continue.':state === 'reconnecting' ? 'Reconnecting. Your words are kept.' : state === 'error' ? 'Tap Retry or use the keyboard microphone.' : '';
     micButton.classList.toggle('starting', state === 'starting');
     if (state === 'listening') micButton.classList.remove('starting', 'reconnecting', 'error');
     else micButton.classList.remove('recording');
@@ -500,7 +500,6 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
     if (action === 'remove-photo') { value.image = null; displayPhoto(); persist(); return; }
     if (action === 'dictate') {
       if (!dictation) { toast('Speech dictation is unavailable. Use the keyboard microphone.'); return; }
-      if (['starting','listening','reconnecting'].includes(dictationState)) { dictation.stop(); button.classList.remove('recording','reconnecting','starting'); return; }
       // Do not focus the textarea here: on Android that opens the IME and
       // obscures the capture controls. Speech recognition can update its value
       // without moving input focus.

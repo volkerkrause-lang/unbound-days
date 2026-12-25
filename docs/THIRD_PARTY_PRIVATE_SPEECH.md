@@ -25,3 +25,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Streaming private dictation
+
+Ringbound now uses the pinned [Vosk Browser 0.0.8](https://github.com/ccoreilly/vosk-browser) worker and [Vosk/Kaldi](https://alphacephei.com/vosk/) with the official [small English (US) 0.15 model](https://alphacephei.com/vosk/models) (Apache 2.0). The worker is extracted at build time from the integrity-pinned npm dependency. The public model zip is fetched at build time, SHA-256 checked and packaged as small same-origin static parts, with no runtime call to the model host. The model is cached on the device, and audio is only processed in memory by a private worker. The source worker retains its original embedded notices. Accuracy and speed vary across hardware, accents and background noise; local Vosk does not automatically add punctuation.

@@ -101,7 +101,7 @@ try{
   await second.waitFor({state:'hidden'});
   await page.waitForFunction(()=>window.testPromptSpeechStopped===2);
   await button('Create image with AI for side 2').click();
-  await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
+  await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;window.AudioContext=undefined;window.webkitAudioContext=undefined;});
   await second.getByRole('button',{name:'Dictate',exact:true}).click();
   await second.getByText(/Use the keyboard microphone/).waitFor();
   assert.equal(await second.getByLabel('What should the image show?').evaluate(el=>el===document.activeElement),true);

@@ -1,47 +1,53 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLocalSpeechEngine,normaliseAudio} from '../local-speech.js';
+import {createLocalSpeechEngine,normaliseAudio,createPhraseBuffer} from '../local-speech.js';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-const buffer={numberOfChannels:1,sampleRate:16000,length:4000,getChannelData:()=>new Float32Array(4000).fill(.1)};
+const voice=(n=4000)=>new Float32Array(n).fill(.1),silence=(n=6000)=>new Float32Array(n);
 function fixture(){
- let streams=[],workers=[],recorder;
+ let streams=[],workers=[],captures=[];
  class Worker{
   constructor(){workers.push(this);this.messages=[];}
   postMessage(msg){this.messages.push(msg);}
   terminate(){this.terminated=true;}
   reply(msg){this.onmessage({data:msg});}
  }
- class Recorder{
-  constructor(stream){recorder=this;this.stream=stream;this.state='inactive';this.mimeType='audio/wav';}
-  start(){this.state='recording';}
-  stop(){this.state='inactive';this.ondataavailable?.({data:new Blob(['fake audio'])});this.onstop?.();}
- }
- class Context{
-  resume(){return Promise.resolve();}
-  close(){return Promise.resolve();}
-  decodeAudioData(){return Promise.resolve(buffer);}
- }
+ class Context{resume(){return Promise.resolve();}close(){return Promise.resolve();}}
  const getStream=async()=>{const track={stopped:false,stop(){this.stopped=true;}},stream={track,getTracks:()=>[track]};streams.push(stream);return stream;};
- const Recognition=createLocalSpeechEngine({workerFactory:()=>new Worker(),getStream,Recorder,Context,setTimer:()=>1,clearTimer:()=>{}});
- return {Recognition,streams,workers,get recorder(){return recorder;}};
+ const capture=async(_context,_stream,push)=>{const c={push,stopped:false,stop(){this.stopped=true;return Promise.resolve();}};captures.push(c);return c;};
+ const Recognition=createLocalSpeechEngine({workerFactory:()=>new Worker(),getStream,capture,Context,setTimer:()=>1,clearTimer:()=>{}});
+ return {Recognition,streams,workers,captures,async say(){captures.at(-1).push(voice());captures.at(-1).push(silence());await tick();}};
 }
-test('prepares before taking mic, stops tracks immediately, transcribes only memory and reuses cached model on next field',async()=>{
- const f=fixture(),a=new f.Recognition(),b=new f.Recognition(),messages=[];
- a.onresult=e=>messages.push(e.results[0][0].transcript);a.start();
- assert.equal(f.streams.length,0);
- const w=f.workers[0],prep=w.messages[0];assert.equal(prep.type,'prepare');w.reply({id:prep.id});
- await tick();assert.equal(a.phase,'recording');assert.equal(f.streams.length,1);
- a.stop();assert.equal(f.streams[0].track.stopped,true);
- await tick();const request=w.messages.at(-1);assert.equal(request.type,'transcribe');assert.ok(request.pcm instanceof Float32Array);
- w.reply({id:request.id,text:'first priority'});await tick();assert.deepEqual(messages,['first priority']);
- b.onresult=e=>messages.push(e.results[0][0].transcript);b.start();await tick();assert.equal(f.workers.length,1);assert.equal(f.streams.length,2);
- b.stop();await tick();assert.ok(f.streams[1].track.stopped);w.reply({id:w.messages.at(-1).id,text:'second priority'});await tick();assert.deepEqual(messages,['first priority','second priority']);
+test('microphone opens before model ready; first phrase is delivered while recording, then stop drains remaining audio',async()=>{
+ const f=fixture(),a=new f.Recognition(),results=[];
+ a.onresult=e=>results.push(e.results.map(r=>r[0].transcript).join(' '));a.start();
+ assert.equal(f.streams.length,1,'microphone starts synchronously');await tick();
+ assert.equal(a.phase,'recording','recognition can capture while model is downloading');
+ const w=f.workers[0],prep=w.messages[0];await f.say();assert.equal(w.messages.length,1,'phrase queued in RAM pending model');
+ w.reply({id:prep.id});await tick();const first=w.messages.at(-1);assert.equal(first.type,'transcribe');assert.ok(first.pcm instanceof Float32Array);
+ w.reply({id:first.id,text:'first phrase'});await tick();assert.deepEqual(results,['first phrase']);assert.equal(a.phase,'recording');
+ f.captures.at(-1).push(voice());a.stop();assert.ok(f.streams[0].track.stopped);assert.equal(a.phase,'finishing');await tick();
+ const tail=w.messages.at(-1);assert.notEqual(tail.id,first.id);w.reply({id:tail.id,text:'last phrase'});await tick();assert.equal(a.phase,'finished');assert.deepEqual(results,['first phrase','first phrase last phrase']);
+ const b=new f.Recognition();b.start();await tick();assert.equal(f.workers.length,1);assert.equal(f.streams.length,2);b.abort();assert.ok(f.streams[1].track.stopped);
 });
-test('cancellation during preparation, recording or transcription never returns stale text or leaves mic on',async()=>{
+test('rapid stop, resume and stop preserves both phrases and acquires a new mic immediately',async()=>{
+ const f=fixture(),a=new f.Recognition();let final='';
+ a.onresult=e=>final=e.results.map(r=>r[0].transcript).join(' ');a.start();await tick();const w=f.workers[0];w.reply({id:w.messages[0].id});await tick();
+ f.captures.at(-1).push(voice());a.stop();assert.ok(f.streams[0].track.stopped);assert.equal(a.resume(),true);assert.equal(f.streams.length,2);await tick();assert.equal(a.phase,'recording');
+ const first=w.messages.at(-1);w.reply({id:first.id,text:'one'});await tick();assert.equal(final,'one');assert.equal(a.phase,'recording');
+ f.captures.at(-1).push(voice());a.stop();await tick();w.reply({id:w.messages.at(-1).id,text:'two'});await tick();assert.equal(final,'one two');assert.equal(a.phase,'finished');
+ assert.ok(f.streams.every(s=>s.track.stopped));
+});
+test('cancellation during preparation or transcription rejects stale results and releases every microphone',async()=>{
  const f=fixture(),a=new f.Recognition();let results=0;a.onresult=()=>results++;
- a.start();const w=f.workers[0],p=w.messages[0];a.abort();assert.ok(w.terminated);w.reply({id:p.id});await tick();assert.equal(f.streams.length,0);
- const b=new f.Recognition();b.onresult=()=>results++;b.start();const w2=f.workers[1];w2.reply({id:w2.messages[0].id});await tick();b.abort();assert.ok(f.streams[0].track.stopped);assert.equal(results,0);
- const c=new f.Recognition();c.onresult=()=>results++;c.start();await tick();c.stop();await tick();const latest=w2.messages.at(-1);assert.equal(latest.type,'transcribe');c.abort();assert.ok(w2.terminated);w2.reply({id:latest.id,text:'stale'});await tick();assert.equal(results,0);assert.ok(f.streams[1].track.stopped);
+ a.start();a.abort();await tick();assert.ok(f.streams[0].track.stopped);assert.equal(results,0);
+ const w=f.workers[0];w.reply({id:w.messages[0].id});await tick();
+ const b=new f.Recognition();b.start();await tick();await f.say();const old=w.messages.at(-1);b.onresult=()=>results++;b.abort();
+ const c=new f.Recognition();c.start();await tick();await f.say();w.reply({id:old.id,text:'stale'});await tick();const next=w.messages.at(-1);assert.notEqual(next.id,old.id);c.onresult=()=>results++;w.reply({id:next.id,text:'current'});await tick();assert.equal(results,1);c.abort();assert.ok(f.streams.every(s=>s.track.stopped));
+});
+test('warm-up never requests a microphone; silence does not trigger inference; long speech is bounded',async()=>{
+ const f=fixture(),warm=f.Recognition.warm();await tick();assert.equal(f.streams.length,0);f.workers[0].reply({id:f.workers[0].messages[0].id});await warm;
+ const chunks=[],buffer=createPhraseBuffer(pcm=>chunks.push(pcm));buffer.push(silence(20000));buffer.flush();assert.equal(chunks.length,0);
+ for(let i=0;i<20;i++)buffer.push(voice());assert.equal(chunks.length,1);assert.ok(chunks[0].length<=76000);buffer.flush();assert.equal(chunks.length,2);
 });
 test('audio capture is downsampled to mono 16 kHz',()=>{
  const samples=normaliseAudio({sampleRate:32000,length:8,numberOfChannels:2,getChannelData:i=>new Float32Array(8).fill(i===0?.25:.75)});

@@ -1,5 +1,5 @@
-import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.403';
-import {createDictation,pageDictation} from './dictation.js?v=0.4.403';
+import {personalAIProviders,getPersonalAIProvider,setPersonalAIProvider,personalAIOptions,personalAIAsksEveryTime} from './personal-ai.js?v=0.4.404';
+import {createDictation,pageDictation} from './dictation.js?v=0.4.404';
 
 const maxImage=16*1024*1024;
 const imageTypes=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/heic','image/heif'];
@@ -101,11 +101,11 @@ export function openPersonalAIImage({title='Create an image with AI',prefillChat
  let voice;
  const stopVoice=()=>voice?.dismissField(description);
  function voiceState(state){
-  const active=['starting','listening','reconnecting'].includes(state);
-  dictationLabel.textContent=active?'Stop dictation':'Dictate';
+  const active=['starting','preparing','listening','reconnecting'].includes(state);
+  dictationLabel.textContent=active?'Stop dictation':state==='processing'?'Dictate again':'Dictate';
   mic.setAttribute('aria-pressed',String(active));
   if(state!=='error')dictationStatus.textContent={
-   starting:'Starting microphone…',listening:'Listening…',reconnecting:'Reconnecting microphone…'
+   starting:'Starting microphone…',preparing:'Preparing recognition…',processing:'Microphone off. Finishing last phrase; tap Dictate again to continue.',listening:'Listening…',reconnecting:'Reconnecting microphone…'
   }[state]||'';
  }
  // Keep the caret on toolbar taps. When corrections are open, avoid

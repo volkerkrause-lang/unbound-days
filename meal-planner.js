@@ -1,12 +1,12 @@
-import {shoppingCaptureItems} from './quick-capture.js?v=0.4.403';
-import {pageDictation} from './dictation.js?v=0.4.403';
-import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.403';
-import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.403';
-import {featureHelpIcon} from './feature-help.js?v=0.4.403';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.403';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.403';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.403';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.403';
+import {shoppingCaptureItems} from './quick-capture.js?v=0.4.404';
+import {pageDictation} from './dictation.js?v=0.4.404';
+import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.404';
+import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.404';
+import {featureHelpIcon} from './feature-help.js?v=0.4.404';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.404';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.404';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.404';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.404';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 export const recipeCategories=['Breakfast','Lunch','Dinner','Snacks','Desserts','Uncategorised'];
@@ -266,7 +266,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     return `<details class="mp-ai-recipe mp-web-recipe" data-meal-web-panel${calendar?' data-meal-web-calendar':''}>
       <summary><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg> Find recipes on the web${featureHelpIcon('recipe-web','mp-recipe-help')}</summary>
       <div class="mp-ai-content">
-        <label>What would you like to cook?<input type="search" data-meal-web-query data-no-writing-tools maxlength="200" placeholder="e.g. easy chicken paella"></label>
+        <label>What would you like to cook?<input type="search" data-meal-web-query maxlength="200" placeholder="e.g. easy chicken paella"></label>
         <button type="button" class="mp-button" data-meal-web-search>Search in browser ↗</button>
         <p>Found a recipe? Copy the page link, then come back here.</p>
         <button type="button" class="mp-button mp-light" data-meal-web-paste>Paste link &amp; import</button>
@@ -553,11 +553,10 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
       if(!field||!button)return true;
       const speech=pageDictation();
       if(!speech){status.textContent='Use the microphone on your keyboard to dictate.';field.focus();return true;}
-      // iPad WebKit is more reliable with repeated single-utterance sessions.
-      const appleTouch=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
+      // Use the shared progressive recognition controller on every device.
       field.blur();field.setSelectionRange(field.value.length,field.value.length);
-      speech.start(field,button,{focusField:false,continuous:true,singleUtterance:appleTouch,maxLength:8000,inactivityMs:30000,isActive:()=>form.isConnected,
-        onStateChange:state=>{if(!status.isConnected)return;status.textContent=({starting:'Starting microphone…',listening:'Listening… tap Dictate again to stop.',reconnecting:'Keep speaking… reconnecting microphone.',idle:'Review your ingredients, then tap Add ingredients.',error:'Use the keyboard microphone or tap Dictate to retry.'})[state]||'';},
+      speech.start(field,button,{focusField:false,continuous:true,maxLength:8000,inactivityMs:30000,isActive:()=>form.isConnected,
+        onStateChange:state=>{if(!status.isConnected)return;status.textContent=({starting:'Starting microphone…',preparing:'Preparing recognition in the background…',processing:'Microphone off. Finishing last phrase; tap Dictate again to continue.',listening:'Listening… tap Dictate again to stop.',reconnecting:'Keep speaking… reconnecting microphone.',idle:'Review your ingredients, then tap Add ingredients.',error:'Use the keyboard microphone or tap Dictate to retry.'})[state]||'';},
         onMessage:message=>{if(status.isConnected)status.textContent=message;}});
       return true;
     }

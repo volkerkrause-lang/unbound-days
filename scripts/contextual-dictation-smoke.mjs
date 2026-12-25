@@ -29,23 +29,30 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
      const track={stopped:false,stop(){this.stopped=true;}};
      window.localTracks.push(track);return {getTracks:()=>[track]};
     }});
-    class Recorder{
-     constructor(){this.state='inactive';this.mimeType='audio/wav';}
-     start(){this.state='recording';}
-     stop(){this.state='inactive';this.ondataavailable?.({data:new Blob(['synthetic audio'])});this.onstop?.();}
-    }
     class Context{
+     constructor(){this.sampleRate=16000;this.destination={};}
      resume(){return Promise.resolve();}
      close(){return Promise.resolve();}
-     decodeAudioData(){return Promise.resolve({numberOfChannels:1,sampleRate:16000,length:4000,getChannelData:()=>new Float32Array(4000).fill(.1)});}
+     createMediaStreamSource(){return {connect(){},disconnect(){}};}
+     createGain(){return {gain:{value:1},connect(){},disconnect(){}};}
+     createScriptProcessor(){const node={connect(){},disconnect(){}};window.localCapture=node;return node;}
     }
+    window.localSpeak=(value,flush=true)=>{
+     window.nextTranscript=value;
+     const send=(count,amp)=>window.localCapture.onaudioprocess?.({inputBuffer:{numberOfChannels:1,sampleRate:16000,length:count,getChannelData:()=>new Float32Array(count).fill(amp)}});
+     send(4000,.1);if(flush)send(6000,0);
+    };
     const RealWorker=window.Worker;
     window.Worker=class{
-     constructor(url,...args){if(!String(url).includes('runtime-worker.mjs'))return new RealWorker(url,...args);window.localWorkers++;}
-     postMessage(msg){queueMicrotask(()=>this.onmessage?.({data:{id:msg.id,text:msg.type==='transcribe'?window.nextTranscript:undefined}}));}
+     constructor(url,...args){if(!String(url).includes('/speech/vosk/worker.js'))return new RealWorker(url,...args);window.localWorkers++;}
+     postMessage(msg){queueMicrotask(()=>{
+      if(msg.action==='load')this.onmessage?.({data:{event:'load',result:true}});
+      if(msg.action==='audioChunk')this.onmessage?.({data:{event:'partialresult',recognizerId:msg.recognizerId,result:{partial:window.nextTranscript||''}}});
+      if(msg.action==='remove')this.onmessage?.({data:{event:'result',recognizerId:msg.recognizerId,result:{text:window.nextTranscript||''},terminal:true}});
+     });}
      terminate(){this.terminated=true;}
     }
-    window.MediaRecorder=Recorder;window.AudioContext=Context;
+    window.AudioContext=Context;
    }
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[{id:'inline-writing-task',title:'Fictional writing task',notes:'Original typed note',date:'2026-12-25',done:false}],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[]}}));
@@ -77,9 +84,11 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    await checkGeometry(field);
    await dict.click();
    if(local){
-    await page.waitForFunction(()=>window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);
+    await page.waitForFunction(()=>window.localCapture?.onaudioprocess&&window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);
     assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');
-    await page.evaluate(value=>window.nextTranscript=value,values[i]);
+    await page.evaluate(value=>window.localSpeak(value),values[i]);
+    await page.waitForFunction(value=>Array.from(document.querySelectorAll('#modal textarea,#modal input')).some(el=>el.value===value),values[i]);
+    assert.equal(await dict.getAttribute('aria-label'),'Stop dictation','words arrive before stop');
     await dict.click();
     await page.waitForFunction(()=>window.localTracks.at(-1).stopped);
     await field.waitFor();await page.waitForFunction(value=>Array.from(document.querySelectorAll('#modal textarea,#modal input')).some(el=>el.value===value),values[i]);
@@ -102,8 +111,8 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   }
   await inputs[0].evaluate(el=>{el.focus();el.setSelectionRange(el.value.length,el.value.length);});await dict.click();
   if(local){
-   await page.waitForFunction(()=>window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);
-   await page.evaluate(()=>window.nextTranscript='another thought');
+   await page.waitForFunction(()=>window.localCapture?.onaudioprocess&&window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);
+   await page.evaluate(()=>window.localSpeak('another thought',false));
    await dict.click();await page.waitForFunction(()=>window.localTracks.at(-1).stopped);
    await page.waitForFunction(()=>document.querySelector('#modal [aria-label="Priority 1"]').value.includes('another thought'));
   }else{
@@ -126,16 +135,16 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.locator('[data-action="open"]').click();await page.locator('.day-ritual-card[data-action="open-day-ritual"]').click();
   assert.equal(await inputs[0].inputValue(),values[0]+' another thought');
   for(let i=1;i<inputs.length;i++)assert.equal(await inputs[i].inputValue(),values[i]);
-  await page.evaluate(()=>{window.testSpeechRecognition=window.SpeechRecognition;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
+  await page.evaluate(()=>{window.testSpeechRecognition=window.SpeechRecognition;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;if(!window.localTracks){window.testAudioContext=window.AudioContext;window.testWebkitAudioContext=window.webkitAudioContext;window.AudioContext=undefined;window.webkitAudioContext=undefined;}});
   if(!local){await inputs[2].focus();await dict.click();await page.getByText(/Speech dictation is unavailable/).waitFor();}
   assert.equal(await inputs[2].inputValue(),values[2]);
   await modal.getByRole('button',{name:'Back to calendar'}).click();
   await page.locator('.day-ritual-card[data-action="close-day-ritual"]').click();
   const evening=modal.getByLabel('What went well? What will you take from today?',{exact:true});
   await evening.scrollIntoViewIfNeeded();await evening.focus();await checkGeometry(evening);
-  await page.evaluate(()=>window.SpeechRecognition=window.testSpeechRecognition);
+  await page.evaluate(()=>{window.SpeechRecognition=window.testSpeechRecognition;if(window.testAudioContext){window.AudioContext=window.testAudioContext;window.webkitAudioContext=window.testWebkitAudioContext;}});
   await dict.click();
-  if(local){await page.waitForFunction(()=>window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);await page.evaluate(()=>window.nextTranscript='a useful reflection');await dict.click();await page.waitForFunction(()=>document.querySelector('#modal [aria-label="What went well? What will you take from today?"]').value==='A useful reflection');}
+  if(local){await page.waitForFunction(()=>window.localCapture?.onaudioprocess&&window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);await page.evaluate(()=>window.localSpeak('a useful reflection'));await page.waitForFunction(()=>document.querySelector('#modal [aria-label="What went well? What will you take from today?"]').value==='A useful reflection');await dict.click();await page.waitForFunction(()=>document.querySelector('#modal [aria-label="What went well? What will you take from today?"]').value==='A useful reflection');}
   else {await page.waitForFunction(()=>window.runs.at(-1)?.onresult&&window.microphoneOwner===window.runs.at(-1));await page.evaluate(()=>window.runs.at(-1).emit('a useful reflection'));await dict.click();}
   assert.equal(await evening.inputValue(),'A useful reflection');
   await modal.getByRole('button',{name:'Finish my day'}).click();

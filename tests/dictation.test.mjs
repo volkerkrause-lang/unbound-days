@@ -176,3 +176,18 @@ test('private-only diary dictation never silently falls back to browser speech',
  const api=createDictation({toast:m=>messages.push(m),identity:()=> 'diary',LocalRecognition:()=>null,Recognition:()=>{browserCalls++;return null;}});
  api.start(field,button,{preferLocal:true,requireLocal:true});assert.equal(browserCalls,0);assert.match(messages.at(-1),/Private dictation is unavailable/);api.destroy();
 });
+
+test('live browser stop accepts final words and a rapid third tap restarts only after release',async()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};globalThis.innerHeight=800;
+ const field=new Element(),button=new Element(),runs=[];
+ class Recognition{constructor(){runs.push(this);}start(){this.onstart?.();}stop(){this.stopped=true;}abort(){this.onend?.();}}
+ const api=createDictation({toast(){},identity:()=>1,Recognition:()=>Recognition});
+ const result=text=>({results:[Object.assign([{transcript:text}],{isFinal:true})]});
+ try{
+  api.start(field,button,{continuous:true,focusField:false});const first=runs[0];first.onresult(result('Hello'));
+  api.start(field,button);assert.equal(first.stopped,true);api.start(field,button);
+  first.onresult(result('Hello there'));assert.equal(field.value,'Hello there');
+  first.onend();assert.equal(runs.length,2);runs[1].onresult(result('again'));assert.equal(field.value,'Hello there again');
+  api.start(field,button);runs[1].onend();assert.equal(runs.length,2);assert.ok(!button.classes.has('recording'));
+ }finally{api.destroy();}
+});
