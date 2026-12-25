@@ -87,10 +87,10 @@ export function settingsHeading(id,title,glyph){
  return `<div class="hub-heading"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><h3>${escapeText(title)}</h3>${featureHelpIcon(id)}</div>`;
 }
 const escapeText = input => String(input).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function featureHelpIcon(id, extraClass='') {
+export function featureHelpIcon(id, extraClass='', {inline=false}={}) {
   const item=helpContent[id];
   if(!item)return '';
-  return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></button>`;
+  return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" ${inline?'data-inline-feature-help':'aria-haspopup="dialog"'} aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></button>`;
 }
 // Only an explicitly chosen recording creates an Audio instance. All other
 // explanations retain the existing browser speech synthesis behaviour.
@@ -142,7 +142,7 @@ export function createHelpNarrator(host=globalThis,onState=()=>{}) {
       else{engine.resume();set('playing');}
     }catch{stop();}
   }
-  return {play,stop,pause,resume,supports,get isPlaying(){return state==='playing'||state==='loading';},get state(){return state;},isSupported:supported};
+  return {play,stop,pause,resume,supports,get isPlaying(){return state==='playing'||state==='loading';},get state(){return state;},get currentTime(){return active?.kind==='audio'?active.media.currentTime||0:0;},isSupported:supported};
 }
 export function helpCompactSummaryMarkup(item){
   return '<ul class="help-summary-points">'+(item.bullets||[]).map(text=>'<li>'+escapeText(text)+'</li>').join('')+'</ul><p class="help-summary-ending">'+escapeText(item.ending||'')+'</p>';
@@ -162,9 +162,82 @@ export function updateNarrationToggle(button,playing,title){
 export function helpTranscriptMarkup(paragraphs){
   return '<details class="help-transcript"><summary>Read full transcript</summary><div>'+paragraphs.map(text=>'<p>'+escapeText(text)+'</p>').join('')+'</div></details>';
 }
+export const RITUAL_NARRATION_CUES=Object.freeze({
+  open:Object.freeze([
+    {at:0,target:'intro',label:'Open the Day'},
+    {at:13.28,target:'lookahead',label:'Look Ahead'},
+    {at:44.62,target:'today',label:"What's on Today"},
+    {at:49.62,target:'tasks',label:"Today's tasks"},
+    {at:56.12,target:'rituals',fallback:'today',label:'Daily Rituals'},
+    {at:66.80,target:'yesterday',label:'From yesterday'},
+    {at:76.37,target:'plan',label:'Make a plan'},
+    {at:78.54,target:'priorities',label:'Your priorities'},
+    {at:91.71,target:'intention',label:'Intention'},
+    {at:107.26,target:'finish',label:'Begin my day'}
+  ]),
+  close:Object.freeze([
+    {at:0,target:'intro',label:'Close the Day'},
+    {at:4.80,target:'accomplished',label:'What you accomplished'},
+    {at:15.07,target:'unfinished',label:'Anything unfinished?'},
+    {at:25.68,target:'reflection',label:'A line to remember'},
+    {at:42.53,target:'finish',label:'Finish my day'}
+  ])
+});
+export function ritualNarrationCue(mode,seconds){
+  return (RITUAL_NARRATION_CUES[mode]||[]).findLast(cue=>seconds>=cue.at)||null;
+}
 export function installFeatureHelp(doc=document,win=window) {
-  let anchor=null,panel=null,overlay=null,pinned=false,closeTimer=0,ignoreFocus=false,mobile=false;
+  let anchor=null,panel=null,overlay=null,pinned=false,closeTimer=0,ignoreFocus=false,mobile=false,inlineSlot=null,inlineSheet=null,inlineModal=null;
   const narrator=createHelpNarrator(win,updateAudio);
+  let guideTimer=0,guideTarget=null,guideMarker=null,guideCue=null,manualScrollUntil=0,headerStop=null;
+  const clearGuide=()=>{
+    win.clearInterval(guideTimer);guideTimer=0;
+    guideTarget?.classList.remove('ritual-guide-current');guideMarker?.remove();
+    guideTarget=guideMarker=guideCue=null;
+  };
+  function updateHeaderStop(playing){
+    if(!playing){headerStop?.remove();headerStop=null;return;}
+    if(headerStop?.isConnected)return;
+    const head=inlineModal?.querySelector('.modal-head'),close= head?.querySelector('[data-action="close-modal"]');
+    if(!head||!close)return;
+    headerStop=doc.createElement('button');headerStop.type='button';headerStop.className='ritual-header-stop';
+    headerStop.setAttribute('aria-label','Stop narration');headerStop.title='Stop narration';
+    headerStop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Stop</span>';
+    headerStop.addEventListener('click',()=>narrator.stop());
+    close.before(headerStop);
+  }
+  function followGuide(){
+    if(!inlineSheet||!inlineModal||narrator.state!=='playing')return;
+    const cue=ritualNarrationCue(anchor?.dataset.featureHelp,narrator.currentTime);
+    if(cue===guideCue&&(!cue||(guideTarget?.isConnected&&!guideTarget.closest('[hidden]'))))return;
+    guideCue=cue;
+    guideTarget?.classList.remove('ritual-guide-current');guideMarker?.remove();
+    guideTarget=guideMarker=null;
+    if(!cue)return;
+    const locate=key=>inlineSheet.querySelector('[data-ritual-guide-target="'+key+'"]');
+    const visible=node=>node&&!node.closest('[hidden]')&&node.getClientRects().length;
+    let target=locate(cue.target);
+    // Keep optional sections hidden if the user chose to hide them.
+    if(!visible(target)&&cue.fallback)target=locate(cue.fallback);
+    if(!visible(target))return;
+    guideTarget=target;target.classList.add('ritual-guide-current');
+    guideMarker=doc.createElement('div');guideMarker.className='ritual-guide-pointer';
+    guideMarker.setAttribute('role','status');guideMarker.setAttribute('aria-live','polite');
+    guideMarker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m-6-6 6 6 6-6"/></svg><span>Now explaining: '+escapeText(cue.label)+'</span>';
+    target.before(guideMarker);
+    const editing=doc.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
+    const recentScroll=win.performance.now()<manualScrollUntil;
+    const modalRect=inlineModal.getBoundingClientRect(),header=inlineModal.querySelector('.modal-head')?.getBoundingClientRect();
+    const top=Math.max(0,modalRect.top,header?.bottom||0)+8,bottom=Math.min(win.innerHeight,modalRect.bottom)-8;
+    const markerRect=guideMarker.getBoundingClientRect();
+    if(cue.target!=='intro'&&!editing&&!recentScroll&&(markerRect.top<top||markerRect.bottom+42>bottom)){
+      const reduce=win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      inlineModal.scrollBy({top:markerRect.top-top-6,behavior:reduce?'instant':'smooth'});
+    }
+  }
+  const userScroll=event=>{if(inlineModal?.contains(event.target))manualScrollUntil=win.performance.now()+3500;};
+  doc.addEventListener('wheel',userScroll,{passive:true,capture:true});
+  doc.addEventListener('touchmove',userScroll,{passive:true,capture:true});
   const selector='[data-feature-help]';
   const within=(node,target)=>!!node&&!!target&&node.contains(target);
   // A short touch landscape phone needs a bottom sheet as much as a
@@ -176,6 +249,18 @@ export function installFeatureHelp(doc=document,win=window) {
     if(!panel)return;
     const status=panel.querySelector('[data-help-status]'), listen=panel.querySelector('[data-help-listen]'), pause=panel.querySelector('[data-help-pause]'),stop=panel.querySelector('[data-help-stop]');
     const item=helpContent[anchor?.dataset.featureHelp],unavailable=state==='unavailable'||!narrator.supports(item?.audio);
+    if(inlineSlot){
+      const playing=['loading','playing'].includes(state);
+      updateHeaderStop(playing&&!unavailable);
+      // One active Stop stays in the existing sticky title bar, reachable
+      // while following the lower steps; do not duplicate it in the page.
+      listen.hidden=unavailable||playing;listen.textContent='Listen';
+      listen.setAttribute('aria-label','Listen');listen.setAttribute('aria-pressed','false');
+      status.textContent=unavailable?'Audio unavailable. Read the explanation.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':state==='ended'?'Finished':'';
+      if(state==='playing'){if(!guideTimer){followGuide();guideTimer=win.setInterval(followGuide,180);}}
+      else clearGuide();
+      return;
+    }
     status.textContent=unavailable?'Audio is unavailable. You can still read the explanation.':state==='loading'?'Loading explanation…':state==='playing'?'Playing explanation':state==='paused'?'Paused':state==='ended'?'Finished. Listen again if you like.':'';
     if(listen.classList.contains('narration-icon-button')){listen.hidden=unavailable;updateNarrationToggle(listen,['loading','playing'].includes(state),item?.title||'Close the Day');return;}
     listen.hidden=unavailable||['loading','playing','paused'].includes(state);listen.textContent=state==='ended'?'Replay':'Listen';
@@ -183,7 +268,7 @@ export function installFeatureHelp(doc=document,win=window) {
     stop.hidden=unavailable||!['loading','playing','paused'].includes(state);
   }
   function position(){
-    if(!panel||!anchor||mobile)return;
+    if(!panel||!anchor||mobile||inlineSlot)return;
     const r=anchor.getBoundingClientRect(),width=panel.offsetWidth,height=panel.offsetHeight;
     panel.style.left=Math.max(8,Math.min(win.innerWidth-width-8,r.left+r.width/2-width/2))+'px';
     const below=r.bottom+7;
@@ -191,7 +276,9 @@ export function installFeatureHelp(doc=document,win=window) {
   }
   function close(restore=false){
     win.clearTimeout(closeTimer);closeTimer=0;
-    const old=anchor;anchor=null;narrator.stop();panel?.remove();overlay?.remove();panel=overlay=null;pinned=false;
+    const old=anchor;anchor=null;clearGuide();manualScrollUntil=0;updateHeaderStop(false);narrator.stop();panel?.remove();overlay?.remove();panel=overlay=null;pinned=false;
+    if(inlineSlot){inlineSlot.hidden=true;inlineSheet?.classList.remove('ritual-help-open');inlineModal?.classList.remove('ritual-help-open');}
+    inlineSlot=inlineSheet=inlineModal=null;
     if(old){old.setAttribute('aria-expanded','false');old.removeAttribute('aria-controls');}
     if(restore&&old?.isConnected){ignoreFocus=true;old.focus({preventScroll:true});ignoreFocus=false;}
   }
@@ -199,35 +286,58 @@ export function installFeatureHelp(doc=document,win=window) {
     const item=helpContent[button.dataset.featureHelp]; if(!item)return;
     win.clearTimeout(closeTimer);
     if(anchor===button&&panel){if(pin)pinned=true;return;}
-    close();anchor=button;pinned=pin;mobile=narrow();
-    panel=doc.createElement('section');panel.className='feature-help-panel'+(mobile?' feature-help-sheet':'');panel.id='feature-help-popover';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','feature-help-title');panel.setAttribute('aria-describedby','feature-help-description');
-    const container=button.closest('dialog[open]')||doc.body;
+    close();anchor=button;pinned=pin;
+    // In an open daily ritual, help is part of the page, not a floating
+    // popover. The independent panel can remain open while the user follows
+    // the actual calendar controls and scrolls the notebook.
+    if(button.hasAttribute('data-inline-feature-help')){
+      inlineSheet=button.closest('[data-day-ritual-sheet]');
+      inlineSlot=inlineSheet?.querySelector('[data-ritual-help-slot]')||null;
+      inlineModal=inlineSlot?button.closest('dialog[open]'):null;
+    }
+    mobile=!inlineSlot&&narrow();
+    panel=doc.createElement('section');panel.className='feature-help-panel'+(inlineSlot?' feature-help-inline':mobile?' feature-help-sheet':'');panel.id='feature-help-popover';panel.setAttribute('role',inlineSlot?'region':'dialog');panel.setAttribute('aria-labelledby','feature-help-title');panel.setAttribute('aria-describedby','feature-help-description');
+    const container=inlineSlot||button.closest('dialog[open]')||doc.body;
     if(mobile){panel.setAttribute('aria-modal','true');overlay=doc.createElement('div');overlay.className='feature-help-scrim';overlay.addEventListener('click',()=>close(true));container.append(overlay);}
-    panel.innerHTML=`<div class="feature-help-head"><span class="feature-help-kicker">Your Ringbound guide</span><button type="button" data-help-close aria-label="Close explanation">×</button></div><h2 id="feature-help-title">${escapeText(item.title)}</h2><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}<div class="feature-help-audio">${item.compactAudio?narrationToggleMarkup('data-help-listen',item.title):'<button type="button" data-help-listen>Listen</button><button type="button" data-help-pause hidden>Pause</button><button type="button" data-help-stop hidden>Stop</button>'}</div><div class="feature-help-status" data-help-status role="status" aria-live="polite"></div>${item.transcript?helpTranscriptMarkup(item.transcript):''}`;
+    if(inlineSlot){
+      panel.innerHTML=`<span class="sr-only" id="feature-help-title">${escapeText(item.title)} narration</span><div class="ritual-inline-controls"><button type="button" data-help-listen aria-pressed="false">Listen</button><span data-help-status role="status" aria-live="polite"></span><button type="button" data-help-close aria-label="Close explanation">×</button></div><details class="ritual-inline-written"><summary>Read explanation</summary><div><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}${item.transcript?helpTranscriptMarkup(item.transcript):''}</div></details>`;
+    }else panel.innerHTML=`<div class="feature-help-head"><span class="feature-help-kicker">Your Ringbound guide</span><button type="button" data-help-close aria-label="Close explanation">×</button></div><h2 id="feature-help-title">${escapeText(item.title)}</h2><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}<div class="feature-help-audio">${item.compactAudio?narrationToggleMarkup('data-help-listen',item.title):'<button type="button" data-help-listen>Listen</button><button type="button" data-help-pause hidden>Pause</button><button type="button" data-help-stop hidden>Stop</button>'}</div><div class="feature-help-status" data-help-status role="status" aria-live="polite"></div>${item.transcript?helpTranscriptMarkup(item.transcript):''}`;
     container.append(panel);
-    if(container!==doc.body&&typeof panel.showPopover==='function'){
+    if(inlineSlot){
+      inlineSheet.classList.add('ritual-help-open');
+      inlineModal?.classList.add('ritual-help-open');
+      inlineSlot.hidden=false;
+    }
+    if(!inlineSlot&&container!==doc.body&&typeof panel.showPopover==='function'){
       panel.setAttribute('popover','manual');try{panel.showPopover();}catch{panel.removeAttribute('popover');}
     }
     anchor.setAttribute('aria-controls',panel.id);anchor.setAttribute('aria-expanded','true');
     panel.querySelector('[data-help-close]').addEventListener('click',()=>close(true));
-    panel.querySelector('[data-help-listen]').addEventListener('click',()=>{pinned=true;if(item.compactAudio&&narrator.isPlaying)narrator.stop();else narrator.play(item.text,item.audio);});
+    panel.querySelector('[data-help-listen]').addEventListener('click',()=>{pinned=true;if((inlineSlot||item.compactAudio)&&narrator.isPlaying)narrator.stop();else narrator.play(item.text,item.audio);});
     panel.querySelector('[data-help-pause]')?.addEventListener('click',()=>narrator.state==='paused'?narrator.resume():narrator.pause());
     panel.querySelector('[data-help-stop]')?.addEventListener('click',()=>narrator.stop());
     panel.addEventListener('toggle',position,true);
     panel.addEventListener('pointerenter',()=>win.clearTimeout(closeTimer));
     panel.addEventListener('pointerleave',e=>{if(!within(anchor,e.relatedTarget))scheduleClose();});
     updateAudio(narrator.supports(item.audio)?'idle':'unavailable');position();
-    if(auto&&!item.audio)narrator.play(item.text);
+    if(auto&&!inlineSlot&&!item.audio)narrator.play(item.text);
     if(mobile)panel.querySelector('[data-help-close]').focus({preventScroll:true});
   }
   function scheduleClose(){win.clearTimeout(closeTimer);if(!pinned)closeTimer=win.setTimeout(()=>{if(!within(panel,doc.activeElement)&&doc.activeElement!==anchor)close();},260);}
-  doc.addEventListener('pointerover',e=>{const button=e.target.closest?.(selector);if(button&&e.pointerType==='mouse'&&hover()&&!narrow()){win.clearTimeout(closeTimer);if(!within(button,e.relatedTarget))show(button);}});
+  doc.addEventListener('pointerover',e=>{const button=e.target.closest?.(selector);if(button&&!button.hasAttribute('data-inline-feature-help')&&e.pointerType==='mouse'&&hover()&&!narrow()){win.clearTimeout(closeTimer);if(!within(button,e.relatedTarget))show(button);}});
   doc.addEventListener('pointerout',e=>{const button=e.target.closest?.(selector);if(button===anchor&&!within(button,e.relatedTarget)&&!within(panel,e.relatedTarget))scheduleClose();});
-  doc.addEventListener('focusin',e=>{const button=e.target.closest?.(selector);if(button&&!ignoreFocus&&!narrow())show(button);else if(panel&&!within(panel,e.target)&&button!==anchor&&!pinned)close();});
+  doc.addEventListener('focusin',e=>{const button=e.target.closest?.(selector);if(button&&!button.hasAttribute('data-inline-feature-help')&&!ignoreFocus&&!narrow())show(button);else if(panel&&!within(panel,e.target)&&button!==anchor&&!pinned)close();});
   doc.addEventListener('click',e=>{
     const button=e.target.closest?.(selector);
-    if(button){e.preventDefault();e.stopPropagation();if(anchor===button&&pinned){close();return;}show(button,{pin:true,auto:narrow()});if(!mobile)panel?.querySelector('[data-help-listen]:not([hidden]),[data-help-close]')?.focus({preventScroll:true});return;}
-    if(panel&&!within(panel,e.target)&&!within(overlay,e.target))close();
+    if(button){e.preventDefault();e.stopPropagation();if(anchor===button&&pinned){close();return;}show(button,{pin:true,auto:narrow()});if(inlineSlot){
+        const listen=panel?.querySelector('[data-help-listen]:not([hidden])')||panel?.querySelector('[data-help-close]');
+        listen?.focus({preventScroll:true});
+        // On compact screens the panel is in the document flow below the
+        // artwork. Bring the controls into view rather than obscuring the
+        // calendar with a second window.
+        listen?.scrollIntoView({block:'nearest',inline:'nearest'});
+      }else if(!mobile)panel?.querySelector('[data-help-listen]:not([hidden]),[data-help-close]')?.focus({preventScroll:true});return;}
+    if(panel&&!inlineSlot&&!within(panel,e.target)&&!within(overlay,e.target))close();
   },true);
   doc.addEventListener('keydown',e=>{
     if(!panel)return;
@@ -238,7 +348,7 @@ export function installFeatureHelp(doc=document,win=window) {
       else if(!e.shiftKey&&doc.activeElement===last){e.preventDefault();first.focus();}
     }
   },true);
-  win.addEventListener('resize',()=>{if(panel&&mobile!==narrow())close();else position();});
+  win.addEventListener('resize',()=>{if(inlineSlot)return;if(panel&&mobile!==narrow())close();else position();});
   win.addEventListener('scroll',position,true);
   win.addEventListener('pagehide',()=>close());
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)close();});

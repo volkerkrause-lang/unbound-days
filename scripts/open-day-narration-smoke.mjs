@@ -2,8 +2,9 @@
 // including mobile no-autoplay, playback and cache without account access.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {assertRitualHelpGeometry,assertRitualHelpClosed,assertRitualGuideTarget} from './ritual-help-geometry.mjs';
 const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
-for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['phone',390,844,true],['phone-landscape',844,390,true]]){
+for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['small-phone',320,720,true],['phone',390,844,true],['phone-landscape',844,390,true]]){
   if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
   try{
@@ -60,7 +61,28 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.match(await today.innerText(),/Pack a bag/);assert.match(await today.innerText(),/Wrap gifts/);assert.match(await today.innerText(),/2 to do · 1 complete · 1 in priorities/);
   assert.doesNotMatch(await today.innerText(),/Prepare the table|Old task/);assert.match(await today.innerText(),/Daily Rituals/);assert.match(await today.locator('.ritual-today-habits').innerText(),/Drink water\s+0\/1/);
   if(touch)await sheet.locator('[data-feature-help=open]').tap();else await sheet.locator('[data-feature-help=open]').click();await panel.waitFor();assert.equal(await count(),1);
-  await listen(panel.getByRole('button',{name:'Listen',exact:true}));await panel.getByRole('button',{name:'Close explanation'}).click();
+  await assertRitualHelpGeometry(sheet,width,height);
+  assert.equal(await panel.locator('.ritual-inline-written').getAttribute('open'),null);
+  await listen(panel.getByRole('button',{name:'Listen',exact:true}));
+  await assertRitualGuideTarget(page,sheet,'open',13.5,'lookahead');
+  // Follow the narrated Look Ahead control without dismissing the guide.
+  await sheet.locator('.appointment-lookahead summary').click();
+  assert.ok(await sheet.locator('.appointment-lookahead').evaluate(el=>el.open));
+  assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused&&!!window.recordings.at(-1).getAttribute('src')));
+  for(const [time,target] of [[45,'today'],[50,'tasks'],[56.5,'rituals'],[67,'yesterday'],[76.6,'plan'],[79,'priorities'],[92,'intention'],[108,'finish']]){
+    await assertRitualGuideTarget(page,sheet,'open',time,target);
+  }
+  await assertRitualHelpGeometry(sheet,width,height);
+  const intention=sheet.locator('[data-ritual-guide-target=intention] textarea');
+  await intention.focus();await page.evaluate(()=>{const modal=document.querySelector('#modal'),scrollBy=modal.scrollBy.bind(modal);window.guideScrollCalls=0;modal.scrollBy=(...args)=>{window.guideScrollCalls++;return scrollBy(...args);};});
+  await assertRitualGuideTarget(page,sheet,'open',67.4,'yesterday');
+  assert.equal(await page.evaluate(()=>window.guideScrollCalls),0,'the guide never scrolls while a field is being edited');
+  const stickyStop=page.locator('#modal .modal-head').getByRole('button',{name:'Stop narration',exact:true});
+  assert.equal(await page.getByRole('button',{name:'Stop narration',exact:true}).filter({visible:true}).count(),1);
+  await stickyStop.click();
+  assert.equal(await sheet.locator('.ritual-guide-pointer,.ritual-guide-current').count(),0);
+  await listen(panel.getByRole('button',{name:'Listen',exact:true}));
+  await panel.getByRole('button',{name:'Close explanation'}).click();await assertRitualHelpClosed(sheet);
   assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused));
   await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await page.locator('.app-bar [data-action=settings]').click();await page.locator('#modal [data-action=how-to-use]').click();

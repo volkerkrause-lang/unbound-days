@@ -2,8 +2,9 @@
 // data, real microphone, remote account, or external service is used.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {assertRitualHelpGeometry,assertRitualHelpClosed,assertRitualGuideTarget} from './ritual-help-geometry.mjs';
 const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
-for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['phone',390,844,true],['phone-landscape',844,390,true]]){
+for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['small-phone',320,720,true],['phone',390,844,true],['phone-landscape',844,390,true]]){
  if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
  try{
@@ -54,9 +55,16 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.deepEqual(res,{status:206,n:16});await page.context().setOffline(false);
   assert.equal(await page.evaluate(url=>caches.match(url).then(x=>!!x),openURL),false,'opening Close has not fetched Open');
   await page.locator('[data-action=close-day-ritual]').click();
-  const sheet=page.locator('[data-day-ritual-sheet]');await tap(sheet.locator('[data-feature-help=close]'));await panel.waitFor();await written(panel);
-  assert.equal(await count(),2);await play(speaker,closeURL);
-  await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await stopped());
+  const sheet=page.locator('[data-day-ritual-sheet]');await tap(sheet.locator('[data-feature-help=close]'));await panel.waitFor();
+  assert.equal(await panel.locator('.ritual-inline-written').getAttribute('open'),null);
+  await panel.locator('.ritual-inline-written summary').click();await written(panel);await panel.locator('.ritual-inline-written summary').click();
+  assert.equal(await count(),2);await assertRitualHelpGeometry(sheet,width,height);await play(panel.getByRole('button',{name:'Listen',exact:true}),closeURL);
+  for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[43,'finish']])await assertRitualGuideTarget(page,sheet,'close',time,target);
+  // Follow the evening reflection while the recorded guide continues.
+  await sheet.getByLabel('What went well? What will you take from today?',{exact:true}).click();
+  assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused&&!!window.recordings.at(-1).getAttribute('src')));
+  await assertRitualHelpGeometry(sheet,width,height);
+  await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await stopped());await assertRitualHelpClosed(sheet);
   await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await page.locator('.app-bar [data-action=how-to-use]').click();
   const guide=page.locator('.notebook-guide');
