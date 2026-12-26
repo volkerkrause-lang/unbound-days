@@ -48,9 +48,38 @@ if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-por
  const browser=await launch();try{
  const page=await browser.newPage({viewport:{width:834,height:1194},hasTouch:true,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());await page.addInitScript(({config,record,scope,configKey,recordKey})=>{localStorage.setItem(scope+'-backup-onboarding','deferred');if(!localStorage.getItem(scope))localStorage.setItem(scope,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{[configKey]:JSON.stringify(config),[recordKey]:JSON.stringify(record)},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{config:made.config,record:envelope,scope,configKey:vaultConfigKey,recordKey:vaultRecordKey(e.id)});
- const book=await openDiary(page);await book.getByText('Link existing diary once',{exact:true}).waitFor();assert.equal(await book.locator('textarea[name=text]').count(),0);
+ const book=await openDiary(page);await book.getByText('Open an existing encrypted diary instead',{exact:true}).click();await book.getByText('Link existing diary once',{exact:true}).waitFor();assert.equal(await book.locator('textarea[name=text]').count(),0);
  await book.locator('[data-book-unlock] [name=credential]').fill(made.recoveryCode);await book.getByRole('button',{name:'Link this device',exact:true}).click();await book.locator('textarea[name=text]').waitFor();assert.equal(await book.locator('textarea[name=text]').inputValue(),'Existing encrypted memory');
  await page.reload();await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await book.locator('.rb-book-cover').waitFor();await book.locator('.rb-book-cover').click();await book.locator('textarea[name=text]').waitFor();assert.equal(await book.locator('textarea[name=text]').inputValue(),'Existing encrypted memory');assert.equal(await book.locator('[data-book-unlock]').count(),0);
  console.log('iPad existing vault: one-time link preserves data, next opening needs no recovery or lock');
+ }finally{await browser.close();}
+}
+
+// Regression for the actual reported iPad: a copied encrypted notebook has
+// an existing vault and entry but no device key. Start a fresh encrypted
+// diary only on explicit confirmation; the old ciphertext is preserved.
+if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-portrait'){
+ const made=await createUnprotectedVault(),e=newDiaryEntry(day,diaryPrefs(),'old-diary-entry');e.pages[0].text='Old private memory';
+ const envelope=await encryptRecord(made.key,made.config.id,e.id,e);
+ const browser=await launch();try{
+ const page=await browser.newPage({viewport:{width:834,height:1194},hasTouch:true,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
+ await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());await page.addInitScript(({config,record,scope,configKey,recordKey})=>{localStorage.setItem(scope+'-backup-onboarding','deferred');if(!localStorage.getItem(scope))localStorage.setItem(scope,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{[configKey]:JSON.stringify(config),[recordKey]:JSON.stringify(record)},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{config:made.config,record:envelope,scope,configKey:vaultConfigKey,recordKey:vaultRecordKey(e.id)});
+ const book=await openDiary(page),restart=book.locator('[data-book=restart-unlinked]');await restart.waitFor();
+ assert.equal(await book.locator('[data-book-unlock]').isVisible(),false,'no forced recovery form');
+ page.once('dialog',d=>d.dismiss());await restart.click();assert.equal(await book.locator('textarea[name=text]').count(),0,'cancel does not reset');
+ page.once('dialog',d=>d.accept());await restart.click();const field=book.locator('textarea[name=text]');await field.waitFor();assert.equal(await field.inputValue(),'');
+ await field.fill('New iPad diary entry');await book.getByRole('button',{name:'Save entry'}).click();
+ await page.waitForFunction(({id,scope,key})=>{try{return JSON.parse(JSON.parse(localStorage.getItem(scope)).entries[key]).id!==id;}catch{return false;}},{id:made.config.id,scope,key:vaultConfigKey},{timeout:15000});
+ const result=await page.evaluate(async({id,scope,recordKey,configKey})=>{
+ const m=await import('./diary-vault.js'),s=m.createVaultStorage(scope),c=await s.get('config'),p=await s.get('local-protection'),k=await m.openProtection(c,p),a=await s.get('retired-setup:'+id),rows=await s.list();
+ const entry=rows.find(r=>r.id.startsWith('record:')&&r.id!=='record:preferences'&&r.value?.envelope?.vault===c.id);
+ const state=JSON.parse(localStorage.getItem(scope));
+ return {fresh:c.id!==id,mode:p.mode,text:(await m.decryptRecord(k,c.id,entry.id.slice(7),entry.value.envelope)).pages[0].text,old:a.remoteRecords[recordKey],mirror:state.entries[recordKey],archive:state.entries[m.retiredVaultKey(id,'record:old-diary-entry')],current:state.entries[configKey],rows:JSON.stringify(rows.filter(r=>r.id.startsWith('record:')))};
+ },{id:made.config.id,scope,recordKey:vaultRecordKey(e.id),configKey:vaultConfigKey});
+ assert.equal(result.fresh,true);assert.equal(result.mode,'none');assert.equal(result.text,'New iPad diary entry');assert.deepEqual(JSON.parse(result.old),envelope);
+ assert.ok(!result.rows.includes('New iPad diary entry'));
+ assert.deepEqual(JSON.parse(result.archive),envelope);assert.equal(JSON.parse(result.mirror).retired,true);
+ await page.reload();await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await book.locator('.rb-book-cover').waitFor();await book.locator('.rb-book-cover').click();await field.waitFor();assert.equal(await field.inputValue(),'New iPad diary entry');assert.equal(await book.locator('[data-book-unlock]').count(),0);
+ console.log('iPad explicit fresh start: preserved earlier ciphertext, no recovery, new encrypted entry and reload passed');
  }finally{await browser.close();}
 }

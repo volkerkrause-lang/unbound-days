@@ -163,3 +163,23 @@ async function unlockDeviceMaterial(config,descriptor,{credentials=globalThis.na
 }
 
 export async function unlockWithDevice(config,descriptor,options){const raw=await unlockDeviceMaterial(config,descriptor,options);try{return await aes(raw);}finally{raw.fill(0);}}
+
+// Restart is only offered when a passwordless vault has no usable local
+// device wrapper. Explicit PIN/password/biometric locks are never bypassed.
+export function canRestartUnlinkedDiary(config,protection,deviceUnlock){
+ return validVault(config)&&config.defaultProtection==='none'&&!validProtection(protection,config)&&deviceUnlock?.vault!==config.id;
+}
+// Keep all ciphertext and legacy settings; only the active vault index changes.
+// Keys use a distinct namespace so archived records never appear in the new book.
+export const retiredVaultKey=(vault,id='config')=>vaultPrefix+'retired:'+vault+':'+id;
+export function archiveDiaryMirror(config,remote){
+ const patch={[retiredVaultKey(config.id)]:JSON.stringify(config)};
+ for(const [k,value] of Object.entries(remote||{})){
+  if(!k.startsWith(vaultPrefix+'record:'))continue;
+  const envelope=parseEnvelope(value);
+  if(envelope?.vault!==config.id||!envelope.cipher||!envelope.iv)continue;
+  patch[retiredVaultKey(config.id,'record:'+k.slice((vaultPrefix+'record:').length))]=value;
+  patch[k]=JSON.stringify({version:1,retired:true,vault:config.id,id:envelope.id});
+ }
+ return patch;
+}

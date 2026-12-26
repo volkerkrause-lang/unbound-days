@@ -87,3 +87,22 @@ test('five original heritage cover IDs and six writing choices preserve legacy p
  for(const font of Object.keys(diaryWritingFonts))assert.equal(diaryPrefs({font}).font,font);
  assert.equal(diaryPrefs({cover:47,font:'hand'}).cover,47);
 });
+
+test('unlinked no-lock diary may be restarted deliberately; PIN and biometric are never bypassed',async()=>{
+ const {canRestartUnlinkedDiary,archiveDiaryMirror,retiredVaultKey,vaultConfigKey,vaultRecordKey}=await import('../diary-vault.js');
+ const made=await createUnprotectedVault(),old=await encryptRecord(made.key,made.config.id,'old-entry',{text:'old secret'});
+ assert.equal(canRestartUnlinkedDiary(made.config,null,null),true);
+ assert.equal(canRestartUnlinkedDiary(made.config,made.protection,null),false);
+ assert.equal(canRestartUnlinkedDiary(made.config,null,{vault:made.config.id}),false);
+ const raw=await openProtectionMaterial(made.config,made.protection),pin=await makeProtection(made.config,raw,'pin','123456');raw.fill(0);
+ assert.equal(canRestartUnlinkedDiary(made.config,pin,null),false);
+ const legacy=await createVault('A private password');assert.equal(canRestartUnlinkedDiary(legacy.config,null,null),false);
+ const newer=await createUnprotectedVault(),foreign=await encryptRecord(newer.key,newer.config.id,'foreign',{text:'keep me'});
+ const source={[vaultConfigKey]:JSON.stringify(made.config),[vaultRecordKey('old-entry')]:JSON.stringify(old),[vaultRecordKey('foreign')]:JSON.stringify(foreign),'other':'unchanged'};
+ const patch=archiveDiaryMirror(made.config,source);
+ assert.deepEqual(JSON.parse(patch[retiredVaultKey(made.config.id)]),made.config);
+ assert.deepEqual(JSON.parse(patch[retiredVaultKey(made.config.id,'record:old-entry')]),old);
+ assert.equal(JSON.parse(patch[vaultRecordKey('old-entry')]).retired,true);
+ assert.equal(patch[vaultRecordKey('foreign')],undefined);assert.equal(patch.other,undefined);
+ assert.equal((await decryptRecord(await unlockVault(made.config,made.recoveryCode,{recovery:true}),made.config.id,'old-entry',JSON.parse(patch[retiredVaultKey(made.config.id,'record:old-entry')]))).text,'old secret');
+});
