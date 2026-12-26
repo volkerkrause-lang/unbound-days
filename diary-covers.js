@@ -1,7 +1,7 @@
 // Original diary designs inspired by historical journals. Existing notebook
 // cover artwork supplies the material texture; these new motifs are not
 // scans, replicas or quotations from the historical authors' actual covers.
-import {coverById} from './cover-library.js?v=0.4.409';
+import {coverById} from './cover-library.js?v=0.4.410';
 
 const historic=[
  {id:1001,base:40,theme:'pepys',name:'The London Chronicler',inspired:'Samuel Pepys',description:'Cognac calfskin · gilded corner tooling',tone:'dark',ribbon:'burgundy'},

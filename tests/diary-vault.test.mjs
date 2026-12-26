@@ -106,3 +106,15 @@ test('unlinked no-lock diary may be restarted deliberately; PIN and biometric ar
  assert.equal(patch[vaultRecordKey('foreign')],undefined);assert.equal(patch.other,undefined);
  assert.equal((await decryptRecord(await unlockVault(made.config,made.recoveryCode,{recovery:true}),made.config.id,'old-entry',JSON.parse(patch[retiredVaultKey(made.config.id,'record:old-entry')]))).text,'old secret');
 });
+
+test('selecting a designed diary cover retains the previously uploaded encrypted photo reference',async()=>{
+ const {selectDiaryCover,diaryPrefs}=await import('../diary-book.js');
+ const photo={id:'private-cover',type:'image/webp',cloud:{id:'encrypted-file'}};
+ const old=diaryPrefs({cover:1001,coverPhoto:photo,title:'Private diary'});
+ assert.equal(old.useCoverPhoto,true,'existing photo preference stays active on migration');
+ const next=selectDiaryCover(old,1004);
+ assert.equal(next.cover,1004);assert.equal(next.useCoverPhoto,false);assert.deepEqual(next.coverPhoto,photo);assert.equal(next.title,'Private diary');
+ assert.equal(diaryPrefs(next).useCoverPhoto,false);
+ assert.equal(diaryPrefs({...next,useCoverPhoto:true}).useCoverPhoto,true);
+ assert.throws(()=>selectDiaryCover(old,99999));
+});

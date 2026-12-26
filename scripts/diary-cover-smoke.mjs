@@ -29,7 +29,14 @@ for(const [name,width,height,touch] of opts){
   assert.equal(await settings.locator('.rb-other-covers .rb-cover-choice').count(),originalDiaryCovers.length);
   for(const c of heritageDiaryCovers){const tile=settings.locator('.rb-heritage-choice').filter({has:page.getByText(c.name,{exact:true})});assert.equal(await tile.count(),1);await tile.locator('.rb-book-cover-art').evaluate(el=>el.decode());assert.ok(await tile.locator('.rb-heritage-ornament').count());}
   if(['desktop','ipad-portrait','small-phone'].includes(name)){await settings.locator('.rb-heritage-fieldset').screenshot({path:'/tmp/rb408-gallery-'+name+'.png'});}
-  await settings.locator('[name=cover][value="1004"]').check();await settings.locator('[name=font]').selectOption('kalam');
+  // Tap the artwork itself, rather than the distant Save personalisation button.
+  const garden=settings.locator('.rb-heritage-choice').filter({has:page.getByText('The Garden Journal',{exact:true})});
+  if(touch)await garden.tap();else await garden.click();
+  await settings.getByText('The Garden Journal saved on this device.',{exact:true}).waitFor();
+  await book.locator('[data-book=cover]').click();await cover.waitFor();assert.equal(await cover.locator('.theme-potter').count(),1,'immediate cover selection without form submit');
+  await book.locator('[data-book=settings]').click();await settings.waitFor();
+  assert.equal(await settings.locator('[name=cover][value="1004"]').isChecked(),true);
+  await settings.locator('[name=font]').selectOption('kalam');
   assert.match(await settings.locator('[data-book-font-preview]').getAttribute('class'),/font-kalam/);
   await settings.locator('[data-book-font-preview]').evaluate(el=>document.fonts.load('24px "Ringbound Kalam"'));
   await settings.getByRole('button',{name:'Save personalisation'}).click();await book.locator('[data-book=cover]').click();await cover.waitFor();assert.equal(await cover.locator('.theme-potter').count(),1);
@@ -37,6 +44,23 @@ for(const [name,width,height,touch] of opts){
   if(['desktop','ipad-portrait','small-phone'].includes(name))await page.screenshot({path:'/tmp/rb408-cover-'+name+'.png',fullPage:true});
   await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.match(await field.evaluate(el=>getComputedStyle(el).fontFamily),/Ringbound Kalam/);
   await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await cover.waitFor();await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.equal(await book.locator('[data-book-unlock]').count(),0);
+  if(name==='small-phone'){
+   // A saved personal photo should not mask a newly selected design, but it
+   // must remain available to switch back to without uploading again.
+   await book.locator('[data-book=settings]').click();
+   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+QAAAABJRU5ErkJggg==','base64');
+   await book.locator('input[data-book-cover-upload]').setInputFiles({name:'personal-cover.png',mimeType:'image/png',buffer:png});
+   await book.getByRole('button',{name:'Use a designed cover instead'}).waitFor();
+   await book.locator('[data-book=cover]').tap();await cover.locator('[data-book-cover-photo]:not([hidden])').waitFor();
+   await book.locator('[data-book=settings]').tap();
+   const royal=book.locator('.rb-heritage-choice').filter({has:page.getByText('The Royal Journal',{exact:true})});
+   await royal.tap();await book.locator('[data-book=cover]').tap();await cover.locator('.theme-victoria').waitFor();assert.equal(await cover.locator('[data-book-cover-photo]').count(),0);
+   await book.locator('[data-book=settings]').tap();await book.getByRole('button',{name:'Use my saved cover photo'}).tap();
+   await book.locator('[data-book=cover]').tap();await cover.locator('[data-book-cover-photo]:not([hidden])').waitFor();
+   await book.locator('[data-book=settings]').tap();await book.getByRole('button',{name:'Use a designed cover instead'}).tap();
+   await book.locator('[data-book=cover]').tap();await cover.locator('.theme-victoria').waitFor();assert.equal(await cover.locator('[data-book-cover-photo]').count(),0);
+   console.log('small-phone: uploaded photo retained and switched to/from an instantly saved design');
+  }
   assert.deepEqual(errors,[]);console.log(name+': open without lock, five original covers, spine ribbon, font choice and reload passed');
  }finally{await browser.close();}
 }
