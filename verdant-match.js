@@ -1,6 +1,6 @@
 // Offline plant finder. Uses curated horticultural profiles, not AI-generated claims.
 // Care intervals are starting reminders to inspect condition, not watering instructions.
-import {samplePlants} from './verdant-analysis.js?v=0.4.411';
+import {samplePlants} from './verdant-analysis.js?v=0.4.412';
 
 const RHS = 'https://www.rhs.org.uk/';
 const ASPCA = 'https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/';

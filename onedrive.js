@@ -1,6 +1,6 @@
 // Personal OneDrive private backup authorisation only; never a live-sync provider.
-import {cloudConfig} from './cloud-config.js?v=0.4.411';
-import {MAX_BACKUP_BYTES} from './backup-recovery.js?v=0.4.411';
+import {cloudConfig} from './cloud-config.js?v=0.4.412';
+import {MAX_BACKUP_BYTES} from './backup-recovery.js?v=0.4.412';
 const SESSION='unbound-onedrive-oauth-v1',PREFIX='unbound-onedrive.';
 export const RETURN='unbound-onedrive-return-v1';
 const AUTH='https://login.microsoftonline.com/consumers/oauth2/v2.0/',GRAPH='https://graph.microsoft.com/v1.0';

@@ -185,3 +185,86 @@
 .rb-cover-surface.ink-ivory .rb-book-lettering,.rb-cover-surface.ink-ivory>small,.rb-lettering-preview.ink-ivory{color:#fff5df;text-shadow:0 -1px #fffdf8,0 1px #9a8772,0 2px 2px #342010}
 .rb-cover-surface.tone-light.ink-gold .rb-book-lettering,.rb-cover-surface.tone-light.ink-ivory .rb-book-lettering,.rb-cover-surface.tone-light.ink-gold>small,.rb-cover-surface.tone-light.ink-ivory>small{background:#463026bf;box-shadow:0 1px 3px #261a102f}
 .rb-cover-surface>small{max-width:85%;text-align:center;overflow-wrap:anywhere;line-height:1.35}
+
+/* Personalisation is a live miniature of the actual bound book, not a second
+   mock-up. The saving indicator stays next to the exit action. */
+.rb-diary-personalisation{padding:clamp(.55rem,2vw,1.15rem);max-width:880px;margin:auto}
+.rb-diary-personalisation h2{font-size:1.3rem;margin:0 0 .45rem}
+.rb-diary-personalisation [data-book-prefs]{gap:.4rem;margin:0}
+.rb-personalisation-preview{display:grid;grid-template-columns:minmax(0, .95fr) minmax(0,1fr);align-items:center;gap:clamp(.65rem,2vw,1.5rem);background:radial-gradient(ellipse at 26% 45%,#e5d4b9,#f9f1e5 68%);border:1px solid #deccb3;border-radius:12px;padding:.6rem .65rem}
+.rb-preview-scene{display:grid;place-items:center;padding:.25rem .35rem 1.4rem;min-width:0}
+.rb-personal-diary .rb-cover-preview-object{width:min(88%,190px);aspect-ratio:.73;min-height:0;max-height:none;border-radius:5px 11px 11px 5px;box-shadow:5px 6px 0 -2px #e8d9bf,8px 9px 0 -3px #aa8967,11px 14px 16px #3a231d38}
+.rb-cover-preview-object .rb-book-lettering{font-size:clamp(.78rem,2.7vw,1.7rem);max-width:88%}
+.rb-cover-preview-object .rb-cover-surface>small{font-size:clamp(.45rem,1.5vw,.7rem);margin-top:.5rem;letter-spacing:.09em}
+.rb-cover-preview-object .rb-book-cover-border{inset:7px}
+.rb-cover-preview-object .rb-book-cover-ribbon{width:13px;height:24px;bottom:-18px}
+.rb-personalisation-preview h3{font:600 clamp(.94rem,2.5vw,1.35rem)/1.25 Georgia,serif;color:#6b453a;margin:.35rem 0;overflow-wrap:anywhere}
+.rb-personalisation-preview small{font:600 .58rem var(--ui);letter-spacing:.12em;color:#806344}
+.rb-personalisation-preview p{font-size:.75rem;color:#775b46;margin:.3rem 0;line-height:1.4}
+.rb-diary-personalisation .rb-custom-section,.rb-diary-personalisation>details{min-width:0;border:1px solid #dccab0;padding:.35rem .65rem;margin:.35rem 0;background:#fffaf2;border-radius:9px}
+.rb-diary-personalisation .rb-custom-section summary{padding:.55rem .1rem;font-size:.91rem;color:#604432;min-height:38px}
+.rb-custom-section summary small{display:block;margin:.12rem 0 0 1rem;font:400 .73rem var(--ui);color:#80654d}
+.rb-diary-personalisation .rb-custom-section .rb-pref-grid{margin:.25rem 0 .7rem}
+.rb-diary-personalisation .rb-book-cover-actions{justify-content:flex-start;margin:.7rem 0}
+.rb-diary-personalisation .rb-cover-grid{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:.35rem}
+.rb-diary-personalisation .rb-writing-sample{background-color:var(--page-bg,#fff9ea);background-image:none;min-height:56px;padding:.55rem .7rem}
+.rb-diary-personalisation .rb-writing-sample.rule-lined{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--diary-size)*var(--diary-spacing) - 1px),#8e756a26 calc(var(--diary-size)*var(--diary-spacing) - 1px),#8e756a26 calc(var(--diary-size)*var(--diary-spacing)))}
+.rb-diary-personalisation .rb-writing-sample.rule-squared{background-image:linear-gradient(#8e756a24 1px,transparent 1px),linear-gradient(90deg,#8e756a24 1px,transparent 1px);background-size:20px 20px}
+.rb-diary-personalisation .rb-writing-sample.rule-dotted{background-image:radial-gradient(#8e756a60 .7px,transparent .8px);background-size:16px 16px}
+.rb-personalisation-footer{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;background:#fff9ed;padding:.55rem .15rem .35rem;border-top:1px solid #d8c4ac;box-shadow:0 -5px 8px #fff9edbb}
+.rb-personalisation-footer p{font:600 .76rem var(--ui);color:#496044;margin:0;flex:1;min-width:95px}
+.rb-personalisation-footer p[data-state=saving]{color:#84601e}
+.rb-personalisation-footer p[data-state=error]{color:#a23d38}
+.rb-personalisation-footer [data-book=back-to-diary]{background:linear-gradient(#785365,#5d394a);color:#fffaf0;border-color:#674052}
+.rb-diary-view-settings>.rb-book-status:empty{display:none}
+.rb-diary-view-settings>.rb-book-status{margin:.2rem 0;font-size:.74rem}
+.rb-diary-view-write{padding:.2rem .25rem}
+.rb-book-nav-compact{gap:.35rem;margin:.15rem 0 .45rem;flex-wrap:nowrap}
+.rb-personal-diary .rb-book-nav-compact>button,.rb-book-menu{flex:1 1 0;min-width:0}
+.rb-personal-diary .rb-book-nav-compact>button{min-height:36px;padding:.3rem .45rem}
+.rb-book-menu{position:relative;font:600 .83rem var(--ui)}
+.rb-book-menu>summary{display:flex;align-items:center;justify-content:center;min-height:36px;border:1px solid #d5bda7;border-radius:8px;background:linear-gradient(#fffcf4,#eee0ce);padding:.25rem .45rem;cursor:pointer;white-space:nowrap}
+.rb-book-menu>summary::-webkit-details-marker{display:none}.rb-book-menu>summary::after{content:' ▾';margin-left:.3rem}
+.rb-book-menu[open]>summary::after{content:' ▴'}
+.rb-book-menu>div{position:absolute;top:calc(100% + 4px);right:0;z-index:10;display:grid;gap:3px;min-width:165px;padding:.4rem;background:#fff9ec;border:1px solid #ccb89c;border-radius:9px;box-shadow:0 5px 14px #583b2c35}
+.rb-book-menu>div button{white-space:normal;text-align:left;min-height:36px;padding:.4rem}
+.rb-diary-view-write>.rb-book-status{font-size:.72rem;margin:.15rem .3rem;min-height:0}
+.rb-diary-view-write .rb-active-page{padding:.7rem clamp(.65rem,2vw,1.2rem)}
+.rb-diary-view-write .rb-active-page form[data-book-writing]{gap:.3rem;margin-top:.25rem}
+.rb-diary-view-write [data-book-writing] textarea{min-height:max(300px,46svh);width:100%;resize:vertical}
+.rb-writing-hint{font-size:.65rem;opacity:.69;line-height:1.25}
+.rb-diary-view-write .rb-active-page details{margin-top:.2rem;padding:.25rem 0;border-top-color:#a18a6038}
+.rb-diary-view-write .rb-active-page details summary{font-size:.78rem;padding:.35rem 0}
+.rb-diary-view-write .rb-book-media{border:0;margin:.2rem 0;padding:0}
+.rb-diary-view-write .rb-book-media details{margin:0}
+.rb-diary-view-write .rb-book-bottom{margin-top:.15rem}
+.rb-diary-view-write .rb-facing-page:not(:has(>p:not(:empty))){opacity:.9}
+@media(max-width:540px){
+ .rb-personalisation-preview{gap:.6rem;padding:.4rem}
+ .rb-personal-diary .rb-cover-preview-object{width:min(94%,145px)}
+ .rb-diary-personalisation .rb-custom-section,.rb-diary-personalisation>details{padding:.25rem .45rem}
+ .rb-diary-personalisation .rb-cover-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rb-diary-personalisation .rb-pref-grid{grid-template-columns:1fr}
+ .rb-personalisation-footer{padding:.45rem .1rem}
+ .rb-personalisation-footer [data-book=back-to-diary]{padding:.4rem .5rem;font-size:.75rem}
+ .rb-personal-diary .rb-book-nav-compact>button,.rb-book-menu>summary{font-size:.73rem}
+ .rb-diary-view-write [data-book-writing] textarea{min-height:max(270px,44svh)}
+}
+@media(max-height:500px) and (orientation:landscape){.rb-diary-view-write [data-book-writing] textarea{min-height:200px}.rb-personalisation-preview{grid-template-columns:minmax(0,.65fr) minmax(0,1fr)}.rb-personal-diary .rb-cover-preview-object{width:min(90%,105px)}}
+.rb-personalisation-preview [data-book-preview-status]{font-weight:600;color:#496044}
+.rb-personalisation-preview [data-book-preview-status][data-state=saving]{color:#84601e}
+.rb-personalisation-preview [data-book-preview-status][data-state=error]{color:#a23d38}
+/* The notebook's quick-task bubble must not obscure private diary controls. */
+.book-shell:has(.planner-mode-diary)>.task-widget{display:none!important}
+@media(max-width:540px){
+ .planner-mode-diary>.book-head{padding-top:.35rem;padding-bottom:.35rem;margin-bottom:.2rem}
+ .planner-mode-diary .planner-toolbar:has([data-planner-root]){margin:.15rem 0 .35rem}
+ .planner-mode-diary .planner-toolbar [data-planner-root]{min-height:34px;padding:.35rem .55rem;font-size:.79rem}
+}
+.rb-cover-surface.lettering-hand>small{font-family:'Ringbound Script',var(--hand),cursive;letter-spacing:.04em}
+.rb-cover-surface.lettering-modern>small{font-family:system-ui,sans-serif;letter-spacing:.06em}
+/* Inside the diary, the outer notebook's date ribbon is redundant. Keep
+   notebook navigation and the pin action on the closed diary, but reclaim
+   the heading's space while actively writing or personalising. */
+.book-shell:has(.planner-mode-diary)>.bookmark-today{display:none!important}
+.planner-mode-diary:has(.rb-diary-view-write,.rb-diary-view-settings)>.book-head{display:none}
