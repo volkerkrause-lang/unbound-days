@@ -1,8 +1,8 @@
-import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.420';
-import {diaryDate,diaryToday} from './diary.js?v=0.4.420';
-import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.420';
-import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.420';
-import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.420';
+import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.421';
+import {diaryDate,diaryToday} from './diary.js?v=0.4.421';
+import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.421';
+import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.421';
+import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.421';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>crypto.randomUUID();
 const clone=v=>structuredClone(v);
@@ -54,7 +54,7 @@ const readJson=s=>{try{return JSON.parse(s);}catch{return null;}};
 const mediaNames={print:'Photographic print',polaroid:'Polaroid',plain:'Full image'};
 export function createBookDiary({scope,remote,savePatch,render:refresh,toast,openCalendar,media,onDates=()=>{},dictationDismiss=()=>{},storage=createVaultStorage(scope),active=()=>true}){
  let config=null,key=null,deviceUnlock=null,protection=null,creating=null,loaded=false,loading=null,view='cover',prefs=diaryPrefs(),records=new Map(),envelopes=new Map(),dirty=new Set(),conflicts=[],currentId='',pageIndex=0,selectionDate=diaryToday(),pendingCopy=null,search='',month='',favourites=false,message='',recoveryCode='',pendingArchive=null;
- let coverSelection=0,letteringTimer=null,pendingLettering=false,letteringRevision=0,letteringSave=null,personalisationState="saved",settingsReturn="cover",requestedDate=false,syncing=false,editBaseline=null,openingCover=false,initializationFailed=false,restartAvailable=false,replacement=null;
+ let coverSelection=0,letteringTimer=null,pendingLettering=false,letteringRevision=0,letteringSave=null,personalisationState="saved",settingsReturn="cover",requestedDate=false,syncing=false,editBaseline=null,openingCover=false,coverAnimationCleanup=null,initializationFailed=false,restartAvailable=false,replacement=null;
  const lifecycle=new AbortController();
  let op=Promise.resolve(),syncTimer=null,idleTimer=null,saveTimer=null,pendingWrite=null,generation=0,rootNow=null,urls=[],binding=null,lockPending=false,editing=false,voice=null,inkFlush=null;
  const undo=new Map(),redo=new Map(),mediaUploads=new Map(),localAncestors=new Map(),disclosures=new Map();
@@ -134,11 +134,11 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    replacement=nextReplacement;config=made.config;protection=made.protection;deviceUnlock=null;restartAvailable=false;
    await activate(made.key);if(!pendingCopy)await create(selectionDate);
    void storage.requestPersistence();
-  })().finally(()=>{creating=null;});return creating;
+  })().finally(()=>{finishCoverAnimation();creating=null;});return creating;
  }
  async function unlock(credential,recovery=false){
   await initialize();if(!config)throw Error('Open the diary first.');
-  if(validProtection(protection,config)&&!recovery){const unlocked=await openProtection(config,protection,credential);if(!await animateCover())return;await activate(unlocked);return;}
+  if(validProtection(protection,config)&&!recovery){const unlocked=await openProtection(config,protection,credential);try{if(!await animateCover())return;await activate(unlocked);}finally{finishCoverAnimation();}return;}
   const raw=await unlockVaultMaterial(config,credential,{recovery});try{const unlocked=await importDiaryMaterial(raw);
    // An automatic local key is never copied to the cloud. A new browser can
    // trust this device using the original recovery code, without a daily password.
@@ -148,7 +148,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
     await storage.putMany(values);protection=p;restartAvailable=false;
    }
    if(!await animateCover())return;await activate(unlocked);
-  }finally{raw.fill(0);}
+  }finally{finishCoverAnimation();raw.fill(0);}
  }
  async function changeProtection(f){
   if(!key||!config)throw Error('Open your diary first.');
@@ -289,12 +289,13 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   await op;
  }
  async function lock(){
+  finishCoverAnimation();
   if(!key||lockPending||!protectedDiary())return;lockPending=true;dictationDismiss();try{await stopVoice();await inkFlush?.();await flush();await sync();}catch{lockPending=false;status('Diary could not lock safely until writing is saved.');return;}
   if(voice){try{voice.recorder.stop();voice.stream.getTracks().forEach(t=>t.stop());}catch{}voice=null;}
   document.querySelector('.rb-diary-print')?.remove();generation++;key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];undo.clear();redo.clear();pendingWrite=null;recoveryCode='';prefs=diaryPrefs();currentId='';view='cover';clearTimeout(idleTimer);cleanupUrls();lockPending=false;refresh();
  }
- function leave(){dictationDismiss();if(voice&&(!protectedDiary()||!prefs.lockOnLeave))void stopVoice();if(key&&protectedDiary()&&prefs.lockOnLeave)void lock();else if(key){void flush().catch(()=>{});cleanupUrls();}}
- function dispose(){lifecycle.abort();generation++;clearTimeout(saveTimer);clearTimeout(letteringTimer);pendingLettering=false;clearTimeout(syncTimer);clearTimeout(idleTimer);dictationDismiss();key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];pendingCopy=null;pendingWrite=null;recoveryCode='';binding?.abort();cleanupUrls();if(voice){try{voice.stream.getTracks().forEach(t=>t.stop());voice.recorder.stop();}catch{}voice=null;}}
+ function leave(){finishCoverAnimation();dictationDismiss();if(voice&&(!protectedDiary()||!prefs.lockOnLeave))void stopVoice();if(key&&protectedDiary()&&prefs.lockOnLeave)void lock();else if(key){void flush().catch(()=>{});cleanupUrls();}}
+ function dispose(){finishCoverAnimation();lifecycle.abort();generation++;clearTimeout(saveTimer);clearTimeout(letteringTimer);pendingLettering=false;clearTimeout(syncTimer);clearTimeout(idleTimer);dictationDismiss();key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];pendingCopy=null;pendingWrite=null;recoveryCode='';binding?.abort();cleanupUrls();if(voice){try{voice.stream.getTracks().forEach(t=>t.stop());voice.recorder.stop();}catch{}voice=null;}}
  function open(day=diaryToday()){setTimer();disclosures.set('navigation',false);selectionDate=diaryDate(day)?day:diaryToday();view='cover';message='';void initialize().then(()=>{if(rootNow?.isConnected)refresh();});return true;}
  function requestCopy({date,sections,sourceId,strokes=[]}){pendingCopy={date,sections:sections.map(s=>({...s,selected:true})),sourceId,strokes};selectionDate=date;view=key?'copy':'cover';if(loaded&&!config)void setupNoLock().catch(e=>status(e.message));return true;}
  function openDate(day){selectionDate=day;requestedDate=true;const e=orderedDiaryEntries(records.values()).find(x=>x.date===day);if(key&&e){currentId=e.id;pageIndex=0;view='write';requestedDate=false;}else view='cover';return true;}
@@ -309,13 +310,52 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
  function coverChoice(c){return '<label class="rb-cover-choice '+(c.theme?'rb-heritage-choice':'')+'"><input type="radio" name="cover" value="'+c.id+'" '+(c.id===prefs.cover&&!prefs.useCoverPhoto?'checked':'')+'><span class="rb-cover-sample">'+coverSurface(c,'My Diary',{thumbnail:true})+'</span><span class="rb-cover-choice-name">'+esc(c.name)+'</span>'+(c.inspired?'<span class="rb-cover-inspiration">Inspired by '+esc(c.inspired)+'</span><span class="rb-cover-description">'+esc(c.description)+'</span>':'')+'</label>';}
  function uiCover(preview=false){const cover=diaryCoverById(prefs.cover)||heritageDiaryCovers[0];
   return (preview?'<div class="rb-book-cover rb-cover-preview-object" role="img" aria-label="Current diary cover">':'<button type="button" class="rb-book-cover" data-book="open" aria-label="Open diary" title="Open diary">')+'<span class="rb-cover-inner-paper" aria-hidden="true"></span>'+coverSurface(cover,key?prefs.title:'My Diary',{photo:!!(key&&prefs.useCoverPhoto&&prefs.coverPhoto)})+'<i class="rb-book-cover-ribbon ribbon-'+esc(prefs.ribbon)+'" aria-hidden="true"></i>'+(preview?'</div>':'</button>');}
+ // The two-page spread exists only during the cover transition. The real
+ // single-page editor (and its encrypted record, inputs and media) is unchanged.
+ function finishCoverAnimation(){coverAnimationCleanup?.();}
  async function animateCover(){
-  const root=rootNow,button=root?.querySelector('.rb-book-cover'),face=button?.querySelector('.rb-cover-surface');
-  if(!root?.isConnected||!face||matchMedia('(prefers-reduced-motion: reduce)').matches||typeof face.animate!=='function')return true;
-  button.setAttribute('aria-busy','true');button.classList.add('rb-opening');
-  try{const animation=face.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-28deg)',offset:.25},{transform:'rotateY(-87deg)',offset:.76},{transform:'rotateY(-105deg)'}],{duration:2300,easing:'cubic-bezier(.32,.08,.4,1)',fill:'forwards'});await animation.finished.catch(()=>{});
-   return !!rootNow?.isConnected&&active()&&view==='cover';
-  }finally{if(button.isConnected){button.removeAttribute('aria-busy');button.classList.remove('rb-opening');}}
+  const root=rootNow,button=root?.querySelector('.rb-book-cover'),face=button?.querySelector('.rb-cover-surface'),scene=button?.closest('.rb-book-cover-scene');
+  if(!root?.isConnected||!face||!scene||matchMedia('(prefers-reduced-motion: reduce)').matches||typeof face.animate!=='function')return true;
+  if(coverAnimationCleanup)return false;
+  const bounds=button.getBoundingClientRect(),available=scene.clientWidth-20;
+  if(!bounds.width||!bounds.height||available<=0)return true;
+  const g=generation,p=key?page():null;
+  const paper=p?.paper||prefs.paper,rule=p?.rule||prefs.rule;
+  // Never copy private title, text, handwriting or images into the decorative preview.
+  const right=document.createElement('span'),leaf=document.createElement('span'),left=document.createElement('span');
+  for(const node of [left,right]){
+   node.className='rb-opening-paper paper-'+paper+' rule-'+rule;
+   node.setAttribute('aria-hidden','true');
+   node.style.setProperty('--opening-line-height',Math.max(15,prefs.size*prefs.spacing)+'px');
+  }
+  right.classList.add('rb-opening-right');left.classList.add('rb-opening-left');
+  leaf.className='rb-opening-leaf';leaf.setAttribute('aria-hidden','true');leaf.append(left);
+  button.append(right,leaf);
+  const animations=[];
+  const play=(element,frames,options)=>{const a=element.animate(frames,{fill:'forwards',...options});animations.push(a);return a.finished.catch(()=>{});};
+  const cleanup=()=>{for(const a of animations)a.cancel();right.remove();leaf.remove();button.removeAttribute('aria-busy');button.classList.remove('rb-opening');scene.classList.remove('rb-opening-scene');delete scene.dataset.bookOpeningPhase;coverAnimationCleanup=null;};
+  coverAnimationCleanup=cleanup;
+  let complete=false;
+  const present=()=>coverAnimationCleanup===cleanup&&rootNow===root&&button.isConnected&&active()&&view==='cover'&&generation===g&&!lifecycle.signal.aborted;
+  button.setAttribute('aria-busy','true');button.classList.add('rb-opening');scene.classList.add('rb-opening-scene');scene.dataset.bookOpeningPhase='opening';
+  const spreadScale=Math.min(1,available/(bounds.width*2));
+  const spreadTransform='translateX('+bounds.width*spreadScale/2+'px) scale('+spreadScale+')';
+  const rotation=[{transform:'rotateY(0deg)'},{transform:'rotateY(-28deg)',offset:.24},{transform:'rotateY(-92deg)',offset:.62},{transform:'rotateY(-180deg)'}];
+  const opening={duration:2300,easing:'cubic-bezier(.32,.08,.4,1)'};
+  try{
+   await Promise.all([play(face,rotation,opening),play(leaf,rotation,opening),play(button,[{transform:'none'},{transform:spreadTransform}],opening)]);
+   if(!present())return false;
+   scene.dataset.bookOpeningPhase='spread';
+   await play(button,[{transform:spreadTransform},{transform:spreadTransform}],{duration:600});
+   if(!present())return false;
+   scene.dataset.bookOpeningPhase='zoom';
+   // Centre the right-hand page and zoom towards its top writing area;
+   // clipping at the scene boundary prevents a transient horizontal scrollbar.
+   const zoomScale=Math.max(spreadScale,Math.min(3.4,available/bounds.width));
+   const zoomTop=Math.max(0,(zoomScale-1)*bounds.height/2);
+   await play(button,[{transform:spreadTransform},{transform:'translateY('+zoomTop+'px) scale('+zoomScale+')'}],{duration:1120,easing:'cubic-bezier(.42,0,.23,1)'});
+   complete=present();return complete;
+  }finally{if(!complete&&coverAnimationCleanup===cleanup)cleanup();}
  }
  async function openCover(){
   if(openingCover)return;openingCover=true;disclosures.set('navigation',false);
@@ -327,8 +367,8 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    if(!key)return;
    if(pendingCopy){view='copy';refresh();return;}
    if(current()){view='write';refresh();return;}
-   return create(diaryToday());
-  }finally{openingCover=false;}
+   return await create(diaryToday());
+  }finally{finishCoverAnimation();openingCover=false;}
  }
  const inkOptions=()=>Object.fromEntries(inkColours.map((c,i)=>[c,['Ink black','Blue','Burgundy','Forest','Gold','Ivory'][i]]));
  function writingFormat(inside=false){
@@ -600,6 +640,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   refresh();
  }
  function bind(root){
+  if(rootNow!==root||!root?.querySelector('.rb-book-cover.rb-opening'))finishCoverAnimation();
   rootNow=root;if(!root)return;binding?.abort();binding=new AbortController();const signal=binding.signal;
   cleanupUrls();void hydrate(root);bindInk(root,signal);
   const writing=root.querySelector('[data-book-writing] textarea');const sizeWriting=()=>{if(!writing?.isConnected)return;writing.style.height='auto';writing.style.height=Math.max(writing.scrollHeight,parseFloat(getComputedStyle(writing).minHeight)||0)+'px';};if(writing){sizeWriting();writing.addEventListener('input',sizeWriting,{signal});window.addEventListener('resize',sizeWriting,{signal});document.fonts?.ready.then(sizeWriting);}

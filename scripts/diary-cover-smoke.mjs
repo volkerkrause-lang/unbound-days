@@ -161,3 +161,45 @@ if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-por
  console.log('iPad fresh edition: prior diary generations hidden, encrypted older records retained, no PIN/recovery, fresh writing and settings passed');
  }finally{await browser.close();}
 }
+
+// The animation itself is exercised at real viewport geometries, even on
+// touch devices. The long-running personalisation tests above use reduced
+// motion on touch for speed; the actual closing/opening still respects it.
+for(const [name,width,height,touch] of opts){
+ if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
+ const browser=await launch();try{
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'no-preference',serviceWorkers:'block'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+  await page.addInitScript(()=>localStorage.setItem('unbound-days-v1-backup-onboarding','deferred'));
+  const book=await openDiary(page),cover=book.locator('[data-book=open]');await cover.waitFor();
+  await cover.click();
+  const scene=book.locator('[data-book-opening-phase=spread]');
+  await scene.waitFor({state:'attached'});
+  const geometry=await scene.evaluate(el=>{
+   const l=el.querySelector('.rb-opening-left').getBoundingClientRect(),r=el.querySelector('.rb-opening-right').getBoundingClientRect(),s=el.getBoundingClientRect();
+   return {left:l.left,leftRight:l.right,right:r.left,rightRight:r.right,lw:l.width,rw:r.width,sceneLeft:s.left,sceneRight:s.right,scroll:document.documentElement.scrollWidth,screen:innerWidth};
+  });
+  assert.ok(geometry.lw>50&&geometry.rw>50,'two real page surfaces');
+  assert.ok(geometry.leftRight<=geometry.right+12&&geometry.left<geometry.right,'left page precedes right page: '+JSON.stringify(geometry));
+  assert.ok(geometry.left>=geometry.sceneLeft-2&&geometry.rightRight<=geometry.sceneRight+2,'entire spread fits the available width: '+JSON.stringify(geometry));
+  assert.ok(geometry.scroll<=geometry.screen+2,'no horizontal scroll in spread');
+  if(['desktop','small-phone','ipad-portrait'].includes(name)){
+   // Freeze only the brief hold while capturing a screenshot, not the opening.
+   const paused=await scene.evaluate(el=>{const a=el.querySelector('.rb-book-cover').getAnimations().find(a=>a.playState==='running');if(!a)return false;a.pause();return true;});
+   try{if(paused)await page.screenshot({path:'/tmp/rb421-spread-'+name+'.png'});}finally{if(paused)await scene.evaluate(el=>el.querySelector('.rb-book-cover').getAnimations().find(a=>a.playState==='paused')?.play());}
+  }
+  await page.waitForFunction(previous=>{
+   const right=document.querySelector('[data-book-opening-phase=zoom] .rb-opening-right');
+   return right&&right.getBoundingClientRect().width>previous*1.27;
+  },geometry.rw);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'zoom is clipped to stage');
+  if(['desktop','small-phone'].includes(name))await page.screenshot({path:'/tmp/rb421-zoom-'+name+'.png'});
+  const field=book.locator('textarea[name=text]');await field.waitFor();
+  assert.equal(await book.locator('.rb-opening-paper,.rb-opening-leaf,[data-book-opening-phase]').count(),0,'transition removes decorative leaves');
+  assert.equal(await book.locator('.rb-active-page').count(),1,'one real writing page');
+  await field.fill('Written after the zoom.');assert.equal(await field.inputValue(),'Written after the zoom.');
+  assert.deepEqual(errors,[]);
+  console.log(name+': full spread → right page zoom → single editable page');
+ }finally{await browser.close();}
+}

@@ -419,3 +419,19 @@
  .rb-diary-contextual-writing .rb-control-target{font-size:.66rem;margin-right:auto}
  .rb-diary-contextual-writing .rb-control-recording:not([hidden]){flex-basis:100%;order:2;justify-content:flex-end}
 }
+
+/* A real cover opening, a transient flat spread, then the camera moves into
+   the right page. The decorative leaves are never part of the editor DOM. */
+.rb-book-cover-scene.rb-opening-scene{overflow:hidden;overflow:clip}
+.rb-personal-diary .rb-book-cover.rb-opening{will-change:transform;transform-origin:center center;transform-style:preserve-3d}
+.rb-opening-paper{position:absolute;inset:5px 5px 5px 8px;display:block;overflow:hidden;pointer-events:none;box-sizing:border-box;border:1px solid #c8b28a;border-radius:3px 12px 12px 3px;box-shadow:inset 5px 0 12px -7px #63452d8c,2px 3px 0 -1px #e1cda6,3px 5px 0 -2px #bca47b;backface-visibility:hidden}
+.rb-opening-right{z-index:1}
+.rb-opening-leaf{position:absolute;inset:0;z-index:3;transform-origin:left center;transform-style:preserve-3d;pointer-events:none;will-change:transform}
+.rb-opening-leaf::before{content:"";position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;border:1px solid #a78e61;border-radius:12px 5px 5px 12px;background:linear-gradient(90deg,#a88b5c,#e4d4aa 3%,#e3d0a7 97%,#b39b71);box-shadow:-4px 5px 8px #4a32272c}
+.rb-opening-left{inset:5px 5px 5px 8px;transform:rotateY(180deg) translateZ(1px);border-radius:12px 3px 3px 12px;box-shadow:inset -5px 0 12px -7px #63452d8c,-2px 3px 0 -1px #e1cda6,-3px 5px 0 -2px #bca47b}
+.rb-opening-paper::before{content:'';position:absolute;inset:12% 9% 5%;pointer-events:none}
+.rb-opening-paper.rule-lined::before{background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--opening-line-height,30px) - 1px),#8e756a36 calc(var(--opening-line-height,30px) - 1px),#8e756a36 var(--opening-line-height,30px))}
+.rb-opening-paper.rule-squared::before{background:linear-gradient(#8e756a24 1px,transparent 1px),linear-gradient(90deg,#8e756a24 1px,transparent 1px);background-size:20px 20px}
+.rb-opening-paper.rule-dotted::before{background:radial-gradient(#8e756a60 .7px,transparent .8px);background-size:16px 16px}
+.rb-opening-paper.paper-dark::before{opacity:.6}
+@media(prefers-reduced-motion:reduce){.rb-opening-paper,.rb-opening-leaf{display:none!important}}
