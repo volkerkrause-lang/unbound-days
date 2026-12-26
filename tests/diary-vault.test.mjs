@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVault,unlockVault,encryptRecord,decryptRecord,encryptMedia,decryptMedia,reconciliation,registerDeviceUnlock,unlockWithDevice,b64} from '../diary-vault.js';
+import {createVault,unlockVault,encryptRecord,decryptRecord,encryptMedia,decryptMedia,reconciliation,registerDeviceUnlock,unlockWithDevice,b64,createUnprotectedVault,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,validProtection,revealLocalRecovery} from '../diary-vault.js';
 import {newDiaryEntry,newDiaryPage,diaryPrefs,orderedDiaryEntries,copyDiarySections,normalizeDiaryEntry} from '../diary-book.js';
 const pass='Long example passphrase';
 test('passphrase/recovery wrap the same nonextractable key; encrypted records authenticate id, revision and ciphertext',async()=>{
@@ -40,5 +40,39 @@ test('entry dates can repeat, blank dates are excluded, pages keep IDs and copie
 });
 test('revision reconciliation keeps diverging records and detects known parent and matching revision',()=>{
  const old={revision:'a'},next={revision:'b',parent:'a'},other={revision:'c',parent:'a'};
- assert.equal(reconciliation({envelope:next,pending:true},old),'local');assert.equal(reconciliation({envelope:old,pending:false},next),'remote');assert.equal(reconciliation({envelope:next,pending:true},other),'conflict');assert.equal(reconciliation({envelope:next,pending:true},next),'same');
+ assert.equal(reconciliation({envelope:next,pending:true},old),'local');assert.equal(reconciliation({envelope:old,pending:false},next),'remote');assert.equal(reconciliation({envelope:next,pending:true},other),'conflict');assert.equal(reconciliation({envelope:{revision:'d',parent:'a'},pending:true,ancestors:['b']},next),'local');assert.equal(reconciliation({envelope:{revision:'d',parent:'a'},pending:true,ancestors:['b']},other),'conflict');assert.equal(reconciliation({envelope:next,pending:true},next),'same');
+});
+
+test('optional lock changes wrap the same master without changing encrypted diary data',async()=>{
+ const made=await createUnprotectedVault(),{key,config,protection,recoverySeal,recoveryCode}=made;
+ assert.equal(protection.mode,'none');assert.equal(protection.key.extractable,false);assert.equal(key.extractable,false);
+ assert.ok(validProtection(protection,config));assert.equal(await revealLocalRecovery(key,config,recoverySeal),recoveryCode);
+ const envelope=await encryptRecord(key,config.id,'entry-optional',{text:'A private memory'}),read=async k=>(await decryptRecord(k,config.id,'entry-optional',envelope)).text;
+ assert.equal(await read(await openProtection(config,protection)),'A private memory');
+ const copied=structuredClone(protection);assert.equal(await read(await openProtection(config,copied)),'A private memory');
+ let material=await openProtectionMaterial(config,protection);
+ const pin=await makeProtection(config,material,'pin','123456');material.fill(0);
+ assert.equal(pin.key,undefined);assert.ok(!JSON.stringify(pin).includes('123456'));await assert.rejects(openProtection(config,pin,'654321'));
+ assert.equal(await read(await openProtection(config,pin,'123456')),'A private memory');
+ material=await openProtectionMaterial(config,pin,'123456');const password=await makeProtection(config,material,'password','Another strong password');material.fill(0);
+ await assert.rejects(openProtection(config,password,'123456'));assert.equal(await read(await openProtection(config,password,'Another strong password')),'A private memory');
+ material=await openProtectionMaterial(config,password,'Another strong password');const none=await makeProtection(config,material,'none');material.fill(0);
+ assert.equal(await read(await openProtection(config,none)),'A private memory');assert.equal(await read(await unlockVault(config,recoveryCode,{recovery:true})),'A private memory');
+ assert.ok(!JSON.stringify(config).includes(recoveryCode));assert.ok(!JSON.stringify(config).includes('Another strong password'));assert.ok(!JSON.stringify(envelope).includes('A private memory'));
+});
+test('optional biometric mode wraps a real PRF key and never falls back to a UI-only lock',async()=>{
+ const {config,protection,key}=await createUnprotectedVault(),material=await openProtectionMaterial(config,protection);
+ const rawId=crypto.getRandomValues(new Uint8Array(24)),secret=crypto.getRandomValues(new Uint8Array(32)),cred=(x)=>({rawId:rawId.buffer,getClientExtensionResults:()=>({prf:{results:{first:x.slice().buffer}}})});
+ const options={credentials:{create:async()=>cred(secret),get:async()=>cred(secret)},origin:'https://ringbound.test',hostname:'ringbound.test'};
+ const bio=await makeProtection(config,material,'biometric','',options);material.fill(0);
+ assert.equal(bio.key,undefined);assert.equal(bio.mode,'biometric');const envelope=await encryptRecord(key,config.id,'bio',{text:'Private'});
+ assert.equal((await decryptRecord(await openProtection(config,bio,'',options),config.id,'bio',envelope)).text,'Private');
+ await assert.rejects(openProtection(config,bio,'',{...options,credentials:{get:async()=>cred(new Uint8Array(32))}}));
+});
+
+test('existing password diary migrates to no additional lock without rotating entries or recovery',async()=>{
+ const {config,key,recoveryCode}=await createVault(pass),envelope=await encryptRecord(key,config.id,'old-memory',{text:'Saved before update'});
+ const material=await unlockVaultMaterial(config,pass);const p=await makeProtection(config,material,'none');material.fill(0);
+ assert.equal((await decryptRecord(await openProtection(config,p),config.id,'old-memory',envelope)).text,'Saved before update');
+ assert.equal((await decryptRecord(await unlockVault(config,recoveryCode,{recovery:true}),config.id,'old-memory',envelope)).text,'Saved before update');
 });
