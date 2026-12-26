@@ -166,3 +166,7 @@
 .rb-cover-surface:has([data-book-cover-photo]:not([hidden]))>.rb-heritage-ornament{display:none}
 @media(min-width:901px) and (min-height:600px){.rb-personal-diary.rb-closed-diary .rb-book-cover{width:min(94%,calc(max(360px,100svh - 330px) * .73),520px)}}
 .rb-cover-surface.theme-potter>.rb-heritage-ornament{mix-blend-mode:multiply;filter:drop-shadow(0 1px .5px #5e552f55)}
+
+.rb-diary-link-options{max-width:460px;margin:.4rem auto;color:#705647;font-size:.82rem;text-align:center}
+.rb-diary-link-options summary{cursor:pointer;line-height:1.4;padding:.25rem .5rem}
+.rb-diary-link-options .rb-lock-panel{text-align:left}
