@@ -173,3 +173,15 @@
 
 .rb-cover-save-status{min-height:1.25em;margin:.1rem .2rem .45rem;font-size:.8rem;font-weight:600;color:#66482f}
 .rb-cover-choice:has(input:checked) .rb-cover-choice-name::after{content:" ✓";color:#6e4e31}
+.rb-lettering-fields{min-width:0;border:1px solid #ddc6a7;border-radius:10px;padding:.65rem;margin:.25rem 0 .8rem;background:#fbf4e8}
+.rb-lettering-fields legend{font:600 .94rem Georgia,serif;color:#76553c}
+.rb-lettering-preview{display:grid;justify-items:center;gap:.4rem;margin:.65rem 0 .25rem;padding:1rem .7rem;background:linear-gradient(115deg,#6b4031,#87583d 55%,#5c3429);border:1px solid #8e694a;border-radius:7px;box-shadow:inset 0 1px 5px #2f160b6b;color:#eacb8d;text-align:center;overflow-wrap:anywhere}
+.rb-lettering-preview strong{font:600 1.35rem Georgia,serif;text-shadow:0 1px #7d5427,0 2px 2px #341a12}
+.rb-lettering-preview small{font:600 .72rem Georgia,serif;max-width:100%;letter-spacing:.1em}
+.rb-cover-surface.lettering-hand .rb-book-lettering,.rb-lettering-preview.lettering-hand strong{font-family:'Ringbound Script',var(--hand),cursive;font-weight:700}
+.rb-cover-surface.lettering-modern .rb-book-lettering,.rb-lettering-preview.lettering-modern strong{font-family:system-ui,sans-serif;font-weight:600;letter-spacing:.015em}
+.rb-cover-surface.ink-gold .rb-book-lettering,.rb-cover-surface.ink-gold>small,.rb-lettering-preview.ink-gold{color:#f1d598;text-shadow:0 -1px #fff2c0,0 1px #8f601d,0 2px 2px #342010}
+.rb-cover-surface.ink-black .rb-book-lettering,.rb-cover-surface.ink-black>small,.rb-lettering-preview.ink-black{color:#211a18;text-shadow:0 -1px #0e0b09,0 1px #ae856a}
+.rb-cover-surface.ink-ivory .rb-book-lettering,.rb-cover-surface.ink-ivory>small,.rb-lettering-preview.ink-ivory{color:#fff5df;text-shadow:0 -1px #fffdf8,0 1px #9a8772,0 2px 2px #342010}
+.rb-cover-surface.tone-light.ink-gold .rb-book-lettering,.rb-cover-surface.tone-light.ink-ivory .rb-book-lettering,.rb-cover-surface.tone-light.ink-gold>small,.rb-cover-surface.tone-light.ink-ivory>small{background:#463026bf;box-shadow:0 1px 3px #261a102f}
+.rb-cover-surface>small{max-width:85%;text-align:center;overflow-wrap:anywhere;line-height:1.35}

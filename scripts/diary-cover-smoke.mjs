@@ -19,6 +19,7 @@ for(const [name,width,height,touch] of opts){
   const book=await openDiary(page),cover=book.locator('.rb-book-cover');await cover.waitFor();assert.equal(await book.locator('[data-book-unlock]').count(),0,'fresh diary does not require setup');
   assert.equal(await cover.locator('.rb-book-open').count(),0,'no obstructing open button');
   assert.equal(await cover.locator('.rb-cover-surface.theme-pepys').count(),1);
+  await page.waitForFunction(()=>{const b=document.querySelector('.rb-book-cover'),r=b?.querySelector('.rb-book-cover-ribbon');if(!b||!r)return false;const x=b.getBoundingClientRect(),y=r.getBoundingClientRect();return x.width>0&&getComputedStyle(r).position==='absolute'&&(y.left-x.left)/x.width<.2;});
   const ribbon=await cover.locator('.rb-book-cover-ribbon').evaluate(el=>({left:el.getBoundingClientRect().left,book:el.parentElement.getBoundingClientRect().left,w:el.parentElement.getBoundingClientRect().width}));
   assert.ok((ribbon.left-ribbon.book)/ribbon.w<.2,'ribbon is near the spine');
   await cover.click();
@@ -26,7 +27,7 @@ for(const [name,width,height,touch] of opts){
   const field=book.locator('textarea[name=text]');await field.waitFor();assert.equal(await book.locator('[data-book-unlock]').count(),0);await field.fill('A private memory in my own writing.');await book.getByRole('button',{name:'Save entry'}).click();
   await book.locator('[data-book=settings]').click();const settings=book.locator('form[data-book-prefs]');await settings.waitFor();
   assert.equal(await settings.locator('.rb-heritage-grid .rb-heritage-choice').count(),5);
-  assert.equal(await settings.locator('.rb-other-covers .rb-cover-choice').count(),originalDiaryCovers.length);
+  assert.equal(await settings.locator('.rb-cover-choice').count(),5);assert.ok(originalDiaryCovers.length>0,'original notebook assets not removed');
   for(const c of heritageDiaryCovers){const tile=settings.locator('.rb-heritage-choice').filter({has:page.getByText(c.name,{exact:true})});assert.equal(await tile.count(),1);await tile.locator('.rb-book-cover-art').evaluate(el=>el.decode());assert.ok(await tile.locator('.rb-heritage-ornament').count());}
   if(['desktop','ipad-portrait','small-phone'].includes(name)){await settings.locator('.rb-heritage-fieldset').screenshot({path:'/tmp/rb408-gallery-'+name+'.png'});}
   // Tap the artwork itself, rather than the distant Save personalisation button.
@@ -36,14 +37,25 @@ for(const [name,width,height,touch] of opts){
   await book.locator('[data-book=cover]').click();await cover.waitFor();assert.equal(await cover.locator('.theme-potter').count(),1,'immediate cover selection without form submit');
   await book.locator('[data-book=settings]').click();await settings.waitFor();
   assert.equal(await settings.locator('[name=cover][value="1004"]').isChecked(),true);
+  await settings.locator('[name=title]').fill('A life in pages');
+  await settings.locator('[name=coverName]').fill('My own inscription');
+  await settings.locator('[name=coverInk]').selectOption('gold');
+  await settings.locator('[name=coverFont]').selectOption('hand');
+  await settings.getByText('Personalisation saved on this device.',{exact:true}).waitFor();
+  await book.locator('[data-book=cover]').click();await cover.waitFor();
+  assert.equal(await cover.locator('.rb-book-lettering').innerText(),'A life in pages');
+  assert.equal(await cover.locator('small').innerText(),'My own inscription');
+  assert.equal(await cover.locator('.theme-potter.ink-gold.lettering-hand').count(),1);
+  await book.locator('[data-book=settings]').click();await settings.waitFor();
+  assert.equal(await settings.locator('[name=coverName]').inputValue(),'My own inscription');
   await settings.locator('[name=font]').selectOption('kalam');
   assert.match(await settings.locator('[data-book-font-preview]').getAttribute('class'),/font-kalam/);
   await settings.locator('[data-book-font-preview]').evaluate(el=>document.fonts.load('24px "Ringbound Kalam"'));
-  await settings.getByRole('button',{name:'Save personalisation'}).click();await book.locator('[data-book=cover]').click();await cover.waitFor();assert.equal(await cover.locator('.theme-potter').count(),1);
+  await settings.getByText('Personalisation saved on this device.',{exact:true}).waitFor();await book.locator('[data-book=cover]').click();await cover.waitFor();assert.equal(await cover.locator('.theme-potter').count(),1);
   assert.ok(await cover.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;}));
   if(['desktop','ipad-portrait','small-phone'].includes(name))await page.screenshot({path:'/tmp/rb408-cover-'+name+'.png',fullPage:true});
   await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.match(await field.evaluate(el=>getComputedStyle(el).fontFamily),/Ringbound Kalam/);
-  await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await cover.waitFor();await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.equal(await book.locator('[data-book-unlock]').count(),0);
+  await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await cover.waitFor();await cover.locator('.theme-potter.ink-gold.lettering-hand').waitFor();assert.equal(await cover.locator('.rb-book-lettering').innerText(),'A life in pages');assert.equal(await cover.locator('small').innerText(),'My own inscription');await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.equal(await book.locator('[data-book-unlock]').count(),0);
   if(name==='small-phone'){
    // A saved personal photo should not mask a newly selected design, but it
    // must remain available to switch back to without uploading again.
@@ -105,5 +117,30 @@ if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-por
  assert.deepEqual(JSON.parse(result.archive),envelope);assert.equal(JSON.parse(result.mirror).retired,true);
  await page.reload();await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await book.locator('.rb-book-cover').waitFor();await book.locator('.rb-book-cover').click();await field.waitFor();assert.equal(await field.inputValue(),'New iPad diary entry');assert.equal(await book.locator('[data-book-unlock]').count(),0);
  console.log('iPad explicit fresh start: preserved earlier ciphertext, no recovery, new encrypted entry and reload passed');
+ }finally{await browser.close();}
+}
+
+// Fresh edition regression: a real older vault descriptor, old encrypted
+// entry, legacy calendar diary and previous device-local storage must not
+// open another diary or demand a code. They remain untouched for rollback.
+if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-portrait'){
+ const made=await createUnprotectedVault(),e=newDiaryEntry(day,diaryPrefs(),'older-generation');e.pages[0].text='Earlier test journal';
+ const envelope=await encryptRecord(made.key,made.config.id,e.id,e),browser=await launch();
+ try{
+ const page=await browser.newPage({viewport:{width:834,height:1194},hasTouch:true,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
+ await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+ await page.addInitScript(({scope,config,record})=>{localStorage.setItem(scope+'-backup-onboarding','deferred');if(!localStorage.getItem(scope))localStorage.setItem(scope,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'note:diary:vault:config':JSON.stringify(config),'note:diary:vault:record:older-generation':JSON.stringify(record),'note:diary:2026-12-25':'{"text":"Old legacy entry"}'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{scope,config:made.config,record:envelope});
+ await page.goto(base,{waitUntil:'domcontentloaded'});
+ await page.evaluate(async({scope,config,record})=>new Promise((resolve,reject)=>{const req=indexedDB.open('ringbound-diary-encrypted-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('objects');req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('objects','readwrite'),store=tx.objectStore('objects');store.put(config,JSON.stringify([scope,'config']));store.put({envelope:record,pending:false},JSON.stringify([scope,'record:older-generation']));tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>reject(tx.error);};}),{scope,config:made.config,record:envelope});
+ await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();
+ const book=page.locator('.rb-personal-diary');await book.locator('.rb-book-cover').waitFor();
+ assert.equal(await book.getByText('Previous diary',{exact:true}).count(),0);assert.equal(await book.locator('[data-book-unlock]').count(),0);
+ await book.locator('.rb-book-cover').tap();const field=book.locator('textarea[name=text]');await field.waitFor();assert.equal(await field.inputValue(),'');
+ await field.fill('First fresh diary entry');await book.getByRole('button',{name:'Save entry'}).click();
+ await book.locator('[data-book=settings]').tap();assert.equal(await book.getByText('Previous diary',{exact:true}).count(),0);
+ await book.getByText('Diary protection · No additional lock',{exact:true}).waitFor();
+ const preserved=await page.evaluate(({scope})=>JSON.parse(localStorage.getItem(scope)).entries['note:diary:vault:record:older-generation'],{scope});
+ assert.deepEqual(JSON.parse(preserved),envelope);
+ console.log('iPad fresh edition: prior diary generations hidden, encrypted older records retained, no PIN/recovery, fresh writing and settings passed');
  }finally{await browser.close();}
 }

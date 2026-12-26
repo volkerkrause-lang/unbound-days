@@ -1,5 +1,5 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.410';
-import {shoppingListName} from './tasks.js?v=0.4.410';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.411';
+import {shoppingListName} from './tasks.js?v=0.4.411';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 // Keep the on-disk meal JSON string unchanged; decode validated records only for a three-way merge.
 const mealKey='meal-planner:data';

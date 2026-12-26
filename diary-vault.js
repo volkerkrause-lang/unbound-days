@@ -1,7 +1,8 @@
-// Ringbound diary v2. All private records and media use independently
+// Ringbound's single current diary edition. The earlier development diary is
+// deliberately isolated as a rollback archive, never written or opened by this edition. All private records and media use independently
 // authenticated AES-GCM ciphertext; no passphrase or raw key is persisted.
 const enc=new TextEncoder(),dec=new TextDecoder(),ITERATIONS=600000;
-export const vaultPrefix='note:diary:vault:';
+export const vaultPrefix='note:diary:current:';
 export const vaultConfigKey=vaultPrefix+'config';
 export const vaultRecordKey=id=>vaultPrefix+'record:'+id;
 export const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
@@ -47,7 +48,7 @@ export async function unlockVault(config,credential,options){const raw=await unl
    remain unchanged when the owner changes modes. A no-lock device retains a
    nonextractable WebCrypto wrapping key, never the raw master or recovery code. */
 const localAAD=(vault,mode)=>'ringbound-diary:local-protection:'+vault+':'+mode;
-export const protectionModes=Object.freeze({none:'No additional lock',pin:'PIN protection',password:'Password protection',biometric:'Biometric protection'});
+export const protectionModes=Object.freeze({none:'No additional lock',pin:'PIN protection',password:'Password protection',biometric:'Fingerprint / Face ID protection'});
 export function validProtection(p,config){return !!p&&p.version===1&&p.vault===config?.id&&Object.hasOwn(protectionModes,p.mode)&&(p.mode==='biometric'?p.device?.vault===config.id:!!p.wrapped?.iv&&!!p.wrapped?.cipher&&(p.mode==='none'?p.key?.type==='secret'&&p.key.extractable===false:typeof p.salt==='string'));}
 export async function makeProtection(config,raw,mode,credential='',options={}){
  if(!validVault(config)||raw.length!==32||!Object.hasOwn(protectionModes,mode))throw Error('Invalid diary protection.');
@@ -98,7 +99,7 @@ export async function decryptMedia(key,vault,id,blob,type='application/octet-str
 // Own account-scoped encrypted recovery store, independent of the notebook
 // cloud quota. Each transaction commits before any optional notebook mirror.
 export function createVaultStorage(scope){
- const db=()=>new Promise((resolve,reject)=>{const q=indexedDB.open('ringbound-diary-encrypted-v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('objects');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+ const db=()=>new Promise((resolve,reject)=>{const q=indexedDB.open('ringbound-diary-current-v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('objects');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
  const path=id=>JSON.stringify([scope,id]);
  async function transaction(mode,run){
   const database=await db();return new Promise((resolve,reject)=>{const t=database.transaction('objects',mode),s=t.objectStore('objects');let request;

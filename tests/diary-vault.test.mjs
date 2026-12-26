@@ -118,3 +118,15 @@ test('selecting a designed diary cover retains the previously uploaded encrypted
  assert.equal(diaryPrefs({...next,useCoverPhoto:true}).useCoverPhoto,true);
  assert.throws(()=>selectDiaryCover(old,99999));
 });
+
+test('current diary uses a new isolated namespace and keeps earlier diary data outside active records',async()=>{
+ const {vaultPrefix,vaultRecordKey,vaultConfigKey}=await import('../diary-vault.js');
+ assert.equal(vaultPrefix,'note:diary:current:');
+ assert.notEqual(vaultConfigKey,'note:diary:vault:config');
+ assert.notEqual(vaultRecordKey('preferences'),'note:diary:vault:record:preferences');
+ const {diaryPrefs,selectDiaryCover}=await import('../diary-book.js');
+ const p=diaryPrefs({title:'My own story',coverName:'Volker',coverInk:'gold',coverFont:'hand'});
+ assert.equal(p.coverName,'Volker');assert.equal(p.coverInk,'gold');assert.equal(p.coverFont,'hand');
+ const chosen=selectDiaryCover(p,1004);assert.equal(chosen.coverName,p.coverName);assert.equal(chosen.coverInk,p.coverInk);assert.equal(chosen.coverFont,p.coverFont);
+ assert.equal(diaryPrefs({coverInk:'invalid',coverFont:'invalid'}).coverInk,'match');
+});
