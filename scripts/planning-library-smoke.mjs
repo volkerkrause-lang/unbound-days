@@ -15,8 +15,8 @@ try{
   const open=async()=>{await page.goto(url,{waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().waitFor();if(firstOpen){assert.equal(artRequests.length,0,'fresh closed cover does not request library artwork');firstOpen=false;}await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('.planner-library').waitFor();};
   await open();
   const root=page.locator('#planner-catalogue'),cards=root.locator('[data-library-open]');
-  assert.equal(await cards.count(),15);assert.equal(await root.locator('.library-filter').count(),8);
-  assert.equal(await root.locator('.library-tool-picture').count(),13);
+  assert.equal(await cards.count(),16);assert.equal(await root.locator('.library-filter').count(),8);
+  assert.equal(await root.locator('.library-tool-picture').count(),14);
   assert.equal(await root.locator('.library-shortcuts').count(),0);
   assert.equal(await page.locator('[data-library-saved]').getAttribute('open'),null);
   for(const tool of availableApplications.filter(t=>t.picture)){

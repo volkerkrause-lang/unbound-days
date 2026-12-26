@@ -1,0 +1,112 @@
+[
+  {
+    "id": "rain-window",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -58.053321564799646,
+    "offlineLoopSegmentPeakDbFS": -18.460756708612067,
+    "offlineLoopSegmentRmsDbFS": -29.83382088695017
+  },
+  {
+    "id": "hearth",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -73.40703789890922,
+    "offlineLoopSegmentPeakDbFS": -18.74512157839115,
+    "offlineLoopSegmentRmsDbFS": -29.275756816691953
+  },
+  {
+    "id": "moonlit-ocean",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -66.22633397780484,
+    "offlineLoopSegmentPeakDbFS": -20.298515252952363,
+    "offlineLoopSegmentRmsDbFS": -30.976588830925422
+  },
+  {
+    "id": "forest-stream",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -37.167615406097525,
+    "offlineLoopSegmentPeakDbFS": -18.31980611641783,
+    "offlineLoopSegmentRmsDbFS": -28.689492313798567
+  },
+  {
+    "id": "winter-sanctuary",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -57.43994516947061,
+    "offlineLoopSegmentPeakDbFS": -17.99420492681126,
+    "offlineLoopSegmentRmsDbFS": -29.15494710785808
+  },
+  {
+    "id": "rainforest",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -34.185182194269515,
+    "offlineLoopSegmentPeakDbFS": -17.987894799662637,
+    "offlineLoopSegmentRmsDbFS": -29.9047686142832
+  },
+  {
+    "id": "night-train",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -51.22386577120639,
+    "offlineLoopSegmentPeakDbFS": -18.41646317807314,
+    "offlineLoopSegmentRmsDbFS": -27.02284092138157
+  },
+  {
+    "id": "summer-evening",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -50.05225420509092,
+    "offlineLoopSegmentPeakDbFS": -19.750981997439567,
+    "offlineLoopSegmentRmsDbFS": -30.432486059254543
+  },
+  {
+    "id": "deep-stillness",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -51.618758441769835,
+    "offlineLoopSegmentPeakDbFS": -13.943160883194441,
+    "offlineLoopSegmentRmsDbFS": -25.03940940128619
+  },
+  {
+    "id": "aurora",
+    "decodedSeconds": 80,
+    "channels": 2,
+    "mediaDuration": 80,
+    "htmlAudioPlayed": true,
+    "htmlAudioPaused": true,
+    "offlineLoopSeamStepDbFS": -49.095041892122126,
+    "offlineLoopSegmentPeakDbFS": -16.678746966415115,
+    "offlineLoopSegmentRmsDbFS": -27.29560424478393
+  }
+]

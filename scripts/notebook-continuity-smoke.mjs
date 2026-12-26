@@ -226,9 +226,12 @@ try{
   const nav=document.querySelector('.section-tabs'),target=nav?.querySelector('[data-action="manage-tabs"]');
   if(!nav?.isConnected||!target?.isConnected||nav.clientWidth===0)return false;
   nav.scrollLeft=0;
-  const box=target.getBoundingClientRect(),width=nav.getBoundingClientRect().width;
-  return nav.scrollWidth>nav.clientWidth&&box.width>0&&box.right<=width+nav.getBoundingClientRect().left+1&&box.left>=0;
+  const box=target.getBoundingClientRect(),frame=nav.getBoundingClientRect();
+  return nav.scrollWidth>nav.clientWidth&&target===nav.lastElementChild&&getComputedStyle(target).position!=='sticky'&&box.width>=44&&box.left>=frame.right-1;
  });
+ // The management icon lives at the end of the actual scrollable strip,
+ // rather than floating over the user's notebook tabs.
+ await mobile.locator(tabManager).scrollIntoViewIfNeeded();
  await mobile.locator(tabManager).click();
  await mobile.locator('[data-nav-manager-id="form:qa"] [data-nt-options]').click();
  await mobile.getByRole('button',{name:'Restore tab',exact:true}).click();

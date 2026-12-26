@@ -62,6 +62,7 @@ test('offline shell contains exactly the active relative resource graph, without
   // Browser-native ESM: import statements, exports from sibling modules, and
   // literal dynamic import routes. Match actual requested query strings.
   for(const match of js.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.\.?\/[^'"]+)['"]/g))await visit(match[1],url);
+  for(const match of js.matchAll(/new\s+URL\(\s*['"](\.\.?\/[^'"]+\.css(?:\?v=[\w.-]+)?)['"]\s*,\s*import\.meta\.url\s*\)/g))await visit(match[1],url);
  }
  for(const entry of entries){
   await visit(entry);

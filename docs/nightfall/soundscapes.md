@@ -1,0 +1,19 @@
+# Nightfall soundscapes • original content
+
+Ten original environmental soundscapes were created specifically for Ringbound using deterministic procedural sound design. No field recordings, externally sourced samples, identifiable protected compositions, melodic hooks, imitations or third-party voices are included. Aurora is non-musical atmospheric spectral texture. These are deliberately synthetic soundscapes, not documentary recordings. The generator is reproducible with NumPy, SciPy, FFmpeg and ffprobe, and requires no network. There are no playback-time AI requests or paid synthesis dependencies.
+
+## Format and validation
+
+Each soundscape contains 80.000 seconds of decoded stereo audio at 24 kHz, encoded as MPEG Layer III (48 kbps joint stereo), with Xing gapless metadata; ffprobe container duration includes 64 ms encoder-padding metadata (80.064 s). Total assets are 4,807,699 bytes (4.81 MB decimal); each file is about 481 kB. Playback may use native HTMLAudio loop; its exact gaplessness depends on the browser's media pipeline. No assertion of uninterrupted hardware playback is made.
+
+Decoded EBU R128 integrated loudness: all ten between −25.1 and −25.0 LUFS. Maximum decoded sample peak across tracks: −12.73 dBFS (individual peak ≤ 0.2311 full scale). The worst mathematical simultaneous peak of any three distinct sound layers at full gain is 0.661 (−3.59 dBFS); with narration another gain reduction is still needed. All tracks passed exact decoded duration, finite sample, peak, RMS and wrap seam checks. Differences between first/last one-second RMS windows are ≤1.37 dB; the largest boundary step is lower than the natural derivative bound defined by the verifier. Crossfades aren't needed in the PCM design: noise FFT beds are periodic, and transient events are modulo-wrapped. Playback timing, device interruption and actual gaplessness must still be verified on physical devices.
+
+The generation workflow uses independent deterministic seeds and broad spectral shading. The ocean has slow swells and foam, hearth rounded transient clusters, rain-window fine soft glass droplets, forest stream small burbles, winter cabin low muffled gusts, rainforest diffuse leaf droplets, night train subdued wheel texture, summer evening irregular distant stridulation-like chirps, deep stillness low rolling brown-spectrum noise and Aurora gently shifting non-tonal resonant noise bands.
+
+Machine-readable per-track byte lengths, SHA-256 checksums, duration, provenance and signal QA are in `audio/soundscapes-metadata.json`. `generate-soundscapes.py` recreates all files. The generator's peak and boundary assertions are reproduced each time.
+
+Visual spectrum and envelope inspection confirmed a distinct spectrum/envelope per sound. Physical headphone/speaker listening could not be performed in the coding environment; listening audition and physical iOS/Android audio lifecycle testing are outstanding. The included browser QA script, if run successfully, checks decoding/play/pause and audio buffer looping using actual assets, not placeholder audio.
+
+## Browser verification result
+
+Chromium Headless Shell 149 (official Chrome for Testing), 26 December 2026: 10/10 real MP3s successfully decoded in OfflineAudioContext to 80.000 seconds / two channels; all ten HTMLAudio elements loaded exact 80 s metadata, played (clock advanced) and paused. Playback was muted, so no human listening is implied. Offline buffer-loop rendered 100 ms either side of the wrap for all ten; peaks in these boundary segments were below −13.94 dBFS, with seam steps below −34.18 dBFS. Results are recorded in `soundscape-browser-qa.json` and reproduced by `verify-soundscapes-browser.py`. This tests native Chromium decode/play/pause and seamless PCM buffer wrapping; it does not guarantee a native HTMLMediaElement has no audible scheduling gap at repeat, nor test Safari, physical speakers or OS background behaviour.

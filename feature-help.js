@@ -97,6 +97,7 @@ export function featureHelpIcon(id, extraClass='', {inline=false,label=''}={}) {
 // Only an explicitly chosen recording creates an Audio instance. All other
 // explanations retain the existing browser speech synthesis behaviour.
 const activeNarrators=new WeakMap();
+export function stopHelpNarration(host=globalThis){activeNarrators.get(host)?.();}
 export function createHelpNarrator(host=globalThis,onState=()=>{}) {
   const engine=host.speechSynthesis, Speech=host.SpeechSynthesisUtterance;
   const supported=!!(engine&&Speech);
@@ -116,6 +117,7 @@ export function createHelpNarrator(host=globalThis,onState=()=>{}) {
     stop();
     if(!supports(audio)){set('unavailable');return false;}
     activeNarrators.get(host)?.();activeNarrators.set(host,stop);
+    if(typeof host.dispatchEvent==='function'&&typeof host.Event==='function')host.dispatchEvent(new host.Event('ringbound:help-playing'));
     try{
       if(audio){
         const media=new host.Audio(),record={kind:'audio',media};active=record;

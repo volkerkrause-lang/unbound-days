@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {nightfallSounds,nightfallStories} from '../nightfall-catalogue.js';
+const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
+const layouts=[['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['small-phone',320,720,true],['phone-landscape',844,390,true]];
+const offlineTest=process.env.NIGHTFALL_OFFLINE_TEST==='1';
+for(const [name,width,height,touch] of layouts){
+ if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
+ try{
+  const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:name==='small-phone',reducedMotion:'reduce',serviceWorkers:offlineTest?'allow':'block',timezoneId:'Europe/London'});
+  const page=await context.newPage(),errors=[],nightfallRequests=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('/nightfall'))nightfallRequests.push(r.url());});
+  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+  await page.addInitScript(()=>{
+   localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
+   const NativeAudio=window.Audio;window.nfTestAudio=[];window.Audio=class extends NativeAudio{constructor(...a){super(...a);window.nfTestAudio.push(this);}};
+  });
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  if(offlineTest){await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);}
+  assert.ok(!nightfallRequests.some(url=>url.includes('/nightfall.js')||url.includes('/nightfall/audio/')),'Nightfall lazy at startup');
+  const tap=el=>touch?el.tap():el.click();
+  await tap(page.locator('[data-action=open]').first());
+  await tap(page.locator('.section-tabs [data-section=goals]'));
+  await page.locator('#planner-search').fill('sleep');
+  await tap(page.locator('[data-library-open=nightfall]').first());
+  const nf=page.locator('[data-nightfall]');await nf.locator('.nf-nav').waitFor();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nf-nav')).display==='grid');
+  const act=(a,id)=>nf.locator('[data-nf-action="'+a+'"]'+(id?'[data-id="'+id+'"]':''));
+  const tab=t=>tap(nf.locator('[data-nf-action=tab][data-tab="'+t+'"]').first());
+  assert.equal(await page.evaluate(()=>window.nfTestAudio.length),0,'Opening never plays audio');
+  await tab('stories');assert.equal(await nf.locator('.nf-card').count(),10);
+  assert.equal(await nf.locator('.nf-card .nf-pending').count(),nightfallStories.filter(a=>!a.ready).length);
+  assert.equal(await nf.locator('.nf-card [data-nf-action=play]').count(),nightfallStories.filter(a=>a.ready).length);
+  if(name==='small-phone'||name==='desktop')await page.screenshot({path:'/tmp/nightfall-stories-'+name+'.png'});
+  await tab('sounds');assert.equal(await nf.locator('.nf-card').count(),10);
+  await nf.locator('[data-nf-search]').fill('rain on the window');assert.equal(await nf.locator('.nf-card').count(),1);
+  const rain=nightfallSounds.find(a=>a.id==='rain-window');
+  assert.ok(rain.ready);await tap(act('favourite',rain.id));await tap(nf.locator('[data-filter=favourites]'));assert.equal(await nf.locator('.nf-card').count(),1);
+  await tap(act('play',rain.id));await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.currentTime>.15&&a.readyState>=2),null,{timeout:15000});
+  assert.equal(await nf.locator('.nf-playing-scene.nf-scene-rain-window').count(),1);
+  assert.equal(await nf.locator('.nf-playing-scene .nf-motion').evaluate(el=>getComputedStyle(el).animationName),'none','reduced motion');
+  // New track from explicit gesture; no duplicate stream for a duplicate layer.
+  await nf.locator('[data-nf-search]').fill('');await tap(nf.locator('[data-filter=all]'));
+  await tap(act('layer','hearth'));await page.waitForFunction(()=>window.nfTestAudio.filter(a=>!a.paused&&a.currentTime>.1).length===2,null,{timeout:15000});
+  const count=await page.evaluate(()=>window.nfTestAudio.length);await tap(act('layer','hearth'));assert.equal(await page.evaluate(()=>window.nfTestAudio.length),count);
+  const timer=nf.locator('[data-nf-timer=sound]');
+  await tap(nf.locator('.nf-timer-details>summary'));await timer.locator('[name=timerMode]').selectOption('custom');await timer.locator('[name=minutes]').fill('1');await tap(timer.getByRole('button',{name:'Apply timer'}));
+  assert.match(await timer.locator('[data-nf-deadline]').innerText(),/Stops at/);
+  await tap(act('toggle-play'));await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));await tap(act('toggle-play'));await page.waitForFunction(()=>window.nfTestAudio.filter(a=>!a.paused).length===2);
+  await tap(act('dark'));assert.ok(await page.locator('.nf-black').isVisible());assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),2);await page.keyboard.press('Escape');assert.ok(!await page.locator('.nf-black').isVisible());
+  await nf.locator('[data-nf-save-mix] input').fill('Rain and fire');await tap(nf.locator('[data-nf-save-mix] button'));await nf.getByText('Rain and fire',{exact:true}).waitFor();
+  await tap(act('routine-save'));await tab('tonight');assert.ok(await nf.locator('.nf-inline-player').isVisible());assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),2);await tap(act('expand-player'));assert.ok(await nf.locator('.nf-playing-scene').isVisible());await tap(act('collapse-player'));assert.ok(await nf.locator('.nf-inline-player').isVisible());await nf.getByRole('button',{name:'Start bedtime'}).waitFor();
+  assert.ok(!await nf.getByRole('button',{name:'Start bedtime'}).isDisabled());
+  const geometry=await nf.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,buttons:[...el.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height).map(b=>b.getBoundingClientRect().height)}));
+  assert.ok(geometry.scroll<=geometry.width+2,'No horizontal overflow '+JSON.stringify(geometry));assert.ok(geometry.buttons.every(h=>h>=43),'Comfortable touch targets');
+  if(name==='small-phone'||name==='desktop')await page.screenshot({path:'/tmp/nightfall-playing-'+name+'.png',fullPage:true});
+  await tap(page.locator('.section-tabs [data-section=calendar]'));await page.locator('.nf-mini').waitFor();assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),2);await tap(page.locator('.nf-mini [data-nf-action=stop]'));await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));
+  // Optional evening entry retains the existing Close the Day flow and never autoplays.
+  await tap(page.locator('.bookmark-today'));await tap(page.locator('[data-action=close-day-ritual]'));await page.locator('.ritual-nightfall-entry').waitFor();await tap(page.locator('.ritual-nightfall-entry [data-action=open-nightfall]'));await nf.locator('.nf-nav').waitFor();assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),0);
+  // Opt-in local history and privacy; no notebook sync by default.
+  await tab('tonight');await tap(nf.locator('.nf-settings>summary'));const history=nf.locator('[data-nf-pref=historyEnabled]');assert.equal(await history.isChecked(),false);await history.check();assert.equal(await nf.locator('[data-nf-pref=syncEnabled]').isChecked(),false);
+  await tab('sounds');await nf.locator('[data-nf-search]').fill('rain on the window');await tap(act('play',rain.id));await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.currentTime>.1));await tap(act('stop'));assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1-nightfall-v1')).history.some(x=>x.id==='rain-window')));
+  if(name==='desktop'){
+   // Verify each original sound has its own static cover and distinct motion.
+   await page.emulateMedia({reducedMotion:'no-preference'});await nf.locator('[data-nf-search]').fill('');
+   const motion=new Set();
+   for(const a of nightfallSounds.filter(a=>a.ready)){
+    await tap(act('play',a.id));await page.waitForFunction(()=>document.querySelector('.nf-playing .nf-motion')&&getComputedStyle(document.querySelector('.nf-playing .nf-motion')).animationName!=='none');
+    const scene=nf.locator('.nf-playing-scene'),name=await scene.locator('.nf-motion').evaluate(el=>getComputedStyle(el).animationName);motion.add(name);
+    await scene.locator('img').evaluate(el=>el.decode());await tap(act('stop'));
+   }
+   assert.equal(motion.size,10);await page.emulateMedia({reducedMotion:'reduce'});
+   await nf.locator('[data-nf-search]').fill('rain on the window');
+  }
+  if(offlineTest){
+   await tap(act('download',rain.id));await nf.getByText('✓ Downloaded',{exact:true}).waitFor({timeout:30000});
+   await context.setOffline(true);await tap(act('play',rain.id));await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.currentTime>.15),null,{timeout:15000});
+   await tap(act('stop'));await context.setOffline(false);await tap(act('remove-download',rain.id));await act('download',rain.id).waitFor();
+  }
+  await page.reload();await tap(page.locator('[data-action=open]').first());await tap(page.locator('.section-tabs [data-section=goals]'));await page.locator('#planner-search').fill('sleep');await tap(page.locator('[data-library-open=nightfall]').first());await nf.locator('.nf-nav').waitFor();
+  assert.ok(!await nf.getByRole('button',{name:'Start bedtime'}).isDisabled());assert.equal(await page.evaluate(()=>window.nfTestAudio.length),0);assert.deepEqual(errors,[]);
+  if(name==='desktop'){
+   await tab('sounds');await nf.locator('[data-nf-search]').fill('rain on the window');await tap(act('play',rain.id));await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused));
+   const other=await context.newPage();await other.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());await other.goto(base);await other.locator('[data-action=open]').first().click();await other.locator('.section-tabs [data-section=goals]').click();await other.locator('#planner-search').fill('sleep');await other.locator('[data-library-open=nightfall]').first().click();const otherNf=other.locator('[data-nightfall]');await otherNf.locator('.nf-nav [data-tab=sounds]').click();await otherNf.locator('[data-nf-action=play][data-id=hearth]').click();
+   await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused&&(!a.getAttribute('src')||a.src==='')));
+   await otherNf.locator('[data-nf-action=stop]').click();await other.close();
+  }
+  console.log(name+': actual sound playback, layer, timer, dark mode, saved mix and routine, persistence, Close Day, optional history'+(offlineTest?', actual offline media':'')+' passed');
+ }finally{await browser.close();}
+}

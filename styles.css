@@ -22665,3 +22665,8 @@ button.narration-icon-button[hidden]{display:none!important}
  .section-calendar.view-day.day-compact-mobile .day-spread .empty-note{font-size:17px;padding:5px 0}
  .section-calendar.view-day.day-compact-mobile #day-agenda-content .calendar-agenda-actions{margin-top:2px}
 }
+
+/* Optional Nightfall entry, without loading its player. */
+.ritual-nightfall-entry{display:grid;gap:.3rem;margin:.5rem .2rem;padding:.7rem;border-radius:10px;border:1px solid #776d9c66;background:linear-gradient(135deg,#e4e3ed,#d9d7e9);color:#342f52}
+.ritual-nightfall-entry p{margin:0;font-size:.78rem}
+.ritual-nightfall-entry button{justify-self:start;min-height:44px;border:1px solid #82749f;background:#f5efff;color:#41375c;border-radius:8px;padding:.4rem .8rem}

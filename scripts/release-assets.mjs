@@ -44,6 +44,10 @@ function literals(source, extension) {
       const value = match[1];
       refs.push({value, start: match.index + match[0].lastIndexOf(value)});
     }
+    // Literal lazy style URLs are still part of the versioned offline graph.
+    for (const match of source.matchAll(/new\s+URL\(\s*['"](\.\.?\/[^'"\r\n]+\.css(?:\?v=[\w.-]+)?)['"]\s*,\s*import\.meta\.url\s*\)/g)) {
+      const value=match[1];refs.push({value,start:match.index+match[0].lastIndexOf(value)});
+    }
   } else if (extension === '.html') {
     // Only script/link tags can load module and style resources, avoiding
     // matching text content, inline images, or user/template data.
@@ -76,7 +80,7 @@ const filePath = url => decodeURIComponent(url.pathname.slice(new URL(ROOT).path
 export function rewriteReferences(source, file, version) {
   const refs = literals(source, path.extname(file));
   let content = source;
-  for (const ref of [...refs].reverse()) {
+  for (const ref of [...refs].sort((a,b)=>b.start-a.start)) {
     const replacement = canonicalSpecifier(ref.value, version);
     content = content.slice(0, ref.start) + replacement + content.slice(ref.start + ref.value.length);
   }

@@ -1,0 +1,181 @@
+/* Nightfall, a small evening sanctuary. All scenes use a static original
+   cover and low-energy CSS motion; no animated video or canvas loops. */
+.nightfall,.nf-mini,.nf-black{--nf-ink:#f4e8d3;--nf-muted:#b8c1d0;--nf-gold:#e4b974;--nf-border:#7887ac45;--nf-panel:#242d49;--nf-night:#12192d;font-family:var(--ui,system-ui,sans-serif);color:var(--nf-ink);color-scheme:dark}
+#app .nightfall{box-sizing:border-box;min-width:0;max-width:100%;background:radial-gradient(ellipse at 92% -10%,#455275 0,transparent 60%),linear-gradient(150deg,#202a44,#12192d 60%);border:1px solid #697d9c45;border-radius:14px;padding:clamp(.65rem,2vw,1.25rem);margin:.3rem 0;box-shadow:inset 0 1px #ffffff0c,0 5px 15px #17192c24}
+.nightfall h1,.nightfall h2,.nightfall h3,.nightfall h4,.nightfall p{margin:0;line-height:1.3;color:var(--nf-ink)}
+.nightfall h1{font:500 clamp(1.65rem,3vw,2.4rem)/1.08 Georgia,serif;letter-spacing:.035em}
+.nightfall h2{font:500 clamp(1.35rem,2.5vw,2rem)/1.18 Georgia,serif}
+.nightfall h3{font:600 1.05rem/1.23 var(--ui,system-ui)}
+.nightfall h4{font:600 .9rem/1.25 var(--ui,system-ui)}
+.nightfall p,.nightfall small{color:var(--nf-muted);font-size:.84rem;line-height:1.45}
+.nightfall small{font-size:.73rem}
+.nightfall button,.nightfall input,.nightfall select,.nf-mini button{box-sizing:border-box;min-width:0;font:500 .84rem/1.2 var(--ui,system-ui);color:var(--nf-ink);border:1px solid var(--nf-border);border-radius:8px;box-shadow:none;background:#2d3955;padding:.55rem .75rem;min-height:44px;cursor:pointer;white-space:normal}
+.nightfall input,.nightfall select{cursor:auto;background:#171f35;color:var(--nf-ink);font-size:1rem;max-width:100%}
+.nightfall input[type=range]{display:block;width:100%;padding:0;accent-color:var(--nf-gold);background:none;border:0;cursor:pointer}
+.nightfall button:focus-visible,.nightfall summary:focus-visible,.nightfall a:focus-visible,.nightfall input:focus-visible,.nightfall select:focus-visible,.nf-mini button:focus-visible,.nf-black button:focus-visible{outline:2px solid #f1c882;outline-offset:3px}
+.nightfall button:disabled{opacity:.48;cursor:default}
+.nightfall button[aria-pressed=true]{border-color:#d8b16b;background:#514a50;color:#fff1d8}
+.nightfall .nf-primary{color:#182033;background:linear-gradient(#f0d9a4,#dcb36b);font-weight:650;border:1px solid #ead1a1;box-shadow:inset 0 1px #fff6}
+.nightfall .nf-text-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px;color:var(--nf-gold);background:transparent;border:0;padding:.35rem .2rem;min-height:44px;font-size:.79rem}
+.nightfall a{color:var(--nf-gold)}
+.nightfall [hidden],.nf-mini[hidden],.nf-black[hidden]{display:none!important}
+.nf-header{display:flex;gap:.75rem;align-items:center;margin-bottom:.9rem;padding:.2rem .1rem}
+.nf-header .nf-moon{display:grid;place-items:center;width:56px;height:56px;flex:none;border-radius:50%;font:2.7rem/1 Georgia,serif;color:#f7d99b;background:radial-gradient(circle,#d5b06b33,#d5b06b06);border:1px solid #cab57b55}
+.nf-header p{margin-top:.2rem;color:#dcceb5}
+.nf-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin-bottom:1rem;padding:.25rem;border-radius:10px;background:#0b122338}
+.nf-nav button{border:0;background:transparent;font-size:.86rem;padding:.35rem .2rem}
+.nf-nav button[aria-pressed=true]{background:#d9bb7a26;color:#f6d7a0;border:1px solid #d8b16b55}
+.nf-message{padding:.4rem .6rem;background:#674d32;color:#fff0d3!important;border-radius:6px;margin:.4rem 0!important}
+.nf-tonight{display:grid;gap:1rem}
+.nf-welcome{padding:1.35rem 1rem;background:radial-gradient(circle at 85% 20%,#a5895d55,transparent 13%),radial-gradient(ellipse at 75% 70%,#49586a66,transparent 60%),linear-gradient(128deg,#273857,#1b243c);border:1px solid #8290aa33;border-radius:12px}
+.nf-welcome .nf-kicker{font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--nf-gold);margin-bottom:.65rem}
+.nf-welcome h2{font-size:clamp(1.8rem,3vw,2.6rem);margin-bottom:.6rem}
+.nf-welcome p{max-width:40em}
+.nf-welcome-choices{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.8rem}
+.nf-one-touch{display:flex;justify-content:space-between;align-items:center;gap:.6rem;min-width:0;padding:.65rem .8rem;background:#222e49;border:1px solid var(--nf-border);border-radius:10px}
+.nf-one-touch>div{flex:1;min-width:0}
+.nf-one-touch h3{margin-bottom:.2rem}
+.nf-one-touch button{flex:none;max-width:46%}
+.nightfall details{border:1px solid var(--nf-border);background:#17223a66;border-radius:8px;min-width:0}
+.nightfall summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:.7rem .65rem;color:#e9dabb;font:600 .85rem/1.3 var(--ui,system-ui)}
+.nightfall details[open]>summary{border-bottom:1px solid var(--nf-border);margin-bottom:.4rem}
+.nightfall details>p,.nightfall details>label,.nightfall details>.nf-text-btn{margin:.5rem .65rem}
+.nf-mood summary small{float:right;font-size:.7rem}
+.nf-moods{display:grid;gap:.35rem;padding:.45rem .55rem .65rem}
+.nf-section-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem .6rem;margin:0 0 .6rem}
+.nf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;align-items:start;min-width:0}
+.nf-card{min-width:0;background:#25304a;border:1px solid var(--nf-border);border-radius:10px;overflow:hidden;box-shadow:0 3px 7px #080c1760}
+.nf-art{position:relative;isolation:isolate;aspect-ratio:16/10;background:radial-gradient(circle at 70% 28%,#d5b06b85 0 6%,transparent 6.5%),linear-gradient(150deg,#263a54,#101827);overflow:hidden}
+.nf-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;}
+.nf-art-glow{position:absolute;inset:0;box-shadow:inset 0 -1rem 1.5rem #080e2430;pointer-events:none}
+.nf-card-content{padding:.65rem .65rem .45rem;display:grid;gap:.35rem;min-width:0}
+.nf-card-heading{display:flex;gap:.2rem;align-items:center;justify-content:space-between;min-width:0}
+.nf-card-heading h3{overflow-wrap:anywhere;flex:1}
+.nightfall button.nf-heart{min-width:44px;flex:0 0 44px;padding:0;background:none;border-color:transparent;font-size:1.4rem;color:var(--nf-gold)}
+.nf-card small{margin-top:-.3rem}
+.nf-card-actions{display:flex;flex-wrap:wrap;gap:.3rem;margin:.25rem 0 0}
+.nf-card-actions button{flex:1}
+.nf-offline-row{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem;min-width:0;font-size:.72rem}
+.nf-offline-label{color:#d0ddb7}
+.nf-download-progress{display:flex;align-items:center;gap:.4rem;color:var(--nf-gold)}
+.nf-pending{color:#f0d2a0!important;font-size:.78rem!important;border-top:1px solid var(--nf-border);padding-top:.4rem}
+.nf-behind{margin:.1rem 0}
+.nf-behind summary{font-size:.77rem!important;padding:.55rem .35rem!important}
+.nf-behind p{font-size:.75rem}
+.nf-search{display:grid;gap:.5rem;margin:.3rem 0 .9rem}
+.nightfall label{display:block;font-size:.82rem;color:var(--nf-muted);min-width:0}
+.nightfall label select,.nightfall label input:not([type=range]){display:block;margin-top:.3rem;width:100%}
+.nf-filters{display:flex;gap:.3rem;flex-wrap:wrap}
+.nf-filters button{flex:1}
+.nf-empty{padding:1rem;border:1px dashed var(--nf-border);border-radius:8px}
+.nf-settings{padding-bottom:.25rem}
+.nf-settings>button{margin:.5rem .65rem}
+.nf-mixes{display:grid;gap:.4rem;margin-top:.4rem}
+.nf-mixes article{display:grid;gap:.25rem;border:1px solid var(--nf-border);border-radius:8px;padding:.55rem .65rem;background:#1d2940}
+.nf-mixes article>div{display:flex;gap:.3rem}
+.nf-player{display:grid;gap:.65rem;margin-top:1.1rem;padding:.7rem;border:1px solid #b5a16a65;background:linear-gradient(150deg,#27314c,#131d34);border-radius:12px}
+.nf-player-empty h3{margin-bottom:0}
+.nf-playing-scene{position:relative;isolation:isolate;border-radius:10px;overflow:hidden;min-height:clamp(200px,36vw,340px);display:flex;align-items:flex-end;color:var(--nf-ink);background:#141c32}
+.nf-playing-cover{position:absolute;inset:0;aspect-ratio:auto;z-index:-2}
+.nf-playing-cover img{object-fit:cover}
+.nf-playing-scene::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 45%,#101728e6)}
+.nf-playing-title{padding:1.05rem;z-index:2}
+.nf-playing-title h2{font-size:clamp(1.5rem,3vw,2.2rem);text-shadow:0 2px 6px #111}
+.nf-playing-title small,.nf-playing-title span{font-size:.75rem;color:#f3e0b8}
+.nf-motion{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.15}
+.nf-playing .nf-motion{animation:nf-breath 15s ease-in-out infinite alternate}
+.nf-scene-rain-window .nf-motion,.nf-scene-rainforest .nf-motion{background-image:repeating-linear-gradient(110deg,transparent 0 26px,#c5ddea4d 27px 28px,transparent 29px 55px);background-size:100% 200%}
+.nf-playing .nf-scene-rain-window .nf-motion,.nf-playing .nf-scene-rainforest .nf-motion{animation:nf-rain 12s linear infinite}
+.nf-scene-hearth .nf-motion{background:radial-gradient(ellipse at 48% 72%,#ffc47f8c 0,transparent 63%)}
+.nf-playing .nf-scene-hearth .nf-motion{animation:nf-breath 9s ease-in-out infinite alternate}
+.nf-scene-moonlit-ocean .nf-motion,.nf-scene-forest-stream .nf-motion{background:repeating-linear-gradient(0deg,transparent 0 13px,#c1e4e738 15px 16px,transparent 17px 30px);clip-path:polygon(0 47%,100% 46%,100% 100%,0 100%)}
+.nf-playing .nf-scene-moonlit-ocean .nf-motion,.nf-playing .nf-scene-forest-stream .nf-motion{animation:nf-flow 12s ease-in-out infinite alternate}
+.nf-scene-winter-sanctuary .nf-motion{background:radial-gradient(circle,#e5f1fc 0 1px,transparent 2px);background-size:37px 47px}
+.nf-playing .nf-scene-winter-sanctuary .nf-motion{animation:nf-rain 28s linear infinite}
+.nf-scene-night-train .nf-motion{background:linear-gradient(90deg,transparent 10%,#ebe3d344 48%,transparent 85%);background-size:180% 100%}
+.nf-playing .nf-scene-night-train .nf-motion{animation:nf-train 18s linear infinite}
+.nf-scene-summer-evening .nf-motion{background:radial-gradient(circle at 24% 37%,#fee5ac 0 2px,transparent 4px),radial-gradient(circle at 71% 58%,#fee5ac 0 2px,transparent 5px),radial-gradient(circle at 55% 46%,#fee5ac 0 1px,transparent 3px)}
+.nf-playing .nf-scene-summer-evening .nf-motion{animation:nf-breath 12s ease-in-out infinite alternate}
+.nf-scene-deep-stillness .nf-motion{background:radial-gradient(ellipse,#6d88bc44,transparent 80%)}
+.nf-scene-aurora .nf-motion{background:linear-gradient(120deg,transparent,#82b9a050,#ac8abe60,transparent)}
+.nf-playing .nf-scene-deep-stillness .nf-motion,.nf-playing .nf-scene-aurora .nf-motion{animation:nf-breath 24s ease-in-out infinite alternate}
+@keyframes nf-rain{from{background-position:0 0}to{background-position:0 200%}}
+@keyframes nf-train{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes nf-flow{from{transform:translateY(-2px);opacity:.08}to{transform:translateY(5px);opacity:.22}}
+@keyframes nf-breath{from{opacity:.08}to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.nf-playing .nf-motion,.nf-motion{animation:none!important;transform:none!important}}
+.nf-transport{display:flex;gap:.35rem;flex-wrap:wrap}
+.nf-transport button{flex:1}
+.nf-volume{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.4rem .8rem}
+.nf-seek>span{display:flex;justify-content:space-between;font-size:.75rem}
+.nf-layer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem .5rem;align-items:center;padding:.45rem .65rem;border-bottom:1px solid var(--nf-border)}
+.nf-layer strong{font-size:.85rem;overflow-wrap:anywhere}
+.nf-layer>div{grid-column:1/-1;display:flex;gap:.35rem}
+.nf-mixer>button{margin:.5rem .65rem}
+.nf-mixer form{padding:.45rem .65rem;display:flex;align-items:end;gap:.5rem;flex-wrap:wrap}
+.nf-mixer form label{flex:1 1 150px}
+.nf-timers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.45rem .55rem}
+.nf-timer{display:grid;gap:.4rem;padding:.55rem;border-radius:8px;border:1px solid var(--nf-border);background:#23304a}
+.nf-deadline{font-size:.74rem!important;color:#e6cda2!important}
+.nf-timer-note{font-size:.75rem!important}
+.nf-back-mode{min-height:360px;display:grid;gap:.9rem;justify-items:center;align-content:center;text-align:center;background:#0b111f;border-radius:12px;padding:1.5rem .7rem}
+.nf-back-mode>div{font:3rem/1 Georgia,serif;color:#e3c488}
+.nf-back-mode button{min-width:min(100%,200px)}
+.nf-mini{position:fixed;z-index:90;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.35rem;max-width:calc(100vw - 16px);width:min(620px,calc(100vw - 16px));box-sizing:border-box;padding:.4rem .55rem;border-radius:12px;background:#18233bfa;border:1px solid #b8a3728c;box-shadow:0 4px 25px #0007}
+.nf-mini>div{display:grid;gap:.1rem;flex:1;min-width:0}
+.nf-mini small{font-size:.65rem;color:#e4b974}
+.nf-mini strong{font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nf-mini button{font-size:.73rem;flex:none;padding:.35rem .45rem}
+.nf-black{position:fixed;inset:0;z-index:10000;background:#000;display:grid;place-items:center;touch-action:manipulation;cursor:pointer}
+.nf-black button{min-height:44px;color:#a9a9a9;background:transparent;border:1px solid #444;border-radius:8px;padding:.6rem 1rem;font:.8rem var(--ui,system-ui);cursor:pointer}
+@media(max-width:1040px){.nf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){#app .nightfall{padding:.6rem;border-radius:10px}.nf-grid{gap:.5rem}.nf-card-content{padding:.45rem .45rem .3rem}.nf-card h3{font-size:.88rem}.nf-card p{font-size:.77rem}.nf-card small{font-size:.68rem}.nf-card-actions button{font-size:.75rem;padding:.3rem}.nf-behind summary{font-size:.7rem!important}.nf-timers{grid-template-columns:1fr}.nf-header .nf-moon{width:46px;height:46px;font-size:2.2rem}.nf-one-touch{padding:.55rem}.nf-mini{gap:.2rem;padding:.3rem}.nf-mini button{padding:.3rem}.nf-transport button{font-size:.78rem}}
+@media(max-width:360px){.nf-grid{grid-template-columns:1fr}.nf-art{aspect-ratio:16/8}.nf-nav button{font-size:.77rem}.nf-one-touch{flex-wrap:wrap}.nf-one-touch button{max-width:100%}.nf-playing-title{padding:.6rem}.nf-mini strong{font-size:.73rem}}
+.nightfall label.nf-check{display:flex;align-items:center;gap:.5rem;line-height:1.3;margin:.6rem .65rem}
+.nightfall label.nf-check input{min-height:24px;width:24px;height:24px;margin:0;accent-color:var(--nf-gold)}
+/* The notebook's quick-task widget is intentionally quiet inside Nightfall;
+   while listening elsewhere, keep it clear of the compact media player. */
+body:has(.planner-mode-nightfall) .task-widget{display:none!important}
+body:has(.nf-mini:not([hidden])) .task-widget{bottom:calc(70px + env(safe-area-inset-bottom))}
+/* Expanded playback stays just below Tonight / collection tabs; minimise it
+   to a single strip on navigation, rather than burying playback in a list. */
+#app .nightfall{display:flex;flex-direction:column}
+.nightfall>[data-nf-content]{order:1}
+.nightfall>[data-nf-player]{order:2}
+.nightfall>[data-nf-player].nf-player-first{order:0;margin-bottom:.8rem}
+.nf-player-first .nf-player{margin-top:0}
+.nf-inline-player{display:flex;align-items:center;gap:.35rem;background:#293650;border:1px solid #b6a17466;border-radius:10px;padding:.4rem .45rem}
+.nf-inline-player>div{min-width:0;display:grid;flex:1}
+.nf-inline-player strong{font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nf-inline-player button{flex:none;padding:.4rem .5rem;font-size:.77rem}
+[data-nf-card-state]{color:#e4c98d;font-weight:650}
+@media(max-width:360px){.nf-filters button{font-size:.72rem;padding:.3rem .15rem;overflow-wrap:anywhere}.nf-inline-player{flex-wrap:wrap}.nf-inline-player>div{flex-basis:100%}.nf-inline-player button{flex:1}}
+/* Each environment has its own deliberately gentle movement vocabulary.
+   No shared high-contrast flashing, and static artwork remains underneath. */
+.nf-scene-rain-window .nf-motion{background:repeating-linear-gradient(110deg,transparent 0 26px,#c5ddea4d 27px 28px,transparent 29px 55px);background-size:100% 200%}
+.nf-playing .nf-scene-rain-window .nf-motion{animation:nf-window-drops 12s linear infinite}
+.nf-scene-rainforest .nf-motion{background:radial-gradient(ellipse 2px 9px at 16% 25%,#d8eadb77 0 65%,transparent 75%),radial-gradient(ellipse 2px 12px at 63% 70%,#d8eadb66 0 60%,transparent 72%),linear-gradient(100deg,#35564655,transparent 65%);background-size:81px 137px,111px 181px,100% 100%}
+.nf-playing .nf-scene-rainforest .nf-motion{animation:nf-leaf-drops 19s linear infinite}
+.nf-scene-hearth .nf-motion{background:radial-gradient(ellipse at 48% 72%,#ffc47f8c 0,transparent 63%)}
+.nf-playing .nf-scene-hearth .nf-motion{animation:nf-ember-glow 11s ease-in-out infinite alternate}
+.nf-scene-moonlit-ocean .nf-motion{background:repeating-linear-gradient(0deg,transparent 0 13px,#c1e4e738 15px 16px,transparent 17px 30px);clip-path:polygon(0 47%,100% 46%,100% 100%,0 100%)}
+.nf-playing .nf-scene-moonlit-ocean .nf-motion{animation:nf-ocean-shimmer 16s ease-in-out infinite alternate}
+.nf-scene-forest-stream .nf-motion{background:repeating-radial-gradient(ellipse at 52% 45%,transparent 0 16px,#c9ead226 17px 18px,transparent 19px 27px);background-size:117px 71px;clip-path:polygon(22% 42%,83% 42%,100% 100%,0 100%)}
+.nf-playing .nf-scene-forest-stream .nf-motion{animation:nf-stream-ripple 10s linear infinite}
+.nf-playing .nf-scene-winter-sanctuary .nf-motion{animation:nf-snow-drift 28s linear infinite}
+.nf-scene-night-train .nf-motion{background:repeating-linear-gradient(90deg,transparent 0 100px,#a8c1d11c 112px 130px,transparent 146px 230px);background-size:200% 100%}
+.nf-playing .nf-scene-night-train .nf-motion{animation:nf-train-silhouette 24s linear infinite}
+.nf-playing .nf-scene-summer-evening .nf-motion{animation:nf-fireflies 15s ease-in-out infinite alternate}
+.nf-playing .nf-scene-deep-stillness .nf-motion{animation:nf-stillness-breath 22s ease-in-out infinite alternate}
+.nf-playing .nf-scene-aurora .nf-motion{animation:nf-aurora-drift 30s ease-in-out infinite alternate}
+@keyframes nf-window-drops{from{background-position:0 0}to{background-position:0 200%}}
+@keyframes nf-leaf-drops{from{background-position:0 0,0 0,0 0}to{background-position:0 137px,0 181px,0 0}}
+@keyframes nf-ember-glow{from{opacity:.11;transform:scale(1)}to{opacity:.25;transform:scale(1.025)}}
+@keyframes nf-ocean-shimmer{from{transform:translateX(-4px) translateY(-1px);opacity:.08}to{transform:translateX(4px) translateY(5px);opacity:.2}}
+@keyframes nf-stream-ripple{from{background-position:0 0;opacity:.12}to{background-position:117px 71px;opacity:.12}}
+@keyframes nf-snow-drift{from{background-position:0 0}to{background-position:37px 94px}}
+@keyframes nf-train-silhouette{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes nf-fireflies{from{opacity:.05;transform:translate(-1px,2px)}to{opacity:.2;transform:translate(3px,-2px)}}
+@keyframes nf-stillness-breath{from{opacity:.07;transform:scale(.92)}to{opacity:.22;transform:scale(1.08)}}
+@keyframes nf-aurora-drift{from{opacity:.08;transform:translateX(-6%) rotate(-2deg)}to{opacity:.23;transform:translateX(6%) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.nf-playing .nf-motion,.nf-motion{animation:none!important;transform:none!important}}

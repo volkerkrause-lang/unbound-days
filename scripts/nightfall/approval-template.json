@@ -1,0 +1,12 @@
+{
+  "selene": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bm_george","speed":0.72,"precision":"fp32"},
+  "thousand-moons": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bf_emma","speed":0.64,"precision":"fp32"},
+  "midnight-express": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bm_george","speed":0.72,"precision":"fp32"},
+  "alexandria": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bm_fable","speed":0.64,"precision":"fp32"},
+  "heather-hills": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bm_george","speed":0.72,"precision":"fp32"},
+  "whispering-fountains": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bf_emma","speed":0.64,"precision":"fp32"},
+  "bookshop": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bm_george","speed":0.72,"precision":"fp32"},
+  "world-tree": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bm_fable","speed":0.64,"precision":"fp32"},
+  "lighthouse": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bm_george","speed":0.72,"precision":"fp32"},
+  "stars": {"approved":false,"reviewReference":"","scriptSha256":"","voice":"bf_emma","speed":0.64,"precision":"fp32"}
+}
