@@ -15,7 +15,7 @@ async function globalsSettings(book){
  if(await book.locator('.rb-writing-menu').count())await disclose(book,'diary-navigation');await book.locator('[data-book=settings]').click();await book.locator('[data-book-prefs]').waitFor();
 }
 async function disclose(book,id){const d=book.locator('details[data-book-disclosure="'+id+'"]');if(!await d.evaluate(el=>el.open))await d.locator('summary').first().click();}
-async function toCover(book){if(await book.locator('[data-book=back-to-diary]').count()){await book.locator('[data-book=back-to-diary]').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});}if(await book.locator('[data-book=cover]').count()){if(await book.locator('.rb-writing-menu').count())await disclose(book,'navigation');await book.locator('[data-book=cover]').click();}}
+async function toCover(book){if(await book.locator('[data-book=back-to-diary]').count()){await book.locator('[data-book=back-to-diary]').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});}if(await book.locator('[data-book=cover]').count()){if(await book.locator('.rb-writing-menu').count()){await disclose(book,'navigation');await disclose(book,'diary-navigation');}await book.locator('[data-book=cover]').click();}}
 async function saved(book){await book.locator('[data-book-lettering-status][data-state=saved]').waitFor();}
 for(const [name,width,height,touch] of opts){
  if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;

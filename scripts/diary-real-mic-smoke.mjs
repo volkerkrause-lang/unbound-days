@@ -18,16 +18,16 @@ try{
  const field=diary.locator('textarea[name=text]');
  if(!await field.isVisible()){const newEntry=diary.locator('[data-book=new]:visible').first();if(await newEntry.count())await newEntry.tap();}
  await field.waitFor();const before=await field.inputValue();
- await field.tap();const bar=diary.locator('.rb-diary-controlbar');await bar.locator('.shared-write-tools').waitFor();
- const dictate=bar.locator('[data-action=dictate]');await dictate.tap();
- const status=bar.locator('[data-diary-control-status]');
+ await field.tap();const bar=diary.locator('.rb-diary-controlbar');const row=diary.locator('[data-diary-writing-row]');await row.locator('.shared-write-tools').waitFor();
+ const dictate=row.locator('[data-action=dictate]');await dictate.tap();
+ const status=row.locator('[data-diary-control-status]');
  await page.waitForFunction(()=>document.querySelector('[data-diary-control-status]')?.textContent.includes('Listening'),null,{timeout:20000});
  console.log('The actual Diary reports Listening after real microphone frames.');
  // The header intentionally hides the controls but must not stop recognition.
- await bar.locator('summary.rb-control-summary').tap();assert.equal(await bar.evaluate(e=>e.open),false);
- await page.waitForTimeout(11500);
  await bar.locator('summary.rb-control-summary').tap();assert.equal(await bar.evaluate(e=>e.open),true);
- await dictate.tap();await page.waitForFunction(()=>document.querySelector('[data-diary-control-status]')?.hidden&&document.querySelector('.rb-diary-controlbar [data-action=dictate]')?.getAttribute('aria-label')==='Dictate',null,{timeout:120000});
+ await page.waitForTimeout(11500);
+ await bar.locator('summary.rb-control-summary').tap();assert.equal(await bar.evaluate(e=>e.open),false);
+ await dictate.tap();await page.waitForFunction(()=>document.querySelector('[data-diary-control-status]')?.hidden&&document.querySelector('[data-diary-writing-row] [data-action=dictate]')?.getAttribute('aria-label')==='Dictate',null,{timeout:120000});
  await page.waitForFunction(initial=>{const v=document.querySelector('.rb-personal-diary textarea[name=text]')?.value||'';return v.length>initial.length+15;},before,{timeout:120000});
  const text=await field.inputValue();console.log('Recognised diary text:',text.slice(before.length));assert.ok(text.length>before.length+15);assert.match(text,/calendar|day view/i);await diary.locator('[data-diary-status]').filter({hasText:/Saved (privately|on this device)/}).waitFor();
  assert.deepEqual(errors,[]);

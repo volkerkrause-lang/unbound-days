@@ -403,3 +403,19 @@
 .rb-diary-view-write .rb-diary-controlbar[open]>.rb-control-panel{animation:rb-diary-control-reveal .16s ease-out both}
 @keyframes rb-diary-control-reveal{from{opacity:.55;transform:translateY(-2px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.rb-diary-view-write .rb-diary-controlbar[open]>.rb-control-panel{animation:none}}
+
+/* Writing is independent of page management. Only the chosen writing field
+   reveals this single, in-flow set of controls immediately above the paper. */
+.rb-diary-view-write .rb-diary-contextual-writing{display:flex;align-items:center;gap:.25rem .5rem;flex-wrap:wrap;justify-content:space-between;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 .35rem;padding:0 .15rem;scroll-margin-top:72px}
+.rb-diary-contextual-writing[hidden]{display:none!important}
+.rb-diary-contextual-writing [data-diary-writing-host]{min-width:0;max-width:100%;flex:0 1 auto;margin-left:auto}
+#app .rb-diary-contextual-writing .inline-writing-tools.shared-write-tools{margin:0!important;padding:0!important;background:none!important;border:0;box-shadow:none;justify-content:flex-end;max-width:100%!important}
+#app .rb-diary-contextual-writing .shared-write-tools button{min-height:44px;min-width:44px}
+.rb-diary-view-write .rb-diary-controlbar>summary.rb-control-summary,.rb-diary-view-write .rb-diary-controlbar .rb-diary-quick-actions button,.rb-diary-view-write .rb-control-panel details.rb-control-submenu>summary,.rb-diary-view-write .rb-control-panel .rb-control-turns button{min-height:44px}
+.rb-diary-view-write .rb-control-panel .rb-control-turns{margin:.25rem 0}
+.rb-diary-view-write .rb-active-page textarea::placeholder,.rb-diary-view-write .rb-active-page input[name=title]::placeholder{opacity:.48}
+@media(max-width:390px){
+ .rb-diary-view-write .rb-diary-contextual-writing{gap:.15rem;justify-content:flex-end}
+ .rb-diary-contextual-writing .rb-control-target{font-size:.66rem;margin-right:auto}
+ .rb-diary-contextual-writing .rb-control-recording:not([hidden]){flex-basis:100%;order:2;justify-content:flex-end}
+}

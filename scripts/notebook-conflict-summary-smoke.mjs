@@ -44,9 +44,9 @@ try{
  await page.getByRole('button',{name:'Pin to tabs: Flashcard Studio',exact:true}).click();
  const tab=page.locator('.section-tabs [data-nav-tab-id="tool:learning"]');
  assert.equal(await tab.evaluate(tab=>{
-  const right=tab.closest('.section-tabs').querySelector('.section-tab-manage').getBoundingClientRect().left;
+  const right=tab.closest('.section-tabs').getBoundingClientRect().right;
   return tab.getBoundingClientRect().right<=right+1;
- }),true,'new pin is revealed before the sticky Manage Tabs button');
+ }),true,'new pin is revealed within the scrollable tab strip');
  const persisted=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
  assert.equal(persisted.settings.plannerToolTabs.learning,'visible');
  assert.equal(persisted.entries.private,'Phone draft contents');

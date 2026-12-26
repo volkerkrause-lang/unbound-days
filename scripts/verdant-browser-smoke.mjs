@@ -119,9 +119,9 @@ try{
   const daySwitch=page.locator('.view-switch [data-view=day]');if(await daySwitch.isVisible())await daySwitch.click();
   const calendar=page.locator('[data-garden-calendar-panel]');await calendar.waitFor();
   assert.equal(await calendar.getAttribute('open'),null,'care defaults collapsed');
-  await calendar.locator('summary').click();assert.notEqual(await calendar.getAttribute('open'),null);
-  await calendar.locator('summary').click();assert.equal(await calendar.getAttribute('open'),null);
-  await calendar.locator('summary').click();await calendar.locator('[data-verdant-open]').first().click();await vd.locator('.vd-plant-profile').waitFor();
+  await calendar.locator(':scope > summary').click();assert.notEqual(await calendar.getAttribute('open'),null);
+  await calendar.locator(':scope > summary').click();assert.equal(await calendar.getAttribute('open'),null);
+  await calendar.locator(':scope > summary').click();await calendar.locator('[data-verdant-plant-review] > summary').first().click();await calendar.locator('[data-verdant-open]').first().click();await vd.locator('.vd-plant-profile').waitFor();
   assert.deepEqual(errors,[]);console.log(width+'px Plant by Plant photo, sample, AI import, care, snooze, journal, reload and existing data passed');await page.close();
  }
 }finally{await browser.close()}

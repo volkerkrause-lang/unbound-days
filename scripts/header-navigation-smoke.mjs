@@ -35,7 +35,17 @@ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',39
   await guide.getByRole('button',{name:'Back to my notebook'}).click();await page.waitForFunction(()=>window.guideSpeech.stopped>=2);
 
   await header.getByRole('button',{name:'Log In',exact:false}).waitFor();
-  const edit=page.locator('.section-tab-manage');assert.equal(await edit.innerText(),'Edit tabs');
+  const edit=page.getByRole('button',{name:'Manage notebook tabs',exact:true});
+  assert.equal(await edit.innerText(),'');assert.equal(await edit.locator('svg').count(),1);
+  const rail=page.locator('.section-tabs');
+  const geometry=await rail.evaluate(el=>{
+    el.scrollLeft=0;
+    const manage=el.querySelector('.section-tab-manage'),tabs=[...el.querySelectorAll('[data-nav-tab-id]')];
+    const b=manage.getBoundingClientRect(),frame=el.getBoundingClientRect();
+    return {last:el.lastElementChild===manage,position:getComputedStyle(manage).position,width:b.width,overlap:tabs.some(t=>{const r=t.getBoundingClientRect();return r.left<b.right-1&&r.right>b.left+1}),overflow:el.scrollWidth>el.clientWidth+2,offscreen:b.left>=frame.right-1};
+  });
+  assert.ok(geometry.last&&geometry.position==='relative'&&geometry.width>=44&&geometry.width<=48&&!geometry.overlap,JSON.stringify(geometry));
+  if(geometry.overflow&&width<=390)assert.ok(geometry.offscreen,JSON.stringify(geometry));
   await edit.scrollIntoViewIfNeeded();
   assert.ok(await edit.isVisible());
   await edit.click();await page.locator('.navigation-tab-manager').waitFor();
@@ -57,6 +67,6 @@ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',39
   await page.getByRole('button',{name:'Back to my notebook'}).click();
   await page.locator('.home-button').click();assert.ok(await cover.locator('[data-action="gallery"]').isVisible());
   assert.deepEqual(errors,[]);
-  console.log(name+': clear edit-tabs control, hidden routine status, accessible saving details, uncropped About portrait, and cover controls passed');
+  console.log(name+': non-overlapping tab icon, hidden routine status, accessible saving details, uncropped About portrait, and cover controls passed');
  }finally{await browser.close();}
 }
