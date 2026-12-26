@@ -685,3 +685,9 @@
 }
 .verdant .vd-plant-profile{scroll-margin-top:70px}
 .verdant .vd-journal{position:relative}
+/* On iPad the navigation column narrows the care card itself, even when
+   the viewport is wide. Keep its text and actions on separate rows. */
+.verdant .vd-task{grid-template-columns:minmax(0,1fr);align-items:start}
+.verdant .vd-task-line{width:100%;min-width:0}
+.verdant .vd-task-text{flex:1;overflow-wrap:break-word;word-break:normal}
+.verdant .vd-task-actions{justify-content:flex-start}

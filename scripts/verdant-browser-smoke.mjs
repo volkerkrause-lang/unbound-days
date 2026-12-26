@@ -96,7 +96,7 @@ try{
   await vd.locator('[data-vd-fold=edit-plan] > summary').click();const oldPlan=await vd.locator('[data-vd-plan-preview]').innerText();
   await vd.locator('[data-vd-edit=season]').selectOption('spring/summer');await vd.locator('[data-vd-edit=potMaterial]').selectOption('terracotta');await vd.locator('[data-vd-edit=potSize]').fill('8');
   assert.notEqual(await vd.locator('[data-vd-plan-preview]').innerText(),oldPlan);
-  await vd.locator('[data-vd-action=save-plant]').click();await vd.getByRole('heading',{name:'My test Monstera'}).waitFor();await page.screenshot({path:'/tmp/rb414-plant-'+width+'.png',fullPage:false});
+  await vd.locator('[data-vd-action=save-plant]').click();await vd.getByRole('heading',{name:'My test Monstera'}).waitFor();await page.screenshot({path:'/tmp/rb415-plant-'+width+'.png',fullPage:false});assert.ok(await vd.locator('.vd-task-text').first().evaluate(e=>e.getBoundingClientRect().width>100),'care text must remain readable on tablets');
   const records=()=>read(page).then(n=>Object.entries(n.entries).filter(([k])=>k.startsWith('verdant:plant:')).map(([k,v])=>JSON.parse(v)));
   const planted=(await records()).find(p=>p.name==='My test Monstera');assert.equal(planted.photos[0].type,'Leaf');assert.match(planted.photos[0].photoId,/^[a-f0-9]{64}$/);assert.ok(!JSON.stringify(planted).includes('base64'));await vd.locator('.vd-plant-detail img[data-garden-image]').waitFor();await page.waitForFunction(()=>document.querySelector('.vd-plant-detail img[data-garden-image]')?.src.startsWith('blob:'));
   const water=vd.locator(`[data-vd-action=care-snooze][data-vd-kind=water][data-vd-id="${planted.id}"]`);await water.click();
