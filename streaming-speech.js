@@ -1,6 +1,6 @@
 // True streaming recogniser. Vosk/Kaldi delivers changing interim words and
 // final phrases from continuous PCM. Model and microphone are independent.
-import {capturePCM,supportsLocalSpeech} from './local-speech.js?v=0.4.411';
+import {capturePCM,supportsLocalSpeech} from './local-speech.js?v=0.4.412';
 export {supportsLocalSpeech};
 const RATE=16000,FRAME=3200,LIMIT=RATE*90;
 const join=(parts,n)=>{const a=new Float32Array(n);let offset=0;for(const p of parts){a.set(p,offset);offset+=p.length;}return a;};
