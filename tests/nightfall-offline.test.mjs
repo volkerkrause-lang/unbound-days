@@ -64,3 +64,16 @@ test('service worker never precaches or caches a streaming range, but serves che
  assert.equal(await (await request()).text(),'0123456789');assert.equal(network.length,1);
  await request(null,'no-store');assert.equal(network.length,2,'explicit re-download must use network');
 });
+test('a static host returning full 200 to Range is sliced with bounded transient reuse, never marked downloaded',async()=>{
+ const {cacheStorage,groups}=storageMock(),listeners={},network=[];
+ const self={location:{href:base+'sw.js'},addEventListener(type,fn){listeners[type]=fn}};
+ const source=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+ runInNewContext(source,{self,caches:cacheStorage,URL,Request,Response,fetch:async req=>{network.push(req);return new Response(data,{status:200,headers:{'Content-Type':'audio/mpeg','Content-Length':String(data.length)}});}});
+ const address=nightfallMediaURL(asset,base);
+ const request=async range=>{let response;listeners.fetch({request:new Request(address,{headers:{Range:range}}),respondWith(p){response=p;},waitUntil(){}});return response;};
+ const first=await request('bytes=0-1');assert.equal(first.status,206);assert.equal(await first.text(),'01');
+ const next=await request('bytes=2-4');assert.equal(next.status,206);assert.equal(next.headers.get('Content-Range'),'bytes 2-4/10');assert.equal(await next.text(),'234');
+ assert.equal((await request('bytes=-0')).status,416);
+ assert.equal(network.length,1,'one full fetch, no repeated network download for a seek');
+ assert.equal(groups.get(NIGHTFALL_MEDIA_CACHE).values.size,0,'temporary fallback is not a verified offline download');
+});

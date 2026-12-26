@@ -1,5 +1,5 @@
 
-const CACHE='unbound-days-v0.4.418';
+const CACHE='unbound-days-v0.4.419';
 const COVER_CACHE='unbound-days-cover-artwork-v1';
 const SPEECH_CACHE='ringbound-private-speech-v1';
 const NARRATION_CACHE='ringbound-narration-v1';
@@ -12,12 +12,12 @@ const NIGHTFALL_ART_CACHE='ringbound-nightfall-art-v1';
 const ASSETS=[
 /* CORE_ASSET_LIST_BEGIN */
   './',
-  './account-config.js?v=0.4.418',
-  './account-sync.js?v=0.4.418',
-  './account-ui.js?v=0.4.418',
-  './accounts.js?v=0.4.418',
-  './app.js?v=0.4.418',
-  './artwork-preload.js?v=0.4.418',
+  './account-config.js?v=0.4.419',
+  './account-sync.js?v=0.4.419',
+  './account-ui.js?v=0.4.419',
+  './accounts.js?v=0.4.419',
+  './app.js?v=0.4.419',
+  './artwork-preload.js?v=0.4.419',
   './assets/caveat.ttf',
   './assets/icon-leather-192.png',
   './assets/icon-leather-512.png',
@@ -29,161 +29,161 @@ const ASSETS=[
   './assets/plants/poinsettia-thumb.jpg',
   './assets/plants/poinsettia.jpg',
   './assets/recipe-thai-red-curry-paste.jpg',
-  './background-reminders.js?v=0.4.418',
-  './backup-recovery.js?v=0.4.418',
-  './backup-reminder.js?v=0.4.418',
-  './box.js?v=0.4.418',
-  './budget-planner.css?v=0.4.418',
-  './budget-planner.js?v=0.4.418',
-  './calendar-weather.js?v=0.4.418',
-  './calendar.js?v=0.4.418',
-  './cloud-config.js?v=0.4.418',
-  './connection-setup.js?v=0.4.418',
-  './cook-guide.css?v=0.4.418',
-  './cook-guide.js?v=0.4.418',
-  './cover-gallery.js?v=0.4.418',
-  './cover-library.js?v=0.4.418',
-  './custom-form-finish.css?v=0.4.418',
+  './background-reminders.js?v=0.4.419',
+  './backup-recovery.js?v=0.4.419',
+  './backup-reminder.js?v=0.4.419',
+  './box.js?v=0.4.419',
+  './budget-planner.css?v=0.4.419',
+  './budget-planner.js?v=0.4.419',
+  './calendar-weather.js?v=0.4.419',
+  './calendar.js?v=0.4.419',
+  './cloud-config.js?v=0.4.419',
+  './connection-setup.js?v=0.4.419',
+  './cook-guide.css?v=0.4.419',
+  './cook-guide.js?v=0.4.419',
+  './cover-gallery.js?v=0.4.419',
+  './cover-library.js?v=0.4.419',
+  './custom-form-finish.css?v=0.4.419',
   './data/countries.json',
   './data/destination-stories.json',
   './data/weather-cities.json?v=1',
-  './day-rituals.css?v=0.4.418',
-  './day-rituals.js?v=0.4.418',
-  './day-timeline.css?v=0.4.418',
-  './day-timeline.js?v=0.4.418',
-  './debt-tracker.js?v=0.4.418',
-  './desk-background.js?v=0.4.418',
-  './desk-cloud.js?v=0.4.418',
-  './desk-presets.js?v=0.4.418',
-  './diary-book.css?v=0.4.418',
-  './diary-book.js?v=0.4.418',
-  './diary-covers.js?v=0.4.418',
-  './diary-vault.js?v=0.4.418',
-  './diary.css?v=0.4.418',
-  './diary.js?v=0.4.418',
-  './dictation.js?v=0.4.418',
-  './diy-workshop-finishes.js?v=0.4.418',
-  './diy-workshop-fixings.js?v=0.4.418',
-  './diy-workshop-illustrations.js?v=0.4.418',
-  './diy-workshop-lesson.js?v=0.4.418',
-  './diy-workshop-plumbing.js?v=0.4.418',
-  './diy-workshop-services.js?v=0.4.418',
-  './diy-workshop.css?v=0.4.418',
-  './diy-workshop.js?v=0.4.418',
-  './dropbox.js?v=0.4.418',
-  './event-colours.js?v=0.4.418',
-  './feature-help.js?v=0.4.418',
-  './form-calculations.js?v=0.4.418',
-  './form-inputs.js?v=0.4.418',
-  './form-rules.js?v=0.4.418',
-  './form-tables.js?v=0.4.418',
-  './form-templates.js?v=0.4.418',
-  './google-broker-client.js?v=0.4.418',
-  './google-calendar-cache.js?v=0.4.418',
-  './google-event-drafts.js?v=0.4.418',
-  './google-session.js?v=0.4.418',
-  './google-tasks.js?v=0.4.418',
-  './google.js?v=0.4.418',
-  './gym.js?v=0.4.418',
-  './idea-workspace.js?v=0.4.418',
-  './image-optimisation.js?v=0.4.418',
+  './day-rituals.css?v=0.4.419',
+  './day-rituals.js?v=0.4.419',
+  './day-timeline.css?v=0.4.419',
+  './day-timeline.js?v=0.4.419',
+  './debt-tracker.js?v=0.4.419',
+  './desk-background.js?v=0.4.419',
+  './desk-cloud.js?v=0.4.419',
+  './desk-presets.js?v=0.4.419',
+  './diary-book.css?v=0.4.419',
+  './diary-book.js?v=0.4.419',
+  './diary-covers.js?v=0.4.419',
+  './diary-vault.js?v=0.4.419',
+  './diary.css?v=0.4.419',
+  './diary.js?v=0.4.419',
+  './dictation.js?v=0.4.419',
+  './diy-workshop-finishes.js?v=0.4.419',
+  './diy-workshop-fixings.js?v=0.4.419',
+  './diy-workshop-illustrations.js?v=0.4.419',
+  './diy-workshop-lesson.js?v=0.4.419',
+  './diy-workshop-plumbing.js?v=0.4.419',
+  './diy-workshop-services.js?v=0.4.419',
+  './diy-workshop.css?v=0.4.419',
+  './diy-workshop.js?v=0.4.419',
+  './dropbox.js?v=0.4.419',
+  './event-colours.js?v=0.4.419',
+  './feature-help.js?v=0.4.419',
+  './form-calculations.js?v=0.4.419',
+  './form-inputs.js?v=0.4.419',
+  './form-rules.js?v=0.4.419',
+  './form-tables.js?v=0.4.419',
+  './form-templates.js?v=0.4.419',
+  './google-broker-client.js?v=0.4.419',
+  './google-calendar-cache.js?v=0.4.419',
+  './google-event-drafts.js?v=0.4.419',
+  './google-session.js?v=0.4.419',
+  './google-tasks.js?v=0.4.419',
+  './google.js?v=0.4.419',
+  './gym.js?v=0.4.419',
+  './idea-workspace.js?v=0.4.419',
+  './image-optimisation.js?v=0.4.419',
   './index.html',
-  './learning-ai.js?v=0.4.418',
-  './learning-import.js?v=0.4.418',
-  './learning-media-zip.js?v=0.4.418',
-  './learning-scheduler.js?v=0.4.418',
-  './learning-trainer.css?v=0.4.418',
-  './learning-trainer.js?v=0.4.418',
-  './link-preview.js?v=0.4.418',
-  './local-speech.js?v=0.4.418',
+  './learning-ai.js?v=0.4.419',
+  './learning-import.js?v=0.4.419',
+  './learning-media-zip.js?v=0.4.419',
+  './learning-scheduler.js?v=0.4.419',
+  './learning-trainer.css?v=0.4.419',
+  './learning-trainer.js?v=0.4.419',
+  './link-preview.js?v=0.4.419',
+  './local-speech.js?v=0.4.419',
   './manifest.webmanifest',
-  './matrix.js?v=0.4.418',
-  './meal-ai.js?v=0.4.418',
-  './meal-planner.css?v=0.4.418',
-  './meal-planner.js?v=0.4.418',
+  './matrix.js?v=0.4.419',
+  './meal-ai.js?v=0.4.419',
+  './meal-planner.css?v=0.4.419',
+  './meal-planner.js?v=0.4.419',
   './microsoft-calendar-return.html',
-  './microsoft-calendar-return.js?v=0.4.418',
-  './microsoft-calendar.js?v=0.4.418',
-  './moving-planner.css?v=0.4.418',
-  './moving-planner.js?v=0.4.418',
-  './nightfall-catalogue.js?v=0.4.418',
-  './nightfall-offline.js?v=0.4.418',
-  './nightfall-player.js?v=0.4.418',
-  './nightfall-preferences.js?v=0.4.418',
-  './nightfall.css?v=0.4.418',
-  './nightfall.js?v=0.4.418',
-  './note-media.js?v=0.4.418',
-  './notebook-back.css?v=0.4.418',
-  './notebook-tabs.css?v=0.4.418',
-  './onedrive-backup.js?v=0.4.418',
+  './microsoft-calendar-return.js?v=0.4.419',
+  './microsoft-calendar.js?v=0.4.419',
+  './moving-planner.css?v=0.4.419',
+  './moving-planner.js?v=0.4.419',
+  './nightfall-catalogue.js?v=0.4.419',
+  './nightfall-offline.js?v=0.4.419',
+  './nightfall-player.js?v=0.4.419',
+  './nightfall-preferences.js?v=0.4.419',
+  './nightfall.css?v=0.4.419',
+  './nightfall.js?v=0.4.419',
+  './note-media.js?v=0.4.419',
+  './notebook-back.css?v=0.4.419',
+  './notebook-tabs.css?v=0.4.419',
+  './onedrive-backup.js?v=0.4.419',
   './onedrive-return.html',
-  './onedrive-return.js?v=0.4.418',
-  './onedrive.js?v=0.4.418',
-  './pack-go.js?v=0.4.418',
-  './packing-design.css?v=0.4.418',
-  './payday-cycle.js?v=0.4.418',
+  './onedrive-return.js?v=0.4.419',
+  './onedrive.js?v=0.4.419',
+  './pack-go.js?v=0.4.419',
+  './packing-design.css?v=0.4.419',
+  './payday-cycle.js?v=0.4.419',
   './pdf.worker.min.mjs',
-  './personal-ai-image.js?v=0.4.418',
-  './personal-ai-photo-source.css?v=0.4.418',
-  './personal-ai-photo-source.js?v=0.4.418',
-  './personal-ai.css?v=0.4.418',
-  './personal-ai.js?v=0.4.418',
-  './personal-backup.js?v=0.4.418',
-  './planning-builder.js?v=0.4.418',
-  './private-media.js?v=0.4.418',
+  './personal-ai-image.js?v=0.4.419',
+  './personal-ai-photo-source.css?v=0.4.419',
+  './personal-ai-photo-source.js?v=0.4.419',
+  './personal-ai.css?v=0.4.419',
+  './personal-ai.js?v=0.4.419',
+  './personal-backup.js?v=0.4.419',
+  './planning-builder.js?v=0.4.419',
+  './private-media.js?v=0.4.419',
   './quick-capture.html',
-  './quick-capture.js?v=0.4.418',
+  './quick-capture.js?v=0.4.419',
   './quick-capture.webmanifest',
-  './ritual-landscapes.js?v=0.4.418',
-  './rituals.js?v=0.4.418',
-  './savings-ai.js?v=0.4.418',
-  './savings-finder-data.js?v=0.4.418',
-  './savings-finder-extras.js?v=0.4.418',
-  './savings-finder-upgrade.css?v=0.4.418',
-  './savings-finder.css?v=0.4.418',
-  './savings-finder.js?v=0.4.418',
-  './shared-note-file-controls.js?v=0.4.418',
-  './shared-note-gallery.js?v=0.4.418',
-  './shared-note-guest.js?v=0.4.418',
-  './shared-note-undo.js?v=0.4.418',
+  './ritual-landscapes.js?v=0.4.419',
+  './rituals.js?v=0.4.419',
+  './savings-ai.js?v=0.4.419',
+  './savings-finder-data.js?v=0.4.419',
+  './savings-finder-extras.js?v=0.4.419',
+  './savings-finder-upgrade.css?v=0.4.419',
+  './savings-finder.css?v=0.4.419',
+  './savings-finder.js?v=0.4.419',
+  './shared-note-file-controls.js?v=0.4.419',
+  './shared-note-gallery.js?v=0.4.419',
+  './shared-note-guest.js?v=0.4.419',
+  './shared-note-undo.js?v=0.4.419',
   './shared-note.html',
-  './shared-notes.css?v=0.4.418',
-  './shared-notes.js?v=0.4.418',
-  './shared-page-photos.js?v=0.4.418',
-  './shared-photo-picker.css?v=0.4.418',
+  './shared-notes.css?v=0.4.419',
+  './shared-notes.js?v=0.4.419',
+  './shared-page-photos.js?v=0.4.419',
+  './shared-photo-picker.css?v=0.4.419',
   './shared-photo-picker.html',
-  './shared-photo-picker.js?v=0.4.418',
-  './shopping-list-controls.css?v=0.4.418',
-  './shopping-voice.js?v=0.4.418',
-  './storage.js?v=0.4.418',
-  './streaming-speech.js?v=0.4.418',
-  './styles.css?v=0.4.418',
-  './supabase-client.js?v=0.4.418',
-  './survey-distribution.js?v=0.4.418',
-  './survey-qr.js?v=0.4.418',
-  './survey-report-pdf.js?v=0.4.418',
-  './survey-summary.js?v=0.4.418',
-  './survey-templates.js?v=0.4.418',
-  './surveys.css?v=0.4.418',
+  './shared-photo-picker.js?v=0.4.419',
+  './shopping-list-controls.css?v=0.4.419',
+  './shopping-voice.js?v=0.4.419',
+  './storage.js?v=0.4.419',
+  './streaming-speech.js?v=0.4.419',
+  './styles.css?v=0.4.419',
+  './supabase-client.js?v=0.4.419',
+  './survey-distribution.js?v=0.4.419',
+  './survey-qr.js?v=0.4.419',
+  './survey-report-pdf.js?v=0.4.419',
+  './survey-summary.js?v=0.4.419',
+  './survey-templates.js?v=0.4.419',
+  './surveys.css?v=0.4.419',
   './surveys.html',
-  './surveys.js?v=0.4.418',
-  './sync.js?v=0.4.418',
-  './task-completion.css?v=0.4.418',
-  './task-view.js?v=0.4.418',
-  './task-widget.js?v=0.4.418',
-  './tasks.js?v=0.4.418',
-  './templates.js?v=0.4.418',
-  './travel-extractor.js?v=0.4.418',
-  './travel-hub.css?v=0.4.418',
-  './travel-hub.js?v=0.4.418',
-  './travel-planner.js?v=0.4.418',
-  './verdant-analysis.js?v=0.4.418',
-  './verdant-care.js?v=0.4.418',
-  './verdant-match.js?v=0.4.418',
-  './verdant-storage.js?v=0.4.418',
-  './verdant.css?v=0.4.418',
-  './verdant.js?v=0.4.418',
-  './voice-recorder.js?v=0.4.418'
+  './surveys.js?v=0.4.419',
+  './sync.js?v=0.4.419',
+  './task-completion.css?v=0.4.419',
+  './task-view.js?v=0.4.419',
+  './task-widget.js?v=0.4.419',
+  './tasks.js?v=0.4.419',
+  './templates.js?v=0.4.419',
+  './travel-extractor.js?v=0.4.419',
+  './travel-hub.css?v=0.4.419',
+  './travel-hub.js?v=0.4.419',
+  './travel-planner.js?v=0.4.419',
+  './verdant-analysis.js?v=0.4.419',
+  './verdant-care.js?v=0.4.419',
+  './verdant-match.js?v=0.4.419',
+  './verdant-storage.js?v=0.4.419',
+  './verdant.css?v=0.4.419',
+  './verdant.js?v=0.4.419',
+  './voice-recorder.js?v=0.4.419'
 /* CORE_ASSET_LIST_END */
 ];
 
@@ -342,23 +342,65 @@ async function narrationResponse(request){
 // Nightfall recordings are large public assets. Do not put network streams
 // in the core cache. Only the explicit download path writes a full hash-
 // verified response to the separate media cache; Range uses the same entry.
-async function nightfallAudioResponse(request){
-  if(request.cache==='no-store')return fetch(request);
-  let saved;
-  try{saved=await (await caches.open(NIGHTFALL_MEDIA_CACHE)).match(request.url);}catch{}
-  if(!saved||saved.status!==200||!/^[a-f0-9]{64}$/.test(saved.headers.get('X-Ringbound-Nightfall-SHA256')||''))return fetch(request);
-  const range=request.headers.get('Range');
-  if(!range)return saved;
-  const blob=await saved.blob(),size=blob.size;
-  if(!size||size!==Number(saved.headers.get('Content-Length')))return fetch(request);
+// Some static origins/proxies return a full 200 for an audio Range probe.
+// Serve a valid range from that response, not a second network download.
+// Keep only a bounded, temporary memory window; explicit offline downloads
+// are still the only data persisted to Nightfall's verified media cache.
+const nightfallRangeBuffers=new Map(),nightfallRangePending=new Map();
+const NIGHTFALL_RANGE_MEMORY_LIMIT=25*1024*1024;
+function rememberNightfallRange(url,blob){
+  if(blob.size>NIGHTFALL_RANGE_MEMORY_LIMIT)return;
+  nightfallRangeBuffers.delete(url);
+  nightfallRangeBuffers.set(url,blob);
+  let total=[...nightfallRangeBuffers.values()].reduce((sum,b)=>sum+b.size,0);
+  while(total>NIGHTFALL_RANGE_MEMORY_LIMIT||nightfallRangeBuffers.size>4){
+    const [old,body]=nightfallRangeBuffers.entries().next().value;
+    total-=body.size;nightfallRangeBuffers.delete(old);
+  }
+}
+function nightfallRangeSlice(blob,range){
+  const size=blob.size;
   const invalid=()=>new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size,'Accept-Ranges':'bytes'}});
   const match=/^bytes=(\d*)-(\d*)$/.exec(range);
-  if(!match||(!match[1]&&!match[2]))return invalid();
+  if(!size||!match||(!match[1]&&!match[2]))return invalid();
   let start=0,end=size-1;
   if(match[1]){start=Number(match[1]);if(match[2])end=Math.min(Number(match[2]),size-1);}
   else {const suffix=Number(match[2]);if(!Number.isSafeInteger(suffix)||suffix<=0)return invalid();start=Math.max(0,size-suffix);}
   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start)return invalid();
   return new Response(blob.slice(start,end+1,'audio/mpeg'),{status:206,headers:{'Content-Type':'audio/mpeg','Content-Length':String(end-start+1),'Content-Range':`bytes ${start}-${end}/${size}`,'Accept-Ranges':'bytes'}});
+}
+async function nightfallAudioResponse(request){
+  if(request.cache==='no-store'&&!request.headers.get('Range'))return fetch(request);
+  let saved;
+  try{saved=await (await caches.open(NIGHTFALL_MEDIA_CACHE)).match(request.url);}catch{}
+  const range=request.headers.get('Range');
+  if(saved&&saved.status===200&&/^[a-f0-9]{64}$/.test(saved.headers.get('X-Ringbound-Nightfall-SHA256')||'')){
+    if(!range)return saved;
+    const blob=await saved.blob();
+    if(blob.size&&blob.size===Number(saved.headers.get('Content-Length')))return nightfallRangeSlice(blob,range);
+  }
+  if(!range)return fetch(request);
+  const memory=nightfallRangeBuffers.get(request.url);
+  if(memory){rememberNightfallRange(request.url,memory);return nightfallRangeSlice(memory,range);}
+  // If an overlapping seek already caused a full response, reuse it.
+  const pending=nightfallRangePending.get(request.url);
+  if(pending){const full=await pending;if(full)return nightfallRangeSlice(full,range);}
+  let settle;
+  const current=new Promise(resolve=>settle=resolve);
+  nightfallRangePending.set(request.url,current);
+  try{
+    const response=await fetch(request);
+    const length=Number(response.headers.get('Content-Length'));
+    if(response.status!==200||!response.headers.get('Content-Type')?.toLowerCase().startsWith('audio/')||length>NIGHTFALL_RANGE_MEMORY_LIMIT){
+      settle(null);return response;
+    }
+    const blob=await response.blob();
+    if(!blob.size||(length>0&&blob.size!==length)) {settle(null);return new Response(blob,{status:200,headers:response.headers});}
+    rememberNightfallRange(request.url,blob);
+    settle(blob);
+    return nightfallRangeSlice(blob,range);
+  }catch(error){settle(null);throw error;}
+  finally{if(nightfallRangePending.get(request.url)===current)nightfallRangePending.delete(request.url);}
 }
 async function nightfallArtworkResponse(request){
   let cache;
