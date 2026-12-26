@@ -66,6 +66,7 @@ jobs:
           run_check "Close the Day unfinished priorities" node scripts/close-day-priorities-smoke.mjs
           run_check "Day meal section" npm run test:browser:day-meals
           run_check "Diary integration" npm run test:browser:diary
+          run_check "Diary cover and no-lock opening" npm run test:browser:diary-cover
           run_check "Weekly chronological order" npm run test:browser:weekly-order
           run_check "Clean header navigation" npm run test:browser:header-navigation
           run_check "Open the Day recorded guide" npm run test:browser:open-day-narration

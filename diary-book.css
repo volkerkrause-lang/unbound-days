@@ -101,3 +101,68 @@
 @media(max-width:540px) and (orientation:portrait){.rb-personal-diary.rb-closed-diary .rb-book-cover{width:min(95%,calc(72svh * .73));max-width:none}.rb-closed-diary .rb-book-cover-scene{padding:.3rem .2rem 2rem}}
 @media(max-height:500px) and (orientation:landscape){.rb-personal-diary.rb-closed-diary .rb-book-cover{width:min(94%,calc(76svh * .73));max-width:none}}
 @media(max-width:540px) and (orientation:portrait){.rb-personal-diary.rb-closed-diary .rb-book-cover{aspect-ratio:.66;width:min(97%,calc(74svh * .66))}.rb-closed-diary .rb-book-cover-actions{justify-content:flex-start;padding:0 .45rem;max-width:calc(100% - 78px)}}
+/* A genuine front board: a textured outer face over a quiet ruled book block.
+   The entire cover is the button, without an overlaid Open control. */
+.rb-personal-diary .rb-book-cover{background:linear-gradient(90deg,#d1be91,#fff8e3 5%,#fbf2d9 96%,#d8bd8c);border-color:#a78e61;transform-style:preserve-3d;padding:0;perspective:1150px;isolation:isolate}
+.rb-cover-inner-paper{position:absolute;inset:5px 5px 5px 10px;border-radius:4px 13px 13px 4px;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 25px,#ac9a7440 25px 26px),linear-gradient(92deg,#e1ceab,#fff8e9 9%,#f8efdc);box-shadow:inset 2px 0 6px #59472e38,inset -3px 0 5px #715a2330}
+.rb-cover-surface{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:inherit;isolation:isolate;overflow:hidden;transform-origin:left center;backface-visibility:hidden;box-shadow:1px 1px 2px #32241697,inset 5px 0 8px #140b0e48;background:#5b3437;z-index:2}
+.rb-cover-surface:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#160f1266 0%,transparent 5%,#ffffff10 7%,transparent 11%,transparent 94%,#160b1540);pointer-events:none;z-index:1}
+.rb-cover-surface .rb-book-cover-art,.rb-cover-surface>[data-book-cover-photo]{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;z-index:-2}
+.rb-cover-surface>[data-book-cover-photo]{z-index:0}
+.rb-cover-surface .rb-book-cover-border{z-index:0;pointer-events:none}
+.rb-heritage-ornament{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;filter:drop-shadow(0 .5px .65px #351c1e80)}
+.rb-cover-surface .rb-book-lettering,.rb-cover-surface>small{position:relative;z-index:3}
+.rb-cover-surface.material-cloth .rb-book-lettering{color:#f5e2bb;text-shadow:1px 1px #6c5337,2px 2px #453121,-1px -1px #fff5d4;text-decoration:none}
+.rb-cover-surface.tone-light .rb-book-lettering{padding:.3em .4em;color:#473421;text-shadow:0 1px #f2dfb8ad,0 -1px #593e1a70;background:#fbebc9d0;border-radius:.16em;box-shadow:0 1px 3px #261a102f}
+.rb-cover-surface.tone-light>small{color:#453b28;text-shadow:0 1px #fff4d9b0;background:#eee0b9bd;padding:.15rem .35rem}
+.rb-cover-surface.theme-potter{background:#d8d1bd}
+.rb-cover-surface.theme-potter>.rb-book-cover-art{filter:brightness(1.08) saturate(.75)}
+.rb-cover-surface.theme-potter .rb-book-lettering{color:#435438;background:#efe8d5c7;text-shadow:0 1px #f8f3e7,0 -1px #638259a0;box-shadow:none}
+.rb-cover-surface.theme-victoria>.rb-book-cover-art{filter:brightness(.68) saturate(.85)}
+.rb-cover-surface.theme-basho>.rb-book-cover-art{filter:brightness(.88) saturate(.76)}
+.rb-book-cover.rb-opening{pointer-events:none}
+.rb-book-cover.rb-opening .rb-cover-surface{will-change:transform;overflow:visible;box-shadow:2px 3px 12px #281f1855}
+.rb-book-cover-ribbon{left:9%;right:auto;bottom:-31px;z-index:0;background:repeating-linear-gradient(104deg,#fff1 0px,#fff1 1px,transparent 1px,transparent 3px),var(--ribbon,#75384a)}
+/* The closed ribbon hangs close to the binding. On a spread the visible
+   ribbon is at the binding edge; avoid covering writing or the date header. */
+.rb-personal-diary .rb-book-ribbon{position:relative;display:block;top:auto;right:auto;left:auto;width:max-content;max-width:90px;margin:0 auto -4px;min-height:28px;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);padding:5px 11px 9px}
+@media(min-width:901px){.rb-personal-diary .rb-book-ribbon{margin-left:calc(55.5% - 34px);margin-right:0}}
+@media(max-width:900px){.rb-personal-diary .rb-book-ribbon{margin-left:14px;margin-right:0;top:auto;right:auto}}
+@media(prefers-reduced-motion:reduce){.rb-book-cover .rb-cover-surface{animation:none!important;transition:none!important}}
+/* Five original diary covers shown as a compact real material gallery. */
+.rb-heritage-fieldset{min-width:0;border:1px solid #d8c7ad;border-radius:10px;padding:.7rem}
+.rb-cover-caption{font-size:.8rem;color:#776354;margin:.1rem .2rem .55rem}
+.rb-heritage-grid{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.5rem}
+.rb-cover-choice.rb-heritage-choice{display:flex!important;flex-direction:column;justify-content:flex-start;align-items:center;min-width:0;padding:.48rem .32rem;border:1px solid #decfbb;background:#fff8e9}
+.rb-cover-choice:has(input:checked){border-color:#9c6d46;background:#f3e1ca;box-shadow:0 0 0 1px #9b6f47 inset}
+.rb-cover-choice:has(input:focus-visible){outline:2px solid #9b7046;outline-offset:3px}
+.rb-cover-choice input[type=radio]{accent-color:#81576a;margin:.08rem}
+.rb-cover-sample{position:relative;display:block;width:82px;aspect-ratio:.69;margin:.25rem 0;border-radius:4px 8px 8px 4px;box-shadow:3px 3px 0 #d5c0a0,4px 4px 5px #4a322b4d}
+.rb-heritage-choice .rb-cover-sample{width:min(100%,110px)}
+.rb-cover-sample .rb-book-cover-art{position:absolute;width:100%;height:100%;border-radius:inherit;box-shadow:none}
+.rb-cover-sample .rb-book-cover-border{inset:5px;border-radius:3px}
+.rb-cover-sample .rb-book-lettering{font:700 12px/1.1 Georgia,serif;max-width:88%;letter-spacing:0}
+.rb-cover-sample .rb-cover-surface.tone-light .rb-book-lettering{padding:.16em .27em}
+.rb-cover-choice-name{font-weight:700;font-size:.75rem;line-height:1.2}
+.rb-cover-inspiration{font-weight:400;font-size:.65rem;line-height:1.23;color:#72593e}
+.rb-cover-description{font-weight:400;color:#7e6b5d;font-size:.62rem;line-height:1.25}
+.rb-other-covers{margin:.75rem .1rem .15rem!important}
+@media(max-width:540px){.rb-heritage-fieldset{padding:.45rem}.rb-heritage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Self-hosted open-license handwriting faces, loaded only in the diary. */
+@font-face{font-family:'Ringbound Patrick';src:url('./assets/diary-fonts/patrick-hand.woff') format('woff');font-display:swap}
+@font-face{font-family:'Ringbound Kalam';src:url('./assets/diary-fonts/kalam.woff') format('woff');font-display:swap}
+@font-face{font-family:'Ringbound Script';src:url('./assets/diary-fonts/dancing-script.woff') format('woff');font-display:swap;font-weight:400 700}
+.font-hand{--diary-style:var(--hand)}
+.font-patrick{--diary-style:'Ringbound Patrick',var(--hand)}
+.font-kalam{--diary-style:'Ringbound Kalam',var(--hand)}
+.font-script{--diary-style:'Ringbound Script',var(--hand)}
+.font-serif{--diary-style:Georgia,serif}
+.font-sans{--diary-style:var(--ui)}
+.rb-personal-diary .rb-active-page [data-book-writing] textarea,.rb-personal-diary .rb-active-page [data-book-writing] [name=title],.rb-personal-diary .rb-facing-page>p,.rb-writing-sample,.rb-diary-print .rb-print-text{font-family:var(--diary-style,var(--hand));font-size:var(--diary-size,22px);line-height:var(--diary-spacing,1.55);color:var(--diary-ink,#382e2a)}
+.rb-personal-diary .rb-active-page [data-book-writing] [name=title]{font-weight:600}
+.rb-writing-sample{padding:1rem .6rem;background:repeating-linear-gradient(to bottom,#fff9ea 0,#fff9ea 30px,#baa17a35 31px,#fff9ea 32px);border:1px solid #dfc7a5;border-radius:7px;min-height:72px;white-space:normal;overflow-wrap:anywhere}
+.rb-closed-diary .rb-lock-panel h3{margin:.15rem 0 .4rem;font:600 1rem Georgia,serif}
+.rb-closed-diary .rb-lock-panel p{line-height:1.4;margin:.25rem 0}
+.rb-cover-surface:has([data-book-cover-photo]:not([hidden]))>.rb-heritage-ornament{display:none}
+@media(min-width:901px) and (min-height:600px){.rb-personal-diary.rb-closed-diary .rb-book-cover{width:min(94%,calc(max(360px,100svh - 330px) * .73),520px)}}
+.rb-cover-surface.theme-potter>.rb-heritage-ornament{mix-blend-mode:multiply;filter:drop-shadow(0 1px .5px #5e552f55)}

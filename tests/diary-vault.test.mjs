@@ -76,3 +76,14 @@ test('existing password diary migrates to no additional lock without rotating en
  assert.equal((await decryptRecord(await openProtection(config,p),config.id,'old-memory',envelope)).text,'Saved before update');
  assert.equal((await decryptRecord(await unlockVault(config,recoveryCode,{recovery:true}),config.id,'old-memory',envelope)).text,'Saved before update');
 });
+
+test('five original heritage cover IDs and six writing choices preserve legacy preferences',async()=>{
+ const {heritageDiaryCovers,originalDiaryCovers,diaryCoverById,diaryCoverOrnament}=await import('../diary-covers.js');
+ const {diaryWritingFonts}=await import('../diary-book.js');
+ assert.equal(heritageDiaryCovers.length,5);assert.equal(new Set(heritageDiaryCovers.map(c=>c.id)).size,5);
+ for(const c of heritageDiaryCovers){assert.ok(c.inspired&&c.description);assert.equal(diaryPrefs({cover:c.id}).cover,c.id);assert.match(diaryCoverOrnament(c),/<svg/);}
+ for(const c of originalDiaryCovers){assert.equal(diaryPrefs({cover:c.id}).cover,c.id);assert.equal(diaryCoverById(c.id).file,c.file);}
+ assert.equal(Object.keys(diaryWritingFonts).length,6);
+ for(const font of Object.keys(diaryWritingFonts))assert.equal(diaryPrefs({font}).font,font);
+ assert.equal(diaryPrefs({cover:47,font:'hand'}).cover,47);
+});
