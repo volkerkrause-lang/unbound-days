@@ -44,6 +44,7 @@ jobs:
           run_check "Account synchronisation" npm run test:browser:account
           run_check "First-run Google and storage connections" npm run test:browser:connections
           run_check "Planning Tools library" npm run test:browser:planning-library
+          run_check "Plant by Plant mobile and care calendar" env VERDANT_VIEWPORT=390 node scripts/verdant-browser-smoke.mjs
           run_check "Compact countdowns" npm run test:browser:countdowns
           run_check "Flashcard incremental sync and recovery" npm run test:browser:learning-sync
           run_check "Quick Capture mobile flow" npm run test:browser:quick-capture

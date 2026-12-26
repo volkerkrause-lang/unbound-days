@@ -644,3 +644,44 @@
 .verdant .vd-ai-flow .vd-photo-actions{justify-content:flex-start}
 .verdant .vd-diagnosis-save{display:grid;gap:10px;padding:12px;margin-top:12px;border-radius:10px;background:#e7f0df}
 .verdant .vd-journal-advice ul{padding-left:1.4em}
+
+/* Compact garden, recognisable photos, and a quiet botanical care dashboard. */
+.verdant .vd-profile-facts{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,2fr);margin:.4rem 0;gap:0 .8rem;font-size:.88rem;line-height:1.5}
+.verdant .vd-profile-facts dt,.verdant .vd-profile-facts dd{margin:0;padding:.45rem 0;border-bottom:1px solid #819b7738;overflow-wrap:anywhere}
+.verdant .vd-profile-facts dt{font-weight:600;color:#41644b}
+.verdant .vd-profile-facts dd{font-weight:400}
+.verdant .vd-plant-image,.verdant .vd-preview-photo,.verdant .vd-care-thumb{position:relative;overflow:hidden}
+.verdant .vd-plant-image img,.verdant .vd-care-thumb img,.verdant .vd-preview-photo img{width:100%;height:100%;object-fit:cover}
+.verdant .vd-plant-detail .vd-plant-image img{object-fit:contain;max-height:260px}
+.verdant .vd-reference-label,.verdant .vd-photo-pending{position:absolute;bottom:3px;left:3px;background:#fffdf4eb;color:#384f40;padding:2px 5px;font-size:.65rem;border-radius:4px;max-width:95%;font-weight:400}
+.verdant .vd-neutral-photo{display:grid;place-items:center;width:100%;height:100%;min-height:42px;background:linear-gradient(140deg,#e7efda,#c1d2ad);font-size:2rem;color:#57764f}
+.verdant .vd-care-thumb .vd-reference-label,.verdant .vd-care-thumb .vd-photo-pending{display:none}
+.verdant .vd-care-pill{display:inline-flex;padding:3px 8px;background:#e6efdc;border-radius:10px;color:#346046;font-size:.8rem;margin:.2rem 0}
+.verdant .vd-care-pill.due{background:#f8e7c5;color:#795423}
+.verdant .vd-care-overview{display:grid;gap:.3rem;margin:.5rem 0 1rem}
+.verdant .vd-upcoming-date h4{font-size:.85rem;font-weight:600;color:#49664e;margin:.5rem 0 .2rem}
+.verdant .vd-task{padding:.55rem;margin:.3rem 0}
+.verdant .vd-task-actions{gap:.3rem}
+.verdant .vd-task-actions .vd-btn{padding:.25rem .5rem;min-height:36px;font-size:.78rem}
+.verdant .vd-care-settings{display:grid;gap:.35rem}
+.verdant .vd-care-setting{display:grid;grid-template-columns:minmax(120px,1fr) 90px minmax(85px,auto);gap:.3rem;align-items:center;border-bottom:1px solid #819b7738;padding:.3rem 0}
+.verdant .vd-care-setting label{display:flex;align-items:center;gap:.3rem;font-size:.82rem;line-height:1.25}
+.verdant .vd-care-setting input[type=number]{max-width:56px;min-width:0;padding:.3rem}
+.verdant .vd-care-setting input[type=checkbox]{width:17px;height:17px;min-width:17px}
+.verdant .vd-sync-status{font-size:.75rem;color:#706649;margin:.15rem 0}
+.verdant .vd-garden-preview .vd-preview-photo img{aspect-ratio:1;object-fit:cover}
+.verdant .vd-journal img,.verdant .vd-compare img{max-height:260px;width:100%;object-fit:contain}
+.verdant .vd-care-history p{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.82rem}
+.verdant .vd-care-history .vd-btn{min-height:32px;font-size:.76rem}
+@media(max-width:480px){.verdant .vd-profile-facts{grid-template-columns: minmax(90px,.9fr) minmax(0,1.8fr);gap:0 .5rem}.verdant .vd-care-setting{grid-template-columns:minmax(110px,1fr) 80px;}.verdant .vd-care-setting label:last-child{grid-column:1/-1}.verdant .vd-task-actions .vd-btn{min-height:40px}}
+/* Don't squeeze five actions into unreadable slivers on small screens. */
+.verdant .vd-task-actions{display:flex;flex-wrap:wrap;align-items:stretch}
+.verdant .vd-task-actions .vd-btn{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.2;text-align:center}
+@media(max-width:540px){
+ .verdant .vd-task-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .verdant .vd-task-actions .vd-btn{grid-column:span 2;font-size:.78rem;padding:.35rem .2rem}
+ .verdant .vd-task-actions .vd-btn:nth-child(1),.verdant .vd-task-actions .vd-btn:nth-child(2){grid-column:span 3}
+ .verdant .vd-task-actions .vd-btn:only-child{grid-column:1/-1}
+}
+.verdant .vd-plant-profile{scroll-margin-top:70px}
+.verdant .vd-journal{position:relative}

@@ -22602,3 +22602,14 @@ button.narration-icon-button[hidden]{display:none!important}
 .day-linked-reflection.evening{background:#edf0f7;border-color:#c7d0e1;color:#354b70}
 .day-linked-reflection strong{font:600 12px var(--ui)}.day-linked-reflection p{grid-column:1/-1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.35 var(--ui)}
 .day-linked-reflection .text-action{grid-column:2;grid-row:1;justify-self:end;font:600 11px var(--ui);color:inherit}
+
+.calendar-verdant-day summary{cursor:pointer;display:flex;align-items:center;gap:.5rem;font-weight:600}
+.calendar-verdant-day summary small{margin-left:auto;color:#537e58;font-weight:400}
+.calendar-verdant-day summary::before{content:'›';transform:rotate(0deg);transition:transform .15s}
+.calendar-verdant-day[open] summary::before{transform:rotate(90deg)}
+.calendar-plant-link{display:flex;align-items:center;gap:.5rem;text-align:left;border:0;background:transparent;color:inherit;min-width:0;padding:.15rem;font:inherit}
+.calendar-plant-link span:last-child{display:grid;gap:2px}
+.calendar-plant-link small{display:block}
+.calendar-plant-thumb{width:42px;height:42px;border-radius:6px;background:#dce9d4;display:grid;place-items:center;overflow:hidden;flex:none}
+.calendar-plant-thumb img{width:100%;height:100%;object-fit:cover}
+.calendar-plant-thumb small{display:none}

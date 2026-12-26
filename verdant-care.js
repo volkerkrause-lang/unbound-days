@@ -14,7 +14,7 @@ export function dateKey(date = new Date()) {
   return [String(value.getFullYear()).padStart(4,'0'),String(value.getMonth()+1).padStart(2,'0'),String(value.getDate()).padStart(2,'0')].join('-');
 }
 
-function plusDays(date,days) {
+export function plusDays(date,days) {
   const timestamp = Date.parse(dateKey(date) + 'T00:00:00Z');
   return new Date(timestamp + days * DAY_MS).toISOString().slice(0,10);
 }
@@ -59,7 +59,16 @@ export function carePlan(plant = {}) {
   plan.push(care('prune','Pruning review',winter ? 60 : 30,'Look for dead or damaged growth and check the right pruning season for this species. Do not prune healthy growth simply because a reminder is due.'));
   plan.push(care('repot','Repotting review',repotInterval,
     'Check whether roots are crowded, drainage is poor or growing medium has deteriorated. Repot only when needed and in the appropriate season.'));
-  return plan;
+  plan.push(care('pests','Inspect leaves for pests',14,'Check leaves and stems, including undersides, for pests or signs of stress.'));
+  plan.push(care('conditions','Review growing conditions',90,'Check light, temperature and humidity as the season changes.'));
+  const custom=Array.isArray(plant.customCare)?plant.customCare:[];for(const c of custom){if(c&&/^custom-[a-zA-Z0-9_-]{1,100}$/.test(c.kind)&&typeof c.label==='string'&&c.label.trim())plan.push(care(c.kind,c.label.slice(0,100),interval(c.interval,14),'Check this personalised activity.'));}
+  for(const task of plan){const preference=plant.careSettings?.[task.kind];if(preference&&Number.isFinite(Number(preference.interval))&&Number(preference.interval)>0)task.interval=interval(preference.interval,task.interval);}
+  // Explicit user activities may be enabled even where the species guidance
+  // suggests no regular misting/feeding. Zero misting never creates a reminder.
+  for(const [kind,label,tip] of [['feed','Check feeding','Feed only if suitable for active growth.'],['mist','Check humidity','Misting is optional; check the species first.']]){
+    const pref=plant.careSettings?.[kind];if(pref?.enabled===true&&Number(pref.interval)>0&&!plan.some(t=>t.kind===kind))plan.push(care(kind,label,interval(pref.interval,14),tip));
+  }
+  return plan.filter(t=>plant.careSettings?.[t.kind]?.enabled!==false&&!(t.kind==='mist'&&Number(plant.careSettings?.mist?.interval)===0));
 }
 
 export function plantTasks(plant, today = new Date()) {
@@ -68,32 +77,41 @@ export function plantTasks(plant, today = new Date()) {
   return carePlan(plant).map(task => ({
     ...task,
     due: plant.dueOverrides?.[task.kind] ||
-      (plant.lastCare?.[task.kind] ? plusDays(plant.lastCare[task.kind],task.interval) : dateKey(created)),
+      (plant.lastCare?.[task.kind] ? plusDays(plant.lastCare[task.kind],task.interval) : plant.staggerInitialCare&&task.kind!=='water'?plusDays(created,task.interval):dateKey(created)),
   })).sort((a,b)=>a.due.localeCompare(b.due));
 }
 
-export function applyCareAction(plant,kind,action,today = new Date()) {
-  const task = carePlan(plant).find(item => item.kind === kind);
-  if (!task || !['done','snooze','watered','damp'].includes(action)) return plant;
-  const snooze = action === 'snooze' || action === 'damp';
-  if (snooze && kind !== 'water') return plant;
-  if (action === 'watered' && kind !== 'water') return plant;
-  const date = dateKey(today);
-  const dueOverrides = {...plant.dueOverrides};
-  const lastCare = {...plant.lastCare};
-  if (snooze) dueOverrides[kind] = plusDays(date,2);
-  else {
-    lastCare[kind] = date;
-    delete dueOverrides[kind];
-  }
-  return {...plant,lastCare,dueOverrides,
-    history:[...(Array.isArray(plant.history) ? plant.history : []),{kind,action:snooze?'snooze':'done',date}]};
+export function applyCareAction(plant,kind,action,today = new Date(),options={}) {
+  const task=plantTasks(plant,today).find(item=>item.kind===kind);
+  if(!task||!['done','snooze','watered','damp','checked','skip','reschedule'].includes(action))return plant;
+  if(options.expectedDue&&options.expectedDue!==task.due)return plant;
+  const date=dateKey(today),dueOverrides={...plant.dueOverrides},lastCare={...plant.lastCare};
+  const legacy=options.expectedDue===undefined&&['done','snooze','damp','watered'].includes(action);
+  if(legacy&&['snooze','damp','watered'].includes(action)&&kind!=='water')return plant;
+  const snooze=['snooze','damp','reschedule'].includes(action);
+  if(snooze){let next;try{next=options.nextDate?dateKey(options.nextDate):plusDays(date,2);}catch{return plant;}if(next===task.due||next<date)return plant;dueOverrides[kind]=next;}
+  else {lastCare[kind]=date;delete dueOverrides[kind];}
+  const history=[...(Array.isArray(plant.history)?plant.history:[])];
+  const entry={kind,action:legacy?(snooze?'snooze':'done'):action,date};
+  if(!legacy){entry.id=kind+':'+task.due+':'+history.filter(h=>h.kind===kind).length;entry.due=task.due;entry.previousLastCare=plant.lastCare?.[kind]||null;entry.previousOverride=plant.dueOverrides?.[kind]||null;entry.nextDue=snooze?dueOverrides[kind]:plusDays(date,task.interval);if(history.some(h=>h.id===entry.id))return plant;}
+  history.push(entry);return {...plant,lastCare,dueOverrides,history};
+}
+export function correctCareAction(plant,index){
+ const history=[...(plant.history||[])],old=history[index];if(!old)return plant;
+ // Later care on the same activity supersedes this occurrence; only correct
+ // the log in that case. Never undo the later schedule.
+ const next={...plant,history:history.filter((_,i)=>i!==index),lastCare:{...plant.lastCare},dueOverrides:{...plant.dueOverrides}};
+ if(old.id&&!history.slice(index+1).some(h=>h.kind===old.kind)){
+  if(old.previousLastCare)next.lastCare[old.kind]=old.previousLastCare;else delete next.lastCare[old.kind];
+  if(old.previousOverride)next.dueOverrides[old.kind]=old.previousOverride;else delete next.dueOverrides[old.kind];
+ }return next;
 }
 
 // Calendar is a read-only projection of opted-in garden records. It never
 // generates appointments, Google Tasks or additional notebook task records.
 export function projectVerdantCalendar(entries, today = new Date()) {
   const current = dateKey(today), byDay = new Map();
+  if(entries?.['verdant:calendar-enabled']==='false')return byDay;
   for (const [key,value] of Object.entries(entries || {})) {
     if (!key.startsWith('verdant:plant:')) continue;
     try {
@@ -102,12 +120,13 @@ export function projectVerdantCalendar(entries, today = new Date()) {
           plant.archived || typeof plant.id !== 'string' || plant.id.startsWith('verdant-sample-') ||
           key !== 'verdant:plant:' + plant.id || !plant.name || !plant.profile) continue;
       for (const task of plantTasks(plant,current)) {
+        if(plant.careSettings?.[task.kind]?.calendar===false)continue;
         // Uncompleted past-due checks are surfaced today; no alarm is inferred
         // for future cycles until the current check is actually completed.
         const due = dateKey(task.due);
         const date = due < current ? current : due;
         if (!byDay.has(date)) byDay.set(date,[]);
-        byDay.get(date).push({...task,due,plantId:plant.id,plantName:String(plant.name),overdue:due < current});
+        byDay.get(date).push({...task,due,plantId:plant.id,plantName:String(plant.name),photoId:plant.coverPhotoId||plant.photos?.find(p=>p.photoId)?.photoId||'',scientific:plant.profile.scientific,overdue:due < current});
       }
     } catch {
       // A malformed imported plant must not stop the calendar rendering.
