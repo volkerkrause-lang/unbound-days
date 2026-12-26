@@ -1,5 +1,5 @@
-import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.407';
-import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS, priorityTaskFor} from './tasks.js?v=0.4.407';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.408';
+import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS, priorityTaskFor} from './tasks.js?v=0.4.408';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -125,7 +125,7 @@ export function ritualPriorityMovePatch(key,day,target,tasks,entries={}){
 }
 
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.407';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.408';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;
