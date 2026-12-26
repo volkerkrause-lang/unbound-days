@@ -48,12 +48,12 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   },pass);
   assert.equal(verified.text,'Strictly private writing 012345');assert.equal(verified.media,'Secret attachment bytes 998877');assert.ok(!verified.raw.includes('Strictly private writing'));assert.ok(!verified.cipherText.includes('Secret attachment bytes'));assert.ok(verified.strokes>0);assert.match(verified.legacy,/Previously saved diary/);
   await go('new');await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='');await field.fill('Another entry on Christmas Day');await saved();
-  await go('timeline');assert.equal(await book.locator('[data-book-entry]').count(),2);
+  await go('timeline');await book.locator('.rb-memory-sheet').waitFor();assert.equal(await book.locator('[data-book-entry]').count(),2);
   await book.getByRole('button',{name:/Private Christmas memory/}).click();await field.waitFor();await go('next');await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='Strictly private writing 012345');assert.equal(await field.inputValue(),'Strictly private writing 012345');
   assert.ok(await book.evaluate(el=>el.scrollWidth<=el.clientWidth+3),'diary fits viewport');
   if(name==='ipad-portrait'||name==='small-phone')await page.screenshot({path:'/tmp/rb408-diary-'+name+'.png',fullPage:true});
   await go('settings');await disclose('settings-paper');await book.locator('[name=paper]').selectOption('parchment');await disclose('settings-covers');await book.locator('[name=ribbon]').selectOption('sage');await book.locator('[data-book-lettering-status][data-state=saved]').waitFor();
-  await go('cover');assert.ok(await book.locator('.rb-book-cover').isVisible());if(name==='ipad-portrait'||name==='small-phone')await page.screenshot({path:'/tmp/rb408-cover-'+name+'.png',fullPage:true});
+  await go('cover');await book.locator('.rb-book-cover').waitFor();assert.ok(await book.locator('.rb-book-cover').isVisible());if(name==='ipad-portrait'||name==='small-phone')await page.screenshot({path:'/tmp/rb408-cover-'+name+'.png',fullPage:true});
   await go('settings');await book.getByText('Privacy, backup & recovery',{exact:true}).click();const downloadPromise=page.waitForEvent('download');await go('backup');const downloaded=await downloadPromise,archivePath=await downloaded.path(),archive=JSON.parse(await readFile(archivePath,'utf8'));
   assert.equal(archive.format,'ringbound-diary-encrypted');assert.ok(Object.keys(archive.media).length>=2);assert.ok(!JSON.stringify(archive).includes('Strictly private writing'));assert.equal(archive.missing.length,0);
   // Enable PIN from the same encrypted diary; data never moves.
