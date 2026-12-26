@@ -1,8 +1,8 @@
-import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId} from './diary-vault.js?v=0.4.406';
-import {diaryDate,diaryToday,diaryEntry,diaryMonthDays} from './diary.js?v=0.4.406';
-import {coverById} from './cover-library.js?v=0.4.406';
-import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.406';
-import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.406';
+import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId} from './diary-vault.js?v=0.4.407';
+import {diaryDate,diaryToday,diaryEntry,diaryMonthDays} from './diary.js?v=0.4.407';
+import {coverById} from './cover-library.js?v=0.4.407';
+import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.407';
+import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.407';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>crypto.randomUUID();
 const clone=v=>structuredClone(v);
@@ -47,27 +47,31 @@ const download=(blob,name)=>{const url=URL.createObjectURL(blob),a=document.crea
 const readJson=s=>{try{return JSON.parse(s);}catch{return null;}};
 const mediaNames={print:'Photographic print',polaroid:'Polaroid',plain:'Full image'};
 export function createBookDiary({scope,remote,savePatch,render:refresh,toast,openCalendar,media,legacy,legacyOpen,onDates=()=>{},dictationDismiss=()=>{},storage=createVaultStorage(scope),active=()=>true}){
- let config=null,key=null,deviceUnlock=null,loaded=false,loading=null,view='cover',prefs=diaryPrefs(),records=new Map(),envelopes=new Map(),dirty=new Set(),conflicts=[],currentId='',pageIndex=0,selectionDate=diaryToday(),pendingCopy=null,search='',month='',favourites=false,message='',recoveryCode='',pendingArchive=null;
+ let config=null,key=null,deviceUnlock=null,protection=null,creating=null,loaded=false,loading=null,view='cover',prefs=diaryPrefs(),records=new Map(),envelopes=new Map(),dirty=new Set(),conflicts=[],currentId='',pageIndex=0,selectionDate=diaryToday(),pendingCopy=null,search='',month='',favourites=false,message='',recoveryCode='',pendingArchive=null;
  let requestedDate=false,syncing=false,editBaseline=null;
  const lifecycle=new AbortController();
  let op=Promise.resolve(),syncTimer=null,idleTimer=null,saveTimer=null,pendingWrite=null,generation=0,rootNow=null,urls=[],binding=null,lockPending=false,editing=false,voice=null,inkFlush=null;
- const undo=new Map(),redo=new Map(),mediaUploads=new Map();
- const status=(text)=>{message=text;const el=rootNow?.querySelector('[data-diary-status]');if(el)el.textContent=text;};
+ const undo=new Map(),redo=new Map(),mediaUploads=new Map(),localAncestors=new Map();
+ const status=(text)=>{message=text;const el=rootNow?.querySelector('[data-diary-status]');if(el)el.textContent=rootNow.classList.contains('rb-closed-diary')&&/^Saved (privately|on this device)/.test(text)?'':text;};
  const current=()=>records.get(currentId),page=()=>current()?.pages[pageIndex];
  const isCurrent=g=>scope&&active()&&generation===g&&!!key;
  const cleanupUrls=()=>{for(const u of urls)URL.revokeObjectURL(u);urls=[];};
- const setTimer=()=>{clearTimeout(idleTimer);if(key)idleTimer=setTimeout(()=>void lock(),prefs.lockMinutes*60000);};
+ const protectionMode=()=>validProtection(protection,config)?protection.mode:(config?.defaultProtection==='none'?'none':'password');
+ const protectedDiary=()=>!!config&&protectionMode()!=='none';
+ const setTimer=()=>{clearTimeout(idleTimer);if(key&&protectedDiary())idleTimer=setTimeout(()=>void lock(),prefs.lockMinutes*60000);};
  function remoteConfig(){return parseEnvelope(remote()?.[vaultConfigKey]);}
  function remoteRecord(id){return parseEnvelope(remote()?.[vaultRecordKey(id)]);}
  async function initialize(){
   if(loaded)return;if(loading)return loading;
   loading=(async()=>{const local=await storage.get('config'),cloud=remoteConfig();if(validVault(local))config=local;else if(validVault(cloud)){config=cloud;await storage.put('config',cloud);}
-   deviceUnlock=await storage.get('device-unlock');if(config&&cloud&&cloud.id!==config.id)status('There is a different diary on another device. Local entries are kept; no cloud overwrite will occur.');
-   loaded=true;})().catch(()=>{status('Could not open secure local diary storage. Existing diary data was not changed.');}).finally(()=>{loading=null;});
+   deviceUnlock=await storage.get('device-unlock');protection=await storage.get('local-protection');if(config&&cloud&&cloud.id!==config.id)status('There is a different diary on another device. Local entries are kept; no cloud overwrite will occur.');
+   loaded=true;
+   if(config&&validProtection(protection,config)&&protection.mode==='none'){try{const direct=!!pendingCopy||requestedDate;await activate(await openProtection(config,protection));if(!direct)view='cover';}catch{status('Your device key is unavailable. Use your recovery code.');}}
+   else if(!config&&pendingCopy)await setupNoLock();})().catch(()=>{status('Could not open secure local diary storage. Existing diary data was not changed.');}).finally(()=>{loading=null;});
   return loading;
  }
  async function activate(unlocked,selectedConfig=config){
-  const g=++generation;key=unlocked;config=selectedConfig;records.clear();envelopes.clear();dirty.clear();conflicts=[];
+  const g=++generation;key=unlocked;config=selectedConfig;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];
   const localRows=await storage.list(),local=new Map(localRows.filter(r=>r.id.startsWith('record:')).map(r=>[r.id.slice(7),r.value]));
   if(!isCurrent(g))return;const cloud=remoteConfig(),canCloud=!cloud||cloud.id===config.id,ids=new Set(local.keys());
   if(canCloud)for(const k of Object.keys(remote()||{}))if(k.startsWith(vaultPrefix+'record:'))ids.add(k.slice((vaultPrefix+'record:').length));
@@ -80,7 +84,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
     if(decision==='conflict'&&r?.vault===config.id){try{const other=await decryptRecord(key,config.id,id,r);await storage.put('conflict:'+id+':'+r.revision,r);conflicts.push({id,revision:r.revision,value:other});}catch{status('A cloud record could not be decrypted; the original was retained.');}}
     if(id==='preferences')prefs=diaryPrefs(plain);else records.set(id,normalizeDiaryEntry(plain,prefs));
     envelopes.set(id,envelope);
-    if(decision==='local'&&(!r||l?.pending)){dirty.add(id);}else if(decision==='remote'||decision==='same')await storage.put('record:'+id,{envelope,pending:false});
+    if(decision==='local'&&(!r||l?.pending)){dirty.add(id);localAncestors.set(id,(l?.ancestors||[]).filter(validId).slice(-64));}else if(decision==='remote'||decision==='same')await storage.put('record:'+id,{envelope,pending:false});
    }catch{status('An encrypted entry could not be opened. Its original ciphertext was kept.');}
   }
   if(!isCurrent(g))return;
@@ -92,13 +96,44 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   if(current()&&pageIndex>=current().pages.length)pageIndex=0;
   view=pendingCopy?'copy':currentId?'write':'cover';setTimer();scheduleSync();void updateDateMarkers();refresh();
  }
- async function setup(pass){
-  const made=await createVault(pass);await storage.put('config',made.config);config=made.config;loaded=true;recoveryCode=made.recoveryCode;
-  await activate(made.key);view='recovery';refresh();void storage.requestPersistence();
+ async function setupNoLock(){
+  if(config)return;if(creating)return creating;const cloud=remoteConfig();if(validVault(cloud)){config=cloud;await storage.put('config',cloud);status('Open your existing diary using its recovery credential.');refresh();return;}
+  creating=(async()=>{const made=await createUnprotectedVault();if(!active())throw Error('Notebook changed.');
+   // One transaction: never leave an unusable half-created diary.
+   await storage.putMany({'config':made.config,'local-protection':made.protection,'local-recovery':made.recoverySeal});
+   config=made.config;protection=made.protection;loaded=true;await activate(made.key);void storage.requestPersistence();
+  })().finally(()=>{creating=null;});return creating;
  }
  async function unlock(credential,recovery=false){
-  await initialize();if(!config)throw Error('Create a private diary first.');
-  const unlocked=await unlockVault(config,credential,{recovery});await activate(unlocked);
+  await initialize();if(!config)throw Error('Open the diary first.');
+  if(validProtection(protection,config)&&!recovery){await activate(await openProtection(config,protection,credential));return;}
+  const raw=await unlockVaultMaterial(config,credential,{recovery});try{const unlocked=await importDiaryMaterial(raw);
+   // An automatic local key is never copied to the cloud. A new browser can
+   // trust this device using the original recovery code, without a daily password.
+   if(!validProtection(protection,config)&&config.defaultProtection==='none'){
+    const p=await makeProtection(config,raw,'none'),values={'local-protection':p};
+    if(recovery)values['local-recovery']=await sealLocalRecovery(unlocked,config,credential.trim());
+    await storage.putMany(values);protection=p;
+   }
+   await activate(unlocked);
+  }finally{raw.fill(0);}
+ }
+ async function changeProtection(f){
+  if(!key||!config)throw Error('Open your diary first.');
+  const mode=String(f.get('mode')),credential=String(f.get('newCredential')||''),confirm=String(f.get('confirmCredential')||'');
+  if(!Object.hasOwn(protectionModes,mode))throw Error('Choose a protection option.');
+  if((mode==='pin'||mode==='password')&&credential!==confirm)throw Error('The new credentials do not match.');
+  const g=generation;await flush();let raw;
+  try{
+   const currentCredential=String(f.get('currentCredential')||''),recovery=!!f.get('useRecovery');
+   if(recovery||!validProtection(protection,config))raw=await unlockVaultMaterial(config,currentCredential,{recovery});
+   else raw=await openProtectionMaterial(config,protection,currentCredential);
+   const sameCredential=validProtection(protection,config)&&mode===protection.mode&&!credential;const next=sameCredential?protection:await makeProtection(config,raw,mode,credential);if(!isCurrent(g))throw Error('Diary closed. Try again.');
+   // Authenticate the existing key and replace only the local wrapper. Never
+   // rewrite any diary data, retain the no-lock key or remove recovery access.
+   clearTimeout(idleTimer);await storage.putMany({'local-protection':next,'device-unlock':null});protection=next;deviceUnlock=null;
+   prefs.lockMinutes=Number(f.get('lockMinutes'))||10;prefs.lockOnLeave=!!f.get('lockOnLeave');await savePrefs();setTimer();status(protectionModes[mode]+' saved on this device. Encryption remains enabled.');refresh();
+  }finally{raw?.fill(0);}
  }
  async function updateDateMarkers(){if(!key)return;const days=[...new Set(orderedDiaryEntries(records.values()).map(e=>e.date))];try{await storage.put('calendar-days',days);if(key&&active())onDates(days);}catch{}}
  function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(()=>void sync(),1800);}
@@ -106,7 +141,19 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   if(syncing||!config||!active())return;syncing=true;try{const remoteCfg=remoteConfig();if(remoteCfg&&remoteCfg.id!==config.id)return;
   const patch={};if(!remoteCfg)patch[vaultConfigKey]=JSON.stringify(config);
   const syncing=[];
-  for(const id of dirty){const envelope=envelopes.get(id),old=remoteRecord(id);if(!envelope)continue;
+  for(const id of dirty){let envelope=envelopes.get(id);const old=remoteRecord(id);if(!envelope)continue;
+   if(old&&old.revision!==envelope.parent&&old.revision!==envelope.revision&&key&&localAncestors.get(id)?.includes(old.revision)){
+    // A prior write from this device reached the notebook mirror while a newer
+    // encrypted draft was being prepared. It is an ancestor, not a competing edit.
+    // Rebase the exact ciphertext's content before publishing; serialize with edits.
+    const prior=envelope,g=generation,k=key,cfg=config;
+    const job=op.then(async()=>{if(!isCurrent(g)||envelopes.get(id)?.revision!==prior.revision)return null;
+     const plain=await decryptRecord(k,cfg.id,id,prior),rebased=await encryptRecord(k,cfg.id,id,plain,old.revision);
+     if(!isCurrent(g))return null;const ancestors=[...new Set([...(localAncestors.get(id)||[]),prior.revision])].slice(-64);
+     await storage.put('record:'+id,{envelope:rebased,pending:true,ancestors});if(!isCurrent(g))return null;
+     envelopes.set(id,rebased);localAncestors.set(id,ancestors);return rebased;});
+    op=job.catch(()=>{});try{envelope=await job;}catch{envelope=null;}if(!envelope){scheduleSync();continue;}
+   }
    if(old&&old.revision!==envelope.parent&&old.revision!==envelope.revision){
     // Preserve the encrypted competitor, do not overwrite it.
     await storage.put('conflict:'+id+':'+old.revision,old).catch(()=>{});
@@ -117,7 +164,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   }
   if(!Object.keys(patch).length)return;
   let ok=false;try{ok=await savePatch(patch);}catch{}
-  if(ok){for(const [id,e] of syncing)if(envelopes.get(id)?.revision===e.revision){dirty.delete(id);await storage.put('record:'+id,{envelope:e,pending:false}).catch(()=>{});}if(!conflicts.length)status('Saved on this device · notebook sync queued');}
+  if(ok){const ack=op.then(async()=>{for(const [id,e] of syncing)if(envelopes.get(id)?.revision===e.revision){await storage.put('record:'+id,{envelope:e,pending:false});dirty.delete(id);localAncestors.delete(id);}});op=ack.catch(()=>{});try{await ack;}catch{status('Saved on this device · cloud sync pending');}if(!conflicts.length)status('Saved on this device · notebook sync queued');}
   else status('Saved on this device · cloud sync pending');
   }finally{syncing=false;}
  }
@@ -125,11 +172,11 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   const g=generation,k=key,cfg=config,data=clone(value);if(!k||!cfg)return Promise.reject(Error('Unlock the diary first.'));
   const job=op.then(async()=>{
    if(!active()||generation!==g)throw Error('Diary locked or notebook changed.');
-   const base=envelopes.get(id),parent=dirty.has(id)?base?.parent||null:base?.revision||null;
+   const base=envelopes.get(id),parent=dirty.has(id)?base?.parent||null:base?.revision||null;const ancestors=[...new Set([...(dirty.has(id)?localAncestors.get(id)||[]:[]),...(base?.revision?[base.revision]:[])])].slice(-64);
    const envelope=await encryptRecord(k,cfg.id,id,data,parent);
    if(!isCurrent(g))throw Error('Diary locked.');
-   await storage.put('record:'+id,{envelope,pending:true});if(!isCurrent(g))return;
-   envelopes.set(id,envelope);dirty.add(id);status('Saved privately on this device');scheduleSync();
+   await storage.put('record:'+id,{envelope,pending:true,ancestors});if(!isCurrent(g))return;
+   envelopes.set(id,envelope);localAncestors.set(id,ancestors);dirty.add(id);status('Saved privately on this device');scheduleSync();
   });
   op=job.catch(()=>{});return job;
  }
@@ -147,37 +194,41 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   await op;
  }
  async function lock(){
-  if(!key||lockPending)return;lockPending=true;dictationDismiss();try{await stopVoice();await inkFlush?.();await flush();await sync();}catch{lockPending=false;status('Diary could not lock safely until writing is saved.');return;}
+  if(!key||lockPending||!protectedDiary())return;lockPending=true;dictationDismiss();try{await stopVoice();await inkFlush?.();await flush();await sync();}catch{lockPending=false;status('Diary could not lock safely until writing is saved.');return;}
   if(voice){try{voice.recorder.stop();voice.stream.getTracks().forEach(t=>t.stop());}catch{}voice=null;}
-  document.querySelector('.rb-diary-print')?.remove();generation++;key=null;records.clear();envelopes.clear();dirty.clear();conflicts=[];undo.clear();redo.clear();pendingWrite=null;recoveryCode='';prefs=diaryPrefs();currentId='';view='cover';clearTimeout(idleTimer);cleanupUrls();lockPending=false;refresh();
+  document.querySelector('.rb-diary-print')?.remove();generation++;key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];undo.clear();redo.clear();pendingWrite=null;recoveryCode='';prefs=diaryPrefs();currentId='';view='cover';clearTimeout(idleTimer);cleanupUrls();lockPending=false;refresh();
  }
- function leave(){dictationDismiss();if(voice&&!prefs.lockOnLeave)void stopVoice();if(key&&prefs.lockOnLeave)void lock();else if(key){void flush().catch(()=>{});cleanupUrls();}}
- function dispose(){lifecycle.abort();generation++;clearTimeout(saveTimer);clearTimeout(syncTimer);clearTimeout(idleTimer);dictationDismiss();key=null;records.clear();envelopes.clear();dirty.clear();conflicts=[];pendingCopy=null;pendingWrite=null;recoveryCode='';binding?.abort();cleanupUrls();if(voice){try{voice.stream.getTracks().forEach(t=>t.stop());voice.recorder.stop();}catch{}voice=null;}}
- function open(day=diaryToday()){selectionDate=diaryDate(day)?day:diaryToday();view='cover';message='';void initialize().then(()=>{if(rootNow?.isConnected)refresh();});return true;}
- function requestCopy({date,sections,sourceId,strokes=[]}){pendingCopy={date,sections:sections.map(s=>({...s,selected:true})),sourceId,strokes};selectionDate=date;view=key?'copy':'cover';return true;}
+ function leave(){dictationDismiss();if(voice&&(!protectedDiary()||!prefs.lockOnLeave))void stopVoice();if(key&&protectedDiary()&&prefs.lockOnLeave)void lock();else if(key){void flush().catch(()=>{});cleanupUrls();}}
+ function dispose(){lifecycle.abort();generation++;clearTimeout(saveTimer);clearTimeout(syncTimer);clearTimeout(idleTimer);dictationDismiss();key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];pendingCopy=null;pendingWrite=null;recoveryCode='';binding?.abort();cleanupUrls();if(voice){try{voice.stream.getTracks().forEach(t=>t.stop());voice.recorder.stop();}catch{}voice=null;}}
+ function open(day=diaryToday()){setTimer();selectionDate=diaryDate(day)?day:diaryToday();view='cover';message='';void initialize().then(()=>{if(rootNow?.isConnected)refresh();});return true;}
+ function requestCopy({date,sections,sourceId,strokes=[]}){pendingCopy={date,sections:sections.map(s=>({...s,selected:true})),sourceId,strokes};selectionDate=date;view=key?'copy':'cover';if(loaded&&!config)void setupNoLock().catch(e=>status(e.message));return true;}
  function openDate(day){selectionDate=day;requestedDate=true;const e=orderedDiaryEntries(records.values()).find(x=>x.date===day);if(key&&e){currentId=e.id;pageIndex=0;view='write';requestedDate=false;}else view='cover';return true;}
  async function goEntry(id,index=0){await flush();const e=records.get(id);if(!e||e.deleted)return;currentId=id;pageIndex=Math.max(0,Math.min(index,e.pages.length-1));view='write';prefs.lastId=id;prefs.lastPage=e.pages[pageIndex].id;void savePrefs().catch(()=>{});refresh();}
  async function create(day=diaryToday(),text=''){await flush();const e=newDiaryEntry(day,prefs);e.pages[0].text=text;records.set(e.id,e);currentId=e.id;pageIndex=0;view='write';prefs.lastId=e.id;prefs.lastPage=e.pages[0].id;if(diaryHasContent(e))await updateEntry(e);void savePrefs().catch(()=>{});refresh();}
  async function turn(delta){const e=current();if(!e)return;const next=pageIndex+delta;if(next>=0&&next<e.pages.length){await goEntry(e.id,next);return;}
   const timeline=orderedDiaryEntries(records.values()),i=timeline.findIndex(x=>x.id===e.id),other=timeline[i+delta];if(other)await goEntry(other.id,delta<0?other.pages.length-1:0);}
- function uiCover(){const cover=coverById(prefs.cover)||coverById(47);return '<button type="button" class="rb-book-cover material-'+(cover.material||'leather')+'" data-book="open" aria-label="Open diary"><img class="rb-book-cover-art" src="'+esc(cover.file)+'" alt="">'+(key&&prefs.coverPhoto?'<img data-book-cover-photo alt="" hidden>':'')+'<span class="rb-book-cover-border"></span><span class="rb-book-lettering">'+esc(key?prefs.title:'My Diary')+'</span><small>'+ (key?'A place for memories':'PRIVATE JOURNAL')+'</small><i class="rb-book-cover-ribbon ribbon-'+esc(prefs.ribbon)+'"></i><span class="rb-book-open">Open diary ›</span></button>';}
+ function uiCover(){const cover=coverById(prefs.cover)||coverById(47);return '<button type="button" class="rb-book-cover material-'+(cover.material||'leather')+'" data-book="open" aria-label="Open diary"><img class="rb-book-cover-art" src="'+esc(cover.file)+'" alt="">'+(key&&prefs.coverPhoto?'<img data-book-cover-photo alt="" hidden>':'')+'<span class="rb-book-cover-border"></span><span class="rb-book-lettering">'+esc(key?prefs.title:'My Diary')+'</span><small>'+ (key?'PRIVATE JOURNAL':'PRIVATE JOURNAL')+'</small><i class="rb-book-cover-ribbon ribbon-'+esc(prefs.ribbon)+'"></i><span class="rb-book-open">Open diary ›</span></button>';}
  function banner(){return '<header class="rb-book-top"><div><small>RINGBOUND · PERSONAL DIARY</small><h1>'+esc(key?prefs.title:'Personal Diary')+'</h1></div><button type="button" data-book="help" aria-label="Diary help" title="Diary help">ⓘ</button></header>';}
  function render(){
   const e=current(),p=page(),entries=key?orderedDiaryEntries(records.values()):[],months=[...new Set(entries.map(x=>x.date.slice(0,7)))];
   const statusLine='<p role="status" data-diary-status class="rb-book-status">'+esc(message)+'</p>';
   if(!loaded&&!loading)void initialize().then(()=>{if(rootNow?.isConnected)refresh();});
   if(view==='cover'||!key){
-   return '<section class="rb-diary rb-personal-diary" data-diary>'+banner()+statusLine+'<div class="rb-book-cover-scene">'+uiCover()+'</div><p class="rb-cover-intro">A beautiful place for the things you want to remember.</p>'+
-    (!loaded?'<p class="rb-book-status">Opening your private diary…</p>':!key?config?'<form method="dialog" data-book-unlock class="rb-lock-panel"><h2>Your diary is locked</h2><label>Passphrase<input type="password" name="credential" autocomplete="current-password" required data-no-writing-tools></label><label class="rb-book-check"><input name="recovery" type="checkbox"> Use recovery code instead</label><button type="submit">Unlock diary</button>'+(deviceUnlock?.vault===config.id?'<button type="button" data-book="device-unlock">Unlock with device</button>':'')+'</form>':'<form method="dialog" data-book-setup class="rb-lock-panel"><h2>Make this diary yours</h2><p>Your diary is encrypted on this device. Choose a strong passphrase; keep the recovery code somewhere safe.</p><label>Passphrase<input type="password" name="pass" minlength="12" autocomplete="new-password" required data-no-writing-tools></label><label>Repeat passphrase<input type="password" name="confirm" minlength="12" autocomplete="new-password" required data-no-writing-tools></label><button type="submit">Create private diary</button><label class="rb-file-btn">Restore an encrypted diary<input type="file" data-book-restore accept=".rbdiary,.json,application/json"></label></form>':'<div class="rb-book-cover-actions"><button data-book="new">New entry</button><button data-book="latest">Latest entry</button><button data-book="settings">Personalise diary</button><button data-book="lock">Lock diary</button></div>')+
-    (legacy()?.entries&&Object.keys(legacy().entries).length?'<p class="rb-cover-intro">Your previous diary has been preserved. Its earlier entries and backup copies were not encrypted.</p><button data-book="legacy">Open previous diary</button>':'')+
-    (pendingArchive&&!key?'<form method="dialog" data-book-restore-unlock class="rb-lock-panel"><h3>Unlock the backup</h3><label>Passphrase or recovery code<input name="credential" type="password" required data-no-writing-tools></label><label class="rb-book-check"><input type="checkbox" name="recovery"> Recovery code</label><button>Restore without replacing existing entries</button></form>':'')+'</section>';
+   const mode=protectionMode(),valid=validProtection(protection,config),needsRecovery=config?.defaultProtection==='none'&&!valid;
+   const lockLabel=needsRecovery||mode==='biometric'?'Recovery code':mode==='pin'?'PIN':'Password';
+   const controls=!loaded?'<p class="rb-book-status">Opening diary…</p>':!key&&config?
+    '<form method="dialog" data-book-unlock class="rb-lock-panel"><label>'+esc(lockLabel)+'<input type="password" name="credential" '+(mode==='pin'?'inputmode="numeric" ':'')+'autocomplete="current-password" data-no-writing-tools></label><label class="rb-book-check"><input name="recovery" type="checkbox" '+((needsRecovery||mode==='biometric')?'checked':'')+'> Use recovery code</label><button type="submit">Unlock diary</button>'+((valid&&mode==='biometric')||deviceUnlock?.vault===config.id?'<button type="button" data-book="device-unlock">Unlock with device</button>':'')+'</form>':
+    '<div class="rb-book-cover-actions">'+(key?'<button data-book="new">New entry</button><button data-book="settings">Diary settings</button>':'<label class="rb-file-btn">Restore diary<input type="file" data-book-restore accept=".rbdiary,.json,application/json"></label>')+(key&&protectedDiary()?'<button data-book="lock">Lock</button>':'')+'</div>';
+   return '<section class="rb-diary rb-personal-diary rb-closed-diary" data-diary>'+(!message||/^Saved (privately|on this device)/.test(message)?'<p role="status" data-diary-status class="rb-book-status rb-cover-status"></p>':statusLine)+'<div class="rb-book-cover-scene">'+uiCover()+'</div>'+controls+
+    (legacy()?.entries&&Object.keys(legacy().entries).length?'<details class="rb-legacy-link"><summary>Previous diary</summary><p>Earlier entries and backup copies were not encrypted.</p><button data-book="legacy">Open previous diary</button></details>':'')+
+    (pendingArchive&&!key?'<form method="dialog" data-book-restore-unlock class="rb-lock-panel"><h3>Unlock the backup</h3><label>Passphrase or recovery code<input name="credential" type="password" required data-no-writing-tools></label><label class="rb-book-check"><input type="checkbox" name="recovery" '+(pendingArchive.config?.defaultProtection==='none'&&!pendingArchive.protection?'checked':'')+'> Recovery code</label><button>Restore without replacing existing entries</button></form>':'')+'</section>';
   }
-  const nav='<nav class="rb-book-nav" aria-label="Diary navigation"><button data-book="cover">Cover</button><button data-book="new">+ New entry</button><button data-book="latest">Latest</button><button data-book="timeline">Memories</button><button data-book="settings">Personalise</button><button data-book="lock" aria-label="Lock diary">🔒 Lock</button></nav>';
+  const nav='<nav class="rb-book-nav" aria-label="Diary navigation"><button data-book="cover">Cover</button><button data-book="new">+ New entry</button><button data-book="latest">Latest</button><button data-book="timeline">Memories</button><button data-book="settings">Diary settings</button>'+(protectedDiary()?'<button data-book="lock" aria-label="Lock diary">🔒 Lock</button>':'')+'</nav>';
   let body='';
-  if(view==='help'){body='<article class="rb-sheet"><h2>A book of your own</h2><p>Open a page, write, draw or dictate. You can add more pages to an entry, and revisit past dates from the month tabs or Memories.</p><p>New entries and files are encrypted. Your passphrase or recovery code is needed after locking. Your existing diary and its earlier copies are separate.</p><p>Save a complete encrypted backup to Files or your own cloud. Browser storage can be cleared. Ringbound cannot recover a lost passphrase and recovery code.</p><button data-book="cover">Return to cover</button></article>';}
-  else if(view==='recovery'){body='<article class="rb-sheet rb-recovery"><h2>Keep your recovery code</h2><p>This code is the only alternative to your passphrase. If both are lost, your encrypted diary cannot be recovered. Store it in a password manager or print it and keep it safe.</p><code>'+esc(recoveryCode)+'</code><button data-book="copy-recovery">Copy recovery code</button><button data-book="recovery-done">I have saved it</button></article>';}
+  if(view==='help'){body='<article class="rb-sheet"><h2>A book of your own</h2><p>Open a page, write, draw or dictate. You can add more pages to an entry, and revisit past dates from the month tabs or Memories.</p><p>New entries and files are encrypted. An extra lock is optional. Keep your recovery code for restoring on a new device. Your existing diary and its earlier copies are separate.</p><p>Save a complete encrypted backup to Files or your own cloud. Browser storage can be cleared. Ringbound cannot recover a lost passphrase and recovery code.</p><button data-book="cover">Return to cover</button></article>';}
+  else if(view==='recovery'){body='<article class="rb-sheet rb-recovery"><h2>Keep your recovery code</h2><p>Keep this code in a password manager or safe place. You need it if your device or browser storage is lost, or to open a backup on a new device.</p><code>'+esc(recoveryCode)+'</code><button data-book="copy-recovery">Copy recovery code</button><button data-book="recovery-done">I have saved it</button></article>';}
   else if(view==='settings'){
-   body='<article class="rb-sheet"><h2>Make it yours</h2><form data-book-prefs><label>Diary title<input name="title" value="'+esc(prefs.title)+'" maxlength="80" data-private-dictation></label><fieldset><legend>Choose your cover</legend><div class="rb-cover-grid">'+covers.map(c=>'<label class="rb-cover-choice"><input type="radio" name="cover" value="'+c.id+'" '+(c.id===prefs.cover?'checked':'')+'><img src="'+esc(c.file)+'" alt=""><span>'+esc(c.name)+'</span></label>').join('')+'</div></fieldset><label class="rb-file-btn">Use my own cover photo<input type="file" data-book-cover-upload accept="image/*"></label>'+(prefs.coverPhoto?'<button type="button" data-book="remove-cover">Use selected cover instead</button>':'')+'<div class="rb-pref-grid"><label>Paper<select name="paper">'+selectOptions(papers,prefs.paper)+'</select></label><label>Guidelines<select name="rule">'+selectOptions(rules,prefs.rule)+'</select></label><label>Ribbon<select name="ribbon">'+selectOptions(ribbons,prefs.ribbon)+'</select></label><label>Writing font<select name="font">'+selectOptions(fonts,prefs.font)+'</select></label><label>Text size<input type="range" name="size" min="16" max="32" value="'+prefs.size+'"></label><label>Line spacing<select name="spacing">'+selectOptions({1.35:'Compact',1.55:'Natural',1.8:'Spacious'},prefs.spacing)+'</select></label><label>Writing colour<select name="ink">'+selectOptions(Object.fromEntries(inkColours.map((c,i)=>[c,['Ink black','Blue','Burgundy','Forest','Gold','Ivory'][i]])),prefs.ink)+'</select></label><label>Auto-lock<select name="lockMinutes">'+selectOptions({1:'1 minute',5:'5 minutes',10:'10 minutes',30:'30 minutes'},prefs.lockMinutes)+'</select></label></div><label class="rb-book-check"><input name="prompts" type="checkbox" '+(prefs.prompts?'checked':'')+'> Offer gentle daily prompts</label><label class="rb-book-check"><input name="lockOnLeave" type="checkbox" '+(prefs.lockOnLeave?'checked':'')+'> Lock when leaving the diary</label><button>Save personalisation</button></form><details><summary>Privacy, backup & recovery</summary><p>New diary records and media are encrypted using your passphrase. A short app PIN alone is not secure encryption. Where supported, device unlock uses a WebAuthn passkey with the PRF encryption extension; it may use Face ID, fingerprint or the device PIN.</p><form method="dialog" data-book-device-enrol><label>Passphrase to enable device unlock<input type="password" name="pass" autocomplete="current-password" required data-no-writing-tools></label><button>Enable device unlock</button></form>'+(deviceUnlock?.vault===config.id?'<button data-book="forget-device">Disable device unlock</button>':'')+'<button data-book="backup">Encrypted backup</button><form data-book-range><label>Export from<input type="date" name="from" required></label><label>To<input type="date" name="to" required></label><button>Export encrypted date range</button></form><label class="rb-file-btn">Restore encrypted backup<input type="file" data-book-restore accept=".rbdiary,.json,application/json"></label><button data-book="persist">Request persistent storage</button><p>Apple devices can save the backup to Files/iCloud Drive; automatic iCloud access is not available to this web app.</p></details>'+(conflicts.length?'<details open><summary>Conflicting versions</summary><p>Both encrypted copies were retained.</p>'+conflicts.map((c,i)=>'<button data-book-conflict="'+i+'">Keep recovered copy as a separate entry</button>').join('')+'</details>':'')+(Object.keys(legacy()?.entries||{}).length?'<details><summary>Previous diary</summary><p>Make encrypted text copies without deleting the earlier diary. Existing photos remain in the previous diary.</p><button data-book="import-legacy">Copy previous diary text</button><button data-book="legacy">Open previous diary</button></details>':'')+'</article>';
+   body='<article class="rb-sheet"><h2>Make it yours</h2><form data-book-prefs><label>Diary title<input name="title" value="'+esc(prefs.title)+'" maxlength="80" data-private-dictation></label><fieldset><legend>Choose your cover</legend><div class="rb-cover-grid">'+covers.map(c=>'<label class="rb-cover-choice"><input type="radio" name="cover" value="'+c.id+'" '+(c.id===prefs.cover?'checked':'')+'><img src="'+esc(c.file)+'" alt=""><span>'+esc(c.name)+'</span></label>').join('')+'</div></fieldset><label class="rb-file-btn">Use my own cover photo<input type="file" data-book-cover-upload accept="image/*"></label>'+(prefs.coverPhoto?'<button type="button" data-book="remove-cover">Use selected cover instead</button>':'')+'<div class="rb-pref-grid"><label>Paper<select name="paper">'+selectOptions(papers,prefs.paper)+'</select></label><label>Guidelines<select name="rule">'+selectOptions(rules,prefs.rule)+'</select></label><label>Ribbon<select name="ribbon">'+selectOptions(ribbons,prefs.ribbon)+'</select></label><label>Writing font<select name="font">'+selectOptions(fonts,prefs.font)+'</select></label><label>Text size<input type="range" name="size" min="16" max="32" value="'+prefs.size+'"></label><label>Line spacing<select name="spacing">'+selectOptions({1.35:'Compact',1.55:'Natural',1.8:'Spacious'},prefs.spacing)+'</select></label><label>Writing colour<select name="ink">'+selectOptions(Object.fromEntries(inkColours.map((c,i)=>[c,['Ink black','Blue','Burgundy','Forest','Gold','Ivory'][i]])),prefs.ink)+'</select></label></div><label class="rb-book-check"><input name="prompts" type="checkbox" '+(prefs.prompts?'checked':'')+'> Offer gentle daily prompts</label><button>Save personalisation</button></form><details class="rb-security"><summary>Diary protection · '+esc(protectionModes[protectionMode()])+'</summary><p>Protection is optional on this browser. Entries and files are always encrypted. With no extra lock, anyone who can use this unlocked browser account can open the diary. A numerical PIN is less resistant to offline guessing than a strong password; biometrics require a supported device.</p><form data-book-protection method="dialog"><label>Protection<select name="mode">'+selectOptions(protectionModes,protectionMode())+'</select></label><label '+(protectionMode()==='none'?'hidden':'')+'>Current PIN, password or recovery code<input type="password" name="currentCredential" autocomplete="current-password" data-no-writing-tools></label>'+(protectionMode()!=='none'?'<label class="rb-book-check"><input name="useRecovery" type="checkbox"> Use recovery code as current credential</label>':'')+'<div data-book-new-credential '+(['pin','password'].includes(protectionMode())?'':'hidden')+'><label>New PIN or password<input name="newCredential" type="password" autocomplete="new-password" data-no-writing-tools></label><label>Repeat new PIN or password<input name="confirmCredential" type="password" autocomplete="new-password" data-no-writing-tools></label><small>PIN: 6–12 digits. Password: at least 12 characters.</small></div><div data-book-auto-lock '+(protectedDiary()?'':'hidden')+'><label>Auto-lock<select name="lockMinutes">'+selectOptions({1:'1 minute',5:'5 minutes',10:'10 minutes',30:'30 minutes'},prefs.lockMinutes)+'</select></label><label class="rb-book-check"><input name="lockOnLeave" type="checkbox" '+(prefs.lockOnLeave?'checked':'')+'> Lock when closing or leaving the diary</label></div><button type="submit">Save protection</button></form></details><details><summary>Privacy, backup & recovery</summary><p>Keep the recovery code somewhere safe. New devices need a recovery credential once before they can open this encrypted diary. Changing this browser’s lock does not change other devices or previously exported backups.</p><button data-book="show-recovery">Show recovery code</button><button data-book="backup">Encrypted backup</button><form data-book-range><label>Export from<input type="date" name="from" required></label><label>To<input type="date" name="to" required></label><button>Export encrypted date range</button></form><label class="rb-file-btn">Restore encrypted backup<input type="file" data-book-restore accept=".rbdiary,.json,application/json"></label><button data-book="persist">Request persistent storage</button><p>Apple devices can save the backup to Files/iCloud Drive; automatic iCloud access is not available to this web app.</p></details>'+(conflicts.length?'<details open><summary>Conflicting versions</summary><p>Both encrypted copies were retained.</p>'+conflicts.map((c,i)=>'<button data-book-conflict="'+i+'">Keep recovered copy as a separate entry</button>').join('')+'</details>':'')+(Object.keys(legacy()?.entries||{}).length?'<details><summary>Previous diary</summary><p>Make encrypted text copies without deleting the earlier diary. Existing photos remain in the previous diary.</p><button data-book="import-legacy">Copy previous diary text</button><button data-book="legacy">Open previous diary</button></details>':'')+'</article>';
   }else if(view==='timeline'||view==='trash'){
    const results=orderedDiaryEntries(records.values(),{search,month,favourites,trash:view==='trash'});const memories=entries.filter(d=>d.date<selectionDate&&d.date.slice(5)===selectionDate.slice(5));
    body='<article class="rb-sheet rb-memory-sheet"><h2>'+(view==='trash'?'Recently removed':'Memories')+'</h2><form data-book-search><label>Search your diary<input name="query" type="search" value="'+esc(search)+'" placeholder="Date, memory or tag" data-private-dictation></label><label>Month<select name="month"><option value="">All months</option>'+months.map(m=>'<option value="'+m+'" '+(m===month?'selected':'')+'>'+monthLabel(m)+'</option>').join('')+'</select></label><label class="rb-book-check"><input type="checkbox" name="favourites" '+(favourites?'checked':'')+'> Favourites only</label><button>Find entries</button></form><div class="rb-book-memories">'+results.map(d=>'<article><button data-book-entry="'+esc(d.id)+'"><small>'+esc(dateLabel(d.date))+'</small><strong>'+(d.favourite?'★ ':'')+esc(d.title||'Diary entry')+'</strong><span>'+esc(d.pages[0]?.text?.slice(0,110)||'A memory with photographs or handwriting')+'</span></button>'+(d.deleted?'<button data-book-restore-entry="'+esc(d.id)+'">Restore</button>':'')+'</article>').join('')+(results.length?'':'<p>No entries here yet.</p>')+'</div>'+(view!=='trash'&&memories.length?'<details><summary>On this day</summary>'+memories.map(d=>'<button data-book-entry="'+d.id+'">'+esc(dateLabel(d.date))+'</button>').join('')+'</details>':'')+'<button data-book="'+(view==='trash'?'timeline':'trash')+'">'+(view==='trash'?'Back to memories':'Recently removed')+'</button></article>';
@@ -275,11 +326,11 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   if(prefs.coverPhoto)mediaRefs.set(prefs.coverPhoto.id,prefs.coverPhoto);
   const files={},missing=[];
   for(const [id,ref] of mediaRefs){let blob=await storage.get('media:'+id);if(!blob&&ref.cloud&&media?.connected?.())try{await getFile(ref);blob=await storage.get('media:'+id);}catch{}if(!blob){missing.push(id);continue;}files[id]=b64(await blob.arrayBuffer());}
-  const archive={format:'ringbound-diary-encrypted',version:1,config,records:ids.map(id=>envelopes.get(id)).filter(Boolean),media:files,missing};
+  const archive={format:'ringbound-diary-encrypted',version:1,config,...(validProtection(protection,config)&&protection.mode==='password'?{protection}:{}),records:ids.map(id=>envelopes.get(id)).filter(Boolean),media:files,missing};
   if(missing.length&&!confirm('Some media are unavailable on this device. Export the encrypted entries and available files anyway?'))return;
   download(new Blob([JSON.stringify(archive)],{type:'application/json'}),(only?'Ringbound-entry':'Ringbound-diary')+'-'+diaryToday()+'.rbdiary');status(missing.length?'Encrypted backup created; '+missing.length+' files unavailable.':'Encrypted backup created with available attachments.');
  }
- async function restoreArchive(archive,k){
+ async function restoreArchive(archive,k,raw=null,credential=''){
   if(!archive||archive.format!=='ringbound-diary-encrypted'||archive.version!==1||!validVault(archive.config)||!Array.isArray(archive.records)||archive.records.length>5000)throw Error('Not a supported encrypted diary backup.');
   if(config&&config.id!==archive.config.id)throw Error('This backup belongs to a different diary. Existing data was not changed.');
   const decoded=[];
@@ -298,7 +349,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   }
   // All data authenticated before any write. Existing record IDs are never
   // overwritten; divergent versions become new entries.
-  if(!config){config=archive.config;await storage.put('config',config);loaded=true;await activate(k);}
+  if(!config){const values={'config':archive.config};if(raw){values['local-protection']=await makeProtection(archive.config,raw,'none');if(credential)values['local-recovery']=await sealLocalRecovery(k,archive.config,credential);}await storage.putMany(values);config=archive.config;protection=values['local-protection']||null;loaded=true;await activate(k);}
   for(const [id,blob] of files)await storage.put('media:'+id,blob);
   let restored=0;
   for(const [record,value] of decoded){
@@ -336,20 +387,21 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   setTimer();if(voice&&name!=='record-voice')await stopVoice();if(name!=='lock')await flush();
   const e=current(),p=page();
   switch(name){
-   case 'open':if(!key){rootNow?.querySelector('input[type=password]')?.focus();return;}if(pendingCopy)view='copy';else view=e?'write':'timeline';break;
-   case 'cover':view='cover';break;
+   case 'open':if(!loaded)await initialize();if(!key&&!config)await setupNoLock();if(!key){rootNow?.querySelector('input[type=password]')?.focus();return;}if(pendingCopy)view='copy';else if(current())view='write';else return create(diaryToday());break;
+   case 'cover':if(protectedDiary()&&prefs.lockOnLeave)return lock();view='cover';break;
    case 'help':if(!key){status('Use a passphrase or recovery code to open the private diary. Your earlier diary was preserved separately.');return;}view='help';break;
    case 'legacy':await legacyOpen?.();return;
    case 'new':return create(diaryToday());
    case 'latest':{const latest=orderedDiaryEntries(records.values()).at(-1);if(latest)return goEntry(latest.id);return create(diaryToday());}
    case 'bookmark':if(prefs.lastId&&records.has(prefs.lastId))return goEntry(prefs.lastId,Math.max(0,records.get(prefs.lastId).pages.findIndex(x=>x.id===prefs.lastPage)));break;
    case 'settings':view='settings';break;
-   case 'device-unlock':if(!config||!deviceUnlock)throw Error('Use your passphrase.');return activate(await unlockWithDevice(config,deviceUnlock));
+   case 'device-unlock':if(validProtection(protection,config)&&protection.mode==='biometric')return activate(await openProtection(config,protection));if(!config||!deviceUnlock)throw Error('Use your recovery code.');return activate(await unlockWithDevice(config,deviceUnlock));
    case 'forget-device':await storage.put('device-unlock',null);deviceUnlock=null;status('Device unlock disabled. Your encrypted entries and passphrase are unchanged.');break;
    case 'timeline':view='timeline';search='';month='';favourites=false;break;
    case 'trash':view='trash';search='';month='';favourites=false;break;
    case 'lock':return lock();
-   case 'copy-recovery':await navigator.clipboard.writeText(recoveryCode);status('Recovery code copied. Store it safely.');return;
+   case 'show-recovery':{const sealed=await storage.get('local-recovery');if(!sealed){status('Use the recovery code you saved when creating this diary.');return;}recoveryCode=await revealLocalRecovery(key,config,sealed);view='recovery';break;}
+    case 'copy-recovery':await navigator.clipboard.writeText(recoveryCode);status('Recovery code copied. Store it safely.');return;
    case 'recovery-done':recoveryCode='';prefs.intro=false;await savePrefs();view=pendingCopy?'copy':'settings';break;
    case 'cancel-copy':pendingCopy=null;view=e?'write':'cover';break;
    case 'prev':return turn(-1);
@@ -379,25 +431,25 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
  }
  function bind(root){
   rootNow=root;if(!root)return;binding?.abort();binding=new AbortController();const signal=binding.signal;
-  cleanupUrls();setTimer();void hydrate(root);bindInk(root,signal);
+  cleanupUrls();void hydrate(root);bindInk(root,signal);
   root.addEventListener('pointerdown',()=>setTimer(),{signal});root.addEventListener('keydown',()=>setTimer(),{signal});
   root.addEventListener('focusin',ev=>{if(ev.target.matches('[data-book-writing] [name=title],[data-book-writing] [name=text]')&&current())editBaseline=clone(current());},{signal});
   root.addEventListener('focusout',ev=>{if(editBaseline&&ev.target.matches('[data-book-writing] [name=title],[data-book-writing] [name=text]')){const e=current();if(e?.id===editBaseline.id&&JSON.stringify(e)!==JSON.stringify(editBaseline)){const history=undo.get(e.id)||[];history.push(editBaseline);undo.set(e.id,history.slice(-30));redo.delete(e.id);}editBaseline=null;}},{signal});
   root.addEventListener('input',ev=>{
-   const e=current();if(!key||!e)return;
+   const e=current();if(!key||!e)return;setTimer();
    if(ev.target.matches('[data-book-writing] [name=title]')){e.title=ev.target.value;enqueueWrite();}
    else if(ev.target.matches('[data-book-writing] [name=text]')){page().text=ev.target.value;enqueueWrite();}
    else if(ev.target.matches('[data-book-caption]')){const ref=page().media.find(x=>x.id===ev.target.dataset.bookCaption);if(ref){ref.caption=ev.target.value;enqueueWrite();}}
   },{signal});
   root.addEventListener('submit',async ev=>{
-   const form=ev.target;if(!form.matches('[data-book-setup],[data-book-unlock],[data-book-writing],[data-book-extras],[data-book-prefs],[data-book-search],[data-book-copy],[data-book-restore-unlock],[data-book-range],[data-book-device-enrol]'))return;ev.preventDefault();ev.stopPropagation();const button=form.querySelector('[type=submit],button:not([type])');if(button)button.disabled=true;
+   const form=ev.target;if(!form.matches('[data-book-protection],[data-book-unlock],[data-book-writing],[data-book-extras],[data-book-prefs],[data-book-search],[data-book-copy],[data-book-restore-unlock],[data-book-range],[data-book-device-enrol]'))return;ev.preventDefault();ev.stopPropagation();const button=form.querySelector('[type=submit],button:not([type])');if(button)button.disabled=true;
    try{const f=new FormData(form);
-    if(form.matches('[data-book-setup]')){if(f.get('pass')!==f.get('confirm'))throw Error('Passphrases do not match.');await setup(String(f.get('pass')));}
+    if(form.matches('[data-book-protection]'))await changeProtection(f);
     else if(form.matches('[data-book-unlock]'))await unlock(String(f.get('credential')),!!f.get('recovery'));
-    else if(form.matches('[data-book-restore-unlock]')){if(!pendingArchive)throw Error('Choose the backup first.');const k=await unlockVault(pendingArchive.config,String(f.get('credential')),{recovery:!!f.get('recovery')});await restoreArchive(pendingArchive,k);}
+    else if(form.matches('[data-book-restore-unlock]')){if(!pendingArchive)throw Error('Choose the backup first.');const a=pendingArchive,credential=String(f.get('credential')),recovery=!!f.get('recovery');const raw=!recovery&&validProtection(a.protection,a.config)&&a.protection.mode==='password'?await openProtectionMaterial(a.config,a.protection,credential):await unlockVaultMaterial(a.config,credential,{recovery});try{await restoreArchive(a,await importDiaryMaterial(raw),raw,recovery?credential.trim():'');}finally{raw.fill(0);}}
     else if(form.matches('[data-book-device-enrol]')){const g=generation;deviceUnlock=await registerDeviceUnlock(config,String(f.get('pass')));if(!isCurrent(g))throw Error('Diary locked.');await storage.put('device-unlock',deviceUnlock);status('Device unlock enabled on this browser. Keep your recovery code.');refresh();}
     else if(form.matches('[data-book-writing]'))await flush();
-    else if(form.matches('[data-book-prefs]')){await flush();prefs=diaryPrefs({...prefs,title:f.get('title'),cover:Number(f.get('cover')),paper:f.get('paper'),rule:f.get('rule'),ribbon:f.get('ribbon'),font:f.get('font'),size:Number(f.get('size')),spacing:Number(f.get('spacing')),ink:f.get('ink'),lockMinutes:Number(f.get('lockMinutes')),prompts:!!f.get('prompts'),lockOnLeave:!!f.get('lockOnLeave')});await savePrefs();refresh();}
+    else if(form.matches('[data-book-prefs]')){await flush();prefs=diaryPrefs({...prefs,title:f.get('title'),cover:Number(f.get('cover')),paper:f.get('paper'),rule:f.get('rule'),ribbon:f.get('ribbon'),font:f.get('font'),size:Number(f.get('size')),spacing:Number(f.get('spacing')),ink:f.get('ink'),prompts:!!f.get('prompts')});await savePrefs();refresh();}
     else if(form.matches('[data-book-extras]')){await flush();const e=clone(current());e.mood=String(f.get('mood'));e.tags=[...new Set(String(f.get('tags')).split(',').map(t=>t.trim()).filter(Boolean))].slice(0,12);e.favourite=!!f.get('favourite');e.pages[pageIndex].paper=f.get('paper');e.pages[pageIndex].rule=f.get('rule');await updateEntry(e,{undoable:true});refresh();}
     else if(form.matches('[data-book-range]')){const from=String(f.get('from')),to=String(f.get('to'));if(!diaryDate(from)||!diaryDate(to)||from>to)throw Error('Choose a valid date range.');await backupArchive({range:{from,to}});}
     else if(form.matches('[data-book-search]')){search=String(f.get('query'));month=String(f.get('month'));favourites=!!f.get('favourites');refresh();}
@@ -422,6 +474,8 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   },{signal});
   root.addEventListener('change',async ev=>{
    const el=ev.target;try{
+    if(el.matches('[data-book-unlock] [name=recovery]')){const input=el.closest('form').querySelector('[name=credential]');input.inputMode=el.checked?'text':protectionMode()==='pin'?'numeric':'text';return;}
+    if(el.matches('[data-book-protection] [name=mode]')){const form=el.closest('form');form.querySelector('[data-book-new-credential]').hidden=!['pin','password'].includes(el.value);form.querySelector('[data-book-auto-lock]').hidden=el.value==='none';return;}
     if(el.matches('[data-book-date]')&&diaryDate(el.value)){await flush();await updateEntry({...current(),date:el.value},{undoable:true});refresh();}
     if(el.matches('[data-book-media-setting]')){await flush();const e=clone(current()),ref=e.pages[pageIndex].media.find(m=>m.id===el.dataset.bookMediaSetting);if(ref){ref[el.dataset.property]=el.value;await updateEntry(e,{undoable:true});refresh();}}
     if(el.matches('[data-book-attach],[data-book-cover-upload]')){await flush();const files=[...el.files];el.value='';for(const f of files)await attachFile(f,{cover:el.matches('[data-book-cover-upload]')});refresh();}
@@ -431,6 +485,6 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   },{signal});
   let touch=null;root.addEventListener('touchstart',ev=>{if(ev.target.closest('textarea,input,select,button,canvas'))return;const t=ev.changedTouches[0];touch={x:t.clientX,y:t.clientY};},{signal,passive:true});root.addEventListener('touchend',ev=>{if(!touch)return;const t=ev.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;if(view==='write'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)void turn(dx<0?1:-1).catch(()=>{});},{signal,passive:true});
  }
- window.addEventListener('online',()=>{if(key)void sync();},{signal:lifecycle.signal});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&key){void flush().catch(()=>{});if(prefs.lockOnLeave)void lock();}},{signal:lifecycle.signal});
+ window.addEventListener('online',()=>{if(key)void sync();},{signal:lifecycle.signal});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&key){void flush().catch(()=>{});if(protectedDiary()&&prefs.lockOnLeave)void lock();}},{signal:lifecycle.signal});
  return {render,bind,open,openDate,requestCopy,leave,dispose,lock,dates:()=>key?[...new Set(orderedDiaryEntries(records.values()).map(e=>e.date))]:[],hasVault:()=>!!config};
 }

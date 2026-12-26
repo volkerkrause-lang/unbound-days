@@ -87,3 +87,17 @@
 .rb-diary-marker{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:#895f46;font-size:15px;padding:1px 4px;line-height:1;cursor:pointer;min-width:25px;min-height:25px}.rb-diary-marker:focus-visible{outline:2px solid #a7814f}
 @media(max-width:540px){.rb-book-open{bottom:2.9rem!important}}
 .rb-book-attachment audio{display:block;max-width:100%;width:250px;margin:.25rem 0}
+/* The closed diary is chiefly its cover, with small controls below. */
+.rb-personal-diary.rb-closed-diary{max-width:none;padding:.2rem .45rem .65rem}
+.rb-closed-diary .rb-book-cover-scene{min-height:0;padding:.45rem .3rem 2.15rem;background:none}
+.rb-personal-diary.rb-closed-diary .rb-book-cover{width:min(94%,calc(75svh * .73),520px);aspect-ratio:.73;max-width:none;max-height:none;min-height:0}
+.rb-closed-diary .rb-book-cover-actions{gap:.35rem;margin:.15rem 0}
+.rb-closed-diary .rb-book-cover-actions button,.rb-closed-diary .rb-book-cover-actions .rb-file-btn{font-size:.76rem;padding:.35rem .55rem;min-height:34px}
+.rb-closed-diary .rb-legacy-link{font-size:.78rem;text-align:center;margin:.6rem auto 0;color:#80614f;max-width:440px}
+.rb-closed-diary .rb-lock-panel{margin:.45rem auto!important;padding:.55rem .75rem}
+.rb-personal-diary [hidden]{display:none!important}
+.rb-security{border:1px solid #d8c4ac!important;border-radius:9px;padding:.65rem .8rem!important;background:#fffaf2}
+.rb-security p,.rb-security small{font-size:.82rem;color:#6f594a}
+@media(max-width:540px) and (orientation:portrait){.rb-personal-diary.rb-closed-diary .rb-book-cover{width:min(95%,calc(72svh * .73));max-width:none}.rb-closed-diary .rb-book-cover-scene{padding:.3rem .2rem 2rem}}
+@media(max-height:500px) and (orientation:landscape){.rb-personal-diary.rb-closed-diary .rb-book-cover{width:min(94%,calc(76svh * .73));max-width:none}}
+@media(max-width:540px) and (orientation:portrait){.rb-personal-diary.rb-closed-diary .rb-book-cover{aspect-ratio:.66;width:min(97%,calc(74svh * .66))}.rb-closed-diary .rb-book-cover-actions{justify-content:flex-start;padding:0 .45rem;max-width:calc(100% - 78px)}}
