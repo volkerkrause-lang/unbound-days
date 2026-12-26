@@ -59,7 +59,7 @@ try{
   // Verify all other entry points in one full desktop run. The fixture deliberately
   // uses a fresh guest notebook; real account credentials are never read.
   if(width===1440){
-   const checks={diary:'.rb-personal-diary .rb-book-cover',gym:'.gym-planner','pack-go':'.pack-go','moving-planner':'.moving-planner,.move-v2,.move-planner','household-budget':'.budget-planner','meal-week':'.meal-planner','shopping-list':'.shopping-sheet','savings-finder':'.savings-finder','learning-trainer':'[data-learning-sheet]','diy-workshop':'.diy-workshop','travel-planner':'.travel-planner',custom:'.custom-library'};
+   const checks={nightfall:'.nightfall[data-nightfall] .nf-welcome',diary:'.rb-personal-diary .rb-book-cover',gym:'.gym-planner','pack-go':'.pack-go','moving-planner':'.moving-planner,.move-v2,.move-planner','household-budget':'.budget-planner','meal-week':'.meal-planner','shopping-list':'.shopping-sheet','savings-finder':'.savings-finder','learning-trainer':'[data-learning-sheet]','diy-workshop':'.diy-workshop','travel-planner':'.travel-planner',custom:'.custom-library'};
    for(const tool of availableApplications.filter(t=>!['verdant','survey-studio','shared-notes'].includes(t.id))){
       await page.locator('.section-tabs [data-section=goals]').click();
       await root.locator('[data-library-open="'+tool.id+'"]').click();
@@ -68,6 +68,7 @@ try{
       await page.waitForFunction(()=>!document.querySelector('.planner-library'));
       const body=await page.locator('.book-head h1').innerText();
       assert.ok(body.length>0,tool.id);
+      assert.ok(checks[tool.id],'Missing entry-point selector for '+tool.id);
       await page.locator(checks[tool.id]).first().waitFor();console.log('Opened',tool.id);
    }
    await page.locator('.section-tabs [data-section=goals]').click();
