@@ -32,33 +32,48 @@ export function normaliseAudio(buffer){
  return out;
 }
 function monoPCM(samples,rate){return rate===SAMPLE_RATE?new Float32Array(samples):normaliseAudio({numberOfChannels:1,sampleRate:rate,length:samples.length,getChannelData:()=>samples});}
-export async function capturePCM(context,stream,onPCM){
+// A microphone permission grant can interrupt an AudioContext on a mobile
+// browser. Wait for real PCM frames, not just a connected audio graph; if the
+// AudioWorklet does not run, switch to the existing ScriptProcessor path.
+export async function capturePCM(context,stream,onPCM,{WorkletNode=globalThis.AudioWorkletNode,setTimer=setTimeout,clearTimer=clearTimeout,firstFrameMs=850}={}){
  const source=context.createMediaStreamSource(stream),silent=context.createGain();silent.gain.value=0;
- let node=null,worklet=false;
- try{
-  if(context.audioWorklet&&typeof AudioWorkletNode==='function'){
-   const url=new URL('./speech/capture-worklet.js',import.meta.url);url.search=new URL(import.meta.url).search;
-   await context.audioWorklet.addModule(url);
-   node=new AudioWorkletNode(context,'ringbound-speech-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});worklet=true;
-   node.port.onmessage=e=>{if(e.data?.pcm)onPCM(monoPCM(e.data.pcm,context.sampleRate));};
-  }
- }catch{node=null;worklet=false;}
- if(!node){
-  // An older WebKit implementation may only offer ScriptProcessor. This
-  // callback copies small frames; recognition remains in a separate worker.
-  node=context.createScriptProcessor(2048,1,1);
-  node.onaudioprocess=e=>onPCM(normaliseAudio(e.inputBuffer));
+ let node=null,worklet=false,closed=false,firstFrame=null,zeroFrames=0,heardSignal=false,switched=false,connected=false;
+ const restart=()=>{try{const resumed=context.resume?.();resumed?.catch?.(()=>{});}catch{}};
+ function detach(){if(!node)return;try{source.disconnect(node);}catch{}try{node.disconnect();}catch{}if(worklet)node.port.onmessage=null;else node.onaudioprocess=null;node=null;}
+ function connect(){source.connect(node);node.connect(silent);if(!connected){silent.connect(context.destination);connected=true;}restart();}
+ function receive(pcm){
+  if(closed||!pcm?.length)return;
+  const signal=pcm.some(v=>Math.abs(v)>1e-7);heardSignal||=signal;
+  if(firstFrame){const ready=firstFrame;firstFrame=null;ready();}
+  onPCM(pcm);
+  // Some devices deliver endless zero-valued worklet frames. A single
+  // fallback doesn't discard any audible signal or retain raw audio.
+  if(worklet&&!heardSignal&&!switched&&!signal){zeroFrames+=pcm.length;if(zeroFrames>=SAMPLE_RATE*1.5){switched=true;try{attachScript();}catch{/* Keep microphone health state; stop reports it. */}}}
  }
- source.connect(node);node.connect(silent);silent.connect(context.destination);
- let closed=false;
+ function attachScript(){const alternate=context.createScriptProcessor(2048,1,1);detach();worklet=false;node=alternate;node.onaudioprocess=e=>receive(normaliseAudio(e.inputBuffer));connect();}
+ async function waitFrame(ms){
+  return new Promise(resolve=>{const timer=setTimer(()=>{if(firstFrame===got)firstFrame=null;resolve(false);},ms);function got(){clearTimer(timer);resolve(true);}firstFrame=got;});
+ }
+ try{
+  restart();
+  if(context.audioWorklet&&typeof WorkletNode==='function'){
+   try{
+    const url=new URL('./speech/capture-worklet.js',import.meta.url);url.search=new URL(import.meta.url).search;
+    await context.audioWorklet.addModule(url);
+    node=new WorkletNode(context,'ringbound-speech-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+    worklet=true;node.port.onmessage=e=>{if(e.data?.pcm)receive(monoPCM(e.data.pcm,context.sampleRate));};
+    const ready=waitFrame(firstFrameMs);connect();if(!await ready){switched=true;const fallbackReady=waitFrame(firstFrameMs*2);attachScript();if(!await fallbackReady)throw Object.assign(Error('No microphone audio frames'),{name:'MicrophoneCaptureError'});}
+   }catch(error){if(error?.name==='MicrophoneCaptureError')throw error;switched=true;const ready=waitFrame(firstFrameMs*2);attachScript();if(!await ready)throw Object.assign(Error('No microphone audio frames'),{name:'MicrophoneCaptureError'});}
+  }else{switched=true;const ready=waitFrame(firstFrameMs*2);attachScript();if(!await ready)throw Object.assign(Error('No microphone audio frames'),{name:'MicrophoneCaptureError'});}
+ }catch(error){closed=true;detach();try{silent.disconnect();}catch{}throw error;}
  return {stop(){
-  if(closed)return Promise.resolve();closed=true;
-  if(!worklet){node.onaudioprocess=null;source.disconnect();node.disconnect();silent.disconnect();return Promise.resolve();}
-  // Flush the last small PCM frame even if the user stops mid-phrase.
+  if(closed)return Promise.resolve();
+  if(!worklet){closed=true;detach();try{silent.disconnect();}catch{}return Promise.resolve();}
+  // Stop after the final worklet packet, including short utterances.
   return new Promise(resolve=>{
-   let timer;const finish=()=>{clearTimeout(timer);node.port.onmessage=null;try{source.disconnect();node.disconnect();silent.disconnect();}catch{}resolve();};
+   let timer,finished=false;const finish=()=>{if(finished)return;finished=true;closed=true;clearTimer(timer);detach();try{silent.disconnect();}catch{}resolve();};
    node.port.onmessage=e=>{if(e.data?.pcm)onPCM(monoPCM(e.data.pcm,context.sampleRate));if(e.data?.flushed)finish();};
-   timer=setTimeout(finish,150);try{node.port.postMessage('flush');}catch{finish();}
+   timer=setTimer(finish,300);try{node.port.postMessage('flush');}catch{finish();}
   });
  }};
 }

@@ -1,8 +1,16 @@
 // True streaming recogniser. Vosk/Kaldi delivers changing interim words and
 // final phrases from continuous PCM. Model and microphone are independent.
-import {capturePCM,supportsLocalSpeech} from './local-speech.js?v=0.4.415';
+import {capturePCM,supportsLocalSpeech} from './local-speech.js?v=0.4.416';
 export {supportsLocalSpeech};
 const RATE=16000,FRAME=3200,LIMIT=RATE*90;
+// Keep quiet but genuine microphone speech audible to Kaldi. Do not turn
+// digital silence into a fabricated signal; cap gain and protect peaks.
+export function conditionSpeechFrame(pcm){
+ let square=0,peak=0;for(const sample of pcm){const v=Number.isFinite(sample)?sample:0;square+=v*v;peak=Math.max(peak,Math.abs(v));}
+ const rms=pcm.length?Math.sqrt(square/pcm.length):0;
+ const gain=rms>=.0008&&rms<.035?Math.max(1,Math.min(8,.045/rms,.92/Math.max(peak,.001))):1;
+ return pcm.map(v=>Math.max(-1,Math.min(1,(Number.isFinite(v)?v:0)*gain))*32768);
+}
 const join=(parts,n)=>{const a=new Float32Array(n);let offset=0;for(const p of parts){a.set(p,offset);offset+=p.length;}return a;};
 export function createStreamingSpeechEngine({
  workerFactory=()=>{const url=new URL('./speech/vosk/worker.js',import.meta.url);url.search=new URL(import.meta.url).search;return new Worker(url);},
@@ -44,7 +52,7 @@ export function createStreamingSpeechEngine({
   if(r.owner.cancelled||!r.created||r.inflight||r.ended||r.removing||!worker)return;
   if(r.queue.length){
    const pcm=r.queue.shift();r.queued-=pcm.length;r.inflight=true;
-   const data=pcm.map(v=>Math.max(-1,Math.min(1,v))*32768);worker.postMessage({action:'audioChunk',recognizerId:r.id,data,sampleRate:RATE},[data.buffer]);return;
+   const data=conditionSpeechFrame(pcm);worker.postMessage({action:'audioChunk',recognizerId:r.id,data,sampleRate:RATE},[data.buffer]);return;
   }
   if(r.closed){r.removing=true;worker.postMessage({action:'remove',recognizerId:r.id});}
  }
@@ -66,10 +74,12 @@ export function createStreamingSpeechEngine({
    this.sequence.push(r);this.current=r;runs.set(r.id,r);
    void prepare().then(()=>{if(this.cancelled)return;r.created=true;worker.postMessage({action:'create',recognizerId:r.id,sampleRate:RATE});pump(r);}).catch(e=>this.fail(e));
    // Invoke permission and resume the audio context in this very gesture.
-   let acquisition;try{r.context=new Context();r.context.resume?.().catch(()=>{});acquisition=Promise.resolve(getStream());}catch(e){this.fail(e);return;}
+   let acquisition;try{r.context=new Context();r.context.resume?.()?.catch(()=>{});acquisition=Promise.resolve(getStream());}catch(e){this.fail(e);return;}
    void (async()=>{try{
     const stream=await acquisition;if(this.cancelled||r.stopping){stream.getTracks().forEach(t=>t.stop());return;}r.stream=stream;
-    r.cap=await capture(r.context,stream,pcm=>{if(this.cancelled||r.closed)return;r.parts.push(pcm);r.size+=pcm.length;if(r.size>=FRAME)flush(r);if(r.queued+r.size>LIMIT&&!r.stopping){this.onbacklog?.();this.stop();}});
+    // Android/iOS permission sheets can suspend an already resumed context.
+    r.context.resume?.()?.catch(()=>{});
+    r.cap=await capture(r.context,stream,pcm=>{if(this.cancelled||r.closed)return;r.samples=(r.samples||0)+pcm.length;for(const value of pcm)r.peak=Math.max(r.peak||0,Math.abs(value));r.parts.push(pcm);r.size+=pcm.length;if(r.size>=FRAME)flush(r);if(r.queued+r.size>LIMIT&&!r.stopping){this.onbacklog?.();this.stop();}});
     if(this.cancelled||r.stopping){await r.cap.stop();return;}
     this.phase='recording';this.onstart?.();r.limit=setTimer(()=>this.stop(),15*60*1000);
     for(const track of stream.getTracks())track.addEventListener?.('ended',()=>{if(this.current===r&&!r.stopping&&!this.cancelled)this.stop();},{once:true});
@@ -91,11 +101,11 @@ export function createStreamingSpeechEngine({
   stop(){if(!['starting','recording'].includes(this.phase))return;this.phase='finishing';this.onprocessing?.();this.closeRun(this.current);}
   maybeEnd(){
    if(this.cancelled||this.phase!=='finishing'||this.sequence.some(r=>!r.ended))return;
-   if(!this.sequence.some(r=>r.finals.length))this.onerror?.({error:'no-speech'});
+   if(!this.sequence.some(r=>r.finals.length)){const samples=this.sequence.reduce((n,r)=>n+(r.samples||0),0),peak=Math.max(0,...this.sequence.map(r=>r.peak||0));this.onerror?.({error:!samples||peak<1e-7?'audio-capture':peak<.003?'quiet-speech':'no-speech'});}
    this.phase='finished';this.release();this.onend?.();
   }
   release(){if(this.owned){this.owned=false;users--;retain();}}
-  fail(e){if(this.cancelled||this.phase==='finished')return;this.abort(false);this.onerror?.({error:e?.name==='NotAllowedError'?'not-allowed':'local-speech'});}
+  fail(e){if(this.cancelled||this.phase==='finished')return;this.abort(false);this.onerror?.({error:e?.name==='NotAllowedError'?'not-allowed':e?.name==='MicrophoneCaptureError'?'audio-capture':'local-speech'});}
   abort(notify=true){
    if(this.cancelled||this.phase==='finished')return;this.cancelled=true;this.phase='finished';
    for(const r of this.sequence){this.closeRun(r);r.parts=[];r.queue=[];runs.delete(r.id);if(r.created&&!r.ended&&!r.removing&&worker)try{worker.postMessage({action:'remove',recognizerId:r.id});}catch{}}

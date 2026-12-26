@@ -17,6 +17,11 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 async function cloud(){return (await db.query('select data,revision,last_request from public.notebooks')).rows[0];}
 async function savedBudget(){const raw=(await cloud()).data.entries[key];return typeof raw==='string'?JSON.parse(raw):raw;}
 async function waitFor(predicate,message){for(let i=0;i<120;i++){if(await predicate())return;await new Promise(resolve=>setTimeout(resolve,150));}throw Error(message);}
+// Playwright route.fulfill can answer an intercepted REST request even
+// when the emulated network is offline. Explicitly honour the simulated
+// transport state for requests initiated after disconnection.
+const offlineContexts=new WeakSet();
+async function setDeviceOffline(context,offline){if(offline)offlineContexts.add(context);else offlineContexts.delete(context);await context.setOffline(offline);}
 const errors=[];let receiptReads=0,deltaWrites=0,deltaReads=0,budgetWrites=0;
 async function device(width,height,beforeNotebookRead){
  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block',ignoreHTTPSErrors:!!process.env.UNBOUND_TEST_PROXY});
@@ -28,6 +33,7 @@ async function device(width,height,beforeNotebookRead){
   const req=route.request(),url=new URL(req.url());
   if(url.origin===origin)return route.continue();
   if(url.hostname!=='msgitgnzgfrsaxgklohy.supabase.co')return route.abort();
+  if(offlineContexts.has(ctx))return route.abort('internetdisconnected');
   const send=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
   if(url.pathname==='/auth/v1/user')return send(user);
   if(url.pathname==='/auth/v1/logout')return send({});
@@ -174,7 +180,7 @@ try{
  await savedOnIpad();pauseBudgetRead=true;console.log('iPad initial sync confirmed');
  await openBudget(ipad);await Promise.race([waitingRead,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Opening an existing budget did not start a cloud check')),12000);timer.unref();})]);
  assert.equal(await ipad.locator(amount).inputValue(),'45.67');
- await desktop.context().setOffline(true);
+ await setDeviceOffline(desktop.context(),true);
  await ipad.locator('[data-budget-entry="delete-me"] .budget-entry-toggle').click();
  await ipad.locator(amount).fill('48.50');
  const remove=ipad.locator('[data-budget-action="remove"][data-budget-item="delete-me"]');
@@ -204,7 +210,7 @@ try{
  },'iPad edit and deletion did not both reach SQL');
  console.log('iPad deletion and amount confirmed in SQL');
  const beforeStaleResume=(await cloud()).revision;
- await desktop.context().setOffline(false);await desktop.locator(amount).blur();await resume(desktop);
+ await setDeviceOffline(desktop.context(),false);await desktop.locator(amount).blur();await resume(desktop);
  await desktop.locator('[data-budget-row="delete-me"]').waitFor({state:'detached'});
  await desktop.waitForFunction(()=>document.querySelector('[data-budget-field="planned"][data-budget-item="bill"]')?.value==='48.50');
  assert.equal((await cloud()).revision,beforeStaleResume,'a stale offline view did not write an obsolete revision');
@@ -270,14 +276,14 @@ try{
  const priority=mobile.locator('textarea[data-entry$=":priority:1"]:visible').first();
  await priority.waitFor();
  const priorityKey=await priority.getAttribute('data-entry');
- await mobile.context().setOffline(true);
+ await setDeviceOffline(mobile.context(),true);
  await priority.fill('Offline mobile writing');
  const localKey='unbound-days-v1-account-'+user.id;
  await mobile.waitForFunction(([k,p])=>JSON.parse(localStorage.getItem(k)).entries[p]==='Offline mobile writing',[localKey,priorityKey]);
  assert.notEqual((await cloud()).data.entries[priorityKey],'Offline mobile writing');
  const mobileContext=mobile.context();await mobile.close();
  const reopened=await mobileContext.newPage();
- await reopened.context().setOffline(false);await reopened.goto(origin);
+ await setDeviceOffline(reopened.context(),false);await reopened.goto(origin);
  await waitFor(async()=>(await cloud()).data.entries[priorityKey]==='Offline mobile writing','Mobile draft lost after restart');
  await desktop.locator('[data-section="calendar"]:visible').first().click();
  await resume(desktop);

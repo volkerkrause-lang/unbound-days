@@ -191,3 +191,17 @@ test('live browser stop accepts final words and a rapid third tap restarts only 
   api.start(field,button);runs[1].onend();assert.equal(runs.length,2);assert.ok(!button.classes.has('recording'));
  }finally{api.destroy();}
 });
+
+test('focus in diary control disclosure does not discard active dictation',()=>{
+ const handlers={};globalThis.document=new Element();const original=document.addEventListener.bind(document);
+ document.addEventListener=(name,fn,options)=>{handlers[name]=fn;original(name,fn,options);};
+ document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};
+ const field=new Element(),button=new Element(),header=new Element(),other=new Element(),scope={contains:node=>node===header};
+ let rec,aborted=0;class Recognition{constructor(){rec=this;}start(){this.onstart?.();}abort(){aborted++;}stop(){this.onend?.();}}
+ const api=createDictation({toast(){},identity:()=>1,Recognition:()=>Recognition});
+ try{api.start(field,button,{focusScope:scope,continuous:true});handlers.focusin({target:header});
+  assert.equal(aborted,0);assert.ok(button.classes.has('recording'));
+  rec.onresult({results:[Object.assign([{transcript:'still recording'}],{isFinal:true})]});assert.equal(field.value,'Still recording');
+  handlers.focusin({target:other});assert.equal(rec.onresult,null);assert.ok(!button.classes.has('recording'));
+ }finally{api.destroy();}
+});

@@ -27,13 +27,13 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
     window.localTracks=[];window.localWorkers=0;
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
      const track={stopped:false,stop(){this.stopped=true;}};
-     window.localTracks.push(track);return {getTracks:()=>[track]};
+     window.nextTranscript='';window.localTracks.push(track);return {getTracks:()=>[track]};
     }});
     class Context{
      constructor(){this.sampleRate=16000;this.destination={};}
      resume(){return Promise.resolve();}
      close(){return Promise.resolve();}
-     createMediaStreamSource(){return {connect(){},disconnect(){}};}
+     createMediaStreamSource(){return {connect(node){queueMicrotask(()=>node.onaudioprocess?.({inputBuffer:{numberOfChannels:1,sampleRate:16000,length:128,getChannelData:()=>new Float32Array(128)}}));},disconnect(){}};}
      createGain(){return {gain:{value:1},connect(){},disconnect(){}};}
      createScriptProcessor(){const node={connect(){},disconnect(){}};window.localCapture=node;return node;}
     }

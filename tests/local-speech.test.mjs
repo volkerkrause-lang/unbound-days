@@ -77,3 +77,18 @@ test('public compressed model weights fit Cloudflare Pages and are not installed
  assert.doesNotMatch(core,/speech\/|onnx|\.wasm/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('real capture waits for PCM and falls back if mobile worklet never emits',async()=>{
+ const {capturePCM}=await import('../local-speech.js');const received=[];let resumes=0,script=null;
+ class SilentWorklet{constructor(){this.port={};}connect(){}disconnect(){}}
+ const gain={gain:{value:1},connect(){},disconnect(){}};
+ const source={connect(node){if(node===script)queueMicrotask(()=>node.onaudioprocess?.({inputBuffer:{numberOfChannels:1,sampleRate:16000,length:8,getChannelData:()=>new Float32Array(8).fill(.03)}}));},disconnect(){}};
+ const context={sampleRate:16000,destination:{},audioWorklet:{addModule:async()=>{}},resume(){resumes++;return Promise.resolve();},createMediaStreamSource:()=>source,createGain:()=>gain,createScriptProcessor(){script={connect(){},disconnect(){}};return script;}};
+ const capture=await capturePCM(context,{},pcm=>received.push(pcm),{WorkletNode:SilentWorklet,firstFrameMs:5});
+ assert.equal(received.length,1);assert.ok(received[0][0]>.02);assert.ok(resumes>=2);assert.equal(typeof script.onaudioprocess,'function');await capture.stop();assert.equal(script.onaudioprocess,null);
+});
+test('no microphone frames fail explicitly rather than falsely signalling Listening',async()=>{
+ const {capturePCM}=await import('../local-speech.js');
+ const context={sampleRate:48000,destination:{},resume:async()=>{},createMediaStreamSource:()=>({connect(){},disconnect(){}}),createGain:()=>({gain:{},connect(){},disconnect(){}}),createScriptProcessor:()=>({connect(){},disconnect(){}})};
+ await assert.rejects(capturePCM(context,{},()=>{}, {WorkletNode:null,firstFrameMs:5}),{name:'MicrophoneCaptureError'});
+});

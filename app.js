@@ -1,12 +1,12 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.415';
-import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.415';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.415';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.415';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.415';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.415';
-import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.415';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.415';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.415';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.416';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.416';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.416';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.416';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.416';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.416';
+import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.416';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.416';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.416';
 import {
   plannerTemplates,
   plannerCategories,
@@ -16,17 +16,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.415';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.415';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.415';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.415';
+} from './templates.js?v=0.4.416';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.416';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.416';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.416';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.415';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.415';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.415';
+} from './shared-notes.js?v=0.4.416';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.416';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.416';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -36,7 +36,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.415';
+} from './calendar-weather.js?v=0.4.416';
 import {
   newCovers,
   coverById,
@@ -44,22 +44,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.415';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.415';
+} from './cover-library.js?v=0.4.416';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.416';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.415';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.415';
+} from './note-media.js?v=0.4.416';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.416';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.415';
-import { createTaskSync } from './google-tasks.js?v=0.4.415';
+} from './event-colours.js?v=0.4.416';
+import { createTaskSync } from './google-tasks.js?v=0.4.416';
 import {
   lists as taskLists,
   setTaskDone,
@@ -77,18 +77,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.415';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.415';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.415';
-import { createTaskView } from './task-view.js?v=0.4.415';
-import { createTaskWidget } from './task-widget.js?v=0.4.415';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.415';
-import * as Accounts from './accounts.js?v=0.4.415';
-import { mountAccounts } from './account-ui.js?v=0.4.415';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.415';
-import * as Gym from './gym.js?v=0.4.415';
-import * as PackGo from './pack-go.js?v=0.4.415';
-import { createMatrix } from './matrix.js?v=0.4.415';
+} from './tasks.js?v=0.4.416';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.416';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.416';
+import { createTaskView } from './task-view.js?v=0.4.416';
+import { createTaskWidget } from './task-widget.js?v=0.4.416';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.416';
+import * as Accounts from './accounts.js?v=0.4.416';
+import { mountAccounts } from './account-ui.js?v=0.4.416';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.416';
+import * as Gym from './gym.js?v=0.4.416';
+import * as PackGo from './pack-go.js?v=0.4.416';
+import { createMatrix } from './matrix.js?v=0.4.416';
 import {
   dateKey,
   parseDate,
@@ -118,8 +118,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.415';
-import * as Google from './google.js?v=0.4.415';
+} from './calendar.js?v=0.4.416';
+import * as Google from './google.js?v=0.4.416';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -129,21 +129,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.415';
+} from './backup-recovery.js?v=0.4.416';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.415';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.415';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.415';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.415';
-import * as OneDrive from './onedrive.js?v=0.4.415';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.415';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.415';
-import * as Dropbox from './dropbox.js?v=0.4.415';
-import * as Box from './box.js?v=0.4.415';
-import { cloudConfig } from './cloud-config.js?v=0.4.415';
+} from './backup-reminder.js?v=0.4.416';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.416';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.416';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.416';
+import * as OneDrive from './onedrive.js?v=0.4.416';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.416';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.416';
+import * as Dropbox from './dropbox.js?v=0.4.416';
+import * as Box from './box.js?v=0.4.416';
+import { cloudConfig } from './cloud-config.js?v=0.4.416';
 import {
   notebookContent,
   sameNotebookValue,
@@ -154,8 +154,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.415';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.415';
+} from './sync.js?v=0.4.416';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.416';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -177,7 +177,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.415';
+} from './planning-builder.js?v=0.4.416';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -191,7 +191,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.415';
+} from './idea-workspace.js?v=0.4.416';
 import {
   isScheduled,
   isComplete,
@@ -201,23 +201,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.415';
+} from './rituals.js?v=0.4.416';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.415';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.415';
-import * as TravelPlanner from './travel-planner.js?v=0.4.415';
-import * as MealPlanner from './meal-planner.js?v=0.4.415';
+} from './quick-capture.js?v=0.4.416';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.416';
+import * as TravelPlanner from './travel-planner.js?v=0.4.416';
+import * as MealPlanner from './meal-planner.js?v=0.4.416';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.415';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.415';
+} from './budget-planner.js?v=0.4.416';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.416';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2993,7 +2993,7 @@ function diaryMarker(day){
 }
 function loadDiaryMarkers(){
  const owner=KEY;if(diaryMarkerScope===owner)return;diaryMarkerScope=owner;diaryMarkerDays=new Set();
- void import('./diary-vault.js?v=0.4.415').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
+ void import('./diary-vault.js?v=0.4.416').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
   if(KEY!==owner||diaryMarkerScope!==owner||!Array.isArray(days))return;
   diaryMarkerDays=new Set(days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)));
   if(!closed&&section==='calendar'&&diaryMarkerDays.size&&!document.activeElement?.matches?.('textarea,input,select'))render();
@@ -5707,6 +5707,7 @@ function startDictation(field, button) {
     focusField:!appleTouch&&!privateSpeech,
     awaitRelease:appleTouch,
     toolbarHost:toolbar,
+    focusScope:toolbar?.closest('.rb-diary-controlbar')||null,
     isActive:()=>!toolbar||writingTargets.get(toolbar)===field,
     onMessage:message=>{
       if(toolbar?.classList.contains('native-dictation')){const hint=toolbar.querySelector('.native-dictation-hint');hint.textContent=message;hint.hidden=false;}
@@ -5715,6 +5716,8 @@ function startDictation(field, button) {
     onStateChange:(status)=>{
       if(!toolbar)return;
       const recording=['starting','preparing','listening','reconnecting','processing'].includes(status),native=status==='native';
+      const diaryIndicator=toolbar.closest('.rb-diary-controlbar')?.querySelector('[data-diary-control-status]');
+      if(diaryIndicator){const voice=diaryIndicator.hasAttribute('data-voice-recording'),labels={starting:'Starting mic',preparing:'Preparing mic',listening:'Listening',reconnecting:'Reconnecting',processing:'Finishing'};diaryIndicator.hidden=!recording&&!voice;diaryIndicator.textContent=recording?labels[status]:(voice?'Voice recording':'');}
       toolbar.classList.toggle('native-dictation',native);
       const hint=toolbar.querySelector('.native-dictation-hint');hint.hidden=!native;
       if(native){setWritingMode(toolbar,'dictate');writingModes.set(field,'dictate');hint.textContent=keyboardDictationHint;}
@@ -5724,7 +5727,7 @@ function startDictation(field, button) {
       button.title=status==='processing'?'Dictate again':recording?'Stop dictation':'Dictate';
       const micLabel=button.querySelector('.writing-tool-label');if(micLabel)micLabel.textContent=status==='processing'?'Dictate':recording?'Stop':'Dictate';
       if(status==='processing'||status==='preparing'){hint.hidden=false;hint.textContent=status==='processing'?'Microphone off. Finishing the last phrase; tap Dictate again to continue.':'Preparing recognition in the background. You can speak when Listening appears.';}
-      if(status==='error'&&field.isConnected&&writingTargets.get(toolbar)===field)field.focus({preventScroll:true});
+      if(status==='error'&&field.isConnected&&writingTargets.get(toolbar)===field&&(!toolbar.closest('.rb-diary-controlbar')||toolbar.closest('.rb-diary-controlbar').open))field.focus({preventScroll:true});
     }
   });
 }
@@ -7737,9 +7740,11 @@ document.addEventListener('click', async (e) => {
         setWritingMode(b.closest('.shared-write-tools'),enabled?'pencil':'keyboard');
         diaryWritingMode(field,enabled?'pencil':'keyboard');
         if (enabled&&!field?.matches('[data-book-writing-surface] textarea')) showMobileWritingKeyboard(field);
-        toast(
+        // The diary's actual ink area and selected mode already explain
+        // what Pen does. Do not cover its clean writing page with a toast.
+        if(!field?.matches('[data-book-writing-surface] textarea'))toast(
           enabled
-            ? field?.matches('[data-book-writing-surface] textarea')?'Draw or handwrite on your diary page.':'Write in the selected field with your device’s handwriting keyboard. Use the sketch space for freehand pen strokes.'
+            ? 'Write in the selected field with your device’s handwriting keyboard. Use the sketch space for freehand pen strokes.'
             : 'Pencil mode off.',
         );
         break;
@@ -9136,25 +9141,39 @@ function attachWritingTools(root) {
   holder.querySelectorAll('button').forEach(button=>button.type='button');
   const nativeHint=document.createElement('span');nativeHint.className='native-dictation-hint';nativeHint.setAttribute('role','status');nativeHint.hidden=true;holder.append(nativeHint);
   holder.hidden=true;
-  root.append(holder);
+  const diaryHost=root.querySelector('[data-diary-writing-host]'),diaryBar=diaryHost?.closest('.rb-diary-controlbar'),diaryView=diaryBar?.closest('.rb-diary-view-write');
+  const insideDiary=element=>!!diaryView?.contains(element);
+  (diaryHost||root).append(holder);
   let placement=null, interacting=false, interactionTimer=null, diaryGestureField=null;
   const hostDialog=root.closest('dialog');
   const fieldMatches=field=>field?.matches?.('textarea,input:not([type]),input[type="text"],input[type="search"]')&&!field.disabled&&!field.readOnly&&!field.hasAttribute('data-no-writing-tools')&&!field.closest('[inert]');
   const removePlacement=()=>{placement?.classList.remove('inline-writing-priority');placement=null;};
   const hide=()=>{
     const field=writingTargets.get(holder);
-    if(field){dictation.dismissField(field);if(field.closest('[data-book-writing-surface]')){diaryWritingMode(field,'keyboard');writingModes.set(field,'keyboard');}}
+    if(field)dictation.dismissField(field);
+    // A diary control bar owns its selected target even when closed. Do not
+    // detach its single shared controller, reset Pen mode or lose the target.
+    if(diaryBar)return;
+    if(field?.closest('[data-book-writing-surface]')){diaryWritingMode(field,'keyboard');writingModes.set(field,'keyboard');}
     holder.hidden=true;removePlacement();
     writingTargets.delete(holder);
     if(holder.parentElement!==root)root.append(holder);
   };
   const revealField=(field)=>{
-    if(holder.hidden||!field.isConnected||writingTargets.get(holder)!==field)return;
+    if(holder.hidden||!field.isConnected||writingTargets.get(holder)!==field||diaryBar&&!diaryBar.open)return;
     const v=window.visualViewport,top=(v?.offsetTop||0)+8,bottom=(v?.offsetTop||0)+(v?.height||innerHeight)-8;
     const diaryInk=field.closest('[data-book-writing-surface].rb-pen-active')?.querySelector('[data-book-ink]');
-    const a=holder.getBoundingClientRect(),b=(diaryInk||field).getBoundingClientRect();
-    const safeTop=Math.max(top,hostDialog?.querySelector('.modal-head')?.getBoundingClientRect().bottom+4||0);
+    const a=(diaryBar||holder).getBoundingClientRect(),b=(diaryInk||field).getBoundingClientRect();
+    const appHeader=diaryBar&&document.querySelector('.app-bar')?.getBoundingClientRect();
+    const safeTop=Math.max(top,hostDialog?.querySelector('.modal-head')?.getBoundingClientRect().bottom+4||0,appHeader&&appHeader.top<=top+4?appHeader.bottom+4:0);
     if(a.top>=safeTop&&b.top+Math.min(b.height,30)<=bottom)return;
+    if(diaryBar){
+      // The external bar can be above the internal notebook or document
+      // scroller. Once secondary menus are closed, bring it into view with
+      // both scroll ancestors, leaving all controls outside the writing sheet.
+      if(a.top<safeTop||a.top>=bottom||holder.getBoundingClientRect().bottom>bottom){diaryBar.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});return;}
+      if(b.top+Math.min(b.height,30)>bottom&&a.top-(b.top+Math.min(b.height,30)-bottom)<safeTop)return;
+    }
     // Keep the controls and top of the active field together when the
     // keyboard opens. Never move the whole notebook or resize the canvas.
     let scroller=field.parentElement;
@@ -9163,8 +9182,8 @@ function attachWritingTools(root) {
     const delta=a.top<safeTop?a.top-safeTop:b.top+Math.min(b.height,30)-bottom;
     if(Math.abs(delta)>2)scroller.scrollBy({top:delta,behavior:'auto'});
   };
-  const activate=field=>{
-    if(!fieldMatches(field)||!root.contains(field)||document.querySelector('dialog[open]')&&!hostDialog?.open)return;
+  const activate=(field,{expand=true}={})=>{
+    if(!fieldMatches(field)||!root.contains(field)||diaryBar&&!insideDiary(field)||document.querySelector('dialog[open]')&&!hostDialog?.open)return;
     const previous=writingTargets.get(holder);
     if(previous!==field||holder.hidden){
       if(previous&&previous!==field){dictation.dismissField(previous);diaryWritingMode(previous,'keyboard');if(previous.closest('[data-book-writing-surface]'))writingModes.set(previous,'keyboard');}
@@ -9180,7 +9199,13 @@ function attachWritingTools(root) {
       // Priorities keep their number, text and return button in the same row.
       // For compact horizontal groups, place the toolbar directly above the
       // group rather than forcing the field into a different width.
-      if(parent.matches('.rb-diary-writing-field')){
+      if(diaryHost){
+        // In the diary, the very same writing controller remains outside the
+        // sheet and points at the selected field. Never insert it into paper.
+        if(holder.parentElement!==diaryHost)diaryHost.append(holder);
+        const label=diaryBar.querySelector('[data-diary-target-label]');
+        if(label)label.textContent='Writing: '+(field.name==='title'?'Title':field.name==='text'?'Entry':field.hasAttribute('data-book-caption')?'Photo caption':'Text');
+      }else if(parent.matches('.rb-diary-writing-field')){
         field.before(holder);
       }else if(parent.classList.contains('ritual-priority')){
         placement=parent;parent.classList.add('inline-writing-priority');field.before(holder);
@@ -9194,8 +9219,17 @@ function attachWritingTools(root) {
         parent.before(holder);
       }else field.before(holder);
       holder.hidden=false;
+      if(expand)requestAnimationFrame(()=>revealField(field));
+    }
+    if(diaryBar&&expand){
+      // Focusing the paper is a return to writing, not a request to keep a
+      // full page-management panel expanded. All applied settings are saved.
+      for(const submenu of diaryBar.querySelectorAll('.rb-control-submenu[open]'))submenu.open=false;
+      const picker=diaryBar.querySelector('[data-book-page-picker]'),options=diaryBar.querySelector('.rb-new-page-options');if(options&&!options.hidden){options.hidden=true;picker?.setAttribute('aria-expanded','false');}
+      if(!diaryBar.open)diaryBar.open=true;
       requestAnimationFrame(()=>revealField(field));
     }
+    if(!expand)return;
     focusField=field;
     if(prefersKeyboardDictation()||field.closest('[data-diary]'))void dictation.warmIfPreviouslyUsed();
     field.dataset.writingKey||='writing-'+ ++writingSequence;
@@ -9223,23 +9257,29 @@ function attachWritingTools(root) {
     // the page before this same tap's click is delivered. Keep the intended
     // field from pointerdown instead of treating the shifted click as outside.
     const pressed=target(e);
-    diaryGestureField=fieldMatches(pressed)&&root.contains(pressed)&&pressed.closest('[data-book-writing]')?pressed:null;
+    diaryGestureField=fieldMatches(pressed)&&root.contains(pressed)&&insideDiary(pressed)?pressed:null;
     const field=writingTargets.get(holder);
-    if(!field||holder.contains(e.target)||field.contains(e.target)||sameInkSurface(field,e.target)||target(e)===field)return;
+    if(diaryBar&&e.target.closest?.('.rb-control-summary')&&field&&document.activeElement===field&&e.cancelable)e.preventDefault();
+    if(!field||insideDiary(e.target)||holder.contains(e.target)||field.contains(e.target)||sameInkSurface(field,e.target)||target(e)===field)return;
     // Release recognition as soon as the user leaves the field, but don't
     // remove an in-flow toolbar until click; doing so on pointerdown moves
     // a Save button before the pointer's click is delivered.
     dictation.dismissField(field);
   },{capture:true,signal});
+  // A focus-driven expansion can move controls under a finger before the
+  // same gesture releases. Never interpret that displaced click as a button.
+  root.addEventListener('click',e=>{
+    if(diaryGestureField&&writingTargets.get(holder)===diaryGestureField&&diaryBar?.contains(e.target)&&target(e)!==diaryGestureField){diaryGestureField=null;e.preventDefault();e.stopImmediatePropagation();}
+  },{signal,capture:true});
   document.addEventListener('click',e=>{
     const field=writingTargets.get(holder),pressed=diaryGestureField;diaryGestureField=null;
-    if(!field||pressed===field||e.composedPath().includes(holder)||holder.contains(e.target)||sameInkSurface(field,e.target)||target(e)===field)return;
+    if(!field||insideDiary(e.target)||pressed===field||e.composedPath().includes(holder)||holder.contains(e.target)||sameInkSurface(field,e.target)||target(e)===field)return;
     if(fieldMatches(target(e))&&root.contains(target(e)))return;
     hide();
   },{signal});
   document.addEventListener('focusin',e=>{
     const field=writingTargets.get(holder);
-    if(!field||holder.contains(e.target)||sameInkSurface(field,e.target)||e.target===field||interacting)return;
+    if(!field||insideDiary(e.target)||holder.contains(e.target)||sameInkSurface(field,e.target)||e.target===field||interacting)return;
     if(fieldMatches(target(e))&&root.contains(target(e)))return;
     // A keyboard Tab or a pointer focus on another action may be followed
     // by that action's click. Retain layout until the click.
@@ -9271,7 +9311,13 @@ function attachWritingTools(root) {
     { signal },
   );
   window.visualViewport?.addEventListener('resize',()=>{const field=writingTargets.get(holder);if(field)requestAnimationFrame(()=>revealField(field));},{passive:true,signal});
-  const active=document.activeElement;if(fieldMatches(active)&&root.contains(active))activate(active);
+  const active=document.activeElement;
+  if(diaryBar){
+    // Provide a sensible default when someone opens the bar manually, but
+    // neither focus nor expand it during rendering or a read-only visit.
+    const preferred=fieldMatches(active)&&insideDiary(active)?active:diaryView.querySelector('[data-book-writing] [name=text]');
+    if(preferred)activate(preferred,{expand:false});
+  }else if(fieldMatches(active)&&root.contains(active))activate(active);
 
 }
 function chooseWritingField(button) {
@@ -11513,7 +11559,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.415')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.416')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11792,7 +11838,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.415').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.416').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
@@ -11824,7 +11870,7 @@ async function ensureDiary(){
   const active=()=>KEY===owner;
   const cloudActive=()=>active()&&!accountLocked&&!externalChange&&!storageCorrupt;
   const diaryMedia={connected:()=>cloudActive()&&Google.backupConnected(),store:file=>Google.uploadPrivateNoteAttachment(file,cloudActive),read:ref=>Google.downloadPrivateNoteAttachment(ref,cloudActive)};
-  diaryLoading=import('./diary-book.js?v=0.4.415').then(book=>{
+  diaryLoading=import('./diary-book.js?v=0.4.416').then(book=>{
     if(!active()||diaryOwner!==owner)throw Error('Notebook changed. Open your diary again.');
     diaryInstance=book.createBookDiary({scope:owner,active,remote:()=>active()?state.entries:{},savePatch:patch=>cloudActive()?saveNotebookPatch(patch,{},{mirrorFirst:true}):false,
       render,toast,openCalendar:openDiaryCalendar,media:diaryMedia,

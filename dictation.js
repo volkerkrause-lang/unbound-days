@@ -1,4 +1,4 @@
-import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.415';
+import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.416';
 const owners=new WeakMap();
 export function pageDictation(){return owners.get(document);}
 // WebKit bug 321436: repeated speech-recognition runs on iOS/iPadOS may
@@ -126,7 +126,7 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
   };
   recognition.onerror=e=>{if(session!==s)return;
    if(s.stopping&&!recognition.local){finishRun(s);return;}
-   if(recognition.local){if(e.error==='no-speech'){tell(op,'No clear speech detected. Tap Dictate and try again.');return;}fail(e.error==='not-allowed'?'Allow microphone access to use Dictate.':'Private transcription could not finish. Your visible words are kept. Tap Dictate to retry or use the keyboard microphone.');return;}
+   if(recognition.local){if(e.error==='no-speech'){tell(op,'Microphone audio received, but no words were recognised. Tap Dictate to retry.');return;}if(e.error==='quiet-speech'){tell(op,'The microphone signal was very quiet. Speak closer to the microphone and tap Dictate again.');return;}if(e.error==='audio-capture'){fail('No microphone audio reached Ringbound. Check that the microphone is enabled and tap Dictate to retry.');return;}fail(e.error==='not-allowed'?'Allow microphone access to use Dictate.':'Private transcription could not finish. Your visible words are kept. Tap Dictate to retry or use the keyboard microphone.');return;}
    if(op.awaitRelease&&!s.finalReceived&&['aborted','audio-capture'].includes(e.error)&&attempt<2){
     session=null;clearRunTimers(s);release(s,true);
     op.button?.classList.add('reconnecting');state(op,'reconnecting');update();
@@ -147,7 +147,7 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    }
    fail(e.name==='NotAllowedError'?'Allow microphone and speech recognition in browser settings.':'Speech recognition could not start. Use the keyboard microphone.');}
  }
- function start(field,button,{focusField=true,awaitRelease=false,preferNative=false,preferLocal=prefersKeyboardDictation(),requireLocal=prefersKeyboardDictation()||!!field?.closest?.('[data-diary]'),onStateChange=null,onMessage=null,toolbarHost=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=25000}={}){
+ function start(field,button,{focusField=true,awaitRelease=false,preferNative=false,preferLocal=prefersKeyboardDictation(),requireLocal=prefersKeyboardDictation()||!!field?.closest?.('[data-diary]'),onStateChange=null,onMessage=null,toolbarHost=null,focusScope=null,isActive=null,maxLength=Infinity,continuous=false,singleUtterance=false,startTimeoutMs=15000,inactivityMs=25000}={}){
  if(dictationRequested&&review?.field===field&&review.button===button){
   const s=session;
   if(s?.recognition.streaming){
@@ -171,13 +171,13 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
   button?.setAttribute('aria-pressed','false');state({onStateChange},'native');
   tell({onMessage},keyboardDictationHint);return 'native';
  }
- let Constructor;try{if(preferLocal||requireLocal)Constructor=getLocal();else Constructor=Recognition()||getLocal();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},requireLocal?'Private dictation is unavailable on this device. Choose Type and use your keyboard microphone if you wish.':'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,preferLocal,requireLocal,onStateChange,onMessage,toolbarHost,isActive,maxLength:Number.isFinite(maxLength)?maxLength:(field.maxLength>=0?field.maxLength:Infinity),continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
+ let Constructor;try{if(preferLocal||requireLocal)Constructor=getLocal();else Constructor=Recognition()||getLocal();}catch{}if(!Constructor){button?.setAttribute('aria-pressed','false');state({onStateChange},'error');tell({onMessage},requireLocal?'Private dictation is unavailable on this device. Choose Type and use your keyboard microphone if you wish.':'Speech dictation is unavailable in this browser. Use the keyboard microphone.');if(focusField)field.focus({preventScroll:true});return;}const startAt=field.selectionStart??field.value.length,end=field.selectionEnd??startAt;const op={field,button,focusField,awaitRelease,preferLocal,requireLocal,onStateChange,onMessage,toolbarHost,focusScope,isActive,maxLength:Number.isFinite(maxLength)?maxLength:(field.maxLength>=0?field.maxLength:Infinity),continuous,singleUtterance,startTimeoutMs,inactivityMs,before:field.value,start:startAt,end,lastValue:field.value,insertEnd:startAt,identity:identity(),Constructor};review=op;dictationRequested=true;requestId++;emptyEnds=0;state(op,'starting');if(focusField)field.focus({preventScroll:true});
  const id=requestId;
  if(releasing){
   button?.classList.add('reconnecting');state(op,'reconnecting');update();
   releasing.resume=()=>{if(dictationRequested&&id===requestId&&valid(op))launch(op,id,Constructor);};
  }else launch(op,id,Constructor);
  }
- document.addEventListener('beforeinput',e=>{if(!writing&&session?.field===e.target)stop();},{capture:true,signal});document.addEventListener('input',e=>{if(!writing&&review?.field===e.target){stop();update();}},{capture:true,signal});document.addEventListener('selectionchange',()=>{if(review&&!session)update();},{signal});document.addEventListener('focusin',e=>{if(review&&e.target!==review.field&&!review.button?.contains(e.target)&&!review.toolbarHost?.contains?.(e.target)&&!toolbar?.contains(e.target))dismiss();},{signal});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stop();},{signal});
+ document.addEventListener('beforeinput',e=>{if(!writing&&session?.field===e.target)stop();},{capture:true,signal});document.addEventListener('input',e=>{if(!writing&&review?.field===e.target){stop();update();}},{capture:true,signal});document.addEventListener('selectionchange',()=>{if(review&&!session)update();},{signal});document.addEventListener('focusin',e=>{if(review&&e.target!==review.field&&!review.button?.contains(e.target)&&!review.toolbarHost?.contains?.(e.target)&&!review.focusScope?.contains?.(e.target)&&!toolbar?.contains(e.target))dismiss();},{signal});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stop();},{signal});
  const api={start,stop,dismiss,warmIfPreviouslyUsed,dismissField(field){if(review?.field===field)dismiss();},dismissWithin(root){if(review&&root.contains(review.field))dismiss();},destroy(){dismiss();if(releasing){clearTimeout(releasing.timer);releasing.r.onend=null;releasing=null;}controller.abort();LocalEngine?.releaseIdle?.();if(owners.get(document)===api)owners.delete(document);}};owners.set(document,api);return api;
 }

@@ -40,3 +40,15 @@ test('Vosk pinned worker is patched for strict CSP and final acknowledgements',a
  const bundle=await readFile(new URL('../node_modules/vosk-browser/dist/vosk.js',import.meta.url),'utf8');const worker=extractVoskWorker(bundle);
  assert.doesNotMatch(worker,/new Function\(|new_\(Function/);assert.match(worker,/terminal: true/);
 });
+test('quiet PCM is amplified conservatively without changing silence or clipping',async()=>{
+ const {conditionSpeechFrame}=await import('../streaming-speech.js');
+ assert.ok(conditionSpeechFrame(new Float32Array(3200)).every(v=>v===0));
+ const quiet=new Float32Array(3200).fill(.002),boosted=conditionSpeechFrame(quiet);
+ assert.ok(boosted[0]>quiet[0]*32768*4);
+ const loud=conditionSpeechFrame(Float32Array.from([.9,-.9,2,-2,NaN]));
+ assert.ok(loud.every(v=>Number.isFinite(v)&&v>=-32768&&v<=32768));
+});
+test('no captured PCM produces an audio-capture error instead of no clear speech',async()=>{
+ const f=fixture(),r=new f.R(),errors=[];r.onerror=e=>errors.push(e.error);r.start();await tick();const w=f.workers[0];w.reply({event:'load',result:true});await tick();
+ r.stop();await tick();const id=w.messages.at(-1).recognizerId;w.reply({event:'result',recognizerId:id,terminal:true,result:{text:''}});assert.deepEqual(errors,['audio-capture']);
+});
