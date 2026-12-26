@@ -16,8 +16,8 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.addInitScript(f=>{const k='unbound-days-v1';localStorage.setItem(k+'-backup-onboarding','deferred');if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(f));},fixture);
   const enter=async()=>{await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();};
   const book=page.locator('.rb-personal-diary'),field=book.locator('textarea[name=text]'),act=x=>book.locator('[data-book="'+x+'"]'),note=page.locator('.day-ink-section');
-  const disclose=async id=>{const d=book.locator('details[data-book-disclosure="'+id+'"]');if(!await d.evaluate(e=>e.open))await d.locator('summary').click();};
-  const go=async x=>{if(x==='settings'&&await book.locator('[data-book-prefs]').count())return;if(x==='latest'&&await act('back-to-diary').count()){await act('back-to-diary').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});if(await book.locator('[data-book=open]').count()){await book.locator('[data-book=open]').click();await field.waitFor();}}if(x==='cover'&&await act('back-to-diary').count()){await act('back-to-diary').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});if(await book.locator('[data-book=open]').count())return;}if(['latest','timeline','settings','lock'].includes(x)&&await book.locator('.rb-book-menu').count())await disclose('navigation');if(x==='calendar')await disclose('page-options');await act(x).click();};
+  const disclose=async id=>{const d=book.locator('details[data-book-disclosure="'+id+'"]');if(id!=='navigation'&&await d.locator('xpath=ancestor::details[@data-book-disclosure="navigation"]').count()){const nav=book.locator('details[data-book-disclosure=navigation]');if(!await nav.evaluate(e=>e.open))await nav.locator('summary').first().click();}if(!await d.evaluate(e=>e.open))await d.locator('summary').first().click();};
+  const go=async x=>{if(x==='settings'&&await book.locator('[data-book-prefs]').count())return;if(x==='latest'&&await act('back-to-diary').count()){await act('back-to-diary').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});if(await book.locator('[data-book=open]').count()){await book.locator('[data-book=open]').click();await field.waitFor();}}if(x==='cover'&&await act('back-to-diary').count()){await act('back-to-diary').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});if(await book.locator('[data-book=open]').count())return;}if(await book.locator('.rb-writing-menu').count()){if(['latest','timeline','settings','lock','new','calendar'].includes(x))await disclose('diary-navigation');else if(x==='add-page')await disclose('navigation');}else if(['latest','timeline','settings','lock'].includes(x)&&await book.locator('.rb-book-menu').count())await disclose('navigation');await act(x).click();};
   const saved=async()=>{await book.locator('[data-diary-status]').filter({hasText:/Saved (privately|on this device)/}).waitFor();};
 
   await page.goto(base,{waitUntil:'domcontentloaded'});await enter();
@@ -27,16 +27,16 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await book.getByRole('button',{name:'Copy selected sections'}).waitFor();assert.equal(await book.locator('[data-book-unlock]').count(),0);
   const recovery=await page.evaluate(async()=>{const m=await import('./diary-vault.js?v=0.4.411'),s=m.createVaultStorage('unbound-days-v1'),cfg=await s.get('config'),p=await s.get('local-protection'),k=await m.openProtection(cfg,p);return await m.revealLocalRecovery(k,cfg,await s.get('local-recovery'));});
   await book.getByRole('button',{name:'Copy selected sections'}).click();await field.waitFor();
-  assert.match(await field.inputValue(),/Be present/);assert.match(await field.inputValue(),/A lovely evening/);assert.match(await field.inputValue(),/A walk in the park/);
+  assert.equal(await book.locator('.rb-facing-page,.rb-book-ribbon,.rb-page-number').count(),0);assert.equal(await book.locator('[name=mood],[name=tags],[name=favourite]').count(),0);assert.equal(await book.locator('.rb-writing-menu').evaluate(e=>e.open),false);assert.match(await field.inputValue(),/Be present/);assert.match(await field.inputValue(),/A lovely evening/);assert.match(await field.inputValue(),/A walk in the park/);
   await book.locator('[name=title]').fill('Private Christmas memory');
   await saved();
-  await book.locator('.rb-book-bottom [data-book=add-page]').click();await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='');assert.equal(await field.inputValue(),'');
+  await go('add-page');await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='');assert.equal(await field.inputValue(),'');
   await field.fill('Strictly private writing 012345');assert.equal(await field.getAttribute('data-private-dictation'),'');
   await saved();
   await disclose('media');await book.locator('input[data-book-attach]').first().setInputFiles({name:'private-memory.txt',mimeType:'text/plain',buffer:Buffer.from('Secret attachment bytes 998877')});
   await book.getByRole('button',{name:'private-memory.txt',exact:true}).waitFor();
   // Test actual private handwriting input and save, not a fake DOM state.
-  await book.getByText('Handwriting & sketches',{exact:true}).click();const canvas=book.locator('[data-book-ink]');await canvas.waitFor();await canvas.scrollIntoViewIfNeeded();
+  await disclose('handwriting');const canvas=book.locator('[data-book-ink]');await canvas.waitFor();await canvas.scrollIntoViewIfNeeded();
   const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*.2,box.y+box.height*.3);await page.mouse.down();await page.mouse.move(box.x+box.width*.7,box.y+box.height*.65,{steps:8});await page.mouse.up();
   await page.waitForTimeout(400);
   // Encrypted local store contains no plaintext; decrypt explicitly in this isolated test to verify.

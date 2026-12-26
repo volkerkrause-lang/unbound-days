@@ -268,3 +268,54 @@
    the heading's space while actively writing or personalising. */
 .book-shell:has(.planner-mode-diary)>.bookmark-today{display:none!important}
 .planner-mode-diary:has(.rb-diary-view-write,.rb-diary-view-settings)>.book-head{display:none}
+
+/* One sheet, not a decorative facing page. Tools are a single disclosure
+   outside the paper, with frequently used actions first. */
+.rb-diary-view-write{max-width:1000px;margin:0 auto;padding:.15rem .25rem}
+.rb-diary-view-write .rb-single-book{padding:0;min-width:0}
+.rb-diary-view-write .rb-book-spread{grid-template-columns:minmax(0,1fr);min-height:0;box-shadow:none}
+.rb-diary-view-write .rb-book-spread .rb-active-page{border-radius:7px 12px 12px 7px;box-shadow:inset 6px 0 13px -12px #624622,2px 3px 0 #e5d3b2,3px 6px 0 -1px #c5aa83,5px 9px 17px #4b302526;padding:clamp(.85rem,2.8vw,2.1rem);min-height:48svh}
+.rb-diary-view-write .rb-page-date{padding:0 0 .45rem;margin-bottom:.25rem;border-bottom:1px solid #946b4e39}
+.rb-diary-view-write .rb-page-date strong,.rb-diary-view-write .rb-first-prompt,.rb-diary-view-write .rb-diary-photo input{font-family:var(--diary-style,var(--hand))!important;color:var(--diary-ink,#382e2a);line-height:var(--diary-spacing,1.55)}
+.rb-diary-view-write .rb-page-date strong{font-size:calc(var(--diary-size,22px)*.86);font-weight:600}
+.rb-diary-view-write .rb-first-prompt{font-size:calc(var(--diary-size,22px)*.8);opacity:.72;margin:.1rem 0 .35rem}
+.rb-diary-view-write [data-book-writing] [name=title]{font-size:calc(var(--diary-size,22px)*1.12);font-weight:600;padding:.15rem 0 .25rem;min-width:0}
+.rb-diary-view-write [data-book-writing] textarea{min-height:max(300px,55svh);resize:vertical;min-width:0}
+.rb-diary-view-write .rb-book-media:empty{display:none}
+.rb-diary-view-write .rb-book-ink-panel{margin:.6rem 0 0}
+.rb-diary-view-write .rb-book-ink-panel canvas{border-color:#9e80553d;background:#fff1;max-height:480px}
+.rb-diary-view-write .rb-book-turns{padding:.85rem 0 .3rem;color:#755a45;font-family:var(--ui)}
+.rb-diary-view-write .rb-book-turns button{min-height:40px;min-width:86px;background:#fff9e9;box-shadow:none;border-color:#d4bea4}
+.rb-diary-view-write .rb-writing-nav{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.35rem;margin:.2rem 0 .5rem}
+.rb-diary-view-write .rb-writing-nav>button{min-height:40px;min-width:75px;background:#fbf1df;box-shadow:none}
+.rb-diary-view-write .rb-writing-menu>summary{min-height:40px;justify-content:flex-end;box-shadow:none;background:#fbf1df;padding:.35rem .7rem}
+.rb-diary-view-write .rb-writing-menu>div.rb-writing-controls{position:static;min-width:0;display:grid;gap:.25rem;margin-top:.25rem;padding:.5rem;border-radius:8px;background:#fff9ed;box-shadow:none}
+.rb-diary-view-write .rb-writing-nav:has(.rb-writing-menu[open]){grid-template-columns:1fr}
+.rb-diary-view-write .rb-writing-nav:has(.rb-writing-menu[open])>button{justify-self:start}
+.rb-diary-view-write .rb-writing-controls details{border-top:1px solid #bca58952;padding:.15rem .1rem;margin:0;min-width:0}
+.rb-diary-view-write .rb-writing-controls details>summary{font:600 .82rem var(--ui);padding:.5rem .1rem;cursor:pointer}
+.rb-diary-view-write .rb-writing-controls button,.rb-diary-view-write .rb-writing-controls .rb-file-btn{min-height:40px;font-size:.76rem;white-space:normal;text-align:center;padding:.35rem .55rem}
+.rb-diary-view-write .rb-quick-page-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+.rb-diary-view-write .rb-quick-page-actions .rb-add-page{background:linear-gradient(#e3cba3,#d3b17e);color:#3d2b20;border-color:#be986b}
+.rb-diary-view-write .rb-writing-controls .rb-pref-grid{padding:.35rem 0;gap:.4rem;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));min-width:0}
+.rb-diary-view-write .rb-writing-controls label{display:grid;gap:.2rem;font:600 .76rem var(--ui);min-width:0}
+.rb-diary-view-write .rb-writing-controls select,.rb-diary-view-write .rb-writing-controls input:not([type=file]){width:100%;min-width:0;font:inherit;padding:.35rem}
+.rb-diary-view-write .rb-writing-controls input[type=range]{padding:0}
+.rb-diary-view-write .rb-writing-controls .rb-ink-tools{gap:.5rem;padding:.35rem 0}
+.rb-diary-view-write .rb-writing-controls .rb-ink-tools label{flex:1 1 100px;display:grid!important;font-size:.76rem!important}
+.rb-diary-view-write .rb-ink-actions{display:flex;gap:.3rem;flex-wrap:wrap}
+.rb-diary-view-write .rb-book-media-actions{display:flex;gap:.3rem;flex-wrap:wrap}
+.rb-diary-view-write .rb-book-media-actions>*{flex:1 1 auto}
+.rb-diary-view-write .rb-entry-explain{font-size:.72rem;font-weight:400;color:#745a45;line-height:1.4;flex:1 0 100%}
+.rb-diary-view-write .rb-tool-save-note{font-size:.7rem;color:#496044;margin:.1rem .1rem 0}
+.rb-diary-view-write .rb-tool-save-note[data-state=error]{color:#a23d38}
+.rb-diary-view-write .rb-book-status{font-family:var(--ui);font-size:.69rem}
+@media(max-width:540px){.rb-diary-view-write .rb-book-spread .rb-active-page{padding:.75rem .6rem;min-height:58svh}.rb-diary-view-write [data-book-writing] textarea{min-height:max(300px,52svh)}.rb-diary-view-write .rb-writing-menu>div.rb-writing-controls{padding:.35rem}.rb-diary-view-write .rb-writing-controls .rb-pref-grid{grid-template-columns:1fr 1fr}.rb-diary-view-write .rb-writing-nav>button{min-width:65px}}
+@media(max-height:500px) and (orientation:landscape){.rb-diary-view-write [data-book-writing] textarea{min-height:230px}.rb-diary-view-write .rb-book-spread .rb-active-page{padding:.55rem .8rem}}
+/* Do not show calendar-specific edges or a fake centre fold behind the diary. */
+.book.planner-mode-diary:before{display:none}
+.book-shell:has(.planner-mode-diary)>.month-tabs{display:none!important}
+.rb-diary-view-write .rb-writing-nav{grid-template-columns:auto auto;justify-content:space-between}
+.rb-diary-view-write .rb-writing-nav:has(.rb-writing-menu[open]){grid-template-columns:1fr;justify-content:stretch}
+.rb-diary-view-write .rb-writing-menu>summary{min-width:116px;justify-content:center}
+@media(min-width:541px) and (min-height:501px){.rb-diary-view-write [data-book-writing] textarea{min-height:max(300px,calc(100svh - 520px))}}

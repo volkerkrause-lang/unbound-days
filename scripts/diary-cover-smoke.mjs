@@ -10,11 +10,11 @@ async function launch(){return chromium.launch({executablePath:process.env.CHROM
 async function openDiary(page){await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();return page.locator('.rb-personal-diary');}
 async function globalsSettings(book){
  if(await book.locator('[data-book-prefs]').count())return;
- const menu=book.locator('.rb-book-menu');if(await menu.count()&&!await menu.locator('summary').isVisible())throw Error('Menu is not visible');
- if(await menu.count()&&!(await menu.evaluate(el=>el.open)))await menu.locator('summary').click();
- await book.locator('[data-book=settings]').click();await book.locator('[data-book-prefs]').waitFor();
+ const menu=book.locator('.rb-book-menu');if(await menu.count()&&!await menu.locator('summary').first().isVisible())throw Error('Menu is not visible');
+ if(await menu.count()&&!(await menu.evaluate(el=>el.open)))await menu.locator('summary').first().click();
+ if(await book.locator('.rb-writing-menu').count())await disclose(book,'diary-navigation');await book.locator('[data-book=settings]').click();await book.locator('[data-book-prefs]').waitFor();
 }
-async function disclose(book,id){const d=book.locator('details[data-book-disclosure="'+id+'"]');if(!await d.evaluate(el=>el.open))await d.locator('summary').click();}
+async function disclose(book,id){const d=book.locator('details[data-book-disclosure="'+id+'"]');if(!await d.evaluate(el=>el.open))await d.locator('summary').first().click();}
 async function toCover(book){if(await book.locator('[data-book=back-to-diary]').count()){await book.locator('[data-book=back-to-diary]').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});}if(await book.locator('[data-book=cover]').count())await book.locator('[data-book=cover]').click();}
 async function saved(book){await book.locator('[data-book-lettering-status][data-state=saved]').waitFor();}
 for(const [name,width,height,touch] of opts){
@@ -31,9 +31,11 @@ for(const [name,width,height,touch] of opts){
   await page.waitForFunction(()=>{const b=document.querySelector('.rb-book-cover'),r=b?.querySelector('.rb-book-cover-ribbon');if(!b||!r)return false;const x=b.getBoundingClientRect(),y=r.getBoundingClientRect();return x.width>0&&getComputedStyle(r).position==='absolute'&&(y.left-x.left)/x.width<.2;});
   const ribbon=await cover.locator('.rb-book-cover-ribbon').evaluate(el=>({left:el.getBoundingClientRect().left,book:el.parentElement.getBoundingClientRect().left,w:el.parentElement.getBoundingClientRect().width}));
   assert.ok((ribbon.left-ribbon.book)/ribbon.w<.2,'ribbon is near the spine');
+  if(name==='small-phone'){await globalsSettings(book);await book.locator('[data-book-cover-preview]').waitFor();assert.equal(await book.locator('textarea[name=text]').count(),0);await book.locator('[data-book=back-to-diary]').click();await cover.waitFor();assert.equal(await book.locator('[data-book-unlock]').count(),0);}
   await cover.click();
   if(name==='desktop'){await cover.locator('[aria-busy=true]').count();await page.waitForFunction(()=>document.querySelector('.rb-book-cover')?.getAttribute('aria-busy')==='true');const anim=await cover.locator('.rb-cover-surface').evaluate(el=>el.getAnimations()[0]?.effect.getTiming().duration);assert.ok(anim>=2000,'cover opens slowly');}
-  const field=book.locator('textarea[name=text]');await field.waitFor();assert.equal(await book.locator('[data-book-unlock]').count(),0);assert.equal(await book.locator('details[data-book-disclosure=media]').evaluate(e=>e.open),false);assert.equal(await book.locator('details[data-book-disclosure=page-options]').evaluate(e=>e.open),false);assert.ok(await field.evaluate(e=>e.getBoundingClientRect().height>=200));await field.fill('A private memory in my own writing.');await book.locator('[data-diary-status]').filter({hasText:/Saved (privately|on this device)/}).waitFor();
+  const field=book.locator('textarea[name=text]');await field.waitFor();assert.equal(await book.locator('[data-book-unlock]').count(),0);assert.equal(await book.locator('details[data-book-disclosure=media]').evaluate(e=>e.open),false);assert.equal(await book.locator('details[data-book-disclosure=page-options]').evaluate(e=>e.open),false);assert.ok(await field.evaluate(e=>e.getBoundingClientRect().height>=200));assert.equal(await book.locator('.rb-facing-page,.rb-book-ribbon,.rb-page-number').count(),0);assert.equal(await book.locator('.rb-writing-menu').evaluate(e=>e.open),false);assert.equal(await book.locator('.rb-active-page article,.rb-active-page img').count(),0);assert.equal(await book.locator('[name=mood],[name=tags],[name=favourite]').count(),0);await field.fill('A private memory in my own writing.');await disclose(book,'navigation');await disclose(book,'writing-format');await book.locator('[data-book-writing-pref][name=font]').selectOption('patrick');await book.locator('.rb-active-page.font-patrick').waitFor();await book.locator('[data-book-page-format=paper]').selectOption('rose');await book.locator('.rb-active-page.paper-rose').waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');await book.locator('details[data-book-disclosure=navigation]>summary').click();
+  await page.screenshot({path:'/tmp/rb413-single-'+name+'.png',fullPage:true});await book.locator('[data-diary-status]').filter({hasText:/Saved (privately|on this device)/}).waitFor();
   await globalsSettings(book);const settings=book.locator('form[data-book-prefs]');await settings.waitFor();
   assert.equal(await settings.locator('.rb-heritage-grid .rb-heritage-choice').count(),5);
   assert.equal(await settings.locator('[data-book-cover-preview] .theme-pepys').count(),1);
@@ -60,13 +62,13 @@ for(const [name,width,height,touch] of opts){
   assert.equal(await cover.locator('.theme-potter.ink-gold.lettering-hand').count(),1);
   await globalsSettings(book);await settings.waitFor();
   assert.equal(await settings.locator('[name=coverName]').inputValue(),'My own inscription');
-  await disclose(book,'settings-writing');await settings.locator('[name=font]').selectOption('kalam');
+  await disclose(book,'settings-writing');await settings.locator('[name=font]').selectOption('kalam');await settings.locator('[name=penInk]').selectOption('#1c4363');await settings.locator('[name=penSize]').fill('5');
   assert.match(await settings.locator('[data-book-font-preview]').getAttribute('class'),/font-kalam/);
   await settings.locator('[data-book-font-preview]').evaluate(el=>document.fonts.load('24px "Ringbound Kalam"'));
   await disclose(book,'settings-paper');await settings.locator('[name=paper]').selectOption('sage');await settings.locator('[name=rule]').selectOption('dotted');assert.match(await settings.locator('[data-book-font-preview]').getAttribute('class'),/paper-sage rule-dotted/);await saved(book);await toCover(book);await cover.waitFor();assert.equal(await cover.locator('.theme-potter').count(),1);
   assert.ok(await cover.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;}));
   if(['desktop','ipad-portrait','small-phone'].includes(name))await page.screenshot({path:'/tmp/rb408-cover-'+name+'.png',fullPage:true});
-  await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.match(await field.evaluate(el=>getComputedStyle(el).fontFamily),/Ringbound Kalam/);
+  await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.match(await field.evaluate(el=>getComputedStyle(el).fontFamily),/Ringbound Kalam/);assert.equal(await book.locator('[data-book-ink-colour]').inputValue(),'#1c4363');assert.equal(await book.locator('[data-book-ink-size]').inputValue(),'5');
   await globalsSettings(book);await disclose(book,'settings-lettering');await settings.locator('[name=coverName]').fill('Rapid edit');await settings.locator('[name=coverName]').fill('My own inscription');await book.locator('[data-book=back-to-diary]').click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.','Back returns to the same page without submitting');
   assert.equal(await book.locator('details[data-book-disclosure=page-options]').evaluate(e=>e.open),false);
 
