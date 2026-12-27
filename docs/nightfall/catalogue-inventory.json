@@ -6,64 +6,101 @@
       "description": "Follow the moon goddess as silver light comes to sleeping villages, mountainous shores and a quiet Mediterranean sea.",
       "theme": "Mythology",
       "cover": "./assets/nightfall/covers/selene-224f447557.webp",
-      "src": "",
-      "duration": 0,
+      "src": "./assets/nightfall/audio/selene-a2a842c4fe.mp3",
+      "duration": 1497.27,
       "targetMinutes": 35,
-      "narrator": "The Storyteller",
+      "narrator": "Sadachbia",
       "transcript": "./assets/nightfall/stories/selene-665f96db38.txt",
       "words": 3348,
       "behind": "The moon goddess Selene and her horse-drawn journey are inspired by the anonymous Homeric Hymn 32, preserved in ancient Greek literature. The 1914 English edition by Hugh G. Evelyn-White is an old public-domain translation (translator died in 1924); no words from it are reproduced. Ringbound’s individual harbour, orchards, islands, and tranquil journey are imaginary. The tale does not retell any myth about Selene’s relationships or portray its invented details as traditional Greek belief.",
       "provenance": {
-        "id": "selene",
-        "title": "The Chariot of Selene",
-        "theme": "Greek mythology",
-        "behind": "The moon goddess Selene and her horse-drawn journey are inspired by the anonymous Homeric Hymn 32, preserved in ancient Greek literature. The 1914 English edition by Hugh G. Evelyn-White is an old public-domain translation (translator died in 1924); no words from it are reproduced. Ringbound’s individual harbour, orchards, islands, and tranquil journey are imaginary. The tale does not retell any myth about Selene’s relationships or portray its invented details as traditional Greek belief.",
-        "sources": [
-          {
-            "title": "Homeric Hymn 32 to Selene, Hugh G. Evelyn-White (1914)",
-            "url": "https://beta.perseus.tufts.edu/urn%3Acts%3AgreekLit%3Atlg0013.tlg032.perseus-eng2/card%3A1/",
-            "type": "Public-domain primary text; thematic inspiration only",
-            "checked": "2026-12-26",
-            "rights": "Anonymous ancient text; 1914 translation by Evelyn-White (1874–1924) now public domain in UK/US. No quoted wording or artwork used."
+        "story": {
+          "id": "selene",
+          "title": "The Chariot of Selene",
+          "theme": "Greek mythology",
+          "behind": "The moon goddess Selene and her horse-drawn journey are inspired by the anonymous Homeric Hymn 32, preserved in ancient Greek literature. The 1914 English edition by Hugh G. Evelyn-White is an old public-domain translation (translator died in 1924); no words from it are reproduced. Ringbound’s individual harbour, orchards, islands, and tranquil journey are imaginary. The tale does not retell any myth about Selene’s relationships or portray its invented details as traditional Greek belief.",
+          "sources": [
+            {
+              "title": "Homeric Hymn 32 to Selene, Hugh G. Evelyn-White (1914)",
+              "url": "https://beta.perseus.tufts.edu/urn%3Acts%3AgreekLit%3Atlg0013.tlg032.perseus-eng2/card%3A1/",
+              "type": "Public-domain primary text; thematic inspiration only",
+              "checked": "2026-12-26",
+              "rights": "Anonymous ancient text; 1914 translation by Evelyn-White (1874–1924) now public domain in UK/US. No quoted wording or artwork used."
+            },
+            {
+              "title": "Perseus catalogue: Hymn 32 to Selene",
+              "url": "https://catalog.perseus.org/catalog/urn%3Acts%3AGreekLit%3Atlg0013.tlg032.perseus-eng1",
+              "type": "Edition confirmation",
+              "checked": "2026-12-26",
+              "rights": "Reference only."
+            }
+          ],
+          "voice": "The Poet",
+          "words": 3348,
+          "scriptFile": "selene.txt",
+          "scriptSha256": "665f96db38857a91dcb3a55ed67a3f7200dafadbdf0a363baf949636fc985783",
+          "targetMinutes": 35,
+          "estimatedMinutesAt105Wpm": 31.9,
+          "estimatedMinutesAt115Wpm": 29.1,
+          "estimatedMinutesAt95EffectiveWpm": 35.2,
+          "editorialStatus": "review-ready",
+          "language": "en-GB",
+          "creator": "Original Ringbound manuscript prepared by Sam (AI-assisted writing), 26 December 2026",
+          "rights": "Original text commissioned on user request; no third-party expressive content copied. Source links are reference only; no external artwork or recordings included.",
+          "voiceApproval": "pending",
+          "narrationStatus": "not rendered",
+          "durationStatus": "unverified; word-count estimate, not measured audio duration",
+          "pronunciation": "Pronounce Selene seh-LEE-nee (/sɪˈliːni/). Keep the horses and vehicle soft, never heroic.",
+          "safetyReview": [
+            "No threat, suspense, cliffhanger, sleep guarantee, instruction to breathe or move, or medical claim.",
+            "Descriptive settings and low-stimulation sensory progression; optional listening.",
+            "Cultural and historical fiction distinguished in opening and/or behind-story context.",
+            "Late-section ideas simplify; final short lines allow natural pauses and a quiet finish."
+          ],
+          "estimatedMinutesAt118Wpm": 28.4,
+          "estimatedMinutesAt121Wpm": 27.7,
+          "editorialNotes": "Original written manuscript reviewed for originality, cultural accuracy, low stimulation, and natural four-phase arrival/immersion/drifting/stillness arc. Ready for Volker’s script and voice approval. Word-count estimates based on auditions only; final duration and full audio quality must be verified after rendering. No narration rendered or approved by editorial reviewer."
+        },
+        "narration": {
+          "id": "selene",
+          "title": "The Chariot of Selene",
+          "narrator": "Sadachbia",
+          "ready": true,
+          "sourceSha256": "665f96db38857a91dcb3a55ed67a3f7200dafadbdf0a363baf949636fc985783",
+          "sha256": "a2a842c4fe86e8156e0c37686e8ec93683a58aad4f9fc8366a3cabedd63d4ce0",
+          "duration": 1497.27,
+          "bytes": 8984330,
+          "gainDb": -2.86,
+          "sourceLUFS": "-22.02",
+          "sourceTruePeak": "0.86",
+          "wordCount": 3348,
+          "segmentHashes": [
+            "842d518d77358a32b5e791fb3eb6f4abdb117f30f6121f247162104f4bf9accd",
+            "9d82d17f1d3233b0f2f601b83348136b7ac3a8fd14a07f5c0b56c9e26855f9d5",
+            "c80eb78200454bfcda0b8defa9dc05d379b9b14a299f846308e290c454157c03",
+            "dde61599284c08e760404a7752177821a078e2db5025e43288e0674758605a57",
+            "d54ede72ccaff85592eb9294199c0be820e02ba8f20daf96efe840df3c267f1b",
+            "3ae08e037fe868526715039986cba311ef8fb4b3a268c15987d0da95140ab49a"
+          ],
+          "status": "Development preview: dual independent automated speech-to-text manuscript comparison, targeted retakes where needed, decoded audio quality and browser playback checks passed; subjective human listening not verified.",
+          "qa": {
+            "id": "selene",
+            "sha256": "a2a842c4fe86e8156e0c37686e8ec93683a58aad4f9fc8366a3cabedd63d4ce0",
+            "decoded": true,
+            "duration": 1497.27,
+            "bytes": 8984330,
+            "integratedLufs": "-25.17",
+            "truePeakDb": "-2.96",
+            "loudnessRange": "6.70",
+            "silencesOverFourSeconds": []
           },
-          {
-            "title": "Perseus catalogue: Hymn 32 to Selene",
-            "url": "https://catalog.perseus.org/catalog/urn%3Acts%3AGreekLit%3Atlg0013.tlg032.perseus-eng1",
-            "type": "Edition confirmation",
-            "checked": "2026-12-26",
-            "rights": "Reference only."
-          }
-        ],
-        "voice": "The Poet",
-        "words": 3348,
-        "scriptFile": "selene.txt",
-        "scriptSha256": "665f96db38857a91dcb3a55ed67a3f7200dafadbdf0a363baf949636fc985783",
-        "targetMinutes": 35,
-        "estimatedMinutesAt105Wpm": 31.9,
-        "estimatedMinutesAt115Wpm": 29.1,
-        "estimatedMinutesAt95EffectiveWpm": 35.2,
-        "editorialStatus": "review-ready",
-        "language": "en-GB",
-        "creator": "Original Ringbound manuscript prepared by Sam (AI-assisted writing), 26 December 2026",
-        "rights": "Original text commissioned on user request; no third-party expressive content copied. Source links are reference only; no external artwork or recordings included.",
-        "voiceApproval": "pending",
-        "narrationStatus": "not rendered",
-        "durationStatus": "unverified; word-count estimate, not measured audio duration",
-        "pronunciation": "Pronounce Selene seh-LEE-nee (/sɪˈliːni/). Keep the horses and vehicle soft, never heroic.",
-        "safetyReview": [
-          "No threat, suspense, cliffhanger, sleep guarantee, instruction to breathe or move, or medical claim.",
-          "Descriptive settings and low-stimulation sensory progression; optional listening.",
-          "Cultural and historical fiction distinguished in opening and/or behind-story context.",
-          "Late-section ideas simplify; final short lines allow natural pauses and a quiet finish."
-        ],
-        "estimatedMinutesAt118Wpm": 28.4,
-        "estimatedMinutesAt121Wpm": 27.7,
-        "editorialNotes": "Original written manuscript reviewed for originality, cultural accuracy, low stimulation, and natural four-phase arrival/immersion/drifting/stillness arc. Ready for Volker’s script and voice approval. Word-count estimates based on auditions only; final duration and full audio quality must be verified after rendering. No narration rendered or approved by editorial reviewer."
+          "reviewScope": "Development preview only; original manuscripts and art unchanged. Automated ASR is not proof of perfect word-for-word pronunciation."
+        }
       },
-      "bytes": 0,
-      "sha256": "",
+      "bytes": 8984330,
+      "sha256": "a2a842c4fe86e8156e0c37686e8ec93683a58aad4f9fc8366a3cabedd63d4ce0",
       "version": 1,
-      "ready": false
+      "ready": true
     },
     {
       "id": "thousand-moons",
@@ -247,64 +284,101 @@
       "description": "A Highland path, misty heather and the welcoming warmth of a cottage at dusk.",
       "theme": "Nature",
       "cover": "./assets/nightfall/covers/heather-hills-020ff6562b.webp",
-      "src": "",
-      "duration": 0,
+      "src": "./assets/nightfall/audio/heather-hills-ab48a729cc.mp3",
+      "duration": 1400.46,
       "targetMinutes": 30,
-      "narrator": "The Wanderer",
+      "narrator": "Algenib",
       "transcript": "./assets/nightfall/stories/heather-hills-f588d84284.txt",
       "words": 3165,
       "behind": "Historic Highland croft houses inform the imagined cottage. Historic Environment Scotland’s listing for Tomintoul Croft describes a three-bay home, traditional hearth and surviving heather thatch; the Auchtavan cottage listing records another example of historic thatching. The cottage, path and furnishings here are invented. Crofting was often demanding work; this is a restful imagined visit, not a romanticised description of every historical resident’s life.",
       "provenance": {
-        "id": "heather-hills",
-        "title": "Beyond the Heather Hills",
-        "theme": "Highland nature and cottage fiction",
-        "behind": "Historic Highland croft houses inform the imagined cottage. Historic Environment Scotland’s listing for Tomintoul Croft describes a three-bay home, traditional hearth and surviving heather thatch; the Auchtavan cottage listing records another example of historic thatching. The cottage, path and furnishings here are invented. Crofting was often demanding work; this is a restful imagined visit, not a romanticised description of every historical resident’s life.",
-        "sources": [
-          {
-            "title": "Historic Environment Scotland: Tomintoul Croft (LB51797)",
-            "url": "https://portal.historicenvironment.scot/apex/f?p=1505%3A300%3A%3A%3A%3A%3AVIEWTYPE%2CVIEWREF%3Adesignation%2CLB51797",
-            "type": "Official primary heritage listing",
-            "checked": "2026-12-26",
-            "rights": "Factual reference only; no official wording or image reproduced."
+        "story": {
+          "id": "heather-hills",
+          "title": "Beyond the Heather Hills",
+          "theme": "Highland nature and cottage fiction",
+          "behind": "Historic Highland croft houses inform the imagined cottage. Historic Environment Scotland’s listing for Tomintoul Croft describes a three-bay home, traditional hearth and surviving heather thatch; the Auchtavan cottage listing records another example of historic thatching. The cottage, path and furnishings here are invented. Crofting was often demanding work; this is a restful imagined visit, not a romanticised description of every historical resident’s life.",
+          "sources": [
+            {
+              "title": "Historic Environment Scotland: Tomintoul Croft (LB51797)",
+              "url": "https://portal.historicenvironment.scot/apex/f?p=1505%3A300%3A%3A%3A%3A%3AVIEWTYPE%2CVIEWREF%3Adesignation%2CLB51797",
+              "type": "Official primary heritage listing",
+              "checked": "2026-12-26",
+              "rights": "Factual reference only; no official wording or image reproduced."
+            },
+            {
+              "title": "Historic Environment Scotland: Auchtavan Cottage (LB50074)",
+              "url": "https://portal.historicenvironment.scot/apex/f?p=1505%3A300%3A%3A%3A%3A%3AVIEWTYPE%2CVIEWREF%3Adesignation%2CLB50074",
+              "type": "Official heritage listing",
+              "checked": "2026-12-26",
+              "rights": "Reference only."
+            }
+          ],
+          "voice": "The Wanderer",
+          "words": 3165,
+          "scriptFile": "heather-hills.txt",
+          "scriptSha256": "f588d842848d40013639326f1b6750139b1703457816b59d15a2b7e07f4a2c3c",
+          "targetMinutes": 30,
+          "estimatedMinutesAt105Wpm": 30.1,
+          "estimatedMinutesAt115Wpm": 27.5,
+          "estimatedMinutesAt95EffectiveWpm": 33.3,
+          "editorialStatus": "review-ready",
+          "language": "en-GB",
+          "creator": "Original Ringbound manuscript prepared by Sam (AI-assisted writing), 26 December 2026",
+          "rights": "Original text commissioned on user request; no third-party expressive content copied. Source links are reference only; no external artwork or recordings included.",
+          "voiceApproval": "pending",
+          "narrationStatus": "not rendered",
+          "durationStatus": "unverified; word-count estimate, not measured audio duration",
+          "pronunciation": "Loch: use Scottish pronunciation /lɒx/ if comfortably supported. A calm Scottish voice would suit, but do not falsely label another regional accent.",
+          "safetyReview": [
+            "No threat, suspense, cliffhanger, sleep guarantee, instruction to breathe or move, or medical claim.",
+            "Descriptive settings and low-stimulation sensory progression; optional listening.",
+            "Cultural and historical fiction distinguished in opening and/or behind-story context.",
+            "Late-section ideas simplify; final short lines allow natural pauses and a quiet finish."
+          ],
+          "estimatedMinutesAt118Wpm": 26.8,
+          "estimatedMinutesAt121Wpm": 26.2,
+          "editorialNotes": "Original written manuscript reviewed for originality, cultural accuracy, low stimulation, and natural four-phase arrival/immersion/drifting/stillness arc. Ready for Volker’s script and voice approval. Word-count estimates based on auditions only; final duration and full audio quality must be verified after rendering. No narration rendered or approved by editorial reviewer."
+        },
+        "narration": {
+          "id": "heather-hills",
+          "title": "Beyond the Heather Hills",
+          "narrator": "Algenib",
+          "ready": true,
+          "sourceSha256": "f588d842848d40013639326f1b6750139b1703457816b59d15a2b7e07f4a2c3c",
+          "sha256": "ab48a729ccbdcdd22933e251f8113911d02c1860476c0e3e6034d2d1710e6d10",
+          "duration": 1400.46,
+          "bytes": 8403435,
+          "gainDb": -2.7800000000000002,
+          "sourceLUFS": "-21.83",
+          "sourceTruePeak": "0.78",
+          "wordCount": 3165,
+          "segmentHashes": [
+            "39fc736595ecc2dc6e57c9b8662eff1ff46d3cccb2b3404c3af5cc9667f0d7ca",
+            "297e706e5b9624b11f6785a0acf1d6169b23a6ad4ec3b46e30f455d66c21b90b",
+            "9c9501f0f2ee8152b3b3e860da1afb53b8afc7ad9dfc07b740d4662a0750cc41",
+            "ee19a24fe22cc61f2ab1809207f0a5dd628e8e1a24679ab21e645c9289516a9a",
+            "28f76869825d7cd18a635280978471a0a76433f376e5defe84168d56f6000032",
+            "d573cad317d1eae00940cac06486db8fe0a030a2c9e9cb1f7f0ab0e08f172a1c"
+          ],
+          "status": "Development preview: dual independent automated speech-to-text manuscript comparison, targeted retakes where needed, decoded audio quality and browser playback checks passed; subjective human listening not verified.",
+          "qa": {
+            "id": "heather-hills",
+            "sha256": "ab48a729ccbdcdd22933e251f8113911d02c1860476c0e3e6034d2d1710e6d10",
+            "decoded": true,
+            "duration": 1400.46,
+            "bytes": 8403435,
+            "integratedLufs": "-24.90",
+            "truePeakDb": "-2.24",
+            "loudnessRange": "6.90",
+            "silencesOverFourSeconds": []
           },
-          {
-            "title": "Historic Environment Scotland: Auchtavan Cottage (LB50074)",
-            "url": "https://portal.historicenvironment.scot/apex/f?p=1505%3A300%3A%3A%3A%3A%3AVIEWTYPE%2CVIEWREF%3Adesignation%2CLB50074",
-            "type": "Official heritage listing",
-            "checked": "2026-12-26",
-            "rights": "Reference only."
-          }
-        ],
-        "voice": "The Wanderer",
-        "words": 3165,
-        "scriptFile": "heather-hills.txt",
-        "scriptSha256": "f588d842848d40013639326f1b6750139b1703457816b59d15a2b7e07f4a2c3c",
-        "targetMinutes": 30,
-        "estimatedMinutesAt105Wpm": 30.1,
-        "estimatedMinutesAt115Wpm": 27.5,
-        "estimatedMinutesAt95EffectiveWpm": 33.3,
-        "editorialStatus": "review-ready",
-        "language": "en-GB",
-        "creator": "Original Ringbound manuscript prepared by Sam (AI-assisted writing), 26 December 2026",
-        "rights": "Original text commissioned on user request; no third-party expressive content copied. Source links are reference only; no external artwork or recordings included.",
-        "voiceApproval": "pending",
-        "narrationStatus": "not rendered",
-        "durationStatus": "unverified; word-count estimate, not measured audio duration",
-        "pronunciation": "Loch: use Scottish pronunciation /lɒx/ if comfortably supported. A calm Scottish voice would suit, but do not falsely label another regional accent.",
-        "safetyReview": [
-          "No threat, suspense, cliffhanger, sleep guarantee, instruction to breathe or move, or medical claim.",
-          "Descriptive settings and low-stimulation sensory progression; optional listening.",
-          "Cultural and historical fiction distinguished in opening and/or behind-story context.",
-          "Late-section ideas simplify; final short lines allow natural pauses and a quiet finish."
-        ],
-        "estimatedMinutesAt118Wpm": 26.8,
-        "estimatedMinutesAt121Wpm": 26.2,
-        "editorialNotes": "Original written manuscript reviewed for originality, cultural accuracy, low stimulation, and natural four-phase arrival/immersion/drifting/stillness arc. Ready for Volker’s script and voice approval. Word-count estimates based on auditions only; final duration and full audio quality must be verified after rendering. No narration rendered or approved by editorial reviewer."
+          "reviewScope": "Development preview only; original manuscripts and art unchanged. Automated ASR is not proof of perfect word-for-word pronunciation."
+        }
       },
-      "bytes": 0,
-      "sha256": "",
+      "bytes": 8403435,
+      "sha256": "ab48a729ccbdcdd22933e251f8113911d02c1860476c0e3e6034d2d1710e6d10",
       "version": 1,
-      "ready": false
+      "ready": true
     },
     {
       "id": "whispering-fountains",
@@ -377,64 +451,100 @@
       "description": "A rainy evening in an imagined Victorian bookshop, with warm lamps and the soft rustle of books.",
       "theme": "Comfort",
       "cover": "./assets/nightfall/covers/bookshop-61c1d13a60.webp",
-      "src": "",
-      "duration": 0,
+      "src": "./assets/nightfall/audio/bookshop-d4b6f34426.mp3",
+      "duration": 1293.23,
       "targetMinutes": 25,
-      "narrator": "The Storyteller",
+      "narrator": "Riko",
       "transcript": "./assets/nightfall/stories/bookshop-dadae2d2c8.txt",
       "words": 3062,
       "behind": "William Roberts’s The Book-Hunter in London (1895) offers a contemporary account of booksellers, collectors and book culture in late Victorian London. This work informed the general setting, rather than providing a story to adapt. All the shop’s furnishings, the bookseller, and the imagined illustrated volumes are fictional. No names of a real shop or particular copyrighted book were used. Roberts died in 1940, so his 1895 work is public domain in the UK and US; the manuscript contains no quotations or borrowed descriptions from it.",
       "provenance": {
-        "id": "bookshop",
-        "title": "The Bookshop After Dark",
-        "theme": "Cosy Victorian fiction",
-        "behind": "William Roberts’s The Book-Hunter in London (1895) offers a contemporary account of booksellers, collectors and book culture in late Victorian London. This work informed the general setting, rather than providing a story to adapt. All the shop’s furnishings, the bookseller, and the imagined illustrated volumes are fictional. No names of a real shop or particular copyrighted book were used. Roberts died in 1940, so his 1895 work is public domain in the UK and US; the manuscript contains no quotations or borrowed descriptions from it.",
-        "sources": [
-          {
-            "title": "William Roberts, The Book-Hunter in London (1895)",
-            "url": "https://www.gutenberg.org/ebooks/22607",
-            "type": "Public-domain contemporary primary account; background only",
-            "checked": "2026-12-26",
-            "rights": "William Roberts (1862–1940), 1895 publication, now public domain UK/US. Project Gutenberg reference link only; no wording or illustrations reused."
+        "story": {
+          "id": "bookshop",
+          "title": "The Bookshop After Dark",
+          "theme": "Cosy Victorian fiction",
+          "behind": "William Roberts’s The Book-Hunter in London (1895) offers a contemporary account of booksellers, collectors and book culture in late Victorian London. This work informed the general setting, rather than providing a story to adapt. All the shop’s furnishings, the bookseller, and the imagined illustrated volumes are fictional. No names of a real shop or particular copyrighted book were used. Roberts died in 1940, so his 1895 work is public domain in the UK and US; the manuscript contains no quotations or borrowed descriptions from it.",
+          "sources": [
+            {
+              "title": "William Roberts, The Book-Hunter in London (1895)",
+              "url": "https://www.gutenberg.org/ebooks/22607",
+              "type": "Public-domain contemporary primary account; background only",
+              "checked": "2026-12-26",
+              "rights": "William Roberts (1862–1940), 1895 publication, now public domain UK/US. Project Gutenberg reference link only; no wording or illustrations reused."
+            },
+            {
+              "title": "Open Library: 1895 edition",
+              "url": "https://openlibrary.org/books/OL6960995M/The_book-hunter_in_London",
+              "type": "Edition confirmation",
+              "checked": "2026-12-26",
+              "rights": "Reference only."
+            }
+          ],
+          "voice": "The Storyteller",
+          "words": 3062,
+          "scriptFile": "bookshop.txt",
+          "scriptSha256": "dadae2d2c87f7c665ef67c20b296c51e7a5d60c0564d0c760b6c1b7684da3b33",
+          "targetMinutes": 25,
+          "estimatedMinutesAt105Wpm": 29.2,
+          "estimatedMinutesAt115Wpm": 26.6,
+          "estimatedMinutesAt95EffectiveWpm": 32.2,
+          "editorialStatus": "review-ready",
+          "language": "en-GB",
+          "creator": "Original Ringbound manuscript prepared by Sam (AI-assisted writing), 26 December 2026",
+          "rights": "Original text commissioned on user request; no third-party expressive content copied. Source links are reference only; no external artwork or recordings included.",
+          "voiceApproval": "pending",
+          "narrationStatus": "not rendered",
+          "durationStatus": "unverified; word-count estimate, not measured audio duration",
+          "pronunciation": "Warm, intimate reading; no actual bell, carriage or rain effects baked into the narration. The story describes those sounds only.",
+          "safetyReview": [
+            "No threat, suspense, cliffhanger, sleep guarantee, instruction to breathe or move, or medical claim.",
+            "Descriptive settings and low-stimulation sensory progression; optional listening.",
+            "Cultural and historical fiction distinguished in opening and/or behind-story context.",
+            "Late-section ideas simplify; final short lines allow natural pauses and a quiet finish."
+          ],
+          "estimatedMinutesAt118Wpm": 25.9,
+          "estimatedMinutesAt121Wpm": 25.3,
+          "editorialNotes": "Original written manuscript reviewed for originality, cultural accuracy, low stimulation, and natural four-phase arrival/immersion/drifting/stillness arc. Ready for Volker’s script and voice approval. Word-count estimates based on auditions only; final duration and full audio quality must be verified after rendering. No narration rendered or approved by editorial reviewer."
+        },
+        "narration": {
+          "id": "bookshop",
+          "title": "The Bookshop After Dark",
+          "narrator": "Riko",
+          "ready": true,
+          "sourceSha256": "dadae2d2c87f7c665ef67c20b296c51e7a5d60c0564d0c760b6c1b7684da3b33",
+          "sha256": "d4b6f344267860672fc4680d322ac38938e6bcd96288a4be176c2f24446b108d",
+          "duration": 1293.23,
+          "bytes": 7760039,
+          "gainDb": -1.98,
+          "sourceLUFS": "-22.53",
+          "sourceTruePeak": "-0.02",
+          "wordCount": 3062,
+          "segmentHashes": [
+            "04ffc4e7223506aee31374a59d7ff77da4f4fa3f42a3880053dcdaed8b2bb405",
+            "7cedf13bf8a19630d8ea319bba41ebb39e173f28fba198279d8e3ac4a2950ce5",
+            "bb78f869fbf954a6061b5e21179b22a988a1e40d3a6b5d41d039067892672e8d",
+            "65d4adab6bcc18146b492b8c40bfeefe56ef3c26669f86412687315cc5b1343f",
+            "d3fc21ba9bc0c99361b0e29f27c1dcc6b53648295c6f34f9ba5e9bd7622eb62f"
+          ],
+          "status": "Development preview: dual independent automated speech-to-text manuscript comparison, targeted retakes where needed, decoded audio quality and browser playback checks passed; subjective human listening not verified.",
+          "qa": {
+            "id": "bookshop",
+            "sha256": "d4b6f344267860672fc4680d322ac38938e6bcd96288a4be176c2f24446b108d",
+            "decoded": true,
+            "duration": 1293.23,
+            "bytes": 7760039,
+            "integratedLufs": "-24.89",
+            "truePeakDb": "-2.27",
+            "loudnessRange": "5.50",
+            "silencesOverFourSeconds": []
           },
-          {
-            "title": "Open Library: 1895 edition",
-            "url": "https://openlibrary.org/books/OL6960995M/The_book-hunter_in_London",
-            "type": "Edition confirmation",
-            "checked": "2026-12-26",
-            "rights": "Reference only."
-          }
-        ],
-        "voice": "The Storyteller",
-        "words": 3062,
-        "scriptFile": "bookshop.txt",
-        "scriptSha256": "dadae2d2c87f7c665ef67c20b296c51e7a5d60c0564d0c760b6c1b7684da3b33",
-        "targetMinutes": 25,
-        "estimatedMinutesAt105Wpm": 29.2,
-        "estimatedMinutesAt115Wpm": 26.6,
-        "estimatedMinutesAt95EffectiveWpm": 32.2,
-        "editorialStatus": "review-ready",
-        "language": "en-GB",
-        "creator": "Original Ringbound manuscript prepared by Sam (AI-assisted writing), 26 December 2026",
-        "rights": "Original text commissioned on user request; no third-party expressive content copied. Source links are reference only; no external artwork or recordings included.",
-        "voiceApproval": "pending",
-        "narrationStatus": "not rendered",
-        "durationStatus": "unverified; word-count estimate, not measured audio duration",
-        "pronunciation": "Warm, intimate reading; no actual bell, carriage or rain effects baked into the narration. The story describes those sounds only.",
-        "safetyReview": [
-          "No threat, suspense, cliffhanger, sleep guarantee, instruction to breathe or move, or medical claim.",
-          "Descriptive settings and low-stimulation sensory progression; optional listening.",
-          "Cultural and historical fiction distinguished in opening and/or behind-story context.",
-          "Late-section ideas simplify; final short lines allow natural pauses and a quiet finish."
-        ],
-        "estimatedMinutesAt118Wpm": 25.9,
-        "estimatedMinutesAt121Wpm": 25.3,
-        "editorialNotes": "Original written manuscript reviewed for originality, cultural accuracy, low stimulation, and natural four-phase arrival/immersion/drifting/stillness arc. Ready for Volker’s script and voice approval. Word-count estimates based on auditions only; final duration and full audio quality must be verified after rendering. No narration rendered or approved by editorial reviewer."
+          "reviewScope": "Development preview only; original manuscripts and art unchanged. Automated ASR is not proof of perfect word-for-word pronunciation."
+        }
       },
-      "bytes": 0,
-      "sha256": "",
+      "bytes": 7760039,
+      "sha256": "d4b6f344267860672fc4680d322ac38938e6bcd96288a4be176c2f24446b108d",
       "version": 1,
-      "ready": false
+      "ready": true
     },
     {
       "id": "world-tree",

@@ -33,6 +33,57 @@ for(const [name,width,height,touch] of layouts){
   assert.equal(await nf.locator('.nf-card .nf-pending').count(),nightfallStories.filter(a=>!a.ready).length);
   assert.equal(await nf.locator('.nf-card [data-nf-action=play]').count(),nightfallStories.filter(a=>a.ready).length);
   if(name==='small-phone'||name==='desktop')await page.screenshot({path:'/tmp/nightfall-stories-'+name+'.png'});
+  // Real completed stories: never mock the media, verify actual decoder and seek.
+  const candidates=nightfallStories.filter(a=>a.ready);
+  const throttle=process.env.NIGHTFALL_THROTTLE_TEST==='1';
+  const readyStories=throttle?candidates.sort((a,b)=>b.bytes-a.bytes).slice(0,1):candidates;
+  let mobileNetwork;
+  if(throttle){
+   assert.equal(name,'small-phone');
+   mobileNetwork=await context.newCDPSession(page);
+   await mobileNetwork.send('Network.enable');
+   await mobileNetwork.send('Network.emulateNetworkConditions',{offline:false,latency:150,downloadThroughput:512*1024,uploadThroughput:128*1024,connectionType:'cellular4g'});
+  }
+  for(const a of readyStories){
+   const playStarted=Date.now();await tap(act('play',a.id));
+   const playing=()=>page.waitForFunction(id=>window.nfTestAudio.some(m=>m.src.includes('/'+id+'-')&&!m.paused&&m.readyState>=2&&m.currentTime>.1),a.id,{timeout:throttle?90000:20000});
+   await playing();if(throttle)console.log('Throttled mobile start:',Date.now()-playStarted,'ms;',a.bytes,'bytes');
+   const decoded=await page.evaluate(id=>window.nfTestAudio.find(m=>m.src.includes('/'+id+'-')&&!m.paused).duration,a.id);
+   assert.ok(Math.abs(decoded-a.duration)<1, 'Decoded story duration matches catalogue');
+   const seek=nf.locator('[data-nf-seek]');
+   for(const fraction of [.05,.5,.9]){
+    const target=Math.floor(a.duration*fraction);
+    await seek.evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));},target);
+    await page.waitForFunction(({id,target})=>window.nfTestAudio.some(m=>m.src.includes('/'+id+'-')&&Math.abs(m.currentTime-target)<2&&!m.seeking&&m.readyState>=2),{id:a.id,target},{timeout:throttle?90000:20000});
+   }
+   await tap(act('toggle-play'));await page.waitForFunction(()=>window.nfTestAudio.every(m=>m.paused));
+   await tap(act('toggle-play'));await playing();
+   const storyTimer=nf.locator('[data-nf-timer=story]');
+   if(!await nf.locator('.nf-timer-details').evaluate(e=>e.open))await tap(nf.locator('.nf-timer-details>summary'));
+   await storyTimer.locator('[name=timerMode]').selectOption('custom');
+   await storyTimer.locator('[name=minutes]').fill('1');
+   await storyTimer.locator('[name=fade]').selectOption('0');
+   await tap(storyTimer.getByRole('button',{name:'Apply timer'}));
+   assert.match(await storyTimer.locator('[data-nf-deadline]').innerText(),/Stops at/);
+   if(name==='desktop'&&a===readyStories[0]){
+    // The real one-minute narration deadline must stop media without user action.
+    await page.waitForFunction(()=>window.nfTestAudio.every(m=>m.paused),null,{timeout:70000});
+   }else await tap(act('stop'));
+   if(offlineTest){
+    await tap(act('download',a.id));
+    await nf.locator('[data-nf-card="'+a.id+'"]').getByText('✓ Downloaded',{exact:true}).waitFor({timeout:90000});
+    if(mobileNetwork)await mobileNetwork.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    await context.setOffline(true);
+    await tap(act('play',a.id));await playing();
+    const target=Math.floor(a.duration*.5);
+    await nf.locator('[data-nf-seek]').evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));},target);
+    await page.waitForFunction(({id,target})=>window.nfTestAudio.some(m=>m.src.includes('/'+id+'-')&&Math.abs(m.currentTime-target)<2&&!m.seeking),{id:a.id,target},{timeout:throttle?90000:20000});
+    await tap(act('stop'));await context.setOffline(false);if(mobileNetwork)await mobileNetwork.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});await tap(act('remove-download',a.id));await act('download',a.id).waitFor();
+   }
+   console.log(name+': actual story '+a.id+' playback, seeking, pause/resume and timer'+(offlineTest?', offline download/seek':'')+' passed');
+  }
+
+  if(throttle){assert.ok(readyStories.length,'at least one ready story');assert.deepEqual(errors,[]);continue;}
   await tab('sounds');assert.equal(await nf.locator('.nf-card').count(),10);
   await nf.locator('[data-nf-search]').fill('rain on the window');assert.equal(await nf.locator('.nf-card').count(),1);
   const rain=nightfallSounds.find(a=>a.id==='rain-window');
@@ -51,7 +102,7 @@ for(const [name,width,height,touch] of layouts){
   await tap(act('layer','hearth'));await page.waitForFunction(()=>window.nfTestAudio.filter(a=>!a.paused&&a.currentTime>.1).length===2,null,{timeout:15000});
   const count=await page.evaluate(()=>window.nfTestAudio.length);await tap(act('layer','hearth'));assert.equal(await page.evaluate(()=>window.nfTestAudio.length),count);
   const timer=nf.locator('[data-nf-timer=sound]');
-  await tap(nf.locator('.nf-timer-details>summary'));await timer.locator('[name=timerMode]').selectOption('custom');await timer.locator('[name=minutes]').fill('1');await tap(timer.getByRole('button',{name:'Apply timer'}));
+  if(!await nf.locator('.nf-timer-details').evaluate(e=>e.open))await tap(nf.locator('.nf-timer-details>summary'));await timer.locator('[name=timerMode]').selectOption('custom');await timer.locator('[name=minutes]').fill('1');await tap(timer.getByRole('button',{name:'Apply timer'}));
   assert.match(await timer.locator('[data-nf-deadline]').innerText(),/Stops at/);
   await tap(act('toggle-play'));await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));await tap(act('toggle-play'));await page.waitForFunction(()=>window.nfTestAudio.filter(a=>!a.paused).length===2);
   await tap(act('dark'));assert.ok(await page.locator('.nf-black').isVisible());assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),2);await page.keyboard.press('Escape');assert.ok(!await page.locator('.nf-black').isVisible());
@@ -74,7 +125,7 @@ for(const [name,width,height,touch] of layouts){
    for(const a of nightfallSounds.filter(a=>a.ready)){
     await tap(act('play',a.id));await page.waitForFunction(()=>document.querySelector('.nf-playing .nf-motion')&&getComputedStyle(document.querySelector('.nf-playing .nf-motion')).animationName!=='none');
     const scene=nf.locator('.nf-playing-scene'),name=await scene.locator('.nf-motion').evaluate(el=>getComputedStyle(el).animationName);motion.add(name);
-    await scene.locator('img').evaluate(el=>el.decode());await tap(act('stop'));
+    const cover=scene.locator('img');await cover.scrollIntoViewIfNeeded();await page.waitForFunction(id=>{const img=document.querySelector('.nf-playing-scene.nf-scene-'+id+' img');return img?.complete&&img.naturalWidth>0;},a.id,{timeout:20000});await tap(act('stop'));
    }
    assert.equal(motion.size,10);await page.emulateMedia({reducedMotion:'reduce'});
    await nf.locator('[data-nf-search]').fill('rain on the window');
