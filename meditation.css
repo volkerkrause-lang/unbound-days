@@ -1,0 +1,118 @@
+/* Original Ringbound Meditation palette: garden greens, warm sandstone and peach.
+   Scoped to the tool; no changes to other notebook pages. */
+.meditation{--md-ink:#244c45;--md-muted:#55716a;--md-border:#d8e3d8;--md-cream:#fbf9f0;--md-sage:#dfece0;--md-peach:#f8e5d8;--md-lilac:#e9e5f1;color:var(--md-ink);font:14px/1.55 var(--ui);max-width:960px;margin:auto}
+.meditation *, .meditation *:before,.meditation *:after{box-sizing:border-box}
+.meditation [hidden]{display:none!important}
+.meditation h1,.meditation h2,.meditation p{margin:0}
+.meditation h1,.meditation h2{font-family:var(--serif);font-weight:600;line-height:1.1;letter-spacing:-.025em;color:var(--md-ink)}
+.meditation h1{font-size:clamp(30px,6vw,47px)}
+.meditation h2{font-size:clamp(22px,3.5vw,30px)}
+.meditation button,.meditation input,.meditation select,.meditation textarea{font-family:var(--ui)}
+.meditation button,.meditation a,.meditation summary,.meditation label.md-upload{touch-action:manipulation}
+.meditation button:focus-visible,.meditation a:focus-visible,.meditation summary:focus-visible,.meditation input:focus-visible,.meditation select:focus-visible{outline:2px solid #43857e;outline-offset:3px}
+.meditation .md-shell{display:grid;gap:14px;padding:2px 0 16px}
+.meditation .md-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border-radius:14px;background:#f0eee5;border:1px solid #e2dfd1}
+.meditation .md-tabs button{border:0;background:transparent;color:#466057;font-weight:650;min-height:40px;border-radius:10px;padding:6px 4px;font-size:13px}
+.meditation .md-tabs button[aria-pressed=true]{background:#fdfcf8;color:#234f45;box-shadow:0 2px 5px #38483a18}
+.meditation .md-primary,.meditation .md-secondary,.meditation .md-link,.meditation .md-upload{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;min-height:42px;padding:9px 13px;border-radius:11px;cursor:pointer;font:650 13px/1.3 var(--ui);text-align:center;white-space:normal}
+.meditation .md-primary{color:#fff;background:#315e52;border:1px solid #315e52;box-shadow:0 3px 8px #234d4523}
+.meditation .md-primary span{font-weight:400;font-size:12px;opacity:.9}
+.meditation .md-secondary,.meditation .md-upload{color:#315e52;background:#fffdf6;border:1px solid #cbd8cc}
+.meditation .md-link{color:#38675d;border:0;background:transparent}
+.meditation .md-primary:disabled,.meditation .md-secondary:disabled{opacity:.5;cursor:default}
+.meditation .md-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);overflow:hidden;align-items:center;background:linear-gradient(120deg,#f4e6d3,#edf1de);border:1px solid #e0d9c6;border-radius:20px;min-width:0}
+.meditation .md-hero img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;padding:8px;border-radius:23px}
+.meditation .md-hero>div{display:grid;justify-items:start;gap:10px;padding:16px}
+.meditation .md-hero p{color:#47685d;font-size:14px}
+.meditation .md-eyebrow{display:inline-block;text-transform:uppercase;font-weight:700;letter-spacing:.15em;color:#51746a;font-size:10px}
+.meditation .md-section{display:grid;gap:10px}
+.meditation .md-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.meditation .md-heading small,.meditation small{color:var(--md-muted);font-weight:500}
+.meditation .md-filters{display:flex;gap:6px;flex-wrap:wrap}
+.meditation .md-filters button,.meditation .md-duration button{color:#466558;border:1px solid #d5e0d4;background:#fafcf7;border-radius:100px;padding:6px 11px;font-size:12px;min-height:34px}
+.meditation .md-filters button[aria-pressed=true],.meditation .md-duration button[aria-pressed=true]{background:#345f55;color:#fff;border-color:#345f55}
+.meditation .md-grid,.meditation .md-lesson-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.meditation .md-card{display:grid;grid-template-columns:66px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;text-align:left;color:var(--md-ink);border:1px solid #dce4d8;border-radius:13px;background:#fcfbf6;min-height:98px;min-width:0}
+.meditation .md-card strong{font:650 14px/1.25 var(--ui);display:block}
+.meditation .md-card small{display:block;font-size:11px;margin:3px 0}
+.meditation .md-card span span{display:block;font:12px/1.35 var(--ui);color:#55726b}
+.meditation .md-card b{font-size:21px;color:#6c9384}
+.meditation .md-card-art{display:grid;place-items:center;min-width:0;border-radius:12px;overflow:hidden;height:66px}
+.meditation .md-card-art svg{display:block;width:100%;height:100%;padding:5px}
+.meditation .md-sun{background:#f5e8c8}.meditation .md-leaf{background:#dbecd9}.meditation .md-ripple{background:#d5ece6}.meditation .md-cloud{background:#e9e1f2}.meditation .md-hill{background:#e9e5d4}.meditation .md-heart{background:#f7dfd7}
+.meditation .md-fold{border:1px solid var(--md-border);border-radius:13px;background:#fcfbf6;padding:0 12px;min-width:0}
+.meditation .md-fold summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:44px;font-weight:650;list-style:none}
+.meditation .md-fold summary:before{content:'›';font-size:22px;color:#598478;transition:transform .2s}
+.meditation .md-fold[open] summary:before{transform:rotate(90deg)}
+.meditation .md-fold summary small{margin-left:auto;font-size:11px}
+.meditation .md-fold[open]{padding-bottom:12px}
+.meditation .md-fold p{margin:6px 0 9px}
+.meditation .md-intro{background:linear-gradient(135deg,#e4eee3,#f5ecd9);padding:19px;border:1px solid #dde6d6;border-radius:16px;display:grid;gap:8px}
+.meditation .md-lesson-hero{display:grid;justify-items:center;text-align:center;gap:6px;padding:19px;border-radius:18px}
+.meditation .md-lesson-art{width:124px;max-width:45vw}
+.meditation .md-lesson-art svg{display:block;width:100%}
+.meditation .md-lesson-copy{font-size:15px;line-height:1.65;background:#fffdf6;border:1px solid #e1e5d8;border-radius:14px;padding:16px;display:grid;gap:14px}
+.meditation .md-tip{background:#e4eee4;padding:12px;border-radius:10px}
+.meditation .md-tip p{margin-top:4px}
+.meditation .md-media{display:grid;gap:8px;margin:4px 0}
+.meditation .md-media p{margin:0}
+.meditation .md-media video{display:block;max-width:100%;width:100%;max-height:360px;background:#223c37;border-radius:10px}
+.meditation .md-media audio{max-width:100%}
+.meditation .md-media small{font-size:11px}
+.meditation .md-upload{position:relative;overflow:hidden}
+.meditation .md-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.meditation textarea{width:100%;border:1px solid #cbd8cc;border-radius:9px;background:#f2f5ec;color:#345e53;padding:10px;resize:vertical}
+.meditation .md-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.meditation .md-center{justify-content:center}
+.meditation .md-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#fcfbf6;border:1px solid var(--md-border);border-radius:14px;padding:14px}
+.meditation .md-form label{display:grid;gap:5px;color:#496b60;font-size:12px;font-weight:650;min-width:0}
+.meditation .md-form input,.meditation .md-form select,.meditation .md-duration input{width:100%;min-width:0;max-width:100%;border:1px solid #cad8ca;background:#fffdf7;color:var(--md-ink);border-radius:9px;min-height:42px;padding:8px;font:14px var(--ui)}
+.meditation .md-form button{grid-column:1/-1}
+.meditation .md-scheduled{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #e0e6da}
+.meditation .md-scheduled span{min-width:0;overflow-wrap:anywhere}
+.meditation .md-scheduled strong,.meditation .md-scheduled small{display:block}
+.meditation .md-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.meditation .md-stats>div{display:grid;gap:4px;text-align:center;padding:14px 6px;border:1px solid #d4e4d7;border-radius:12px;background:#e5f0e5}
+.meditation .md-stats>div:nth-child(2){background:#f4e9d7;border-color:#e4d8c6}
+.meditation .md-stats>div:nth-child(3){background:#ebe5f2;border-color:#dfd9e7}
+.meditation .md-stats strong{font:600 clamp(18px,4vw,30px) var(--serif)}
+.meditation .md-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding:12px;background:#fcfbf6;border:1px solid var(--md-border);border-radius:14px;height:180px}
+.meditation .md-chart>div{display:grid;grid-template-rows:18px 1fr 20px;justify-items:center;align-items:end;min-width:0;font-size:12px}
+.meditation .md-chart i{width:min(32px,80%);height:var(--bar);min-height:3px;background:linear-gradient(#8bb49e,#537c6d);border-radius:5px 5px 1px 1px}
+.meditation .md-chart small{font-size:11px}
+.meditation .md-total{text-align:center;color:#507366}
+.meditation .md-session{background:radial-gradient(ellipse at 50% 22%,#e3efdc 0%,#fbf6ea 55%,#f8eddc 100%);border:1px solid #dfdfce;border-radius:20px;padding:20px;display:grid;gap:12px;justify-items:center;text-align:center;min-width:0}
+.meditation .md-session-heading{display:grid;gap:7px}
+.meditation .md-session-heading p{color:var(--md-muted);max-width:520px}
+.meditation .md-orb{position:relative;width:150px;max-width:48vw;aspect-ratio:1;display:grid;place-items:center;margin:8px auto}
+.meditation .md-orb span{position:absolute;border-radius:50%;width:100%;height:100%;background:#b5d4bd66;border:1px solid #79a68f66}
+.meditation .md-orb span:nth-child(2){width:80%;height:80%;background:#cee4cb;border-color:#92b39a}
+.meditation .md-orb span:nth-child(3){width:61%;height:61%;background:#edf2de;display:grid;place-items:center}
+.meditation .md-orb svg{width:76%}
+.meditation .md-orb.is-breathing span:first-child{animation:md-ripple 9s ease-in-out infinite}
+.meditation .md-orb.is-breathing span:nth-child(2){animation:md-ripple 9s ease-in-out infinite .4s}
+@keyframes md-ripple{0%,100%{transform:scale(.84)}50%{transform:scale(1.08)}}
+.meditation .md-clock{font:600 clamp(36px,9vw,56px)/1 var(--serif);font-variant-numeric:tabular-nums}
+.meditation .md-cue{min-height:46px;max-width:500px;font-size:15px;line-height:1.5}
+.meditation .md-progress-track{height:5px;width:min(280px,90%);background:#dce4d7;border-radius:99px;overflow:hidden}
+.meditation .md-progress-track i{display:block;height:100%;background:#6b9682;border-radius:99px}
+.meditation .md-duration{display:grid;justify-items:center;gap:8px}
+.meditation .md-duration label{display:flex;align-items:center;gap:8px}
+.meditation .md-duration input{width:74px}
+.meditation .md-duration>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.meditation .md-session .md-fold{text-align:left;width:min(100%,540px)}
+.meditation .md-check{display:flex;gap:9px;align-items:center;min-height:36px}
+.meditation .md-notice{padding:10px 12px;border-radius:10px;background:#e4eee4;border:1px solid #c5d7c7}
+.meditation .md-resume{min-height:42px;border:1px solid #cad8ca;background:#e6efe4;color:#315e52;border-radius:10px}
+@media(max-width:700px){.meditation .md-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.meditation .md-hero>div{padding:12px;gap:7px}.meditation .md-hero p{font-size:12px}.meditation .md-hero .md-primary{font-size:12px;min-height:42px}.meditation .md-card{grid-template-columns:52px minmax(0,1fr) auto;gap:7px;padding:8px}.meditation .md-card-art{height:52px}}
+@media(max-width:480px){.meditation .md-grid,.meditation .md-lesson-list{grid-template-columns:1fr}.meditation .md-hero{grid-template-columns:1fr}.meditation .md-hero img{width:100%;aspect-ratio:16/9;object-fit:contain;max-height:170px;padding:7px}.meditation .md-hero>div{padding:8px 14px 15px}.meditation .md-session{padding:14px 10px}.meditation .md-orb{width:124px}.meditation .md-tabs button{font-size:12px}.meditation .md-heading small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.meditation *, .meditation *:before{animation:none!important;transition:none!important}}
+
+.meditation .md-lesson-motion{width:min(240px,70vw);margin:0 auto}
+.meditation .md-lesson-motion svg{display:block;width:100%}
+.meditation .md-thought{transform-origin:center;animation:md-thought-drift 8s ease-in-out infinite}
+.meditation .md-anchor{transform-origin:93px 105px;animation:md-ripple 8s ease-in-out infinite}
+.meditation .md-motion-breath .md-thought{opacity:.12;animation:none}
+.meditation .md-motion-wander .md-thought{animation:md-thought-drift 6s ease-in-out infinite}
+@keyframes md-thought-drift{0%,100%{transform:translateX(-7px);opacity:.6}50%{transform:translateX(14px);opacity:1}}
+.meditation .md-voice-prompt{margin:10px 0 0}

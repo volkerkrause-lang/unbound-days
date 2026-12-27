@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="A sage leaf rests beside a peaceful pond in an illustrated garden">
+<defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#f5ecd6"/><stop offset="1" stop-color="#e6c5b8"/></linearGradient><linearGradient id="pond" x2=".1" y2="1"><stop stop-color="#b1ccc1"/><stop offset="1" stop-color="#6c9c96"/></linearGradient><linearGradient id="leaf" x2=".5" y2="1"><stop stop-color="#b5c98d"/><stop offset="1" stop-color="#63866b"/></linearGradient><filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="42" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter><radialGradient id="sun"><stop stop-color="#fff8d7"/><stop offset="1" stop-color="#ecc27e"/></radialGradient></defs>
+<rect width="640" height="480" rx="26" fill="url(#sky)"/>
+<circle cx="456" cy="100" r="63" fill="url(#sun)" opacity=".9"/>
+<path d="M0 222Q100 130 217 193T431 186T640 162V450H0Z" fill="#aab5a6"/><path d="M0 264Q117 213 222 262T449 231T640 212V450H0Z" fill="#809d88"/>
+<path d="M0 334Q149 277 290 312T640 266V480H0Z" fill="#d8d8ad"/>
+<path d="M0 358Q97 326 182 346T378 328T640 334V480H0Z" fill="url(#pond)"/>
+<g fill="none" stroke="#eff5e6" stroke-width="2" opacity=".66"><ellipse cx="394" cy="388" rx="94" ry="20"/><ellipse cx="394" cy="388" rx="65" ry="13"/><ellipse cx="394" cy="388" rx="34" ry="7"/><path d="M30 419q55-7 110 0m346 20q62-8 127 0"/></g>
+<ellipse cx="229" cy="344" rx="100" ry="23" fill="#a77e69" opacity=".22"/><path d="M136 341q5-37 52-43t95 3q48 18 49 39l-52 10-83 4z" fill="#c5a58a" stroke="#af8d73" stroke-width="2"/>
+<path d="M218 306C168 286 155 220 196 176c28-32 65-43 96-83 23 58 40 134-2 184-22 27-47 38-72 29z" fill="url(#leaf)" stroke="#577561" stroke-width="3"/>
+<path d="M287 112c-5 55-24 108-61 163" stroke="#71956e" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M207 249q10 9 21 0m33-5q10 9 21 0" fill="none" stroke="#35594d" stroke-width="4" stroke-linecap="round"/><path d="M232 262q9 8 18 0" stroke="#35594d" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="204" cy="259" rx="8" ry="4" fill="#d7a78e" opacity=".65"/><ellipse cx="279" cy="255" rx="8" ry="4" fill="#d7a78e" opacity=".65"/>
+<g stroke="#526f60" stroke-width="3" stroke-linecap="round" fill="none"><path d="M75 361q-8-60-36-95m37 84q21-58 49-78m-54 71q-21-31-40-36M560 345q12-69 55-94m-49 83q-3-47-35-69m32 73q29-24 56-27"/></g>
+<g fill="#839f72"><path d="M53 289q-40-4-28-36 32 4 28 36M96 313q-2-34 40-41-6 33-40 41M49 326q-32 1-33-25 27 3 33 25M594 290q-4-32 31-43 3 32-31 43M545 300q-36-6-35-35 29 4 35 35M585 329q17-28 41-16-8 25-41 16"/></g>
+<g fill="#dca18e"><circle cx="42" cy="258" r="8"/><circle cx="127" cy="271" r="7"/><circle cx="614" cy="250" r="8"/></g>
+<rect width="640" height="480" rx="26" fill="#fff" opacity=".11" filter="url(#paper)"/>
+</svg>

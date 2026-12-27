@@ -1,12 +1,12 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.422';
-import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.422';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.422';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.422';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.422';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.422';
-import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.422';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.422';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.422';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.423';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.423';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.423';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.423';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.423';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.423';
+import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.423';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.423';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.423';
 import {
   plannerTemplates,
   plannerCategories,
@@ -16,17 +16,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.422';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.422';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.422';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.422';
+} from './templates.js?v=0.4.423';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.423';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.423';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.423';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.422';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.422';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.422';
+} from './shared-notes.js?v=0.4.423';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.423';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.423';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -36,7 +36,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.422';
+} from './calendar-weather.js?v=0.4.423';
 import {
   newCovers,
   coverById,
@@ -44,22 +44,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.422';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.422';
+} from './cover-library.js?v=0.4.423';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.423';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.422';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.422';
+} from './note-media.js?v=0.4.423';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.423';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.422';
-import { createTaskSync } from './google-tasks.js?v=0.4.422';
+} from './event-colours.js?v=0.4.423';
+import { createTaskSync } from './google-tasks.js?v=0.4.423';
 import {
   lists as taskLists,
   setTaskDone,
@@ -77,18 +77,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.422';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.422';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.422';
-import { createTaskView } from './task-view.js?v=0.4.422';
-import { createTaskWidget } from './task-widget.js?v=0.4.422';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.422';
-import * as Accounts from './accounts.js?v=0.4.422';
-import { mountAccounts } from './account-ui.js?v=0.4.422';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.422';
-import * as Gym from './gym.js?v=0.4.422';
-import * as PackGo from './pack-go.js?v=0.4.422';
-import { createMatrix } from './matrix.js?v=0.4.422';
+} from './tasks.js?v=0.4.423';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.423';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.423';
+import { createTaskView } from './task-view.js?v=0.4.423';
+import { createTaskWidget } from './task-widget.js?v=0.4.423';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.423';
+import * as Accounts from './accounts.js?v=0.4.423';
+import { mountAccounts } from './account-ui.js?v=0.4.423';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.423';
+import * as Gym from './gym.js?v=0.4.423';
+import * as PackGo from './pack-go.js?v=0.4.423';
+import { createMatrix } from './matrix.js?v=0.4.423';
 import {
   dateKey,
   parseDate,
@@ -118,8 +118,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.422';
-import * as Google from './google.js?v=0.4.422';
+} from './calendar.js?v=0.4.423';
+import * as Google from './google.js?v=0.4.423';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -129,21 +129,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.422';
+} from './backup-recovery.js?v=0.4.423';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.422';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.422';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.422';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.422';
-import * as OneDrive from './onedrive.js?v=0.4.422';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.422';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.422';
-import * as Dropbox from './dropbox.js?v=0.4.422';
-import * as Box from './box.js?v=0.4.422';
-import { cloudConfig } from './cloud-config.js?v=0.4.422';
+} from './backup-reminder.js?v=0.4.423';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.423';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.423';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.423';
+import * as OneDrive from './onedrive.js?v=0.4.423';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.423';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.423';
+import * as Dropbox from './dropbox.js?v=0.4.423';
+import * as Box from './box.js?v=0.4.423';
+import { cloudConfig } from './cloud-config.js?v=0.4.423';
 import {
   notebookContent,
   sameNotebookValue,
@@ -154,8 +154,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.422';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.422';
+} from './sync.js?v=0.4.423';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.423';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -177,7 +177,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.422';
+} from './planning-builder.js?v=0.4.423';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -191,7 +191,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.422';
+} from './idea-workspace.js?v=0.4.423';
 import {
   isScheduled,
   isComplete,
@@ -201,23 +201,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.422';
+} from './rituals.js?v=0.4.423';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.422';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.422';
-import * as TravelPlanner from './travel-planner.js?v=0.4.422';
-import * as MealPlanner from './meal-planner.js?v=0.4.422';
+} from './quick-capture.js?v=0.4.423';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.423';
+import * as TravelPlanner from './travel-planner.js?v=0.4.423';
+import * as MealPlanner from './meal-planner.js?v=0.4.423';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.422';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.422';
+} from './budget-planner.js?v=0.4.423';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.423';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2993,13 +2993,15 @@ function diaryMarker(day){
 }
 function loadDiaryMarkers(){
  const owner=KEY;if(diaryMarkerScope===owner)return;diaryMarkerScope=owner;diaryMarkerDays=new Set();
- void import('./diary-vault.js?v=0.4.422').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
+ void import('./diary-vault.js?v=0.4.423').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
   if(KEY!==owner||diaryMarkerScope!==owner||!Array.isArray(days))return;
   diaryMarkerDays=new Set(days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)));
   if(!closed&&section==='calendar'&&diaryMarkerDays.size&&!document.activeElement?.matches?.('textarea,input,select'))render();
  }).catch(()=>{});
 }
 function render() {
+ const meditationVisible=!closed&&section==='goals'&&plannerMode==='meditation';
+ meditationInstance?.setContext(KEY,meditationVisible,!accountLocked&&!externalChange&&!storageCorrupt);
  const nightfallVisible=!closed&&section==='goals'&&plannerMode==='nightfall';
  nightfallInstance?.setContext(KEY,nightfallVisible,!accountLocked&&!externalChange&&!storageCorrupt);
  const diaryVisible=!closed&&section==='goals'&&plannerMode==='diary';
@@ -3188,6 +3190,7 @@ function render() {
   fitPriorityFields(app);
   if (section === 'goals' && plannerMode === 'diary' && diaryOwner===KEY) diaryInstance?.bind(app.querySelector('[data-diary]'));
   if(nightfallVisible)nightfallInstance?.bind(app.querySelector('[data-nightfall]'));
+  if(meditationVisible)meditationInstance?.bind(app.querySelector('[data-meditation]'));
   if (section === 'tasks') taskView.restore();
   plannerFilterSaved();
   renderRibbons();
@@ -3535,6 +3538,7 @@ function birthdayEntryMarkup(e, d) {
   return `<span class="birthday-entry">${birthdayIcon()}${age === null ? '' : `<span class="birthday-age" aria-label="Turns ${age}">${age}</span>`}<span class="birthday-title">${esc(e.title)}</span></span>`;
 }
 function calendarEventAction(e,d){
+  if(e.source==='meditation'&&e.meditationSessionId)return `data-open-meditation-event="${esc(e.id)}" data-event-day="${esc(d)}"`;
   if(e.source==='microsoft-calendar')return `data-open-microsoft-event="${esc(e.id)}" data-event-day="${esc(d)}"`;
   return e.source==='travel-planner'&&e.tripId
     ? `data-open-trip-event="${esc(e.tripId)}" data-event-day="${esc(d)}"`
@@ -6982,6 +6986,7 @@ document.addEventListener('click', async (e) => {
       if(!getTravelPlanner().openTrip(data.openTripEvent)){toast('This trip is no longer available.');return;}
       plannerMode='travel';plannerPage=null;plannerCategory='travel';plannerPinned=false;plannerManagingForms=false;section='goals';closed=false;render();return;
     }
+    if(data.openMeditationEvent){showMeditationAppointment(data.openMeditationEvent,data.eventDay);return;}
     if(data.openMicrosoftEvent){showMicrosoftAppointment(data.openMicrosoftEvent);return;}
     if (data.editEvent) {
       eventForm(data.editEvent, { occurrence: data.eventDay });
@@ -7707,6 +7712,10 @@ document.addEventListener('click', async (e) => {
       case 'open-day-ritual':
         openDayRitual('open');
         break;
+      case 'open-meditation': {
+        const scheduled=data.meditationEvent?findEvent(data.meditationEvent):null;
+        if(scheduled)openMeditation(scheduled.meditationSessionId,scheduled.meditationMinutes);else openMeditation();break;
+      }
       case 'open-nightfall':
         openNightfall();break;
       case 'close-day-ritual':
@@ -10707,6 +10716,7 @@ function deletePlanningSheet(key) {
 }
 const SURVEY_NAV_ID = 'tool:surveys';
 const PLANNER_TOOL_TABS = {
+  meditation: {label:'Meditation',tone:'sage',icon:'star'},
   nightfall: {label:'Nightfall',tone:'ink',icon:'star'},
   diary: { label: 'Diary', tone: 'copper', icon: 'check' },
   savings: { label: 'Savings Finder', tone: 'sage', icon: 'budget' },
@@ -11602,7 +11612,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.422')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.423')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11881,7 +11891,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.422').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.423').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
@@ -11913,7 +11923,7 @@ async function ensureDiary(){
   const active=()=>KEY===owner;
   const cloudActive=()=>active()&&!accountLocked&&!externalChange&&!storageCorrupt;
   const diaryMedia={connected:()=>cloudActive()&&Google.backupConnected(),store:file=>Google.uploadPrivateNoteAttachment(file,cloudActive),read:ref=>Google.downloadPrivateNoteAttachment(ref,cloudActive)};
-  diaryLoading=import('./diary-book.js?v=0.4.422').then(book=>{
+  diaryLoading=import('./diary-book.js?v=0.4.423').then(book=>{
     if(!active()||diaryOwner!==owner)throw Error('Notebook changed. Open your diary again.');
     diaryInstance=book.createBookDiary({scope:owner,active,remote:()=>active()?state.entries:{},savePatch:patch=>cloudActive()?saveNotebookPatch(patch,{},{mirrorFirst:true}):false,
       render,toast,openCalendar:openDiaryCalendar,media:diaryMedia,
@@ -11945,6 +11955,44 @@ async function copyDayToDiary(button){
     diary.requestCopy({date:selected,sections,sourceId:`day:${selected}:notes`,strokes:structuredClone(strokes)});switchToDiary();
   }catch(error){toast(error.message||'Diary could not be opened.');if(button?.isConnected)button.disabled=false;}
 }
+// Meditation keeps its media locally and uses existing notebook events and
+// small, independent log entries. Its UI is loaded only when requested.
+let meditationInstance=null,meditationLoading=null,meditationError='',meditationPending=null;
+function openMeditation(sessionId,minutes){
+  if(modal.open)closeModal();
+  recordLibraryUse('meditation');section='goals';plannerMode='meditation';plannerPage=null;plannerPinned=false;plannerManagingForms=false;closed=false;meditationError='';
+  if(sessionId){meditationPending={id:sessionId,minutes};}
+  render();
+}
+function showMeditationAppointment(eventId,day){
+  const event=findEvent(eventId);if(!event||event.source!=='meditation')return;
+  openModal('Meditation',`<p><strong>${esc(event.title)}</strong></p><p>${esc(day||event.date)} · ${esc(event.time||'')} · ${esc(event.meditationMinutes||5)} minutes</p><div class="modal-footer"><button type="button" class="secondary" data-edit-event="${esc(eventId)}" data-event-day="${esc(day||event.date)}">Edit appointment</button><button type="button" class="primary" data-action="open-meditation" data-meditation-event="${esc(eventId)}">Open practice</button></div>`);
+}
+function renderMeditation(){
+  if(meditationInstance){
+    if(meditationPending){const p=meditationPending;meditationPending=null;meditationInstance.openPractice(p.id,p.minutes);}
+    return '<section class="meditation" data-meditation aria-label="Meditation"></section>';
+  }
+  if(!meditationLoading&&!meditationError){
+    meditationLoading=import('./meditation.js?v=0.4.423').then(({createMeditation})=>{
+      meditationInstance=createMeditation({scope:KEY,entries:()=>state.entries,
+        saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
+        events:()=>state.events,toast,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,makeId:id,
+        openCalendar:day=>{date=day;section='calendar';view='day';closed=false;render();},
+        schedule:event=>{
+          if(accountLocked||externalChange||storageCorrupt)throw Error('The notebook is not ready for editing.');
+          if(state.events.some(e=>!e.deleted&&e.source==='meditation'&&e.date===event.date&&e.time===event.time&&e.meditationSessionId===event.meditationSessionId&&e.repeat===event.repeat))return true;
+          snapshot();state.events.push(event);
+          if(!save())throw Error('Calendar save is pending. Your appointment is kept locally while recovery is attempted.');
+          return true;
+        }
+      });
+      meditationInstance.setContext(KEY,!closed&&section==='goals'&&plannerMode==='meditation',!accountLocked&&!externalChange&&!storageCorrupt);
+    }).catch(()=>{meditationError='Meditation could not open. Check your connection and try again.';})
+      .finally(()=>{meditationLoading=null;if(!closed&&section==='goals'&&plannerMode==='meditation')render();});
+  }
+  return '<section class="meditation" role="status"><h2>Meditation</h2><p>'+esc(meditationError||'Preparing a quiet space…')+'</p>'+(meditationError?'<button data-action="open-meditation">Try again</button>':'')+'</section>';
+}
 // Load the evening workspace and stylesheet only when the tool is opened.
 let nightfallInstance=null,nightfallLoading=null,nightfallError='';
 function openNightfall(){
@@ -11955,7 +12003,7 @@ function renderNightfall(){
   if(nightfallInstance)return '<section class="nightfall" data-nightfall aria-label="Nightfall"></section>';
   if(!nightfallLoading&&!nightfallError){
     const owner=KEY;
-    nightfallLoading=import('./nightfall.js?v=0.4.422').then(({createNightfall})=>{
+    nightfallLoading=import('./nightfall.js?v=0.4.423').then(({createNightfall})=>{
       nightfallInstance=createNightfall({openTool:openNightfall,toast,scope:owner,
         canSync:()=>!!Accounts.user&&!accountLocked&&!externalChange&&!storageCorrupt,
         readRemote:()=>state.entries['note:nightfall:preferences']||null,
@@ -11967,6 +12015,7 @@ function renderNightfall(){
   return '<section class="nightfall" role="status"><h2>Nightfall</h2><p>'+esc(nightfallError||'Preparing a quiet evening…')+'</p>'+(nightfallError?'<button data-action="open-nightfall">Try again</button>':'')+'</section>';
 }
 function renderPlanner() {
+  if(plannerMode==='meditation')return plannerCategoryBack()+renderMeditation();
   if(plannerMode==='nightfall')return plannerCategoryBack()+renderNightfall();
   if (plannerMode === 'diary') return plannerCategoryBack() + renderDiary();
   if (plannerMode === 'verdant') return plannerCategoryBack('home') + renderVerdant();
@@ -12389,7 +12438,9 @@ function plannerClick(data, button) {
     section = 'goals';
     templateLibrary.reset();
     plannerMode =
-      data.plannerChoice === 'nightfall'
+      data.plannerChoice === 'meditation'
+        ? 'meditation'
+        : data.plannerChoice === 'nightfall'
         ? 'nightfall'
         : data.plannerChoice === 'diary'
         ? 'diary'
@@ -12411,6 +12462,7 @@ function plannerClick(data, button) {
     plannerManagingForms = false;
     plannerPinned = false;
     plannerPage = null;
+    if(plannerMode==='meditation')meditationError='';
     if (plannerMode === 'diary'){diaryError='';diaryStartDay=dateKey(new Date());if(diaryInstance&&diaryOwner===KEY){diaryInstance.open(diaryStartDay);diaryStartDay=null;}}
     if (plannerMode === 'verdant'&&data.verdantOpen)gardenOpenPending=data.verdantOpen;
     if (plannerMode === 'meals') mealPlanner.open();

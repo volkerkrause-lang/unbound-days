@@ -1,11 +1,11 @@
-import {stopHelpNarration} from './feature-help.js?v=0.4.422';
-import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.422';
-import {createNightfallOffline} from './nightfall-offline.js?v=0.4.422';
-import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS} from './nightfall-player.js?v=0.4.422';
-import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.422';
+import {stopHelpNarration} from './feature-help.js?v=0.4.423';
+import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.423';
+import {createNightfallOffline} from './nightfall-offline.js?v=0.4.423';
+import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS} from './nightfall-player.js?v=0.4.423';
+import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.423';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stories=nightfallStories||[],sounds=nightfallSounds||[],catalogue=[...stories,...sounds],byId=new Map(catalogue.map(a=>[a.id,a]));
-const styleURL=new URL('./nightfall.css?v=0.4.422',import.meta.url).href;
+const styleURL=new URL('./nightfall.css?v=0.4.423',import.meta.url).href;
 const labels={tonight:'Tonight',stories:'Sleep Stories',sounds:'Sleep Sounds'};
 const moodOptions=[['busy','My mind is too busy'],['stressful','I’ve had a stressful day'],['comfort','I need a little comfort'],['escape','I’d like to escape somewhere'],['sleepy','I’m ready to fall asleep']];
 const formatTime=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
