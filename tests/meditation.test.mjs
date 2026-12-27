@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {meditationLessons,meditationSessions,meditationDuration,meditationElapsed,meditationCue,meditationEvent,meditationLogs,meditationStats} from '../meditation-data.js';
+import {courseStages,courseSources,courseLessons,lessonWordCount,lessonPauseSeconds,lessonDurationSeconds,lessonTiming,lessonPresenterBrief,courseCreatorPrompt} from '../meditation-course.js';
 import {validateMeditationFile} from '../meditation-media.js';
 import {eventOnDate} from '../calendar.js';
 
 test('original beginner pathway and sessions have unique, complete content',()=>{
- assert.equal(meditationLessons.length,7);assert.equal(new Set(meditationLessons.map(x=>x.id)).size,7);
+ assert.equal(meditationLessons.length,16);assert.equal(new Set(meditationLessons.map(x=>x.id)).size,16);
+ for(const id of ['begin','posture','wander','breath','body','kindness','routine'])assert.ok(meditationLessons.some(l=>l.id===id),'existing media ID preserved');
  assert.equal(meditationSessions.length,8);assert.equal(new Set(meditationSessions.map(x=>x.id)).size,8);
  for(const l of meditationLessons) assert.ok(l.text&&l.practice&&l.prompt);
  for(const s of meditationSessions)assert.ok(s.cues.length&&s.minutes>=1&&s.minutes<=60);
@@ -35,4 +37,21 @@ test('video and sound recordings are validated before being kept in browser stor
  const file={type:'video/mp4',size:1234};assert.equal(validateMeditationFile(file,'video'),file);
  assert.throws(()=>validateMeditationFile({type:'text/html',size:100},'video'));assert.throws(()=>validateMeditationFile({type:'video/mp4',size:49*1024*1024},'video'));
  assert.throws(()=>validateMeditationFile({type:'video/mp4',size:10},'audio'));
+});
+
+test('beginner course includes timed original narration and independent evidence, accessible stages',()=>{
+ assert.equal(courseStages.length,5);
+ for(const lesson of courseLessons){
+  const count=lessonWordCount(lesson);
+  assert.ok(count>=90&&count<=130,lesson.id+' actual words');
+  assert.ok(lessonPauseSeconds(lesson)>=20);
+  assert.ok(lessonDurationSeconds(lesson)>=60&&lessonDurationSeconds(lesson)<=90);
+  assert.equal(lesson.captions.length,3);
+  assert.ok(courseStages.some(x=>x.id===lesson.stage));
+  assert.ok(meditationSessions.some(x=>x.id===lesson.session));
+  assert.ok(lesson.refs.every(r=>courseSources[r]?.url.startsWith('https://')));
+  assert.match(lessonPresenterBrief(lesson),/\[PAUSE 10s\]/);
+  assert.match(lessonPresenterBrief(lesson),/spoken words/);assert.equal(Math.round(lessonTiming(lesson).at(-1).next),lessonDurationSeconds(lesson));
+ }
+ assert.match(courseCreatorPrompt,/No mysticism/);
 });

@@ -10,18 +10,21 @@ export function meditationMediaStore(scope){
  const open=()=>new Promise((resolve,reject)=>{const req=indexedDB.open('ringbound-meditation-media-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('media');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
  const key=(kind,id)=>JSON.stringify([scope,kind,id]);
  const tx=async(mode,action)=>{const db=await open();return new Promise((resolve,reject)=>{const t=db.transaction('media',mode),s=t.objectStore('media');let req;try{req=action(s)}catch(e){db.close();reject(e);return;}t.oncomplete=()=>{db.close();resolve(req?.result)};t.onabort=t.onerror=()=>{db.close();reject(t.error||Error('Device storage unavailable.'))};});};
- return {get:(kind,id)=>tx('readonly',s=>s.get(key(kind,id))),put:(kind,id,file)=>tx('readwrite',s=>s.put({file:validateMeditationFile(file,kind),name:file.name||kind,type:file.type,size:file.size},key(kind,id))),remove:(kind,id)=>tx('readwrite',s=>s.delete(key(kind,id)))};
+ return {get:(kind,id)=>tx('readonly',s=>s.get(key(kind,id))),put:(kind,id,file,duration)=>tx('readwrite',s=>s.put({file:validateMeditationFile(file,kind),name:file.name||kind,type:file.type,size:file.size,duration:Number.isFinite(duration)&&duration>0?duration:null},key(kind,id))),remove:(kind,id)=>tx('readwrite',s=>s.delete(key(kind,id)))};
 }
 export async function verifyMediaPlayback(file,kind){
  validateMeditationFile(file,kind);
  const element=document.createElement(kind),url=URL.createObjectURL(file);
  try{
   await new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>finish(new Error('This browser could not read the media. Try MP4 or MP3.')),8000);
-   const finish=error=>{clearTimeout(timer);element.onloadedmetadata=element.onerror=null;error?reject(error):resolve();};
-   element.preload='metadata';element.onloadedmetadata=()=>Number.isFinite(element.duration)&&element.duration>0?finish():finish(new Error('The media has no readable duration.'));
-   element.onerror=()=>finish(new Error('This browser cannot play that file. Try MP4 or MP3.'));element.src=url;
+   let settled=false;
+   const timer=setTimeout(()=>finish(new Error('This browser could not read the media. Try MP4 or MP3.')),15000);
+   const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);element.onloadedmetadata=element.ondurationchange=element.onerror=null;error?reject(error):resolve();};
+   const ready=()=>{if(Number.isFinite(element.duration)&&element.duration>0)finish();};
+   element.preload='metadata';element.onloadedmetadata=element.ondurationchange=ready;
+   element.onerror=()=>finish(new Error('This browser cannot play that file. Try MP4 or MP3.'));element.src=url;element.load();ready();
   });
+  if(kind==='audio'&&element.duration>3600)throw Error('Choose a recording no longer than one hour.');
   return element.duration;
  }finally{element.removeAttribute('src');element.load();URL.revokeObjectURL(url);}
 }

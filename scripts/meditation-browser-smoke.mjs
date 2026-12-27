@@ -12,12 +12,17 @@ try{
   await p.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'keep':'Existing text'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));});
   const open=async()=>{await p.goto(origin);const cover=p.locator('[data-action=open]:visible').first();await cover.waitFor();await cover.click();await p.locator('.section-tabs [data-section=goals]').click();await p.locator('#planner-catalogue [data-library-open=meditation]').click();await p.locator('[data-meditation] .md-hero').waitFor();};
   const root=p.locator('[data-meditation]');await open();assert.equal(await root.locator('.md-card').count(),8);
-  await root.locator('.md-tabs [data-md-nav=learn]').click();assert.equal(await root.locator('[data-md-lesson]').count(),7);
-  await root.locator('[data-md-lesson=begin]').click();assert.match(await root.locator('.md-lesson-copy').innerText(),/not to empty your mind/);
+  await root.locator('.md-tabs [data-md-nav=learn]').click();assert.equal(await root.locator('.md-lesson-list [data-md-lesson]').count(),16);
+  await root.locator('.md-lesson-list [data-md-lesson=begin]').click();assert.match(await root.locator('.md-lesson-copy').innerText(),/not to empty your mind/);
   assert.equal(await root.locator('[data-md-upload=video]').count(),1);
+  await root.locator('[data-md-mini]').click();await p.waitForFunction(()=>document.querySelector('[data-md-mini-clock]')?.textContent.includes('seconds'));assert.match(await root.locator('[data-md-mini-clock]').innerText(),/seconds/);
+  await root.locator('[data-md-mini]').click();
+  await root.locator('[data-md-mark=begin]').click();assert.match(await root.locator('[data-md-mark=begin]').innerText(),/Reviewed/);
+  await root.getByText('Presenter’s recording notes',{exact:true}).click();assert.match(await root.locator('textarea[aria-label="Recording script and presenter notes"]').inputValue(),/\[PAUSE 10s\]/);
+  await root.getByText('Presenter’s recording notes',{exact:true}).click();
   if(name==='desktop'){
    await root.locator('[data-md-upload=video]').setInputFiles(fileURLToPath(new URL('../tests/fixtures/meditation-video.webm',import.meta.url)));
-   await root.locator('video').waitFor();await root.locator('video').evaluate(v=>{v.muted=true;return v.play()});await p.waitForFunction(()=>document.querySelector('[data-meditation] video')?.currentTime>0);
+   await root.locator('video').waitFor({timeout:30000});await root.locator('video').evaluate(v=>{v.muted=true;return v.play()});await p.waitForFunction(()=>document.querySelector('[data-meditation] video')?.currentTime>0);
    assert.equal(await p.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('unbound-days-v1'))).includes('meditation-video.webm')),false);
   }
   await root.locator('.md-tabs [data-md-nav=schedule]').click();const form=root.locator('[data-md-schedule]');await form.locator('select[name=session]').selectOption('ground');await form.locator('input[name=minutes]').fill('3');await form.locator('input[name=time]').fill('15:15');await form.locator('select[name=repeat]').selectOption('daily');await form.locator('select[name=reminder]').selectOption('5');await form.locator('button[type=submit]').click();await root.getByText('Meditation added to your Ringbound calendar.').waitFor();
@@ -33,12 +38,26 @@ try{
    if(!await root.locator('.md-media audio').isVisible())await root.getByText('Session settings',{exact:true}).click();
    await root.locator('.md-media audio').evaluate(a=>{a.muted=true;return a.play()});await p.waitForFunction(()=>document.querySelector('[data-meditation] .md-media audio')?.currentTime>0.05);
    await root.locator('.md-media audio').evaluate(a=>a.pause());
+   // Calendar duration stays the selected timer, but a recording can be chosen
+   // explicitly and uses its measured native length, not the scheduled minutes.
+   assert.equal(await root.locator('[data-md-mode=timer]').getAttribute('aria-pressed'),'true');
+   await root.locator('[data-md-mode=recording]').click();
+   assert.equal(await root.locator('[data-md-clock]').innerText(),'0:02');
+   await root.locator('[data-md-mode=timer]').click();
    assert.equal(await p.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('unbound-days-v1'))).includes('test-narration.wav')),false);
   }
   await root.locator('[data-md-duration]').fill('1');await root.locator('[data-md-duration]').dispatchEvent('change');if(name==='desktop')await ctx.setOffline(true);await root.locator('[data-md-start]').click();await p.waitForTimeout(1350);await root.locator('[data-md-pause]').click();const paused=await root.locator('[data-md-clock]').innerText();await p.waitForTimeout(1000);assert.equal(await root.locator('[data-md-clock]').innerText(),paused);await root.locator('[data-md-pause]').click();await p.waitForTimeout(1100);await root.locator('[data-md-finish]').click();await root.locator('.md-chart').waitFor();await p.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(k=>k.startsWith('note:meditation:log:')));
   let logs=await p.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).filter(([k])=>k.startsWith('note:meditation:log:')).map(([k,v])=>JSON.parse(v)));assert.equal(logs.length,1);assert.equal(logs[0].session,'ground');assert.ok(logs[0].seconds>=2&&logs[0].seconds<10);
   if(name==='desktop')await ctx.setOffline(false);await open();await root.locator('.md-tabs [data-md-nav=progress]').click();assert.match(await root.locator('.md-stats').innerText(),/1\s+Sessions/);
-  if(name==='desktop'){await root.locator('.md-tabs [data-md-nav=learn]').click();await root.locator('[data-md-lesson=begin]').click();await root.locator('video').waitFor();assert.match(await root.locator('.md-media').innerText(),/meditation-video.webm/);}
+  if(name==='desktop'){
+   await root.locator('.md-tabs [data-md-nav=home]').click();
+   await root.locator('[data-md-choose=ground]').first().click();
+   await p.waitForFunction(()=>document.querySelector('[data-md-mode=recording]')?.getAttribute('aria-pressed')==='true');
+   assert.equal(await root.locator('[data-md-clock]').innerText(),'0:02');
+   await root.locator('[data-md-start]').click();await root.locator('.md-chart').waitFor();
+   await p.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).filter(k=>k.startsWith('note:meditation:log:')).length===2);
+   assert.match(await root.locator('.md-stats').innerText(),/2\s+Sessions/);
+   await root.locator('.md-tabs [data-md-nav=learn]').click();await root.locator('.md-lesson-list [data-md-lesson=begin]').click();await root.locator('video').waitFor({timeout:30000});assert.match(await root.locator('.md-media').innerText(),/meditation-video.webm/);assert.match(await root.locator('[data-md-mark=begin]').innerText(),/Reviewed/);}
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.keep),'Existing text');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
   console.log(name+': introduction, practice, calendar recurrence and launch, pause/resume, real elapsed log, reload'+(name==='desktop'?', local video and narration upload/playback/reload, offline practice':'')+' passed');await ctx.close();

@@ -41,7 +41,7 @@
 .meditation .md-card-art svg{display:block;width:100%;height:100%;padding:5px}
 .meditation .md-sun{background:#f5e8c8}.meditation .md-leaf{background:#dbecd9}.meditation .md-ripple{background:#d5ece6}.meditation .md-cloud{background:#e9e1f2}.meditation .md-hill{background:#e9e5d4}.meditation .md-heart{background:#f7dfd7}
 .meditation .md-fold{border:1px solid var(--md-border);border-radius:13px;background:#fcfbf6;padding:0 12px;min-width:0}
-.meditation .md-fold summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:44px;font-weight:650;list-style:none}
+.meditation .md-fold summary{display:flex;align-items:center;justify-content:flex-start;gap:8px;cursor:pointer;min-height:44px;font-weight:650;list-style:none}
 .meditation .md-fold summary:before{content:'›';font-size:22px;color:#598478;transition:transform .2s}
 .meditation .md-fold[open] summary:before{transform:rotate(90deg)}
 .meditation .md-fold summary small{margin-left:auto;font-size:11px}
@@ -116,3 +116,25 @@
 .meditation .md-motion-wander .md-thought{animation:md-thought-drift 6s ease-in-out infinite}
 @keyframes md-thought-drift{0%,100%{transform:translateX(-7px);opacity:.6}50%{transform:translateX(14px);opacity:1}}
 .meditation .md-voice-prompt{margin:10px 0 0}
+
+/* A quiet teaching pathway: frequent practice stays first, creator controls unfold only on demand. */
+.meditation .md-course-invite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 16px;border:1px solid #d7e4d8;border-radius:15px;background:linear-gradient(110deg,#edf2e4,#f7ecdb)}
+.meditation .md-course-invite>div{display:grid;gap:3px;min-width:0}
+.meditation .md-course-invite strong{font:600 18px/1.2 var(--serif);color:var(--md-ink)}
+.meditation .md-course-invite p{font-size:12px;color:var(--md-muted)}
+.meditation .md-stage{border-left:5px solid #9eb99a}
+.meditation .md-stage-sun{border-left-color:#d6b869}
+.meditation .md-stage-ripple{border-left-color:#72a6a0}
+.meditation .md-stage-hill{border-left-color:#a6a281}
+.meditation .md-stage-heart{border-left-color:#cf998a}
+.meditation .md-stage-cloud{border-left-color:#aaa2c7}
+.meditation .md-stage summary span{font-weight:650;min-width:0}
+.meditation .md-stage .md-lesson-list{margin:10px 0 1px}
+.meditation .md-stage .md-card{min-height:90px}
+.meditation .md-lesson-copy>small{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.meditation [data-md-mini-clock]{display:block;min-height:17px;margin:6px 0;color:var(--md-ink);font-variant-numeric:tabular-nums}
+.meditation .md-mode{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}
+.meditation .md-mode button[aria-pressed=true]{background:#315e52;color:#fff;border-color:#315e52}
+.meditation .md-mode small{flex:1 0 100%;line-height:1.4}
+.meditation .md-fold a:not(.md-secondary):not(.md-link){color:#315e52;overflow-wrap:anywhere;text-decoration:underline}
+@media(max-width:480px){.meditation .md-course-invite{grid-template-columns:1fr;padding:12px}.meditation .md-course-invite .md-secondary{justify-self:start}.meditation .md-mode button{min-height:44px}}
