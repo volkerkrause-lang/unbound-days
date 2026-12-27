@@ -6,12 +6,13 @@ export const DEFAULT_GAINS={story:.8,sound:.34,master:.65};
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const num=(x,f)=>Number.isFinite(Number(x))?Number(x):f;
 export function normalizeTimer(input={},kind='sound'){
- const mode=['minutes','clock','continuous',...(kind==='story'?['end']:[])].includes(input.mode)?input.mode:(kind==='story'?'end':'minutes');
- return {mode,minutes:clamp(Math.round(num(input.minutes,45)),1,720),clock:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.clock)?input.clock:'23:30',fade:clamp(Math.round(num(input.fade,60)),0,120)};
+ const mode=['minutes','seconds','clock','continuous',...(kind==='story'?['end']:[])].includes(input.mode)?input.mode:(kind==='story'?'end':'minutes');
+ return {mode,seconds:30,minutes:clamp(Math.round(num(input.minutes,45)),1,720),clock:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.clock)?input.clock:'23:30',fade:clamp(Math.round(num(input.fade,60)),0,120)};
 }
 export function timerDeadline(settings,now=Date.now(),kind='sound'){
  const t=normalizeTimer(settings,kind);
  if(t.mode==='minutes')return now+t.minutes*60000;
+ if(t.mode==='seconds')return now+t.seconds*1000;
  if(t.mode==='clock'){
   const at=new Date(now),[h,m]=t.clock.split(':').map(Number);
   at.setHours(h,m,0,0);
@@ -94,18 +95,18 @@ export function createNightfallPlayer({makeAudio=()=>new Audio(),now=()=>Date.no
  }
  function startStory(asset){
   if(disposed||!readyMedia(asset))return false;
-  claim();release(story);story=makeTrack(asset,'story',storyGain);if(!volumeSupported&&sounds.size){for(const t of sounds.values())release(t);sounds.clear();deadlines.sound=null;onError('This device uses hardware volume; playing the story on its own.');}deadlines.story=timerDeadline(timerSettings.story,now(),'story');
+  claim();release(story);story=null;for(const t of sounds.values())release(t);sounds.clear();deadlines.sound=null;story=makeTrack(asset,'story',storyGain);deadlines.story=timerDeadline(timerSettings.story,now(),'story');
   playTrack(story,'story');reconcile();return true;
  }
  function addSound(asset,gain=DEFAULT_GAINS.sound,{replace=false,resetTimer=false}={}){
   if(disposed||!readyMedia(asset))return false;
+  // A story and ambient audio are mutually exclusive, even on browsers with independent volume controls.
+  if(story){release(story);story=null;deadlines.story=null;}
   if(replace){for(const t of sounds.values())release(t);sounds.clear();deadlines.sound=null;}
   if(sounds.has(asset.id))return true;
   if(sounds.size>=MAX_SOUND_LAYERS){onError('Choose up to '+MAX_SOUND_LAYERS+' sound layers. Remove one first.');return false;}
   const t=makeTrack(asset,'sound',clamp(num(gain,DEFAULT_GAINS.sound),0,1));
   if(!volumeSupported&&sounds.size){release(t);onError('This device uses hardware volume. Only one sound can play safely at a time.');return false;}
-  if(!volumeSupported&&story&&!replace){release(t);onError('This device uses hardware volume. Stop the story before adding a sound.');return false;}
-  if(!volumeSupported&&story){release(story);story=null;deadlines.story=null;onError('This device uses hardware volume; playing the sound on its own.');}
   claim();const first=sounds.size===0;sounds.set(asset.id,t);
   if(first||resetTimer)deadlines.sound=timerDeadline(timerSettings.sound,now(),'sound');
   playTrack(t,'sound');reconcile();return true;

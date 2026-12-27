@@ -1,11 +1,11 @@
-import {stopHelpNarration} from './feature-help.js?v=0.4.429';
-import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.429';
-import {createNightfallOffline} from './nightfall-offline.js?v=0.4.429';
-import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS} from './nightfall-player.js?v=0.4.429';
-import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.429';
+import {stopHelpNarration} from './feature-help.js?v=0.4.430';
+import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.430';
+import {createNightfallOffline} from './nightfall-offline.js?v=0.4.430';
+import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.430';
+import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.430';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stories=nightfallStories||[],sounds=nightfallSounds||[],catalogue=[...stories,...sounds],byId=new Map(catalogue.map(a=>[a.id,a]));
-const styleURL=new URL('./nightfall.css?v=0.4.429',import.meta.url).href;
+const styleURL=new URL('./nightfall.css?v=0.4.430',import.meta.url).href;
 const labels={tonight:'Tonight',stories:'Sleep Stories',sounds:'Sleep Sounds'};
 const moodOptions=[['busy','My mind is too busy'],['stressful','I’ve had a stressful day'],['comfort','I need a little comfort'],['escape','I’d like to escape somewhere'],['sleepy','I’m ready to fall asleep']];
 const formatTime=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
@@ -16,8 +16,8 @@ const button=(action,label,extra='')=>'<button type="button" data-nf-action="'+a
 const pct=v=>Math.round(v*100);
 export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-days-v1',readRemote=()=>null,writeRemote=async()=>false,canSync=()=>false}={}){
  if(!document.querySelector('#nightfall-style')){const style=document.createElement('link');style.id='nightfall-style';style.rel='stylesheet';style.href=styleURL;document.head.append(style);}
- let owner=scope,allowed=true,root=null,visible=false,tab='tonight',filter='all',query='',mood='',message='',dark=false,back=false,expanded=false,viewSignature='',mediaSignature='',scrollAfterPlay=false;
- let prefs=read(),syncMeta=readMeta(),syncTimer=null,syncBusy=false,syncMessage='',syncConflict=false,downloads=new Set(),jobs=new Map(),statusScan=0,mini=null,overlay=null,channel=null;
+ let owner=scope,allowed=true,root=null,visible=false,tab='tonight',filter='all',query='',mood='',message='',dark=false,expanded=false,viewSignature='',mediaSignature='',scrollAfterPlay=false;
+ let prefs=read(),syncMeta=readMeta(),syncTimer=null,syncBusy=false,syncMessage='',syncConflict=false,downloads=new Set(),jobs=new Map(),statusScan=0,mini=null,overlay=null,channel=null,bedtimeRoot=null,bedtimeCallback=null,screenMode='dark',bedtimePlaying=null,bedtimeStarting=false,selectedScreen=null;
  const client=globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
  const offline=createNightfallOffline({onChange:()=>void scanDownloads()});
  function read(){try{return nightfallPreferences(JSON.parse(localStorage.getItem(owner+'-nightfall-v1')||'null'));}catch{return nightfallPreferences();}}
@@ -72,7 +72,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  function configure(){player.setMaster(prefs.master);player.setStoryGain(prefs.storyGain);player.setTimer('story',prefs.timers.story);player.setTimer('sound',prefs.timers.sound);}
  function setContext(nextScope,isVisible,canPlay=true){
   const changed=owner!==nextScope;
-  if(changed||!canPlay){player.stop();dark=false;back=false;expanded=false;hideBlack();}
+  if(changed||!canPlay){player.stop();dark=false;expanded=false;hideBlack();bedtimePlaying=null;}
   if(changed){
    for(const job of jobs.values())job.controller.abort();jobs.clear();
    if(syncTimer!==null){clearTimeout(syncTimer);syncTimer=null;}owner=nextScope;prefs=read();syncMeta=readMeta();syncConflict=false;syncMessage='';tab='tonight';filter='all';query='';mood='';message='';configure();
@@ -104,7 +104,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
   const subtitle=story?(ready&&a.duration?Math.round(a.duration/60)+' min · ':'')+(a.narrator||'Narration planned'):'Looping soundscape';
   const transcript=typeof a.transcript==='string'&&a.transcript.startsWith('./assets/nightfall/')?'<a class="nf-text-btn" href="'+esc(a.transcript)+'" target="_blank" rel="noopener">Read the story preview</a>':'';
   const behind=a.behindStory||a.context||a.behind||'An original Ringbound story crafted for a quiet evening.';
-  return '<article class="nf-card" data-nf-card="'+esc(a.id)+'">'+galleryArt(a)+'<div class="nf-card-content"><div class="nf-card-heading"><h3>'+esc(a.title)+'</h3>'+button('favourite',fav?'♥':'♡','data-id="'+esc(a.id)+'" aria-label="'+(fav?'Remove ':'Save ')+esc(a.title)+' '+(fav?'from':'to')+' favourites" aria-pressed="'+fav+'" class="nf-heart"')+'</div><small>'+esc(subtitle)+' <span data-nf-card-state hidden></span></small><p>'+esc(a.description||a.theme||'')+'</p>'+(ready?'<div class="nf-card-actions">'+button('play','▶ '+(story?'Listen':'Play'),'class="nf-primary" data-id="'+esc(a.id)+'"')+(!story?button('layer','＋ Layer','data-id="'+esc(a.id)+'" title="Add to your sound mix"'):'')+'</div><div data-nf-offline="'+esc(a.id)+'" class="nf-offline-row">'+downloadLabel(a)+'</div>': '<p class="nf-pending">Recording in preparation · not yet available to listen</p>')+(story?'<details class="nf-behind"><summary>The story behind the story</summary><p>'+esc(behind)+'</p>'+transcript+'</details>':ready?button('back-sound',prefs.backToSleep===a.id?'✓ Night-time sound':'Use for Back to sleep','data-id="'+esc(a.id)+'" class="nf-text-btn"'):'')+'</div></article>';
+  return '<article class="nf-card" data-nf-card="'+esc(a.id)+'">'+galleryArt(a)+'<div class="nf-card-content"><div class="nf-card-heading"><h3>'+esc(a.title)+'</h3>'+button('favourite',fav?'♥':'♡','data-id="'+esc(a.id)+'" aria-label="'+(fav?'Remove ':'Save ')+esc(a.title)+' '+(fav?'from':'to')+' favourites" aria-pressed="'+fav+'" class="nf-heart"')+'</div><small>'+esc(subtitle)+' <span data-nf-card-state hidden></span></small><p>'+esc(a.description||a.theme||'')+'</p>'+(ready?'<div class="nf-card-actions">'+button('play','▶ '+(story?'Listen':'Play'),'class="nf-primary" data-id="'+esc(a.id)+'"')+(!story?button('layer','＋ Layer','data-id="'+esc(a.id)+'" title="Add to your sound-only mix" '+(player.snapshot().sounds.length?'':'hidden')):'')+'</div>'+button('bedtime-pick',prefs.bedtime[story?'story':'sound'].id===a.id?'✓ Chosen for bedtime':'Use at bedtime','data-id="'+esc(a.id)+'" class="nf-text-btn"')+'<div data-nf-offline="'+esc(a.id)+'" class="nf-offline-row">'+downloadLabel(a)+'</div>': '<p class="nf-pending">Recording in preparation · not yet available to listen</p>')+(story?'<details class="nf-behind"><summary>The story behind the story</summary><p>'+esc(behind)+'</p>'+transcript+'</details>':ready?'':'')+'</div></article>';
  }
  function selectedCatalogue(){
   const list=tab==='stories'?stories:sounds;
@@ -115,18 +115,46 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  function catalogueMarkup(){
   return '<div class="nf-search"><label>Find '+(tab==='stories'?'a story':'a sound')+'<input type="search" data-nf-search data-no-writing-tools placeholder="Search the collection" value="'+esc(query)+'"></label><div class="nf-filters" aria-label="Filter collection">'+[['all','All'],['favourites','Favourites'],['downloaded','Downloaded']].map(([k,t])=>button('filter',t,'data-filter="'+k+'" aria-pressed="'+(filter===k)+'"')).join('')+'</div></div><div class="nf-grid" data-nf-grid>'+grid()+'</div>';
  }
+ function bedtimeAsset(kind){
+  const list=(kind==='story'?stories:sounds).filter(readyMedia),p=prefs.bedtime[kind];
+  const rec=nightfallRecommendation('',prefs,new Date(),{stories,sounds});
+  return list.find(a=>a.id===p.id)||list.find(a=>prefs.favourites.includes(a.id))||list.find(a=>a.id===rec[kind])||list[0];
+ }
+ function timerSummary(t,kind){
+  const desc=t.mode==='clock'?'Until '+t.clock:t.mode==='minutes'?t.minutes+' min':t.mode==='seconds'?'30 sec':kind==='story'?'To the end':'All night';
+  return desc+(t.fade&&['minutes','seconds','clock'].includes(t.mode)?' · '+t.fade+'s fade':'');
+ }
+ function bedtimeChoices(){
+  return '<div class="nf-bedtime-choices">'+['story','sound'].map(kind=>{
+   const a=bedtimeAsset(kind),p=prefs.bedtime[kind],label=kind==='story'?'Sleep story':'Sleep sound';
+   return button('bedtime-start','<span class="nf-bedtime-choice-kind">'+(kind==='story'?'☾':'♫')+' '+label+'</span><strong>'+esc(a?.title||'Not available')+'</strong><small>'+esc(timerSummary(p.timer,kind))+' · '+(p.display==='dark'?'Dark screen':'Calming scene')+'</small>','data-kind="'+kind+'" class="nf-bedtime-choice" '+(!readyMedia(a)||!allowed?'disabled':''));
+  }).join('')+'</div>';
+ }
+ function bedtimeSettings(){
+  return '<details class="nf-bedtime-settings"><summary>Set up your bedtime choices</summary><p>Choose a favourite story and sound. Your Nightfall settings apply the next time you start bedtime.</p><div class="nf-bedtime-settings-grid">'+['story','sound'].map(kind=>{
+   const p=prefs.bedtime[kind],a=bedtimeAsset(kind),list=(kind==='story'?stories:sounds).filter(readyMedia);
+   return '<section class="nf-bedtime-preference"><h4>'+(kind==='story'?'Your sleep story':'Your sleep sound')+'</h4><label>Choose '+kind+'<select data-nf-bedtime-id="'+kind+'">'+list.slice().sort((x,y)=>Number(prefs.favourites.includes(y.id))-Number(prefs.favourites.includes(x.id))).map(x=>'<option value="'+esc(x.id)+'" '+(a?.id===x.id?'selected':'')+'>'+(prefs.favourites.includes(x.id)?'♥ ':'')+esc(x.title)+'</option>').join('')+'</select></label><label>Screen<select data-nf-bedtime-display="'+kind+'"><option value="scene" '+(p.display==='scene'?'selected':'')+'>Calming animation</option><option value="dark" '+(p.display==='dark'?'selected':'')+'>Dark screen</option></select></label><label>Volume<input type="range" min="0" max="100" value="'+pct(p.master)+'" data-nf-bedtime-master="'+kind+'"></label>'+timerForm(kind,p.timer,true)+'</section>';
+  }).join('')+'</div></details>';
+ }
+ function refreshBedtimeChoices(){
+  if(bedtimeRoot?.isConnected)bedtimeRoot.innerHTML=bedtimeChoices();
+  const choices=root?.isConnected&&root.querySelector('[data-nf-bedtime-choices]');if(choices)choices.innerHTML=bedtimeChoices();
+ }
+ function bindBedtime(el,onStarted){
+  if(!el)return;bedtimeRoot=el;bedtimeCallback=onStarted;el.innerHTML=bedtimeChoices();
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-nf-action=bedtime-start]');if(!b||!el.contains(b))return;e.preventDefault();e.stopPropagation();void startBedtime(b.dataset.kind,bedtimeCallback,b);});
+ }
  function tonight(){
   const rec=nightfallRecommendation(mood,prefs,new Date(),{stories,sounds}),story=byId.get(rec.story),sound=byId.get(rec.sound),favs=catalogue.filter(a=>prefs.favourites.includes(a.id));
-  const routineReady=prefs.routine&&(readyMedia(byId.get(prefs.routine.story))||prefs.routine.layers.some(l=>readyMedia(byId.get(l.id))));
-  return '<div class="nf-tonight"><section class="nf-welcome"><p class="nf-kicker">A quiet space, just for you</p><h2>Let the day go.<br>Let the night begin.</h2><p>Find a familiar voice, a peaceful sound or a still moment. There is nothing to finish tonight.</p><div class="nf-welcome-choices">'+button('tab','Sleep stories','data-tab="stories"')+button('tab','Sleep sounds','data-tab="sounds"')+'</div></section><section class="nf-one-touch"><div><h3>One-touch bedtime</h3><p>'+(routineReady?'Your saved story, sounds and timers, just as you left them.':'Save your preferred sounds, volume and timers as a bedtime routine while listening.')+'</p></div>'+button('routine-play','▶ Start bedtime','class="nf-primary" '+(!routineReady?'disabled':''))+'</section><section class="nf-one-touch"><div><h3>Back to sleep</h3><p>A very quiet screen and your chosen relaxing sound.</p></div>'+button('back-mode','Open','class="nf-primary"')+'</section><details class="nf-mood"><summary>How do you feel tonight? <small>Optional</small></summary><div class="nf-moods">'+moodOptions.map(([k,t])=>button('mood',esc(t),'data-mood="'+k+'" aria-pressed="'+(mood===k)+'"')).join('')+'</div></details><section class="nf-recommendation"><div class="nf-section-title"><h3>Selected for tonight</h3><small>'+esc(rec.why)+'</small></div><div class="nf-grid">'+[story,sound].filter(Boolean).map(card).join('')+'</div></section>'+(prefs.mixes.length?'<section><h3>My sound sanctuary</h3>'+mixesMarkup()+'</section>':'')+(favs.length?'<section><h3>My favourites</h3><div class="nf-grid">'+favs.map(card).join('')+'</div></section>':'')+'<details class="nf-settings"><summary>Nightfall settings & privacy</summary><p>Preferences are saved on this device unless you explicitly enable notebook sync. No sleep scores, tracking or microphone access. Downloaded audio stays in your browser and is not uploaded to the notebook cloud.</p><label>Preferred narrator<select data-nf-pref="preferredNarrator"><option value="">Any voice</option>'+[...new Set(stories.map(a=>a.narrator).filter(Boolean))].map(n=>'<option '+(n===prefs.preferredNarrator?'selected':'')+' value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></label><label>Back to sleep sound<select data-nf-pref="backToSleep">'+sounds.filter(readyMedia).map(a=>'<option value="'+esc(a.id)+'" '+(prefs.backToSleep===a.id?'selected':'')+'>'+esc(a.title)+'</option>').join('')+'</select></label><label class="nf-check"><input type="checkbox" data-nf-pref="historyEnabled" '+(prefs.historyEnabled?'checked':'')+'> Keep a small listening history on this device</label>'+(prefs.historyEnabled?'<p>'+prefs.history.map(x=>esc(byId.get(x.id)?.title||x.id)+' · '+esc(x.day)).join('<br>')+'</p>'+button('history-clear','Clear listening history'):'')+'<label class="nf-check"><input type="checkbox" data-nf-pref="syncEnabled" '+(prefs.syncEnabled?'checked':'')+'> Sync preferences through my connected Ringbound notebook</label><p data-nf-sync-status>'+esc(syncMessage||'Off by default. Sync only favourites, mixes, narrator and timer preferences; no mood, history or recordings.')+'</p><div data-nf-sync-conflict '+(!syncConflict?'hidden':'')+'>'+button('use-remote','Use notebook preferences')+button('keep-local','Keep this device')+'</div><p data-nf-storage>Checking downloaded media…</p>'+button('clear-downloads','Remove all offline downloads')+'<p>Timers use the clock even while paused. Browsers may suspend background timers or restrict audio. On iPhone/iPad, use your device volume buttons if volume sliders do not respond. The app never starts playback by itself.</p>'+button('reset','Reset Nightfall preferences')+'</details></div>';
+  return '<div class="nf-tonight"><section class="nf-bedtime-panel"><h3>Start bedtime</h3><p>Choose one. Your saved timer, volume and screen are ready.</p><div data-nf-bedtime-choices>'+bedtimeChoices()+'</div>'+bedtimeSettings()+'</section><section class="nf-welcome"><p class="nf-kicker">A quiet space, just for you</p><h2>Let the day go.<br>Let the night begin.</h2><p>Find a familiar voice, a peaceful sound or a still moment. There is nothing to finish tonight.</p><div class="nf-welcome-choices">'+button('tab','Sleep stories','data-tab="stories"')+button('tab','Sleep sounds','data-tab="sounds"')+'</div></section><details class="nf-mood"><summary>How do you feel tonight? <small>Optional</small></summary><div class="nf-moods">'+moodOptions.map(([k,t])=>button('mood',esc(t),'data-mood="'+k+'" aria-pressed="'+(mood===k)+'"')).join('')+'</div></details><section class="nf-recommendation"><div class="nf-section-title"><h3>Selected for tonight</h3><small>'+esc(rec.why)+'</small></div><div class="nf-grid">'+[story,sound].filter(Boolean).map(card).join('')+'</div></section>'+(prefs.mixes.length?'<section><h3>My sound sanctuary</h3>'+mixesMarkup()+'</section>':'')+(favs.length?'<section><h3>My favourites</h3><div class="nf-grid">'+favs.map(card).join('')+'</div></section>':'')+'<details class="nf-settings"><summary>Nightfall settings & privacy</summary><p>Preferences are saved on this device unless you explicitly enable notebook sync. No sleep scores, tracking or microphone access. Downloaded audio stays in your browser and is not uploaded to the notebook cloud.</p><label>Preferred narrator<select data-nf-pref="preferredNarrator"><option value="">Any voice</option>'+[...new Set(stories.map(a=>a.narrator).filter(Boolean))].map(n=>'<option '+(n===prefs.preferredNarrator?'selected':'')+' value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></label><label class="nf-check"><input type="checkbox" data-nf-pref="historyEnabled" '+(prefs.historyEnabled?'checked':'')+'> Keep a small listening history on this device</label>'+(prefs.historyEnabled?'<p>'+prefs.history.map(x=>esc(byId.get(x.id)?.title||x.id)+' · '+esc(x.day)).join('<br>')+'</p>'+button('history-clear','Clear listening history'):'')+'<label class="nf-check"><input type="checkbox" data-nf-pref="syncEnabled" '+(prefs.syncEnabled?'checked':'')+'> Sync preferences through my connected Ringbound notebook</label><p data-nf-sync-status>'+esc(syncMessage||'Off by default. Sync only favourites, mixes, narrator, bedtime and timer preferences; no mood, history or recordings.')+'</p><div data-nf-sync-conflict '+(!syncConflict?'hidden':'')+'>'+button('use-remote','Use notebook preferences')+button('keep-local','Keep this device')+'</div><p data-nf-storage>Checking downloaded media…</p>'+button('clear-downloads','Remove all offline downloads')+'<p>Timers use the clock even while paused. Browsers may suspend background timers or restrict audio. On iPhone/iPad, use your device volume buttons if volume sliders do not respond. The app never starts playback by itself.</p>'+button('reset','Reset Nightfall preferences')+'</details></div>';
  }
  function mixesMarkup(){
   return '<div class="nf-mixes">'+prefs.mixes.map(m=>'<article><strong>'+esc(m.name)+'</strong><small>'+m.layers.map(l=>esc(byId.get(l.id)?.title||l.id)).join(' · ')+'</small><div>'+button('mix-play','▶ Play','data-id="'+esc(m.id)+'"')+button('mix-delete','Remove','data-id="'+esc(m.id)+'"')+'</div></article>').join('')+'</div>';
  }
- function timerForm(kind,t){
+ function timerForm(kind,t,bedtime=false){
   const value=t.mode==='minutes'?(TIMER_PRESETS.includes(t.minutes)?String(t.minutes):'custom'):t.mode;
-  const opts=[...TIMER_PRESETS.map(n=>[String(n),n+' minutes']),['custom','Custom duration'],['clock','Stop at clock time'],...(kind==='story'?[['end','End of story']]:[]),['continuous',kind==='sound'?'Continuous / all night':'No timer (story ends naturally)']];
-  return '<form data-nf-timer="'+kind+'" class="nf-timer"><h4>'+ (kind==='story'?'Narration timer':'Sound timer')+'</h4><p class="nf-deadline" data-nf-deadline="'+kind+'"></p><label>Stop after<select name="timerMode">'+opts.map(([k,n])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label data-nf-custom '+(value==='custom'?'':'hidden')+'>Minutes<input type="number" min="1" max="720" name="minutes" value="'+t.minutes+'"></label><label data-nf-clock '+(value==='clock'?'':'hidden')+'>Local stop time<input type="time" name="clock" value="'+t.clock+'"></label><label>Fade out<select name="fade">'+[0,30,60,90,120].map(n=>'<option '+(n===t.fade?'selected':'')+' value="'+n+'">'+(n?n+' seconds':'No fade')+'</option>').join('')+'</select></label><button type="submit" class="nf-primary">Apply timer</button></form>';
+  const opts=[['seconds','30 seconds'],...TIMER_PRESETS.map(n=>[String(n),n+' minutes']),['custom','Custom duration'],['clock','Stop at clock time'],...(kind==='story'?[['end','End of story']]:[]),['continuous',kind==='sound'?'Continuous / all night':'No timer (story ends naturally)']];
+  return '<form '+(bedtime?'data-nf-bedtime-timer':'data-nf-timer')+'="'+kind+'" class="nf-timer">'+(bedtime?'':'<h4>'+ (kind==='story'?'Narration timer':'Sound timer')+'</h4><p class="nf-deadline" data-nf-deadline="'+kind+'"></p>')+'<label>Stop after<select name="timerMode">'+opts.map(([k,n])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label data-nf-custom '+(value==='custom'?'':'hidden')+'>Minutes<input type="number" min="1" max="720" name="minutes" value="'+t.minutes+'"></label><label data-nf-clock '+(value==='clock'?'':'hidden')+'>Local stop time<input type="time" name="clock" value="'+t.clock+'"></label><label data-nf-fade '+(['end','continuous'].includes(t.mode)?'hidden':'')+'>Fade out<select name="fade">'+[0,30,60,90,120].map(n=>'<option '+(n===t.fade?'selected':'')+' value="'+n+'">'+(n?n+' seconds':'No fade')+'</option>').join('')+'</select></label><button type="submit" class="nf-primary">'+(bedtime?'Save timer':'Apply timer')+'</button></form>';
  }
  function compactPlayer(s){
   const a=s.story?.asset||s.sounds[0]?.asset;
@@ -135,15 +163,11 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  function playerMarkup(s){
   const a=s.story?.asset||s.sounds[0]?.asset;
   const layers=s.sounds.map(t=>'<div class="nf-layer"><strong>'+esc(t.asset.title)+'</strong><label>Volume<input type="range" min="0" max="100" value="'+pct(t.gain)+'" data-nf-gain="'+esc(t.asset.id)+'" aria-label="'+esc(t.asset.title)+' volume"></label><div>'+button('mute-layer',t.gain===0?'Unmute':'Mute','data-id="'+esc(t.asset.id)+'"')+button('remove-layer','Remove','data-id="'+esc(t.asset.id)+'"')+'</div></div>').join('');
-  return '<section class="nf-player '+(!a?'nf-player-empty':'')+'" data-nf-player-section>'+(a?'<div class="nf-playing-scene nf-scene-'+esc(a.id)+'">'+galleryArt(a,'nf-playing-cover')+'<div class="nf-motion" aria-hidden="true"></div><div class="nf-playing-title"><small>Now listening</small><h2>'+esc(a.title)+'</h2><span data-nf-play-status></span></div></div>':'<h3>Your evening player</h3><p>Choose a story or sound to listen. You can set timers before starting.</p>')+(a?'<div class="nf-transport">'+button('toggle-play','Pause','data-nf-play-toggle class="nf-primary" aria-label="Pause playback"')+button('stop','Stop all')+button('dark','Dark screen')+button('collapse-player','Minimise')+(s.story?button('stop-story','Stop story'):'')+(s.sounds.length?button('stop-sounds','Stop sounds'):'')+'</div>':'')+(s.story?'<label class="nf-seek">Story position<input type="range" min="0" max="'+Math.max(1,s.story.duration)+'" value="'+s.story.position+'" data-nf-seek aria-label="Story position"><span><span data-nf-elapsed>0:00</span><span data-nf-remaining>−0:00</span></span></label>':'')+'<div class="nf-volume"><label>Overall volume <input type="range" min="0" max="100" value="'+pct(s.master)+'" data-nf-volume="master"></label>'+(s.story?'<label>Voice volume <input type="range" min="0" max="100" value="'+pct(s.storyGain)+'" data-nf-volume="story"></label>':'')+'</div>'+(!s.volumeSupported?'<p class="nf-timer-note">This browser controls volume through your device. Only one audio source can play, and timed fades are unavailable.</p>':'')+(s.sounds.length?'<details class="nf-mixer" open><summary>Sound layers '+s.sounds.length+' / '+MAX_SOUND_LAYERS+'</summary>'+layers+button('tab','＋ Add another sound','data-tab="sounds"')+'<form data-nf-save-mix><label>Name this mix<input name="name" maxlength="60" placeholder="My sound sanctuary" data-no-writing-tools required></label><button type="submit">Save mix</button></form></details>':'')+'<details class="nf-timer-details" '+(!a?'':'')+'><summary>Sleep timers <span data-nf-timer-summary></span></summary><p class="nf-timer-note">Story and sounds stop separately. Pausing does not reset a timer. If the browser is suspended, expiry is checked as soon as it resumes.</p><div class="nf-timers">'+timerForm('story',prefs.timers.story)+timerForm('sound',prefs.timers.sound)+'</div></details>'+(a?button('routine-save','Save as one-touch bedtime','class="nf-text-btn"'):'')+(prefs.mixes.length&&tab==='sounds'?mixesMarkup():'')+'</section>';
- }
- function backMarkup(){
-  const a=byId.get(prefs.backToSleep)||sounds.find(readyMedia);
-  return '<section class="nf-back-mode"><div aria-hidden="true">☾</div><h2>Back to sleep</h2><p>Take a quiet moment. There is no hurry.</p>'+button('back-play','▶ '+esc(a?.title||'Play a sound'),'class="nf-primary" '+(!readyMedia(a)?'disabled':''))+button('dark','Dark screen')+button('toggle-play','Pause / Resume')+button('stop','Stop audio')+button('back-close','Return to Nightfall')+'</section>';
+  return '<section class="nf-player '+(!a?'nf-player-empty':'')+'" data-nf-player-section>'+(a?'<div class="nf-playing-scene nf-scene-'+esc(a.id)+'">'+galleryArt(a,'nf-playing-cover')+'<div class="nf-motion" aria-hidden="true"></div><div class="nf-playing-title"><small>Now listening</small><h2>'+esc(a.title)+'</h2><span data-nf-play-status></span></div></div>':'<h3>Your evening player</h3><p>Choose a story or sound to listen. You can set timers before starting.</p>')+(a?'<div class="nf-transport">'+button('toggle-play','Pause','data-nf-play-toggle class="nf-primary" aria-label="Pause playback"')+button('stop','Stop')+button('dark','Dark screen')+button('scene','Full-screen scene')+button('collapse-player','Minimise')+'</div>':'')+(s.story?'<label class="nf-seek">Story position<input type="range" min="0" max="'+Math.max(1,s.story.duration)+'" value="'+s.story.position+'" data-nf-seek aria-label="Story position"><span><span data-nf-elapsed>0:00</span><span data-nf-remaining>−0:00</span></span></label>':'')+'<div class="nf-volume"><label>Overall volume <input type="range" min="0" max="100" value="'+pct(s.master)+'" data-nf-volume="master"></label>'+(s.story?'<label>Voice volume <input type="range" min="0" max="100" value="'+pct(s.storyGain)+'" data-nf-volume="story"></label>':'')+'</div>'+(!s.volumeSupported?'<p class="nf-timer-note">This browser controls volume through your device. Only one audio source can play, and timed fades are unavailable.</p>':'')+(s.sounds.length?'<details class="nf-mixer" '+(s.sounds.length>1?'open':'')+'><summary>Sound settings · '+s.sounds.length+' / '+MAX_SOUND_LAYERS+'</summary>'+layers+button('tab','＋ Add another sound','data-tab="sounds"')+'<form data-nf-save-mix><label>Name this mix<input name="name" maxlength="60" placeholder="My sound sanctuary" data-no-writing-tools required></label><button type="submit">Save mix</button></form></details>':'')+'<details class="nf-timer-details" '+(!a?'':'')+'><summary>Sleep timers <span data-nf-timer-summary></span></summary><p class="nf-timer-note">Choose a story or sound; they never play together. Pausing does not reset a timer. If the browser is suspended, expiry is checked as soon as it resumes.</p><div class="nf-timers">'+(!a||s.story?timerForm('story',s.timerSettings.story):'')+(!a||s.sounds.length?timerForm('sound',s.timerSettings.sound):'')+'</div></details>'+(a&&s.sounds.length<=1?button('routine-save','Save these settings for bedtime','class="nf-text-btn"'):'')+(prefs.mixes.length&&tab==='sounds'?mixesMarkup():'')+'</section>';
  }
  function render(){
   if(!root?.isConnected)return;
-  root.innerHTML='<header class="nf-header"><span class="nf-moon" aria-hidden="true">☾</span><div><h1>Nightfall</h1><p>Let the day go. Let the night begin.</p></div></header><p class="nf-message" data-nf-message role="status" '+(!message?'hidden':'')+'>'+esc(message)+'</p>'+(back?backMarkup():'<nav class="nf-nav" aria-label="Nightfall">'+Object.entries(labels).map(([id,label])=>button('tab',label,'data-tab="'+id+'" aria-pressed="'+(tab===id)+'"')).join('')+'</nav><div data-nf-content>'+(tab==='tonight'?tonight():catalogueMarkup())+'</div><div data-nf-player></div>');
+  root.innerHTML='<header class="nf-header"><span class="nf-moon" aria-hidden="true">☾</span><div><h1>Nightfall</h1><p>Let the day go. Let the night begin.</p></div></header><p class="nf-message" data-nf-message role="status" '+(!message?'hidden':'')+'>'+esc(message)+'</p>'+'<nav class="nf-nav" aria-label="Nightfall">'+Object.entries(labels).map(([id,label])=>button('tab',label,'data-tab="'+id+'" aria-pressed="'+(tab===id)+'"')).join('')+'</nav><div data-nf-content>'+(tab==='tonight'?tonight():catalogueMarkup())+'</div><div data-nf-player></div>';
   viewSignature='';updatePlayback(player.snapshot());
  }
  function updatePlayback(s){
@@ -170,10 +194,11 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
    for(const t of s.sounds){const b=container.querySelector('[data-nf-action="mute-layer"][data-id="'+t.asset.id+'"]');if(b)b.textContent=t.gain===0?'Unmute':'Mute';}
   }
   if(root?.isConnected){
+   root.querySelectorAll('[data-nf-action=layer]').forEach(b=>b.hidden=!s.sounds.length||!!s.story);
    for(const card of root.querySelectorAll('[data-nf-card]')){const item=[s.story,...s.sounds].find(t=>t?.asset.id===card.dataset.nfCard),el=card.querySelector('[data-nf-card-state]');if(el){el.hidden=!item;el.textContent=item?(item.paused?' · Paused':' · Playing'):'';}}
   }
   syncMini(s);syncMediaSession(s);
-  if(!s.active&&dark)hideBlack();
+  if(dark&&overlay){overlay.classList.toggle('nf-playing',s.playing&&screenMode==='scene'&&!document.hidden);if(!s.active&&!overlay.querySelector('[data-nf-ended]')){screenMode='dark';overlay.className='nf-black';overlay.innerHTML='<button type="button" data-nf-ended>Return to Ringbound</button>';}}
  }
  function syncMini(s){
   if(!mini){mini=document.createElement('aside');mini.className='nf-mini';mini.hidden=true;mini.setAttribute('aria-label','Nightfall player');document.body.append(mini);mini.addEventListener('click',handleClick);}
@@ -196,11 +221,15 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
    try{navigator.mediaSession.setActionHandler(action,a?fn:null);}catch{}
   }
  }
- function showBlack(){
-  if(!player.snapshot().active){status('Choose a sound or story first.');return;}
-  dark=true;
-  if(!overlay){overlay=document.createElement('div');overlay.className='nf-black';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Dark screen, tap to reveal');overlay.innerHTML='<button type="button">Tap to reveal controls</button>';overlay.addEventListener('click',hideBlack);document.body.append(overlay);}
-  overlay.hidden=false;overlay.querySelector('button').focus({preventScroll:true});updatePlayback(player.snapshot());
+ function showScreen(mode='dark'){
+  const s=player.snapshot(),a=s.story?.asset||s.sounds[0]?.asset;
+  if(!a){status('Choose a sound or story first.');return;}
+  dark=true;screenMode=mode;selectedScreen=mode;
+  if(!overlay){overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.addEventListener('click',hideBlack);document.body.append(overlay);}
+  overlay.className='nf-black'+(mode==='scene'?' nf-full-scene nf-scene-'+esc(a.id):'');
+  overlay.setAttribute('aria-label',(mode==='scene'?'Calming scene':'Dark screen')+', tap to reveal controls');
+  overlay.innerHTML=(mode==='scene'?galleryArt(a,'nf-full-cover')+'<div class="nf-motion" aria-hidden="true"></div>':'')+'<button type="button">Tap to reveal controls</button>';
+  overlay.hidden=false;overlay.querySelector('button').focus({preventScroll:true});updatePlayback(s);
  }
  function hideBlack(){
   dark=false;if(overlay)overlay.hidden=true;
@@ -215,17 +244,22 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  window.addEventListener('pagehide',e=>{if(!e.persisted)player.stop();});
  function play(a,layer=false){
   if(!allowed||!readyMedia(a)){status('This recording is not ready yet.');return;}
-  status('');scrollAfterPlay=!back;expanded=true;
+  status('');bedtimePlaying=null;selectedScreen=null;hideBlack();if(!layer||!player.snapshot().sounds.length)configure();scrollAfterPlay=true;expanded=true;
   if(isStory(a))player.startStory(a);else player.addSound(a,prefs.soundGains[a.id]??DEFAULT_GAINS.sound,{replace:!layer});updatePlayback(player.snapshot());
  }
- function routinePlay(){
-  if(!prefs.routine)return;
-  const r=prefs.routine;expanded=true;scrollAfterPlay=true;player.stop();player.setMaster(r.master);player.setStoryGain(r.storyGain);
-  for(const k of ['story','sound'])player.setTimer(k,r.timers[k]);
-  // All play() requests are made synchronously in this explicit user gesture.
-  if(readyMedia(byId.get(r.story)))player.startStory(byId.get(r.story));
-  if(r.layers.length){if(player.snapshot().story&&!player.snapshot().volumeSupported)status('This device uses hardware volume; your story will play alone.');else player.startMix(r.layers.map(l=>({asset:byId.get(l.id),gain:l.gain})));}
-  scrollAfterPlay=true;updatePlayback(player.snapshot());
+ async function startBedtime(kind,onStarted=null,control=null){
+  if(!['story','sound'].includes(kind)||!allowed||bedtimeStarting)return;
+  const a=bedtimeAsset(kind),p=prefs.bedtime[kind];if(!readyMedia(a)){status('This bedtime choice is unavailable.');return;}
+  // Save the resolved selection for the next night. No mix or simultaneous audio.
+  p.id=a.id;save();player.stop();bedtimePlaying=kind;expanded=true;
+  player.setMaster(p.master);player.setTimer(kind,p.timer);
+  let started=false;
+  if(kind==='story'){player.setStoryGain(p.gain);started=player.startStory(a);}
+  else started=player.addSound(a,p.gain,{replace:true,resetTimer:true});
+  if(!started)return;
+  // Audio starts during the original tap. The calendar save may be asynchronous.
+  if(onStarted){bedtimeStarting=true;if(control)control.disabled=true;let ok=false;try{ok=await onStarted(control);}catch{}finally{bedtimeStarting=false;}if(!ok){player.stop();bedtimePlaying=null;if(control?.isConnected)control.disabled=false;return;}}
+  if(player.snapshot().active)showScreen(p.display);updatePlayback(player.snapshot());
  }
  async function download(a){
   if(!readyMedia(a)||jobs.has(a.id))return;
@@ -237,8 +271,8 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  function handleClick(e){
   const b=e.target.closest?.('[data-nf-action]');if(!b)return;e.preventDefault();e.stopPropagation();
   const {nfAction:action,id}=b.dataset,a=byId.get(id),s=player.snapshot();
-  if(!allowed&&['play','layer','routine-play','mix-play','back-play','toggle-play'].includes(action))return;
-  if(action==='tab'){tab=b.dataset.tab;query='';filter='all';back=false;expanded=false;render();}
+  if(!allowed&&['play','layer','bedtime-start','mix-play','toggle-play'].includes(action))return;
+  if(action==='tab'){tab=b.dataset.tab;query='';filter='all';expanded=false;render();}
   else if(action==='filter'){filter=b.dataset.filter;root.querySelectorAll('[data-filter]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.filter===filter)));root.querySelector('[data-nf-grid]').innerHTML=grid();}
   else if(action==='mood'){mood=b.dataset.mood;render();root.querySelector('.nf-mood').open=true;}
   else if(action==='play'||action==='layer')play(a,action==='layer');
@@ -254,15 +288,17 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
   else if(action==='download')void download(a);
   else if(action==='cancel-download')jobs.get(id)?.controller.abort();
   else if(action==='remove-download')void offline.remove(a).then(()=>{downloads.delete(id);updateDownloadButtons();status('Offline download removed; your favourites are unchanged.');}).catch(()=>status('Download could not be removed.'));
-  else if(action==='dark')showBlack();
+  else if(action==='dark'||action==='scene'){const mode=action==='dark'?'dark':'scene';if(bedtimePlaying){prefs.bedtime[bedtimePlaying].display=mode;save();refreshBedtimeChoices();}showScreen(mode);}
   else if(action==='open-tool')openTool();
-  else if(action==='back-mode'){back=true;render();}
-  else if(action==='back-close'){back=false;tab='tonight';render();}
-  else if(action==='back-sound'){prefs.backToSleep=id;save();render();status('Saved for Back to sleep.');}
-  else if(action==='back-play'){const pick=byId.get(prefs.backToSleep)||sounds.find(readyMedia);if(readyMedia(pick)){player.stop();player.setTimer('sound',{mode:'minutes',minutes:30,fade:60});play(pick);}}
-  else if(action==='routine-save'){prefs.routine={story:s.story?.asset.id||null,layers:s.sounds.map(t=>({id:t.asset.id,gain:t.gain})),timers:s.timerSettings,master:s.master,storyGain:s.storyGain};save();status('Your one-touch bedtime routine is saved.');}
-  else if(action==='routine-play')routinePlay();
-  else if(action==='mix-play'){const mix=prefs.mixes.find(m=>m.id===id);if(mix){expanded=true;scrollAfterPlay=true;player.startMix(mix.layers.map(l=>({asset:byId.get(l.id),gain:l.gain})));}}
+  else if(action==='bedtime-start')void startBedtime(b.dataset.kind);
+  else if(action==='bedtime-pick'&&readyMedia(a)){const kind=isStory(a)?'story':'sound';prefs.bedtime[kind].id=id;if(kind==='sound')prefs.bedtime.sound.gain=prefs.soundGains[id]??DEFAULT_GAINS.sound;save();render();status(a.title+' is saved for bedtime.');refreshBedtimeChoices();}
+  else if(action==='routine-save'){
+   const a=s.story?.asset||s.sounds[0]?.asset;if(!a||s.sounds.length>1)return;
+   const kind=s.story?'story':'sound',p=prefs.bedtime[kind];
+   Object.assign(p,{id:a.id,timer:s.timerSettings[kind],master:s.master,gain:s.story?s.storyGain:s.sounds[0].gain,...(selectedScreen?{display:selectedScreen}:{})});
+   save();status('Saved '+a.title+' and its settings for bedtime.');refreshBedtimeChoices();
+  }
+  else if(action==='mix-play'){const mix=prefs.mixes.find(m=>m.id===id);if(mix){bedtimePlaying=null;hideBlack();configure();expanded=true;scrollAfterPlay=true;player.startMix(mix.layers.map(l=>({asset:byId.get(l.id),gain:l.gain})));}}
   else if(action==='mix-delete'){if(window.confirm('Remove this saved mix?')){prefs.mixes=prefs.mixes.filter(m=>m.id!==id);save();render();}}
   else if(action==='history-clear'){prefs.history=[];save({sync:false});render();status('Listening history cleared.');}
   else if(action==='clear-downloads'){if(window.confirm('Remove all downloaded Nightfall recordings? Favourites and mixes will remain.')){void offline.clear().then(()=>{downloads.clear();updateDownloadButtons();void updateOfflineSpace();status('Offline downloads removed.');}).catch(err=>status(err.message));}}
@@ -273,8 +309,13 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  function handleInput(e){
   const el=e.target;if(!el.closest?.('[data-nightfall]'))return;
   if(el.matches('[data-nf-search]')){if(e.type!=='input')return;query=el.value;root.querySelector('[data-nf-grid]').innerHTML=grid();}
-  else if(el.matches('[data-nf-volume]')){const gain=Number(el.value)/100;if(el.dataset.nfVolume==='master'){prefs.master=gain;player.setMaster(gain);}else{prefs.storyGain=gain;player.setStoryGain(gain);}save();}
-  else if(el.matches('[data-nf-gain]')){const gain=Number(el.value)/100;player.setSoundGain(el.dataset.nfGain,gain);prefs.soundGains[el.dataset.nfGain]=gain;save();}
+  else if(el.matches('[data-nf-bedtime-id],[data-nf-bedtime-display]')&&e.type==='change'){
+   const kind=el.dataset.nfBedtimeId||el.dataset.nfBedtimeDisplay,p=prefs.bedtime[kind];
+   if(el.dataset.nfBedtimeId){const a=byId.get(el.value);if(readyMedia(a)&&isStory(a)===(kind==='story')){p.id=a.id;if(kind==='sound')p.gain=prefs.soundGains[a.id]??DEFAULT_GAINS.sound;}}else if(['dark','scene'].includes(el.value))p.display=el.value;
+   save();refreshBedtimeChoices();status('Bedtime choice saved.');
+  }else if(el.matches('[data-nf-bedtime-master]')){prefs.bedtime[el.dataset.nfBedtimeMaster].master=Number(el.value)/100;save();refreshBedtimeChoices();}
+  else if(el.matches('[data-nf-volume]')){const gain=Number(el.value)/100;if(el.dataset.nfVolume==='master'){prefs.master=gain;player.setMaster(gain);if(bedtimePlaying)prefs.bedtime[bedtimePlaying].master=gain;}else{prefs.storyGain=gain;player.setStoryGain(gain);if(bedtimePlaying==='story')prefs.bedtime.story.gain=gain;}save();}
+  else if(el.matches('[data-nf-gain]')){const gain=Number(el.value)/100;player.setSoundGain(el.dataset.nfGain,gain);prefs.soundGains[el.dataset.nfGain]=gain;if(bedtimePlaying==='sound')prefs.bedtime.sound.gain=gain;save();}
   else if(el.matches('[data-nf-seek]'))player.seek(Number(el.value));
   else if(el.matches('[data-nf-pref]')){
    const key=el.dataset.nfPref;
@@ -285,14 +326,14 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
     save({sync:false});const open=root.querySelector('.nf-settings')?.open;render();if(open)root.querySelector('.nf-settings').open=true;
    }else if(e.type==='change'){prefs[key]=el.value;save();}
   }
-  else if(el.name==='timerMode'){const f=el.closest('[data-nf-timer]');if(f){f.querySelector('[data-nf-custom]').hidden=el.value!=='custom';f.querySelector('[data-nf-clock]').hidden=el.value!=='clock';}}
+  else if(el.name==='timerMode'){const f=el.closest('[data-nf-timer],[data-nf-bedtime-timer]');if(f){f.querySelector('[data-nf-custom]').hidden=el.value!=='custom';f.querySelector('[data-nf-clock]').hidden=el.value!=='clock';f.querySelector('[data-nf-fade]').hidden=['end','continuous'].includes(el.value);}}
  }
  function submit(e){
   const f=e.target;if(!f.closest?.('[data-nightfall]'))return;
-  if(f.matches('[data-nf-timer]')){e.preventDefault();e.stopPropagation();const kind=f.dataset.nfTimer,data=new FormData(f),mode=data.get('timerMode'),timer={mode:/^\d+$/.test(mode)||mode==='custom'?'minutes':mode,minutes:mode==='custom'?Number(data.get('minutes')):Number(mode)||45,clock:data.get('clock'),fade:Number(data.get('fade'))};player.setTimer(kind,timer);prefs.timers[kind]=player.snapshot().timerSettings[kind];save();status('Timer set.');}
+  if(f.matches('[data-nf-timer],[data-nf-bedtime-timer]')){e.preventDefault();e.stopPropagation();const kind=f.dataset.nfTimer||f.dataset.nfBedtimeTimer,data=new FormData(f),mode=data.get('timerMode'),timer={mode:/^\d+$/.test(mode)||mode==='custom'?'minutes':mode,minutes:mode==='custom'?Number(data.get('minutes')):Number(mode)||45,clock:data.get('clock'),fade:Number(data.get('fade'))};if(f.hasAttribute('data-nf-bedtime-timer')){prefs.bedtime[kind].timer=normalizeTimer(timer,kind);save();refreshBedtimeChoices();status('Bedtime timer saved.');}else{player.setTimer(kind,timer);prefs.timers[kind]=player.snapshot().timerSettings[kind];if(bedtimePlaying===kind)prefs.bedtime[kind].timer=prefs.timers[kind];save();refreshBedtimeChoices();status('Timer set.');}}
   else if(f.matches('[data-nf-save-mix]')){e.preventDefault();e.stopPropagation();const name=String(new FormData(f).get('name')||'').trim(),layers=player.snapshot().sounds.map(t=>({id:t.asset.id,gain:t.gain}));if(!name||!layers.length)return;if(prefs.mixes.length>=12){status('Keep up to 12 saved mixes. Remove one first.');return;}prefs.mixes.push({id:'mix-'+(globalThis.crypto?.randomUUID?.()||Date.now()).toString().toLowerCase(),name:name.slice(0,60),layers});save();status('Your sound mix is saved.');render();}
  }
  function bind(el){if(!el)return;mount(el);el.addEventListener('click',handleClick);el.addEventListener('input',handleInput);el.addEventListener('change',handleInput);el.addEventListener('submit',submit);}
  configure();
- return {bind,setContext};
+ return {bind,setContext,bindBedtime,openTonight(){tab='tonight';filter='all';query='';render();root?.querySelector('.nf-bedtime-settings')?.setAttribute('open','');}};
 }
