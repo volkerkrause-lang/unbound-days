@@ -1,7 +1,7 @@
-import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.424';
-import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.424';
+import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.425';
+import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.425';
 const artURL=new URL('./assets/meditation/quiet-garden.svg',import.meta.url).href;
-const styleURL=new URL('./meditation.css?v=0.4.424',import.meta.url).href;
+const styleURL=new URL('./meditation.css?v=0.4.425',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;'}[c]));
 const clock=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const minutes=s=>s>=60?Math.round(s/60*10)/10+' min':Math.round(s)+' sec';
