@@ -12,14 +12,23 @@ try{
   await p.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'keep':'Existing text'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));});
   const open=async()=>{await p.goto(origin);const cover=p.locator('[data-action=open]:visible').first();await cover.waitFor();await cover.click();await p.locator('.section-tabs [data-section=goals]').click();await p.locator('#planner-catalogue [data-library-open=meditation]').click();await p.locator('[data-meditation] .md-hero').waitFor();};
   const root=p.locator('[data-meditation]');await open();assert.equal(await root.locator('.md-card').count(),8);
-  await root.locator('.md-tabs [data-md-nav=learn]').click();assert.equal(await root.locator('.md-lesson-list [data-md-lesson]').count(),16);
-  await root.locator('.md-lesson-list [data-md-lesson=begin]').click();assert.match(await root.locator('.md-lesson-copy').innerText(),/not to empty your mind/);
-  assert.equal(await root.locator('[data-md-upload=video]').count(),1);
-  await root.locator('[data-md-mini]').click();await p.waitForFunction(()=>document.querySelector('[data-md-mini-clock]')?.textContent.includes('seconds'));assert.match(await root.locator('[data-md-mini-clock]').innerText(),/seconds/);
-  await root.locator('[data-md-mini]').click();
-  await root.locator('[data-md-mark=begin]').click();assert.match(await root.locator('[data-md-mark=begin]').innerText(),/Reviewed/);
-  await root.getByText('Presenter’s recording notes',{exact:true}).click();assert.match(await root.locator('textarea[aria-label="Recording script and presenter notes"]').inputValue(),/\[PAUSE 10s\]/);
-  await root.getByText('Presenter’s recording notes',{exact:true}).click();
+  await root.locator('.md-tabs [data-md-nav=learn]').click();assert.equal(await root.locator('[data-md-course-stage] [data-md-lesson]').count(),10);
+  await root.locator('[data-md-course-stage] [data-md-lesson=breath]').click();
+  assert.equal(await root.locator('.md-guided-section').count(),2);assert.equal(await root.locator('[data-md-upload=video]').count(),1);
+  assert.equal(await root.getByText('Presenter’s recording notes',{exact:true}).count(),0);
+  assert.deepEqual(await root.locator('[data-md-guide-duration] option').evaluateAll(x=>x.map(o=>Number(o.value))),[30,60,90,120,150,180]);
+  await root.locator('[data-md-guide-duration]').selectOption('30');
+  if(name==='desktop')await root.locator('[data-md-guide-sound]').selectOption('stream');
+  await root.locator('[data-md-guide-start]').click();await root.locator('[data-md-pause]').waitFor();
+  await p.waitForTimeout(1300);await root.locator('[data-md-pause]').click();const guidePaused=await root.locator('[data-md-clock]').innerText();await p.waitForTimeout(1000);assert.equal(await root.locator('[data-md-clock]').innerText(),guidePaused);
+  await root.locator('[data-md-pause]').click();await p.waitForTimeout(1000);p.once('dialog',d=>d.accept());await root.locator('[data-md-discard]').click();
+  await root.locator('[data-md-guide-duration]').waitFor();
+  await root.locator('[data-md-lessons]').click();
+  await root.locator('[data-md-course-stage=body] summary').click();
+  await root.locator('[data-md-lesson=body]').click();
+  assert.equal(await root.locator('[data-md-guide-duration] option').last().getAttribute('value'),'300');
+  await root.locator('[data-md-lessons]').click();
+  await root.locator('.md-card[data-md-lesson=breath]').click();
   if(name==='desktop'){
    await root.locator('[data-md-upload=video]').setInputFiles(fileURLToPath(new URL('../tests/fixtures/meditation-video.webm',import.meta.url)));
    await root.locator('video').waitFor({timeout:30000});await root.locator('video').evaluate(v=>{v.muted=true;return v.play()});await p.waitForFunction(()=>document.querySelector('[data-meditation] video')?.currentTime>0);
@@ -57,7 +66,12 @@ try{
    await root.locator('[data-md-start]').click();await root.locator('.md-chart').waitFor();
    await p.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).filter(k=>k.startsWith('note:meditation:log:')).length===2);
    assert.match(await root.locator('.md-stats').innerText(),/2\s+Sessions/);
-   await root.locator('.md-tabs [data-md-nav=learn]').click();await root.locator('.md-lesson-list [data-md-lesson=begin]').click();await root.locator('video').waitFor({timeout:30000});assert.match(await root.locator('.md-media').innerText(),/meditation-video.webm/);assert.match(await root.locator('[data-md-mark=begin]').innerText(),/Reviewed/);}
+   await root.locator('.md-tabs [data-md-nav=learn]').click();await root.locator('.md-card[data-md-lesson=breath]').click();await root.locator('video').waitFor({timeout:30000});
+   await root.locator('[data-md-guide-sound]').selectOption('none');await root.locator('[data-md-guide-start]').click();await root.locator('[data-md-pause]').waitFor();
+   await root.getByText(/Practice saved · 30 sec/).waitFor({timeout:40000});
+   assert.match(await root.locator('.md-guided-section').last().innerText(),/Guided practice/);
+   await p.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(v=>typeof v==='string'&&v.includes('"lessonId":"breath"')));
+   await root.locator('[data-md-lessons]').click();assert.match(await root.locator('.md-card[data-md-lesson=breath]').innerText(),/Practised/);}
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries.keep),'Existing text');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
   console.log(name+': introduction, practice, calendar recurrence and launch, pause/resume, real elapsed log, reload'+(name==='desktop'?', local video and narration upload/playback/reload, offline practice':'')+' passed');await ctx.close();

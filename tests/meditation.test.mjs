@@ -55,3 +55,24 @@ test('beginner course includes timed original narration and independent evidence
  }
  assert.match(courseCreatorPrompt,/No mysticism/);
 });
+
+import {foundationLessons,foundationStages,practiceOptions,clampPractice,guidedTimeline} from '../meditation-foundation.js';
+import {guidedRecordings} from '../meditation-recordings.js';
+test('ten-part syllabus and adaptive practice limits stay faithful to the supplied course',()=>{
+ assert.equal(foundationLessons.length,10);assert.equal(foundationStages.length,4);
+ assert.deepEqual(foundationLessons.map(l=>l.maxSeconds),[180,180,180,300,300,300,300,300,300,300]);
+ for(const l of foundationLessons){
+  assert.ok(l.intro.split(/\s+/).length>=90&&l.intro.split(/\s+/).length<=130,l.id);
+  assert.equal(l.cues.length,6);
+  assert.equal(practiceOptions(l)[0],30);assert.equal(practiceOptions(l).at(-1),l.maxSeconds);
+  assert.equal(clampPractice(l,999),l.maxSeconds);assert.equal(clampPractice(l,0),30);
+  for(const seconds of practiceOptions(l)){
+   const timeline=guidedTimeline(l.cues,seconds,guidedRecordings[l.id]?.clips);
+   assert.equal(timeline[0].start,0);assert.equal(timeline[0].index,0);assert.equal(timeline.at(-1).index,5);
+   assert.ok(timeline.at(-1).start+timeline.at(-1).duration<=seconds+.001,l.id+' '+seconds);
+   for(let i=1;i<timeline.length;i++)assert.ok(timeline[i].start>timeline[i-1].start+timeline[i-1].duration);
+   if(seconds===30)assert.deepEqual(timeline.map(c=>c.index),[0,1,5]);
+   if(seconds===l.maxSeconds)assert.equal(timeline.length,6);
+  }
+ }
+});

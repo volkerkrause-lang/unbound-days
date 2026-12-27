@@ -138,3 +138,17 @@
 .meditation .md-mode small{flex:1 0 100%;line-height:1.4}
 .meditation .md-fold a:not(.md-secondary):not(.md-link){color:#315e52;overflow-wrap:anywhere;text-decoration:underline}
 @media(max-width:480px){.meditation .md-course-invite{grid-template-columns:1fr;padding:12px}.meditation .md-course-invite .md-secondary{justify-self:start}.meditation .md-mode button{min-height:44px}}
+.md-guided-section{border:1px solid #cddacb;border-radius:18px;background:linear-gradient(150deg,#fffdf5,#f0f5eb);padding:clamp(13px,2vw,24px);margin:12px 0;box-shadow:0 5px 16px #405d4010;min-width:0}
+.md-guided-section h3{font:inherit;font-size:1.15rem;font-weight:700;color:#284d3d;display:flex;align-items:center;gap:9px;margin:0 0 12px}
+.md-guided-section h3 span{display:inline-grid;place-items:center;background:#e0e9d6;border:1px solid #b8cdb4;border-radius:50%;width:28px;height:28px;color:#375e47;font-size:.9rem}
+.md-guided-section video{width:100%;max-height:460px;border-radius:12px;background:#233b33}
+.md-video-slot{min-height:115px;border-radius:12px;background:linear-gradient(140deg,#dcebd9,#b6cfbc);display:grid;place-items:center;align-content:center;gap:4px;color:#315747;padding:12px;text-align:center}
+.md-video-slot>span{border:1px solid #7da08c;background:#f6fbf0;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;font-size:27px;line-height:1}
+.md-video-slot p,.md-intro-summary{margin:3px 0;font-size:.9rem}
+.md-video-tools{margin-top:9px}.md-video-tools .md-secondary{font-size:.85rem;padding:5px 12px}
+.md-guided-practice{background:linear-gradient(140deg,#f5f0e4,#e8f0e5)}
+.md-guided-practice>p{margin:0 0 12px;max-width:68ch}
+.md-guide-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-weight:600;font-size:.92rem}
+.md-guide-label select{max-width:60%;min-width:105px;color:#244b39;background:#fffcf4;border:1px solid #b9cab8;border-radius:10px;padding:7px 10px;font:inherit}
+.md-guided-practice>[data-md-guide-start]{margin-top:12px;width:100%}.md-guided-practice .md-orb{margin:8px auto}.md-guided-practice .md-clock,.md-guided-practice .md-cue{text-align:center}.md-guided-practice .md-cue{margin:8px auto 12px}
+@media(max-width:480px){.md-guided-section{padding:12px;margin:9px 0}.md-guided-section h3{font-size:1.05rem}.md-guided-section .md-video-slot{min-height:100px}}
