@@ -92,7 +92,8 @@ test('Close the Day has the approved concise explanation and a distinct recorded
  assert.deepEqual(close.bullets,[
   "Look back: Review and appreciate what you've accomplished.",
   'Unfinished tasks: Carry them forward to tomorrow, move them to another day or simply let them go.',
-  'Reflect: Write a little something about your day. A single line to remember.'
+  'Reflect: Write a little something about your day. A single line to remember.',
+  'Start bedtime: Choose your favourite sleep story or sleep sound.'
  ]);
  assert.equal(close.ending,'Finish your day with a clearer mind and a sense of perspective.');
  assert.equal(close.compactAudio,true);assert.equal(close.transcript,undefined);

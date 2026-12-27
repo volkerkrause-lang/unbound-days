@@ -60,10 +60,11 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.match(await today.innerText(),/Family lunch/);assert.match(await today.innerText(),/Call family/);
   assert.match(await today.innerText(),/Pack a bag/);assert.match(await today.innerText(),/Wrap gifts/);assert.match(await today.innerText(),/2 to do · 1 complete · 1 in priorities/);
   assert.doesNotMatch(await today.innerText(),/Prepare the table|Old task/);assert.match(await today.innerText(),/Daily Rituals/);assert.match(await today.locator('.ritual-today-habits').innerText(),/Drink water\s+0\/1/);
-  if(touch)await sheet.locator('[data-feature-help=open]').tap();else await sheet.locator('[data-feature-help=open]').click();await panel.waitFor();assert.equal(await count(),1);
-  await assertRitualHelpGeometry(sheet,width,height);
-  assert.equal(await panel.locator('.ritual-inline-written').getAttribute('open'),null);
-  await listen(panel.getByRole('button',{name:'Listen',exact:true}));
+  if(touch)await sheet.locator('[data-feature-help=open]').tap();else await sheet.locator('[data-feature-help=open]').click();
+  await page.waitForFunction(()=>window.recordings.at(-1)?.currentTime>.1);assert.equal(await count(),2);
+  assert.equal(await panel.locator('[data-help-listen]').count(),0);
+  assert.equal(await page.evaluate(()=>window.recordings.at(-1).src),audioURL);
+  await assertRitualHelpGeometry(sheet,width,height,true);
   await assertRitualGuideTarget(page,sheet,'open',13.5,'lookahead');
   // Follow the narrated Look Ahead control without dismissing the guide.
   await sheet.locator('.appointment-lookahead summary').click();
@@ -81,11 +82,12 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await page.getByRole('button',{name:'Stop narration',exact:true}).filter({visible:true}).count(),1);
   await stickyStop.click();
   assert.equal(await sheet.locator('.ritual-guide-pointer,.ritual-guide-current').count(),0);
-  await assertRitualHelpGeometry(sheet,width,height);
-  await listen(panel.getByRole('button',{name:'Listen',exact:true}));
+  await assertRitualHelpClosed(sheet);
+  await sheet.locator('[data-feature-help=open]').click();
+  await page.waitForFunction(()=>window.recordings.at(-1)?.currentTime>.1);
   await assertRitualHelpGeometry(sheet,width,height,true);
   await stickyStop.click();
-  await panel.getByRole('button',{name:'Close explanation'}).click();await assertRitualHelpClosed(sheet);
+  await assertRitualHelpClosed(sheet);
   assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused));
   await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await page.locator('.app-bar [data-action=settings]').click();await page.locator('#modal [data-action=how-to-use]').click();

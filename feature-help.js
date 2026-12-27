@@ -1,5 +1,6 @@
 // Contextual help is static copy only: no notebook data is spoken or sent.
 export const CLOSE_DAY_AUDIO=new URL("./assets/narration/close-the-day.mp3?v=1a9d3cc2",import.meta.url).href;
+export const CLOSE_DAY_BEDTIME_SENTENCE="And now, it's time to rest. Drift off to a sleep story, or let your favourite sleep sound gently accompany you into the night.";
 export const OPEN_DAY_AUDIO=new URL("./assets/narration/open-the-day.mp3?v=580c3d04",import.meta.url).href;
 export const OPEN_DAY_TRANSCRIPT=Object.freeze([
   "Let's start by having a look at how to use your calendar in Ringbound.",
@@ -26,7 +27,8 @@ export const calendarDayHelp = Object.freeze({
   close: {title:'Close the Day',text:'Take a few moments to bring your day to a thoughtful conclusion.',bullets:Object.freeze([
     "Look back: Review and appreciate what you've accomplished.",
     'Unfinished tasks: Carry them forward to tomorrow, move them to another day or simply let them go.',
-    'Reflect: Write a little something about your day. A single line to remember.'
+    'Reflect: Write a little something about your day. A single line to remember.',
+    'Start bedtime: Choose your favourite sleep story or sleep sound.'
   ]),ending:'Finish your day with a clearer mind and a sense of perspective.',audio:CLOSE_DAY_AUDIO,compactAudio:true},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
   writing: {title:'Writing tools',text:'Tap a writing field for Pen, Dictate and Type. On iPad or iPhone, tap Dictate and then the microphone on the system keyboard. On supported other browsers, Dictate starts the microphone.'},
@@ -207,7 +209,7 @@ export function installFeatureHelp(doc=document,win=window) {
     headerStop=doc.createElement('button');headerStop.type='button';headerStop.className='ritual-header-stop';
     headerStop.setAttribute('aria-label','Stop narration');headerStop.title='Stop narration';
     headerStop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Stop</span>';
-    headerStop.addEventListener('click',()=>narrator.stop());
+    headerStop.addEventListener('click',()=>close(true));
     close.before(headerStop);
   }
   function followGuide(){
@@ -255,20 +257,15 @@ export function installFeatureHelp(doc=document,win=window) {
     const item=helpContent[anchor?.dataset.featureHelp],unavailable=state==='unavailable'||!narrator.supports(item?.audio);
     if(inlineSlot){
       const playing=['loading','playing'].includes(state);
-      const focusWasListen=doc.activeElement===listen,focusWasStop=doc.activeElement===headerStop;
       updateHeaderStop(playing&&!unavailable);
-      // Collapse the entire inline listening region once playback begins.
-      // Its accessible text and Listen action return on Stop/end/error.
-      // The sole active Stop remains reachable in the sticky title bar.
+      // One tap plays the narration; there is no extra Listen button.
+      // Keep the sheet clear during the guide and remove it at natural end.
       inlineSlot.hidden=playing&&!unavailable;
       if(playing&&!unavailable)panel.querySelector('.ritual-inline-written').open=false;
-      listen.hidden=unavailable||playing;listen.textContent='Listen';
-      if(playing&&focusWasListen)headerStop?.focus({preventScroll:true});
-      else if(!playing&&focusWasStop&&!unavailable)listen.focus({preventScroll:true});
-      listen.setAttribute('aria-label','Listen');listen.setAttribute('aria-pressed','false');
-      status.textContent=unavailable?'Audio unavailable. Read the explanation.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':state==='ended'?'Finished':'';
+      if(status)status.textContent=unavailable?'Audio unavailable. Read the explanation or tap Guide & narration again to retry.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':'';
       if(state==='playing'){if(!guideTimer){followGuide();guideTimer=win.setInterval(followGuide,180);}}
       else clearGuide();
+      if(state==='ended'){const endedPanel=panel;win.setTimeout(()=>{if(panel===endedPanel&&narrator.state==='ended')close();},0);}
       return;
     }
     status.textContent=unavailable?'Audio is unavailable. You can still read the explanation.':state==='loading'?'Loading explanation…':state==='playing'?'Playing explanation':state==='paused'?'Paused':state==='ended'?'Finished. Listen again if you like.':'';
@@ -310,7 +307,7 @@ export function installFeatureHelp(doc=document,win=window) {
     const container=inlineSlot||button.closest('dialog[open]')||doc.body;
     if(mobile){panel.setAttribute('aria-modal','true');overlay=doc.createElement('div');overlay.className='feature-help-scrim';overlay.addEventListener('click',()=>close(true));container.append(overlay);}
     if(inlineSlot){
-      panel.innerHTML=`<span class="sr-only" id="feature-help-title">${escapeText(item.title)} narration</span><div class="ritual-inline-controls"><button type="button" data-help-listen aria-pressed="false">Listen</button><span data-help-status role="status" aria-live="polite"></span><button type="button" data-help-close aria-label="Close explanation">×</button></div><details class="ritual-inline-written"><summary>Read explanation</summary><div><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}${item.transcript?helpTranscriptMarkup(item.transcript):''}</div></details>`;
+      panel.innerHTML=`<span class="sr-only" id="feature-help-title">${escapeText(item.title)} narration</span><div class="ritual-inline-controls"><span data-help-status role="status" aria-live="polite"></span><button type="button" data-help-close aria-label="Close explanation">×</button></div><details class="ritual-inline-written"><summary>Read explanation</summary><div><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}${item.transcript?helpTranscriptMarkup(item.transcript):''}</div></details>`;
     }else panel.innerHTML=`<div class="feature-help-head"><span class="feature-help-kicker">Your Ringbound guide</span><button type="button" data-help-close aria-label="Close explanation">×</button></div><h2 id="feature-help-title">${escapeText(item.title)}</h2><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}<div class="feature-help-audio">${item.compactAudio?narrationToggleMarkup('data-help-listen',item.title):'<button type="button" data-help-listen>Listen</button><button type="button" data-help-pause hidden>Pause</button><button type="button" data-help-stop hidden>Stop</button>'}</div><div class="feature-help-status" data-help-status role="status" aria-live="polite"></div>${item.transcript?helpTranscriptMarkup(item.transcript):''}`;
     container.append(panel);
     if(inlineSlot){
@@ -323,7 +320,7 @@ export function installFeatureHelp(doc=document,win=window) {
     }
     anchor.setAttribute('aria-controls',panel.id);anchor.setAttribute('aria-expanded','true');
     panel.querySelector('[data-help-close]').addEventListener('click',()=>close(true));
-    panel.querySelector('[data-help-listen]').addEventListener('click',()=>{pinned=true;if((inlineSlot||item.compactAudio)&&narrator.isPlaying)narrator.stop();else narrator.play(item.narration||item.text,item.audio);});
+    panel.querySelector('[data-help-listen]')?.addEventListener('click',()=>{pinned=true;if((inlineSlot||item.compactAudio)&&narrator.isPlaying)narrator.stop();else narrator.play(item.narration||item.text,item.audio);});
     panel.querySelector('[data-help-pause]')?.addEventListener('click',()=>narrator.state==='paused'?narrator.resume():narrator.pause());
     panel.querySelector('[data-help-stop]')?.addEventListener('click',()=>narrator.stop());
     panel.addEventListener('toggle',position,true);
@@ -338,14 +335,17 @@ export function installFeatureHelp(doc=document,win=window) {
   doc.addEventListener('pointerout',e=>{const button=e.target.closest?.(selector);if(button===anchor&&!within(button,e.relatedTarget)&&!within(panel,e.relatedTarget))scheduleClose();});
   doc.addEventListener('focusin',e=>{const button=e.target.closest?.(selector);if(button&&!button.hasAttribute('data-inline-feature-help')&&!ignoreFocus&&!narrow())show(button);else if(panel&&!within(panel,e.target)&&button!==anchor&&!pinned)close();});
   doc.addEventListener('click',e=>{
+    if(headerStop&&headerStop.contains(e.target)){e.preventDefault();e.stopPropagation();close(true);return;}
     const button=e.target.closest?.(selector);
-    if(button){e.preventDefault();e.stopPropagation();if(anchor===button&&pinned){close();return;}show(button,{pin:true,auto:narrow()});if(inlineSlot){
-        const listen=panel?.querySelector('[data-help-listen]:not([hidden])')||panel?.querySelector('[data-help-close]');
-        listen?.focus({preventScroll:true});
-        // On compact screens the panel is in the document flow below the
-        // artwork. Bring the controls into view rather than obscuring the
-        // calendar with a second window.
-        listen?.scrollIntoView({block:'nearest',inline:'nearest'});
+    if(button){e.preventDefault();e.stopPropagation();
+      if(anchor===button&&pinned){
+        if(inlineSlot&&!narrator.isPlaying){const item=helpContent[button.dataset.featureHelp];narrator.play(item.narration||item.text,item.audio);headerStop?.focus({preventScroll:true});return;}
+        close(true);return;
+      }
+      show(button,{pin:true,auto:narrow()});if(inlineSlot){
+        const item=helpContent[button.dataset.featureHelp];
+        narrator.play(item.narration||item.text,item.audio);
+        headerStop?.focus({preventScroll:true});
       }else if(!mobile)panel?.querySelector('[data-help-listen]:not([hidden]),[data-help-close]')?.focus({preventScroll:true});return;}
     if(panel&&!inlineSlot&&!within(panel,e.target)&&!within(overlay,e.target))close();
   },true);

@@ -32,7 +32,8 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    assert.deepEqual(await box.locator('.help-summary-points li').allTextContents(),[
     "Look back: Review and appreciate what you've accomplished.",
     'Unfinished tasks: Carry them forward to tomorrow, move them to another day or simply let them go.',
-    'Reflect: Write a little something about your day. A single line to remember.'
+    'Reflect: Write a little something about your day. A single line to remember.',
+    'Start bedtime: Choose your favourite sleep story or sleep sound.'
    ]);
    assert.match(content,/Finish your day with a clearer mind and a sense of perspective\./);
    assert.equal(await box.locator('audio,[data-help-pause],[data-help-stop],.help-transcript').count(),0);
@@ -55,10 +56,12 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.deepEqual(res,{status:206,n:16});await page.context().setOffline(false);
   assert.equal(await page.evaluate(url=>caches.match(url).then(x=>!!x),openURL),false,'opening Close has not fetched Open');
   await page.locator('[data-action=close-day-ritual]').click();
-  const sheet=page.locator('[data-day-ritual-sheet]');await tap(sheet.locator('[data-feature-help=close]'));await panel.waitFor();
-  assert.equal(await panel.locator('.ritual-inline-written').getAttribute('open'),null);
-  await panel.locator('.ritual-inline-written summary').click();await written(panel);await panel.locator('.ritual-inline-written summary').click();
-  assert.equal(await count(),2);await assertRitualHelpGeometry(sheet,width,height);await play(panel.getByRole('button',{name:'Listen',exact:true}),closeURL);
+  const sheet=page.locator('[data-day-ritual-sheet]');await tap(sheet.locator('[data-feature-help=close]'));
+  await page.waitForFunction(()=>window.recordings.at(-1)?.currentTime>.1);assert.equal(await count(),3);
+  assert.equal(await panel.locator('[data-help-listen]').count(),0,'no extra Listen action');
+  assert.equal(await page.evaluate(()=>window.recordings.at(-1).src),closeURL);
+  assert.equal(await sheet.locator('[data-ritual-guide-target=bedtime]').count(),1);
+  await assertRitualHelpGeometry(sheet,width,height,true);
   for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[43,'finish']])await assertRitualGuideTarget(page,sheet,'close',time,target);
   // Return to the reflection cue before editing, leaving ample audio time
   // even on a slow browser runner after exercising the final footer cue.
@@ -66,9 +69,8 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await sheet.getByLabel('What went well? What will you take from today?',{exact:true}).click();
   assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused&&!!window.recordings.at(-1).getAttribute('src')));
   await assertRitualHelpGeometry(sheet,width,height,true);
-  await page.locator('#modal .ritual-header-stop').click();assert.ok(await stopped());
-  await assertRitualHelpGeometry(sheet,width,height);
-  await panel.getByRole('button',{name:'Close explanation'}).click();await assertRitualHelpClosed(sheet);
+  await page.locator('#modal .ritual-header-stop').click();await page.waitForFunction(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));assert.ok(await stopped());
+  await assertRitualHelpClosed(sheet);
   await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await page.locator('.app-bar [data-action=how-to-use]').click();
   const guide=page.locator('.notebook-guide');
@@ -92,7 +94,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
   assert.ok(await stopped());assert.ok(await page.evaluate(()=>window.syntheses.at(-1).startsWith('Calendar & appointments')));
   assert.deepEqual(errors,[]);
-  console.log(name+': Close recorded audio at all 3 entry points, exact concise summary, support for speaker/Stop, no autoplay, offline range and no overlapping audio; Open and other TTS remain intact');
+  console.log(name+': Close recorded audio at all 3 entry points, exact concise summary, support for one-tap ritual guide, speaker/Stop, offline range and no overlapping audio; Open and other TTS remain intact');
   await page.close();
  }finally{await browser.close();}
 }
