@@ -1,12 +1,12 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.421';
-import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.421';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.421';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.421';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.421';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.421';
-import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.421';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.421';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.421';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.422';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.422';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.422';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.422';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.422';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.422';
+import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.422';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.422';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.422';
 import {
   plannerTemplates,
   plannerCategories,
@@ -16,17 +16,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.421';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.421';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.421';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.421';
+} from './templates.js?v=0.4.422';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.422';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.422';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.422';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.421';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.421';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.421';
+} from './shared-notes.js?v=0.4.422';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.422';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.422';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -36,7 +36,7 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.421';
+} from './calendar-weather.js?v=0.4.422';
 import {
   newCovers,
   coverById,
@@ -44,22 +44,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.421';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.421';
+} from './cover-library.js?v=0.4.422';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.422';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.421';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.421';
+} from './note-media.js?v=0.4.422';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.422';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.421';
-import { createTaskSync } from './google-tasks.js?v=0.4.421';
+} from './event-colours.js?v=0.4.422';
+import { createTaskSync } from './google-tasks.js?v=0.4.422';
 import {
   lists as taskLists,
   setTaskDone,
@@ -77,18 +77,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.421';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.421';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.421';
-import { createTaskView } from './task-view.js?v=0.4.421';
-import { createTaskWidget } from './task-widget.js?v=0.4.421';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.421';
-import * as Accounts from './accounts.js?v=0.4.421';
-import { mountAccounts } from './account-ui.js?v=0.4.421';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.421';
-import * as Gym from './gym.js?v=0.4.421';
-import * as PackGo from './pack-go.js?v=0.4.421';
-import { createMatrix } from './matrix.js?v=0.4.421';
+} from './tasks.js?v=0.4.422';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.422';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.422';
+import { createTaskView } from './task-view.js?v=0.4.422';
+import { createTaskWidget } from './task-widget.js?v=0.4.422';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.422';
+import * as Accounts from './accounts.js?v=0.4.422';
+import { mountAccounts } from './account-ui.js?v=0.4.422';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.422';
+import * as Gym from './gym.js?v=0.4.422';
+import * as PackGo from './pack-go.js?v=0.4.422';
+import { createMatrix } from './matrix.js?v=0.4.422';
 import {
   dateKey,
   parseDate,
@@ -118,8 +118,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.421';
-import * as Google from './google.js?v=0.4.421';
+} from './calendar.js?v=0.4.422';
+import * as Google from './google.js?v=0.4.422';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -129,21 +129,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.421';
+} from './backup-recovery.js?v=0.4.422';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.421';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.421';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.421';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.421';
-import * as OneDrive from './onedrive.js?v=0.4.421';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.421';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.421';
-import * as Dropbox from './dropbox.js?v=0.4.421';
-import * as Box from './box.js?v=0.4.421';
-import { cloudConfig } from './cloud-config.js?v=0.4.421';
+} from './backup-reminder.js?v=0.4.422';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.422';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.422';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.422';
+import * as OneDrive from './onedrive.js?v=0.4.422';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.422';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.422';
+import * as Dropbox from './dropbox.js?v=0.4.422';
+import * as Box from './box.js?v=0.4.422';
+import { cloudConfig } from './cloud-config.js?v=0.4.422';
 import {
   notebookContent,
   sameNotebookValue,
@@ -154,8 +154,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.421';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.421';
+} from './sync.js?v=0.4.422';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.422';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -177,7 +177,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.421';
+} from './planning-builder.js?v=0.4.422';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -191,7 +191,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.421';
+} from './idea-workspace.js?v=0.4.422';
 import {
   isScheduled,
   isComplete,
@@ -201,23 +201,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates,
-} from './rituals.js?v=0.4.421';
+} from './rituals.js?v=0.4.422';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.421';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.421';
-import * as TravelPlanner from './travel-planner.js?v=0.4.421';
-import * as MealPlanner from './meal-planner.js?v=0.4.421';
+} from './quick-capture.js?v=0.4.422';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.422';
+import * as TravelPlanner from './travel-planner.js?v=0.4.422';
+import * as MealPlanner from './meal-planner.js?v=0.4.422';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.421';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.421';
+} from './budget-planner.js?v=0.4.422';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.422';
 
 const captureQuery = new URLSearchParams(location.search);
 const shareSessionKey = 'unbound-save-to-ideas-intake';
@@ -2993,7 +2993,7 @@ function diaryMarker(day){
 }
 function loadDiaryMarkers(){
  const owner=KEY;if(diaryMarkerScope===owner)return;diaryMarkerScope=owner;diaryMarkerDays=new Set();
- void import('./diary-vault.js?v=0.4.421').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
+ void import('./diary-vault.js?v=0.4.422').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
   if(KEY!==owner||diaryMarkerScope!==owner||!Array.isArray(days))return;
   diaryMarkerDays=new Set(days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)));
   if(!closed&&section==='calendar'&&diaryMarkerDays.size&&!document.activeElement?.matches?.('textarea,input,select'))render();
@@ -4519,6 +4519,7 @@ const noteIcons = {
   highlighter: '<path d="m5 13 11-11 6 6-11 11zM5 13l-3 7 7-3M3 22h16"/>',
   colour:
     '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="9" r="1"/><circle cx="14" cy="7" r="1"/><circle cx="17" cy="13" r="1"/><path d="M8 19c-2-6 5-6 6 1"/>',
+  lasso: '<path stroke-dasharray="3 2.5" d="M6 17C1 14 2 7 7 4c5-4 14-1 14 5 0 5-5 8-10 8"/><path d="M6 17c-3-1-4 3-1 4 3 1 5-2 6-4l2 4"/>',
   eraser: '<path d="m4 14 9-10 8 7-9 10H7Z M9 10l8 7M12 21h9"/>',
   attach: '<path d="m8 12 7-7a4 4 0 0 1 6 6L10 22a6 6 0 0 1-8-8L13 3M5 16 16 5"/>',
   undo: '<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/>',
@@ -4736,6 +4737,7 @@ function renderLaunchpad() {
   <button type="button" class="idea-tool idea-tool-captioned idea-highlight-tool" data-ink-tool="highlighter" aria-label="Highlighter" title="Highlight directly on the note or imported paper" ${converted?'disabled':''}><span>${noteIcon('highlighter')}</span><small>Highlight</small></button>
   <label class="idea-tool-control idea-colour" title="Choose Colour">${noteIcon('colour')}<span class="idea-tool-caption">Colour</span><input type="color" data-ink-colour value="${esc(noteDrawingColour(state.settings.noteTool||inkTool))}" aria-label="Choose colour"></label>
   <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="eraser" aria-label="Eraser" title="Tap again to return to the previous drawing tool"><span>${noteIcon('eraser')}</span><small>Eraser</small></button>
+  <button type="button" class="idea-tool idea-tool-captioned" data-ink-tool="lasso" aria-label="Lasso" title="Circle handwriting, then drag to move it" ${converted?'disabled':''}><span>${noteIcon('lasso')}</span><small>Lasso</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-note-attach aria-label="Add attachment"><span>${noteIcon('attach')}</span><small>Attach</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-action="undo-ink" aria-label="Undo"><span>${noteIcon('undo')}</span><small>Undo</small></button>
   <button type="button" class="idea-tool idea-tool-captioned" data-action="redo-ink" aria-label="Redo"><span>${noteIcon('redo')}</span><small>Redo</small></button>
@@ -4761,8 +4763,8 @@ function renderLaunchpad() {
     : '';
   const page = converted
     ? `<div class="idea-converted-wrap">${linkPreview}<textarea class="idea-converted-editor" data-entry="note:${n.id}" aria-label="Converted note text" placeholder="Your note">${esc(entry('note:' + n.id))}</textarea><button class="secondary" data-action="idea-restore-ink">Return to handwriting</button></div>`
-    : `<div class="idea-page-surface idea-paper-${paper}">${background}<canvas class="ink-canvas idea-native-canvas" id="ink-canvas" aria-label="Handwriting and sketch canvas"></canvas><div class="idea-selection-status" aria-live="polite"></div></div>`;
-  return `<div class="launchpad-layout bright-ideas-enhanced"><section class="note-editor">${toolbar}<div class="idea-editor-head"><div class="idea-title-field"><input type="text" data-note-title="${idea.id}" aria-label="Idea title" placeholder="Title · optional" maxlength="120" value="${esc(idea.title)}"><button type="button" class="idea-title-clear" data-clear-note-title="${esc(idea.id)}" aria-label="Clear idea title" title="Clear title"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button></div><div class="idea-page-actions"><button class="text-action danger" data-delete-note="${n.id}">${n.parentIdeaId ? 'Delete page' : 'Delete idea'}</button></div></div>${pageTabs}${page}${noteMedia.html(n.id)}</section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Quick Notes">×</button></div><button class="primary" data-action="quick-capture">+ New quick note</button><div class="note-list">${list}</div></aside></div>`;
+    : `<div class="idea-page-surface idea-paper-${paper}">${background}<canvas class="ink-canvas idea-native-canvas" id="ink-canvas" aria-label="Handwriting and sketch canvas" aria-describedby="idea-lasso-status"></canvas></div>`;
+  return `<div class="launchpad-layout bright-ideas-enhanced"><section class="note-editor">${toolbar}<div class="idea-editor-head"><div class="idea-title-field"><input type="text" data-note-title="${idea.id}" aria-label="Idea title" placeholder="Title · optional" maxlength="120" value="${esc(idea.title)}"><button type="button" class="idea-title-clear" data-clear-note-title="${esc(idea.id)}" aria-label="Clear idea title" title="Clear title"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button></div><div class="idea-page-actions"><button class="text-action danger" data-delete-note="${n.id}">${n.parentIdeaId ? 'Delete page' : 'Delete idea'}</button></div></div>${pageTabs}<div id="idea-lasso-status" class="idea-selection-status" aria-live="polite" hidden></div>${page}${noteMedia.html(n.id)}</section><aside class="idea-collection-popover" ${ideaInboxOpen ? '' : 'hidden'}><div class="idea-collection-head"><strong>Quick Notes &amp; Collections</strong><button type="button" class="idea-mini-close" data-action="idea-collections" aria-label="Close Quick Notes">×</button></div><button class="primary" data-action="quick-capture">+ New quick note</button><div class="note-list">${list}</div></aside></div>`;
 }
 function igniteIdea(k) {
   const n = state.notes.find((n) => n.id === k);
@@ -4792,7 +4794,7 @@ function renderNotes() {
     )
     .join(
       '',
-    )}</div></aside><section class="note-editor">${n ? `<input type="text" data-note-title="${n.id}" aria-label="Note title" placeholder="Give this page a title" value="${esc(n.title)}"><div class="note-controls">${tools()}<button class="text-action danger" data-delete-note="${n.id}">Delete page</button></div>${ruled(`note:${n.id}`, 'Your thoughts, in your own words')}<div class="unbound-ai-photo-actions"><button class="quiet-button" type="button" data-note-attach>Add attachment</button>${aiPhotoButton('data-ai-notebook-image')}</div><input type="file" id="note-attachment-file" accept="image/*,.pdf,.txt,.doc,.docx" hidden>${noteMedia.html(n.id)}<details><summary class="scratch-note">Sketch & original handwriting</summary><p class="scratch-note">Pen strokes stay as ink. For text in the handwriting font, use Scribble in the writing area above.</p><div class="ink-toolbar"><button data-ink-tool="pen" class="active">Pen</button><button data-ink-tool="highlighter">Highlight</button><button data-ink-tool="eraser">Erase strokes</button><button data-action="undo-ink">Undo</button><button data-action="clear-ink">Erase sketch</button></div><canvas class="ink-canvas" id="ink-canvas" aria-label="Handwriting and sketch area"></canvas></details>` : '<p class="empty-note">A fresh page for whatever comes to mind.</p>'}</section></div>`;
+    )}</div></aside><section class="note-editor">${n ? `<input type="text" data-note-title="${n.id}" aria-label="Note title" placeholder="Give this page a title" value="${esc(n.title)}"><div class="note-controls">${tools()}<button class="text-action danger" data-delete-note="${n.id}">Delete page</button></div>${ruled(`note:${n.id}`, 'Your thoughts, in your own words')}<div class="unbound-ai-photo-actions"><button class="quiet-button" type="button" data-note-attach>Add attachment</button>${aiPhotoButton('data-ai-notebook-image')}</div><input type="file" id="note-attachment-file" accept="image/*,.pdf,.txt,.doc,.docx" hidden>${noteMedia.html(n.id)}<details><summary class="scratch-note">Sketch & original handwriting</summary><p class="scratch-note">Pen strokes stay as ink. For text in the handwriting font, use Scribble in the writing area above.</p><div class="ink-toolbar"><button data-ink-tool="pen" class="active">Pen</button><button data-ink-tool="highlighter">Highlight</button><button data-ink-tool="eraser">Erase strokes</button><button data-ink-tool="lasso" title="Circle handwriting, then drag to move it">Lasso</button><button data-action="undo-ink">Undo</button><button data-action="redo-ink">Redo</button><button data-action="clear-ink">Erase sketch</button></div><div id="idea-lasso-status" class="idea-selection-status" aria-live="polite" hidden></div><canvas class="ink-canvas" id="ink-canvas" aria-label="Handwriting and sketch area" aria-describedby="idea-lasso-status"></canvas></details>` : '<p class="empty-note">A fresh page for whatever comes to mind.</p>'}</section></div>`;
 }
 
 const appointmentIcons = {
@@ -5778,7 +5780,8 @@ let ideaInkColour = '#313a41',
   ideaEraserMode = 'stroke',
   ideaSelection = [],
   ideaLasso = [],
-  ideaDragPoint = null;
+  ideaDragPoint = null,
+  ideaDragPaths = null;
 let ideaSizeTimer = null,
   ideaSizeAbort = null,
   ideaSizeDragging = false;
@@ -5873,12 +5876,13 @@ function scheduleInkDraw() {
 
 function updateIdeaSelectionStatus() {
   const status = document.querySelector('.idea-selection-status');
-  if (status)
-    status.textContent = ideaSelection.length
-      ? `${ideaSelection.length} ${ideaSelection.length === 1 ? 'stroke' : 'strokes'} selected · drag to move or use − / + to resize`
-      : inkTool === 'lasso'
-        ? 'Draw around handwriting to select it'
-        : '';
+  if(status){
+    status.hidden=inkTool!=='lasso';
+    status.textContent=inkTool!=='lasso'?'':ideaSelection.length
+      ? 'Selected · drag to move. Tap outside to deselect.'
+      : 'Circle handwriting, then drag to move.';
+  }
+  if(inkCanvas)inkCanvas.style.cursor=inkTool==='lasso'&&ideaSelection.length?'move':'crosshair';
 }
 function setupTaskNoteInk() {
   document.querySelectorAll('[data-task-note-writing]').forEach((surface) => {
@@ -5925,6 +5929,7 @@ function setupInk() {
   ideaSelection = [];
   ideaLasso = [];
   ideaDragPoint = null;
+  ideaDragPaths = null;
   ideaInkColour = noteDrawingColour(inkTool);
   document.querySelectorAll('[data-ink-colour]').forEach(input=>input.value=ideaInkColour);
   const resize = () => {
@@ -6087,19 +6092,20 @@ function setupInk() {
   };
   const insideSelection = (p) => {
     const bounds = selectionBounds(inkPaths, ideaSelection);
+    const rect=inkCanvas.getBoundingClientRect(),padX=10/rect.width,padY=10/rect.height;
     return (
       bounds &&
-      p.x >= bounds.left &&
-      p.x <= bounds.right &&
-      p.y >= bounds.top &&
-      p.y <= bounds.bottom
+      p.x >= bounds.left-padX &&
+      p.x <= bounds.right+padX &&
+      p.y >= bounds.top-padY &&
+      p.y <= bounds.bottom+padY
     );
   };
   inkCanvas.onpointerdown = (e) => {
     if (sizePopover && !sizePopover.hidden) hideSizePopover();
     const isPenInput = e.pointerType === 'pen',
       isFingerTouch = e.pointerType === 'touch';
-    if (e.button > 0 || accountLocked || externalChange || storageCorrupt || (stylusOnly && isFingerTouch && !isPenInput)) return;
+    if (e.button > 0 || accountLocked || externalChange || storageCorrupt || (stylusOnly && isFingerTouch && !isPenInput && inkTool!=='lasso')) return;
     if (activePointer !== null && isPenInput && activePointerType === 'pen' &&
         (activePointer===e.pointerId || !inkCanvas.hasPointerCapture(activePointer))) {
       // WebKit can reuse a pen pointer ID after a lost/cancelled stream.
@@ -6108,6 +6114,9 @@ function setupInk() {
     }
     if (activePointer !== null) {
       if (!(isPenInput && activePointerType === 'touch')) return;
+      if(inkTool==='lasso'){
+        inkCanvas.onpointercancel({type:'pointercancel',pointerId:activePointer});
+      }else{
       inkHold?.cancel();inkHold=null;
       if (inkDrawing && inkPaths.at(-1) === inkDrawing) inkPaths.pop();
       else if (inkTool === 'eraser' && inkUndo.length) inkPaths = inkUndo.pop();
@@ -6118,6 +6127,7 @@ function setupInk() {
         inkCanvas.releasePointerCapture(previousPointer);
       activePointerType = null;
       saveIdeaInk();
+      }
     }
     activePointer = e.pointerId;
     activePointerType = e.pointerType;
@@ -6127,12 +6137,13 @@ function setupInk() {
     const p = point(e);
     if (inkTool === 'lasso') {
       if (ideaSelection.length && insideSelection(p)) {
-        remember();
+        ideaDragPaths = inkPaths;
         ideaDragPoint = p;
       } else {
         ideaSelection = [];
         ideaLasso = [p];
         ideaDragPoint = null;
+        ideaDragPaths = null;
       }
       drawInk();
       updateIdeaSelectionStatus();
@@ -6179,14 +6190,13 @@ function setupInk() {
     if (inkTool === 'lasso') {
       if (ideaDragPoint && ideaSelection.length) {
         inkPaths = moveStrokes(
-          inkPaths,
+          ideaDragPaths,
           ideaSelection,
           p.x - ideaDragPoint.x,
           p.y - ideaDragPoint.y,
         );
-        ideaDragPoint = p;
-      } else ideaLasso.push(p);
-      drawInk();
+      } else appendPointerSamples(ideaLasso,e,inkCanvas.getBoundingClientRect());
+      scheduleInkDraw();
       return;
     }
     if (inkTool === 'eraser' && ideaEraserMode === 'stroke' && inkDrawing) {
@@ -6223,12 +6233,26 @@ function setupInk() {
         activePointerType = null;
         if (inkCanvas.hasPointerCapture(e.pointerId)) inkCanvas.releasePointerCapture(e.pointerId);
         if (inkTool === 'lasso') {
-          if (!ideaDragPoint && ideaLasso.length > 2)
-            ideaSelection = selectedStrokeIndexes(inkPaths, ideaLasso);
-          const moved = !!ideaDragPoint;
+          // A selection is transient; only a completed drag changes saved ink.
+          if(ideaDragPaths){
+            const original=ideaDragPaths;
+            if(e.type==='pointerup'){
+              const p=eventToInkPoint(e,inkCanvas.getBoundingClientRect());
+              if(p)inkPaths=moveStrokes(original,ideaSelection,p.x-ideaDragPoint.x,p.y-ideaDragPoint.y);
+              if(inkPaths!==original){
+                inkUndo.push(original);
+                if(inkUndo.length>50)inkUndo.shift();
+                inkRedo=[];
+                queueIdeaInkSave();
+              }
+            }else inkPaths=original;
+          }else if(e.type==='pointerup'){
+            appendPointerSamples(ideaLasso,e,inkCanvas.getBoundingClientRect());
+            ideaSelection=ideaLasso.length>2?selectedStrokeIndexes(inkPaths,ideaLasso):[];
+          }
           ideaLasso = [];
           ideaDragPoint = null;
-          if (moved) saveIdeaInk();
+          ideaDragPaths = null;
           drawInk();
           updateIdeaSelectionStatus();
           return;
@@ -6262,7 +6286,7 @@ function drawInk() {
   inkContext.globalAlpha = 1;
   if (ideaLasso.length) {
     inkContext.setLineDash([6, 5]);
-    inkContext.strokeStyle = '#557360';
+    inkContext.strokeStyle = '#3f6f91';
     inkContext.lineWidth = 1.5;
     inkContext.beginPath();
     ideaLasso.forEach((p, i) =>
@@ -7063,6 +7087,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     if (data.inkTool) {
+      setupInk.finish?.();
       clearIdeaSizeTimer();
       ideaSizeDragging = false;
       const sizePopover = document.querySelector('[data-idea-size-popover]');
@@ -7812,6 +7837,7 @@ document.addEventListener('click', async (e) => {
         break;
       }
       case 'undo-ink':
+        setupInk.finish?.();
         if (entry(paperEntry(noteId, 'mode')) === 'text' && focusField?.isConnected) {
           focusField.focus({ preventScroll: true });
           document.execCommand('undo');
@@ -7828,6 +7854,7 @@ document.addEventListener('click', async (e) => {
         }
         break;
       case 'redo-ink':
+        setupInk.finish?.();
         if (entry(paperEntry(noteId, 'mode')) === 'text' && focusField?.isConnected) {
           focusField.focus({ preventScroll: true });
           document.execCommand('redo');
@@ -11575,7 +11602,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.421')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.422')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -11854,7 +11881,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.421').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.422').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
@@ -11886,7 +11913,7 @@ async function ensureDiary(){
   const active=()=>KEY===owner;
   const cloudActive=()=>active()&&!accountLocked&&!externalChange&&!storageCorrupt;
   const diaryMedia={connected:()=>cloudActive()&&Google.backupConnected(),store:file=>Google.uploadPrivateNoteAttachment(file,cloudActive),read:ref=>Google.downloadPrivateNoteAttachment(ref,cloudActive)};
-  diaryLoading=import('./diary-book.js?v=0.4.421').then(book=>{
+  diaryLoading=import('./diary-book.js?v=0.4.422').then(book=>{
     if(!active()||diaryOwner!==owner)throw Error('Notebook changed. Open your diary again.');
     diaryInstance=book.createBookDiary({scope:owner,active,remote:()=>active()?state.entries:{},savePatch:patch=>cloudActive()?saveNotebookPatch(patch,{},{mirrorFirst:true}):false,
       render,toast,openCalendar:openDiaryCalendar,media:diaryMedia,
@@ -11928,7 +11955,7 @@ function renderNightfall(){
   if(nightfallInstance)return '<section class="nightfall" data-nightfall aria-label="Nightfall"></section>';
   if(!nightfallLoading&&!nightfallError){
     const owner=KEY;
-    nightfallLoading=import('./nightfall.js?v=0.4.421').then(({createNightfall})=>{
+    nightfallLoading=import('./nightfall.js?v=0.4.422').then(({createNightfall})=>{
       nightfallInstance=createNightfall({openTool:openNightfall,toast,scope:owner,
         canSync:()=>!!Accounts.user&&!accountLocked&&!externalChange&&!storageCorrupt,
         readRemote:()=>state.entries['note:nightfall:preferences']||null,

@@ -14,10 +14,10 @@ const history=source.slice(source.indexOf("case 'undo-ink':"),source.indexOf("ca
 function notebook({saved,fingerDrawing=false,userAgent='Android Samsung Galaxy S23 Ultra'}={}){
  const storage=new Map(),captures=new Set(),frames=[],timers=new Map();let paints=0,timerId=0;
  const state=saved?JSON.parse(saved):{ink:{},settings:{fingerDrawing,noteColour:'#123456',noteSize:5}};
- const ctx={setTransform(){},clearRect(){},beginPath(){},arc(){},moveTo(){},lineTo(){},quadraticCurveTo(){},stroke(){paints++;}};
+ const ctx={setTransform(){},clearRect(){},beginPath(){},arc(){},moveTo(){},lineTo(){},quadraticCurveTo(){},setLineDash(){},strokeRect(){},stroke(){paints++;}};
  const canvas={style:{},dataset:{},isConnected:true,clientWidth:400,clientHeight:600,getBoundingClientRect:()=>({left:10,top:20,width:400,height:600}),getContext:()=>ctx,
   setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id)};
- const buttons=['pen','pencil','eraser'].map(tool=>({dataset:{inkTool:tool},classList:{toggle(){}},attrs:{},setAttribute(k,v){this.attrs[k]=v;}}));
+ const buttons=['pen','pencil','eraser','lasso'].map(tool=>({dataset:{inkTool:tool},classList:{toggle(){}},attrs:{},setAttribute(k,v){this.attrs[k]=v;}}));
  const sandbox={...ink,state,structuredClone,Date,AbortController,setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),accountLocked:false,externalChange:false,storageCorrupt:false,inkHold:null,inkTouchGuard(){},fingerDrawingAllowed:()=>!!state.settings.fingerDrawing,drawingPointers:new Set(),toast(){},storageError:false,KEY:'synthetic-notebook',noteId:'test-note',devicePixelRatio:2,
   navigator:{maxTouchPoints:5,userAgent},document:{querySelector:s=>s==='#ink-canvas'?canvas:null,querySelectorAll:()=>buttons,addEventListener(){}},
   window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},requestAnimationFrame:cb=>(frames.push(cb),frames.length),
@@ -91,4 +91,35 @@ test('fast successive pen strokes keep an immediate recovery checkpoint and comm
  n.event('pointerdown',{id:2,x:220});n.event('pointermove',{id:2,x:250});n.event('pointerup',{id:2,x:270});
  assert.equal(n.paths().length,2);assert.ok(n.storage.has('synthetic-notebook-active-ink'));n.flushSave();
  assert.equal(JSON.parse(n.storage.get('notebook')).ink['test-note'].length,2);assert.equal(n.storage.has('synthetic-notebook-active-ink'),false);
+});
+
+test('lasso selects, moves, cancels, undoes and redoes a group without editing other strokes',()=>{
+ const n=notebook();
+ const gesture=(points,pointerType='pen',end='pointerup')=>{
+  const send=(type,[x,y])=>n.event(type,{x,y,pointerType});
+  send('pointerdown',points[0]);for(const p of points.slice(1,-1))send('pointermove',p);send(end,points.at(-1));
+ };
+ gesture([[70,100],[90,130],[130,110]]);gesture([[100,160],[110,180],[130,165]]);gesture([[250,120],[280,150],[300,140]]);n.flush();
+ const before=n.paths();
+ n.tool('lasso');
+ gesture([[45,70],[160,70],[160,195],[45,195],[45,70]],'touch');
+ assert.deepEqual(n.paths(),before);
+ // A touch inside a selection works even in stylus-only handwriting mode.
+ gesture([[90,130],[104,150],[150,190]],'touch');n.flush();
+ const moved=n.paths();
+ assert.equal(moved.length,3);assert.deepEqual(moved[2],before[2]);
+ for(let i=0;i<2;i++)for(let j=0;j<before[i].points.length;j++){
+  assert.ok(Math.abs(moved[i].points[j].x-before[i].points[j].x-.15)<1e-9);
+  assert.ok(Math.abs(moved[i].points[j].y-before[i].points[j].y-.1)<1e-9);
+  assert.equal(moved[i].points[j].p,before[i].points[j].p);
+ }
+ gesture([[150,190],[200,220],[230,240]],'pen','pointercancel');
+ assert.deepEqual(n.paths(),moved);
+ // A tap on the selected stroke does not create an undo step.
+ gesture([[150,190],[150,190]]);
+ n.history('undo-ink');assert.deepEqual(n.paths(),before);
+ n.history('redo-ink');assert.deepEqual(n.paths(),moved);
+ assert.deepEqual(notebook({saved:n.storage.get('notebook')}).paths(),moved);
+ n.tool('pen');gesture([[50,300],[60,320],[70,330]]);n.flush();
+ assert.equal(n.paths().length,4);
 });

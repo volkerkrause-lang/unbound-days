@@ -23,19 +23,42 @@ export function pointInPolygon(point, polygon) {
 
 export function selectedStrokeIndexes(strokes, polygon) {
   if (!Array.isArray(polygon) || polygon.length < 3) return [];
-  return strokes.map((stroke, index) => normaliseStroke(stroke).points.some(point => pointInPolygon(point, polygon)) ? index : -1).filter(index => index >= 0);
+  const crosses=(a,b,c,d)=>{
+    const side=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+    const boxesOverlap=Math.max(Math.min(a.x,b.x),Math.min(c.x,d.x))<=Math.min(Math.max(a.x,b.x),Math.max(c.x,d.x))
+      &&Math.max(Math.min(a.y,b.y),Math.min(c.y,d.y))<=Math.min(Math.max(a.y,b.y),Math.max(c.y,d.y));
+    return boxesOverlap&&side(a,b,c)*side(a,b,d)<=0&&side(c,d,a)*side(c,d,b)<=0;
+  };
+  return strokes.flatMap((stroke,index)=>{
+    const points=normaliseStroke(stroke).points;
+    const hit=points.some((point,i)=>pointInPolygon(point,polygon)||
+      (i>0&&polygon.some((edge,j)=>crosses(points[i-1],point,edge,polygon[(j+1)%polygon.length]))));
+    return hit?[index]:[];
+  });
 }
 
 export function selectionBounds(strokes, indexes) {
-  const points = indexes.flatMap(index => normaliseStroke(strokes[index]).points);
-  if (!points.length) return null;
-  const xs = points.map(point => point.x), ys = points.map(point => point.y);
-  return {left:Math.min(...xs), top:Math.min(...ys), right:Math.max(...xs), bottom:Math.max(...ys)};
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  for(const index of indexes) for(const point of (strokes[index]?.points||[])){
+    if(!Number.isFinite(point.x)||!Number.isFinite(point.y))continue;
+    left=Math.min(left,point.x);top=Math.min(top,point.y);
+    right=Math.max(right,point.x);bottom=Math.max(bottom,point.y);
+  }
+  return left===Infinity?null:{left,top,right,bottom};
 }
 
+// Clamp the whole selection's translation, never individual points: otherwise
+// a word dragged against the page edge gets squashed and cannot be recovered.
 export function moveStrokes(strokes, indexes, dx, dy) {
-  const selected = new Set(indexes);
-  return strokes.map((stroke, index) => selected.has(index) ? {...normaliseStroke(stroke), points:normaliseStroke(stroke).points.map(point => ({...point,x:clamp(point.x+dx),y:clamp(point.y+dy)}))} : normaliseStroke(stroke));
+  const bounds=selectionBounds(strokes,indexes);
+  if(!bounds||!Number.isFinite(dx)||!Number.isFinite(dy))return strokes;
+  dx=Math.max(-bounds.left,Math.min(1-bounds.right,dx));
+  dy=Math.max(-bounds.top,Math.min(1-bounds.bottom,dy));
+  if(!dx&&!dy)return strokes;
+  const selected=new Set(indexes);
+  return strokes.map((stroke,index)=>selected.has(index)
+    ? {...stroke,points:stroke.points.map(point=>({...point,x:clamp(point.x+dx),y:clamp(point.y+dy)}))}
+    : stroke);
 }
 
 export function scaleStrokes(strokes, indexes, factor) {

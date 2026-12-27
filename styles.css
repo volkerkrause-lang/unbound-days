@@ -8093,16 +8093,17 @@ body:has(dialog[open]) #app .shared-write-tools {
   z-index: 2;
 }
 .idea-selection-status {
-  position: absolute;
-  left: 10px;
-  bottom: 8px;
-  padding: 5px 8px;
-  border-radius: 12px;
-  background: #fffdf7dd;
-  color: #49614e;
-  font-size: 11px;
-  pointer-events: none;
-  z-index: 3;
+  margin: 4px 0 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #edf2f6;
+  color: #34546a;
+  font: 11px/1.3 var(--ui);
+}
+.idea-selection-status[hidden]{display:none!important}
+.idea-native-toolbar .idea-tool[data-ink-tool="lasso"].active{
+  background:#d8e5ed;color:#284c65;border-color:#7896ac;
+  box-shadow:inset 0 0 0 1px #7896ac;
 }
 .idea-transcript {
   margin-top: 10px;
@@ -22670,3 +22671,5 @@ button.narration-icon-button[hidden]{display:none!important}
 .ritual-nightfall-entry{display:grid;gap:.3rem;margin:.5rem .2rem;padding:.7rem;border-radius:10px;border:1px solid #776d9c66;background:linear-gradient(135deg,#e4e3ed,#d9d7e9);color:#342f52}
 .ritual-nightfall-entry p{margin:0;font-size:.78rem}
 .ritual-nightfall-entry button{justify-self:start;min-height:44px;border:1px solid #82749f;background:#f5efff;color:#41375c;border-radius:8px;padding:.4rem .8rem}
+
+@media(min-width:360px) and (max-width:600px){.bright-ideas-enhanced .idea-native-toolbar{grid-template-columns:repeat(6,minmax(0,1fr))}}

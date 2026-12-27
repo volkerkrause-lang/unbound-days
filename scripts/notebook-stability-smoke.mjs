@@ -6,7 +6,7 @@ try{for(const [name,width,height] of [['desktop',1366,1024],['ipad-landscape',11
  await page.route('**/*',route=>new URL(route.request().url()).hostname===new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/').hostname?route.continue():route.abort());if(name.startsWith('ipad'))await page.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5}));await page.goto(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
  await page.evaluate(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:[],tasks:Array.from({length:100},(_,i)=>({id:'task-'+i,title:'Task '+i,notes:'Existing notes '+i,listId:'local',done:false})),notes:[{id:'note-test',title:'Test page',idea:true}],habits:[],entries:{},settings:{cover:0,favorites:[],selectedCalendars:[],ink:'#313a41'},ink:{},trash:[],bookmarks:[]}));});
  await page.reload({waitUntil:'domcontentloaded'});console.log('seed reloaded');await page.locator('[data-action="open"]').click();await page.locator('[data-section="launchpad"]').click();
- assert.deepEqual(await page.locator('.idea-native-toolbar').locator('button,select,input[type=color]').evaluateAll(ns=>ns.map(n=>n.getAttribute('aria-label'))),['Paper library','Pen','Pencil','Highlighter','Choose colour','Eraser','Add attachment','Undo','Redo','Voice memo']);
+ assert.deepEqual(await page.locator('.idea-native-toolbar').locator('button,select,input[type=color]').evaluateAll(ns=>ns.map(n=>n.getAttribute('aria-label'))),['Paper library','Pen','Pencil','Highlighter','Choose colour','Eraser','Lasso','Add attachment','Undo','Redo','Voice memo']);
  console.log('Notes opened');const canvas=page.locator('#ink-canvas');await canvas.waitFor();const r=await canvas.boundingBox();
  // Trusted pointer capture needs real mouse; emulate a pen through CDP for a complete stroke.
  const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:r.x+40,y:r.y+50,pointerType:'pen'});await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',x:r.x+40,y:r.y+50,button:'left',clickCount:1,pointerType:'pen',force:.6});
@@ -29,3 +29,6 @@ try{for(const [name,width,height] of [['desktop',1366,1024],['ipad-landscape',11
  if(process.env.UNBOUND_SCREENSHOTS)await page.screenshot({path:'/tmp/unbound-'+name+'-tasks.png',timeout:60000});
  assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);console.log(name+': toolbar, pen persistence, paper/mode layers, document/audio, inline edits, compact controls and scroll passed');
 }}finally{const close=browser.close().catch(error=>console.warn('Browser shutdown warning:',error?.message||error));await Promise.race([close,new Promise(resolve=>setTimeout(resolve,2000))]);}
+
+// Exercise the visible lasso through the same CI entry point.
+await import("./note-lasso-smoke.mjs");
