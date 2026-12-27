@@ -88,7 +88,7 @@ for(const [name,width,height,touch] of layouts){
   await nf.locator('[data-nf-search]').fill('rain on the window');assert.equal(await nf.locator('.nf-card').count(),1);
   const rain=nightfallSounds.find(a=>a.id==='rain-window');
   if(offlineTest){
-    const range=await page.evaluate(async src=>{const r=await fetch(src,{headers:{Range:'bytes=12-99'}});return {status:r.status,contentRange:r.headers.get('Content-Range'),length:(await r.arrayBuffer()).byteLength};},rain.src);
+    const range=await page.evaluate(async src=>{const r=await fetch(src,{headers:{Range:'bytes=12-99'}});return {status:r.status,contentRange:r.headers.get('Content-Range'),length:(await r.arrayBuffer()).byteLength};},rain.src+'?nightfall-range-fallback=1');
     assert.equal(range.status,206,'service worker provides media range even when static origin returns full 200');
     assert.equal(range.length,88);assert.match(range.contentRange,/^bytes 12-99\//);
     assert.equal(await page.evaluate(async src=>!!await (await caches.open('ringbound-nightfall-media-v1')).match(new URL(src,location.href).href)),false,'streaming alone is not an offline download');
