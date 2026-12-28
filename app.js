@@ -198,10 +198,9 @@ import {
   isComplete,
   ritualProgress,
   currentStreak,
-  toggleCompletion,
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
-  rangeDates,
+  rangeDates, activeRituals, ritualGroup, toggleRitualGroup, setRitualPresence, ritualsWithDeletionReceipts,
 } from './rituals.js?v=0.4.444';
 import {
   mountQuickCapture,
@@ -405,6 +404,7 @@ const localCopies = await loadNotebookCopies({
   readLocal: (key) => localStorage.getItem(key),
 });
 if (localCopies.notebook) state = localCopies.notebook;
+state.habits=ritualsWithDeletionReceipts(state.habits,state.trash);
 let observedLegacy=observeLegacyEdits(state);
 if (cloudConfig.googleClientId) state.settings.googleClientId = cloudConfig.googleClientId;
 storageCorrupt = localCopies.needsRecovery;
@@ -788,6 +788,7 @@ function queueSavedNotebook(options) {
 }
 function save(options = {}) {
   if (accountLocked) return false;
+  state.habits=ritualsWithDeletionReceipts(state.habits,state.trash);
   for (const t of state.tasks)
     if (!t.googleTask && !t.taskOriginDevice && String(t.listId || '').startsWith('gt:'))
       t.taskOriginDevice = deviceId;
@@ -1429,6 +1430,7 @@ function applyCloudContent(content) {
     backupProvider: state.settings.backupProvider,
   };
   Object.assign(state, content, { entries: notebookEntries(content.entries) });
+  state.habits=ritualsWithDeletionReceipts(state.habits,state.trash);
   Object.assign(state.settings, deviceSettings);
   if (
     !Number.isInteger(Number(state.settings.coverYear)) ||
@@ -1583,6 +1585,7 @@ async function applyVerifiedRestore(restored) {
   }
   snapshot();
   state = next;
+  state.habits=ritualsWithDeletionReceipts(state.habits,state.trash);
   observedLegacy=observeLegacyEdits(state);
   ++saveGeneration;
   storageCorrupt = false;
@@ -3527,7 +3530,7 @@ function tasksFor(d) {
   return state.tasks.filter((t) => t.date === d && !t.deleted && !t.archived);
 }
 function ritualsFor(d) {
-  return (state.habits || []).filter((r) => !r.deleted && isScheduled(r, d));
+  return activeRituals(state.habits).filter((r) => isScheduled(r, d));
 }
 const isNotebookReminder = (e) => e.source === 'notebook-reminder';
 const birthdayIcon = () =>
@@ -3989,7 +3992,7 @@ function legacyRitualGeometry(){
  return ritualSectionMarkup().replace('<section class="','<section inert aria-hidden="true" style="visibility:hidden;pointer-events:none" class="legacy-ritual-geometry ');
 }
 function ritualSectionMarkup() {
-  const rituals = state.habits || [],
+  const rituals = activeRituals(state.habits),
     scheduled = ritualsFor(date),
     done = scheduled.reduce((n,r)=>n+ritualCompletedCount(r,date),0),
     target = scheduled.reduce((n,r)=>n+ritualDailyTarget(r,date),0),
@@ -5712,6 +5715,12 @@ function removeItem(collection, item) {
   state.trash = state.trash.filter((receipt,index)=>index<50 || receipt.bulkQuickNote);
   if (collection === 'tasks' && (item.googleTask || String(item.listId || '').startsWith('gt:'))) {
     item.deleted = true;
+  } else if(collection==='habits'){
+    const group=ritualGroup(state.habits,item.id),time=new Date().toISOString();
+    for(const row of group){
+      if(row.id!==item.id)state.trash.unshift({id:id(),collection,item:structuredClone(row),time});
+      setRitualPresence(row,true,time,deviceId);
+    }
   } else state[collection] = state[collection].filter((t) => t.id !== item.id);
   save();
   render();
@@ -7128,7 +7137,7 @@ document.addEventListener('click', async (e) => {
       if (
         h &&
         validShoppingDate(day) &&
-        toggleCompletion(h, day, new Date().toISOString(), deviceId, Number(data.ritualSlot||1))
+        toggleRitualGroup(state.habits,h.id,day,new Date().toISOString(),deviceId,Number(data.ritualSlot||1))
       ) {
         save();
         render();
@@ -7137,7 +7146,7 @@ document.addEventListener('click', async (e) => {
     }
     if (data.editRitual) {
       const h = state.habits.find((h) => h.id === data.editRitual);
-      if (h) ritualForm(h);
+      if (h&&!h.deleted) ritualForm(h);
       return;
     }
     if (data.ritualProgress) {
@@ -7160,7 +7169,7 @@ document.addEventListener('click', async (e) => {
     }
     if (data.deleteRitual) {
       const h = state.habits.find((h) => h.id === data.deleteRitual);
-      if (h)
+      if (h&&!h.deleted)
         confirmAction(
           'Delete this Ritual?',
           `${h.title} and its completion history will be removed from this notebook.`,
@@ -7354,6 +7363,10 @@ document.addEventListener('click', async (e) => {
         state.entries[t.item.id] = t.item.text;
       } else if (t.collection === 'tasks') {
         restoreTask(state.tasks, t.item, id());
+      } else if(t.collection==='habits'){
+        const row=state.habits.find(h=>h.id===t.item.id);
+        if(row)setRitualPresence(row,false,new Date().toISOString(),deviceId);
+        else state.habits.push(setRitualPresence(structuredClone(t.item),false,new Date().toISOString(),deviceId));
       } else if (t.collection === 'steps') {
         const parent = state.tasks.find((x) => x.id === t.item.parentTask);
         if (!parent) {
@@ -7547,7 +7560,7 @@ document.addEventListener('click', async (e) => {
       case 'edit-rituals':
         openModal(
           'Edit Rituals',
-          `${(state.habits || []).map((h) => `<button class="ritual-edit-list" data-edit-ritual="${esc(h.id)}">🌱 ${esc(h.title)}</button>`).join('') || '<p>No Rituals yet.</p>'}<div class="modal-footer"><button class="secondary" data-action="add-ritual">+ Add Ritual</button><button class="primary" data-action="close-modal">Close</button></div>`,
+          `${activeRituals(state.habits).map((h) => `<button class="ritual-edit-list" data-edit-ritual="${esc(h.id)}">🌱 ${esc(h.title)}</button>`).join('') || '<p>No Rituals yet.</p>'}<div class="modal-footer"><button class="secondary" data-action="add-ritual">+ Add Ritual</button><button class="primary" data-action="close-modal">Close</button></div>`,
         );
         break;
       case 'delete-custom-cover':
@@ -8160,7 +8173,7 @@ function renderRitualProgress() {
     weekEnd = addDays(weekStart, 6),
     monthStart = `${ritualProgressAnchor.slice(0, 7)}-01`,
     monthEnd = `${ritualProgressAnchor.slice(0, 7)}-${pad(new Date(Number(ritualProgressAnchor.slice(0, 4)), Number(ritualProgressAnchor.slice(5, 7)), 0).getDate())}`,
-    rituals = (state.habits || []).filter(r=>!r.deleted);
+    rituals = activeRituals(state.habits);
   let body = '';
   const focused=rituals.find(r=>r.id===ritualProgressFocus),today=dateKey(new Date());
   if (ritualProgressTab === 'week') {
@@ -8510,7 +8523,8 @@ document.addEventListener('submit', async (e) => {
         (i) => form.querySelector(`[name=day-${i}]`)?.checked,
       );
       if (frequency === 'custom' && !days.length) throw Error('Choose at least one day.');
-      const existing = state.habits.find((h) => h.id === itemId);
+      const existing = state.habits.find((h) => h.id === itemId&&!h.deleted);
+      if(itemId&&!existing)throw Error("This ritual is no longer available.");
       const ritual = {
         ...existing,
         id: itemId || id(),
@@ -8525,8 +8539,16 @@ document.addEventListener('submit', async (e) => {
       };
       const today=dateKey(new Date()),effective=existing&&ritual.startDate<today?today:ritual.startDate;
       setRitualDailyTarget(ritual,Number(data.dailyTarget),effective);
-      if (existing) Object.assign(existing, ritual);
-      else state.habits.push(ritual);
+      if(existing){
+        for(const row of ritualGroup(state.habits,existing.id)){
+          const {checks,completionChanges,occurrenceChanges,presenceChange,deleted,id,...config}=ritual;
+          Object.assign(row,config);
+        }
+      }else if(ritualGroup([...state.habits,ritual],ritual.id).some(h=>h.id!==ritual.id)){
+        toast('This Ritual is already in your notebook.');
+        closeModal();
+        return;
+      }else state.habits.push(ritual);
       state.settings.ritualEmptyHidden = false;
       state.settings.ritualsCollapsed = false;
       save();

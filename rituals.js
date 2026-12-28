@@ -68,3 +68,83 @@ export function toggleCompletion(ritual,date,updatedAt=new Date().toISOString(),
  return true;
 }
 export const weekdayLabels=DAY_KEYS;
+
+// The notebook retains deletion receipts even when the ordinary Trash is pruned.
+// An explicit restoration is a separate, timestamped operation.
+export function setRitualPresence(ritual,deleted,updatedAt,deviceId=''){
+ ritual.deleted=deleted;
+ ritual.presenceChange={deleted,updatedAt,deviceId};
+ return ritual;
+}
+const compareChange=(a,b)=>(Date.parse(a?.updatedAt)||0)-(Date.parse(b?.updatedAt)||0)||String(a?.deviceId||'').localeCompare(String(b?.deviceId||''))||Number(a?.deleted===true)-Number(b?.deleted===true);
+export function ritualsWithDeletionReceipts(habits=[],trash=[]){
+ let result=habits;
+ for(const r of trash){
+  if(r?.collection!=='habits'||!r.item?.id||habits.some(h=>h.id===r.item.id)||result.some(h=>h.id===r.item.id))continue;
+  if(result===habits)result=[...habits];
+  result.push(setRitualPresence(structuredClone(r.item),true,r.time||'1970-01-01T00:00:00Z'));
+ }
+ return result;
+}
+// Only group genuinely equivalent configurations, not merely matching names.
+// Retain the original rows and all their history; the representative is a view.
+const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+function ritualSignature(h){
+ const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,...config}=h;
+ const kind=frequency||'daily';
+ return JSON.stringify(canonical({title:String(title||'').trim().replace(/\s+/g,' ').toLowerCase(),frequency:kind,intervalDays:kind==='interval'?ritualInterval(h):1,days:kind==='custom'?[...new Set(days||[])].sort():[],preferredTime:preferredTime||'anytime',weeklyGoal:weeklyGoal||null,dailyTargets:dailyTargets||{},...config}));
+}
+export function ritualGroup(habits,id){
+ const row=habits.find(h=>h.id===id&&!h.deleted);
+ return row?habits.filter(h=>!h.deleted&&ritualSignature(h)===ritualSignature(row)):[];
+}
+function mergeChangeMaps(rows,key){
+ const merged={};
+ for(const row of rows)for(const [k,v] of Object.entries(row[key]||{}))if(!merged[k]||compareChange(v,merged[k])>0)merged[k]=v;
+ return merged;
+}
+export function activeRituals(habits=[]){
+ const groups=new Map();
+ for(const h of habits){
+  if(h.deleted)continue;
+  const signature=ritualSignature(h);
+  if(!groups.has(signature))groups.set(signature,[]);
+  groups.get(signature).push(h);
+ }
+ return [...groups.values()].map(rows=>{
+  if(rows.length===1)return rows[0];
+  const main=[...rows].sort((a,b)=>String(a.id).localeCompare(String(b.id)))[0];
+  return {...main,checks:[...new Set(rows.flatMap(r=>r.checks||[]))].sort(),completionChanges:mergeChangeMaps(rows,'completionChanges'),occurrenceChanges:mergeChangeMaps(rows,'occurrenceChanges')};
+ });
+}
+export function toggleRitualGroup(habits,id,date,updatedAt,deviceId,slot=1){
+ const group=ritualGroup(habits,id),view=activeRituals(group)[0];
+ if(!view||!isScheduled(view,date)||!Number.isInteger(slot)||slot<1||slot>ritualDailyTarget(view,date))return false;
+ const done=!isOccurrenceComplete(view,date,slot);
+ for(const row of group){
+  // Write the same explicit decision to every duplicate row, including those
+  // already in the desired state, so old ticks cannot win on the next sync.
+  if(slot===1){
+   row.checks=done?[...new Set([...(row.checks||[]),date])].sort():(row.checks||[]).filter(d=>d!==date);
+   row.completionChanges={...row.completionChanges,[date]:{done,updatedAt,deviceId}};
+  }else row.occurrenceChanges={...row.occurrenceChanges,[date+':'+slot]:{done,updatedAt,deviceId}};
+ }
+ return true;
+}
+// Guard both cloud merge paths, including the fast path where a whole snapshot
+// appears unchanged and the ordinary nested, three-way merge is bypassed.
+export function preserveRitualPresence(merged,base,local,remote){
+ const lists=[base,local,remote].map(s=>ritualsWithDeletionReceipts(s?.habits||[],s?.trash||[]));
+ const result=ritualsWithDeletionReceipts(merged.habits||[],merged.trash||[]);
+ const decisions=new Map();
+ for(const list of lists)for(const row of list){
+  const change=row.presenceChange||(row.deleted?{deleted:true,updatedAt:'1970-01-01T00:00:00Z'}:null);
+  if(change&&(!decisions.has(row.id)||compareChange(change,decisions.get(row.id).change)>0))decisions.set(row.id,{row,change});
+ }
+ for(const [id,{row,change}] of decisions){
+  const i=result.findIndex(h=>h.id===id);
+  if(i<0)result.push(structuredClone(row));
+  else result[i]={...result[i],deleted:change.deleted,presenceChange:structuredClone(change)};
+ }
+ return result;
+}

@@ -1,3 +1,4 @@
+import {preserveRitualPresence} from './rituals.js?v=0.4.444';
 import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.444';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
@@ -61,7 +62,10 @@ export function mergeNotebook(base,local,remote){
   }
   conflicts.push({path,local:copy(l),remote:copy(r)});return copy(l);
  }
- return {data:merge(base,local,remote,[]),conflicts};
+ const data=merge(base,local,remote,[]);
+ if([base,local,remote].some(x=>Array.isArray(x?.habits)))data.habits=preserveRitualPresence(data,base,local,remote);
+ // A deletion/presence decision is resolved above, not sent for manual review.
+ return {data,conflicts:conflicts.filter(c=>!(c.path[0]==='habits'&&data.habits?.some(h=>h.id===c.path[1]&&h.presenceChange&&(c.path.length===2&&h.deleted||['deleted','presenceChange'].includes(c.path[2])))))};
 }
 export function resolveConflict(data,conflict,choice){
  let node=data;
@@ -128,7 +132,7 @@ export function mergeLegacyBackup(base,local,remote){
  // base lacks the record (which would otherwise look like a new addition).
  for(const receipt of local.trash||[]){
   const group=receipt?.collection,id=receipt?.item?.id;
-  if(!['tasks','events','notes','collections','habits','bookmarks'].includes(group)||typeof id!=='string')continue;
+  if(!['tasks','events','notes','collections','bookmarks'].includes(group)||typeof id!=='string')continue;
   if(!Array.isArray(local[group])||!Array.isArray(merged.data[group])||local[group].some(x=>x?.id===id))continue;
   const candidate=merged.data[group].find(x=>x?.id===id);
   if(!candidate)continue;
