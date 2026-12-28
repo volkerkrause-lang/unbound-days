@@ -95,13 +95,13 @@ test('Close the Day has the approved concise explanation and a distinct recorded
   'Reflect: Write a little something about your day. A single line to remember.',
   'Start bedtime: Choose your favourite sleep story or sleep sound.'
  ]);
- assert.equal(close.ending,'Finish your day with a clearer mind and a sense of perspective.');
+ assert.equal(close.ending,'And now, it’s time to rest.');
  assert.equal(close.compactAudio,true);assert.equal(close.transcript,undefined);
  assert.match(helpCompactSummaryMarkup(close),/<ul class="help-summary-points">/);
  assert.match(narrationToggleMarkup('data-help-listen',close.title),/aria-label="Listen: Close the Day"/);
  const url=new URL(CLOSE_DAY_AUDIO);assert.match(url.pathname,/assets\/narration\/close-the-day\.mp3$/);
- assert.equal(createHash('sha256').update(await readFile(url)).digest('hex'),'99e1dc8c7e9d9978156f44dcc3bc16b8e691517179e3bf9f5823c4985b509b36');
- assert.match(url.search,/99e1dc8c/);
+ assert.equal(createHash('sha256').update(await readFile(url)).digest('hex'),'716d72425d73a6d6a43da7fb0b50fbdde422dc1432510340e5d3f7888b09e8f9');
+ assert.match(url.search,/716d7242/);
 });
 
 test('starting any other narration immediately stops the previous recording even while loading',async()=>{
@@ -121,7 +121,7 @@ test('recorded ritual guidance chooses measured audio cues, not wall-clock playb
  const {ritualNarrationCue,RITUAL_NARRATION_CUES}=await import('../feature-help.js');
  const targets=mode=>RITUAL_NARRATION_CUES[mode].map(c=>[c.at,c.target]);
  assert.deepEqual(targets('open'),[[0,'intro'],[13.28,'lookahead'],[44.62,'today'],[49.62,'tasks'],[56.12,'rituals'],[66.8,'yesterday'],[76.37,'plan'],[78.54,'priorities'],[91.71,'intention'],[107.26,'finish']]);
- assert.deepEqual(targets('close'),[[0,'intro'],[4.8,'accomplished'],[15.07,'unfinished'],[25.68,'reflection'],[42.53,'finish'],[53.25,'bedtime']]);
+ assert.deepEqual(targets('close'),[[0,'intro'],[4.8,'accomplished'],[15.07,'unfinished'],[25.45,'reflection'],[41.12,'bedtime']]);
  for(const mode of ['open','close']){
   for(const [i,cue] of RITUAL_NARRATION_CUES[mode].entries()){
    assert.equal(ritualNarrationCue(mode,cue.at),cue);

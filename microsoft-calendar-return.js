@@ -1,4 +1,4 @@
-import {finishMicrosoftAuthorization} from './microsoft-calendar.js?v=0.4.432';
+import {finishMicrosoftAuthorization} from './microsoft-calendar.js?v=0.4.433';
 const message=document.querySelector('#ms-calendar-return-status');
 const original=location.href,hash=location.hash;
 history.replaceState(null,'',location.pathname);

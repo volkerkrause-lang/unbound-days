@@ -1,4 +1,4 @@
-import {DEFAULT_GAINS,MAX_SOUND_LAYERS,normalizeTimer} from './nightfall-player.js?v=0.4.432';
+import {DEFAULT_GAINS,MAX_SOUND_LAYERS,normalizeTimer} from './nightfall-player.js?v=0.4.433';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number(n)));
 const number=(v,f)=>Number.isFinite(Number(v))?clamp(v,0,1):f;
 const ident=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,59}$/.test(v);

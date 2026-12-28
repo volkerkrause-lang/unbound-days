@@ -1,5 +1,5 @@
 // Contextual help is static copy only: no notebook data is spoken or sent.
-export const CLOSE_DAY_AUDIO=new URL("./assets/narration/close-the-day.mp3?v=99e1dc8c",import.meta.url).href;
+export const CLOSE_DAY_AUDIO=new URL("./assets/narration/close-the-day.mp3?v=716d7242",import.meta.url).href;
 export const CLOSE_DAY_BEDTIME_SENTENCE="And now, it's time to rest. Drift off to a sleep story, or let your favourite sleep sound gently accompany you into the night.";
 export const OPEN_DAY_AUDIO=new URL("./assets/narration/open-the-day.mp3?v=580c3d04",import.meta.url).href;
 export const OPEN_DAY_TRANSCRIPT=Object.freeze([
@@ -29,7 +29,7 @@ export const calendarDayHelp = Object.freeze({
     'Unfinished tasks: Carry them forward to tomorrow, move them to another day or simply let them go.',
     'Reflect: Write a little something about your day. A single line to remember.',
     'Start bedtime: Choose your favourite sleep story or sleep sound.'
-  ]),ending:'Finish your day with a clearer mind and a sense of perspective.',audio:CLOSE_DAY_AUDIO,compactAudio:true},
+  ]),ending:'And now, it’s time to rest.',audio:CLOSE_DAY_AUDIO,compactAudio:true},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
   writing: {title:'Writing tools',text:'Tap a writing field for Pen, Dictate and Type. On iPad or iPhone, tap Dictate and then the microphone on the system keyboard. On supported other browsers, Dictate starts the microphone.'},
   rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. For a habit you do several times a day, tick one box each time. Tap Progress to see weekly and monthly results, streaks and trends. Tap a ritual to edit it or use the arrow to collapse this section.'},
@@ -185,9 +185,8 @@ export const RITUAL_NARRATION_CUES=Object.freeze({
     {at:0,target:'intro',label:'Close the Day'},
     {at:4.80,target:'accomplished',label:'What you accomplished'},
     {at:15.07,target:'unfinished',label:'Anything unfinished?'},
-    {at:25.68,target:'reflection',label:'A line to remember'},
-    {at:42.53,target:'finish',label:'Finish my day'},
-    {at:53.25,target:'bedtime',label:'Start bedtime'}
+    {at:25.45,target:'reflection',label:'A line to remember'},
+    {at:41.12,target:'bedtime',label:'Start bedtime'}
   ])
 });
 export function ritualNarrationCue(mode,seconds){

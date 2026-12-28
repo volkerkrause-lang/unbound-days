@@ -23,7 +23,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const tap=locator=>touch?locator.tap():locator.click();
   await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const closeURL=new URL('assets/narration/close-the-day.mp3?v=99e1dc8c',base).href,openURL=new URL('assets/narration/open-the-day.mp3?v=580c3d04',base).href;
+  const closeURL=new URL('assets/narration/close-the-day.mp3?v=716d7242',base).href,openURL=new URL('assets/narration/open-the-day.mp3?v=580c3d04',base).href;
   const count=()=>page.evaluate(()=>window.recordings.length);
   const stopped=()=>page.evaluate(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));
   const written=async box=>{
@@ -35,7 +35,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
     'Reflect: Write a little something about your day. A single line to remember.',
     'Start bedtime: Choose your favourite sleep story or sleep sound.'
    ]);
-   assert.match(content,/Finish your day with a clearer mind and a sense of perspective\./);
+   assert.match(content,/And now, it’s time to rest\./);
    assert.equal(await box.locator('audio,[data-help-pause],[data-help-stop],.help-transcript').count(),0);
   };
   const play=async(button,url)=>{
@@ -61,16 +61,19 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await panel.locator('[data-help-listen]').count(),0,'no extra Listen action');
   assert.equal(await page.evaluate(()=>window.recordings.at(-1).src),closeURL);
   assert.equal(await sheet.locator('[data-ritual-guide-target=bedtime]').count(),1);
+  assert.equal(await sheet.getByRole('button',{name:'Close the book',exact:false}).count(),0);
+  assert.equal(await sheet.locator('.ritual-main-content').evaluate(el=>el.lastElementChild?.dataset.ritualGuideTarget),'bedtime','bedtime is the final section');
+  assert.equal(await sheet.getByRole('button',{name:'Finish my day',exact:true}).count(),1);
   await assertRitualHelpGeometry(sheet,width,height,true);
-  for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[43,'finish'],[53.8,'bedtime']])await assertRitualGuideTarget(page,sheet,'close',time,target);
+  for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[41.7,'bedtime']])await assertRitualGuideTarget(page,sheet,'close',time,target);
   // Follow the actual media clock across the spoken bedtime transition, not
   // only a seek into that section. This also exercises continuous playback.
-  await assertRitualGuideTarget(page,sheet,'close',51.5,'finish');
+  await assertRitualGuideTarget(page,sheet,'close',39.4,'reflection');
   await page.waitForFunction(()=>document.querySelector('.ritual-guide-current')?.dataset.ritualGuideTarget==='bedtime');
-  assert.ok(await page.evaluate(()=>window.recordings.at(-1).currentTime>=53.25));
+  assert.ok(await page.evaluate(()=>window.recordings.at(-1).currentTime>=41.12));
   assert.equal(await sheet.locator('.ritual-guide-pointer').count(),1);
   // Return to the reflection cue before editing, leaving ample audio time
-  // even on a slow browser runner after exercising the final footer cue.
+  // even on a slow browser runner after exercising the final bedtime cue.
   await assertRitualGuideTarget(page,sheet,'close',26,'reflection');
   await sheet.getByLabel('What went well? What will you take from today?',{exact:true}).click();
   assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused&&!!window.recordings.at(-1).getAttribute('src')));
@@ -99,6 +102,15 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const next=guide.locator('.guide-card').filter({has:page.getByText('Calendar & appointments',{exact:true})});
   await next.locator('summary').click();await next.getByRole('button',{name:'Listen',exact:true}).click();
   assert.ok(await stopped());assert.ok(await page.evaluate(()=>window.syntheses.at(-1).startsWith('Calendar & appointments')));
+  // People who prefer not to start bedtime can still save their review
+  // without playing anything. The removed third button was redundant.
+  await page.locator('#modal .modal-head [data-action=close-modal]').click();
+  await page.locator('[data-action=close-day-ritual]').click();
+  await sheet.getByLabel('What went well? What will you take from today?',{exact:true}).fill('A quiet evening');
+  await sheet.getByRole('button',{name:'Finish my day',exact:true}).click();
+  await sheet.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['day:2026-12-25:evening-note']),'A quiet evening');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['day:2026-12-25:ritual-closed']),'true');
   assert.deepEqual(errors,[]);
   console.log(name+': Close recorded audio at all 3 entry points, exact concise summary, support for one-tap ritual guide, speaker/Stop, offline range and no overlapping audio; Open and other TTS remain intact');
   await page.close();
