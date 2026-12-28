@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import manifest from '../functions/lib/audio-assets.js';
 import {onAudioRequest,parseAudioRange} from '../functions/lib/audio-delivery.js';
+import {isDevelopmentAudioBuild} from '../scripts/externalize-approved-audio.mjs';
 const path=Object.keys(manifest)[0],entry=manifest[path],size=entry.size;
 test('only approved audio can be fetched; same-origin paths and verified full content are preserved',async()=>{
  const requests=[],bucket={get:async(k,options)=>{requests.push({k,options});return {size,customMetadata:{sha256:entry.sha256},body:new Uint8Array(options?.range?.length||size)};},head:async()=>({size,customMetadata:{sha256:entry.sha256}})};
@@ -23,15 +24,14 @@ test('no storage binding preserves development delivery; corrupt or missing obje
  assert.equal((await onAudioRequest({request:req,env:{RINGBOUND_AUDIO:{get:async()=>({size,customMetadata:{sha256:'wrong'}})}}})).status,503);
 });
 
-test('only known existing release assets can transfer, with digest and conditional write',async()=>{
- const requests=[],bytes=new Uint8Array(size);let object=null;const bucket={
-  get:async()=>object,
-  put:async(key,body,opts)=>{assert.equal(key,entry.key);assert.equal(body.byteLength,size);assert.equal(opts.sha256,entry.sha256);assert.equal(opts.onlyIf.etagDoesNotMatch,'*');requests.push(key);object={size,customMetadata:opts.customMetadata,body:bytes};return {};}
- };
- const env={RINGBOUND_AUDIO:bucket,RINGBOUND_AUDIO_MIGRATE:'1',ASSETS:{fetch:async req=>{assert.equal(new URL(req.url).pathname,'/'+path);return new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':String(size)}})}}};
- const response=await onAudioRequest({request:new Request('https://example.test/'+path),env,next:()=>new Response('static')});
- assert.equal(response.status,200);assert.equal(requests.length,1);
- await onAudioRequest({request:new Request('https://example.test/'+path),env,next:()=>new Response('static')});
- assert.equal(requests.length,1);
- assert.equal((await onAudioRequest({request:new Request('https://example.test/arbitrary.mp3'),env})).status,404);
+test('missing development binding fails closed; only exact development builds omit audio',async()=>{
+ const req=new Request('https://unbound-development.pages.dev/'+path);
+ assert.equal((await onAudioRequest({request:req,env:{},next:()=>new Response('static')})).status,503);
+ assert.equal((await onAudioRequest({request:req,env:{RINGBOUND_AUDIO:{get:async()=>{throw Error('unavailable')}}}})).status,503);
+ const env={CF_PAGES:'1',CF_PAGES_BRANCH:'development/filofax-refinement-20261017',CF_PAGES_URL:'https://1234.unbound-development.pages.dev'};
+ assert.equal(isDevelopmentAudioBuild(env),true);
+ assert.equal(isDevelopmentAudioBuild({...env,CF_PAGES_BRANCH:'main'}),false);
+ assert.equal(isDevelopmentAudioBuild({...env,CF_PAGES_URL:'https://unbound-stable.pages.dev'}),false);
+ assert.equal(isDevelopmentAudioBuild({...env,CF_PAGES_URL:'https://unbound-development.pages.dev.example.com'}),false);
+ assert.equal(isDevelopmentAudioBuild({}),false);
 });

@@ -5,6 +5,7 @@ import {sourceRelease,verifyPackagedGraph,renderServiceWorker} from './release-a
 import {verifyPrivacyRelease} from './privacy-release-check.mjs';
 import {assembleStreamingSpeech} from './assemble-streaming-speech.mjs';
 import {assemblePrivateSpeechModel} from './assemble-private-speech-model.mjs';
+import {externalizeApprovedAudio} from './externalize-approved-audio.mjs';
 
 verifyPrivacyRelease();
 const {version}=JSON.parse(await readFile('package.json','utf8'));
@@ -71,6 +72,7 @@ await copyFile('a_clean_warmly_lit_top_down_angled_overhead_stil.webp','_site/a_
 
 // All offline URLs must be real output files. The generated bundles are
 // leaves; their internal source imports were inlined by esbuild.
+await externalizeApprovedAudio('_site',process.env);
 const packaged=await verifyPackagedGraph('_site',version,graph);
 await writeFile('_site/sw.js',renderServiceWorker(graph.worker,packaged.urls,version));
 if(graph.changes.size)console.log('Build generated canonical versions for '+graph.changes.size+' files. Run npm run bump -- '+version+' to sync the source copies.');

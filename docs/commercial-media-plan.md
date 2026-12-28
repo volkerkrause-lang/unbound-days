@@ -5,8 +5,8 @@ The current published build has 33 MP3s, 110,903,221 bytes (105.8 MiB). The Nigh
 
 The repository has a large amount of other artwork and optional on-device recognition model assets. They are not pretext for moving customer content to a company-owned bucket. Existing artwork, personal cloud and local-first flows remain untouched.
 
-## Proposed use of Cloudflare R2 (requires owner approval)
-Cloudflare's ordinary CDN service can restrict disproportionately audio-heavy delivery. Use an R2 Standard storage bucket specifically for released audio. The Cloudflare account currently reports R2 not enabled. Do not enable a paid service or checkout before explicit consent. R2 is usage-billed, not an unconditional hard-spend-cap free service.
+## Approved use of Cloudflare R2
+Cloudflare's ordinary CDN service can restrict disproportionately audio-heavy delivery. Use an R2 Standard storage bucket specifically for released audio. The owner enabled R2 and created the private development bucket on 28 December 2026. All 33 approved recordings were verified byte-for-byte through the bound R2 routes before removing duplicate Pages output. This does not authorize further purchases. R2 is usage-billed, not an unconditional hard-spend-cap free service.
 
 Current official R2 monthly included usage: 10 GB storage, 1m class A writes, 10m class B reads, free egress. Existing audio occupies roughly 0.111 GB (about 1.1% of the included storage). One upload per known content digest, no repeated uploads on ordinary app deploys. As of the announced January 2027 pricing change, additional Standard storage costs $0.0185/GB-month and reads $0.36/million beyond included usage (USD, rounded to billing units; tax/exchange excluded). Small beta should be within free usage. Example 40k monthly active × 20 listening days × 1 play × 3 object reads = 2.4m reads/month, within R2's included reads. Heavy usage 10 plays/day = 24m reads, $5.04 for excess R2 reads, not counting any other service. This is an illustrative scenario, not a guarantee; seek/playback varies by browser, and public abuse and all other account usage affect billing.
 
