@@ -1,8 +1,8 @@
-import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.453';
-import {diaryDate,diaryToday} from './diary.js?v=0.4.453';
-import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.453';
-import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.453';
-import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.453';
+import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.454';
+import {diaryDate,diaryToday} from './diary.js?v=0.4.454';
+import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.454';
+import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.454';
+import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.454';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>crypto.randomUUID();
 const clone=v=>structuredClone(v);
@@ -295,7 +295,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   document.querySelector('.rb-diary-print')?.remove();generation++;key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];undo.clear();redo.clear();pendingWrite=null;recoveryCode='';prefs=diaryPrefs();currentId='';view='cover';clearTimeout(idleTimer);cleanupUrls();lockPending=false;refresh();
  }
  function leave(){finishCoverAnimation();dictationDismiss();if(voice&&(!protectedDiary()||!prefs.lockOnLeave))void stopVoice();if(key&&protectedDiary()&&prefs.lockOnLeave)void lock();else if(key){void flush().catch(()=>{});cleanupUrls();}}
- function dispose(){finishCoverAnimation();lifecycle.abort();generation++;clearTimeout(saveTimer);clearTimeout(letteringTimer);pendingLettering=false;clearTimeout(syncTimer);clearTimeout(idleTimer);dictationDismiss();key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];pendingCopy=null;pendingWrite=null;recoveryCode='';binding?.abort();cleanupUrls();if(voice){try{voice.stream.getTracks().forEach(t=>t.stop());voice.recorder.stop();}catch{}voice=null;}}
+ function dispose(){finishCoverAnimation();lifecycle.abort();generation++;clearTimeout(saveTimer);clearTimeout(letteringTimer);pendingLettering=false;clearTimeout(syncTimer);clearTimeout(idleTimer);dictationDismiss();key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];pendingCopy=null;pendingWrite=null;recoveryCode='';binding?.abort();cleanupUrls();if(voice){try{voice.stream.getTracks().forEach(t=>t.stop());voice.recorder.stop();}catch{}voice=null;}return op;}
  function open(day=diaryToday()){setTimer();disclosures.set('navigation',false);selectionDate=diaryDate(day)?day:diaryToday();view='cover';message='';void initialize().then(()=>{if(rootNow?.isConnected)refresh();});return true;}
  function requestCopy({date,sections,sourceId,strokes=[]}){pendingCopy={date,sections:sections.map(s=>({...s,selected:true})),sourceId,strokes};selectionDate=date;view=key?'copy':'cover';if(loaded&&!config)void setupNoLock().catch(e=>status(e.message));return true;}
  function openDate(day){selectionDate=day;requestedDate=true;const e=orderedDiaryEntries(records.values()).find(x=>x.date===day);if(key&&e){currentId=e.id;pageIndex=0;view='write';requestedDate=false;}else view='cover';return true;}
@@ -471,7 +471,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   let source=file;if(/^image\//.test(file.type)&&file.size<=16*1024*1024){try{source=await optimiseImage(file,cover?imageProfiles.cover:imageProfiles.attachment);}catch{/* keep original if compression fails */}}
   if(!isCurrent(g))throw Error('Diary locked.');
   const ref={id,name:String(file.name||'Memory').slice(0,160),type:source.type||'application/octet-stream',size:source.size,caption:'',frame:'print',align:'centre',width:'full',cloud:null};
-  const blob=await encryptMedia(key,config.id,id,source);await storage.put('media:'+id,blob);if(!isCurrent(g))throw Error('Diary locked.');
+  const blob=await encryptMedia(key,config.id,id,source);if(!isCurrent(g))throw Error('Diary locked.');await storage.put('media:'+id,blob);if(!isCurrent(g))throw Error('Diary locked.');
   if(cover){prefs.coverPhoto=ref;prefs.useCoverPhoto=true;await queuePersonalisation({immediate:true});}
   else{const e=records.get(target),p=e?.pages.find(x=>x.id===pageId);if(!p)throw Error('Page changed. Your encrypted file remains in local storage.');p.media.push(ref);await updateEntry(e);}
   status('Encrypted attachment saved on this device');if(media?.connected?.()&&blob.size<=16*1024*1024)void uploadRef(ref,target,pageId,cover).catch(()=>{});return ref;

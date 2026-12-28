@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.453';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.454';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
@@ -390,10 +390,13 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flushDraft, 100);
   };
+  let draftWrites=Promise.resolve();
   const flushDraft = () => {
-    if (busy || discarding) return;
+    if (busy || discarding) return draftWrites;
     clearTimeout(saveTimer); value.text = field.value;
-    draftStore('put', draftKey, value).then(() => showState('Draft saved on this device')).catch(() => showState('Draft recovery is unavailable'));
+    const draft={...value};
+    draftWrites=draftWrites.then(()=>draftStore('put',draftKey,draft)).then(()=>showState('Draft saved on this device')).catch(()=>showState('Draft recovery is unavailable'));
+    return draftWrites;
   };
   const flushWhenHidden = () => { if (document.visibilityState === 'hidden') flushDraft(); };
   document.addEventListener('visibilitychange', flushWhenHidden);
@@ -467,8 +470,8 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
     if (Object.hasOwn(labels,action)) { chooseDestination(action); return; }
     if (/^date-[017]$/u.test(action)) { dueDate.value=captureDateIn(new Date(),Number(action.slice(-1))); return; }
     if (action === 'view-notes') {
-      flushDraft();
-      if (standalone) { await draftStore('put',draftKey,value).catch(()=>{}); location.href='./?quickNotes=1'; }
+      const saved=flushDraft();
+      if (standalone) { await saved; location.href='./?quickNotes=1'; }
       else onViewNotes?.();
       return;
     }
@@ -480,7 +483,7 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
       clearTimeout(saveTimer);
       dictation?.stop();
       button.disabled = true;
-      try { await draftStore('delete', draftKey); } catch {
+      try { await draftWrites; await draftStore('delete', draftKey); } catch {
         discarding = false;
         button.disabled = false;
         showState('This capture could not be discarded. Try again.');
@@ -529,7 +532,7 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
       dictation?.stop();
       try {
         const result = await onSave({ ...value, draftKey, target });
-        await draftStore('delete', draftKey).catch(()=>{});
+        await draftWrites; await draftStore('delete', draftKey).catch(()=>{});
         if(result?.listId && target?.kind==='shopping'){
           shoppingReceipt = result;
           const itemCount = target.titles.length;
@@ -575,5 +578,5 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
   fileInput.addEventListener('change',()=>{const file=fileInput.files?.[0];fileInput.value='';void addPhoto(file);});
   fitTextArea();
   update();
-  return { destroy() { destroyed = true; clearTimeout(successCloseTimer); if (!busy && !discarding) flushDraft(); else clearTimeout(saveTimer); document.removeEventListener('visibilitychange', flushWhenHidden); window.removeEventListener('pagehide', flushDraft); window.visualViewport?.removeEventListener('resize', fitOnViewportChange); dictation?.dismiss(); if (imageUrl) URL.revokeObjectURL(imageUrl); } };
+  return { destroy({discard=false}={}) { destroyed = true; clearTimeout(successCloseTimer); if (!discard && !busy && !discarding) flushDraft(); else clearTimeout(saveTimer); document.removeEventListener('visibilitychange', flushWhenHidden); window.removeEventListener('pagehide', flushDraft); window.visualViewport?.removeEventListener('resize', fitOnViewportChange); dictation?.dismiss(); if (imageUrl) URL.revokeObjectURL(imageUrl); return draftWrites; } };
 }

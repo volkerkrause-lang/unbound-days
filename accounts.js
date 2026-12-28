@@ -1,5 +1,6 @@
-import {accountConfig} from './account-config.js?v=0.4.453';
-import {authStorage,googleLoginOptions,googleIdentityLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.453';
+import {accountConfig} from './account-config.js?v=0.4.454';
+import {deviceAccountDeleted} from './account-device-cleanup.js?v=0.4.454';
+import {authStorage,googleLoginOptions,googleIdentityLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.454';
 let providerCredentials=null,providerAccount='';
 const identityOnlyKey='ringbound-google-identity-signup-v1';
 function clearIdentityOnly(){try{sessionStorage.removeItem(identityOnlyKey);}catch{}}
@@ -17,7 +18,7 @@ let sdkError='';
 export let localOnlyAuth=false;
 if(configured){
  try{
- const {createClient}=await import('./supabase-client.js?v=0.4.453');
+ const {createClient}=await import('./supabase-client.js?v=0.4.454');
  const key='sb-'+new URL(accountConfig.supabaseUrl).hostname.split('.')[0]+'-auth-token';
  const readExisting=()=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
  const before=readExisting();
@@ -25,12 +26,14 @@ if(configured){
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')clearGoogleCredentials();if(session?.user?.id===user?.id&&event==='TOKEN_REFRESHED'){localOnlyAuth=false;}});
  const {data,error}=await client.auth.getSession();
  if(error){user=localUserAfterAuthOutage({error,before,after:readExisting()});if(!user)throw error;localOnlyAuth=true;sdkError='Notebook account service unavailable; local notebook retained.';}else user=data.session?.user||null;
+ if(user&&deviceAccountDeleted(user.id)){user=null;localOnlyAuth=false;clearGoogleCredentials();try{await client.auth.signOut({scope:'local'});}catch{}}
  // The persisted session already identifies the local account scope. Verify it
  // in the background so a network round trip cannot hold the notebook screen.
  if(user&&navigator.onLine&&!localOnlyAuth){
   const sessionUser=user;
   client.auth.getUser().then(async result=>{
    if(result.error){if(result.error.status===401||result.error.status===403){if(user?.id===sessionUser.id)user=null;await client.auth.signOut({scope:'local'});return;}throw result.error;}
+   if(deviceAccountDeleted(sessionUser.id)){user=null;clearGoogleCredentials();return;}
    user=result.data.user;verified=true;
   }).catch(e=>{sdkError=e.message;/* retain the scoped offline session if verification is unavailable */});
  }

@@ -1,9 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.453';
-import * as Accounts from './accounts.js?v=0.4.453';
-import {accountConfig} from './account-config.js?v=0.4.453';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.453';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.453';
-import {resolveConflict} from './sync.js?v=0.4.453';
+import {settingsHeading} from './feature-help.js?v=0.4.454';
+import * as Accounts from './accounts.js?v=0.4.454';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.454';
+import {accountConfig} from './account-config.js?v=0.4.454';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.454';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.454';
+import {resolveConflict} from './sync.js?v=0.4.454';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -11,7 +12,7 @@ export const accountPrivacySummary=()=>`<details class="hub-details account-priv
  <li>For weather, Ringbound uses a chosen city or an approximate device location with its forecast provider.</li>
  <li>Back up and export your notebook. A browser's local storage can be cleared, and not every personal cloud file is included in an export.</li>
  <li>Shared notes are accessible to the people you invite or give a sharing link to. Keep sensitive information in private notes.</li>
- <li>You can request account deletion from My Account. Device copies and personal cloud backups may need separate removal.</li></ul>
+ <li>You can request account deletion from My Account. This also clears known private copies on this browser and keeps a minimal local deletion receipt to prevent stale sign-ins. Copies on other devices, exports and personal cloud backups may need separate removal.</li></ul>
  <p>Questions about your data or need help? Email <a href="mailto:support@ringbound.uk">support@ringbound.uk</a>. Please do not send passwords or sensitive notebook contents by email.</p>
  <p>Ringbound is currently a development preview. The full commercial privacy notice and terms will be provided before launch.</p>
  </div></details>`;
@@ -132,7 +133,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   el.innerHTML=`<strong>${esc(labels[state]||'Cloud sync not confirmed')}</strong>`;
  }
  async function deleteForm(){
-  openModal('Delete account',`<p>Export your notebook first. This permanently deletes your live cloud account and planner. Legacy guest notebooks and separate Google backups are retained.</p><button class="secondary" id="delete-export">Export notebook</button><form id="account-form"><label>Type DELETE<input name="confirmation" required pattern="DELETE" autocomplete="off"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><p>Google-only account? Use a password reset email first to set a password.</p><div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">Delete account permanently</button></form>`);
+  openModal('Delete account',`<p>Export your notebook first. This permanently deletes your live cloud account and clears its private copies on this device. Other devices may still hold offline copies. Files and backups in your own cloud, exported files, and legacy guest notebooks are retained.</p><button class="secondary" id="delete-export">Export notebook</button><form id="account-form"><label>Type DELETE<input name="confirmation" required pattern="DELETE" autocomplete="off"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><p>Google-only account? Use a password reset email first to set a password.</p><div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">Delete account permanently</button></form>`);
   document.querySelector('#delete-export').onclick=exportNotebook;
   let captchaToken='';if(accountConfig.captchaSiteKey){await loadCaptcha();window.turnstile.render('#account-captcha',{sitekey:accountConfig.captchaSiteKey,callback:token=>captchaToken=token});}
   document.querySelector('#account-form').onsubmit=e=>{e.preventDefault();run(async()=>{
@@ -140,9 +141,14 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    // Do not freeze editing until credentials have been checked by the backend.
    const {error}=await Accounts.client.functions.invoke('delete-account',{body:{password:f.get('password'),captchaToken}});
    if(error)throw Error('Account was not deleted. '+error.message);
-   stopped=true;sync.stop();lock();await finishLocal();
-   for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.453');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   stopped=true;sync.stop();
+   let cleanupWarning=false;try{markDeviceAccountDeleted(bootId);}catch{cleanupWarning=true;}
+   try{const stopping=lock({deleting:true});const settled=await Promise.allSettled([finishLocal(),stopping]);cleanupWarning||=settled.some(r=>r.status==='rejected');}catch{cleanupWarning=true;}
+   try{
+    const outcome=await eraseAccountDeviceData(bootId);cleanupWarning||=!outcome.complete;
+   }catch{cleanupWarning=true;}
+   if(cleanupWarning)alert('Your cloud account was deleted, but some copies on this device could not be cleared. Close other Ringbound tabs and remove this site’s data if needed. Clearing site data also removes other local notebooks on this browser, so export those first.');
+   await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
