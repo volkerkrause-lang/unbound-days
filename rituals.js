@@ -80,9 +80,16 @@ const compareChange=(a,b)=>(Date.parse(a?.updatedAt)||0)-(Date.parse(b?.updatedA
 export function ritualsWithDeletionReceipts(habits=[],trash=[]){
  let result=habits;
  for(const r of trash){
-  if(r?.collection!=='habits'||!r.item?.id||habits.some(h=>h.id===r.item.id)||result.some(h=>h.id===r.item.id))continue;
+  if(r?.collection!=='habits'||!r.item?.id)continue;
+  const index=result.findIndex(h=>h.id===r.item.id),existing=result[index];
+  const time=r.time||'1970-01-01T00:00:00Z',receipt={deleted:true,updatedAt:time,deviceId:''};
+  // Old builds physically removed records and sometimes already resurrected
+  // them. A known deletion receipt still governs an active old record, unless
+  // there is a newer explicit presence decision. Keep its latest fields/ticks.
+  if(existing?.presenceChange&&compareChange(existing.presenceChange,receipt)>=0)continue;
   if(result===habits)result=[...habits];
-  result.push(setRitualPresence(structuredClone(r.item),true,r.time||'1970-01-01T00:00:00Z'));
+  const retired=setRitualPresence(structuredClone(existing||r.item),true,time);
+  if(index<0)result.push(retired);else result[index]=retired;
  }
  return result;
 }

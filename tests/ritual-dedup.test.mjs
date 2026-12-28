@@ -55,3 +55,16 @@ test('overlapping daily and phased interval duplicates with older starts are gro
  assert.equal(rows[1].completionChanges?.['2026-12-21'],undefined);
  assert.equal(rows[1].startDate,earlier);
 });
+
+test('known historical trash receipt retires an already resurrected row but never undoes a newer explicit restore',()=>{
+ const old=make('a'),current={...old,checks:[earlier,day]};
+ const receipt={collection:'habits',item:old,time:day+'T08:00:00Z'};
+ const repaired=ritualsWithDeletionReceipts([current],[receipt]);
+ assert.equal(repaired[0].deleted,true);assert.deepEqual(repaired[0].checks,[earlier,day]);assert.equal(current.deleted,undefined);
+ const base={habits:[],trash:[]},stale={habits:[current],trash:[receipt]},clean={habits:[current],trash:[]};
+ assert.equal(activeRituals(mergeNotebook(base,stale,clean).data.habits).length,0);
+ assert.equal(activeRituals(mergeNotebook(base,clean,stale).data.habits).length,0);
+ const restored=setRitualPresence(copy(current),false,day+'T09:00:00Z','tablet');
+ assert.equal(ritualsWithDeletionReceipts([restored],[receipt])[0].deleted,false);
+ assert.equal(activeRituals(mergeNotebook(base,stale,{habits:[restored],trash:[]}).data.habits).length,1);
+});
