@@ -1,5 +1,5 @@
-// Manual opt-in diagnostic: downloads the public English model; no microphone
-// or account access. Tests genuine local ONNX inference on a public speech test.
+// Manual opt-in diagnostic: tests the bundled public English model locally.
+// No microphone, account access or real user recording. Use synthetic speech.
 import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -7,7 +7,8 @@ const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4217/';
 const policy=(await readFile('_headers','utf8')).match(/Content-Security-Policy: (.*)/)[1];
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process']});
 try{
- const page=await browser.newPage({serviceWorkers:'block'});
+ const page=await browser.newPage({serviceWorkers:'block'}),external=[];
+ await page.context().route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===new URL(base).origin)return r.continue();external.push(u.hostname);return r.abort();});
  page.on('console',msg=>console.log('browser:',msg.text().slice(0,300)));
  page.on('request',r=>{if(r.url().includes('huggingface.co'))console.log('model:',new URL(r.url()).pathname);});
  page.on('requestfailed',r=>console.log('failed:',r.url(),r.failure()?.errorText));
@@ -30,4 +31,5 @@ try{
  },{base,input});
  console.log('Transcription:',result);
  if(input)assert.match(result,/fellow Americans|country/i);else assert.equal(result,'model ready');
+ assert.deepEqual(external,[],'speech model must not contact external services');
 }finally{await browser.close();}

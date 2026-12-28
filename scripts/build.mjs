@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {mkdir,copyFile,cp,rm,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,copyFile,cp,rm,readFile,writeFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {sourceRelease,verifyPackagedGraph,renderServiceWorker} from './release-assets.mjs';
 import {verifyPrivacyRelease} from './privacy-release-check.mjs';
@@ -25,10 +25,14 @@ await assembleStreamingSpeech('_site/speech/vosk');
 await copyFile('docs/VOSK_APACHE_2_LICENSE.txt','_site/speech/vosk/LICENSE.txt');
 await assemblePrivateSpeechModel('speech-model','_site/speech/models/Xenova/whisper-tiny.en');
 await build({entryPoints:['local-speech-worker.mjs'],outfile:'_site/speech/runtime-worker.mjs',bundle:true,format:'esm',platform:'browser',minify:true});
-for(const entry of ['ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.jsep.wasm','ort-wasm-simd-threaded.jsep.mjs']){
- await copyFile('node_modules/onnxruntime-web/dist/'+entry,'_site/speech/'+entry);
+for(const entry of ['ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs']){
+ const source='node_modules/onnxruntime-web/dist/'+entry;
+ if((await stat(source)).size>25*1024*1024)throw Error('Speech CPU runtime exceeds Pages asset size limit');
+ await copyFile(source,'_site/speech/'+entry);
 }
 await copyFile('node_modules/@huggingface/transformers/LICENSE','_site/speech/TRANSFORMERS-LICENSE');
+await copyFile('node_modules/@huggingface/tokenizers/LICENSE','_site/speech/TOKENIZERS-LICENSE');
+await copyFile('node_modules/@huggingface/jinja/LICENSE','_site/speech/JINJA-LICENSE');
 await copyFile('docs/THIRD_PARTY_PRIVATE_SPEECH.md','_site/speech/THIRD_PARTY_PRIVATE_SPEECH.md');
 await mkdir('_site/ocr/lang',{recursive:true});
 await mkdir('_site/ocr',{recursive:true});

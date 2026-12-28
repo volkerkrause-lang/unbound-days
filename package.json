@@ -1,6 +1,6 @@
 {
   "name": "unbound-days",
-  "version": "0.4.456",
+  "version": "0.4.457",
   "private": true,
   "type": "module",
   "scripts": {
@@ -35,7 +35,7 @@
     "test:browser:nightfall": "node scripts/nightfall-browser-smoke.mjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.8.1",
+    "@huggingface/transformers": "4.4.0",
     "@supabase/supabase-js": "2.117.3",
     "@tesseract.js-data/eng": "^1.0.0",
     "esbuild": "0.28.2",
@@ -47,5 +47,10 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.9",
     "playwright": "1.61.1"
+  },
+  "overrides": {
+    "vosk-browser": {
+      "uuid": "11.1.1"
+    }
   }
 }
