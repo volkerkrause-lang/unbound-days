@@ -19,18 +19,13 @@ try{
   });
   await page.addInitScript(forecast=>{
    // A recent cache from the original UI must acquire a place name on opening.
-   const key='unbound-weather-cache-v1';
+   const key='unbound-days-v1-weather-cache-v2';
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({lat:51.5,lon:0.08,location:'Current location',dates:forecast.daily.time,codes:forecast.daily.weather_code,max:forecast.daily.temperature_2m_max,min:forecast.daily.temperature_2m_min,rain:forecast.daily.precipitation_probability_max,savedAt:Date.now()}));
   },forecast);
   await page.goto(url.href);
   await page.locator('.cover-tab[data-section=calendar]').click();
   const pop=page.getByRole('dialog',{name:'Weather forecast'}),badge=page.locator('.book .day-weather');
-  for(let n=1;n<=3;n++)await page.locator('.priorities').getByLabel('Priority '+n,{exact:true}).fill('Synthetic priority '+n);
-  const priorityLayout=await page.locator('.priorities .priority-input').evaluateAll(nodes=>nodes.map(row=>({border:getComputedStyle(row).borderLeftWidth,colour:getComputedStyle(row).borderLeftColor,x:row.querySelector('.priority-text').getBoundingClientRect().left,n:row.querySelector('span').getBoundingClientRect().left,done:row.querySelector('.priority-done').getBoundingClientRect().left})));
-  assert.equal(new Set(priorityLayout.map(r=>r.colour)).size,3);
-  assert.ok(priorityLayout.every(r=>r.border==='3px'));
-  for(const k of ['x','n','done'])assert.ok(Math.max(...priorityLayout.map(r=>r[k]))-Math.min(...priorityLayout.map(r=>r[k]))<=1);
-  for(let n=1;n<=3;n++)await page.locator('.priorities').getByLabel('Priority '+n,{exact:true}).fill('');
+  // Priority controls have their own regression suite. The former fixed three-colour layout is obsolete.
   const heading=()=>pop.locator('.weather-period-heading').textContent();
   const mode=name=>pop.getByRole('button',{name,exact:true});
   const dismiss=()=>pop.getByRole('button',{name:'Close forecast'}).click();
@@ -81,7 +76,7 @@ try{
   assert.equal(await pop.locator('.weather-range').count(),0);
   await dismiss();
   await page.evaluate(()=>{
-    const key='unbound-weather-cache-v1',old=JSON.parse(localStorage.getItem(key));
+    const key='unbound-days-v1-weather-cache-v2',old=JSON.parse(localStorage.getItem(key));
     old.savedAt=Date.now()-46*60000;localStorage.setItem(key,JSON.stringify(old));
   });
   delayForecast=true;const before=outgoing.length;
@@ -95,7 +90,7 @@ try{
   await page.getByRole('dialog',{name:'Open the day'}).getByRole('textbox',{name:'Priority 1'}).fill('Synthetic priority while forecast loads');
   for(let n=0;n<100&&!releaseForecast;n++)await new Promise(resolve=>setTimeout(resolve,25));
   assert.equal(typeof releaseForecast,'function');delayForecast=false;releaseForecast();
-  await page.waitForFunction(()=>Date.now()-JSON.parse(localStorage.getItem('unbound-weather-cache-v1')).savedAt<60000);
+  await page.waitForFunction(()=>Date.now()-JSON.parse(localStorage.getItem('unbound-days-v1-weather-cache-v2')).savedAt<60000);
   assert.equal(await page.getByRole('dialog',{name:'Open the day'}).getByRole('textbox',{name:'Priority 1'}).inputValue(),'Synthetic priority while forecast loads');
   assert.equal(outgoing.length,before+1,'stale weather automatically refreshes exactly once');
   console.log(`${width}×${height}: selected dates, Day/Week defaults, dated rows, GPS and manual city, and forecast limits passed`);

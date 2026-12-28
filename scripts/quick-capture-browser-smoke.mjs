@@ -198,7 +198,7 @@ try{
  page.once('dialog',dialog=>dialog.accept());
  await page.locator('[data-qc-action="cancel"]').click();
  await page.locator('.quick-capture-closed').waitFor();
- const discardedDraft=await page.evaluate(()=>new Promise((resolve,reject)=>{const request=indexedDB.open('unbound-quick-capture',1);request.onerror=()=>reject(request.error);request.onsuccess=()=>{const tx=request.result.transaction('drafts');const get=tx.objectStore('drafts').get('capture');get.onsuccess=()=>resolve(get.result);get.onerror=()=>reject(get.error)}}));
+ const discardedDraft=await page.evaluate(()=>new Promise((resolve,reject)=>{const request=indexedDB.open('unbound-quick-capture',1);request.onerror=()=>reject(request.error);request.onsuccess=()=>{const tx=request.result.transaction('drafts');const get=tx.objectStore('drafts').get(JSON.stringify(['unbound-days-v1','capture']));get.onsuccess=()=>resolve(get.result);get.onerror=()=>reject(get.error)}}));
  assert.equal(discardedDraft,undefined,'confirmed Cancel removes the unsaved recovery copy');
  // Keep the four destinations in reach at the narrowest supported phone width.
  await page.setViewportSize({width:320,height:640});

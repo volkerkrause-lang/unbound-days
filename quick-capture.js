@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.449';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.450';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
@@ -206,9 +206,11 @@ export function captureItems(text,kind) {
   return (kind==='reminder' ? [text.replace(/\s+/gu,' ')] : text.split(/\n+/u)).map(stripListMarker).filter(Boolean);
 }
 
-export function mountQuickCapture({ root, shared = null, standalone = false, dictation, onSave, onClose, onViewNotes, onViewShopping, shoppingListTitle = 'Shopping List', toast, previewPromise = null }) {
+export function mountQuickCapture({ root, shared = null, scope, standalone = false, dictation, onSave, onClose, onViewNotes, onViewShopping, shoppingListTitle = 'Shopping List', toast, previewPromise = null }) {
   const mode = shared?.fromShare ? 'type' : 'dictate';
-  const draftKey = shared?.fromShare ? `share:${shared.url || shared.title || 'incoming'}` : 'capture';
+  if(typeof scope!=='string'||!scope)throw Error('Open your notebook before using Quick Notes.');
+  // Retain earlier ownerless drafts for private recovery; never load them into another account.
+  const draftKey = JSON.stringify([scope,shared?.fromShare ? `share:${shared.url || shared.title || 'incoming'}` : 'capture']);
   const sharedUrl = normaliseShareUrl(shared?.url) || '';
   const sourceHost = sharedUrl ? shareSource(sharedUrl) : '';
   const videoId = sharedUrl ? (() => { const u=new URL(sharedUrl),h=u.hostname.toLowerCase(); return h==='youtu.be'?u.pathname.split('/').filter(Boolean)[0]||'':(h==='youtube.com'||h==='www.youtube.com'||h==='m.youtube.com')?(u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?]+)/u)?.[1]||''):''; })() : '';
@@ -409,7 +411,7 @@ export function mountQuickCapture({ root, shared = null, standalone = false, dic
 
   let editedBeforeRestore = false;
   draftStore('get', draftKey).then(draft => {
-    if (!draft || editedBeforeRestore) return;
+    if (destroyed || !draft || editedBeforeRestore) return;
     value = { ...value, ...draft, sharedUrl, fromShare: !!shared?.fromShare, captureId: draft.captureId || value.captureId, previewMetadata: value.previewMetadata };
     field.value = value.text || '';
     lastKnownText = field.value;
