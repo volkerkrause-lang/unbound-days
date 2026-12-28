@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import manifest from '../functions/lib/audio-assets.json' with {type:'json'};
+import manifest from '../functions/lib/audio-assets.js';
 import {onAudioRequest,parseAudioRange} from '../functions/lib/audio-delivery.js';
 const path=Object.keys(manifest)[0],entry=manifest[path],size=entry.size;
 test('only approved audio can be fetched; same-origin paths and verified full content are preserved',async()=>{

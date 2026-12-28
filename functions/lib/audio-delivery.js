@@ -1,4 +1,4 @@
-import manifest from './audio-assets.json' with {type:'json'};
+import manifest from './audio-assets.js';
 // Keep the original paths so existing catalogue IDs, range playback,
 // verification hashes and offline downloads need not change.
 const fail=(status,message,headers={})=>new Response(message,{status,headers:{'Cache-Control':'no-store',...headers}});

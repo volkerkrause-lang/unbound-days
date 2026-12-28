@@ -1,4 +1,5 @@
-{
+// Immutable manifest of approved release audio. Plain ES module for Pages bundler compatibility.
+export default {
   "assets/meditation/guided/breath-7182afdcf7.mp3": {
     "key": "approved-audio/5a272da66de3674c9ba2b4abbf8d69025f91d755832a2ad48e37ffae0ac75fe5.mp3",
     "size": 328748,
@@ -164,4 +165,4 @@
     "size": 9357862,
     "sha256": "041c7830229b0bdcb22c7f3cb950ff8e5af07e890a6c428789c923d855f8c777"
   }
-}
+};
