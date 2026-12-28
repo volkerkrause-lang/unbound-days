@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {calendarDayHelp,settingsHelp,plannerFeatureHelp,settingsHeading,featureHelpIcon,createHelpNarrator} from '../feature-help.js';
-test('all eighteen day explanations have distinct static explanations and accessible controls',()=>{
- assert.equal(Object.keys(calendarDayHelp).length,18);
- assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,18);
+test('all nineteen day explanations have distinct static explanations and accessible controls',()=>{
+ assert.equal(Object.keys(calendarDayHelp).length,19);
+ assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,19);
  for(const [key,entry] of Object.entries(calendarDayHelp)){
   assert.ok(entry.text.length>20);
   assert.match(featureHelpIcon(key),new RegExp('data-feature-help="'+key+'"'));
@@ -58,7 +58,7 @@ test('Open the Day shares a versioned static recording and complete readable tra
  assert.match(OPEN_DAY_TRANSCRIPT.join(' '),/tasks you've set yourself for today, any reminders you've previously set, and your daily rituals/);
  assert.match(helpTranscriptMarkup(OPEN_DAY_TRANSCRIPT),/<details class="help-transcript"><summary>Read full transcript<\/summary>/);
  assert.equal(OPEN_DAY_TRANSCRIPT.filter(x=>x.trim()).length,16);
- assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','open-summary','close-summary','close']);
+ assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','open-summary','close-summary','close','meal-summary']);
 });
 
 test('static recording starts only on play, chooses Audio not TTS, pauses/resumes and cancels on stop',async()=>{
@@ -153,4 +153,13 @@ test('the Day page evening introduction is a distinct compact recording',async()
  assert.equal(calendarDayHelp['close-summary'].audio,CLOSE_DAY_SUMMARY_AUDIO);
  assert.equal(calendarDayHelp['close-summary'].compactAudio,true);
  assert.match(CLOSE_DAY_SUMMARY_TEXT,/Nightfall, Ringbound’s sleep app/);
+});
+
+test('Plan a Meal has a dedicated Day page recording without replacing the planner explanation',async()=>{
+ const {MEAL_SUMMARY_AUDIO,MEAL_SUMMARY_TEXT}=await import('../feature-help.js');
+ assert.equal(calendarDayHelp['meal-summary'].audio,MEAL_SUMMARY_AUDIO);
+ assert.equal(calendarDayHelp['meal-summary'].compactAudio,true);
+ assert.equal(calendarDayHelp['meal-summary'].text,MEAL_SUMMARY_TEXT);
+ assert.equal(calendarDayHelp.meal.audio,undefined);
+ assert.match(MEAL_SUMMARY_TEXT,/open the feature with the Meal icon/);
 });

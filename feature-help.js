@@ -1,4 +1,6 @@
 // Contextual help is static copy only: no notebook data is spoken or sent.
+export const MEAL_SUMMARY_AUDIO=new URL("./assets/narration/plan-a-meal-summary.mp3?v=8ae9f97b",import.meta.url).href;
+export const MEAL_SUMMARY_TEXT="Plan a Meal helps you choose what to cook, organise the ingredients and add the meal to your day. For more information, open the feature with the Meal icon and tap the info button.";
 export const CLOSE_DAY_SUMMARY_AUDIO=new URL("./assets/narration/close-the-day-summary.mp3?v=b4d90b51",import.meta.url).href;
 export const CLOSE_DAY_SUMMARY_TEXT="Close the Day helps you reflect on what you’ve accomplished, review what remains and bring your day to a thoughtful conclusion. It also gives you access to Nightfall, Ringbound’s sleep app. For more information, open the feature and tap the info button.";
 export const CLOSE_DAY_AUDIO=new URL("./assets/narration/close-the-day.mp3?v=716d7242",import.meta.url).href;
@@ -46,6 +48,7 @@ export const calendarDayHelp = Object.freeze({
   rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. For a habit you do several times a day, tick one box each time. Tap Progress to see weekly and monthly results, streaks and trends. Tap a ritual to edit it or use the arrow to collapse this section.'},
   agenda: {title:'On the agenda',text:'View your appointments, reminders and birthdays. Tap an entry to open or edit it. Tap a location to open Google Maps. Add an appointment to plan something new.'},
   timeline: {title:'List or Timeline',text:'Choose List for a compact schedule or Timeline to see appointments in time order. Your chosen view is remembered.'},
+  'meal-summary': {title:'Plan a Meal',text:MEAL_SUMMARY_TEXT,audio:MEAL_SUMMARY_AUDIO,compactAudio:true},
   meal: {title:'Plan a meal',text:'Choose a saved recipe, create one with your preferred AI or find one online. Schedule it for this day. Use the shopping icon to open the ingredients for your planned meals.'},
   tasks: {title:'Things to do',text:'Add, edit or tick off tasks for this day. Tasks also appear in your To-Do list. Use the arrow to collapse this section without changing any tasks.'},
   sync: {title:'Task sync check',text:'Check whether the calendar tasks on this device match the cloud, and whether Google Tasks is connected. It is a diagnostic check, not a way to complete or delete tasks.'},
