@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 // This is a fail-closed release tripwire, not a substitute for review or RLS.
-const root=fileURLToPath(new URL('../',import.meta.url));
+const root=process.env.RINGBOUND_PRIVACY_ROOT?path.resolve(process.env.RINGBOUND_PRIVACY_ROOT):fileURLToPath(new URL('../',import.meta.url));
 const forbiddenNames=/(?:^|\/)(?:\.env(?:\.[^/]+)?|(?:private[-_])?(?:credentials|secrets|account[-_]export|notebook[-_]backup|personal[-_]backup)\.(?:json|csv|txt)|[^/]+\.(?:pem|p12|pfx|sqlite3?|db|xlsx|key))$/i;
 const credentialPatterns=[
  ['private key',/-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/],
@@ -37,9 +37,11 @@ export function inspectContent(file,source){
  }
  return [...new Set(hits)];
 }
-export function verifyPrivacyRelease(){
- const files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
- if(!files.length||!files.includes('budget-planner.js'))throw Error('Privacy release check requires a Git checkout and budget module.');
+export function verifyPrivacyRelease({staged=false,tree=null,requireBudget=true}={}){
+ if(tree&&!/^[a-f0-9]{40}$/.test(tree))throw Error('Expected a full commit hash.');
+ const args=tree?['ls-tree','-r','--name-only','-z',tree]:['ls-files','-z'];
+ const files=execFileSync('git',args,{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+ if(!files.length||(requireBudget&&!files.includes('budget-planner.js')))throw Error('Privacy release check requires a Git checkout and budget module.');
  const issues=[];
  for(const file of files){
   if(forbiddenNames.test(file)){issues.push([file,'private export or credential filename']);continue;}
@@ -47,10 +49,17 @@ export function verifyPrivacyRelease(){
   const absolute=path.join(root,file);
   // Files in the published graph and tracked tests/docs are checked; large binary
   // media is not parsed. Never print matched content or credential values.
-  if(statSync(absolute).size>12*1024*1024)continue;
-  for(const label of inspectContent(file,readFileSync(absolute,'utf8')))issues.push([file,label]);
+  const ref=tree?tree+':'+file:staged?':'+file:null;
+  // Read the exact object being committed or pushed, not a newer working file.
+  const size=ref?Number(execFileSync('git',['cat-file','-s',ref],{cwd:root,encoding:'utf8'})):statSync(absolute).size;
+  if(size>12*1024*1024)continue;
+  const source=ref?execFileSync('git',['show',ref],{cwd:root,encoding:'utf8',maxBuffer:13*1024*1024}):readFileSync(absolute,'utf8');
+  for(const label of inspectContent(file,source))issues.push([file,label]);
  }
  if(issues.length){for(const [file,rule] of issues)console.error('Privacy check:',file,'—',rule);throw Error('Privacy release blocked; review flagged files privately.');}
  console.log('Privacy release checks passed for '+files.length+' tracked files.');
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))verifyPrivacyRelease();
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const treeAt=process.argv.indexOf('--tree');
+ verifyPrivacyRelease({staged:process.argv.includes('--staged'),tree:treeAt<0?null:process.argv[treeAt+1],requireBudget:!process.argv.includes('--allow-no-budget')});
+}
