@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -38,14 +39,25 @@ async function sync(page){
  await page.waitForFunction(()=>document.querySelector('.mp-cookbook-cloud [data-mp-cloud-status]')?.textContent==='Cookbook synced privately with Google Drive.');
 }
 try{
- const recipes=[recipe('a','Rice'),recipe('b','Soup'),recipe('c','Salad')];
+ const recipes=[recipe('a','Rice'),recipe('b','Soup'),{...recipe('c','Salad'),image:'data:image/jpeg;base64,'+readFileSync(new URL('../assets/recipe-thai-red-curry-paste.jpg',import.meta.url)).toString('base64')}];
  const phone=await device(390,844,recipes),ipad=await device(834,1194,[]),desktop=await device(1440,1024,[recipes[0]]);
- await sync(phone.page);assert.equal(uploads,3);
- await sync(ipad.page);await sync(desktop.page);assert.equal(uploads,3);
+ await sync(phone.page);assert.equal(uploads,4);
+ await sync(ipad.page);
+ // Desktop uses the compact sync button directly in Day page meal editor.
+ await desktop.page.locator('.bookmark-today').click();
+ await desktop.page.getByRole('button',{name:'Plan a meal',exact:true}).click();
+ const editor=desktop.page.locator('.meal-event-form');
+ await editor.locator('[data-mp-calendar-sync]').click();
+ await desktop.page.waitForFunction(()=>document.querySelector('.meal-event-form [data-mp-cloud-status]')?.textContent==='Cookbook synced privately with Google Drive.');
+ assert.equal(await editor.locator('[data-meal-pick-recipe]').count(),3);
+ await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+ await desktop.page.locator('.section-tabs [data-section=goals]').click();
+ await desktop.page.locator('[data-library-open=meal-week]').click();
+ assert.equal(uploads,4);
  for(const {page,errors} of [phone,ipad,desktop]){
   assert.equal(await page.locator('.mp-recipe-card').count(),3);
   const local=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
-  assert.deepEqual(local.tasks.map(t=>t.id),['kept']);assert.deepEqual(errors,[]);
+  assert.deepEqual(local.tasks.map(t=>t.id),['kept']);assert.equal(JSON.parse(local.entries['meal-planner:data']).recipes.find(r=>r.id==='c').image,recipes[2].image);assert.deepEqual(errors,[]);
  }
  console.log('Cookbook sync: phone, iPad and desktop, three recipes only, no duplicates; notebook tasks preserved.');
 }finally{await browser.close();}

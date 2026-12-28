@@ -67,6 +67,7 @@ jobs:
           run_check "Expanded priorities" npm run test:browser:priority-expansion
           run_check "Close the Day unfinished priorities" node scripts/close-day-priorities-smoke.mjs
           run_check "Day meal section" npm run test:browser:day-meals
+          run_check "Private cookbook sync" node scripts/cookbook-cloud-smoke.mjs
           run_check "Diary integration" npm run test:browser:diary
           run_check "Nightfall responsive playback" node scripts/nightfall-browser-smoke.mjs
           run_check "Nightfall verified offline playback" env NIGHTFALL_OFFLINE_TEST=1 UNBOUND_TEST_LAYOUT=small-phone node scripts/nightfall-browser-smoke.mjs

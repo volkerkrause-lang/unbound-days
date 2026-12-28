@@ -1,12 +1,12 @@
-import {shoppingCaptureItems} from './quick-capture.js?v=0.4.439';
-import {pageDictation} from './dictation.js?v=0.4.439';
-import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.439';
-import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.439';
-import {featureHelpIcon} from './feature-help.js?v=0.4.439';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.439';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.439';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.439';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.439';
+import {shoppingCaptureItems} from './quick-capture.js?v=0.4.440';
+import {pageDictation} from './dictation.js?v=0.4.440';
+import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.440';
+import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.440';
+import {featureHelpIcon} from './feature-help.js?v=0.4.440';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.440';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.440';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.440';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.440';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 export const recipeCategories=['Breakfast','Lunch','Dinner','Snacks','Desserts','Uncategorised'];
@@ -231,7 +231,7 @@ export function createMealPlanner({getState,save,saveEntries,cookbookSync,render
     return `<div class="wide mp-cookbook-choice" data-meal-picker><div class="mp-cookbook-heading"><span>📖 My cookbook</span><small data-meal-picker-count>${count} saved recipe${count===1?'':'s'}</small></div>
       <select name="mealRecipeId" ${required?'required':''} class="mp-native-recipe" aria-hidden="true" tabindex="-1"><option value="">Choose a saved recipe</option>${recipeOptions(recipeId,recipes)}</select>
       <details data-meal-picker-disclosure ${!recipeId&&count?'open':''}><summary><span data-meal-picker-title>${esc(recipe?.title||'Choose a saved recipe')}</span><span aria-hidden="true">⌄</span></summary><label class="mp-meal-search" ${count<6?'hidden':''}>Find a saved recipe<input type="search" data-meal-picker-search placeholder="Search recipes" data-no-writing-tools></label><div class="mp-picker-rows" data-meal-picker-rows>${recipePickerRows(recipes,recipeId)}</div></details>
-      <p class="mp-picker-message" data-meal-picker-message role="status"></p>${cookbookSync?`<small data-mp-cloud-status>${esc(cookbookSync.status()||'Manage private cookbook sync in My cookbook.')}</small>`:''}</div>`;
+      <p class="mp-picker-message" data-meal-picker-message role="status"></p>${cookbookSync?`<div class="mp-calendar-cloud"><button type="button" data-mp-cloud-sync data-mp-calendar-sync aria-label="Sync cookbook with Google Drive" title="Sync cookbook with Google Drive">↻ Sync recipes</button><small data-mp-cloud-status role="status">${esc(cookbookSync.status()||'')}</small></div>`:''}</div>`;
   }
   function filterCalendarRecipes(input){
     const query=input.value.trim().toLowerCase();
