@@ -4,6 +4,7 @@ import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js
 import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.439';
 import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.439';
 import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.439';
+import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe} from './cookbook-cloud.js?v=0.4.439';
 import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.439';
 import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.439';
 import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.439';
@@ -868,7 +869,7 @@ function save(options = {}) {
 // Pilot: Flashcard Studio acknowledges the IndexedDB transaction first.
  // Keep the legacy cache as a compatibility/recovery copy while old builds exist.
 const saveLearningEntries = (changes) => saveNotebookPatch(changes, {}, {mirrorFirst:true});
-async function saveNotebookPatch(changes, settingChanges = {}, {mirrorFirst=false}={}) {
+async function saveNotebookPatch(changes, settingChanges = {}, {mirrorFirst=false,localOnly=false}={}) {
   if (accountLocked || storageCorrupt || externalChange || pendingNotebookPatch) return false;
   const notebook = state,
     storageKey = KEY,
@@ -900,7 +901,7 @@ async function saveNotebookPatch(changes, settingChanges = {}, {mirrorFirst=fals
     applyNotebookPatch(settings, settingChanges);
     if (!(Date.parse(notebook.savedAt) >= Date.parse(savedAt))) notebook.savedAt = savedAt;
     storageError = false;
-    queueSavedNotebook({ skipGoogleTaskSync: true });
+    queueSavedNotebook({skipGoogleTaskSync:true,skipDriveBackup:localOnly,skipAccountSync:localOnly});
   };
   const data = next(),
     generation = ++saveGeneration;
@@ -11571,10 +11572,72 @@ const packing = PackGo.createPackingController({
     plannerPage = key;
   },
 });
+// Optional personal Drive cookbook transport; only runs for the enabled
+// local notebook and original connected Google identity.
+let cookbookBusy=false,cookbookTimer=0,cookbookLast=0,cookbookWait=0,cookbookOwner='',cookbookMessage='';
+const cookbookChoiceKey=()=>KEY+'-cookbook-drive-sync-v1';
+function cookbookChoice(){try{return JSON.parse(localStorage.getItem(cookbookChoiceKey())||'null');}catch{return null;}}
+function cookbookStatus(message){
+ if(message!==undefined)cookbookMessage=message;
+ document.querySelectorAll('[data-mp-cloud-status]').forEach(el=>el.textContent=cookbookMessage||'Saved on this device');
+ document.querySelectorAll('[data-mp-cloud-sync]').forEach(el=>{el.disabled=cookbookBusy;el.textContent=cookbookChoice()?.enabled?'Sync now':'Enable cookbook sync';});
+ document.querySelectorAll('[data-mp-cloud-pause]').forEach(el=>el.hidden=!cookbookChoice()?.enabled);
+}
+function queueCookbookSync(changed=false){
+ if(!cookbookChoice()?.enabled||document.hidden)return;
+ if(cookbookOwner!==KEY){cookbookOwner=KEY;cookbookLast=0;cookbookWait=0;cookbookMessage='';}
+ if(changed){clearTimeout(cookbookTimer);cookbookTimer=0;}
+ if(cookbookTimer||cookbookBusy)return;
+ cookbookTimer=setTimeout(()=>{cookbookTimer=0;void runCookbookSync();},Math.max(changed?1500:4000,cookbookWait-Date.now(),changed?0:120000-(Date.now()-cookbookLast)));
+}
+async function runCookbookSync(manual=false){
+ if(cookbookBusy||accountLocked||externalChange||storageCorrupt||!manual&&!cookbookChoice()?.enabled)return;
+ const scope=KEY,existing=cookbookChoice();
+ if(!navigator.onLine){cookbookStatus('Offline · recipes stay on this device.');return;}
+ if(manual&&!existing?.enabled&&!confirm('Sync your cookbook privately through your connected Google Drive? Enable cookbook sync on your other devices using the same account.'))return;
+ cookbookBusy=true;cookbookStatus('Checking your private cookbook in Drive…');
+ const active=()=>scope===KEY&&!accountLocked&&!externalChange&&!storageCorrupt;let repaint=false;
+ try{
+  const session=await cookbookDriveSession(active),drive=await openCookbookDrive(session,scope);
+  if(existing?.namespace&&existing.namespace!==drive.namespace)throw Error('Reconnect the original Google account to sync this cookbook.');
+  if(!active())return;
+  if(!existing?.enabled)localStorage.setItem(cookbookChoiceKey(),JSON.stringify({enabled:true,namespace:drive.namespace}));
+  const cache=cookbookCache(scope),current=()=>active()&&session.active()&&cookbookChoice()?.enabled&&cookbookChoice()?.namespace===drive.namespace;
+  const result=await syncCookbook({drive,cache,entries:()=>active()?state.entries:{},active:current,apply:async(k,expected,value)=>{
+   if(!current())return false;
+   const raw=state.entries[cookbookKey],updated=applyCookbookRecipe(raw,k,expected,value);
+   if(updated===null)return false;
+   const saved=await saveNotebookPatch({[cookbookKey]:updated},{},{mirrorFirst:true,localOnly:true});if(saved)repaint=true;return saved;
+  }});
+  if(!current())return;cookbookLast=Date.now();cookbookWait=0;
+  cookbookStatus(result.conflicts?'Different recipe versions kept safely · '+result.conflicts+' need review.':result.pending?'Some recipes or photos pending · local copies kept.':'Cookbook synced privately with Google Drive.');
+  if(result.pending)cookbookWait=Date.now()+60000;
+ }catch(error){if(active()){cookbookWait=Date.now()+120000;cookbookStatus(error.message||'Cookbook sync pending · local copies kept.');}}
+ finally{
+  cookbookBusy=false;
+  if(active()){
+   if(repaint&&!modal.open&&!document.activeElement?.matches('input,textarea,select,[contenteditable]'))render();
+   else if(repaint&&modal.open&&!formDirty&&modal.querySelector('#event-form [name=mealRecipeId]'))mealPlanner.refreshCalendarCookbook(modal.querySelector('#event-form'));
+   cookbookStatus();if(manual){const panel=document.querySelector('.mp-cookbook-cloud');if(panel)panel.open=true;}queueCookbookSync();
+  }
+ }
+}
+function pauseCookbookSync(){const choice=cookbookChoice();if(choice)localStorage.setItem(cookbookChoiceKey(),JSON.stringify({...choice,enabled:false}));clearTimeout(cookbookTimer);cookbookTimer=0;cookbookStatus('Cookbook sync paused · recipes retained.');}
+function cookbookDriveSession(active){return new Promise((resolve,reject)=>{const detail={active,resolve,reject,handled:false};window.dispatchEvent(new CustomEvent('unbound:cookbook-drive-session',{detail}));if(!detail.handled)reject(Error('Connect Google Drive in Settings first.'));});}
+if(typeof window!=='undefined'){
+ window.addEventListener('unbound:cookbook-drive-session',e=>{
+  const d=e.detail;if(!d||typeof d.resolve!=='function'||typeof d.reject!=='function'||typeof d.active!=='function')return;
+  d.handled=true;const notebook=state,account=Accounts.user?.id,scope=KEY;
+  const active=()=>d.active()&&state===notebook&&Accounts.user?.id===account&&KEY===scope&&!accountLocked&&!externalChange&&!storageCorrupt;
+  Google.openPersonalBackupSession(active).then(d.resolve,d.reject);
+ });
+ window.addEventListener('online',()=>queueCookbookSync(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueCookbookSync();});
+}
 const mealPlanner = MealPlanner.createMealPlanner({
   getState: () => state,
-  save,
-  saveEntries: (changes) => saveNotebookPatch(changes),
+  save:()=>{const ok=save();if(ok)queueCookbookSync(true);return ok;},
+  saveEntries:async changes=>{const ok=await saveNotebookPatch(changes);if(ok)queueCookbookSync(true);return ok;},
+  cookbookSync:{run:()=>runCookbookSync(true),pause:pauseCookbookSync,enabled:()=>!!cookbookChoice()?.enabled,status:()=>cookbookMessage,queue:queueCookbookSync},
   render,
   esc,
   makeId: id,

@@ -41,6 +41,7 @@ const ASSETS=[
   './connection-setup.js?v=0.4.439',
   './cook-guide.css?v=0.4.439',
   './cook-guide.js?v=0.4.439',
+  './cookbook-cloud.js?v=0.4.439',
   './cover-gallery.js?v=0.4.439',
   './cover-library.js?v=0.4.439',
   './custom-form-finish.css?v=0.4.439',

@@ -332,3 +332,7 @@
 @media(max-width:360px){
   .meal-event-form .modal-footer button{padding-inline:6px;font-size:12px}
 }
+.mp-cookbook-cloud{margin-top:12px;padding:10px 12px;border:1px solid #cdd8c8;background:#f1f5ed;border-radius:10px;color:#405b43;font-size:.85rem}
+.mp-cookbook-cloud summary{cursor:pointer;font-weight:650}
+.mp-cookbook-cloud p{margin:8px 0;line-height:1.35}
+.mp-cookbook-cloud [hidden]{display:none!important}
