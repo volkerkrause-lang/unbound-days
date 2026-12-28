@@ -1,9 +1,9 @@
-import {settingsHeading} from './feature-help.js?v=0.4.448';
-import * as Accounts from './accounts.js?v=0.4.448';
-import {accountConfig} from './account-config.js?v=0.4.448';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.448';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.448';
-import {resolveConflict} from './sync.js?v=0.4.448';
+import {settingsHeading} from './feature-help.js?v=0.4.449';
+import * as Accounts from './accounts.js?v=0.4.449';
+import {accountConfig} from './account-config.js?v=0.4.449';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.449';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.449';
+import {resolveConflict} from './sync.js?v=0.4.449';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -11,6 +11,7 @@ export const accountPrivacySummary=()=>`<details class="hub-details account-priv
  <li>Back up and export your notebook. A browser's local storage can be cleared, and not every personal cloud file is included in an export.</li>
  <li>Shared notes are accessible to the people you invite or give a sharing link to. Keep sensitive information in private notes.</li>
  <li>You can request account deletion from My Account. Device copies and personal cloud backups may need separate removal.</li></ul>
+ <p>Questions about your data or need help? Email <a href="mailto:support@ringbound.uk">support@ringbound.uk</a>. Please do not send passwords or sensitive notebook contents by email.</p>
  <p>Ringbound is currently a development preview. The full commercial privacy notice and terms will be provided before launch.</p>
  </div></details>`;
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
@@ -140,7 +141,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.448');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.449');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
