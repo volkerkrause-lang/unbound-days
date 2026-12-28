@@ -27,7 +27,7 @@ async function populateApprovedObject(context,entry,url){
    const bytes=await asset.arrayBuffer();if(bytes.byteLength!==entry.size)return false;
    // R2 validates the digest on PUT; the write is conditional and does not
    // overwrite an already-present object. No browser bytes are accepted.
-   await bucket.put(entry.key,bytes,{onlyIf:{etagDoesNotMatch:'*'},sha256:entry.sha256,
+   await bucket.put(entry.key,bytes,{onlyIf:{etagDoesNotMatch:'*'},sha256:entry.sha256,storageClass:'Standard',
     httpMetadata:{contentType:'audio/mpeg'},customMetadata:{sha256:entry.sha256}});
    return true;
   })().finally(()=>transfers.delete(entry.key));

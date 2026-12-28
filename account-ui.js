@@ -1,9 +1,9 @@
-import {settingsHeading} from './feature-help.js?v=0.4.451';
-import * as Accounts from './accounts.js?v=0.4.451';
-import {accountConfig} from './account-config.js?v=0.4.451';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.451';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.451';
-import {resolveConflict} from './sync.js?v=0.4.451';
+import {settingsHeading} from './feature-help.js?v=0.4.452';
+import * as Accounts from './accounts.js?v=0.4.452';
+import {accountConfig} from './account-config.js?v=0.4.452';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.452';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.452';
+import {resolveConflict} from './sync.js?v=0.4.452';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -142,7 +142,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.451');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.452');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
