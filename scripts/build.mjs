@@ -2,9 +2,11 @@ import {build} from 'esbuild';
 import {mkdir,copyFile,cp,rm,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {sourceRelease,verifyPackagedGraph,renderServiceWorker} from './release-assets.mjs';
+import {verifyPrivacyRelease} from './privacy-release-check.mjs';
 import {assembleStreamingSpeech} from './assemble-streaming-speech.mjs';
 import {assemblePrivateSpeechModel} from './assemble-private-speech-model.mjs';
 
+verifyPrivacyRelease();
 const {version}=JSON.parse(await readFile('package.json','utf8'));
 const graph=await sourceRelease('.',version);
 // Only the generated output directory is removed, never source or notebook storage.
