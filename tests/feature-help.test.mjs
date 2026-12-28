@@ -186,3 +186,17 @@ test('Detailed Meal Planner guide has the approved recording, exact script and t
  assert.equal(MEAL_GUIDE_CUES.length,16);assert.ok(MEAL_GUIDE_CUES.every((v,i)=>i===0?v.at===0:v.at>MEAL_GUIDE_CUES[i-1].at&&v.at<58.25825));
  assert.equal(ritualNarrationCue('meal-guide',20.1).target,'ai-copy');assert.equal(ritualNarrationCue('meal-guide',52.4).target,'shopping-date');
 });
+
+test('To-Do, Planning Tools and Notes use distinct verified static recordings and timed steps',async()=>{
+ const m=await import('../feature-help.js'),{readFile}=await import('node:fs/promises'),{createHash}=await import('node:crypto');
+ for(const [id,url,hash,cues] of [
+ ['todo-guide',m.TODO_GUIDE_AUDIO,'ee1bd3bc15df67f323380aa25da6035f77993ba0a13ec4a7d13157db9a5cd864',m.TODO_GUIDE_CUES],
+ ['planning-guide',m.PLANNING_GUIDE_AUDIO,'80a2d319cc3f5889d2662dcb5d558fd8318afa6a9b2c2e453b08a7260af74363',m.PLANNING_GUIDE_CUES],
+ ['notes-guide',m.NOTES_GUIDE_AUDIO,'e5b203ebb7abf0a60735ef5170eb0bc1145353fd30e4773801c7acbbea9ba3f1',m.NOTES_GUIDE_CUES]
+ ]){
+  assert.equal(createHash('sha256').update(await readFile(new URL(url))).digest('hex'),hash);
+  assert.equal(m.plannerFeatureHelp[id].audio,url);assert.equal(m.PAGE_GUIDES[id].cues,cues);
+  assert.ok(cues.every((cue,i)=>i===0?cue.at===0:cue.at>cues[i-1].at));
+  assert.equal(m.ritualNarrationCue(id,cues.at(-1).at).target,cues.at(-1).target);
+ }
+});

@@ -22710,3 +22710,35 @@ button.narration-icon-button[hidden]{display:none!important}
 .todo-demo-card [data-todo-demo-action]{cursor:default}
 .todo-demo-card .ritual-guide-pointer{grid-column:1/-1;min-width:0}
 @media(max-width:480px){.todo-guide-heading>strong{font-size:1rem}.todo-guide-heading .todo-guide-link{font-size:.73rem}.todo-guide-demo{padding-inline:3px}.todo-demo-card{padding:10px}.todo-demo-card .ritual-frequency-options button{flex:1 1 auto}}
+
+#app .todo-guide-heading button.todo-guide-link{display:inline-flex;flex:0 0 auto;min-width:0;width:auto;height:auto;min-height:40px;white-space:nowrap;justify-content:center;gap:6px;padding:4px 9px;border:1px solid #b6c7af;border-radius:20px;background:#eff5e9;color:#41634c;font:600 .8rem var(--ui)}
+@media(max-width:480px){#app .todo-guide-heading button.todo-guide-link{font-size:.73rem}}
+.todo-guide-heading:has(.ritual-header-stop) .todo-guide-link{display:none!important}
+.page-guide-sheet [data-notes-demo-hidden]{display:none!important}
+.planning-guide-about{margin:8px 0;padding:9px;border:1px solid #d6c3a2;border-radius:10px;background:#fff7e7}
+.planning-guide-about[hidden]{display:none!important}
+.planning-guide-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.planning-guide-access article{padding:12px;background:#eef4e7;border:1px solid #c9d5bf;border-radius:8px;color:#3c5c43;min-width:0}
+.planning-guide-access article:nth-of-type(2){background:#f1e9f6;color:#614c71;border-color:#d5c6de}
+.planning-guide-access p{margin:5px 0 0;font:.84rem/1.4 var(--ui)}
+.notes-guide-demo{display:grid;gap:12px;color:#4a5846;min-width:0;padding:3px 5px 15px}
+.notes-guide-demo [hidden]{display:none!important}
+.notes-guide-card{min-width:0;border:1px solid #d7c9ac;border-radius:9px;background:#fcf5e6;padding:13px;overflow-wrap:anywhere}
+.notes-guide-card h3,.notes-guide-card p{margin:0 0 7px}
+.notes-guide-card h3{font:600 1.14rem var(--serif)}
+.notes-guide-actions,.notes-guide-write{display:flex;flex-wrap:wrap;gap:6px;padding:5px 0}
+.notes-guide-actions button,.notes-guide-write span{border:1px solid #c3d0b9;border-radius:7px;background:linear-gradient(#f5f8ee,#dbe8d3);padding:8px;min-height:36px;font:600 .78rem var(--ui);color:#45614a}
+.notes-guide-actions button:nth-child(2){background:linear-gradient(#fbf1de,#e8d2aa);color:#755b32;border-color:#d3bd91}
+.notes-guide-actions button:nth-child(3){background:linear-gradient(#e9edf7,#ced8e8);color:#485a76;border-color:#c2ccdf}
+.notes-guide-paper{background:#fffaf0}
+.notes-guide-example{padding:15px 12px;min-height:140px;background:repeating-linear-gradient(to bottom,#fff9e9 0,#fff9e9 29px,#ddd0b9 30px);font:1.25rem/1.7 var(--hand);border:1px solid #dac9a6;border-radius:8px;color:#4a4735}
+.notes-guide-example svg{display:block;width:110px;height:80px;margin-left:auto}
+.notes-guide-collections{background:#edf2e6;border-color:#c6d3bf}
+.notes-guide-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.notes-guide-library>div{border:1px solid #c4d2ba;border-radius:8px;padding:9px;background:#fffdf6;min-width:0}
+.notes-guide-library>div>p{margin:.45rem 0 0;font:.82rem var(--ui);border-top:1px solid #eee4d4;padding-top:6px}
+.notes-guide-library small{font-weight:400}
+.notes-guide-revisit{margin-top:8px;padding:12px;border-radius:8px;background:#fffdf8;display:grid;gap:3px;border:1px solid #dbd7c8}
+@media(max-width:440px){.page-guide-sheet .todo-guide-heading>strong{font-size:.95rem}.planning-guide-access,.notes-guide-library{grid-template-columns:1fr}.notes-guide-actions button{flex:1 1 auto}}
+
+.planning-guide-access .ritual-guide-pointer,.notes-guide-library .ritual-guide-pointer{grid-column:1/-1}

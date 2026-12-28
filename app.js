@@ -3877,6 +3877,9 @@ const taskView = createTaskView({
   identity: Google.taskIdentity,
   device: () => deviceId,
 });
+function narratedPageShell(kind,title,content){
+ return `<section class="todo-guide-sheet page-guide-sheet ${kind}-guide-sheet" data-${kind}-guide-sheet><div class="todo-guide-heading ${kind}-guide-heading"><strong>${title}</strong>${featureHelpIcon(kind+'-guide','todo-guide-link page-guide-link',{inline:true,label:'Guide & narration'})}</div><div class="todo-guide-help-slot" data-${kind}-help-slot hidden></div>${content}</section>`;
+}
 function renderSection() {
   if (section === 'calendar') {
     if (view === 'year')
@@ -3886,12 +3889,12 @@ function renderSection() {
     return renderDay();
   }
   if (section === 'tasks') return `<section class="todo-guide-sheet" data-todo-guide-sheet><div class="todo-guide-heading"><strong>To-Do List</strong>${featureHelpIcon('todo-guide','todo-guide-link',{inline:true,label:'Guide & narration'})}</div><div class="todo-guide-help-slot" data-todo-help-slot hidden></div>${taskView.html()}</section>`;
-  if (section === 'goals') return renderPlanner();
+  if (section === 'goals') {const content=renderPlanner();return content.startsWith('<div class="planner-hub planner-explore planner-library">')?narratedPageShell('planning','Explore your tools',content):content;}
   if (section === 'notes') {
     section = 'launchpad';
-    return renderLaunchpad();
+    return narratedPageShell('notes','Capture a thought',renderLaunchpad());
   }
-  if (section === 'launchpad') return renderLaunchpad();
+  if (section === 'launchpad') return narratedPageShell('notes','Capture a thought',renderLaunchpad());
   return `<div style="display:flex;justify-content:flex-end;margin-bottom:15px">${tools()}</div><div class="reflection-grid">${[
     ['personal', 'Personal goals'],
     ['work', 'Work & study goals'],
@@ -12438,6 +12441,7 @@ function plannerCatalogue() {
   return `${!query&&!category?shortcuts('My Favourites',prefs.favourites,'favourites')+shortcuts('Recently Used',prefs.recent.slice(0,4),'recent'):''}<div class="library-controls"><div class="library-filters" aria-label="Filter planning tools">${filters}</div><label class="library-sort">Sort <select data-library-sort aria-label="Sort tools"><option value="alphabetical" ${prefs.sort==='alphabetical'?'selected':''}>A–Z</option><option value="recent" ${prefs.sort==='recent'?'selected':''}>Recently used</option></select></label></div><div class="planner-catalogue-heading"><h2 class="planner-catalogue-title">${query?'Search results':category?esc(plannerCategories.find(c=>c.id===category)?.title):'All Tools'}</h2><span class="planner-result-count" role="status">${cards.length} ${cards.length===1?'tool':'tools'}</span></div>${cards.length?`<div class="planner-cards library-grid">${cards.map(form).join('')}</div>`:'<p class="empty-note">No matching applications. Try another search or choose All Tools.</p>'}${forms.length?`<details class="library-form-templates" ${query?'open':''}><summary>Ready-made planning forms <small>${forms.length}</small></summary><div class="library-form-grid">${forms.map(t=>`<button type="button" data-planner-template="${esc(t.id)}" class="library-form-card">${plannerToolIcon(t.id,t.category)}<span><strong>${esc(t.title)}</strong><small>${esc(t.summary)}</small></span></button>`).join('')}</div></details>`:''}`;
 }
 function refreshLibrary(focusSelector){
+  if(document.querySelector('[data-planning-demo]'))dayFeatureHelp.closePage();
   const catalogue=document.querySelector('#planner-catalogue');
   if(!catalogue)return;
   catalogue.innerHTML=plannerCatalogue();

@@ -320,7 +320,7 @@ const COVER_ASSETS=[
 ];
 
 const scopeURL=new URL('./',self.location.href);
-const narrationURLs=new Set(['assets/narration/open-the-day.mp3?v=580c3d04','assets/narration/open-the-day-guide.mp3?v=6e1cf7a6','assets/narration/open-the-day-summary.mp3?v=aa793f24','assets/narration/close-the-day.mp3?v=716d7242','assets/narration/close-the-day-summary.mp3?v=b4d90b51','assets/narration/plan-a-meal-summary.mp3?v=8ae9f97b','assets/narration/daily-rituals-summary.mp3?v=ad89ea17','assets/narration/meal-planner-guide.mp3?v=3a37e185'].map(asset=>new URL(asset,scopeURL).href));
+const narrationURLs=new Set(['assets/narration/open-the-day.mp3?v=580c3d04','assets/narration/open-the-day-guide.mp3?v=6e1cf7a6','assets/narration/open-the-day-summary.mp3?v=aa793f24','assets/narration/close-the-day.mp3?v=716d7242','assets/narration/close-the-day-summary.mp3?v=b4d90b51','assets/narration/plan-a-meal-summary.mp3?v=8ae9f97b','assets/narration/daily-rituals-summary.mp3?v=ad89ea17','assets/narration/meal-planner-guide.mp3?v=3a37e185','assets/narration/to-do-guide.mp3?v=ee1bd3bc','assets/narration/planning-tools-intro.mp3?v=80a2d319','assets/narration/notes-ideas-intro.mp3?v=e5b203eb'].map(asset=>new URL(asset,scopeURL).href));
 // Safari often probes audio with a Range request. Cache a single full
 // public recording on demand, and return the requested slice, so seeking
 // and playback also work offline after the first successful Listen.

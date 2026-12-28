@@ -58,6 +58,9 @@ await readFile('_site/assets/narration/close-the-day-summary.mp3');
 await readFile('_site/assets/narration/plan-a-meal-summary.mp3');
 await readFile('_site/assets/narration/daily-rituals-summary.mp3');
 await readFile('_site/assets/narration/meal-planner-guide.mp3');
+await readFile('_site/assets/narration/to-do-guide.mp3');
+await readFile('_site/assets/narration/planning-tools-intro.mp3');
+await readFile('_site/assets/narration/notes-ideas-intro.mp3');
 await cp('data','_site/data',{recursive:true});
 // The built-in wooden desk photograph is stored at repository root.
 // Cloudflare serves _site, so explicitly include this binary asset.

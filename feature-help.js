@@ -135,13 +135,50 @@ export const TODO_GUIDE_CUES=Object.freeze([
  {at:51.48,target:'calendar',label:'Your ritual on the Day page'},
  {at:56.06,target:'finish',label:'Everything has its place'}
 ]);
+export const PLANNING_GUIDE_AUDIO=new URL("./assets/narration/planning-tools-intro.mp3?v=80a2d319",import.meta.url).href;
+export const PLANNING_GUIDE_TRANSCRIPT=Object.freeze([
+ "Welcome to Planning Tools, a little treasure trove of ideas and practical tools to help you organise your life, look after yourself and make more of your time.",
+ "Some tools are included as part of Ringbound, while others are optional extras that you can try before deciding whether to purchase them for a small additional fee.",
+ "The collection will continue to grow over time, bringing you new ways to plan, learn, stay organised and enjoy the things that matter to you.",
+ "Have a little explore. You might discover something you didn't know you needed."
+]);
+export const PLANNING_GUIDE_CUES=Object.freeze([
+ {at:0,target:'intro',label:'Your library of planning tools'},
+ {at:9.98,target:'included',label:'Tools included with Ringbound'},
+ {at:12.68,target:'extras',label:'Optional extras, where offered'},
+ {at:18.84,target:'categories',label:'Explore the growing collection'},
+ {at:27.64,target:'explore',label:'Find something useful for you'}
+]);
+export const NOTES_GUIDE_AUDIO=new URL("./assets/narration/notes-ideas-intro.mp3?v=e5b203eb",import.meta.url).href;
+export const NOTES_GUIDE_TRANSCRIPT=Object.freeze([
+ "Not every thought needs a deadline. Sometimes, you simply want somewhere to capture an idea before it slips away.",
+ "In Notes and Ideas, you can write, dictate, type or draw whatever comes to mind. Keep quick thoughts in Quick Notes, or gather related ideas into collections of your own.",
+ "Come back to them whenever you like. When something inspires you, it might become the starting point for a new project, or something you decide to act upon.",
+ "Think of it as a little space for curiosity, creativity and thoughts that are not quite ready to become plans."
+]);
+export const NOTES_GUIDE_CUES=Object.freeze([
+ {at:0,target:'intro',label:'A place for your thoughts'},
+ {at:2.24,target:'capture',label:'Capture a thought or a new idea'},
+ {at:7.08,target:'writing',label:'Write, dictate or type'},
+ {at:11.48,target:'sketch',label:'Draw and sketch freely'},
+ {at:13.74,target:'quick',label:'Quick Notes'},
+ {at:15.94,target:'collections',label:'Gather ideas in collections'},
+ {at:19.46,target:'revisit',label:'Come back to your ideas'},
+ {at:21.74,target:'project',label:'Let an idea inspire a project'},
+ {at:28.12,target:'finish',label:'Room for curiosity and creativity'}
+]);
 // Additional full-page guides register a sheet, inline fallback panel, top
 // heading, cue array and isolated demo factory here. A demo returns
 // {root,scroll,advance(target),dispose()} and never mutates real notebook data.
 export const PAGE_GUIDES=Object.freeze({
- 'todo-guide':{sheet:'[data-todo-guide-sheet]',slot:'[data-todo-help-slot]',heading:'.todo-guide-heading',cues:TODO_GUIDE_CUES,create:createTodoDemonstration}
+ 'todo-guide':{sheet:'[data-todo-guide-sheet]',slot:'[data-todo-help-slot]',heading:'.todo-guide-heading',cues:TODO_GUIDE_CUES,create:createTodoDemonstration},
+ 'planning-guide':{sheet:'[data-planning-guide-sheet]',slot:'[data-planning-help-slot]',heading:'.planning-guide-heading',cues:PLANNING_GUIDE_CUES,create:createPlanningDemonstration},
+ 'notes-guide':{sheet:'[data-notes-guide-sheet]',slot:'[data-notes-help-slot]',heading:'.notes-guide-heading',cues:NOTES_GUIDE_CUES,create:createNotesDemonstration}
 });
 export const plannerFeatureHelp=Object.freeze({
+  'planning-guide':{title:'Planning Tools',text:'Explore a growing library of practical tools to plan, learn, stay organised and look after yourself. Some are included and others may be optional extras.',audio:PLANNING_GUIDE_AUDIO,transcript:PLANNING_GUIDE_TRANSCRIPT,compactAudio:true},
+  'notes-guide':{title:'Notes & Ideas',text:'Capture a thought using writing, dictation, typing or sketching. Keep it in Quick Notes or organise related ideas into collections, and revisit them whenever you like.',audio:NOTES_GUIDE_AUDIO,transcript:NOTES_GUIDE_TRANSCRIPT,compactAudio:true},
+
   'todo-guide':{title:'To-Do List',text:'Connect Google Tasks, add a dated task, set a reminder and create regular rituals. The examples show how they appear in your calendar.',audio:TODO_GUIDE_AUDIO,transcript:TODO_GUIDE_TRANSCRIPT,compactAudio:true},
   'meal-guide':{title:'Meal Planner',text:'Choose a saved recipe, create one with your AI or find one on the web. Choose meal type, portions, day and optional serving time. Save, add another or plan your shopping separately.',audio:MEAL_GUIDE_AUDIO,transcript:MEAL_GUIDE_TRANSCRIPT,compactAudio:true},
   'todo-task':{title:'Task',text:'Add something you want to get done. Choose today, tomorrow or another date to put it in the calendar, or leave the date blank to keep it only in this task list.'},
@@ -479,6 +516,41 @@ export function createTodoDemonstration(sheet){
   root.querySelector('[data-ritual-guide-target="finish"]').hidden=k!=='finish';
  },dispose(){root.remove();real.removeAttribute('data-todo-demo-hidden');real.hidden=old.hidden;real.inert=old.inert;header.dispose();if(scroll?.isConnected)scroll.scrollTop=scrollTop;}};
 }
+// Planning Tools already has a real visual library. Highlight its existing
+// artwork and controls; never assign a fictional price or entitlement to an app.
+export function createPlanningDemonstration(sheet){
+ const root=sheet?.querySelector('.planner-library');if(!root)return null;
+ const doc=sheet.ownerDocument,scroll=pageGuideScrollArea(sheet),scrollTop=scroll.scrollTop,header=pageGuideHeaderPosition(sheet,scroll);
+ header.update();const changes=[];
+ const flag=(node,key)=>{if(!node)return;changes.push([node,node.getAttribute('data-ritual-guide-target')]);node.setAttribute('data-ritual-guide-target',key);};
+ flag(root.querySelector('.planner-catalogue-heading')||root.querySelector('.library-controls'),'intro');
+ flag(root.querySelector('.library-controls'),'categories');
+ flag(root.querySelector('.library-search'),'explore');
+ const card=doc.createElement('section');card.className='planning-guide-about';card.hidden=true;card.setAttribute('aria-label','Illustration of included and optional tools');
+ card.innerHTML='<p class="ritual-demo-notice">Guide · Tool access overview</p><div class="planning-guide-access"><article data-ritual-guide-target="included"><strong>Included with Ringbound</strong><p>Tools that are part of your notebook.</p></article><article data-ritual-guide-target="extras"><strong>Optional extras</strong><p>Try available extras before deciding whether to purchase them.</p></article></div>';
+ root.querySelector('#planner-catalogue')?.before(card);root.setAttribute('data-planning-demo','');
+ return {root,scroll,advance(k){header.update();card.hidden=!['included','extras'].includes(k);},dispose(){card.remove();for(const [n,v] of changes)if(n.isConnected){if(v===null)n.removeAttribute('data-ritual-guide-target');else n.setAttribute('data-ritual-guide-target',v);}root.removeAttribute('data-planning-demo');header.dispose();if(scroll?.isConnected)scroll.scrollTop=scrollTop;}};
+}
+// Use an example note instead of touching the user's notebook or paper.
+export function createNotesDemonstration(sheet){
+ const real=sheet?.querySelector('.launchpad-layout');if(!real)return null;
+ const doc=sheet.ownerDocument,root=doc.createElement('div'),scroll=pageGuideScrollArea(sheet),scrollTop=scroll.scrollTop,header=pageGuideHeaderPosition(sheet,scroll);
+ const old={hidden:real.hidden,inert:real.inert};header.update();
+ root.className='notes-guide-demo';root.setAttribute('data-notes-demo','');root.setAttribute('aria-label','Example Notes & Ideas; nothing is saved');
+ root.innerHTML=`<p class="ritual-demo-notice" role="status">Guide mode · Example notes only</p>
+ <section class="notes-guide-card" data-ritual-guide-target="intro"><h3>Notes &amp; Ideas</h3><p>Make a little room for your next thought.</p></section>
+ <div class="notes-guide-actions" data-ritual-guide-target="capture"><button type="button" aria-disabled="true">✧ New idea</button><button type="button" aria-disabled="true">＋ Quick Notes</button><button type="button" aria-disabled="true">▤ Quick Notes &amp; Collections</button></div>
+ <div class="notes-guide-card notes-guide-paper">
+  <div class="notes-guide-write" data-ritual-guide-target="writing"><span>✎ Pen</span><span>◉ Dictate</span><span>▤ Type</span></div>
+  <div class="notes-guide-example" data-ritual-guide-target="sketch"><h3>Weekend garden ideas</h3><p>A few pots of herbs<br>Find a sunny corner.</p><svg viewBox="0 0 160 100" aria-hidden="true" fill="none" stroke="#55785a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M58 57h43l-7 35H65zM80 58V22m0 19c-27 2-30-18-45-22 24-6 37 2 45 22Zm0 5c27 2 30-18 45-22-24-6-37 2-45 22Zm0-17c-19-17-8-25 2-27 10 4 13 14-2 27Z"/><path stroke="#a47f55" d="M50 93h68"/></svg></div>
+ </div>
+ <section class="notes-guide-card notes-guide-collections" data-notes-guide-collections hidden><h3>Quick Notes &amp; Collections</h3><div class="notes-guide-library"><div data-ritual-guide-target="quick"><strong>Quick Notes <small>2</small></strong><p>Ideas for a weekend walk</p><p>Weekend garden ideas</p></div><div data-ritual-guide-target="collections"><strong>Collections</strong><p>🌿 Home &amp; garden</p><p>✦ Creative ideas</p></div></div><div class="notes-guide-revisit" data-ritual-guide-target="revisit"><strong>Weekend garden ideas</strong><small>Saved note · tap to revisit later</small></div></section>
+ <section class="notes-guide-card" data-ritual-guide-target="project" data-notes-guide-project hidden><h3>Ideas can grow</h3><p>Revisit your original thought. When you feel ready, use it to inspire a project or decide on a next step.</p></section>
+ <p class="notes-guide-card" data-ritual-guide-target="finish" hidden>Not every thought needs to become a plan.</p>`;
+ root.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('button'))e.preventDefault();});root.addEventListener('input',e=>e.stopPropagation());
+ real.hidden=true;real.inert=true;real.setAttribute('data-notes-demo-hidden','');real.after(root);
+ return {root,scroll,advance(k){header.update();root.querySelector('[data-notes-guide-collections]').hidden=!['quick','collections','revisit','project','finish'].includes(k);root.querySelector('[data-notes-guide-project]').hidden=!['project','finish'].includes(k);root.querySelector('[data-ritual-guide-target="finish"]').hidden=k!=='finish';},dispose(){root.remove();real.removeAttribute('data-notes-demo-hidden');real.hidden=old.hidden;real.inert=old.inert;header.dispose();if(scroll?.isConnected)scroll.scrollTop=scrollTop;}};
+}
 export function pageGuideScrollArea(sheet){
  const doc=sheet.ownerDocument,win=doc.defaultView;
  for(let el=sheet.parentElement;el&&el!==doc.body;el=el.parentElement){const style=win.getComputedStyle(el);if(/auto|scroll/.test(style.overflowY)&&el.clientHeight>0)return el;}
@@ -541,7 +613,7 @@ export function installFeatureHelp(doc=document,win=window) {
     const top=Math.max(0,modalRect.top,header?.bottom||0)+8,bottom=Math.min(win.innerHeight,modalRect.bottom)-8;
     const markerRect=guideMarker.getBoundingClientRect();
     const mealTargetClipped=!!demo?.scroll&&cue.target!=='save'&&target.getBoundingClientRect().bottom>bottom&&markerRect.top>top+12;
-    if(cue.target!=='intro'&&!editing&&!recentScroll&&(markerRect.top<top||markerRect.bottom+42>bottom||mealTargetClipped)){
+    if((cue.target!=='intro'||PAGE_GUIDES[anchor?.dataset.featureHelp])&&!editing&&!recentScroll&&(markerRect.top<top||markerRect.bottom+42>bottom||mealTargetClipped)){
       const reduce=win.matchMedia('(prefers-reduced-motion: reduce)').matches;
       scrollArea.scrollBy({top:markerRect.top-top-6,behavior:reduce?'instant':'smooth'});
     }
