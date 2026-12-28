@@ -17,7 +17,19 @@ test('recurring entries honor start/end dates and frequency intervals',()=>{
  assert.equal(recurrenceApplies({frequency:'Monthly',startDate:'2026-11-15',endDate:'2027-01-01'},'2027-02'),false);
  assert.equal(recurrenceApplies({frequency:'One-off'},'2026-11'),false);
 });
-// Historical personal-data fixture removed.
+test('synthetic category totals reconcile without duplicating expenditure',()=>{
+ const month={categories:[
+  {kind:'income',items:[{planned:300000,actual:300000}]},
+  {kind:'expense',items:[{planned:80000,actual:80000}]},
+  {kind:'expense',items:[{planned:25000,actual:25000}]},
+  {kind:'expense',items:[{planned:45000,actual:45000}]},
+  {kind:'expense',items:[{planned:15000,actual:15000}]},
+  {kind:'expense',items:[{planned:35000,actual:35000}]}
+ ]};
+ const result=monthTotals(month);
+ assert.equal(result.remaining,100000);
+ assert.equal(result.planned,200000);
+});
 test('transfers are excluded from cash expenditure while savings and debt are separately visible',()=>{
  const month={categories:[{kind:'income',items:[{planned:100000,actual:100000}]},{kind:'expense',items:[{planned:20000,actual:18000,flow:'cash'},{planned:5000,actual:5000,flow:'transfer'},{planned:10000,actual:10000,flow:'savings'},{planned:4000,actual:4000,flow:'debt'}]}]};
  const result=monthTotals(month);
@@ -33,7 +45,28 @@ test('CSV output quotes values safely',()=>{
  assert.match(csv,/"Home, bills","Mum ""support""",/);
 });
 
-// Historical personal-data fixture removed.
+test('new budget is a neutral zero-value template, never contains personal finances',()=>{
+ const bag={};let writes=0;
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=>'starter',now:()=>new Date(2026,8,16,12),save:()=>writes++,render:()=>{},esc:value=>String(value),toast:()=>{},schedule:()=>{}});
+ planner.initialise();
+ const data=JSON.parse(bag['budget:starter:data']),month=data.months[data.active];
+ const totals=monthTotals(month);
+ assert.equal(month.sourceFigures,null);
+ assert.ok(month.confirmed);
+ assert.equal(month.openingBalance,null);
+ assert.ok(month.categories.length>=4);
+ assert.ok(month.categories.flatMap(c=>c.items).every(row=>row.planned===0&&(!row.actual||row.actual===0)));
+ assert.equal(totals.income,0);assert.equal(totals.planned,0);
+ assert.ok(writes>0);
+ assert.doesNotMatch(planner.render(),/Check the handwritten figures/);
+});
+test('private saved budget remains byte-identical on initialization and rendering',()=>{
+ const fixture={version:1,active:'2026-09',months:{'2026-09':{name:'Private example',currency:'GBP',openingBalance:12345,confirmed:true,mode:'planned',categories:[{id:'existing',name:'Private category',kind:'income',items:[{id:'saved-item',name:'Private saved entry',planned:98765,actual:321,fixed:false,frequency:'One-off'}]}],sourceFigures:{income:98765}}},goals:[],debts:[],updatedAt:'2026-09-16T12:00:00Z'};
+ const raw=JSON.stringify(fixture),bag={'budget:private:data':raw};let writes=0;
+ const planner=createBudgetPlanner({entries:()=>bag,form:()=>'private',now:()=>new Date(2026,8,16,12),save:()=>{writes++;return true;},render:()=>{},esc:String,toast:()=>{},schedule:()=>{}});
+ planner.initialise();planner.render();
+ assert.equal(bag['budget:private:data'],raw);assert.equal(writes,0);
+});
 test('savings reduce available money but are not counted as expenditure',()=>{
  const totals=monthTotals({categories:[{kind:'income',items:[{planned:200000,actual:200000}]},{kind:'expense',items:[{planned:50000,actual:40000,flow:'cash'},{planned:30000,actual:20000,flow:'savings'}]}]});
  assert.equal(totals.planned,50000);assert.equal(totals.savings,30000);assert.equal(totals.remaining,120000);assert.equal(totals.actualCashflow,140000);
@@ -228,7 +261,20 @@ test('a rejected notebook save rolls the budget back instead of showing an unsav
  }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
 });
 
-// Historical personal-data fixture removed.
+test('a failed budget deletion leaves the saved entry visible and offers no false Undo state',()=>{
+ const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
+ try{const bag={},messages=[];let allowSave=true;const planner=createBudgetPlanner({entries:()=>bag,form:()=>'blocked-delete',now:()=>new Date(2026,8,16,12),save:()=>allowSave,render:()=>{},toast:m=>messages.push(m)});
+  planner.initialise();
+  const before=bag['budget:blocked-delete:data'],rent=JSON.parse(before).months['2026-09'].categories.flatMap(category=>category.items).find(item=>item.name==='Housing');
+  allowSave=false;
+  planner.handle({budgetAction:'remove',budgetItem:rent.id});
+  assert.equal(bag['budget:blocked-delete:data'],before,'the old durable budget remains intact');
+  assert.match(planner.render(),/value="Housing"/,'the entry is restored in the visible planner');
+  assert.doesNotMatch(planner.render(),/data-budget-action="undo-delete"/,'no Undo is offered for an uncommitted deletion');
+  assert.equal(messages.length,1);
+ }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
+});
+
 test('budget initialisation waits for the first cloud read instead of seeding over remote data',async()=>{
  const previousDocument=globalThis.document;globalThis.document={querySelector:()=>null};
  try{let resolveReady;const ready=new Promise(resolve=>resolveReady=resolve),bag={},remote={version:1,active:'2026-11',months:{'2026-11':{name:'November',categories:[{id:'bills',name:'Bills',kind:'expense',items:[{id:'rent-cloud',name:'Rent from cloud',planned:88000,frequency:'Monthly'}]}]}},goals:[],debts:[]};

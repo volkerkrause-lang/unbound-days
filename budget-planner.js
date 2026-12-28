@@ -1,5 +1,5 @@
-import {projectDebt,debtOverview,repaymentTimeline,monthlyRepayment} from './debt-tracker.js?v=0.4.445';
-import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js?v=0.4.445';
+import {projectDebt,debtOverview,repaymentTimeline,monthlyRepayment} from './debt-tracker.js?v=0.4.446';
+import {paydayCycleTimeline as weekdayPaydayTimeline,paydayBalanceAt} from './payday-cycle.js?v=0.4.446';
 const FREQUENCIES=['One-off','Weekly','Fortnightly','Every four weeks','Monthly','Quarterly','Every six months','Annually','Custom'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const uuid=()=>crypto.randomUUID();
@@ -120,10 +120,20 @@ function dateInMonth(value,month){if(!value)return value;const [, ,day]=value.sp
 function category(name,kind,items=[],extra={}){
  return {id:uuid(),name,kind,colour:'',icon:'',collapsed:false,archived:false,items,...extra};
 }
+// Never ship a real person's finances as application defaults. The generic
+// zero-value template is used only when there is no saved budget; parse()
+// continues to preserve every existing private notebook budget.
 function starterMonth(month){
- return blankMonth('Monthly budget');
+ return {name:monthName(month)+' budget',currency:'GBP',openingBalance:null,confirmed:true,mode:'simple',categories:[
+  category('Income','income',[item('Income',0)]),
+  category('Home','expense',[item('Housing',0,{fixed:true})]),
+  category('Household bills','expense',[item('Household bill',0,{fixed:true})]),
+  category('Everyday spending','expense',[item('Groceries',0)]),
+  category('Transport','expense',[item('Travel',0)]),
+  category('Savings','expense',[item('Savings',0,{flow:'savings'})]),
+  category('Other','expense',[item('Other expense',0)])
+ ],sourceFigures:null};
 }
-
 function blankMonth(label){
  return {name:label,currency:'GBP',openingBalance:null,confirmed:true,mode:'simple',categories:[
  category('Income','income',[]),category('Fixed commitments','expense',[]),
