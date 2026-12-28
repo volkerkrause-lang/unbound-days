@@ -23,7 +23,8 @@ jobs:
         timeout-minutes: 5
         run: npx playwright install chromium
       - name: Verify browser regressions independently
-        timeout-minutes: 20
+        # The full device and audio regression suite now exceeds 20 minutes.
+        timeout-minutes: 30
         if: startsWith(github.ref, 'refs/heads/development/')
         run: |
           node server.mjs &
