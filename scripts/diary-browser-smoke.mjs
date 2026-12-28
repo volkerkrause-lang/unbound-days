@@ -84,6 +84,17 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.ok(controls.every(b=>b.icon&&!b.text&&b.rect.height>=44&&b.rect.width>=44&&Math.abs(b.rect.top-controls[0].rect.top)<1));
   const submenu=await book.locator('.rb-control-submenu>summary').evaluateAll(list=>list.map(b=>({icon:!!b.querySelector('svg'),top:b.getBoundingClientRect().top,right:b.getBoundingClientRect().right})));
   assert.ok(submenu.every(b=>b.icon&&Math.abs(b.top-submenu[0].top)<1&&b.right<=width+1),'compact submenu row');
+  const groupGeometry=()=>book.locator('.rb-control-submenus').evaluate(el=>{const panel=el.getBoundingClientRect();return [...el.querySelectorAll(':scope > details > summary')].map(b=>{const r=b.getBoundingClientRect();return {x:r.left-panel.left,y:r.top-panel.top,w:r.width,h:r.height,colour:getComputedStyle(b).backgroundImage};});});
+  const stable=await groupGeometry();assert.equal(new Set(stable.map(x=>x.colour)).size,5,'distinct metallic colours');
+  for(const group of ['writing-format','handwriting','media','page-options','diary-navigation']){
+   await disclose(group);await page.waitForFunction(()=>document.querySelectorAll('.rb-control-submenu[open]').length===1);
+   const placed=await groupGeometry();
+   assert.ok(placed.every((r,i)=>['x','y','w','h'].every(k=>Math.abs(r[k]-stable[i][k])<=1)),name+' '+group+' stays in place: '+JSON.stringify(placed));
+   if(group==='writing-format'&&['desktop','small-phone'].includes(name))await page.screenshot({path:'/tmp/rb442-toolbar-'+name+'.png'});
+  }
+  await book.locator('.rb-control-submenu[open] > summary').click();
+  assert.equal(await book.locator('.rb-control-submenu[open]').count(),0);
+
   if(name==='small-phone')await page.screenshot({path:'/tmp/rb439-diary-controls.png'});
 
   await book.locator('[data-book-page-picker]').click();assert.equal(await book.locator('[data-book-new-paper]').inputValue(),'cream');assert.equal(await book.locator('[data-book-new-rule]').inputValue(),'lined');
@@ -93,11 +104,17 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await go('add-page');await pageCount.filter({hasText:'Page 3 / 3'}).waitFor();assert.equal(await book.locator('.rb-active-page.paper-cotton.rule-squared').count(),1);
   await goConfirmed('remove-page');assert.equal(pageConfirmations,1);assert.equal(await pageCount.innerText(),'Page 3 / 3');allowPageRemoval=true;await goConfirmed('remove-page');await pageCount.filter({hasText:'Page 2 / 2'}).waitFor();assert.equal(pageConfirmations,2);
   await go('undo');await pageCount.filter({hasText:'Page 2 / 3'}).waitFor();await go('redo');await pageCount.filter({hasText:'Page 2 / 2'}).waitFor();
+  await expectBar(true);await toggle();await expectBar(false);
+  await selectField(field);assert.ok(await row.isVisible());const priorText=await field.inputValue();
+  await tap(book.locator('.rb-page-date'));await row.waitFor({state:'hidden'});assert.equal(await field.inputValue(),priorText);
+  await selectField(field);await row.waitFor();await tap(row.locator('[data-diary-hide-writing]'));await row.waitFor({state:'hidden'});
+  await selectField(field);await row.waitFor();await page.keyboard.press('Escape');await row.waitFor({state:'hidden'});
   // Opening and closing the independent page toolbox must not interrupt
   // recording, conceal Stop or alter the selected target.
   await startSpeech(field,'First private thought');const trackCount=await page.evaluate(()=>window.localTracks.length);if(touch)await toggle();else{await header.focus();await page.keyboard.press('Space');}await expectBar(true);assert.ok(await dict.isVisible());
   assert.equal(await page.evaluate(()=>window.localTracks.at(-1).stopped),false);assert.equal(await row.locator('[data-diary-control-status]').innerText(),'Listening');
-  await speech('First private thought continued');assert.match(await field.inputValue(),/continued/i);if(touch)await toggle();else await page.keyboard.press('Space');await expectBar(false);assert.equal(await page.evaluate(()=>window.localTracks.length),trackCount);assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');await stopSpeech();
+  await speech('First private thought continued');assert.match(await field.inputValue(),/continued/i);
+  if(touch)await toggle();else await page.keyboard.press('Space');await expectBar(false);assert.equal(await page.evaluate(()=>window.localTracks.length),trackCount);assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');await tap(book.locator('.rb-page-date'));assert.ok(await dict.isVisible());assert.equal(await page.evaluate(()=>window.localTracks.at(-1).stopped),false);await stopSpeech();
   await dictate(field,'Second private thought');assert.match(await field.inputValue(),/First private thought.*Second private thought/i);
   await dictate(title,'Temporary title');assert.match(await title.inputValue(),/Temporary title/i);assert.ok(!(await field.inputValue()).toLowerCase().includes('temporary title'));
   await title.fill('Private Christmas memory');await saved();

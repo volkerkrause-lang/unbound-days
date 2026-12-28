@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.441';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.442';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
