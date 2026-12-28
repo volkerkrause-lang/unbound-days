@@ -175,3 +175,14 @@ test('Day page Daily Rituals uses the exact approved compact audio without alter
  assert.equal(createHash('sha256').update(await readFile(new URL(RITUALS_SUMMARY_AUDIO))).digest('hex'),'ad89ea17b9c28bf0fbdb2244cd78d34b2a38422556e625355fe41ee17b9d93d1');
  assert.equal(plannerFeatureHelp['todo-ritual'].audio,undefined);
 });
+
+test('Detailed Meal Planner guide has the approved recording, exact script and timed cue order',async()=>{
+ const {MEAL_GUIDE_AUDIO,MEAL_GUIDE_TRANSCRIPT,MEAL_GUIDE_CUES,MEAL_SUMMARY_AUDIO,plannerFeatureHelp,ritualNarrationCue}=await import('../feature-help.js');
+ const bytes=await (await import('node:fs/promises')).readFile(new URL(MEAL_GUIDE_AUDIO));
+ assert.equal((await import('node:crypto')).createHash('sha256').update(bytes).digest('hex'),'3a37e185df861ff50e4c62e1173f33f30e643a3563446d9a77fb3ec31e390cbf');
+ assert.match(MEAL_GUIDE_AUDIO,/3a37e185$/);assert.notEqual(MEAL_GUIDE_AUDIO,MEAL_SUMMARY_AUDIO);
+ assert.equal(plannerFeatureHelp['meal-guide'].audio,MEAL_GUIDE_AUDIO);assert.equal(plannerFeatureHelp['meal-guide'].transcript,MEAL_GUIDE_TRANSCRIPT);
+ assert.equal(MEAL_GUIDE_TRANSCRIPT.join(' ').replace('mealtimes','meal times').split(/\s+/).length,171);
+ assert.equal(MEAL_GUIDE_CUES.length,16);assert.ok(MEAL_GUIDE_CUES.every((v,i)=>i===0?v.at===0:v.at>MEAL_GUIDE_CUES[i-1].at&&v.at<58.25825));
+ assert.equal(ritualNarrationCue('meal-guide',20.1).target,'ai-copy');assert.equal(ritualNarrationCue('meal-guide',52.4).target,'shopping-date');
+});

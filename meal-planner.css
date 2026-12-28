@@ -356,7 +356,8 @@
 /* The guided Meal Planner occupies the same dedicated scroll row; the actual
    editor stays mounted and untouched, with its inputs and drafts intact. */
 .meal-guide-heading{flex:none;display:flex;justify-content:flex-end;margin:0 0 5px}
-.meal-guide-heading .meal-guide-link{display:inline-flex;gap:6px;align-items:center;padding:4px 9px;border:1px solid #b6c7af;border-radius:20px;color:#41634c;min-height:36px;width:auto;background:#eff5e9;font:600 .8rem var(--ui)}
+.meal-guide-heading .meal-guide-link{display:inline-flex;flex:0 0 auto;gap:6px;align-items:center;justify-content:center;padding:4px 9px;border:1px solid #b6c7af;border-radius:20px;color:#41634c;min-height:40px;min-width:0;width:auto;height:auto;white-space:nowrap;background:#eff5e9;font:600 .8rem var(--ui)}
+#modal:has(.meal-guide-demo) .meal-guide-heading{display:none!important}
 .meal-guide-heading .meal-guide-link svg{width:20px;height:20px;flex:none}
 .meal-guide-help-slot{flex:none;max-height:40vh;overflow:auto}
 .meal-guide-help-slot[hidden],#event-form[data-meal-demo-hidden]{display:none!important}
@@ -377,3 +378,10 @@
 .meal-demo-shopping [data-meal-demo-shopping-date]{display:grid;gap:6px;padding:8px;background:#eef3e8;border:1px solid #d1dbc8;border-radius:8px}
 .meal-demo-shopping [data-meal-demo-shopping-date][hidden]{display:none!important}
 #modal .meal-guide-help-slot .feature-help-inline{position:static;inset:auto;z-index:auto;width:100%;min-width:0;max-width:none;max-height:none;overflow:visible;box-sizing:border-box;padding:7px 9px;border-radius:9px}
+
+@media(max-width:390px){
+ .meal-guide-demo .mp-picker-row{grid-template-columns:30px minmax(0,1fr) 12px;min-height:42px;padding:5px 6px;gap:6px;font-size:.78rem}
+ .meal-guide-demo .mp-picker-placeholder{width:30px;height:30px}
+ .meal-guide-demo .mp-picker-row small{font-size:.7rem}
+ .meal-guide-demo .mp-picker-title{font-size:.82rem}
+}
