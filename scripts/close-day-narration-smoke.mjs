@@ -23,7 +23,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const tap=locator=>touch?locator.tap():locator.click();
   await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const closeURL=new URL('assets/narration/close-the-day.mp3?v=1a9d3cc2',base).href,openURL=new URL('assets/narration/open-the-day.mp3?v=580c3d04',base).href;
+  const closeURL=new URL('assets/narration/close-the-day.mp3?v=99e1dc8c',base).href,openURL=new URL('assets/narration/open-the-day.mp3?v=580c3d04',base).href;
   const count=()=>page.evaluate(()=>window.recordings.length);
   const stopped=()=>page.evaluate(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));
   const written=async box=>{
@@ -62,7 +62,13 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await page.evaluate(()=>window.recordings.at(-1).src),closeURL);
   assert.equal(await sheet.locator('[data-ritual-guide-target=bedtime]').count(),1);
   await assertRitualHelpGeometry(sheet,width,height,true);
-  for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[43,'finish']])await assertRitualGuideTarget(page,sheet,'close',time,target);
+  for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[43,'finish'],[53.8,'bedtime']])await assertRitualGuideTarget(page,sheet,'close',time,target);
+  // Follow the actual media clock across the spoken bedtime transition, not
+  // only a seek into that section. This also exercises continuous playback.
+  await assertRitualGuideTarget(page,sheet,'close',51.5,'finish');
+  await page.waitForFunction(()=>document.querySelector('.ritual-guide-current')?.dataset.ritualGuideTarget==='bedtime');
+  assert.ok(await page.evaluate(()=>window.recordings.at(-1).currentTime>=53.25));
+  assert.equal(await sheet.locator('.ritual-guide-pointer').count(),1);
   // Return to the reflection cue before editing, leaving ample audio time
   // even on a slow browser runner after exercising the final footer cue.
   await assertRitualGuideTarget(page,sheet,'close',26,'reflection');

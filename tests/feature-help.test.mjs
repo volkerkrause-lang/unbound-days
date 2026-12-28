@@ -100,8 +100,8 @@ test('Close the Day has the approved concise explanation and a distinct recorded
  assert.match(helpCompactSummaryMarkup(close),/<ul class="help-summary-points">/);
  assert.match(narrationToggleMarkup('data-help-listen',close.title),/aria-label="Listen: Close the Day"/);
  const url=new URL(CLOSE_DAY_AUDIO);assert.match(url.pathname,/assets\/narration\/close-the-day\.mp3$/);
- assert.equal(createHash('sha256').update(await readFile(url)).digest('hex'),'1a9d3cc235ddb6504e53df7c1847ad83770e81db25d03af4e9cb779121cfc44e');
- assert.match(url.search,/1a9d3cc2/);
+ assert.equal(createHash('sha256').update(await readFile(url)).digest('hex'),'99e1dc8c7e9d9978156f44dcc3bc16b8e691517179e3bf9f5823c4985b509b36');
+ assert.match(url.search,/99e1dc8c/);
 });
 
 test('starting any other narration immediately stops the previous recording even while loading',async()=>{
@@ -121,7 +121,7 @@ test('recorded ritual guidance chooses measured audio cues, not wall-clock playb
  const {ritualNarrationCue,RITUAL_NARRATION_CUES}=await import('../feature-help.js');
  const targets=mode=>RITUAL_NARRATION_CUES[mode].map(c=>[c.at,c.target]);
  assert.deepEqual(targets('open'),[[0,'intro'],[13.28,'lookahead'],[44.62,'today'],[49.62,'tasks'],[56.12,'rituals'],[66.8,'yesterday'],[76.37,'plan'],[78.54,'priorities'],[91.71,'intention'],[107.26,'finish']]);
- assert.deepEqual(targets('close'),[[0,'intro'],[4.8,'accomplished'],[15.07,'unfinished'],[25.68,'reflection'],[42.53,'finish']]);
+ assert.deepEqual(targets('close'),[[0,'intro'],[4.8,'accomplished'],[15.07,'unfinished'],[25.68,'reflection'],[42.53,'finish'],[53.25,'bedtime']]);
  for(const mode of ['open','close']){
   for(const [i,cue] of RITUAL_NARRATION_CUES[mode].entries()){
    assert.equal(ritualNarrationCue(mode,cue.at),cue);

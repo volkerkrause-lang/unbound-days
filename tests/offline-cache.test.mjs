@@ -139,7 +139,7 @@ test('Open the Day recording is fetched lazily once and serves valid cached byte
 
 test('Open and Close recordings are lazy, cache independently, and never share in-flight data',async()=>{
  const {core,artwork,listeners}=await installedResourceURLs();
- const open=root+'assets/narration/open-the-day.mp3?v=580c3d04',close=root+'assets/narration/close-the-day.mp3?v=1a9d3cc2';
+ const open=root+'assets/narration/open-the-day.mp3?v=580c3d04',close=root+'assets/narration/close-the-day.mp3?v=99e1dc8c';
  assert.equal(core.has(open),false);assert.equal(core.has(close),false);
  const request=url=>{let pending;listeners.fetch({request:new Request(url,{headers:{Range:'bytes=0-2'}}),respondWith(value){pending=value;}});return pending;};
  const [a,b]=await Promise.all([request(open),request(close)]);

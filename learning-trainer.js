@@ -1,11 +1,11 @@
-import {featureHelpIcon} from './feature-help.js?v=0.4.431';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.431';
-import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.431';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.431';
-import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=0.4.431';
-import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=0.4.431';
-import {learningAIProviders,learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=0.4.431';
-import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=0.4.431';
+import {featureHelpIcon} from './feature-help.js?v=0.4.432';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.432';
+import {openPersonalAIImage} from './personal-ai-image.js?v=0.4.432';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.432';
+import {learningRatings,learningSchedulerVersion,scheduleLearningReview,learningIntervalLabel} from './learning-scheduler.js?v=0.4.432';
+import {parseLearningImport,exportLearningTSV,decodeLearningImport,parseLearningClipboard} from './learning-import.js?v=0.4.432';
+import {learningAIProviders,learningAIPrompt,learningAILaunch,getLearningAIProvider,setLearningAIProvider,setLearningAIPending,hasLearningAIPending,personalAIAsksEveryTime} from './learning-ai.js?v=0.4.432';
+import {LEARNING_MEDIA_ZIP_LIMIT,readLearningMediaZip} from './learning-media-zip.js?v=0.4.432';
 
 const prefix='learning:';
 const attachmentBudget=1_900_000;

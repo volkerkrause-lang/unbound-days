@@ -1,5 +1,5 @@
 // Contextual help is static copy only: no notebook data is spoken or sent.
-export const CLOSE_DAY_AUDIO=new URL("./assets/narration/close-the-day.mp3?v=1a9d3cc2",import.meta.url).href;
+export const CLOSE_DAY_AUDIO=new URL("./assets/narration/close-the-day.mp3?v=99e1dc8c",import.meta.url).href;
 export const CLOSE_DAY_BEDTIME_SENTENCE="And now, it's time to rest. Drift off to a sleep story, or let your favourite sleep sound gently accompany you into the night.";
 export const OPEN_DAY_AUDIO=new URL("./assets/narration/open-the-day.mp3?v=580c3d04",import.meta.url).href;
 export const OPEN_DAY_TRANSCRIPT=Object.freeze([
@@ -186,7 +186,8 @@ export const RITUAL_NARRATION_CUES=Object.freeze({
     {at:4.80,target:'accomplished',label:'What you accomplished'},
     {at:15.07,target:'unfinished',label:'Anything unfinished?'},
     {at:25.68,target:'reflection',label:'A line to remember'},
-    {at:42.53,target:'finish',label:'Finish my day'}
+    {at:42.53,target:'finish',label:'Finish my day'},
+    {at:53.25,target:'bedtime',label:'Start bedtime'}
   ])
 });
 export function ritualNarrationCue(mode,seconds){
