@@ -22,3 +22,16 @@ test('no storage binding preserves development delivery; corrupt or missing obje
  assert.equal((await onAudioRequest({request:req,env:{RINGBOUND_AUDIO:{get:async()=>null}}})).status,503);
  assert.equal((await onAudioRequest({request:req,env:{RINGBOUND_AUDIO:{get:async()=>({size,customMetadata:{sha256:'wrong'}})}}})).status,503);
 });
+
+test('only known existing release assets can transfer, with digest and conditional write',async()=>{
+ const requests=[],bytes=new Uint8Array(size);let object=null;const bucket={
+  get:async()=>object,
+  put:async(key,body,opts)=>{assert.equal(key,entry.key);assert.equal(body.byteLength,size);assert.equal(opts.sha256,entry.sha256);assert.equal(opts.onlyIf.etagDoesNotMatch,'*');requests.push(key);object={size,customMetadata:opts.customMetadata,body:bytes};return {};}
+ };
+ const env={RINGBOUND_AUDIO:bucket,RINGBOUND_AUDIO_MIGRATE:'1',ASSETS:{fetch:async req=>{assert.equal(new URL(req.url).pathname,'/'+path);return new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':String(size)}})}}};
+ const response=await onAudioRequest({request:new Request('https://example.test/'+path),env,next:()=>new Response('static')});
+ assert.equal(response.status,200);assert.equal(requests.length,1);
+ await onAudioRequest({request:new Request('https://example.test/'+path),env,next:()=>new Response('static')});
+ assert.equal(requests.length,1);
+ assert.equal((await onAudioRequest({request:new Request('https://example.test/arbitrary.mp3'),env})).status,404);
+});
