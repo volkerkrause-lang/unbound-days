@@ -12,7 +12,7 @@ try{
   await page.addInitScript(()=>{
    const key='unbound-days-v1';
    localStorage.setItem(key+'-backup-onboarding','deferred');
-   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'},{raw:'1 onion'},{raw:'1 tsp salt'}],instructions:['Simmer.']},{id:'paste',title:'Thai red curry paste',yield:3,ingredients:[{raw:'2 shallots'}],instructions:['Pound.']}],meals:[],pantry:['salt']})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'},{raw:'1 onion'},{raw:'1 tsp salt'}],instructions:['Simmer.']},{id:'paste',title:'Thai red curry paste',yield:3,ingredients:[{raw:'2 shallots'}],instructions:['Pound.']},{id:'salad',title:'Berry salad',yield:2,ingredients:[{raw:'150 g strawberries'}],instructions:['Mix.']}],meals:[],pantry:['salt']})},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   });
   const openDay=async()=>{await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();};
   await page.goto(url,{waitUntil:'domcontentloaded'});await openDay();
@@ -35,7 +35,7 @@ try{
   const tomorrow=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
   assert.equal(await form.locator('[name="date"]').inputValue(),tomorrow);
   assert.equal(await form.locator('[name=mealRecipeId]').getAttribute('required'),'');
-  assert.deepEqual(await form.locator('[name=mealRecipeId] option').allTextContents(),['Choose a saved recipe','Lentil stew','Thai red curry paste']);
+  assert.deepEqual(await form.locator('[name=mealRecipeId] option').allTextContents(),['Choose a saved recipe','Lentil stew','Thai red curry paste','Berry salad']);
   assert.ok(await form.locator('.mp-cookbook-choice').isVisible());
   assert.ok(await fields.getByLabel('Meal type').isVisible());
   assert.equal(await fields.getByLabel('Meal portions').inputValue(),'2');
@@ -45,6 +45,12 @@ try{
   const footer=await form.locator('.modal-footer').evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,buttons:[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};})}));
   assert.ok(footer.scrollWidth<=footer.width+1,name+': footer fits');
   assert.ok(footer.buttons.every(b=>Math.abs(b.top-footer.buttons[0].top)<=1 && b.height>=43),name+': all buttons one row '+JSON.stringify(footer));
+  // The persistent action bar occupies its own row, not a layer on top of
+  // the scrollable fields. Scroll both directions on a three-recipe phone.
+  const separate=await form.evaluate(el=>{const scroller=el.querySelector('.event-editor-grid'),f=el.querySelector('.modal-footer');scroller.scrollTop=0;const a=scroller.getBoundingClientRect(),b=f.getBoundingClientRect();scroller.scrollTop=scroller.scrollHeight;const date=el.elements.date.getBoundingClientRect(),time=el.elements.time.getBoundingClientRect();return {bottom:a.bottom,footer:b.top,date:date.bottom,time:time.bottom,scroll:scroller.scrollTop,max:scroller.scrollHeight-scroller.clientHeight};});
+  assert.ok(separate.bottom<=separate.footer+1 && separate.date<=separate.footer+1 && separate.time<=separate.footer+1,name+': no field obscured by save bar '+JSON.stringify(separate));
+  if(name==='phone'||name==='narrow phone'||name==='phone landscape')assert.ok(separate.max===0||separate.scroll>0,name+': form independently scrolls');
+
 
   if(name==='desktop'||name==='phone')await page.screenshot({path:'/tmp/rb-meal-new-'+name+'.png'});
   await form.locator('[data-meal-ai-calendar] > summary').click();assert.ok(await form.locator('[data-meal-ai-launch]').isVisible());await form.locator('[data-meal-ai-calendar] > summary').click();
@@ -58,7 +64,7 @@ try{
   assert.equal(await form.locator('[name=repeat]').isVisible(),false);
   assert.ok(await form.locator('[data-meal-picker-disclosure]').evaluate(el=>el.open));
   const rows=form.locator('[data-meal-pick-recipe]');
-  assert.equal(await rows.count(),2);
+  assert.equal(await rows.count(),3);
   await rows.filter({hasText:'Lentil stew'}).click();
   assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
   assert.equal(await form.locator('[data-meal-picker-title]').textContent(),'Lentil stew');

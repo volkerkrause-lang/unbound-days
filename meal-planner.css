@@ -341,3 +341,15 @@
 .meal-event-form .mp-calendar-cloud button{border:0;background:none;color:#385c45;font:600 .76rem var(--ui);padding:4px 6px;min-height:32px;text-align:left}
 .meal-event-form .mp-calendar-cloud small{font-size:.72rem;flex:1;min-width:0}
 .meal-event-form .mp-calendar-cloud small:empty{display:none}
+
+/* The meal form alone scrolls. Keep the save bar in its own layout row,
+   never floating over meal type, portions, date or optional serving time. */
+#modal[open]:has(.meal-event-form){display:flex;flex-direction:column;overflow:hidden}
+#modal:has(.meal-event-form)>#modal-content{display:flex;flex-direction:column;min-height:0;max-height:calc(90dvh - 2px);width:100%}
+#modal:has(.meal-event-form) .modal-head{position:static;flex:none}
+#modal:has(.meal-event-form) .modal-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+.meal-event-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0}
+.meal-event-form>.event-editor-grid{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;align-content:start;padding:3px 2px 8px;scroll-padding:8px 0}
+.meal-event-form>.modal-footer{position:static;flex:none;margin-top:0;padding-top:9px;padding-bottom:0;box-shadow:none;border-top:1px solid #e2ddce}
+.meal-event-form>#form-error,.meal-event-form>.event-editor-source{flex:none}
+@media(max-height:500px){#modal:has(.meal-event-form) .modal-head{padding-block:8px}#modal:has(.meal-event-form) .modal-body{padding-block:6px}}
