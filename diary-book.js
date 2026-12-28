@@ -666,6 +666,14 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   rootNow=root;if(!root)return;binding?.abort();binding=new AbortController();const signal=binding.signal;
   cleanupUrls();void hydrate(root);bindInk(root,signal);
   const writing=root.querySelector('[data-book-writing] textarea');const sizeWriting=()=>{if(!writing?.isConnected)return;writing.style.height='auto';writing.style.height=Math.max(writing.scrollHeight,parseFloat(getComputedStyle(writing).minHeight)||0)+'px';};if(writing){sizeWriting();writing.addEventListener('input',sizeWriting,{signal});window.addEventListener('resize',sizeWriting,{signal});document.fonts?.ready.then(sizeWriting);}
+  // Native details toggle notifications are deferred. Close the preceding
+  // settings section at the next click, before the new summary opens, so an
+  // older notification cannot close the newly selected section.
+  root.addEventListener('click',ev=>{
+   const summary=ev.target.closest?.('summary'),d=summary?.parentElement;
+   if(!d?.matches('details[data-book-disclosure].rb-custom-section')||d.open)return;
+   for(const other of root.querySelectorAll('.rb-custom-section[open]'))if(other!==d){other.open=false;disclosures.set(other.dataset.bookDisclosure,false);}
+  },{signal,capture:true});
   root.addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches?.('details[data-book-disclosure]'))return;disclosures.set(d.dataset.bookDisclosure,d.open);if(d.dataset.bookDisclosure==='handwriting'){const panel=root.querySelector('.rb-book-ink-panel');if(panel)panel.hidden=!d.open&&!page()?.ink&&!panel.closest('[data-book-writing-surface]')?.classList.contains('rb-pen-active');}if(d.open&&(d.classList.contains('rb-custom-section')||d.classList.contains('rb-control-submenu'))){if(d.classList.contains('rb-control-submenu'))togglePagePicker(false);const group=d.classList.contains('rb-control-submenu')?'.rb-control-submenu[open]':'.rb-custom-section[open]';for(const other of root.querySelectorAll(group))if(other!==d){other.open=false;disclosures.set(other.dataset.bookDisclosure,false);}}},{signal,capture:true});
   root.addEventListener('pointerdown',()=>setTimer(),{signal});root.addEventListener('keydown',()=>setTimer(),{signal});
   root.addEventListener('focusin',ev=>{if(ev.target.matches('[data-book-writing] [name=title],[data-book-writing] [name=text]')&&current()&&!editBaseline)editBaseline=clone(current());},{signal});
