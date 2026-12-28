@@ -74,7 +74,37 @@ export const settingsHelp=Object.freeze({
   'settings-backup':{title:'Backup & recovery',text:'Connect a backup provider, check other devices, export a recovery file or restore a previous copy. Always keep an export before restoring or clearing browser data.'},
   'settings-guide':{title:'Notebook guide',text:'Open How to Use for a short guide to writing, navigating the notebook, Google connections and installing Ringbound on your home screen.'},
 });
+// The detailed Meal Planner introduction is separate from the Day page summary.
+export const MEAL_GUIDE_AUDIO=new URL("./assets/narration/meal-planner-guide.mp3?v=3a37e185",import.meta.url).href;
+export const MEAL_GUIDE_TRANSCRIPT=Object.freeze([
+ "Welcome to the Meal Planner, where you can choose what to cook today or plan your meals for the weeks ahead.",
+ "There are three ways to find a recipe. You can choose a favourite from your personal cookbook, or let your preferred AI assistant inspire you. If you already use an AI assistant that knows your tastes and preferences, simply copy the recipe prompt, open your assistant and paste it in. Once your recipe is ready, copy it back into Ringbound.",
+ "Alternatively, you can explore recipes on the web. When something catches your eye, simply copy the page link and paste it into Ringbound.",
+ "Next, choose whether you're planning breakfast, lunch, dinner or a snack, and how many portions you'll need. Choose the day, and, if you wish, the time you'd like the meal served.",
+ "Save your meal, or add another. You can even create a shopping list from your planned meals and choose a separate day to do your shopping.",
+ "A little planning can make mealtimes much more enjoyable."
+]);
+// Checked phrase boundaries in the approved 58.258s recording.
+export const MEAL_GUIDE_CUES=Object.freeze([
+ {at:0,target:'intro',label:'Choose your meal'},
+ {at:6.74,target:'choices',label:'Three ways to find a recipe'},
+ {at:9.12,target:'cookbook',label:'My cookbook'},
+ {at:11.62,target:'ai',label:'Create a recipe with AI'},
+ {at:20,target:'ai-copy',label:'Copy the prompt & open your AI'},
+ {at:24.12,target:'ai-paste',label:'Paste your recipe into Ringbound'},
+ {at:28,target:'web',label:'Find recipes on the web'},
+ {at:32.54,target:'web-paste',label:'Paste the recipe link'},
+ {at:36.26,target:'type',label:'Meal type'},
+ {at:40.56,target:'portions',label:'How many portions'},
+ {at:42.84,target:'date',label:'Choose your meal date'},
+ {at:44.26,target:'time',label:'Optional serving time'},
+ {at:47.22,target:'save',label:'Save meal or add another'},
+ {at:49.4,target:'shopping',label:'Your shopping list'},
+ {at:52.32,target:'shopping-date',label:'Choose a separate shopping day'},
+ {at:54.4,target:'finish',label:'Enjoy your meals'}
+]);
 export const plannerFeatureHelp=Object.freeze({
+  'meal-guide':{title:'Meal Planner',text:'Choose a saved recipe, create one with your AI or find one on the web. Choose meal type, portions, day and optional serving time. Save, add another or plan your shopping separately.',audio:MEAL_GUIDE_AUDIO,transcript:MEAL_GUIDE_TRANSCRIPT,compactAudio:true},
   'todo-task':{title:'Task',text:'Add something you want to get done. Choose today, tomorrow or another date to put it in the calendar, or leave the date blank to keep it only in this task list.'},
   'todo-reminder':{title:'Reminder',text:'Add something you need to remember, choose a date and time, and save it to your calendar. You can review it on the day it is due.'},
   'todo-ritual':{title:'Ritual',text:'Create a habit you want to repeat. Choose when it starts, how often it repeats (including every few days), and how many times per scheduled day. Tick each repetition in Daily Rituals on the calendar.'},
@@ -207,7 +237,7 @@ export const RITUAL_NARRATION_CUES=Object.freeze({
   ])
 });
 export function ritualNarrationCue(mode,seconds){
-  return (RITUAL_NARRATION_CUES[mode]||[]).findLast(cue=>seconds>=cue.at)||null;
+  return (mode==='meal-guide'?MEAL_GUIDE_CUES:RITUAL_NARRATION_CUES[mode]||[]).findLast(cue=>seconds>=cue.at)||null;
 }
 // The narrated example is a private, ephemeral view. It never calls the
 // notebook's task, calendar, countdown, priority or Nightfall save handlers.
@@ -336,6 +366,46 @@ function createRitualDemonstration(sheet,mode,modal){
     dispose(){root.remove();note.remove();demoSummary.remove();real.removeAttribute('data-ritual-demo-hidden');real.hidden=oldHidden;real.inert=oldInert;if(actualSummary)actualSummary.hidden=oldSummaryHidden;if(modal?.open)modal.scrollTop=scrollTop;}};
 }
 
+// Example-only Meal Planner. No names, IDs or data attributes used by the
+// actual event/recipe/shopping handlers are emitted in this separate view.
+export function createMealDemonstration(sheet,modal){
+ const real=sheet?.querySelector('#event-form.meal-event-form');if(!real)return null;
+ const doc=sheet.ownerDocument,root=doc.createElement('div'),grid=real.querySelector('.event-editor-grid');
+ const old={hidden:real.hidden,inert:real.inert,scroll:grid?.scrollTop||0};
+ const day=/^\d{4}-\d{2}-\d{2}$/.test(real.elements.date?.value||'')?real.elements.date.value:new Date().toISOString().slice(0,10);
+ const label=new Date(day+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+ root.className='meal-event-form meal-guide-demo';root.setAttribute('data-meal-demo','');root.setAttribute('aria-label','Example Meal Planner, nothing is saved');
+ const target=k=>'data-ritual-guide-target="'+k+'"';
+ const sample=(title,meta,icon,tone)=>'<button type="button" class="mp-picker-row" data-meal-demo-action aria-disabled="true"><span class="mp-picker-placeholder meal-demo-recipe-'+tone+'" aria-hidden="true">'+icon+'</span><span><span class="mp-picker-title">'+title+'</span><small>'+meta+'</small></span><span class="mp-picker-selected" aria-hidden="true">›</span></button>';
+ root.innerHTML=`<div class="event-editor-grid form-grid meal-demo-scroll">
+ <div class="wide ritual-demo-notice" role="status">Guide mode · Example recipes only</div>
+ <section class="wide event-meal-details meal-demo-recipes" ${target('choices')}>
+  <div class="mp-calendar-intro" ${target('intro')}><strong>What shall we cook?</strong><span>Pick a favourite or discover something delicious.</span></div>
+  <div class="mp-cookbook-choice" ${target('cookbook')}><div class="mp-cookbook-heading"><span>📖 My cookbook</span><small>3 saved recipes</small></div><details open data-meal-demo-cookbook><summary><span>Choose a saved recipe</span><span aria-hidden="true">⌄</span></summary><div class="mp-picker-rows">${sample('Blueberry breakfast bowl','Serves 2 · 10 min','🫐','berry')}${sample('Roasted tomato & lentil soup','Serves 2 · 30 min','🍅','tomato')}${sample('Lemon & herb chicken','Serves 4 · 40 min','🍋','lemon')}</div></details></div>
+  <div class="mp-calendar-discovery">
+   <details class="mp-ai-recipe" data-meal-demo-ai ${target('ai')}><summary><span aria-hidden="true">✦</span> Create recipe with AI</summary><div class="mp-ai-content"><p>Use the assistant you already know.</p><label>Your AI <select aria-label="Example AI assistant"><option>My usual AI assistant</option></select></label><div ${target('ai-copy')} class="mp-actions"><button type="button" class="mp-button" data-meal-demo-action aria-disabled="true">Copy recipe prompt &amp; open AI ↗</button><p class="mp-muted">Paste the copied prompt into your assistant.</p></div><div ${target('ai-paste')} class="mp-actions"><button type="button" class="mp-button mp-light" data-meal-demo-action aria-disabled="true">Paste recipe</button><p class="mp-muted">Return here with the recipe and review it.</p></div></div></details>
+   <details class="mp-ai-recipe mp-web-recipe" data-meal-demo-web ${target('web')}><summary>◎ Find recipes on the web</summary><div class="mp-ai-content"><label>What would you like to cook?<input type="search" value="Easy vegetable curry" readonly></label><button type="button" class="mp-button" data-meal-demo-action aria-disabled="true">Search in browser ↗</button><div ${target('web-paste')}><p class="mp-muted">Copy the page link of a recipe you like.</p><button type="button" class="mp-button mp-light" data-meal-demo-action aria-disabled="true">Paste link &amp; import</button></div></div></details>
+  </div>
+  <div class="form-grid event-meal-fields"><label ${target('type')}>Meal type<select aria-label="Example meal type"><option>Breakfast</option><option>Lunch</option><option selected>Dinner</option><option>Snack</option></select></label><label ${target('portions')}>Meal portions<input aria-label="Example meal portions" type="number" min="1" max="100" value="2"></label></div>
+ </section>
+ <fieldset class="wide event-editor-card event-editor-when"><legend>▦ When</legend><div class="form-grid"><label ${target('date')}>Date<input aria-label="Example meal date" type="date" value="${day}"></label><label ${target('time')}>Serve at (optional)<input aria-label="Example serving time" value="18:30" readonly></label></div></fieldset>
+ <section class="wide event-editor-card meal-demo-shopping" ${target('shopping')} hidden><p class="ritual-demo-notice">After saving · Example Day page</p><div class="daily-shopping-hub"><header class="daily-shopping-head"><span aria-hidden="true">🛒</span><strong>Shopping List</strong></header><div class="daily-meal-shopping-row"><button type="button" class="daily-meal-shopping-open" data-meal-demo-action aria-disabled="true" aria-label="Example meal shopping list"><span>Planned meal ingredients</span><span aria-hidden="true">›</span></button><button type="button" class="shopping-day-action" data-meal-demo-action aria-disabled="true" aria-label="Example move meal shopping to another date"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-9 4v4m-2-2h4"/></svg></button></div></div><div ${target('shopping-date')} data-meal-demo-shopping-date hidden><strong>Shopping day</strong><p class="mp-muted">Choose when to shop for your meals on ${label}. The meals stay unchanged.</p><label>Shopping day<input aria-label="Example shopping day" type="date" value="${day}"></label><button type="button" class="primary" data-meal-demo-action aria-disabled="true">Save shopping day</button></div></section>
+ <p class="wide mp-muted meal-demo-finish" ${target('finish')} hidden>A little planning makes mealtimes more enjoyable.</p>
+ </div><div class="modal-footer meal-demo-footer" ${target('save')}><button type="button" class="secondary" data-meal-demo-action aria-disabled="true">Cancel</button><button type="button" class="primary" data-meal-demo-action aria-disabled="true">Save meal</button><button type="button" class="secondary mp-add-another" data-meal-demo-action aria-disabled="true">Save &amp; add another</button></div>`;
+ // These example controls are visual only. Details can expand/collapse and
+ // inputs change independently; no action can reach notebook handlers.
+ root.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-meal-demo-action]'))e.preventDefault();});
+ for(const type of ['input','change','submit','keydown'])root.addEventListener(type,e=>{if(type==='submit')e.preventDefault();if(type==='keydown'&&e.key==='Escape')return;e.stopPropagation();});
+ real.hidden=true;real.inert=true;real.setAttribute('data-meal-demo-hidden','');real.after(root);
+ return {root,scroll:root.querySelector('.meal-demo-scroll'),advance(k){
+  const cookbook=root.querySelector('[data-meal-demo-cookbook]'),ai=root.querySelector('[data-meal-demo-ai]'),web=root.querySelector('[data-meal-demo-web]');
+  cookbook.open=['intro','choices','cookbook'].includes(k);ai.open=k.startsWith('ai');web.open=k.startsWith('web');
+  root.querySelector('[data-ritual-guide-target="shopping"]').hidden=!['shopping','shopping-date','finish'].includes(k);
+  root.querySelector('[data-meal-demo-shopping-date]').hidden=!['shopping-date','finish'].includes(k);
+  root.querySelector('[data-ritual-guide-target="finish"]').hidden=k!=='finish';
+ },dispose(){root.remove();real.removeAttribute('data-meal-demo-hidden');real.hidden=old.hidden;real.inert=old.inert;if(grid?.isConnected)grid.scrollTop=old.scroll;}};
+}
+
 export function installFeatureHelp(doc=document,win=window) {
   let anchor=null,panel=null,overlay=null,pinned=false,closeTimer=0,ignoreFocus=false,mobile=false,inlineSlot=null,inlineSheet=null,inlineModal=null;
   const narrator=createHelpNarrator(win,updateAudio);
@@ -367,7 +437,7 @@ export function installFeatureHelp(doc=document,win=window) {
     if(!cue)return;
     demo?.advance(cue.target);
     const selector=key=>'[data-ritual-guide-target="'+key+'"]';
-    const locate=key=>demo&&key!=='intro'?demo.root.querySelector(selector(key)):inlineSheet.querySelector(selector(key));
+    const locate=key=>demo&&(key!=='intro'||anchor?.dataset.featureHelp==='meal-guide')?demo.root.querySelector(selector(key)):inlineSheet.querySelector(selector(key));
     const visible=node=>node&&!node.closest('[hidden]')&&node.getClientRects().length;
     let target=locate(cue.target);
     // Keep optional sections hidden if the user chose to hide them.
@@ -377,15 +447,15 @@ export function installFeatureHelp(doc=document,win=window) {
     guideMarker=doc.createElement('div');guideMarker.className='ritual-guide-pointer';
     guideMarker.setAttribute('role','status');guideMarker.setAttribute('aria-live','polite');
     guideMarker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m-6-6 6 6 6-6"/></svg><span>Now explaining: '+escapeText(cue.label)+'</span>';
-    target.before(guideMarker);
+    if(demo?.scroll&&cue.target==='save'){const footerLabel=doc.createElement('div');footerLabel.className='meal-demo-footer-marker';demo.scroll.append(footerLabel);footerLabel.append(guideMarker);guideMarker=footerLabel;}else target.before(guideMarker);
     const editing=doc.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
     const recentScroll=win.performance.now()<manualScrollUntil;
-    const modalRect=inlineModal.getBoundingClientRect(),header=inlineModal.querySelector('.modal-head')?.getBoundingClientRect();
+    const scrollArea=demo?.scroll||inlineModal,modalRect=scrollArea.getBoundingClientRect(),header=demo?.scroll?null:inlineModal.querySelector('.modal-head')?.getBoundingClientRect();
     const top=Math.max(0,modalRect.top,header?.bottom||0)+8,bottom=Math.min(win.innerHeight,modalRect.bottom)-8;
     const markerRect=guideMarker.getBoundingClientRect();
     if(cue.target!=='intro'&&!editing&&!recentScroll&&(markerRect.top<top||markerRect.bottom+42>bottom)){
       const reduce=win.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      inlineModal.scrollBy({top:markerRect.top-top-6,behavior:reduce?'instant':'smooth'});
+      scrollArea.scrollBy({top:markerRect.top-top-6,behavior:reduce?'instant':'smooth'});
     }
   }
   const userScroll=event=>{if(inlineModal?.contains(event.target))manualScrollUntil=win.performance.now()+3500;};
@@ -410,7 +480,7 @@ export function installFeatureHelp(doc=document,win=window) {
       inlineSlot.hidden=playing&&!unavailable;
       if(playing&&!unavailable)panel.querySelector('.ritual-inline-written').open=false;
       if(status)status.textContent=unavailable?'Audio unavailable. Read the explanation or tap Guide & narration again to retry.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':'';
-      if(state==='playing'){if(!guideTimer){demo=createRitualDemonstration(inlineSheet,anchor?.dataset.featureHelp,inlineModal);followGuide();guideTimer=win.setInterval(followGuide,180);}}
+      if(state==='playing'){if(!guideTimer){demo=anchor?.dataset.featureHelp==='meal-guide'?createMealDemonstration(inlineSheet,inlineModal):createRitualDemonstration(inlineSheet,anchor?.dataset.featureHelp,inlineModal);followGuide();guideTimer=win.setInterval(followGuide,180);}}
       else clearGuide();
       if(state==='ended'){const endedPanel=panel;win.setTimeout(()=>{if(panel===endedPanel&&narrator.state==='ended')close();},0);}
       return;
@@ -445,8 +515,8 @@ export function installFeatureHelp(doc=document,win=window) {
     // popover. The independent panel can remain open while the user follows
     // the actual calendar controls and scrolls the notebook.
     if(button.hasAttribute('data-inline-feature-help')){
-      inlineSheet=button.closest('[data-day-ritual-sheet]');
-      inlineSlot=inlineSheet?.querySelector('[data-ritual-help-slot]')||null;
+      inlineSheet=button.closest(button.dataset.featureHelp==='meal-guide'?'.modal-body':'[data-day-ritual-sheet]');
+      inlineSlot=inlineSheet?.querySelector(button.dataset.featureHelp==='meal-guide'?'[data-meal-help-slot]':'[data-ritual-help-slot]')||null;
       inlineModal=inlineSlot?button.closest('dialog[open]'):null;
     }
     item=inlineHelpItem(item,button.dataset.featureHelp,inlineSlot);

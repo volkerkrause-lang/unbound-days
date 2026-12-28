@@ -353,3 +353,27 @@
 .meal-event-form>.modal-footer{position:static;flex:none;margin-top:0;padding-top:9px;padding-bottom:0;box-shadow:none;border-top:1px solid #e2ddce}
 .meal-event-form>#form-error,.meal-event-form>.event-editor-source{flex:none}
 @media(max-height:500px){#modal:has(.meal-event-form) .modal-head{padding-block:8px}#modal:has(.meal-event-form) .modal-body{padding-block:6px}}
+/* The guided Meal Planner occupies the same dedicated scroll row; the actual
+   editor stays mounted and untouched, with its inputs and drafts intact. */
+.meal-guide-heading{flex:none;display:flex;justify-content:flex-end;margin:0 0 5px}
+.meal-guide-heading .meal-guide-link{display:inline-flex;gap:6px;align-items:center;padding:4px 9px;border:1px solid #b6c7af;border-radius:20px;color:#41634c;min-height:36px;width:auto;background:#eff5e9;font:600 .8rem var(--ui)}
+.meal-guide-heading .meal-guide-link svg{width:20px;height:20px;flex:none}
+.meal-guide-help-slot{flex:none;max-height:40vh;overflow:auto}
+.meal-guide-help-slot[hidden],#event-form[data-meal-demo-hidden]{display:none!important}
+.meal-guide-demo .mp-cookbook-choice{margin:5px 0 8px}
+.meal-guide-demo .mp-picker-rows{max-height:none}
+.meal-demo-recipe-berry{background:#dddcee!important}
+.meal-demo-recipe-tomato{background:#f0d6cb!important}
+.meal-demo-recipe-lemon{background:#f2e9bd!important}
+.meal-guide-demo .mp-picker-row{cursor:default}
+.meal-guide-demo .meal-demo-shopping{display:grid;gap:8px}
+.meal-guide-demo .meal-demo-shopping ul{margin:0;padding-left:20px}
+.meal-guide-demo .ritual-guide-pointer,.meal-demo-footer-marker{grid-column:1/-1}
+.meal-demo-footer-marker{align-self:end}
+.meal-guide-demo .meal-demo-footer{outline-offset:-2px}
+#modal:has(.meal-guide-heading) .modal-head .ritual-header-stop{display:inline-flex;gap:5px;align-items:center;margin-left:auto;min-height:34px;padding:5px 8px;color:#fffdf7;background:#8a5247;border:1px solid #704139;border-radius:8px;font:600 .8rem var(--ui)}
+#modal:has(.meal-guide-heading) .modal-head .ritual-header-stop svg{width:16px;height:16px;flex:none}
+.meal-demo-shopping .daily-shopping-hub{margin:0;padding:6px 8px}
+.meal-demo-shopping [data-meal-demo-shopping-date]{display:grid;gap:6px;padding:8px;background:#eef3e8;border:1px solid #d1dbc8;border-radius:8px}
+.meal-demo-shopping [data-meal-demo-shopping-date][hidden]{display:none!important}
+#modal .meal-guide-help-slot .feature-help-inline{position:static;inset:auto;z-index:auto;width:100%;min-width:0;max-width:none;max-height:none;overflow:visible;box-sizing:border-box;padding:7px 9px;border-radius:9px}

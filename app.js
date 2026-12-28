@@ -4923,6 +4923,7 @@ function eventForm(
           ? 'Appointment'
           : 'New appointment',
     `
+ ${isMealEvent?`<div class="meal-guide-heading">${featureHelpIcon('meal-guide','meal-guide-link',{inline:true,label:'Guide & narration'})}</div><div class="meal-guide-help-slot" data-meal-help-slot hidden></div>`:''}
  <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}" data-google-etag="${esc(e.google?.etag || '')}" data-operation-id="${id()}"${isMealEvent?' class="meal-event-form"':''}>
   ${linked ? `<div class="event-editor-source">${eventIcons('date')}<span>Google Calendar${e.google.recurring ? ' · Changes apply to this occurrence only.' : '.'}</span></div>` : ''}
   <div class="event-editor-source event-connection-recovery" data-event-connection hidden><span data-event-connection-status role="status">Google Calendar needs to reconnect before you can save.</span><button type="button" class="secondary" data-event-reconnect>Reconnect Google Calendar</button><button type="button" class="secondary" data-event-direct>Connect directly (this session)</button></div>
