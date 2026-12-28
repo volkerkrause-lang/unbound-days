@@ -43,7 +43,18 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const enter=async()=>{await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();};
   const book=page.locator('.rb-personal-diary'),field=book.locator('textarea[name=text]'),act=x=>book.locator('[data-book="'+x+'"]'),note=page.locator('.day-ink-section');
   const disclose=async id=>{const d=book.locator('details[data-book-disclosure="'+id+'"]');if(id!=='navigation'&&await d.locator('xpath=ancestor::details[@data-book-disclosure="navigation"]').count()){const nav=book.locator('details[data-book-disclosure=navigation]');if(!await nav.evaluate(e=>e.open))await nav.locator('summary').first().click();}if(!await d.evaluate(e=>e.open))await d.locator('summary').first().click();};
-  const go=async x=>{if(x==='settings'&&await book.locator('[data-book-prefs]').count())return;if(x==='latest'&&await act('back-to-diary').count()){await act('back-to-diary').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});if(await book.locator('[data-book=open]').count()){await book.locator('[data-book=open]').click();await field.waitFor();}}if(x==='cover'&&await act('back-to-diary').count()){await act('back-to-diary').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});if(await book.locator('[data-book=open]').count())return;}if(await book.locator('.rb-writing-menu').count()){await disclose('navigation');if(['latest','timeline','settings','lock','new','calendar','cover','prev','next'].includes(x))await disclose('diary-navigation');else if(x==='remove-page')await disclose('page-options');else if(x==='add-page'&&!await book.locator('.rb-new-page-options').isVisible())await book.locator('[data-book-page-picker]').click();}else if(['latest','timeline','settings','lock'].includes(x)&&await book.locator('.rb-book-menu').count())await disclose('navigation');await act(x).click();};
+  const go=async x=>{
+   if(x==='settings'){
+    if(await book.locator('[data-book-prefs]').count())return;
+    if(await book.locator('.rb-diary-top-back').count()){await act('cover').first().click();await book.filter({has:page.locator('.rb-book-cover-scene')}).waitFor();}
+    await act('settings').click();return;
+   }
+   if(x==='cover'){if(await book.filter({has:page.locator('.rb-book-cover-scene')}).count())return;await act('cover').first().click();return;}
+   if(x==='latest'&&await act('back-to-diary').count()){await act('back-to-diary').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});if(await book.locator('[data-book=open]').count()){await book.locator('[data-book=open]').click();await field.waitFor();}}
+   if(await book.locator('.rb-writing-menu').count()&&x!=='lock'){await disclose('navigation');if(['latest','timeline','new','calendar','prev','next','export-entry'].includes(x))await disclose('diary-navigation');else if(x==='remove-page')await disclose('page-options');else if(x==='add-page'&&!await book.locator('.rb-new-page-options').isVisible())await book.locator('[data-book-page-picker]').click();}
+   else if(['latest','timeline'].includes(x)&&await book.locator('.rb-book-menu').count())await disclose('navigation');
+   await act(x).first().click();
+  };
   const goConfirmed=async x=>{await Promise.all([page.waitForEvent('dialog'),go(x)]);};
   const saved=async()=>{await book.locator('[data-diary-status]').filter({hasText:/Saved (privately|on this device)/}).waitFor();};
 
@@ -75,7 +86,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const stopSpeech=async()=>{await tap(dict);await page.waitForFunction(()=>window.localTracks.at(-1).stopped);};
   const dictate=async(input,phrase)=>{await startSpeech(input,phrase);await stopSpeech();};
   // Initial read/cover opening never expands the bar. Every action is inside it.
-  await expectBar(false);for(const action of ['undo','redo','remove-entry','cover','prev','next'])assert.ok(!await act(action).isVisible());
+  await expectBar(false);for(const action of ['undo','redo','remove-entry','prev','next'])assert.ok(!await act(action).isVisible());assert.ok(await act('cover').isVisible());
   assert.ok(!await book.locator('[data-book-page-picker]').isVisible());assert.ok(!await toolbar.isVisible());
   await title.fill('Private Christmas memory');await saved();await expectBar(false);await toggle();await expectBar(true);
   for(const action of ['undo','redo','remove-entry'])assert.ok(await act(action).isVisible());
@@ -145,8 +156,15 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await go('new');await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='');assert.ok(await field.getAttribute('placeholder'),'inspiration is a placeholder, not permanent text');assert.equal(await book.locator('.rb-first-prompt').count(),0);await field.fill('Another entry on Christmas Day');assert.equal(await field.getAttribute('placeholder'),null);assert.equal(await title.getAttribute('placeholder'),null);await saved();
   await goConfirmed('remove-entry');assert.equal(confirmations,1);assert.equal(await field.inputValue(),'Another entry on Christmas Day');
   allowRemoval=true;await goConfirmed('remove-entry');await book.locator('.rb-memory-sheet').waitFor();assert.equal(confirmations,2);assert.equal(await book.locator('[data-book-entry]').count(),1);await act('trash').click();await book.locator('[data-book-restore-entry]').click();await field.waitFor();assert.equal(await field.inputValue(),'Another entry on Christmas Day');
-  await go('timeline');await book.locator('.rb-memory-sheet').waitFor();assert.equal(await book.locator('[data-book-entry]').count(),2);
-  await book.getByRole('button',{name:/Private Christmas memory/}).click();await field.waitFor();await go('next');await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='Strictly private writing 012345');assert.equal(await field.inputValue(),'Strictly private writing 012345');
+  await disclose('navigation');await disclose('diary-navigation');
+  const more=book.locator('[data-book-disclosure=diary-navigation]'),moreRow=more.locator('.rb-more-icon-row');
+  assert.equal(await moreRow.locator('button').count(),7);assert.equal(await more.locator('[data-book=cover],[data-book=settings],[data-book=help],[data-book=print]').count(),0);
+  assert.ok(await moreRow.evaluate(el=>{const r=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return buttons.every(b=>b.left>=r.left-1&&b.right<=r.right+1&&Math.abs(b.top-buttons[0].top)<2);}));
+  assert.equal(await page.locator('[data-planner-root]:visible').count(),0);
+  const exportPromise=page.waitForEvent('download');await go('export-entry');const entryExport=await exportPromise;assert.match(entryExport.suggestedFilename(),/^Ringbound-entry/);
+  await go('timeline');await book.locator('.rb-memory-sheet').waitFor();assert.ok(await book.locator('[data-book-print-entry]').count());assert.ok(await act('cover').isVisible());
+assert.equal(await book.locator('[data-book-entry]').count(),2);
+  await book.locator('[data-book-entry]').filter({hasText:'Private Christmas memory'}).click();await field.waitFor();await go('next');await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='Strictly private writing 012345');assert.equal(await field.inputValue(),'Strictly private writing 012345');
   assert.ok(await book.evaluate(el=>el.scrollWidth<=el.clientWidth+3),'diary fits viewport');
   if(name==='ipad-portrait'||name==='small-phone')await page.screenshot({path:'/tmp/rb408-diary-'+name+'.png',fullPage:true});
   await go('settings');await disclose('settings-paper');await book.locator('[name=paper]').selectOption('parchment');await disclose('settings-covers');await book.locator('[name=ribbon]').selectOption('sage');await book.locator('[data-book-lettering-status][data-state=saved]').waitFor();
@@ -160,10 +178,9 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await book.locator('[name=credential]').fill('654321');await book.getByRole('button',{name:'Unlock diary',exact:true}).click();await book.getByText(/Incorrect PIN/).waitFor();
   await book.locator('[name=credential]').fill('123456');await book.getByRole('button',{name:'Unlock diary',exact:true}).click();await book.locator('.rb-book-nav-compact').waitFor();
   // Change to password, then disable. All original records stay readable.
-  await go('settings');await book.getByText(/Diary protection · PIN protection/).click();
+  await go('cover');await book.locator('[name=credential]').fill('123456');await book.getByRole('button',{name:'Unlock to personalise'}).click();await book.getByText(/Diary protection · PIN protection/).click();
   security=book.locator('[data-book-protection]');await security.locator('[name=currentCredential]').fill('123456');await security.locator('[name=mode]').selectOption('password');await security.locator('[name=newCredential]').fill(pass);await security.locator('[name=confirmCredential]').fill(pass);await security.locator('[name=lockMinutes]').selectOption('1');await security.getByRole('button',{name:'Save protection'}).click();
-  await book.getByText(/Diary protection · Password protection/).waitFor();if(name==='desktop')await page.clock.fastForward(61000);else{await book.getByText(/Diary protection · Password protection/).click();await go('lock');}await book.locator('[data-book-unlock]').waitFor();await book.locator('[name=credential]').fill(pass);await book.getByRole('button',{name:'Unlock diary',exact:true}).click();await book.locator('.rb-book-nav-compact').waitFor();
-  await go('settings');await book.getByText(/Diary protection · Password protection/).click();
+  await book.getByText(/Diary protection · Password protection/).waitFor();if(name==='desktop')await page.clock.fastForward(61000);else{await book.getByText(/Diary protection · Password protection/).click();await go('lock');}await book.locator('[data-book-unlock]').waitFor();await book.locator('[name=credential]').fill(pass);await book.getByRole('button',{name:'Unlock to personalise'}).click();await book.getByText(/Diary protection · Password protection/).click();
   security=book.locator('[data-book-protection]');await security.locator('[name=currentCredential]').fill(pass);await security.locator('[name=mode]').selectOption('none');await security.getByRole('button',{name:'Save protection'}).click();
   await book.getByText(/Diary protection · No additional lock/).waitFor();assert.equal(await act('lock').count(),0);
   await go('latest');await field.waitFor();await go('calendar');await note.waitFor();const marker=note.locator('[data-action=open-diary-date]');await marker.waitFor();await marker.click();await field.waitFor();

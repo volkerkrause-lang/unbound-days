@@ -10,12 +10,11 @@ async function launch(){return chromium.launch({executablePath:process.env.CHROM
 async function openDiary(page){await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();return page.locator('.rb-personal-diary');}
 async function globalsSettings(book){
  if(await book.locator('[data-book-prefs]').count())return;
- const menu=book.locator('.rb-book-menu');if(await menu.count()&&!await menu.locator('summary').first().isVisible())throw Error('Menu is not visible');
- if(await menu.count()&&!(await menu.evaluate(el=>el.open)))await menu.locator('summary').first().click();
- if(await book.locator('.rb-writing-menu').count())await disclose(book,'diary-navigation');await book.locator('[data-book=settings]').click();await book.locator('[data-book-prefs]').waitFor();
+ if(await book.locator('.rb-diary-top-back').count()){await book.locator('[data-book=cover]').first().click();await book.locator('.rb-book-cover-scene').waitFor();}
+ await book.locator('[data-book=settings]').click();await book.locator('[data-book-prefs]').waitFor();
 }
 async function disclose(book,id){const d=book.locator('details[data-book-disclosure="'+id+'"]');if(!await d.evaluate(el=>el.open))await d.locator('summary').first().click();}
-async function toCover(book){if(await book.locator('[data-book=back-to-diary]').count()){await book.locator('[data-book=back-to-diary]').click();await book.locator('[data-book-prefs]').waitFor({state:'detached'});}if(await book.locator('[data-book=cover]').count()){if(await book.locator('.rb-writing-menu').count()){await disclose(book,'navigation');await disclose(book,'diary-navigation');}await book.locator('[data-book=cover]').click();}}
+async function toCover(book){if(await book.locator('.rb-book-cover-scene').count())return;await book.locator('[data-book=cover]').first().click();await book.locator('.rb-book-cover-scene').waitFor();}
 async function saved(book){await book.locator('[data-book-lettering-status][data-state=saved]').waitFor();}
 for(const [name,width,height,touch] of opts){
  if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
@@ -69,7 +68,7 @@ for(const [name,width,height,touch] of opts){
   assert.ok(await cover.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;}));
   if(['desktop','ipad-portrait','small-phone'].includes(name))await page.screenshot({path:'/tmp/rb408-cover-'+name+'.png',fullPage:true});
   await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.match(await field.evaluate(el=>getComputedStyle(el).fontFamily),/Ringbound Kalam/);assert.equal(await book.locator('[data-book-ink-colour]').inputValue(),'#1c4363');assert.equal(await book.locator('[data-book-ink-size]').inputValue(),'5');
-  await globalsSettings(book);await disclose(book,'settings-lettering');await settings.locator('[name=coverName]').fill('Rapid edit');await settings.locator('[name=coverName]').fill('My own inscription');await book.locator('[data-book=back-to-diary]').click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.','Back returns to the same page without submitting');
+  await globalsSettings(book);await disclose(book,'settings-lettering');await settings.locator('[name=coverName]').fill('Rapid edit');await settings.locator('[name=coverName]').fill('My own inscription');await book.locator('[data-book=back-to-diary]').click();await cover.waitFor();await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.','Back closes diary and reopening restores the same entry');
   assert.equal(await book.locator('details[data-book-disclosure=page-options]').evaluate(e=>e.open),false);
 
   await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await cover.waitFor();await cover.locator('.theme-potter.ink-gold.lettering-hand').waitFor();assert.equal(await cover.locator('.rb-book-lettering').innerText(),'A life in pages');assert.equal(await cover.locator('small').innerText(),'My own inscription');await cover.click();await field.waitFor();assert.equal(await field.inputValue(),'A private memory in my own writing.');assert.equal(await book.locator('[data-book-unlock]').count(),0);

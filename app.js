@@ -12209,7 +12209,7 @@ function renderNightfall(){
 function renderPlanner() {
   if(plannerMode==='meditation')return plannerCategoryBack()+renderMeditation();
   if(plannerMode==='nightfall')return plannerCategoryBack()+renderNightfall();
-  if (plannerMode === 'diary') return plannerCategoryBack() + renderDiary();
+  if (plannerMode === 'diary') return (diaryInstance&&diaryOwner===KEY&&!diaryInstance.isCover()?'':plannerCategoryBack()) + renderDiary();
   if (plannerMode === 'verdant') return plannerCategoryBack('home') + renderVerdant();
   if (plannerMode === 'savings') return plannerCategoryBack('money') + getSavingsFinder().render();
   if (plannerMode === 'diy') return plannerCategoryBack('skills') + getDiyWorkshop().render();

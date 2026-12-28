@@ -505,3 +505,17 @@
  .rb-diary-contextual-writing [data-diary-writing-host]{grid-area:1/2;margin-left:0}
  .rb-diary-contextual-writing .rb-control-recording:not([hidden]){grid-column:1/-1;grid-row:2;justify-content:flex-end}
 }
+/* Clear top-level return; More contains only one compact row of writing
+   navigation actions. Printed PDFs remain available from Memories. */
+.rb-diary-top-back{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 .35rem}
+.rb-diary-top-back .notebook-back{margin:0;padding:5px 9px;min-height:36px;font:600 .82rem var(--ui)}
+.rb-diary-top-back .rb-top-lock{min-height:36px;padding:4px 9px}
+.rb-diary-view-write .rb-more-icon-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:100%;min-width:0;padding:.25rem 0}
+.rb-diary-view-write .rb-more-icon-row>button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:0;width:100%;min-height:44px;padding:3px 1px;border:1px solid #b6a591;border-radius:7px;background:linear-gradient(#fff9ee,#dfd0bb);color:#5b4937;white-space:nowrap}
+.rb-diary-view-write .rb-more-icon-row svg{width:19px;height:19px;flex:none}
+.rb-diary-view-write .rb-more-icon-row small{font:600 .66rem/1.1 var(--ui);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rb-diary-view-write .rb-more-icon-row>button:disabled{opacity:.4;cursor:default}
+.rb-diary-view-write .rb-more-icon-row>button:focus-visible{outline:2px solid #6b5238;outline-offset:1px}
+.rb-book-memories .rb-memory-print{display:inline-flex;gap:4px;align-items:center;min-height:36px;font:600 .74rem var(--ui);margin:.3rem 0 0}
+.rb-memory-print svg{width:16px;height:16px;flex:none}
+@media(max-width:375px){.rb-diary-view-write .rb-more-icon-row{gap:2px}.rb-diary-view-write .rb-more-icon-row small{font-size:.58rem}.rb-diary-view-write .rb-more-icon-row svg{width:17px;height:17px}}
