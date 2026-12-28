@@ -76,3 +76,11 @@ test('ten-part syllabus and adaptive practice limits stay faithful to the suppli
   }
  }
 });
+
+import {recordedGuide} from '../meditation-guided-audio.js';
+test('unapproved meditation auditions remain archived but are not playable',()=>{
+ assert.equal(guidedRecordings.breath.voice,'Riko');
+ assert.equal(guidedRecordings.breath.approved,false);
+ assert.equal(recordedGuide('breath'),null);
+ assert.equal(recordedGuide('unknown'),null);
+});

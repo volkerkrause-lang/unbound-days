@@ -1,9 +1,9 @@
-import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.435';
-import {foundationStages,foundationLessons,practiceOptions,clampPractice} from './meditation-foundation.js?v=0.4.435';
-import {createGuidedAudio,recordedGuide} from './meditation-guided-audio.js?v=0.4.435';
-import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.435';
+import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.436';
+import {foundationStages,foundationLessons,practiceOptions,clampPractice} from './meditation-foundation.js?v=0.4.436';
+import {createGuidedAudio,recordedGuide} from './meditation-guided-audio.js?v=0.4.436';
+import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.436';
 const artURL=new URL('./assets/meditation/quiet-garden.svg',import.meta.url).href;
-const styleURL=new URL('./meditation.css?v=0.4.435',import.meta.url).href;
+const styleURL=new URL('./meditation.css?v=0.4.436',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;'}[c]));
 const clock=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const minutes=s=>s>=60?Math.round(s/60*10)/10+' min':Math.round(s)+' sec';
@@ -19,7 +19,7 @@ export function createMeditation({scope:initialScope,entries,saveEntries,schedul
  const guideAudio=createGuidedAudio(),coreIds=new Set(foundationLessons.map(l=>l.id));
  const extras=meditationLessons.filter(l=>!coreIds.has(l.id)).map(l=>({...l,maxSeconds:l.stage==='foundations'?180:300, intro:l.blocks.slice(0,2).map(b=>b.text).join(' '),cues:['Settle comfortably, eyes open or closed.',l.practice,l.blocks[2].text,l.blocks[3].text,l.blocks[4].text,'Return gently to the room.']}));
  const lessons=[...foundationLessons,...extras],allLesson=id=>lessons.find(l=>l.id===id);
- let guideDuration=30,guideSound='none',guidePlan=null,guideLoading=false,guideGen=0,guideDevice=true,guideFallback=false;
+ let guideDuration=30,guideSound='none',guidePlan=null,guideLoading=false,guideGen=0,guideDevice=false,guideFallback=false;
  const resetGuide=()=>{guideGen++;guideLoading=false;guideAudio.halt();guidePlan=null;guideDuration=30;guideFallback=false;};
 
  let bellEnabled=true,visual=true,media=null,mediaKind='',mediaId='',mediaURL='',audio=null,flushBusy=false,notice='',pendingOpen=null,bell=null,painting=false;

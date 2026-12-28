@@ -17,6 +17,7 @@ try{
   assert.equal(await root.locator('.md-guided-section').count(),2);assert.equal(await root.locator('[data-md-upload=video]').count(),1);
   assert.equal(await root.getByText('Presenter’s recording notes',{exact:true}).count(),0);
   assert.deepEqual(await root.locator('[data-md-guide-duration] option').evaluateAll(x=>x.map(o=>Number(o.value))),[30,60,90,120,150,180]);
+  assert.equal(await root.locator('[data-md-guide-device]').isChecked(),false,'Device voice is opt-in while narrator is being chosen');
   await root.locator('[data-md-guide-duration]').selectOption('30');
   if(name==='desktop')await root.locator('[data-md-guide-sound]').selectOption('stream');
   await root.locator('[data-md-guide-start]').click();await root.locator('[data-md-pause]').waitFor();

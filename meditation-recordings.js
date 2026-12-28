@@ -29,6 +29,7 @@ export const guidedRecordings={
       }
     ],
     "voice": "Riko",
+    "approved": false,
     "duration": 41.001458
   }
 };

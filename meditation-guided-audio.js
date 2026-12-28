@@ -1,11 +1,12 @@
-import {guidedTimeline} from './meditation-foundation.js?v=0.4.435';
-import {guidedRecordings} from './meditation-recordings.js?v=0.4.435';
+import {guidedTimeline} from './meditation-foundation.js?v=0.4.436';
+import {guidedRecordings} from './meditation-recordings.js?v=0.4.436';
 const ambience={
  rain:'./assets/nightfall/audio/rain-window-9441ccc14f.mp3',
  stream:'./assets/nightfall/audio/forest-stream-c385d4c27f.mp3',
  ocean:'./assets/nightfall/audio/moonlit-ocean-239b4ec203.mp3'
 };
-export const recordedGuide=id=>guidedRecordings[id]||null;
+// Only approved meditation recordings may play; retain auditions for review.
+export const recordedGuide=id=>guidedRecordings[id]?.approved===true?guidedRecordings[id]:null;
 export function createGuidedAudio(){
  let context=null,sources=[],run=0,voiceBuffer=null,ambientBuffer=null,voiceKey='',ambientKey='',speechIndex=-1;
  function halt(){
