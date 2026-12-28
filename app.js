@@ -11594,7 +11594,7 @@ async function runCookbookSync(manual=false){
  if(cookbookBusy||accountLocked||externalChange||storageCorrupt||!manual&&!cookbookChoice()?.enabled)return;
  const scope=KEY,existing=cookbookChoice();
  if(!navigator.onLine){cookbookStatus('Offline · recipes stay on this device.');return;}
- if(manual&&!existing?.enabled&&!confirm('Sync your cookbook privately through your connected Google Drive? Enable cookbook sync on your other devices using the same account.'))return;
+ if(manual&&!existing?.namespace&&!confirm('Sync your cookbook privately through your connected Google Drive? Enable cookbook sync on your other devices using the same account.'))return;
  cookbookBusy=true;cookbookStatus('Checking your private cookbook in Drive…');
  const active=()=>scope===KEY&&!accountLocked&&!externalChange&&!storageCorrupt;let repaint=false;
  try{
@@ -11637,7 +11637,7 @@ const mealPlanner = MealPlanner.createMealPlanner({
   getState: () => state,
   save:()=>{const ok=save();if(ok)queueCookbookSync(true);return ok;},
   saveEntries:async changes=>{const ok=await saveNotebookPatch(changes);if(ok)queueCookbookSync(true);return ok;},
-  cookbookSync:{run:()=>runCookbookSync(true),pause:pauseCookbookSync,enabled:()=>!!cookbookChoice()?.enabled,status:()=>cookbookMessage,queue:queueCookbookSync},
+  cookbookSync:{run:()=>runCookbookSync(true),pause:pauseCookbookSync,enabled:()=>!!cookbookChoice()?.enabled,configured:()=>!!cookbookChoice()?.namespace,status:()=>cookbookMessage,queue:queueCookbookSync},
   render,
   esc,
   makeId: id,

@@ -604,7 +604,7 @@ export function createMealPlanner({getState,save,saveEntries,cookbookSync,render
       const state=getState(),linked=d.meals.some(m=>m.recipeId===recipe.id)||
         d.batches.some(b=>b.recipeId===recipe.id)||[...state.events,...state.cachedGoogle].some(e=>e.mealPlannerRecipeId===recipe.id);
       if(!window.confirm(linked?`Remove “${recipe.title}” from My cookbook? Existing planned meals and batches will keep their recipe.`:`Delete “${recipe.title}” from My cookbook?`))return true;
-      if(linked||cookbookSync?.enabled())recipe.removedFromCookbook=true;else d.recipes=d.recipes.filter(r=>r.id!==recipe.id);
+      if(linked||cookbookSync?.configured())recipe.removedFromCookbook=true;else d.recipes=d.recipes.filter(r=>r.id!==recipe.id);
       if(d.selectedRecipe===recipe.id)d.selectedRecipe='';
       if(!await persistRecipe(d)){toast('Could not remove this recipe. Try again.');return true;}
       renderApp();toast(linked?'Recipe removed from My cookbook.':'Recipe deleted.');return true;
