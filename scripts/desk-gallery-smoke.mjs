@@ -16,14 +16,14 @@ try{
   },notebook);
   await page.goto(origin.href,{waitUntil:'domcontentloaded'});
   await page.locator('.cover-scene .cover-book').waitFor();
-  // Simulate the exact selected key saved by the old version, even when the
+  // Simulate an older selected-only record within the same notebook, even when the
   // owner has since chosen a built-in desk. Only synthetic pictures are used.
   const images=await page.evaluate(async()=>{
    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=450;
    const ctx=canvas.getContext('2d');
    const image=color=>{ctx.fillStyle=color;ctx.fillRect(0,0,640,450);return canvas.toDataURL('image/jpeg');};
    const legacy=await(await fetch(image('#335577'))).blob();
-   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('unbound-desk-images',1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('unbound-desk-images-v2:unbound-days-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
    await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(legacy,'selected');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();
    return [image('#aa5533'),image('#557733')];
   });

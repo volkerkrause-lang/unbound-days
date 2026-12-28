@@ -1,15 +1,21 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.447';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.447';
-import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.447';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.447';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.448';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.448';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.448';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.448';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
  document.body.classList.add('quick-capture-launch');
 }else{
 const KEY='unbound-desk-background-v1';
-const dbName='unbound-desk-images';
-function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(dbName,1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+// Old device-wide image records are retained, but cannot be assigned to a
+// new account without verifying ownership. They are deliberately not opened.
+let deskScope=null;
+const scopedKey=base=>deskScope?base+':'+deskScope:null;
+function readPref(base){const key=scopedKey(base);try{return key?localStorage.getItem(key):null;}catch{return null;}}
+function writePref(base,value){const key=scopedKey(base);if(!key)throw Error('Open your notebook before saving desk preferences.');localStorage.setItem(key,value);}
+const dbName='unbound-desk-images-v2:';
+function openDB(owner=deskScope){return new Promise((resolve,reject)=>{if(!owner){reject(Error('Open your notebook before loading desk photographs.'));return;}const r=indexedDB.open(dbName+owner,1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 // Keep the original selected-photo key for backwards compatibility. The
 // gallery is private browser storage; only the desk mode is synced as before.
 const photoPrefix='photo:';
@@ -19,14 +25,15 @@ async function photoID(blob){
  const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
  return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-async function storeImage(blob,name='Saved photograph',{select=true}={}){
+async function storeImage(blob,name='Saved photograph',{select=true,owner=deskScope}={}){
+ if(!owner||owner!==deskScope)throw Error('Notebook changed. Open your desk again.');
  // Archive a legacy selection before replacing it, even if the picker
  // has not finished loading or an old cloud snapshot supplies a photo.
  if(select){
-  const previous=await readSelection();
-  if(previous.blob instanceof Blob&&!previous.id)await storeImage(previous.blob,'Previously saved photograph',{select:false});
+  const previous=await readSelection(owner);
+  if(previous.blob instanceof Blob&&!previous.id)await storeImage(previous.blob,'Previously saved photograph',{select:false,owner});
  }
- const id=await photoID(blob),db=await openDB();
+ const id=await photoID(blob);if(owner!==deskScope)throw Error('Notebook changed. Open your desk again.');const db=await openDB(owner);
  try{
   const tx=db.transaction('images','readwrite'),done=transactionDone(tx),store=tx.objectStore('images');
   // Preserve the original name/date when choosing an already saved image.
@@ -37,8 +44,8 @@ async function storeImage(blob,name='Saved photograph',{select=true}={}){
   return id;
  }finally{db.close();}
 }
-async function readSelection(){
- const db=await openDB();
+async function readSelection(owner=deskScope){
+ const db=await openDB(owner);
  try{
   const store=db.transaction('images','readonly').objectStore('images');
   const [blob,id]=await Promise.all([requestResult(store.get('selected')),requestResult(store.get('selected-id'))]);
@@ -47,7 +54,7 @@ async function readSelection(){
 }
 async function readImage(){return (await readSelection()).blob;}
 async function readGallery(){
- const db=await openDB();
+ const owner=deskScope,db=await openDB(owner);
  let selected,selectedID,records;
  try{
   const store=db.transaction('images','readonly').objectStore('images');
@@ -59,7 +66,7 @@ async function readGallery(){
  if(selected instanceof Blob&&!records.some(r=>r.id===selectedID)){
   // A photograph from an earlier version remains available even if the
   // user switched to a built-in desk before this update.
-  selectedID=await storeImage(selected,'Previously saved photograph',{select:false});
+  if(owner!==deskScope)throw Error('Notebook changed. Open your desk again.');selectedID=await storeImage(selected,'Previously saved photograph',{select:false,owner});
   if(!records.some(r=>r.id===selectedID))records.push({id:selectedID,name:'Previously saved photograph',createdAt:0,blob:selected});
  }
  return {selectedID,records:records.filter(r=>r.blob instanceof Blob).sort((a,b)=>b.createdAt-a.createdAt)};
@@ -98,7 +105,7 @@ async function deletePhoto(id){
 const builtinKey='unbound-desk-customisations-v1';
 const builtins=[{id:'wood',name:'Light wooden table',description:'Original sunlit desk',src:'./a_clean_warmly_lit_top_down_angled_overhead_stil.webp'},...DESK_PRESETS.map(p=>({...p,src:DESK_PHOTO_SCENES[p.id].src}))];
 function readBuiltinPrefs(){
- try{const raw=JSON.parse(localStorage.getItem(builtinKey)||'{}'),out={};
+ try{const raw=JSON.parse(readPref(builtinKey)||'{}'),out={};
   for(const {id} of builtins){const v=raw?.[id];if(v&&typeof v==='object')out[id]={name:typeof v.name==='string'?v.name.slice(0,100):undefined,description:typeof v.description==='string'?v.description.slice(0,180):undefined,hidden:v.hidden===true};}
   return out;
  }catch{return {};}
@@ -111,17 +118,17 @@ function builtinRecord(id){
 }
 function updateBuiltin(id,changes){
  const next=readBuiltinPrefs();next[id]={...next[id],...changes};
- localStorage.setItem(builtinKey,JSON.stringify(next));builtinPrefs=next;
+ writePref(builtinKey,JSON.stringify(next));builtinPrefs=next;
 }
 function restoreBuiltins(){
  const next=readBuiltinPrefs();for(const id of Object.keys(next))next[id].hidden=false;
- localStorage.setItem(builtinKey,JSON.stringify(next));builtinPrefs=next;
+ writePref(builtinKey,JSON.stringify(next));builtinPrefs=next;
 }
 // Sync is explicitly enabled per browser and bound to the chosen Google
 // identity. Existing personal photographs are never published or added to
 // Supabase. A remote removal archives the bytes privately on this device.
 const deskSyncKey='ringbound-desk-sync-choice-v1';
-function readDeskSyncChoice(){try{const c=JSON.parse(localStorage.getItem(deskSyncKey)||'null');return c&&/^[a-f0-9]{64}$/.test(c.namespace)&&typeof c.enabled==='boolean'?c:null;}catch{return null;}}
+function readDeskSyncChoice(){try{const c=JSON.parse(readPref(deskSyncKey)||'null');return c&&/^[a-f0-9]{64}$/.test(c.namespace)&&typeof c.enabled==='boolean'?c:null;}catch{return null;}}
 let deskSyncBusy=false,deskSyncTimer=0,deskSyncLast=0,deskSyncWait=0,deskSyncEpoch=0,deskSyncMessage='';
 function deskSyncStatus(message){
  if(message!==undefined)deskSyncMessage=message;
@@ -168,7 +175,7 @@ async function runDeskSync({enable=false,force=false}={}){
   const current=()=>deskSyncEpoch===epoch;
   const session=await deskSession(current),namespace=await deskCloudNamespace(session.identity),choice=readDeskSyncChoice();
   if(choice&&choice.namespace!==namespace)throw Error('This desk gallery is linked to another Google account. No photographs were transferred.');
-  if(enable){localStorage.setItem(deskSyncKey,JSON.stringify({namespace,enabled:true}));}
+  if(enable){writePref(deskSyncKey,JSON.stringify({namespace,enabled:true}));}
   const active=()=>current()&&session.active()&&readDeskSyncChoice()?.enabled===true&&readDeskSyncChoice()?.namespace===namespace;
   if(!active())return;
   const drive=createDeskDrive({session,namespace}),{records}=await readGallery(),base=await readDeskBase(namespace);
@@ -187,7 +194,7 @@ function lockedDeskSync(options){return navigator.locks?navigator.locks.request(
 function queueDeskSync(delay=180000,changed=false){if(!readDeskSyncChoice()?.enabled||document.hidden)return;clearTimeout(deskSyncTimer);deskSyncTimer=setTimeout(()=>void lockedDeskSync({force:changed&&Date.now()>=deskSyncWait}).catch(()=>{}),delay);}
 window.addEventListener('online',()=>queueDeskSync(5000));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueDeskSync(5000);});
-window.addEventListener('storage',e=>{if(e.key===deskSyncKey){deskSyncEpoch++;deskSyncStatus();}});
+window.addEventListener('storage',e=>{if(e.key===scopedKey(deskSyncKey)){deskSyncEpoch++;deskSyncStatus();}});
 setInterval(()=>queueDeskSync(1000),300000);
 const fallbackDesk=()=>builtinPrefs.wood?.hidden?'none':'wood';
 const shownDesk=mode=>builtinPrefs[mode]?.hidden?fallbackDesk():mode;
@@ -252,7 +259,7 @@ const input=menu.querySelector('input[type=file]');
 const x={value:'50'},y={value:'50'};
 function setPosition(){document.body.style.setProperty('--desk-position','50% 50%');}
 setPosition();
-function apply(mode,blob){if(!isDeskMode(mode))mode='wood';mode=shownDesk(mode);if(mode!==activeMode){clearDeskPhoto();removeProps();for(const id of readyDeskPhotos.keys())if(id!==mode)readyDeskPhotos.delete(id);}activeMode=mode;const preset=deskPreset(mode);document.body.classList.toggle('desk-preset',!!preset);if(preset){document.body.dataset.deskPreset=preset.id;document.body.style.setProperty('--desk-surface',`url("${preset.surface}")`);document.body.style.setProperty('--desk-surface-colour',preset.colour);document.body.style.setProperty('--desk-surface-ink',preset.ink);}else{delete document.body.dataset.deskPreset;for(const name of ['--desk-surface','--desk-surface-colour','--desk-surface-ink'])document.body.style.removeProperty(name);}for(const el of menu.querySelectorAll('[data-desk]'))if(isDeskMode(el.dataset.desk))el.setAttribute('aria-pressed',String(el.dataset.desk===mode));scheduleProps();if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null;}if(mode!=='custom'||!blob)document.body.style.removeProperty('--desk-image');document.body.classList.toggle('desk-enabled',mode!=='none');document.body.classList.toggle('desk-custom',mode==='custom'&&!!blob);if(blob){imageURL=URL.createObjectURL(blob);document.body.style.setProperty('--desk-image',`url("${imageURL}")`);}try{localStorage.setItem(KEY,mode);}catch{}if(mode==='wood')warmArtwork('./a_clean_warmly_lit_top_down_angled_overhead_stil.webp');else if(preset)warmArtwork(preset.surface);}
+function apply(mode,blob){if(!isDeskMode(mode))mode='wood';mode=shownDesk(mode);if(mode!==activeMode){clearDeskPhoto();removeProps();for(const id of readyDeskPhotos.keys())if(id!==mode)readyDeskPhotos.delete(id);}activeMode=mode;const preset=deskPreset(mode);document.body.classList.toggle('desk-preset',!!preset);if(preset){document.body.dataset.deskPreset=preset.id;document.body.style.setProperty('--desk-surface',`url("${preset.surface}")`);document.body.style.setProperty('--desk-surface-colour',preset.colour);document.body.style.setProperty('--desk-surface-ink',preset.ink);}else{delete document.body.dataset.deskPreset;for(const name of ['--desk-surface','--desk-surface-colour','--desk-surface-ink'])document.body.style.removeProperty(name);}for(const el of menu.querySelectorAll('[data-desk]'))if(isDeskMode(el.dataset.desk))el.setAttribute('aria-pressed',String(el.dataset.desk===mode));scheduleProps();if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null;}if(mode!=='custom'||!blob)document.body.style.removeProperty('--desk-image');document.body.classList.toggle('desk-enabled',mode!=='none');document.body.classList.toggle('desk-custom',mode==='custom'&&!!blob);if(blob){imageURL=URL.createObjectURL(blob);document.body.style.setProperty('--desk-image',`url("${imageURL}")`);}try{if(deskScope){writePref(KEY,mode);localStorage.setItem(KEY,mode==='custom'?'wood':mode);}}catch{}if(mode==='wood')warmArtwork('./a_clean_warmly_lit_top_down_angled_overhead_stil.webp');else if(preset)warmArtwork(preset.surface);}
 let lastRemote='',selectionVersion=0;
 function broadcast(mode){const detail={mode,x:Number(x.value),y:Number(y.value)};lastRemote=JSON.stringify(detail);window.dispatchEvent(new CustomEvent('unbound:desk-change',{detail}));}
 function clearGallery(){
@@ -342,7 +349,7 @@ function managePhoto(record,removing=false){
  if(removing)cancel.focus();else{field.focus();field.select();}
 }
 function closeMenu(){menu.hidden=true;button.setAttribute('aria-expanded','false');clearGallery();}
-function toggleMenu(){if(!menu.hidden){closeMenu();return;}menu.hidden=false;button.setAttribute('aria-expanded','true');renderBuiltins();void renderGallery();deskSyncStatus();queueDeskSync(1000);}
+function toggleMenu(){if(!deskScope)return;if(!menu.hidden){closeMenu();return;}menu.hidden=false;button.setAttribute('aria-expanded','true');renderBuiltins();void renderGallery();deskSyncStatus();queueDeskSync(1000);}
 async function selectPhoto(blob,name,version){
  // Commit the gallery record and current selection together before claiming
  // success. Existing photos are never removed when a new one is chosen.
@@ -352,7 +359,7 @@ async function selectPhoto(blob,name,version){
  apply('custom',blob);broadcast('custom');queueDeskSync(15000,true);closeMenu();return true;
 }
 window.addEventListener('unbound:desk-state',async e=>{
- const d=e.detail;if(!d||!isDeskMode(d.mode))return;
+ const d=e.detail;if(!deskScope||!d||!isDeskMode(d.mode))return;
  const signature=JSON.stringify(d);if(signature===lastRemote)return;
  lastRemote=signature;const version=++selectionVersion;setPosition();
  if(d.mode==='custom'&&typeof d.data==='string'&&d.data.startsWith('data:image/jpeg;base64,')&&d.data.length<2200000){
@@ -367,7 +374,7 @@ menu.onclick=async e=>{
  const sync=e.target.closest('[data-desk-sync]')?.dataset.deskSync;
  if(sync==='run'){void lockedDeskSync({enable:!readDeskSyncChoice()?.enabled,force:true}).catch(()=>{});return;}
  if(sync==='settings'){closeMenu();window.dispatchEvent(new Event('unbound:desk-google-settings'));return;}
- if(sync==='pause'){const choice=readDeskSyncChoice();if(choice){deskSyncEpoch++;clearTimeout(deskSyncTimer);localStorage.setItem(deskSyncKey,JSON.stringify({...choice,enabled:false}));deskSyncStatus('Paused · photographs remain on this device and in Drive.');}return;}
+ if(sync==='pause'){const choice=readDeskSyncChoice();if(choice){deskSyncEpoch++;clearTimeout(deskSyncTimer);writePref(deskSyncKey,JSON.stringify({...choice,enabled:false}));deskSyncStatus('Paused · photographs remain on this device and in Drive.');}return;}
  const manage=e.target.closest('[data-photo-action]');
  if(manage){const record=manage.dataset.builtin==='true'?builtinRecord(manage.dataset.managePhoto):galleryRecords.get(manage.dataset.managePhoto);if(record)managePhoto(record);return;}
  const saved=e.target.closest('[data-photo-id]')?.dataset.photoId;
@@ -396,7 +403,22 @@ input.onchange=async()=>{
  }catch(error){console.error('Desk photograph upload failed',error);alert('Could not save this photograph: '+(error?.message||String(error)));}
 };
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.composedPath().includes(menu)&&e.target!==button&&!e.composedPath().includes(photoDialog)&&!e.target.closest?.('.personal-ai-dialog'))closeMenu();});
-(async()=>{const version=selectionVersion;let mode='wood';try{mode=localStorage.getItem(KEY)||'wood';}catch{}if(mode==='custom'){try{const blob=await readImage();if(version===selectionVersion)apply(blob?'custom':'wood',blob);}catch{if(version===selectionVersion)apply('wood');}}else apply(mode);window.dispatchEvent(new Event('unbound:desk-request'));deskSyncStatus();queueDeskSync(15000);})();
+window.addEventListener('unbound:desk-scope',async e=>{
+ const candidate=e.detail, next=typeof candidate==='string'&&/^unbound-days-v1(?:-account-[a-zA-Z0-9_-]{1,100})?$/.test(candidate)?candidate:null;
+ if(next===deskScope)return;
+ ++selectionVersion;deskSyncEpoch++;clearTimeout(deskSyncTimer);deskSyncLast=0;deskSyncWait=0;deskSyncMessage='';lastRemote='';activePhotoID='';
+ if(photoDialog.open)photoDialog.close();closeMenu();deskScope=next;builtinPrefs=readBuiltinPrefs();
+ // Revoke the previous account's object URLs immediately, before reading the
+ // new account's gallery. Never display old device-wide custom images.
+ const version=selectionVersion;const mode=readPref(KEY)||(next&&activeMode!=='custom'?activeMode:'wood');
+ if(!next){apply('wood');return;}
+ if(activeMode==='custom')apply('wood');
+ if(mode==='custom'){try{const blob=await readImage();if(version===selectionVersion&&deskScope===next)apply(blob?'custom':'wood',blob);}catch{}}
+ else if(version===selectionVersion&&deskScope===next)apply(mode);
+ deskSyncStatus();queueDeskSync(15000);
+});
+let cachedDesk='wood';try{const cached=localStorage.getItem(KEY);if(isDeskMode(cached)&&cached!=='custom')cachedDesk=cached;}catch{}
+apply(cachedDesk);window.dispatchEvent(new Event('unbound:desk-request'));deskSyncStatus();
 style.textContent+=`
 .cover-controls .desk-button,.cover-controls .quiet-button[data-action="gallery"]{background:rgba(244,238,228,.72)!important;border:1px solid rgba(110,91,72,.22)!important;color:#544a40!important;box-shadow:0 1px 3px #34241712!important;font-size:12px!important;font-weight:400!important;padding:6px 10px!important}
 .cover-controls .desk-button:hover,.cover-controls .quiet-button[data-action="gallery"]:hover{background:rgba(244,238,228,.92)!important}
