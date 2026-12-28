@@ -190,9 +190,18 @@ for(const [name,width,height,touch] of opts){
    try{if(paused)await page.screenshot({path:'/tmp/rb421-spread-'+name+'.png'});}finally{if(paused)await scene.evaluate(el=>el.querySelector('.rb-book-cover').getAnimations().find(a=>a.playState==='paused')?.play());}
   }
   await page.waitForFunction(previous=>{
-   const right=document.querySelector('[data-book-opening-phase=zoom] .rb-opening-right');
-   return right&&right.getBoundingClientRect().width>previous*1.27;
+   const left=document.querySelector('[data-book-opening-phase=zoom] .rb-opening-left');
+   return left&&left.getBoundingClientRect().width>previous*1.27;
   },geometry.rw);
+  const zoom=await page.locator('[data-book-opening-phase=zoom]').evaluate(el=>{
+   const a=el.querySelector('.rb-book-cover').getAnimations().find(a=>a.playState==='running');
+   if(!a)return null;
+   a.pause(); a.currentTime=a.effect.getTiming().duration*.98;
+   const l=el.querySelector('.rb-opening-left').getBoundingClientRect(),r=el.querySelector('.rb-opening-right').getBoundingClientRect(),s=el.getBoundingClientRect();
+   const center=(s.left+s.right)/2,result={left:Math.abs((l.left+l.right)/2-center),right:Math.abs((r.left+r.right)/2-center),width:l.width};
+   a.play();return result;
+  });
+  assert.ok(zoom && zoom.left<zoom.right && zoom.left<zoom.width*.15,'camera targets left page: '+JSON.stringify(zoom));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'zoom is clipped to stage');
   if(['desktop','small-phone'].includes(name))await page.screenshot({path:'/tmp/rb421-zoom-'+name+'.png'});
   const field=book.locator('textarea[name=text]');await field.waitFor();
@@ -200,6 +209,6 @@ for(const [name,width,height,touch] of opts){
   assert.equal(await book.locator('.rb-active-page').count(),1,'one real writing page');
   await field.fill('Written after the zoom.');assert.equal(await field.inputValue(),'Written after the zoom.');
   assert.deepEqual(errors,[]);
-  console.log(name+': full spread → right page zoom → single editable page');
+  console.log(name+': full spread → left page zoom → single editable page');
  }finally{await browser.close();}
 }

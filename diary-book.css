@@ -421,7 +421,7 @@
 }
 
 /* A real cover opening, a transient flat spread, then the camera moves into
-   the right page. The decorative leaves are never part of the editor DOM. */
+   the left page. The decorative leaves are never part of the editor DOM. */
 .rb-book-cover-scene.rb-opening-scene{overflow:hidden;overflow:clip}
 .rb-personal-diary .rb-book-cover.rb-opening{will-change:transform;transform-origin:center center;transform-style:preserve-3d}
 .rb-opening-paper{position:absolute;inset:5px 5px 5px 8px;display:block;overflow:hidden;pointer-events:none;box-sizing:border-box;border:1px solid #c8b28a;border-radius:3px 12px 12px 3px;box-shadow:inset 5px 0 12px -7px #63452d8c,2px 3px 0 -1px #e1cda6,3px 5px 0 -2px #bca47b;backface-visibility:hidden}
@@ -435,3 +435,14 @@
 .rb-opening-paper.rule-dotted::before{background:radial-gradient(#8e756a60 .7px,transparent .8px);background-size:16px 16px}
 .rb-opening-paper.paper-dark::before{opacity:.6}
 @media(prefers-reduced-motion:reduce){.rb-opening-paper,.rb-opening-leaf{display:none!important}}
+
+/* Compact icon-first diary controls; labels stay available to assistive tools. */
+.rb-diary-view-write .rb-diary-controlbar .rb-diary-quick-actions{display:flex;justify-content:flex-start;gap:.35rem}
+.rb-diary-view-write .rb-diary-controlbar .rb-diary-quick-actions button{width:44px;min-width:44px;height:44px;padding:0}
+.rb-diary-view-write .rb-diary-controlbar .rb-diary-quick-actions button svg{width:21px;height:21px}
+.rb-diary-view-write .rb-diary-controlbar .rb-control-submenus{grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem}
+.rb-diary-view-write .rb-control-panel details.rb-control-submenu:not([open])>summary{flex-direction:column;gap:2px;padding:3px 1px;min-height:46px}
+.rb-diary-view-write .rb-control-panel details.rb-control-submenu>summary svg{width:18px;height:18px;flex:none}
+.rb-diary-view-write .rb-control-panel details.rb-control-submenu:not([open])>summary::after{display:none}
+.rb-diary-view-write .rb-control-panel details.rb-control-submenu[open]>summary{justify-content:flex-start}
+.rb-diary-view-write .rb-control-panel details.rb-control-submenu[open]>summary::after{margin-left:auto}

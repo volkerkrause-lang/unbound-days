@@ -79,6 +79,13 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.ok(!await book.locator('[data-book-page-picker]').isVisible());assert.ok(!await toolbar.isVisible());
   await title.fill('Private Christmas memory');await saved();await expectBar(false);await toggle();await expectBar(true);
   for(const action of ['undo','redo','remove-entry'])assert.ok(await act(action).isVisible());
+  const controls=await book.locator('.rb-diary-quick-actions').evaluate(el=>[...el.querySelectorAll('button')].map(b=>({label:b.getAttribute('aria-label'),icon:!!b.querySelector('svg'),rect:b.getBoundingClientRect().toJSON(),text:b.textContent.trim()})));
+  assert.deepEqual(controls.map(b=>b.label),['Undo','Redo','Add page','Delete entry']);
+  assert.ok(controls.every(b=>b.icon&&!b.text&&b.rect.height>=44&&b.rect.width>=44&&Math.abs(b.rect.top-controls[0].rect.top)<1));
+  const submenu=await book.locator('.rb-control-submenu>summary').evaluateAll(list=>list.map(b=>({icon:!!b.querySelector('svg'),top:b.getBoundingClientRect().top,right:b.getBoundingClientRect().right})));
+  assert.ok(submenu.every(b=>b.icon&&Math.abs(b.top-submenu[0].top)<1&&b.right<=width+1),'compact submenu row');
+  if(name==='small-phone')await page.screenshot({path:'/tmp/rb439-diary-controls.png'});
+
   await book.locator('[data-book-page-picker]').click();assert.equal(await book.locator('[data-book-new-paper]').inputValue(),'cream');assert.equal(await book.locator('[data-book-new-rule]').inputValue(),'lined');
   await book.locator('[data-book-new-paper]').selectOption('cotton');await book.locator('[data-book-new-rule]').selectOption('squared');
   await go('add-page');await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='');assert.equal(await field.inputValue(),'');assert.equal(await book.locator('.rb-active-page.paper-cotton.rule-squared').count(),1);

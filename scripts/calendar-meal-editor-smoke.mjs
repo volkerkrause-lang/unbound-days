@@ -5,7 +5,7 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({proxy:proxy?{server:proxy}:undefined,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const [name,width,height,touch] of [['desktop',1366,1024,false],['tablet landscape',1180,820,true],['tablet portrait',820,1180,true],['phone',390,844,true]]){
+ for(const [name,width,height,touch] of [['desktop',1366,1024,false],['tablet landscape',1180,820,true],['tablet portrait',820,1180,true],['phone',390,844,true],['narrow phone',320,640,true],['phone landscape',844,390,true]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
@@ -40,6 +40,12 @@ try{
   assert.ok(await fields.getByLabel('Meal type').isVisible());
   assert.equal(await fields.getByLabel('Meal portions').inputValue(),'2');
   assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'modal has no horizontal overflow');
+  const timing=await form.evaluate(el=>['date','time'].map(name=>{const r=el.elements[name].getBoundingClientRect();return {width:r.width,height:r.height,top:r.top};}));
+  assert.ok(Math.abs(timing[0].width-timing[1].width)<=1 && Math.abs(timing[0].height-timing[1].height)<=1 && Math.abs(timing[0].top-timing[1].top)<=1, name+': timing fields match '+JSON.stringify(timing));
+  const footer=await form.locator('.modal-footer').evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,buttons:[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};})}));
+  assert.ok(footer.scrollWidth<=footer.width+1,name+': footer fits');
+  assert.ok(footer.buttons.every(b=>Math.abs(b.top-footer.buttons[0].top)<=1 && b.height>=43),name+': all buttons one row '+JSON.stringify(footer));
+
   if(name==='desktop'||name==='phone')await page.screenshot({path:'/tmp/rb-meal-new-'+name+'.png'});
   await form.locator('[data-meal-ai-calendar] > summary').click();assert.ok(await form.locator('[data-meal-ai-launch]').isVisible());await form.locator('[data-meal-ai-calendar] > summary').click();
   await form.locator('[data-meal-web-calendar] > summary').click();assert.ok(await form.locator('[data-meal-web-paste]').isVisible());await form.locator('[data-meal-web-calendar] > summary').click();
