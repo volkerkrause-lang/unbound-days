@@ -1,4 +1,6 @@
 // Contextual help is static copy only: no notebook data is spoken or sent.
+export const RITUALS_SUMMARY_AUDIO=new URL("./assets/narration/daily-rituals-summary.mp3?v=ad89ea17",import.meta.url).href;
+export const RITUALS_SUMMARY_TEXT="Rituals help you build meaningful routines, track your progress and stay consistent with the habits that matter to you.";
 export const MEAL_SUMMARY_AUDIO=new URL("./assets/narration/plan-a-meal-summary.mp3?v=8ae9f97b",import.meta.url).href;
 export const MEAL_SUMMARY_TEXT="Plan a Meal helps you choose what to cook, organise the ingredients and add the meal to your day. For more information, open the feature with the Meal icon and tap the info button.";
 export const CLOSE_DAY_SUMMARY_AUDIO=new URL("./assets/narration/close-the-day-summary.mp3?v=b4d90b51",import.meta.url).href;
@@ -45,7 +47,7 @@ export const calendarDayHelp = Object.freeze({
   ]),ending:'And now, it’s time to rest.',audio:CLOSE_DAY_AUDIO,compactAudio:true},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
   writing: {title:'Writing tools',text:'Tap a writing field for Pen, Dictate and Type. On iPad or iPhone, tap Dictate and then the microphone on the system keyboard. On supported other browsers, Dictate starts the microphone.'},
-  rituals: {title:'Daily rituals',text:'Tick off recurring habits for this day and see your progress through the week. For a habit you do several times a day, tick one box each time. Tap Progress to see weekly and monthly results, streaks and trends. Tap a ritual to edit it or use the arrow to collapse this section.'},
+  rituals: {title:'Daily Rituals',text:RITUALS_SUMMARY_TEXT,audio:RITUALS_SUMMARY_AUDIO,compactAudio:true},
   agenda: {title:'On the agenda',text:'View your appointments, reminders and birthdays. Tap an entry to open or edit it. Tap a location to open Google Maps. Add an appointment to plan something new.'},
   timeline: {title:'List or Timeline',text:'Choose List for a compact schedule or Timeline to see appointments in time order. Your chosen view is remembered.'},
   'meal-summary': {title:'Plan a Meal',text:MEAL_SUMMARY_TEXT,audio:MEAL_SUMMARY_AUDIO,compactAudio:true},

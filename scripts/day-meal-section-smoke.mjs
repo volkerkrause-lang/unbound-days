@@ -9,12 +9,12 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
-  await page.addInitScript(()=>{
+  await page.addInitScript((withRitual)=>{
    window.mealAudio=[];const NativeAudio=window.Audio;window.Audio=function(...args){const a=new NativeAudio(...args);window.mealAudio.push(a);return a;};
    const k='unbound-days-v1';localStorage.setItem(k+'-backup-onboarding','deferred');if(localStorage.getItem(k))return;
    const stroke={color:'#91a58f',points:[{x:.15,y:.1,p:.5},{x:.35,y:.1,p:.5}]};
-   localStorage.setItem(k,JSON.stringify({version:1,events:[{id:'event',title:'Family lunch',date:'2026-12-25',time:'12:00',category:'personal'}],tasks:[],notes:[],habits:[],entries:{'day:2026-12-25:notes':'My note','meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'}],instructions:['Simmer.']}],meals:[],pantry:[]})},ink:{'calendar-highlight:day:2026-12-26':[stroke]},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
-  });
+   localStorage.setItem(k,JSON.stringify({version:1,events:[{id:'event',title:'Family lunch',date:'2026-12-25',time:'12:00',category:'personal'}],tasks:[],notes:[],habits:withRitual?[{id:'exercise',title:'Gym',start:'2026-12-25',schedule:{type:'daily'}}]:[],entries:{'day:2026-12-25:notes':'My note','meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'}],instructions:['Simmer.']}],meals:[],pantry:[]})},ink:{'calendar-highlight:day:2026-12-26':[stroke]},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+  },name==='desktop'||name==='ipad-portrait');
   const enter=async()=>{await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();};
   await page.goto(base,{waitUntil:'domcontentloaded'});await enter();
   const meal=page.locator('.day-meal-section'),body=meal.locator('#day-meal-content'),header=meal.locator('.day-meal-heading'),toggle=header.locator('[data-day-section-toggle]');
@@ -29,6 +29,15 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.ok(await page.evaluate(()=>window.mealAudio.at(-1).duration<20));
   await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await page.evaluate(()=>window.mealAudio.at(-1).paused&&!window.mealAudio.at(-1).getAttribute('src')));
   assert.ok(await body.isVisible(),'info does not collapse the meal section');
+  const ritual=page.locator('.daily-rituals'),ritualHelp=ritual.locator('[data-feature-help=rituals]'),ritualState=await ritual.getAttribute('class');
+  assert.equal(await ritualHelp.count(),1);
+  await ritualHelp.click();await panel.waitFor();assert.match(await panel.innerText(),/Rituals help you build meaningful routines, track your progress and stay consistent with the habits that matter to you\./);
+  await panel.getByRole('button',{name:'Listen: Daily Rituals'}).click();await page.waitForFunction(()=>window.mealAudio.at(-1)?.currentTime>.1);
+  assert.equal(await page.evaluate(()=>window.mealAudio.at(-1).src),new URL('assets/narration/daily-rituals-summary.mp3?v=ad89ea17',base).href);
+  assert.ok(await page.evaluate(()=>window.mealAudio.at(-1).duration<10));
+  await panel.getByRole('button',{name:'Stop narration'}).click();assert.ok(await page.evaluate(()=>window.mealAudio.at(-1).paused&&!window.mealAudio.at(-1).getAttribute('src')));
+  await panel.getByRole('button',{name:'Close explanation'}).click();assert.equal(await ritual.getAttribute('class'),ritualState);
+
   await header.getByText('Plan a meal',{exact:true}).click();await body.waitFor({state:'hidden'});assert.equal(await toggle.getAttribute('aria-expanded'),'false');
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1'))),before=await read();
   await page.reload();await enter();assert.equal(await body.isVisible(),false,'meal disclosure is remembered after reload');

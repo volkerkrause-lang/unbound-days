@@ -10,7 +10,8 @@ try{
   await page.addInitScript(()=>{
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
    if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[{id:'practice',title:'Practice task',date:'2026-12-21',done:false}],notes:[],events:[{id:'practice-event',title:'Sample appointment',date:'2026-12-21',time:'09:00',endTime:'10:00'}],habits:[{id:'exercise',title:'Gym',start:'2026-12-21',schedule:{type:'daily'}}],entries:{'day:2026-12-21:priority:1':'Practice priority'},settings:{cover:0,favorites:[]},ink:{},trash:[],bookmarks:[]}));
-   window.helpAudio={speaks:0,cancels:0,pauses:0,resumes:0};
+   window.helpAudio={speaks:0,cancels:0,pauses:0,resumes:0,recordings:[]};
+   const NativeAudio=window.Audio;window.Audio=function(...args){const a=new NativeAudio(...args);window.helpAudio.recordings.push(a);return a;};
    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.helpAudio.speaks++;window.helpAudio.last=u.text;u.onstart?.()},cancel(){window.helpAudio.cancels++},pause(){window.helpAudio.pauses++},resume(){window.helpAudio.resumes++}}});
    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(t){this.text=t}}});
   });
@@ -55,12 +56,12 @@ try{
   const help=page.locator('[data-feature-help=rituals]');
   if(!touch){await help.hover();await page.locator('.feature-help-panel').waitFor();assert.equal(await page.evaluate(()=>window.helpAudio.speaks),0);}
   await help.click();await page.locator('.feature-help-panel').waitFor();
-  const panel=page.locator('.feature-help-panel');assert.match(await panel.innerText(),/Tick off recurring habits/);
-  if(width<=600){assert.ok(await panel.evaluate(el=>el.classList.contains('feature-help-sheet')));assert.equal(await page.evaluate(()=>window.helpAudio.speaks),1);}
-  else {assert.equal(await panel.evaluate(el=>el.classList.contains('feature-help-sheet')),false);await panel.getByRole('button',{name:'Listen',exact:true}).click();}
-  await panel.getByRole('button',{name:'Pause',exact:true}).click();await panel.getByRole('button',{name:'Resume',exact:true}).click();
-  await panel.getByRole('button',{name:'Stop',exact:true}).click();assert.ok(await page.evaluate(()=>window.helpAudio.cancels>=1));
-  await panel.getByRole('button',{name:'Listen',exact:true}).click();
+  const panel=page.locator('.feature-help-panel');assert.match(await panel.innerText(),/Rituals help you build meaningful routines/);
+  await panel.getByRole('button',{name:'Listen: Daily Rituals'}).click();
+  await page.waitForFunction(()=>window.helpAudio.recordings.at(-1)?.currentTime>.1);
+  assert.equal(await page.evaluate(()=>window.helpAudio.speaks),0);
+  await panel.getByRole('button',{name:'Stop narration'}).click();
+  await panel.getByRole('button',{name:'Listen: Daily Rituals'}).click();
   await page.keyboard.press('Escape');await panel.waitFor({state:'detached'});
   await page.locator('[data-action=toggle-day-tasks]').click();await page.locator('#day-task-list').waitFor({state:'hidden'});
   await page.locator('[data-action=toggle-day-priorities]').click();await page.locator('#day-priority-list').waitFor({state:'hidden'});

@@ -58,7 +58,7 @@ test('Open the Day shares a versioned static recording and complete readable tra
  assert.match(OPEN_DAY_TRANSCRIPT.join(' '),/tasks you've set yourself for today, any reminders you've previously set, and your daily rituals/);
  assert.match(helpTranscriptMarkup(OPEN_DAY_TRANSCRIPT),/<details class="help-transcript"><summary>Read full transcript<\/summary>/);
  assert.equal(OPEN_DAY_TRANSCRIPT.filter(x=>x.trim()).length,16);
- assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','open-summary','close-summary','close','meal-summary']);
+ assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','open-summary','close-summary','close','rituals','meal-summary']);
 });
 
 test('static recording starts only on play, chooses Audio not TTS, pauses/resumes and cancels on stop',async()=>{
@@ -162,4 +162,16 @@ test('Plan a Meal has a dedicated Day page recording without replacing the plann
  assert.equal(calendarDayHelp['meal-summary'].text,MEAL_SUMMARY_TEXT);
  assert.equal(calendarDayHelp.meal.audio,undefined);
  assert.match(MEAL_SUMMARY_TEXT,/open the feature with the Meal icon/);
+});
+
+test('Day page Daily Rituals uses the exact approved compact audio without altering To-Do guidance',async()=>{
+ const {RITUALS_SUMMARY_AUDIO,RITUALS_SUMMARY_TEXT}=await import('../feature-help.js');
+ const {readFile}=await import('node:fs/promises');
+ const {createHash}=await import('node:crypto');
+ assert.equal(RITUALS_SUMMARY_TEXT,'Rituals help you build meaningful routines, track your progress and stay consistent with the habits that matter to you.');
+ assert.equal(calendarDayHelp.rituals.audio,RITUALS_SUMMARY_AUDIO);
+ assert.equal(calendarDayHelp.rituals.text,RITUALS_SUMMARY_TEXT);
+ assert.equal(calendarDayHelp.rituals.compactAudio,true);
+ assert.equal(createHash('sha256').update(await readFile(new URL(RITUALS_SUMMARY_AUDIO))).digest('hex'),'ad89ea17b9c28bf0fbdb2244cd78d34b2a38422556e625355fe41ee17b9d93d1');
+ assert.equal(plannerFeatureHelp['todo-ritual'].audio,undefined);
 });
