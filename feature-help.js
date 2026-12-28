@@ -1,7 +1,12 @@
 // Contextual help is static copy only: no notebook data is spoken or sent.
+export const CLOSE_DAY_SUMMARY_AUDIO=new URL("./assets/narration/close-the-day-summary.mp3?v=b4d90b51",import.meta.url).href;
+export const CLOSE_DAY_SUMMARY_TEXT="Close the Day helps you reflect on what you’ve accomplished, review what remains and bring your day to a thoughtful conclusion. It also gives you access to Nightfall, Ringbound’s sleep app. For more information, open the feature and tap the info button.";
 export const CLOSE_DAY_AUDIO=new URL("./assets/narration/close-the-day.mp3?v=716d7242",import.meta.url).href;
 export const CLOSE_DAY_BEDTIME_SENTENCE="And now, it's time to rest. Drift off to a sleep story, or let your favourite sleep sound gently accompany you into the night.";
 export const OPEN_DAY_AUDIO=new URL("./assets/narration/open-the-day.mp3?v=580c3d04",import.meta.url).href;
+export const OPEN_DAY_SUMMARY_AUDIO=new URL("./assets/narration/open-the-day-summary.mp3?v=aa793f24",import.meta.url).href;
+export const OPEN_DAY_SUMMARY_TEXT="Start your morning with Open the Day. It helps you review what lies ahead, check your appointments, tasks and rituals, carry forward anything unfinished, choose your priorities and set an intention for the day. For more information, open the feature and tap the info button.";
+export const OPEN_DAY_GUIDE_AUDIO=new URL("./assets/narration/open-the-day-guide.mp3?v=6e1cf7a6",import.meta.url).href;
 export const OPEN_DAY_TRANSCRIPT=Object.freeze([
   "Let's start by having a look at how to use your calendar in Ringbound.",
   "When you tap on Today, your notebook opens on the day view. The idea here is to start your morning with a little routine that we call Open the Day.",
@@ -20,10 +25,16 @@ export const OPEN_DAY_TRANSCRIPT=Object.freeze([
   "And that's it. You've opened your day.",
   "It only takes a few minutes, but the idea is to start your day with a little more clarity, a sense of direction, and, hopefully, a little less stress."
 ]);
+export const OPEN_DAY_GUIDE_TRANSCRIPT=Object.freeze([
+  "On the day page of your calendar, you'll find Open the Day, a little routine to help you start your morning.",
+  ...OPEN_DAY_TRANSCRIPT.slice(2)
+]);
 export const calendarDayHelp = Object.freeze({
   date: {title:'Date and Today',text:'Use the arrows to move between days. Tap the Today bookmark to return to today. Choose Week, Month or Year to look further ahead.'},
   weather: {title:'Weather',text:'See the forecast for your chosen location. Tap the weather badge to change the location or see more detail.'},
   open: {title:'Open the Day',text:'Start your morning with Look Ahead, today’s appointments, tasks, reminders and Daily Rituals. Carry forward unfinished tasks, choose three priorities and set an intention for the day.',audio:OPEN_DAY_AUDIO,transcript:OPEN_DAY_TRANSCRIPT},
+  'open-summary': {title:'Open the Day',text:OPEN_DAY_SUMMARY_TEXT,audio:OPEN_DAY_SUMMARY_AUDIO,compactAudio:true},
+  'close-summary': {title:'Close the Day',text:CLOSE_DAY_SUMMARY_TEXT,audio:CLOSE_DAY_SUMMARY_AUDIO,compactAudio:true},
   close: {title:'Close the Day',text:'Take a few moments to bring your day to a thoughtful conclusion.',bullets:Object.freeze([
     "Look back: Review and appreciate what you've accomplished.",
     'Unfinished tasks: Carry them forward to tomorrow, move them to another day or simply let them go.',
@@ -168,18 +179,19 @@ export function updateNarrationToggle(button,playing,title){
 export function helpTranscriptMarkup(paragraphs){
   return '<details class="help-transcript"><summary>Read full transcript</summary><div>'+paragraphs.map(text=>'<p>'+escapeText(text)+'</p>').join('')+'</div></details>';
 }
+const inlineHelpItem=(item,mode,inline)=>inline&&mode==='open'?{...item,audio:OPEN_DAY_GUIDE_AUDIO,transcript:OPEN_DAY_GUIDE_TRANSCRIPT}:item;
 export const RITUAL_NARRATION_CUES=Object.freeze({
   open:Object.freeze([
     {at:0,target:'intro',label:'Open the Day'},
-    {at:13.28,target:'lookahead',label:'Look Ahead'},
-    {at:44.62,target:'today',label:"What's on Today"},
-    {at:49.62,target:'tasks',label:"Today's tasks"},
-    {at:56.12,target:'rituals',fallback:'today',label:'Daily Rituals'},
-    {at:66.80,target:'yesterday',label:'From yesterday'},
-    {at:76.37,target:'plan',label:'Make a plan'},
-    {at:78.54,target:'priorities',label:'Your priorities'},
-    {at:91.71,target:'intention',label:'Intention'},
-    {at:107.26,target:'finish',label:'Begin my day'}
+    {at:7.19,target:'lookahead',label:'Look Ahead'},
+    {at:38.53,target:'today',label:"What's on Today"},
+    {at:43.53,target:'tasks',label:"Today's tasks"},
+    {at:50.03,target:'rituals',fallback:'today',label:'Daily Rituals'},
+    {at:60.71,target:'yesterday',label:'From yesterday'},
+    {at:70.28,target:'plan',label:'Make a plan'},
+    {at:72.45,target:'priorities',label:'Your priorities'},
+    {at:85.62,target:'intention',label:'Intention'},
+    {at:101.17,target:'finish',label:'Begin my day'}
   ]),
   close:Object.freeze([
     {at:0,target:'intro',label:'Close the Day'},
@@ -192,14 +204,142 @@ export const RITUAL_NARRATION_CUES=Object.freeze({
 export function ritualNarrationCue(mode,seconds){
   return (RITUAL_NARRATION_CUES[mode]||[]).findLast(cue=>seconds>=cue.at)||null;
 }
+// The narrated example is a private, ephemeral view. It never calls the
+// notebook's task, calendar, countdown, priority or Nightfall save handlers.
+function createRitualDemonstration(sheet,mode,modal){
+  if(!sheet||!['open','close'].includes(mode))return null;
+  const real=sheet.querySelector('.ritual-main-content');
+  if(!real)return null;
+  const doc=sheet.ownerDocument,open=mode==='open',scrollTop=modal?.scrollTop||0;
+  const day=/^\d{4}-\d{2}-\d{2}$/.test(sheet.dataset.ritualDate||'')?sheet.dataset.ritualDate:new Date().toISOString().slice(0,10);
+  const dateAt=n=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+  const label=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+  const e=escapeText,button=(action,text,attrs='')=>'<button type="button" data-demo-action="'+action+'" '+attrs+'>'+text+'</button>';
+  const events=[
+    {id:'lunch',date:day,time:'12:30',title:'Lunch with a friend'},
+    {id:'dentist',date:dateAt(1),time:'10:00',title:'Dentist appointment'},
+    {id:'birthday',date:dateAt(3),time:'',title:'Alex’s birthday'},
+    {id:'train',date:dateAt(6),time:'09:45',title:'Weekend away'},
+    {id:'concert',date:dateAt(12),time:'19:30',title:'Concert tickets'},
+    {id:'holiday',date:dateAt(24),time:'',title:'Holiday begins'}
+  ];
+  let rangeMode='week',from=day,to=dateAt(6),pinned=new Set(['birthday']);
+  const today=['Send the project email','Pick up groceries','Book train tickets'];
+  let yesterday=['Return library books','Sort receipts'],priorities=['Send the project email','',''];
+  let unfinished=['Book train tickets','Sort receipts','Return library books'];
+  const root=doc.createElement('div');
+  root.className='ritual-main-content ritual-demonstration';
+  root.setAttribute('data-ritual-demo',mode);
+  root.setAttribute('aria-label','Example notebook entries for the narrated guide');
+  const oldHidden=real.hidden,oldInert=real.inert;
+  const actualSummary=sheet.querySelector('.ritual-paper-cover .ritual-summary');
+  const oldSummaryHidden=actualSummary?.hidden;
+  const note=doc.createElement('div');note.className='ritual-demo-notice';note.setAttribute('role','status');
+  note.textContent='Guide mode · Example entries only';
+  const demoSummary=doc.createElement('div'); demoSummary.className='ritual-summary ritual-demo-summary';
+  demoSummary.innerHTML=open?'<span>2 appointments & reminders</span><span>3 tasks to do</span>':'<span>3 tasks ticked off</span><span>3 unfinished tasks</span>';
+  const summaryAnchor=actualSummary||sheet.querySelector('.ritual-guide-link');
+  summaryAnchor?.before(note,demoSummary);
+  if(actualSummary)actualSummary.hidden=true;
+  // Clone only the decorative section heading; no live form/data binding.
+  const step=(key,body)=>{
+    const orig=real.querySelector('[data-ritual-guide-target="'+key+'"]');
+    const section=doc.createElement('section');section.className=orig?.className||'ritual-step';
+    section.dataset.ritualGuideTarget=key;
+    const head=orig?.querySelector('.ritual-step-head');
+    if(head)section.append(head.cloneNode(true));
+    const content=doc.createElement('div');content.className='ritual-step-body';content.innerHTML=body;section.append(content);
+    return section;
+  };
+  function taskRow(text,action,label,extra=''){
+    return '<div class="ritual-task-line'+(action==='prioritise'?' ritual-planning-task':'')+'"><span>'+e(text)+'</span><div class="ritual-task-actions">'+button(action,label,'data-demo-id="'+e(text)+'"')+extra+'</div></div>';
+  }
+  function planRows(){
+    const remaining=today.filter(t=>!priorities.includes(t));
+    return remaining.map(t=>taskRow(t,'prioritise','<span aria-hidden="true">◎</span> Prioritise')).join('')||'<p class="ritual-complete">All example tasks have been prioritised.</p>';
+  }
+  const priorityRows=()=>priorities.map((t,i)=>'<div class="ritual-priority"><span>'+(i+1)+'.</span><textarea rows="1" class="priority-text" data-no-writing-tools aria-label="Example priority '+(i+1)+'" placeholder="One thing that matters" readonly>'+e(t)+'</textarea>'+(t?button('return','↩','data-demo-index="'+i+'" aria-label="Return '+e(t)+' to example tasks"'):'')+'</div>').join('');
+  function drawPlan(){
+    root.querySelector('[data-demo-plan]').innerHTML=planRows();
+    root.querySelector('[data-demo-priorities]').innerHTML=priorityRows();
+    if(priorities.every(Boolean))root.querySelectorAll('[data-demo-action=prioritise]').forEach(b=>b.disabled=true);
+  }
+  function drawYesterday(){root.querySelector('[data-demo-yesterday]').innerHTML=yesterday.map(t=>taskRow(t,'bring','Bring to today',button('keep','Keep for later','data-demo-id="'+e(t)+'"'))).join('')||'<p class="ritual-complete">Nothing to carry forward.</p>';}
+  function drawToday(){
+    const target=root.querySelector('[data-demo-tasks]');
+    target.innerHTML='<small>'+today.length+' to do · 1 complete</small><ul>'+today.map(t=>'<li><span aria-label="To do">○</span> '+e(t)+'</li>').join('')+'<li class="completed"><span aria-label="Completed">✓</span> Put laundry away</li></ul>';
+  }
+  function drawLookahead(){
+    const list=events.filter(x=>x.date>=from&&x.date<=to);
+    root.querySelector('[data-demo-lookahead-summary]').textContent=(rangeMode==='week'?'Next 7 days':rangeMode==='month'?'Next 30 days':'Selected dates')+' · '+list.length+' appointments';
+    root.querySelectorAll('[data-demo-range]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.demoRange===rangeMode)));
+    const dates=root.querySelector('[data-demo-dates]');dates.hidden=rangeMode!=='custom';
+    root.querySelector('[data-demo-from]').value=from;root.querySelector('[data-demo-to]').value=to;
+    root.querySelector('[data-demo-lookahead-results]').innerHTML=list.length?'<ul class="lookahead-list">'+list.map(x=>'<li><div><b>'+e(label(x.date))+(x.time?' · '+x.time:'')+'</b><span>'+e(x.title)+'</span></div>'+button('pin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 8 0-1 6 3 4H6l3-4-1-6M12 13v8"/></svg><span>'+(pinned.has(x.id)?'Pinned':'Pin')+'</span>','class="lookahead-pin" data-demo-id="'+x.id+'" aria-pressed="'+pinned.has(x.id)+'" aria-label="'+(pinned.has(x.id)?'Unpin':'Pin')+' '+e(x.title)+' as example countdown"')+'</li>').join('')+'</ul>':'<p class="lookahead-empty">No example appointments in these dates.</p>';
+    root.querySelector('[data-demo-pinned]').innerHTML=pinned.size?'<small>Counting down on your Day page · Example</small>'+events.filter(x=>pinned.has(x.id)).map(x=>'<div><b>'+Math.round((Date.parse(x.date)-Date.parse(day))/86400000)+' days</b><span>'+e(x.title)+'</span></div>').join(''):'';
+  }
+  function drawUnfinished(){
+    root.querySelector('[data-demo-unfinished]').innerHTML=unfinished.map(t=>'<div class="ritual-task-line ritual-evening-pending"><span>'+e(t)+'</span><div class="ritual-task-actions">'+button('tomorrow','Move to tomorrow','data-demo-id="'+e(t)+'"')+'<details class="ritual-pending-option"><summary>Another day</summary><label>Move to date<input type="date" data-no-writing-tools min="'+dateAt(1)+'" value="'+dateAt(2)+'"></label>'+button('move','Move','data-demo-id="'+e(t)+'"')+'</details><details class="ritual-pending-option"><summary>Retire</summary><p>Put this example task to rest.</p>'+button('retire','Confirm retire','data-demo-id="'+e(t)+'"')+'</details></div></div>').join('')||'<p class="ritual-complete">All example tasks reviewed.</p>';
+  }
+  if(open){
+    const glance=doc.createElement('div');glance.dataset.ritualGuideTarget='lookahead';
+    glance.innerHTML='<details class="ritual-week-glance appointment-lookahead"><summary><span class="lookahead-summary-icon" aria-hidden="true">▦</span><span class="lookahead-copy"><strong>Look ahead</strong><span class="ritual-week-count" data-demo-lookahead-summary></span><small>Choose dates · Pin countdowns</small></span><span class="lookahead-chevron" aria-hidden="true">⌄</span></summary><div class="lookahead-body"><div class="lookahead-modes" role="group" aria-label="Example appointment range">'+['week','month','custom'].map(v=>button('range',v[0].toUpperCase()+v.slice(1),'data-demo-range="'+v+'" aria-pressed="'+(v==='week')+'"')).join('')+'</div><div class="lookahead-range" data-demo-dates hidden><label>From<input type="date" data-no-writing-tools data-demo-from aria-label="Example look ahead from"></label><label>To<input type="date" data-no-writing-tools data-demo-to aria-label="Example look ahead to"></label>'+button('apply','Show','class="secondary"')+'</div><p class="lookahead-instruction">Tap Pin beside an appointment to count down to it on your day page.</p><div data-demo-lookahead-results></div><div class="ritual-demo-countdowns" data-demo-pinned></div></div></details>';
+    root.append(glance);
+    root.append(step('today','<div class="ritual-agenda-line"><time>09:00</time><span><span class="ritual-reminder-mark">♧ Reminder: </span>Call the dentist</span></div><div class="ritual-agenda-line"><time>12:30</time><span>Lunch with a friend</span></div><div class="ritual-extra-strip ritual-today-tasks" data-ritual-guide-target="tasks"><span aria-hidden="true">☑</span><strong>Today’s tasks</strong><div class="ritual-task-preview" data-demo-tasks></div></div><div class="ritual-extra-strip ritual-today-tasks ritual-today-habits" data-ritual-guide-target="rituals"><span aria-hidden="true">🌱</span><strong>Daily Rituals</strong><div class="ritual-task-preview"><small>1 of 5 complete</small><ul><li><span>Drink water</span><span class="ritual-preview-progress">1/3</span></li><li><span>Read for 15 minutes</span><span class="ritual-preview-progress">0/1</span></li><li><span>Go to the gym</span><span class="ritual-preview-progress">0/1</span></li></ul></div></div>'));
+    root.append(step('yesterday','<div data-demo-yesterday></div>'));
+    root.append(step('plan','<div class="ritual-plan-tasks" data-demo-plan></div><h4 data-ritual-guide-target="priorities">Your three priorities</h4><div data-demo-priorities></div><label data-ritual-guide-target="intention">Intention (optional)<textarea rows="2" data-no-writing-tools readonly aria-label="Example intention">Make time for the people who matter.</textarea></label>'));
+    const footer=doc.createElement('div');footer.className='ritual-footer';footer.dataset.ritualGuideTarget='finish';
+    footer.innerHTML=button('preview','Begin my day','class="primary" aria-label="Example Begin my day"');root.append(footer);
+    drawLookahead();drawToday();drawYesterday();drawPlan();
+  }else{
+    root.append(step('accomplished',['Send the project email','Pick up groceries','Read for 15 minutes'].map(t=>'<div class="ritual-done-row"><span aria-hidden="true">✓</span><span>'+e(t)+'</span></div>').join('')));
+    root.append(step('unfinished','<div data-demo-unfinished></div>'));drawUnfinished();
+    root.append(step('reflection','<label>Evening note (optional)<textarea rows="3" data-no-writing-tools readonly aria-label="Example evening note">A lovely lunch with a friend. I made time for a walk and felt a little more relaxed.</textarea></label>'));
+    const bedtime=doc.createElement('aside');bedtime.className='ritual-nightfall-entry';bedtime.dataset.ritualGuideTarget='bedtime';
+    bedtime.innerHTML='<strong>☾ Start bedtime</strong><p>Choose one of your saved Nightfall favourites.</p><div class="nf-bedtime-choices">'+button('preview','<span class="nf-bedtime-choice-kind">☾ Sleep story</span><strong>The Bookshop After Dark</strong><small>To the end · Dark screen</small>','class="nf-bedtime-choice"')+button('preview','<span class="nf-bedtime-choice-kind">♫ Sleep sound</span><strong>Rain at the window</strong><small>30 min · Calming scene</small>','class="nf-bedtime-choice"')+'</div>';root.append(bedtime);
+  }
+  const feedback=doc.createElement('p');feedback.className='ritual-demo-feedback';feedback.setAttribute('role','status');feedback.hidden=true;root.append(feedback);
+  const respond=message=>{feedback.textContent=message;feedback.hidden=false;};
+  root.addEventListener('click',event=>{
+    // No click from a sample can reach the live notebook's delegated actions.
+    event.stopPropagation();
+    const b=event.target.closest('button[data-demo-action]');if(!b||!root.contains(b))return;
+    event.preventDefault();
+    const id=b.dataset.demoId,action=b.dataset.demoAction;
+    if(action==='range'){
+      rangeMode=b.dataset.demoRange;
+      if(rangeMode!=='custom'){from=day;to=dateAt(rangeMode==='month'?29:6);}
+      drawLookahead();
+    }else if(action==='apply'){
+      const start=root.querySelector('[data-demo-from]').value,end=root.querySelector('[data-demo-to]').value;
+      if(start&&end&&start<=end){from=start;to=end;drawLookahead();}
+    }else if(action==='pin'){pinned.has(id)?pinned.delete(id):pinned.add(id);drawLookahead();}
+    else if(action==='bring'||action==='keep'){
+      yesterday=yesterday.filter(t=>t!==id);if(action==='bring'&&!today.includes(id))today.push(id);drawYesterday();drawToday();drawPlan();
+    }else if(action==='prioritise'){const i=priorities.indexOf('');if(i>=0&&!priorities.includes(id))priorities[i]=id;drawPlan();}
+    else if(action==='return'){priorities[Number(b.dataset.demoIndex)]='';drawPlan();}
+    else if(['tomorrow','move','retire'].includes(action)){
+      if(action==='move'&&!b.closest('details')?.querySelector('input')?.value)return;
+      unfinished=unfinished.filter(t=>t!==id);drawUnfinished();
+    }else if(action==='preview'){respond('This is an example. Stop the guide to use your own notebook.');}
+  });
+  root.addEventListener('input',event=>event.stopPropagation());
+  root.addEventListener('change',event=>event.stopPropagation());
+  real.hidden=true;real.inert=true;real.setAttribute('data-ritual-demo-hidden','');
+  real.after(root);
+  return {root,advance(target){if(target==='lookahead'){const glance=root.querySelector('.appointment-lookahead');if(glance)glance.open=true;}},
+    dispose(){root.remove();note.remove();demoSummary.remove();real.removeAttribute('data-ritual-demo-hidden');real.hidden=oldHidden;real.inert=oldInert;if(actualSummary)actualSummary.hidden=oldSummaryHidden;if(modal?.open)modal.scrollTop=scrollTop;}};
+}
+
 export function installFeatureHelp(doc=document,win=window) {
   let anchor=null,panel=null,overlay=null,pinned=false,closeTimer=0,ignoreFocus=false,mobile=false,inlineSlot=null,inlineSheet=null,inlineModal=null;
   const narrator=createHelpNarrator(win,updateAudio);
-  let guideTimer=0,guideTarget=null,guideMarker=null,guideCue=null,manualScrollUntil=0,headerStop=null;
+  let guideTimer=0,guideTarget=null,guideMarker=null,guideCue=null,manualScrollUntil=0,headerStop=null,demo=null;
   const clearGuide=()=>{
     win.clearInterval(guideTimer);guideTimer=0;
     guideTarget?.classList.remove('ritual-guide-current');guideMarker?.remove();
     guideTarget=guideMarker=guideCue=null;
+    demo?.dispose();demo=null;
   };
   function updateHeaderStop(playing){
     if(!playing){headerStop?.remove();headerStop=null;return;}
@@ -208,7 +348,7 @@ export function installFeatureHelp(doc=document,win=window) {
     if(!head||!close)return;
     headerStop=doc.createElement('button');headerStop.type='button';headerStop.className='ritual-header-stop';
     headerStop.setAttribute('aria-label','Stop narration');headerStop.title='Stop narration';
-    headerStop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Stop</span>';
+    headerStop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Stop demo</span>';
     headerStop.addEventListener('click',()=>close(true));
     close.before(headerStop);
   }
@@ -220,7 +360,9 @@ export function installFeatureHelp(doc=document,win=window) {
     guideTarget?.classList.remove('ritual-guide-current');guideMarker?.remove();
     guideTarget=guideMarker=null;
     if(!cue)return;
-    const locate=key=>inlineSheet.querySelector('[data-ritual-guide-target="'+key+'"]');
+    demo?.advance(cue.target);
+    const selector=key=>'[data-ritual-guide-target="'+key+'"]';
+    const locate=key=>demo&&key!=='intro'?demo.root.querySelector(selector(key)):inlineSheet.querySelector(selector(key));
     const visible=node=>node&&!node.closest('[hidden]')&&node.getClientRects().length;
     let target=locate(cue.target);
     // Keep optional sections hidden if the user chose to hide them.
@@ -254,7 +396,7 @@ export function installFeatureHelp(doc=document,win=window) {
   function updateAudio(state){
     if(!panel)return;
     const status=panel.querySelector('[data-help-status]'), listen=panel.querySelector('[data-help-listen]'), pause=panel.querySelector('[data-help-pause]'),stop=panel.querySelector('[data-help-stop]');
-    const item=helpContent[anchor?.dataset.featureHelp],unavailable=state==='unavailable'||!narrator.supports(item?.audio);
+    const item=inlineHelpItem(helpContent[anchor?.dataset.featureHelp],anchor?.dataset.featureHelp,inlineSlot),unavailable=state==='unavailable'||!narrator.supports(item?.audio);
     if(inlineSlot){
       const playing=['loading','playing'].includes(state);
       updateHeaderStop(playing&&!unavailable);
@@ -263,7 +405,7 @@ export function installFeatureHelp(doc=document,win=window) {
       inlineSlot.hidden=playing&&!unavailable;
       if(playing&&!unavailable)panel.querySelector('.ritual-inline-written').open=false;
       if(status)status.textContent=unavailable?'Audio unavailable. Read the explanation or tap Guide & narration again to retry.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':'';
-      if(state==='playing'){if(!guideTimer){followGuide();guideTimer=win.setInterval(followGuide,180);}}
+      if(state==='playing'){if(!guideTimer){demo=createRitualDemonstration(inlineSheet,anchor?.dataset.featureHelp,inlineModal);followGuide();guideTimer=win.setInterval(followGuide,180);}}
       else clearGuide();
       if(state==='ended'){const endedPanel=panel;win.setTimeout(()=>{if(panel===endedPanel&&narrator.state==='ended')close();},0);}
       return;
@@ -290,7 +432,7 @@ export function installFeatureHelp(doc=document,win=window) {
     if(restore&&old?.isConnected){ignoreFocus=true;old.focus({preventScroll:true});ignoreFocus=false;}
   }
   function show(button,{pin=false,auto=false}={}){
-    const item=helpContent[button.dataset.featureHelp]; if(!item)return;
+    let item=helpContent[button.dataset.featureHelp]; if(!item)return;
     win.clearTimeout(closeTimer);
     if(anchor===button&&panel){if(pin)pinned=true;return;}
     close();anchor=button;pinned=pin;
@@ -302,6 +444,7 @@ export function installFeatureHelp(doc=document,win=window) {
       inlineSlot=inlineSheet?.querySelector('[data-ritual-help-slot]')||null;
       inlineModal=inlineSlot?button.closest('dialog[open]'):null;
     }
+    item=inlineHelpItem(item,button.dataset.featureHelp,inlineSlot);
     mobile=!inlineSlot&&narrow();
     panel=doc.createElement('section');panel.className='feature-help-panel'+(inlineSlot?' feature-help-inline':mobile?' feature-help-sheet':'');panel.id='feature-help-popover';panel.setAttribute('role',inlineSlot?'region':'dialog');panel.setAttribute('aria-labelledby','feature-help-title');panel.setAttribute('aria-describedby','feature-help-description');
     const container=inlineSlot||button.closest('dialog[open]')||doc.body;
@@ -339,11 +482,11 @@ export function installFeatureHelp(doc=document,win=window) {
     const button=e.target.closest?.(selector);
     if(button){e.preventDefault();e.stopPropagation();
       if(anchor===button&&pinned){
-        if(inlineSlot&&!narrator.isPlaying){const item=helpContent[button.dataset.featureHelp];narrator.play(item.narration||item.text,item.audio);headerStop?.focus({preventScroll:true});return;}
+        if(inlineSlot&&!narrator.isPlaying){const item=inlineHelpItem(helpContent[button.dataset.featureHelp],button.dataset.featureHelp,inlineSlot);narrator.play(item.narration||item.text,item.audio);headerStop?.focus({preventScroll:true});return;}
         close(true);return;
       }
       show(button,{pin:true,auto:narrow()});if(inlineSlot){
-        const item=helpContent[button.dataset.featureHelp];
+        const item=inlineHelpItem(helpContent[button.dataset.featureHelp],button.dataset.featureHelp,inlineSlot);
         narrator.play(item.narration||item.text,item.audio);
         headerStop?.focus({preventScroll:true});
       }else if(!mobile)panel?.querySelector('[data-help-listen]:not([hidden]),[data-help-close]')?.focus({preventScroll:true});return;}

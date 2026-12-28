@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {calendarDayHelp,settingsHelp,plannerFeatureHelp,settingsHeading,featureHelpIcon,createHelpNarrator} from '../feature-help.js';
-test('all sixteen day features have distinct static explanations and accessible controls',()=>{
- assert.equal(Object.keys(calendarDayHelp).length,16);
- assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,16);
+test('all eighteen day explanations have distinct static explanations and accessible controls',()=>{
+ assert.equal(Object.keys(calendarDayHelp).length,18);
+ assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,18);
  for(const [key,entry] of Object.entries(calendarDayHelp)){
   assert.ok(entry.text.length>20);
   assert.match(featureHelpIcon(key),new RegExp('data-feature-help="'+key+'"'));
@@ -58,7 +58,7 @@ test('Open the Day shares a versioned static recording and complete readable tra
  assert.match(OPEN_DAY_TRANSCRIPT.join(' '),/tasks you've set yourself for today, any reminders you've previously set, and your daily rituals/);
  assert.match(helpTranscriptMarkup(OPEN_DAY_TRANSCRIPT),/<details class="help-transcript"><summary>Read full transcript<\/summary>/);
  assert.equal(OPEN_DAY_TRANSCRIPT.filter(x=>x.trim()).length,16);
- assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','close']);
+ assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','open-summary','close-summary','close']);
 });
 
 test('static recording starts only on play, chooses Audio not TTS, pauses/resumes and cancels on stop',async()=>{
@@ -120,7 +120,7 @@ test('starting any other narration immediately stops the previous recording even
 test('recorded ritual guidance chooses measured audio cues, not wall-clock playback time',async()=>{
  const {ritualNarrationCue,RITUAL_NARRATION_CUES}=await import('../feature-help.js');
  const targets=mode=>RITUAL_NARRATION_CUES[mode].map(c=>[c.at,c.target]);
- assert.deepEqual(targets('open'),[[0,'intro'],[13.28,'lookahead'],[44.62,'today'],[49.62,'tasks'],[56.12,'rituals'],[66.8,'yesterday'],[76.37,'plan'],[78.54,'priorities'],[91.71,'intention'],[107.26,'finish']]);
+ assert.deepEqual(targets('open'),[[0,'intro'],[7.19,'lookahead'],[38.53,'today'],[43.53,'tasks'],[50.03,'rituals'],[60.71,'yesterday'],[70.28,'plan'],[72.45,'priorities'],[85.62,'intention'],[101.17,'finish']]);
  assert.deepEqual(targets('close'),[[0,'intro'],[4.8,'accomplished'],[15.07,'unfinished'],[25.45,'reflection'],[41.12,'bedtime']]);
  for(const mode of ['open','close']){
   for(const [i,cue] of RITUAL_NARRATION_CUES[mode].entries()){
@@ -129,5 +129,28 @@ test('recorded ritual guidance chooses measured audio cues, not wall-clock playb
   }
  }
  assert.equal(ritualNarrationCue('unknown',30),null);
- assert.equal(ritualNarrationCue('open',56.12).fallback,'today');
+ assert.equal(ritualNarrationCue('open',50.03).fallback,'today');
+});
+
+test('the in-page morning guide has its own contextual opening and audio',async()=>{
+ const {OPEN_DAY_AUDIO,OPEN_DAY_GUIDE_AUDIO,OPEN_DAY_TRANSCRIPT,OPEN_DAY_GUIDE_TRANSCRIPT}=await import('../feature-help.js');
+ assert.notEqual(OPEN_DAY_AUDIO,OPEN_DAY_GUIDE_AUDIO);
+ assert.match(OPEN_DAY_GUIDE_TRANSCRIPT[0],/^On the day page of your calendar/);
+ assert.deepEqual(OPEN_DAY_GUIDE_TRANSCRIPT.slice(1),OPEN_DAY_TRANSCRIPT.slice(2));
+});
+
+test('the Day page morning introduction is a distinct compact recording',async()=>{
+ const {OPEN_DAY_SUMMARY_AUDIO,OPEN_DAY_GUIDE_AUDIO,OPEN_DAY_SUMMARY_TEXT}=await import('../feature-help.js');
+ assert.notEqual(OPEN_DAY_SUMMARY_AUDIO,OPEN_DAY_GUIDE_AUDIO);
+ assert.equal(calendarDayHelp['open-summary'].audio,OPEN_DAY_SUMMARY_AUDIO);
+ assert.equal(calendarDayHelp['open-summary'].compactAudio,true);
+ assert.match(OPEN_DAY_SUMMARY_TEXT,/For more information, open the feature and tap the info button/);
+});
+
+test('the Day page evening introduction is a distinct compact recording',async()=>{
+ const {CLOSE_DAY_SUMMARY_AUDIO,CLOSE_DAY_AUDIO,CLOSE_DAY_SUMMARY_TEXT}=await import('../feature-help.js');
+ assert.notEqual(CLOSE_DAY_SUMMARY_AUDIO,CLOSE_DAY_AUDIO);
+ assert.equal(calendarDayHelp['close-summary'].audio,CLOSE_DAY_SUMMARY_AUDIO);
+ assert.equal(calendarDayHelp['close-summary'].compactAudio,true);
+ assert.match(CLOSE_DAY_SUMMARY_TEXT,/Nightfall, Ringbound’s sleep app/);
 });

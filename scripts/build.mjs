@@ -51,7 +51,10 @@ await Promise.all(['manifest.webmanifest','quick-capture.webmanifest','_headers'
 await cp('assets','_site/assets',{recursive:true});
 // The long narration is an on-demand asset, never in the core precache.
 await readFile('_site/assets/narration/open-the-day.mp3');
+await readFile('_site/assets/narration/open-the-day-guide.mp3');
+await readFile('_site/assets/narration/open-the-day-summary.mp3');
 await readFile('_site/assets/narration/close-the-day.mp3');
+await readFile('_site/assets/narration/close-the-day-summary.mp3');
 await cp('data','_site/data',{recursive:true});
 // The built-in wooden desk photograph is stored at repository root.
 // Cloudflare serves _site, so explicitly include this binary asset.

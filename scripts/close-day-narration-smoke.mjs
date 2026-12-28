@@ -23,7 +23,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const tap=locator=>touch?locator.tap():locator.click();
   await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const closeURL=new URL('assets/narration/close-the-day.mp3?v=716d7242',base).href,openURL=new URL('assets/narration/open-the-day.mp3?v=580c3d04',base).href;
+  const closeURL=new URL('assets/narration/close-the-day.mp3?v=716d7242',base).href,openURL=new URL('assets/narration/open-the-day.mp3?v=580c3d04',base).href,summaryURL=new URL('assets/narration/close-the-day-summary.mp3?v=b4d90b51',base).href;
   const count=()=>page.evaluate(()=>window.recordings.length);
   const stopped=()=>page.evaluate(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));
   const written=async box=>{
@@ -44,26 +44,27 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   };
   assert.equal(await count(),0);
   assert.equal(await page.evaluate(url=>caches.match(url).then(x=>!!x),closeURL),false);
-  await tap(page.locator('#app [data-feature-help=close]'));
-  const panel=page.locator('.feature-help-panel');await panel.waitFor();await written(panel);
+  await tap(page.locator('#app [data-feature-help=close-summary]'));
+  const panel=page.locator('.feature-help-panel');await panel.waitFor();assert.match(await panel.innerText(),/Close the Day helps you reflect/);assert.match(await panel.innerText(),/Nightfall, Ringbound’s sleep app/);assert.equal(await panel.locator('.help-transcript').count(),0);
   const speaker=panel.getByRole('button',{name:'Listen: Close the Day',exact:true});
   assert.equal(await speaker.textContent(),'');assert.equal(await speaker.locator('svg').count(),1);assert.equal(await count(),0,'no autoplay after opening the compact info');
-  await play(speaker,closeURL);const stop=panel.getByRole('button',{name:'Stop narration',exact:true});await stop.click();assert.ok(await stopped());
-  await play(speaker,closeURL);await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await stopped());
-  await page.waitForFunction(url=>caches.match(url).then(x=>!!x),closeURL);
+  await play(speaker,summaryURL);const stop=panel.getByRole('button',{name:'Stop narration',exact:true});await stop.click();assert.ok(await stopped());
+  await play(speaker,summaryURL);await panel.getByRole('button',{name:'Close explanation'}).click();assert.ok(await stopped());
+  await page.waitForFunction(url=>caches.match(url).then(x=>!!x),summaryURL);
   await page.context().setOffline(true);
-  const res=await page.evaluate(async url=>{const r=await fetch(url,{headers:{Range:'bytes=0-15'}});return {status:r.status,n:(await r.arrayBuffer()).byteLength};},closeURL);
+  const res=await page.evaluate(async url=>{const r=await fetch(url,{headers:{Range:'bytes=0-15'}});return {status:r.status,n:(await r.arrayBuffer()).byteLength};},summaryURL);
   assert.deepEqual(res,{status:206,n:16});await page.context().setOffline(false);
   assert.equal(await page.evaluate(url=>caches.match(url).then(x=>!!x),openURL),false,'opening Close has not fetched Open');
   await page.locator('[data-action=close-day-ritual]').click();
-  const sheet=page.locator('[data-day-ritual-sheet]');await tap(sheet.locator('[data-feature-help=close]'));
+  const sheet=page.locator('[data-day-ritual-sheet]');const snapshot=await page.evaluate(()=>localStorage.getItem('unbound-days-v1'));await tap(sheet.locator('[data-feature-help=close]'));
   await page.waitForFunction(()=>window.recordings.at(-1)?.currentTime>.1);assert.equal(await count(),3);
   assert.equal(await panel.locator('[data-help-listen]').count(),0,'no extra Listen action');
-  assert.equal(await page.evaluate(()=>window.recordings.at(-1).src),closeURL);
-  assert.equal(await sheet.locator('[data-ritual-guide-target=bedtime]').count(),1);
+  assert.equal(await page.evaluate(()=>window.recordings.at(-1).src),closeURL);await page.waitForFunction(url=>caches.match(url).then(x=>!!x),closeURL);
+  const demo=sheet.locator('[data-ritual-demo=close]');await demo.waitFor();
+  assert.equal(await demo.locator('[data-ritual-guide-target=bedtime]').count(),1);
   assert.equal(await sheet.getByRole('button',{name:'Close the book',exact:false}).count(),0);
-  assert.equal(await sheet.locator('.ritual-main-content').evaluate(el=>el.lastElementChild?.dataset.ritualGuideTarget),'bedtime','bedtime is the final section');
-  assert.equal(await sheet.getByRole('button',{name:'Finish my day',exact:true}).count(),1);
+  assert.equal(await sheet.locator('.ritual-main-content:not([data-ritual-demo])').evaluate(el=>el.lastElementChild?.dataset.ritualGuideTarget),'bedtime','bedtime is the final section');
+  assert.equal(await sheet.locator('[data-ritual-demo-hidden] [data-action=ritual-finish]').count(),1);
   await assertRitualHelpGeometry(sheet,width,height,true);
   for(const [time,target] of [[5,'accomplished'],[15.4,'unfinished'],[26,'reflection'],[41.7,'bedtime']])await assertRitualGuideTarget(page,sheet,'close',time,target);
   // Follow the actual media clock across the spoken bedtime transition, not
@@ -72,14 +73,25 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.waitForFunction(()=>document.querySelector('.ritual-guide-current')?.dataset.ritualGuideTarget==='bedtime');
   assert.ok(await page.evaluate(()=>window.recordings.at(-1).currentTime>=41.12));
   assert.equal(await sheet.locator('.ritual-guide-pointer').count(),1);
+  await demo.locator('[data-demo-action=preview]').first().click();assert.equal(await count(),3,'sample bedtime never starts another audio recording');
   // Return to the reflection cue before editing, leaving ample audio time
   // even on a slow browser runner after exercising the final bedtime cue.
   await assertRitualGuideTarget(page,sheet,'close',26,'reflection');
-  await sheet.getByLabel('What went well? What will you take from today?',{exact:true}).click();
+  assert.match(await demo.getByLabel('Example evening note').inputValue(),/lovely lunch/);
+  await demo.getByLabel('Example evening note').click();
+  assert.match(await demo.locator('[data-ritual-guide-target=accomplished]').innerText(),/Pick up groceries/);
+  await demo.locator('[data-demo-action=tomorrow]').first().click();
+  await demo.locator('summary').filter({hasText:'Another day'}).first().click();await demo.locator('[data-demo-action=move]').first().click();
+  await demo.locator('summary').filter({hasText:'Retire'}).first().click();
+  await demo.locator('[data-demo-action=retire]').first().click();
+
+  assert.match(await demo.locator('[data-demo-unfinished]').innerText(),/All example tasks reviewed/);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('unbound-days-v1')),snapshot);
   assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused&&!!window.recordings.at(-1).getAttribute('src')));
   await assertRitualHelpGeometry(sheet,width,height,true);
   await page.locator('#modal .ritual-header-stop').click();await page.waitForFunction(()=>window.recordings.at(-1).paused&&!window.recordings.at(-1).getAttribute('src'));assert.ok(await stopped());
-  await assertRitualHelpClosed(sheet);
+  await assertRitualHelpClosed(sheet);assert.equal(await demo.count(),0);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('unbound-days-v1')),snapshot);
   await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await page.locator('.app-bar [data-action=how-to-use]').click();
   const guide=page.locator('.notebook-guide');

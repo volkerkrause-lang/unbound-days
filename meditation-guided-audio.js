@@ -1,5 +1,5 @@
-import {guidedTimeline} from './meditation-foundation.js?v=0.4.433';
-import {guidedRecordings} from './meditation-recordings.js?v=0.4.433';
+import {guidedTimeline} from './meditation-foundation.js?v=0.4.434';
+import {guidedRecordings} from './meditation-recordings.js?v=0.4.434';
 const ambience={
  rain:'./assets/nightfall/audio/rain-window-9441ccc14f.mp3',
  stream:'./assets/nightfall/audio/forest-stream-c385d4c27f.mp3',
