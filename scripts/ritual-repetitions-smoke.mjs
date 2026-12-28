@@ -60,6 +60,7 @@ try{
   await week.click();await page.locator('.week-period').waitFor();
   assert.equal(await page.locator('[data-ritual-complete="water"][data-ritual-day="2026-12-23"]').count(),6);
   assert.equal(await page.locator('[data-ritual-complete="'+added.id+'"]').count(),2);
+  await page.locator('[data-week-rituals="2026-12-24"] > summary').click();
   await page.locator('[data-ritual-complete="water"][data-ritual-day="2026-12-24"][data-ritual-slot="1"]').click();
   assert.equal(await page.locator('[data-ritual-complete="water"][data-ritual-day="2026-12-24"][data-ritual-slot="1"]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('[data-ritual-complete="water"][data-ritual-day="2026-12-23"][data-ritual-slot="1"]').getAttribute('aria-pressed'),'false');
