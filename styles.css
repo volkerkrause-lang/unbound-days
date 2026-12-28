@@ -22673,3 +22673,40 @@ button.narration-icon-button[hidden]{display:none!important}
 .ritual-nightfall-entry button{justify-self:start;min-height:44px;border:1px solid #82749f;background:#f5efff;color:#41375c;border-radius:8px;padding:.4rem .8rem}
 
 @media(min-width:360px) and (max-width:600px){.bright-ideas-enhanced .idea-native-toolbar{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* To-Do guide stays outside the working task forms, with example-only cards
+   and a persistent stop action while the paper scrolls. */
+.todo-guide-sheet{min-width:0}
+.todo-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.todo-guide-heading>strong{font:600 1.1rem var(--serif);color:#43544a}
+.todo-guide-heading .todo-guide-link{display:inline-flex;gap:6px;align-items:center;width:auto;min-height:36px;padding:4px 9px;border:1px solid #b6c7af;border-radius:20px;background:#eff5e9;color:#41634c;font:600 .8rem var(--ui)}
+.todo-guide-heading svg{width:20px;height:20px;flex:none}
+.todo-guide-sheet.ritual-help-open .todo-guide-heading{position:sticky;top:var(--page-guide-top,0px);z-index:8;background:var(--paper,#fffdf8);padding:6px 0}
+.todo-guide-heading .ritual-header-stop{display:inline-flex;align-items:center;gap:5px;margin-left:auto;min-height:36px;padding:5px 8px;border:1px solid #704139;border-radius:8px;background:#8a5247;color:#fffdf7;font:600 .8rem var(--ui)}
+.todo-guide-heading .ritual-header-stop svg{width:16px;height:16px;flex:none}
+.todo-guide-sheet .todo-view[data-todo-demo-hidden],.todo-guide-sheet [hidden]{display:none!important}
+.todo-guide-help-slot .feature-help-inline{position:static;inset:auto;z-index:auto;width:100%;min-width:0;max-width:none;max-height:none;overflow:visible;box-sizing:border-box;padding:7px 9px;border-radius:9px}
+.todo-guide-demo{display:grid;gap:10px;min-width:0;padding:3px 5px 15px;color:#344b40;font:400 .9rem/1.4 var(--ui)}
+.todo-demo-card{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #cfdacb;border-radius:12px;background:#f6f7ee;overflow-wrap:anywhere}
+.todo-demo-card h2,.todo-demo-card h3,.todo-demo-card p{margin:0}
+.todo-demo-card h3{font:600 1.05rem var(--serif)}
+.todo-demo-intro{background:#eef3e6}
+.todo-demo-google{background:#eef3f7;border-color:#c7d6e4}
+.todo-demo-three-row,.todo-demo-tools,.todo-demo-ticks,.todo-demo-frequencies{display:flex;flex-wrap:wrap;gap:6px}
+.todo-demo-three-row span,.todo-demo-tools span,.todo-demo-ticks span{padding:5px 9px;background:#fffdf8;border:1px solid #d5d9ce;border-radius:7px}
+.todo-demo-task{background:#eaf4f7;border-color:#bed5df}
+.todo-demo-reminder{background:#fbf2df;border-color:#e5d2a9}
+.todo-demo-ritual{background:#edf4e5;border-color:#c5d7bc}
+.todo-demo-entry{display:grid;grid-template-columns:32px minmax(0,1fr) 40px;gap:8px;align-items:end}
+.todo-demo-symbol{font-size:1.5rem;text-align:center;align-self:center}
+.todo-demo-card label{display:grid;gap:3px;min-width:0}
+.todo-demo-card input,.todo-demo-card select{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #c8d2c5;border-radius:7px;background:#fffefa;font:400 15px var(--ui);color:#344b40}
+.todo-demo-card .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.todo-demo-card .primary{min-height:38px}
+.todo-demo-plus{font:600 1.35rem var(--ui)}
+.todo-demo-expanded{display:grid;gap:10px;background:#fffef9;border:1px solid #ddd8cb;border-radius:9px;padding:12px;min-width:0}
+.todo-demo-kicker{font:600 .73rem var(--ui);color:#6c6c54}
+.todo-demo-calendar-row{padding:7px 10px;background:#fffdf8;border:1px solid #e1dfd1;border-radius:7px}
+.todo-demo-card [data-todo-demo-action]{cursor:default}
+.todo-demo-card .ritual-guide-pointer{grid-column:1/-1;min-width:0}
+@media(max-width:480px){.todo-guide-heading>strong{font-size:1rem}.todo-guide-heading .todo-guide-link{font-size:.73rem}.todo-guide-demo{padding-inline:3px}.todo-demo-card{padding:10px}.todo-demo-card .ritual-frequency-options button{flex:1 1 auto}}

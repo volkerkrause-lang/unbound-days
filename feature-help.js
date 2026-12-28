@@ -103,7 +103,46 @@ export const MEAL_GUIDE_CUES=Object.freeze([
  {at:52.32,target:'shopping-date',label:'Choose a separate shopping day'},
  {at:54.4,target:'finish',label:'Enjoy your meals'}
 ]);
+export const TODO_GUIDE_AUDIO=new URL("./assets/narration/to-do-guide.mp3?v=ee1bd3bc",import.meta.url).href;
+export const TODO_GUIDE_TRANSCRIPT=Object.freeze([
+ "Welcome to your To-Do List. To get the most out of it, connect Ringbound to Google Tasks. Your tasks will then synchronise automatically between the two, whichever one you use.",
+ "There are three ways to organise the things you want to do.",
+ "First, there's a task. Simply write, dictate or type what you need to do. Choose a date, and your task will appear on that day in your calendar.",
+ "If there's something you want to be reminded of at a particular time, create a reminder. Enter what you'd like to remember, choose the date and time, and tap Set Reminder.",
+ "And finally, there are rituals. These are things you'd like to do regularly, such as going to the gym, reading or drinking enough water.",
+ "Enter your ritual and tap the plus button. Choose how often you'd like to do it and, if you wish, how many times a day and at what times. Tap Add Ritual, and Ringbound will automatically include it on the appropriate days in your calendar.",
+ "Now everything you need to do, remember or practise has its own place in your notebook."
+]);
+// Checked phrase boundaries in the approved 61.47-second recording.
+export const TODO_GUIDE_CUES=Object.freeze([
+ {at:0,target:'intro',label:'Your To-Do List'},
+ {at:1.84,target:'google',label:'Connect to Google Tasks'},
+ {at:10.86,target:'three',label:'Three ways to organise your tasks'},
+ {at:14.16,target:'task',label:'Add a task'},
+ {at:16.20,target:'task-input',label:'Write, dictate or type'},
+ {at:19.60,target:'task-date',label:'Choose the task date'},
+ {at:20.38,target:'task-calendar',label:'Your task on the Day page'},
+ {at:23.70,target:'reminder',label:'Create a reminder'},
+ {at:28.02,target:'reminder-entry',label:'What would you like to remember?'},
+ {at:30.46,target:'reminder-date',label:'Choose the reminder date and time'},
+ {at:31.84,target:'reminder-set',label:'Set Reminder'},
+ {at:33.64,target:'ritual',label:'Create a daily ritual'},
+ {at:41.82,target:'ritual-plus',label:'Enter your ritual and tap plus'},
+ {at:44.94,target:'frequency',label:'Choose how often'},
+ {at:47.84,target:'repetitions',label:'Times per scheduled day'},
+ {at:48.74,target:'preferred-time',label:'Preferred time of day'},
+ {at:50.06,target:'ritual-add',label:'Add Ritual'},
+ {at:51.48,target:'calendar',label:'Your ritual on the Day page'},
+ {at:56.06,target:'finish',label:'Everything has its place'}
+]);
+// Additional full-page guides register a sheet, inline fallback panel, top
+// heading, cue array and isolated demo factory here. A demo returns
+// {root,scroll,advance(target),dispose()} and never mutates real notebook data.
+export const PAGE_GUIDES=Object.freeze({
+ 'todo-guide':{sheet:'[data-todo-guide-sheet]',slot:'[data-todo-help-slot]',heading:'.todo-guide-heading',cues:TODO_GUIDE_CUES,create:createTodoDemonstration}
+});
 export const plannerFeatureHelp=Object.freeze({
+  'todo-guide':{title:'To-Do List',text:'Connect Google Tasks, add a dated task, set a reminder and create regular rituals. The examples show how they appear in your calendar.',audio:TODO_GUIDE_AUDIO,transcript:TODO_GUIDE_TRANSCRIPT,compactAudio:true},
   'meal-guide':{title:'Meal Planner',text:'Choose a saved recipe, create one with your AI or find one on the web. Choose meal type, portions, day and optional serving time. Save, add another or plan your shopping separately.',audio:MEAL_GUIDE_AUDIO,transcript:MEAL_GUIDE_TRANSCRIPT,compactAudio:true},
   'todo-task':{title:'Task',text:'Add something you want to get done. Choose today, tomorrow or another date to put it in the calendar, or leave the date blank to keep it only in this task list.'},
   'todo-reminder':{title:'Reminder',text:'Add something you need to remember, choose a date and time, and save it to your calendar. You can review it on the day it is due.'},
@@ -237,7 +276,7 @@ export const RITUAL_NARRATION_CUES=Object.freeze({
   ])
 });
 export function ritualNarrationCue(mode,seconds){
-  return (mode==='meal-guide'?MEAL_GUIDE_CUES:RITUAL_NARRATION_CUES[mode]||[]).findLast(cue=>seconds>=cue.at)||null;
+  return (mode==='meal-guide'?MEAL_GUIDE_CUES:PAGE_GUIDES[mode]?.cues||RITUAL_NARRATION_CUES[mode]||[]).findLast(cue=>seconds>=cue.at)||null;
 }
 // The narrated example is a private, ephemeral view. It never calls the
 // notebook's task, calendar, countdown, priority or Nightfall save handlers.
@@ -406,6 +445,53 @@ export function createMealDemonstration(sheet,modal){
  },dispose(){root.remove();real.removeAttribute('data-meal-demo-hidden');real.hidden=old.hidden;real.inert=old.inert;if(grid?.isConnected)grid.scrollTop=old.scroll;}};
 }
 
+// A page guide uses its own non-form sample cards, never the user's live
+// quick-add forms, Google connection or task / reminder / ritual handlers.
+export function createTodoDemonstration(sheet){
+ const real=sheet?.querySelector('.todo-view');if(!real)return null;
+ const doc=sheet.ownerDocument,root=doc.createElement('div');
+ const old={hidden:real.hidden,inert:real.inert};
+ const scroll=pageGuideScrollArea(sheet),scrollTop=scroll.scrollTop,header=pageGuideHeaderPosition(sheet,scroll);header.update();
+ const dateAt=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+ const day=dateAt(1),label=new Date(day+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+ const target=k=>'data-ritual-guide-target="'+k+'"',action='type="button" data-todo-demo-action aria-disabled="true"';
+ root.className='todo-guide-demo';root.setAttribute('data-todo-demo','');root.setAttribute('aria-label','Example To-Do List; nothing is saved');
+ root.innerHTML=`<div class="ritual-demo-notice" role="status">Guide mode · Example entries only</div>
+ <section class="todo-demo-card todo-demo-intro" ${target('intro')}><h2>To-Do List</h2><p>Tasks, reminders and rituals in your notebook.</p></section>
+ <section class="todo-demo-card todo-demo-google" ${target('google')}><p class="todo-demo-kicker">Example · Settings</p><h3>Google Calendar, Tasks &amp; Drive</h3><p>Connect your usual Google account in Settings so tasks can be synchronised.</p><button class="primary" ${action}>Connect Google Calendar, Tasks &amp; Drive</button><small>Google Tasks ⇄ Ringbound</small></section>
+ <section class="todo-demo-card todo-demo-three" ${target('three')}><h3>Three ways to organise your day</h3><div class="todo-demo-three-row"><span>☑ Task</span><span>♧ Reminder</span><span>🌱 Ritual</span></div></section>
+ <section class="todo-demo-card todo-demo-task" ${target('task')}><div class="todo-demo-entry"><span class="todo-demo-symbol" aria-hidden="true">☑</span><label>New task<input value="Return library books" readonly data-no-writing-tools></label><button class="primary todo-demo-plus" ${action} aria-label="Example add task">+</button></div><div class="todo-demo-tools" ${target('task-input')}><span>✎ Pen</span><span>◉ Dictate</span><span>▤ Type</span></div><div class="form-grid" ${target('task-date')}><label>When?<select aria-label="Example task schedule" data-no-writing-tools><option>No date</option><option>Today</option><option>Tomorrow</option><option selected>Pick a date</option></select></label><label>Task date<input type="date" aria-label="Example task date" value="${day}" data-no-writing-tools></label></div></section>
+ <section class="todo-demo-card todo-demo-calendar" ${target('task-calendar')} data-todo-demo-task-calendar hidden><p class="todo-demo-kicker">Example · Day page</p><h3>${label}</h3><strong>Things to do</strong><span class="todo-demo-calendar-row">☐ Return library books</span></section>
+ <section class="todo-demo-card todo-demo-reminder" ${target('reminder')}><div class="todo-demo-entry"><span class="todo-demo-symbol" aria-hidden="true">♧</span><label>Reminder<input value="Call the dentist" readonly data-no-writing-tools></label><button class="primary todo-demo-plus" ${action} aria-label="Example add reminder">+</button></div><small>Saved to Calendar</small><div class="todo-demo-expanded" data-todo-demo-reminder hidden><h3>Set a Reminder</h3><label ${target('reminder-entry')}>Reminder<input value="Call the dentist" readonly data-no-writing-tools></label><div class="form-grid" ${target('reminder-date')}><label>Date<input type="date" value="${day}" aria-label="Example reminder date" data-no-writing-tools></label><label>Time<input type="time" value="10:30" aria-label="Example reminder time" data-no-writing-tools></label></div><div ${target('reminder-set')}><button class="primary" ${action}>Set Reminder</button></div></div></section>
+ <section class="todo-demo-card todo-demo-ritual" ${target('ritual')}><div class="todo-demo-entry" ${target('ritual-plus')}><span class="todo-demo-symbol" aria-hidden="true">🌱</span><label>New ritual<input value="Drink water" readonly data-no-writing-tools></label><button class="primary todo-demo-plus" ${action} aria-label="Example add ritual">+</button></div><small>Shows in Calendar</small><div class="todo-demo-expanded" data-todo-demo-ritual hidden><h3>Add a Ritual</h3><p>Build a routine and track your progress.</p><label>Ritual name<input value="Drink water" readonly data-no-writing-tools></label><fieldset class="ritual-frequency" ${target('frequency')}><legend>Frequency</legend><div class="ritual-frequency-options todo-demo-frequencies"><button class="secondary" ${action}>Daily</button><button class="secondary" ${action}>Weekdays</button><button class="secondary" ${action}>Weekends</button><button class="secondary" ${action}>Custom</button><button class="secondary" ${action}>Every…</button></div><label>Every <input type="number" min="1" max="365" value="1" aria-label="Example days between rituals" data-no-writing-tools> days</label></fieldset><label class="ritual-target" ${target('repetitions')}>Times per scheduled day<input type="number" min="1" max="99" value="4" aria-label="Example times per scheduled day" data-no-writing-tools><small>One tick box for each repetition.</small></label><label>Start date<input type="date" value="${day}" aria-label="Example ritual start date" data-no-writing-tools></label><p>Shows in Calendar on its scheduled days.</p><details class="ritual-more" data-todo-demo-more><summary>More options</summary><label ${target('preferred-time')}>Preferred time<select aria-label="Example preferred time" data-no-writing-tools><option>Anytime</option><option selected>Morning</option><option>Afternoon</option><option>Evening</option></select></label><label>Weekly repetition goal (optional)<input type="number" value="28" data-no-writing-tools></label></details><div ${target('ritual-add')}><button class="primary" ${action}>Add Ritual</button></div></div></section>
+ <section class="todo-demo-card todo-demo-calendar" ${target('calendar')} data-todo-demo-final-calendar hidden><p class="todo-demo-kicker">Example · Day page</p><h3>${label}</h3><strong>Daily Rituals</strong><span class="todo-demo-calendar-row">🌱 Drink water · 0 of 4</span><div class="todo-demo-ticks" aria-label="Four example repetition ticks"><span>☐ 1</span><span>☐ 2</span><span>☐ 3</span><span>☐ 4</span></div><strong>Things to do</strong><span class="todo-demo-calendar-row">☐ Return library books</span><strong>On the agenda</strong><span class="todo-demo-calendar-row">10:30 · Call the dentist</span></section>
+ <p class="todo-demo-card todo-demo-finish" ${target('finish')} hidden>Everything you need to do, remember or practise has its own place.</p>`;
+ root.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-todo-demo-action]'))e.preventDefault();});
+ for(const type of ['input','change','submit','keydown'])root.addEventListener(type,e=>{if(type==='submit')e.preventDefault();if(type==='keydown'&&e.key==='Escape')return;e.stopPropagation();});
+ real.hidden=true;real.inert=true;real.setAttribute('data-todo-demo-hidden','');real.after(root);
+ return {root,scroll,advance(k){
+  header.update();
+  root.querySelector('[data-todo-demo-task-calendar]').hidden=k!=='task-calendar';
+  root.querySelector('[data-todo-demo-reminder]').hidden=!['reminder-entry','reminder-date','reminder-set'].includes(k);
+  root.querySelector('[data-todo-demo-ritual]').hidden=!['frequency','repetitions','preferred-time','ritual-add'].includes(k);
+  root.querySelector('[data-todo-demo-more]').open=['preferred-time','ritual-add'].includes(k);
+  root.querySelector('[data-todo-demo-final-calendar]').hidden=!['calendar','finish'].includes(k);
+  root.querySelector('[data-ritual-guide-target="finish"]').hidden=k!=='finish';
+ },dispose(){root.remove();real.removeAttribute('data-todo-demo-hidden');real.hidden=old.hidden;real.inert=old.inert;header.dispose();if(scroll?.isConnected)scroll.scrollTop=scrollTop;}};
+}
+export function pageGuideScrollArea(sheet){
+ const doc=sheet.ownerDocument,win=doc.defaultView;
+ for(let el=sheet.parentElement;el&&el!==doc.body;el=el.parentElement){const style=win.getComputedStyle(el);if(/auto|scroll/.test(style.overflowY)&&el.clientHeight>0)return el;}
+ return doc.scrollingElement||doc.documentElement;
+}
+
+// A mobile notebook scrolls with the document beneath the fixed app bar;
+// a desktop notebook scrolls within its paper. Keep a guide stop button
+// above either scroller without covering the main controls.
+export function pageGuideHeaderPosition(sheet,scroll){
+ const doc=sheet.ownerDocument,oldTop=sheet.style.getPropertyValue('--page-guide-top');
+ return {update(){const bar=doc.querySelector('.app-bar');sheet.style.setProperty('--page-guide-top',scroll===doc.scrollingElement&&bar?Math.max(0,bar.getBoundingClientRect().bottom)+'px':'0px');},dispose(){if(oldTop)sheet.style.setProperty('--page-guide-top',oldTop);else sheet.style.removeProperty('--page-guide-top');}};
+}
 export function installFeatureHelp(doc=document,win=window) {
   let anchor=null,panel=null,overlay=null,pinned=false,closeTimer=0,ignoreFocus=false,mobile=false,inlineSlot=null,inlineSheet=null,inlineModal=null;
   const narrator=createHelpNarrator(win,updateAudio);
@@ -419,7 +505,8 @@ export function installFeatureHelp(doc=document,win=window) {
   function updateHeaderStop(playing){
     if(!playing){headerStop?.remove();headerStop=null;return;}
     if(headerStop?.isConnected)return;
-    const head=inlineModal?.querySelector('.modal-head'),close= head?.querySelector('[data-action="close-modal"]');
+    const pageGuide=PAGE_GUIDES[anchor?.dataset.featureHelp];
+    const head=pageGuide?inlineSheet?.querySelector(pageGuide.heading):inlineModal?.querySelector('.modal-head'),close=pageGuide?head?.querySelector('[data-inline-feature-help]'):head?.querySelector('[data-action="close-modal"]');
     if(!head||!close)return;
     headerStop=doc.createElement('button');headerStop.type='button';headerStop.className='ritual-header-stop';
     headerStop.setAttribute('aria-label','Stop narration');headerStop.title='Stop narration';
@@ -437,7 +524,7 @@ export function installFeatureHelp(doc=document,win=window) {
     if(!cue)return;
     demo?.advance(cue.target);
     const selector=key=>'[data-ritual-guide-target="'+key+'"]';
-    const locate=key=>demo&&(key!=='intro'||anchor?.dataset.featureHelp==='meal-guide')?demo.root.querySelector(selector(key)):inlineSheet.querySelector(selector(key));
+    const locate=key=>demo&&(key!=='intro'||(anchor?.dataset.featureHelp==='meal-guide'||!!PAGE_GUIDES[anchor?.dataset.featureHelp]))?demo.root.querySelector(selector(key)):inlineSheet.querySelector(selector(key));
     const visible=node=>node&&!node.closest('[hidden]')&&node.getClientRects().length;
     let target=locate(cue.target);
     // Keep optional sections hidden if the user chose to hide them.
@@ -447,10 +534,10 @@ export function installFeatureHelp(doc=document,win=window) {
     guideMarker=doc.createElement('div');guideMarker.className='ritual-guide-pointer';
     guideMarker.setAttribute('role','status');guideMarker.setAttribute('aria-live','polite');
     guideMarker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m-6-6 6 6 6-6"/></svg><span>Now explaining: '+escapeText(cue.label)+'</span>';
-    if(demo?.scroll&&cue.target==='save'){const footerLabel=doc.createElement('div');footerLabel.className='meal-demo-footer-marker';demo.scroll.append(footerLabel);footerLabel.append(guideMarker);guideMarker=footerLabel;}else target.before(guideMarker);
+    if(anchor?.dataset.featureHelp==='meal-guide'&&demo?.scroll&&cue.target==='save'){const footerLabel=doc.createElement('div');footerLabel.className='meal-demo-footer-marker';demo.scroll.append(footerLabel);footerLabel.append(guideMarker);guideMarker=footerLabel;}else target.before(guideMarker);
     const editing=doc.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
     const recentScroll=win.performance.now()<manualScrollUntil;
-    const scrollArea=demo?.scroll||inlineModal,modalRect=scrollArea.getBoundingClientRect(),header=demo?.scroll?null:inlineModal.querySelector('.modal-head')?.getBoundingClientRect();
+    const scrollArea=demo?.scroll||inlineModal,modalRect=scrollArea.getBoundingClientRect(),header=PAGE_GUIDES[anchor?.dataset.featureHelp]?inlineSheet.querySelector(PAGE_GUIDES[anchor.dataset.featureHelp].heading)?.getBoundingClientRect():demo?.scroll?null:inlineModal.querySelector('.modal-head')?.getBoundingClientRect();
     const top=Math.max(0,modalRect.top,header?.bottom||0)+8,bottom=Math.min(win.innerHeight,modalRect.bottom)-8;
     const markerRect=guideMarker.getBoundingClientRect();
     const mealTargetClipped=!!demo?.scroll&&cue.target!=='save'&&target.getBoundingClientRect().bottom>bottom&&markerRect.top>top+12;
@@ -481,7 +568,7 @@ export function installFeatureHelp(doc=document,win=window) {
       inlineSlot.hidden=playing&&!unavailable;
       if(playing&&!unavailable)panel.querySelector('.ritual-inline-written').open=false;
       if(status)status.textContent=unavailable?'Audio unavailable. Read the explanation or tap Guide & narration again to retry.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':'';
-      if(state==='playing'){if(!guideTimer){demo=anchor?.dataset.featureHelp==='meal-guide'?createMealDemonstration(inlineSheet,inlineModal):createRitualDemonstration(inlineSheet,anchor?.dataset.featureHelp,inlineModal);followGuide();guideTimer=win.setInterval(followGuide,180);}}
+      if(state==='playing'){if(!guideTimer){demo=PAGE_GUIDES[anchor?.dataset.featureHelp]?PAGE_GUIDES[anchor.dataset.featureHelp].create(inlineSheet):anchor?.dataset.featureHelp==='meal-guide'?createMealDemonstration(inlineSheet,inlineModal):createRitualDemonstration(inlineSheet,anchor?.dataset.featureHelp,inlineModal);followGuide();guideTimer=win.setInterval(followGuide,180);}}
       else clearGuide();
       if(state==='ended'){const endedPanel=panel;win.setTimeout(()=>{if(panel===endedPanel&&narrator.state==='ended')close();},0);}
       return;
@@ -516,9 +603,10 @@ export function installFeatureHelp(doc=document,win=window) {
     // popover. The independent panel can remain open while the user follows
     // the actual calendar controls and scrolls the notebook.
     if(button.hasAttribute('data-inline-feature-help')){
-      inlineSheet=button.closest(button.dataset.featureHelp==='meal-guide'?'.modal-body':'[data-day-ritual-sheet]');
-      inlineSlot=inlineSheet?.querySelector(button.dataset.featureHelp==='meal-guide'?'[data-meal-help-slot]':'[data-ritual-help-slot]')||null;
-      inlineModal=inlineSlot?button.closest('dialog[open]'):null;
+      const mode=button.dataset.featureHelp,pageGuide=PAGE_GUIDES[mode];
+      inlineSheet=button.closest(pageGuide?.sheet||(mode==='meal-guide'?'.modal-body':'[data-day-ritual-sheet]'));
+      inlineSlot=inlineSheet?.querySelector(pageGuide?.slot||(mode==='meal-guide'?'[data-meal-help-slot]':'[data-ritual-help-slot]'))||null;
+      inlineModal=inlineSlot?(pageGuide?pageGuideScrollArea(inlineSheet):button.closest('dialog[open]')):null;
     }
     item=inlineHelpItem(item,button.dataset.featureHelp,inlineSlot);
     mobile=!inlineSlot&&narrow();

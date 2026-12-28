@@ -3885,7 +3885,7 @@ function renderSection() {
     if (view === 'week') return renderWeek();
     return renderDay();
   }
-  if (section === 'tasks') return taskView.html();
+  if (section === 'tasks') return `<section class="todo-guide-sheet" data-todo-guide-sheet><div class="todo-guide-heading"><strong>To-Do List</strong>${featureHelpIcon('todo-guide','todo-guide-link',{inline:true,label:'Guide & narration'})}</div><div class="todo-guide-help-slot" data-todo-help-slot hidden></div>${taskView.html()}</section>`;
   if (section === 'goals') return renderPlanner();
   if (section === 'notes') {
     section = 'launchpad';
