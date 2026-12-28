@@ -3613,13 +3613,25 @@ function ritualTickList(r,d){
   const target=ritualDailyTarget(r,d);
   return `<div class="ritual-tick-list" role="group" aria-label="${esc(r.title)} repetitions"><small>${ritualCompletedCount(r,d)}/${target} done</small><div class="ritual-tick-grid">${Array.from({length:target},(_,i)=>ritualTick(r,d,i+1)).join('')}</div></div>`;
 }
-function calendarWeekRituals(d) {
+function calendarDisplayPreference(name,value){
+  try{
+    const key=KEY+'-calendar-display-'+name;
+    if(value===undefined)return localStorage.getItem(key)==='1';
+    if(value)localStorage.setItem(key,'1');else localStorage.removeItem(key);
+  }catch{}
+  return false;
+}
+function calendarWeekRituals(d, original=false) {
   const rituals = ritualsFor(d);
   if (!rituals.length) return '';
-  return `<div class="week-rituals" aria-label="Rituals on ${esc(formatDate(d, { day: 'numeric', month: 'long' }))}">${rituals.map(r=>{
+  const label=esc(formatDate(d,{day:'numeric',month:'long'}));
+  const rows=rituals.map(r=>{
      const multiple=ritualDailyTarget(r,d)>1;
      return `<div class="week-ritual-row ${multiple?'multi-ritual':''}">${multiple?'':ritualTick(r,d)}<button type="button" class="ritual-title" data-edit-ritual="${esc(r.id)}">${esc(r.title)}</button>${multiple?ritualTickList(r,d):''}</div>`;
-  }).join('')}</div>`;
+  }).join('');
+  // Retain the original geometry when explicitly reviewing historical ink.
+  if(original)return `<div class="week-rituals" aria-label="Rituals on ${label}">${rows}</div>`;
+  return `<details class="week-rituals week-ritual-disclosure" data-week-rituals="${esc(d)}" ${calendarDisplayPreference('week-rituals:'+d)?'open':''}><summary aria-label="Rituals on ${label}"><span>Rituals</span><span class="week-ritual-count">${rituals.length}</span></summary><div class="week-ritual-items">${rows}</div></details>`;
 }
 async function showCalendarTaskSyncCheck() {
   const day = date,
@@ -3910,8 +3922,8 @@ function renderSection() {
     .join('')}</div>`;
 }
 function renderMonth() {
-  const cells = monthCells(year(), month());
-  return `<section class="month-overview month-tone-${month() + 1}"><div class="month-sync" data-calendar-freshness>${esc(calendarFreshness()||'Google Calendar · set up in Settings')}</div><div class="month-calendar-wrap"><table class="calendar-table"><thead><tr><th class="week-number"></th>${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d, i) => `<th class="${i > 4 ? 'weekend' : ''}">${d.slice(0, 3).toUpperCase()}</th>`).join('')}</tr></thead><tbody>${Array.from(
+  const cells = monthCells(year(), month()),showRituals=calendarDisplayPreference('month-rituals');
+  return `<section class="month-overview month-tone-${month() + 1}"><div class="month-display-controls"><div class="month-sync" data-calendar-freshness>${esc(calendarFreshness()||'Google Calendar · set up in Settings')}</div><label class="month-ritual-toggle"><input type="checkbox" data-month-rituals ${showRituals?'checked':''}> Show rituals</label></div><div class="month-calendar-wrap"><table class="calendar-table"><thead><tr><th class="week-number"></th>${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d, i) => `<th class="${i > 4 ? 'weekend' : ''}">${d.slice(0, 3).toUpperCase()}</th>`).join('')}</tr></thead><tbody>${Array.from(
     { length: 6 },
     (_, w) =>
       `<tr><td class="week-number"><button data-week="${cells[w * 7]}" aria-label="Open week ${isoWeek(cells[w * 7]).week}">${isoWeek(cells[w * 7]).week}</button></td>${cells
@@ -3919,7 +3931,7 @@ function renderMonth() {
         .map((d) => {
           const e = eventsFor(d),
             t = tasksFor(d).filter((t) => !t.done),
-            r = ritualsFor(d),
+            r = showRituals?ritualsFor(d):[],
             outside = parseDate(d).getMonth() !== month();
           return `<td><div class="day-cell ${outside ? 'outside' : ''} ${d === TODAY ? 'is-today' : ''}" data-day-cell="${d}" role="button" tabindex="0" aria-label="Open ${formatDate(d, { day: 'numeric', month: 'long' })}"><span class="day-number"><span>${parseDate(d).getDate()}</span>${diaryMarker(d)}</span>${shoppingTodayLink(d, true)}${e
             .slice(0, 2)
@@ -3963,7 +3975,7 @@ function renderWeek() {
     .map((i) => {
       const d = days[i],
         events = eventsFor(d);
-      return `<section class="week-day ${d === TODAY ? 'is-current-day' : ''}"><div class="week-day-title ${d === TODAY ? 'is-today' : ''}"><button data-date="${d}">${formatDate(d, { weekday: 'long' })}</button><span class="day-count">${parseDate(d).getDate()} ${parseDate(d).getMonth() !== month() ? months[parseDate(d).getMonth()].slice(0, 3) : ''}${diaryMarker(d)}</span></div>${shoppingTodayLink(d, true)}${events.map((e) => legacyWeekHighlightLayout(start) ? calendarChip(e,d,' · ') : '<div class="week-event-row">'+calendarChip(e,d,' · ')+'</div>').join('')}${tasksFor(d).map(taskRow).join('')}${calendarWeekRituals(d)}${verdantCalendarChip(d)}${ruled(`day:${d}:notes`, `Notes for ${formatDate(d, { weekday: 'long', day: 'numeric', month: 'short' })}`)}</section>`;
+      return `<section class="week-day ${d === TODAY ? 'is-current-day' : ''}"><div class="week-day-title ${d === TODAY ? 'is-today' : ''}"><button data-date="${d}">${formatDate(d, { weekday: 'long' })}</button><span class="day-count">${parseDate(d).getDate()} ${parseDate(d).getMonth() !== month() ? months[parseDate(d).getMonth()].slice(0, 3) : ''}${diaryMarker(d)}</span></div>${shoppingTodayLink(d, true)}${events.map((e) => legacyWeekHighlightLayout(start) ? calendarChip(e,d,' · ') : '<div class="week-event-row">'+calendarChip(e,d,' · ')+'</div>').join('')}${tasksFor(d).map(taskRow).join('')}${calendarWeekRituals(d,original)}${verdantCalendarChip(d)}${ruled(`day:${d}:notes`, `Notes for ${formatDate(d, { weekday: 'long', day: 'numeric', month: 'short' })}`)}</section>`;
     })
     .join(
       '',
@@ -9084,8 +9096,16 @@ app.addEventListener('click',event=>{
  panel.open=!panel.open;
  rememberCountdownCollapsed(!panel.open);
 });
+app.addEventListener('change',event=>{
+ const control=event.target.closest('[data-month-rituals]');
+ if(!control||section!=='calendar'||view!=='month')return;
+ calendarDisplayPreference('month-rituals',control.checked);
+ render();
+ app.querySelector('[data-month-rituals]')?.focus({preventScroll:true});
+});
 app.addEventListener('toggle',event=>{
  const panel=event.target;
+ if(panel instanceof HTMLDetailsElement&&panel.isConnected&&panel.dataset.weekRituals)calendarDisplayPreference('week-rituals:'+panel.dataset.weekRituals,panel.open);
  if(panel instanceof HTMLDetailsElement&&panel.isConnected&&panel.classList.contains('day-countdown-strip'))rememberCountdownCollapsed(!panel.open);
 },true);
 setInterval(()=>{updateDayTimelineNow(document);paintCountdowns();},60000);

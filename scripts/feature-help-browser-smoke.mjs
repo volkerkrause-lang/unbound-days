@@ -92,6 +92,7 @@ try{
   assert.ok(await title.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.ok(await title.evaluate(el=>el.getBoundingClientRect().height)<=titleHeight+1);
   await page.locator('.date-controls [data-action=prev]').click();
+  const weekDisclosure=page.locator('.week-ritual-disclosure > summary').first();if(await weekDisclosure.count())await weekDisclosure.click();
   const weekCheck=page.locator('.week-ritual-row .ritual-check').first();if(await weekCheck.count())assert.ok(await weekCheck.evaluate(el=>el.getBoundingClientRect().width<=24));
   await page.screenshot({path:'/tmp/unbound-help-'+name.replaceAll(' ','-')+'-week.png'});
   await fullWidth();

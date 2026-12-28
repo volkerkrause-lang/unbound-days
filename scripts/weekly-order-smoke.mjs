@@ -15,7 +15,7 @@ for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',
   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
   await page.addInitScript(({days,oldKey,strokes})=>{
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
-   if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:days.map((date,i)=>({id:'synthetic-'+i,title:'Appointment '+i,date,time:'10:00'})),tasks:[],notes:[],habits:[],entries:{},ink:{[oldKey]:strokes},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+   if(!localStorage.getItem('unbound-days-v1'))localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,events:days.map((date,i)=>({id:'synthetic-'+i,title:'Appointment '+i,date,time:'10:00'})),tasks:[{id:'week-task',title:'Collect the exceptionally long appointment documents before the meeting',date:days[0],done:false}],notes:[],habits:[{id:'water',title:'Drink water',frequency:'daily',startDate:days[0],checks:[]}],entries:{},ink:{[oldKey]:strokes},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   },{days,oldKey,strokes});
   await page.goto(url,{waitUntil:'domcontentloaded'});await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();
   await page.locator('[data-view="week"]:visible,[data-mobile-view="week"]:visible').first().click();
@@ -26,6 +26,34 @@ for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',
   assert.deepEqual(actual.slice().sort((a,b)=>Math.abs(a.y-b.y)<2?a.x-b.x:a.y-b.y).map(x=>x.date),days);
   assert.deepEqual(await titles.allTextContents(),['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']);
   assert.equal(await grid.locator(':scope > section').last().locator('h2').innerText(),'This week');
+  const monday=grid.locator('.week-day').first(),ritual=monday.locator('details.week-ritual-disclosure'),summary=ritual.locator('summary');
+  const task=monday.locator('.task-name'),appointment=monday.locator('.week-event-row .entry-chip');
+  assert.ok(await task.isVisible());assert.ok(await appointment.isVisible());
+  assert.ok(await task.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  assert.equal(await task.evaluate(el=>getComputedStyle(el).fontSize),await appointment.evaluate(el=>getComputedStyle(el).fontSize));
+  assert.equal(await ritual.evaluate(el=>el.open),false);
+  assert.equal(await ritual.locator('.ritual-title').isVisible(),false);
+  await summary.click();assert.equal(await ritual.evaluate(el=>el.open),true);
+  assert.ok(await ritual.locator('.ritual-title').isVisible());
+  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-calendar-display-week-rituals:2026-12-21')==='1');
+  await summary.click();assert.equal(await ritual.evaluate(el=>el.open),false);
+  await page.waitForFunction(()=>!localStorage.getItem('unbound-days-v1-calendar-display-week-rituals:2026-12-21'));
+  await summary.focus();await page.keyboard.press('Enter');
+  assert.equal(await ritual.evaluate(el=>el.open),true);
+  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-calendar-display-week-rituals:2026-12-21')==='1');
+  await page.locator('[data-view="month"]:visible,[data-mobile-view="month"]:visible').first().click();
+  const toggle=page.getByLabel('Show rituals');
+  assert.equal(await toggle.isChecked(),false);
+  assert.equal(await page.locator('.calendar-ritual-chip').count(),0);
+  await toggle.check();assert.ok(await page.locator('.calendar-ritual-chip').count()>0);
+  await page.locator('[data-view="week"]:visible,[data-mobile-view="week"]:visible').first().click();
+  assert.equal(await ritual.evaluate(el=>el.open),true);
+  await page.locator('[data-view="month"]:visible,[data-mobile-view="month"]:visible').first().click();
+  assert.equal(await toggle.isChecked(),true);
+  await toggle.uncheck();assert.equal(await page.locator('.calendar-ritual-chip').count(),0);
+  await page.locator('[data-view="week"]:visible,[data-mobile-view="week"]:visible').first().click();
+  await summary.click();assert.equal(await ritual.evaluate(el=>el.open),false);
+
   assert.equal(await page.locator('#calendar-highlight-canvas').isVisible(),false,'old strokes are not misaligned on re-ordered dates');
   const legacyButton=page.getByRole('button',{name:'Show original highlights'});await legacyButton.click();
   assert.ok(await grid.evaluate(el=>el.classList.contains('original-week-order')));
@@ -40,6 +68,6 @@ for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',
   assert.equal(await titles.first().innerText(),'Monday');
   assert.equal(await page.locator('[data-action="highlight-toggle"]').isVisible(),true);
   assert.deepEqual(errors,[]);
-  console.log(name+': Monday–Sunday visual order, preserved legacy ink, and next week passed');
+  console.log(name+': compact readable rows, ritual disclosure/keyboard/completion/persistence, month toggle, Monday–Sunday order, legacy ink passed');
  }finally{await browser.close();}
 }

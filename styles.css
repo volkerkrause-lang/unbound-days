@@ -22742,3 +22742,40 @@ button.narration-icon-button[hidden]{display:none!important}
 @media(max-width:440px){.page-guide-sheet .todo-guide-heading>strong{font-size:.95rem}.planning-guide-access,.notes-guide-library{grid-template-columns:1fr}.notes-guide-actions button{flex:1 1 auto}}
 
 .planning-guide-access .ritual-guide-pointer,.notes-guide-library .ritual-guide-pointer{grid-column:1/-1}
+/* Appointments and tasks share compact, readable week typography; rituals are
+   a per-day disclosure rather than repeated full rows. Legacy ink layout and
+   all other views keep their existing sizing. */
+.week-period .chronological-week-order .week-event-row .entry-chip,
+.week-period .chronological-week-order .task-row .task-name,
+.week-period .chronological-week-order .week-ritual-row .ritual-title {
+  font: 16px/1.25 var(--hand);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  min-width: 0;
+  text-align: left;
+}
+.week-period .chronological-week-order .task-row {
+  gap: 4px;
+  padding: 3px 0;
+  min-width: 0;
+}
+.week-period .chronological-week-order .task-row .task-meta {display:none}
+.week-period .chronological-week-order .task-row .move-task {flex:none;padding:3px 6px;min-width:28px;min-height:28px}
+.week-period .chronological-week-order .week-event-row .entry-chip {padding:3px 5px;margin:2px 0}
+.week-ritual-disclosure {display:block;margin:4px 0;min-width:0}
+.week-ritual-disclosure > summary {
+  display:flex;align-items:center;gap:6px;list-style:none;
+  color:#46654b;background:#edf3e8;border:1px solid #c8d7c3;
+  border-radius:5px;padding:4px 7px;min-height:28px;cursor:pointer;
+  font:14px/1.25 var(--ui);box-sizing:border-box
+}
+.week-ritual-disclosure > summary::-webkit-details-marker {display:none}
+.week-ritual-disclosure > summary::before {content:'›';font-size:19px;line-height:1}
+.week-ritual-disclosure[open] > summary::before {transform:rotate(90deg)}
+.week-ritual-disclosure .week-ritual-count {margin-left:auto;font-size:12px}
+.week-ritual-disclosure .week-ritual-items {display:grid;gap:2px;padding-top:3px}
+.month-display-controls {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.month-display-controls .month-sync {min-width:0;flex:1 1 auto}
+.month-ritual-toggle {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#46654b;font:12px/1.25 var(--ui);min-height:30px;cursor:pointer}
+.month-ritual-toggle input {accent-color:#637b60;width:16px;height:16px;margin:0}
