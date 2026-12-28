@@ -14,9 +14,11 @@ export function parseAudioRange(value,size){
 // One-time, idempotent transfer from this immutable deployment's already-public
 // approved files. There is no upload endpoint and no user-controlled object key.
 const transfers=new Map();
+// Temporary migration is restricted to the actual development host.
+const migrating=(env,url)=>env.RINGBOUND_AUDIO_MIGRATE==='1'||(env.RINGBOUND_AUDIO_MIGRATE!=='0'&&url.hostname==='unbound-development.pages.dev');
 async function populateApprovedObject(context,entry,url){
  const {env}=context,bucket=env.RINGBOUND_AUDIO;
- if(env.RINGBOUND_AUDIO_MIGRATE!=='1'||!env.ASSETS?.fetch)return false;
+ if(!migrating(env,url)||!env.ASSETS?.fetch)return false;
  if(!transfers.has(entry.key)){
   const work=(async()=>{
    const asset=await env.ASSETS.fetch(new Request(url.origin+url.pathname,{method:'GET'}));
@@ -51,16 +53,16 @@ export async function onAudioRequest(context){
  try{
   const read=()=>request.method==='HEAD'?bucket.head(entry.key):bucket.get(entry.key,range?{range:{offset:range.offset,length:range.length}}:undefined);
   let obj=await read();
-  if(!obj&&env.RINGBOUND_AUDIO_MIGRATE==='1'&&request.method==='GET'){
+  if(!obj&&migrating(env,url)&&request.method==='GET'){
    if(await populateApprovedObject(context,entry,url))obj=await read();
   }
   if(!obj||obj.size!==size||obj.customMetadata?.sha256!==entry.sha256){
    // During the verified migration only, retain the previous static playback
    // if storage is unavailable. When migration finishes, fail closed.
-   return env.RINGBOUND_AUDIO_MIGRATE==='1'?context.next():fail(503,'Audio is temporarily unavailable');
+   return migrating(env,url)?context.next():fail(503,'Audio is temporarily unavailable');
   }
-  const headers={'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Length':String(range?range.length:size),'ETag':etag,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'};
+  const headers={'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Length':String(range?range.length:size),'ETag':etag,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff','X-Ringbound-Audio-Source':'R2'};
   if(range)headers['Content-Range']='bytes '+range.offset+'-'+range.end+'/'+size;
   return new Response(request.method==='HEAD'?null:obj.body,{status:range?206:200,headers});
- }catch{return env.RINGBOUND_AUDIO_MIGRATE==='1'?context.next():fail(503,'Audio is temporarily unavailable');}
+ }catch{return migrating(env,url)?context.next():fail(503,'Audio is temporarily unavailable');}
 }
