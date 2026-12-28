@@ -89,32 +89,47 @@ export function ritualsWithDeletionReceipts(habits=[],trash=[]){
 // Only group genuinely equivalent configurations, not merely matching names.
 // Retain the original rows and all their history; the representative is a view.
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
-function ritualSignature(h){
- const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,...config}=h;
- const kind=frequency||'daily';
- return JSON.stringify(canonical({title:String(title||'').trim().replace(/\s+/g,' ').toLowerCase(),frequency:kind,intervalDays:kind==='interval'?ritualInterval(h):1,days:kind==='custom'?[...new Set(days||[])].sort():[],preferredTime:preferredTime||'anytime',weeklyGoal:weeklyGoal||null,dailyTargets:dailyTargets||{},...config}));
+function ritualSignature(h,today){
+ const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,startDate,...config}=h;
+ const kind=frequency||'daily',interval=kind==='interval'?ritualInterval(h):1;
+ // Past start dates do not change overlapping daily/weekly recurrence.
+ // A future start is still meaningful; interval phase is always meaningful.
+ const start=validDate(startDate)?startDate:'';
+ const futureStart=start&&start>today?start:'';
+ const phase=kind==='interval'?(start?((Date.parse(start+'T00:00:00Z')/86400000)%interval+interval)%interval:'missing'):'';
+ const targets={};
+ const initial=start?ritualDailyTarget(h,start):1;
+ if(initial!==1)targets.initial=initial;
+ for(const [date,value] of Object.entries(dailyTargets||{}))if(!start||date>start)targets[date]=value;
+ return JSON.stringify(canonical({title:String(title||'').trim().replace(/\s+/g,' ').toLowerCase(),frequency:kind,intervalDays:interval,phase,futureStart,days:kind==='custom'?[...new Set(days||[])].sort():[],preferredTime:preferredTime||'anytime',weeklyGoal:weeklyGoal||null,dailyTargets:targets,...config}));
 }
-export function ritualGroup(habits,id){
+const localToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+export function ritualGroup(habits,id,today=localToday()){
  const row=habits.find(h=>h.id===id&&!h.deleted);
- return row?habits.filter(h=>!h.deleted&&ritualSignature(h)===ritualSignature(row)):[];
+ return row?habits.filter(h=>!h.deleted&&ritualSignature(h,today)===ritualSignature(row,today)):[];
 }
 function mergeChangeMaps(rows,key){
  const merged={};
  for(const row of rows)for(const [k,v] of Object.entries(row[key]||{}))if(!merged[k]||compareChange(v,merged[k])>0)merged[k]=v;
  return merged;
 }
-export function activeRituals(habits=[]){
+export function activeRituals(habits=[],today=localToday()){
  const groups=new Map();
  for(const h of habits){
   if(h.deleted)continue;
-  const signature=ritualSignature(h);
+  const signature=ritualSignature(h,today);
   if(!groups.has(signature))groups.set(signature,[]);
   groups.get(signature).push(h);
  }
  return [...groups.values()].map(rows=>{
   if(rows.length===1)return rows[0];
   const main=[...rows].sort((a,b)=>String(a.id).localeCompare(String(b.id)))[0];
-  return {...main,checks:[...new Set(rows.flatMap(r=>r.checks||[]))].sort(),completionChanges:mergeChangeMaps(rows,'completionChanges'),occurrenceChanges:mergeChangeMaps(rows,'occurrenceChanges')};
+  const oldest=[...rows].sort((a,b)=>String(a.startDate||'').localeCompare(String(b.startDate||'')))[0];
+  const merged={...main,startDate:oldest.startDate,dailyTargets:{},checks:[...new Set(rows.flatMap(r=>r.checks||[]))].sort(),completionChanges:mergeChangeMaps(rows,'completionChanges'),occurrenceChanges:mergeChangeMaps(rows,'occurrenceChanges')};
+  // Equivalent histories have the same baseline target and later changes;
+  // the oldest row supplies the original baseline and retains early progress.
+  merged.dailyTargets={...oldest.dailyTargets};
+  return merged;
  });
 }
 export function toggleRitualGroup(habits,id,date,updatedAt,deviceId,slot=1){
@@ -122,6 +137,7 @@ export function toggleRitualGroup(habits,id,date,updatedAt,deviceId,slot=1){
  if(!view||!isScheduled(view,date)||!Number.isInteger(slot)||slot<1||slot>ritualDailyTarget(view,date))return false;
  const done=!isOccurrenceComplete(view,date,slot);
  for(const row of group){
+  if(!isScheduled(row,date)||slot>ritualDailyTarget(row,date))continue;
   // Write the same explicit decision to every duplicate row, including those
   // already in the desired state, so old ticks cannot win on the next sync.
   if(slot===1){

@@ -6,17 +6,17 @@ const day='2026-12-28', earlier='2026-12-27';
 const make=(id,extra={})=>({id,title:'Drink water',frequency:'daily',startDate:earlier,checks:[],dailyTargets:{[earlier]:3},...extra});
 const copy=structuredClone;
 test('same ritual repeated by generated ID is shown once and original rows and dated ticks are retained',()=>{
- const rows=[make('b',{checks:[earlier]}),make('a',{title:'  Drink   Water ',checks:[day],occurrenceChanges:{[day+':2']:{done:true,updatedAt:day,deviceId:'b'}}}),make('c',{frequency:'weekends'}),make('d',{preferredTime:'morning'}),make('e',{startDate:day}),make('f',{dailyTargets:{[earlier]:2}})];
+ const rows=[make('b',{checks:[earlier]}),make('a',{title:'  Drink   Water ',checks:[day],occurrenceChanges:{[day+':2']:{done:true,updatedAt:day,deviceId:'b'}}}),make('c',{frequency:'weekends'}),make('d',{preferredTime:'morning'}),make('e',{startDate:'2027-12-29'}),make('f',{dailyTargets:{[earlier]:2}})];
  const before=copy(rows);
- const active=activeRituals(rows);
+ const active=activeRituals(rows,day);
  assert.equal(active.length,5);assert.equal(active[0].id,'a');
  assert.equal(isOccurrenceComplete(active[0],earlier,1),true);assert.equal(isOccurrenceComplete(active[0],day,2),true);
- assert.deepEqual(rows,before);assert.deepEqual(ritualGroup(rows,'a').map(r=>r.id),['b','a']);
+ assert.deepEqual(rows,before);assert.deepEqual(ritualGroup(rows,'a',day).map(r=>r.id),['b','a']);
  assert.equal(toggleRitualGroup(rows,'a',day,day+'T12:00:00Z','phone',1),true);
  assert.equal(activeRituals(rows)[0].checks.includes(day),false);
  assert.equal(toggleRitualGroup(rows,'b',day,day+'T13:00:00Z','phone',2),true);
  assert.equal(isOccurrenceComplete(activeRituals(rows)[0],day,2),false);
- assert.equal(activeRituals(JSON.parse(JSON.stringify(rows))).length,5);
+ assert.equal(activeRituals(JSON.parse(JSON.stringify(rows)),day).length,5);
 });
 test('known legacy trash receipts become persistent tombstones even after the 50-item trash cap',()=>{
  const old=make('a'),receipt={collection:'habits',item:old,time:day+'T08:00:00Z'};
@@ -42,4 +42,16 @@ test('explicit deletion wins over stale edit and survives newer unrelated backup
  assert.equal(activeRituals(final.data.habits).length,1);
  assert.equal(activeRituals(final.data.habits)[0].checks.includes(earlier),true);
  assert.equal(final.conflicts.length,0);
+});
+
+test('overlapping daily and phased interval duplicates with older starts are grouped without rewriting older history',()=>{
+ const rows=[make('a',{startDate:'2026-12-20',dailyTargets:{'2026-12-20':3},checks:['2026-12-21']}),make('b',{startDate:earlier,dailyTargets:{[earlier]:3},checks:[day]}),make('future',{startDate:'2026-12-30',dailyTargets:{'2026-12-30':3}}),make('i1',{frequency:'interval',intervalDays:3,startDate:'2026-12-21',dailyTargets:{}}),make('i2',{frequency:'interval',intervalDays:3,startDate:'2026-12-24',dailyTargets:{}}),make('i3',{frequency:'interval',intervalDays:3,startDate:'2026-12-25',dailyTargets:{}})];
+ const visible=activeRituals(rows,day);
+ assert.deepEqual(visible.map(r=>r.id),['a','future','i1','i3']);
+ assert.equal(visible[0].startDate,'2026-12-20');
+ assert.equal(isOccurrenceComplete(visible[0],'2026-12-21',1),true);
+ assert.equal(toggleRitualGroup(rows,'a','2026-12-21',day+'T12:00:00Z','phone',1),true);
+ assert.equal(rows[0].checks.includes('2026-12-21'),false);
+ assert.equal(rows[1].completionChanges?.['2026-12-21'],undefined);
+ assert.equal(rows[1].startDate,earlier);
 });

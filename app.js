@@ -7146,7 +7146,7 @@ document.addEventListener('click', async (e) => {
     }
     if (data.editRitual) {
       const h = state.habits.find((h) => h.id === data.editRitual);
-      if (h&&!h.deleted) ritualForm(h);
+      if (h&&!h.deleted) ritualForm(activeRituals(ritualGroup(state.habits,h.id))[0]||h);
       return;
     }
     if (data.ritualProgress) {
@@ -8540,9 +8540,15 @@ document.addEventListener('submit', async (e) => {
       const today=dateKey(new Date()),effective=existing&&ritual.startDate<today?today:ritual.startDate;
       setRitualDailyTarget(ritual,Number(data.dailyTarget),effective);
       if(existing){
-        for(const row of ritualGroup(state.habits,existing.id)){
-          const {checks,completionChanges,occurrenceChanges,presenceChange,deleted,id,...config}=ritual;
+        const group=ritualGroup(state.habits,existing.id),original=activeRituals(group)[0]||existing;
+        for(const row of group){
+          const {checks,completionChanges,occurrenceChanges,presenceChange,deleted,id,startDate,dailyTargets,...config}=ritual;
           Object.assign(row,config);
+          // A routine may have been entered twice on different dates. Normal
+          // edits keep each real start/history; only an explicit date change
+          // alters the start date of the grouped schedules.
+          if(startDate!==original.startDate)row.startDate=startDate;
+          setRitualDailyTarget(row,Number(data.dailyTarget),row.startDate<today?today:row.startDate||today);
         }
       }else if(ritualGroup([...state.habits,ritual],ritual.id).some(h=>h.id!==ritual.id)){
         toast('This Ritual is already in your notebook.');
