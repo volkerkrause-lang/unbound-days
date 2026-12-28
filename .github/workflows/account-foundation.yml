@@ -46,6 +46,7 @@ jobs:
           run_check "First-run Google and storage connections" npm run test:browser:connections
           run_check "Planning Tools library" npm run test:browser:planning-library
           run_check "Budget privacy and old-cache upgrade" node scripts/budget-privacy-upgrade-smoke.mjs
+          run_check "Account privacy information" node scripts/account-privacy-browser-smoke.mjs
           run_check "Plant by Plant mobile and care calendar" env VERDANT_VIEWPORT=390 node scripts/verdant-browser-smoke.mjs
           run_check "Grouped plant care calendar" env VERDANT_VIEWPORT=390 node scripts/verdant-calendar-smoke.mjs
           run_check "Compact countdowns" npm run test:browser:countdowns

@@ -1,9 +1,18 @@
-import {settingsHeading} from './feature-help.js?v=0.4.446';
-import * as Accounts from './accounts.js?v=0.4.446';
-import {accountConfig} from './account-config.js?v=0.4.446';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.446';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.446';
-import {resolveConflict} from './sync.js?v=0.4.446';
+import {settingsHeading} from './feature-help.js?v=0.4.447';
+import * as Accounts from './accounts.js?v=0.4.447';
+import {accountConfig} from './account-config.js?v=0.4.447';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.447';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.447';
+import {resolveConflict} from './sync.js?v=0.4.447';
+// Development transparency notice. This is not the final commercial privacy notice.
+export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
+ <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
+ <ul><li>Connect calendar, task and personal cloud services only if you choose. Manage or disconnect them in My Account.</li>
+ <li>Back up and export your notebook. A browser's local storage can be cleared, and not every personal cloud file is included in an export.</li>
+ <li>Shared notes are accessible to the people you invite or give a sharing link to. Keep sensitive information in private notes.</li>
+ <li>You can request account deletion from My Account. Device copies and personal cloud backups may need separate removal.</li></ul>
+ <p>Ringbound is currently a development preview. The full commercial privacy notice and terms will be provided before launch.</p>
+ </div></details>`;
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const bootId=Accounts.user?.id||null;
@@ -30,7 +39,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   if(!Accounts.configured||!Accounts.client){openModal('Account setup required','<p>Accounts are not configured for this development copy. Set the isolated Supabase project URL and public key in account-config.js after applying the database migration.</p>');return;}
   if(!bootId){
    const signup=mode==='signup',reset=mode==='reset';
-   openModal(signup?'Create account':reset?'Reset password':'Log in',`<form id="account-form"><label>Email<input name="email" type="email" required autocomplete="email"></label>${reset?'':`<label>Password<input name="password" type="password" minlength="12" required autocomplete="${signup?'new-password':'current-password'}"></label>`}<div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">${signup?'Create account':reset?'Send reset email':'Log in'}</button></form>${reset?'':'<button class="secondary" id="account-google">Continue with Google</button><p class="hub-hint">After signing in, you can connect Google Calendar, Tasks and your own cloud storage.</p>'}<div><button class="text-action" id="account-signup">${signup?'Log in':'Create account'}</button><button class="text-action" id="account-reset">Forgot password?</button></div>`);
+   openModal(signup?'Create account':reset?'Reset password':'Log in',`<form id="account-form"><label>Email<input name="email" type="email" required autocomplete="email"></label>${reset?'':`<label>Password<input name="password" type="password" minlength="12" required autocomplete="${signup?'new-password':'current-password'}"></label>`}<div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">${signup?'Create account':reset?'Send reset email':'Log in'}</button></form>${reset?'':'<button class="secondary" id="account-google">Continue with Google</button><p class="hub-hint">After signing in, you can connect Google Calendar, Tasks and your own cloud storage.</p>'}<div><button class="text-action" id="account-signup">${signup?'Log in':'Create account'}</button><button class="text-action" id="account-reset">Forgot password?</button></div>${accountPrivacySummary()}`);
    let captchaToken='';
    if(accountConfig.captchaSiteKey){await loadCaptcha();window.turnstile.render('#account-captcha',{sitekey:accountConfig.captchaSiteKey,callback:token=>captchaToken=token,'expired-callback':()=>captchaToken=''});}
    document.querySelector('#account-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);run(async()=>{
@@ -58,6 +67,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
     <details class="hub-details"><summary>Edit email or password</summary><form id="account-form"><label>Email<input name="email" type="email" autocomplete="email" value="${esc(Accounts.user.email||'')}" required></label><label>New password (optional)<input name="password" type="password" autocomplete="new-password" minlength="12"></label><label>Current password (for password change)<input name="current_password" type="password" autocomplete="current-password"></label><button class="primary" type="submit">Save account settings</button></form></details>
    </section>
    <section class="hub-card hub-rose hub-wide account-section">${settingsHeading('account-security','Security','security')}
+    ${accountPrivacySummary()}
     <details class="hub-details"><summary>Account deletion</summary><p class="hub-hint">Export your notebook first. Existing Google backups require separate removal.</p><button type="button" class="secondary hub-danger" id="account-delete">Delete account</button></details>
    </section></div><p id="account-message" role="status"></p><p id="account-role" class="account-role"></p>`);
 
@@ -130,7 +140,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.446');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.447');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){
