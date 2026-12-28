@@ -48,7 +48,7 @@ async function start(width,local){
  const cover=page.locator('[data-action=open]');if(await cover.isVisible())await cover.click();
  await page.locator('.bookmark-today').click();
  await page.getByRole('button',{name:'Plan a meal',exact:true}).click();
- await page.locator('[data-meal-picker-disclosure] summary').click();
+ if(!await page.locator('[data-meal-picker-disclosure]').evaluate(el=>el.open))await page.locator('[data-meal-picker-disclosure] summary').click();
  assert.deepEqual(await page.locator('[data-meal-pick-recipe] .mp-picker-title').allTextContents(),['Red curry','Salmon','Paella']);
  if(width===1366){
   const additional=recipe('soup','Soup from another device');const next=JSON.parse(cloud.entries[key]);next.recipes.push(additional);cloud.entries[key]=JSON.stringify(next);revision++;

@@ -4840,7 +4840,7 @@ const reminderTimes = [
 ];
 function eventForm(
   eventId = null,
-  { localByDefault = false, mealByDefault = false, occurrence = null } = {},
+  { localByDefault = false, mealByDefault = false, occurrence = null, mealSlot = null } = {},
 ) {
   const e = findEvent(eventId) || {
     date,
@@ -4893,31 +4893,33 @@ function eventForm(
           ? 'Appointment'
           : 'New appointment',
     `
- <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}" data-google-etag="${esc(e.google?.etag || '')}" data-operation-id="${id()}">
+ <form id="event-form" data-id="${esc(eventId || '')}" data-google-linked="${linked}" data-google-etag="${esc(e.google?.etag || '')}" data-operation-id="${id()}"${isMealEvent?' class="meal-event-form"':''}>
   ${linked ? `<div class="event-editor-source">${eventIcons('date')}<span>Google Calendar${e.google.recurring ? ' · Changes apply to this occurrence only.' : '.'}</span></div>` : ''}
   <div class="event-editor-source event-connection-recovery" data-event-connection hidden><span data-event-connection-status role="status">Google Calendar needs to reconnect before you can save.</span><button type="button" class="secondary" data-event-reconnect>Reconnect Google Calendar</button><button type="button" class="secondary" data-event-direct>Connect directly (this session)</button></div>
   <div class="form-grid event-editor-grid">
    ${!isMealEvent ? `<label class="wide event-editor-title">Title<input name="title" type="text" required maxlength="200" value="${esc(e.title)}" placeholder="What’s happening?" autofocus></label>` : ''}
-   ${isMealEvent ? mealPlanner.calendarFields(e, { recipeRequired: mealByDefault && !eventId }) : ''}
+   ${isMealEvent?'<div class="wide mp-planned-today" data-meal-day-summary></div>':''}
+   ${isMealEvent ? mealPlanner.calendarFields(mealSlot&&!eventId?{...e,mealPlannerSlot:mealSlot}:e, { recipeRequired: mealByDefault && !eventId }) : ''}
    <fieldset class="wide event-editor-card event-editor-when">
     <legend>${eventIcons('date')} When</legend>
     <div class="form-grid">
      <label ${isMealEvent ? 'class="wide"' : ''}>${isMealEvent ? 'Date' : 'Start date'}<input name="date" type="date" required value="${esc(e.date)}"></label>
-     ${isMealEvent ? '<details class="wide event-editor-organise mp-aux"><summary>Time &amp; end date</summary><div class="form-grid">' : ''}
-     <label>End date<input name="endDate" type="date" required value="${esc(e.endDate || e.lastDate || e.date)}"></label>
+
+     ${isMealEvent ? '<div class="wide mp-serve-time"><div class="form-grid">' : ''}
+     <label ${isMealEvent?'hidden':''}>End date<input name="endDate" type="date" required value="${esc(e.endDate || e.lastDate || e.date)}"></label>
      <div class="wide event-quick-time">
       <div class="event-quick-time-heading"><span>Time <small>24-hour · type 4 digits</small></span><button type="button" class="event-all-day" data-event-all-day aria-pressed="${!e.time}">All day</button></div>
       <div class="event-time-fields">
-       <label>Start time<input name="time" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="8" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?" title="Type four digits, for example 0830 for 08:30" placeholder="HH:MM" data-no-writing-tools data-no-quick-delete value="${esc(e.time || '')}"></label>
+       <label>${isMealEvent?'Serve at (optional)':'Start time'}<input name="time" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="8" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?" title="Type four digits, for example 0830 for 08:30" placeholder="HH:MM" data-no-writing-tools data-no-quick-delete value="${esc(e.time || '')}"></label>
        <span aria-hidden="true" class="event-time-arrow">→</span>
        <label>End time<input name="endTime" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="8" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?" title="Type four digits, for example 0930 for 09:30" placeholder="HH:MM" data-no-writing-tools data-no-quick-delete value="${esc(e.endTime || '')}"></label>
       </div>
       <div class="event-duration-line"><span>Duration</span><div class="event-duration-options" role="group" aria-label="Set appointment duration">${[[15,'15 min'],[30,'30 min'],[60,'1 hr'],[90,'1½ hr'],[120,'2 hr']].map(([minutes,label])=>`<button type="button" data-event-duration="${minutes}">${label}</button>`).join('')}</div></div>
      </div>
-     ${isMealEvent ? '</div></details>' : ''}
+     ${isMealEvent ? '</div></div>' : ''}
     </div>
    </fieldset>
-   ${isMealEvent ? `<details class="wide event-editor-organise mp-aux"><summary>Scheduling &amp; reminders</summary><div class="form-grid"><label class="wide event-editor-title">Calendar title<input name="title" type="text" maxlength="200" value="${esc(e.title)}" placeholder="Uses the recipe name"></label>` : ''}
+   ${isMealEvent ? `<div class="wide" hidden><div class="form-grid"><label class="wide event-editor-title">Calendar title<input name="title" type="text" maxlength="200" value="${esc(e.title)}" placeholder="Uses the recipe name"></label>` : ''}
    ${
      !isMealEvent
        ? `<fieldset class="wide event-editor-card">
@@ -4972,7 +4974,7 @@ function eventForm(
    </details>`
        : ''
    }
-   ${isMealEvent ? '</div></details>' : ''}
+   ${isMealEvent ? '</div></div>' : ''}
    ${
      !isMealEvent
        ? `<details class="wide event-editor-organise" ${birthday ? 'open' : ''}><summary>Birthday${age !== null ? ` · turns ${age}` : ''}</summary>
@@ -4984,7 +4986,7 @@ function eventForm(
    }
   </div>
   <div id="form-error" class="error-text" role="alert"></div>
-  <div class="modal-footer">${eventId ? `<button type="button" class="secondary danger" data-delete-event="${esc(eventId)}" data-event-day="${esc(birthdayDay)}">Delete</button>` : ''}${isMealEvent ? '' : tools()}<button type="button" class="secondary" data-action="close-modal">${isMealEvent && eventId ? 'Close' : 'Cancel'}</button><button type="submit" class="primary">${isMealEvent ? 'Save meal' : 'Save appointment'}</button></div>
+  <div class="modal-footer">${eventId ? `<button type="button" class="secondary danger" data-delete-event="${esc(eventId)}" data-event-day="${esc(birthdayDay)}">Delete</button>` : ''}${isMealEvent ? '' : tools()}<button type="button" class="secondary" data-action="close-modal">${isMealEvent && eventId ? 'Close' : 'Cancel'}</button><button type="submit" class="primary">${isMealEvent ? 'Save meal' : 'Save appointment'}</button>${isMealEvent&&!eventId?'<button type="submit" data-meal-add-another class="secondary mp-add-another">Save &amp; add another</button>':''}</div>
  </form>${e.ideaId && state.notes.some((note) => note.id === e.ideaId && note.quickCapture) ? `<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(e.ideaId)}">View original Quick Note</button>` : ''}`,
   );
   const form = document.querySelector('#event-form'),
@@ -5022,11 +5024,28 @@ function eventForm(
   updateTimeControls();
   if (isMealEvent) {
     // Calendar events are single-day meals by default; keep an explicitly chosen range.
+    const daySummary=()=>{
+      const planned=eventsFor(fields.date.value).filter(ev=>ev.mealPlannerRecipeId&&ev.id!==eventId);
+      const target=form.querySelector('[data-meal-day-summary]');
+      target.innerHTML=planned.length?'<strong>Already planned</strong>'+planned.map(ev=>'<span>'+esc(ev.mealPlannerSlot||'Meal')+' · '+esc(ev.title)+'</span>').join(''):'';
+      target.hidden=!planned.length;
+    };
+    daySummary();fields.date.addEventListener('change',daySummary);
     let start = fields.date.value;
     fields.date.addEventListener('change', () => {
       if (fields.endDate.value === start || fields.endDate.value < fields.date.value)
         fields.endDate.value = fields.date.value;
       start = fields.date.value;
+    });
+    // A serving time is optional; preserve an unchanged existing event interval.
+    const existingTime=fields.time.value;
+    fields.time.addEventListener('input',()=>{
+      if(fields.time.value===existingTime){fields.endTime.value=e.endTime||'';return;}
+      if(!fields.time.value){fields.endTime.value='';fields.endDate.value=fields.date.value;}
+      else if(validAppointmentTime(fields.time.value)){
+        const target=appointmentEndForDuration(fields.date.value,fields.time.value,30);
+        if(target){fields.endDate.value=target.endDate;fields.endTime.value=target.endTime;}
+      }
     });
     mealPlanner.updateCalendarPreview(form);
   }
@@ -8694,8 +8713,9 @@ document.addEventListener('submit', async (e) => {
         (birthYear === null || birthYear > eventYear || eventYear - birthYear > 150)
       )
         throw Error('Enter a valid birth year for this birthday.');
-      const submit = form.querySelector('[type=submit]');
-      submit.disabled = true;
+      const submit = form.querySelector('[type=submit]'), another=!!e.submitter?.hasAttribute('data-meal-add-another');
+      if(submit.disabled)return;
+      const submitButtons=[...form.querySelectorAll('[type=submit]')];submitButtons.forEach(button=>button.disabled=true);
       try {
         if (mealRecipeId && !(await mealPlanner.saveCalendarRecipe(form, mealRecipeId)))
           throw Error('The recipe could not be saved to My cookbook. Try again.');
@@ -8756,8 +8776,13 @@ document.addEventListener('submit', async (e) => {
         render();
         closeModal();
         toast(event.mealPlannerRecipeId ? 'Meal saved to calendar.' : 'Appointment saved.');
+        if(another&&savedEvent&&event.mealPlannerRecipeId){
+          const occupied=new Set(eventsFor(date).filter(ev=>ev.mealPlannerRecipeId).map(ev=>ev.mealPlannerSlot));
+          const nextSlot=['Breakfast','Lunch','Dinner','Snack'].find(slot=>!occupied.has(slot))||'Dinner';
+          eventForm(null,{localByDefault:true,mealByDefault:true,mealSlot:nextSlot});
+        }
       } finally {
-        submit.disabled = false;
+        submitButtons.forEach(button=>button.disabled=false);
       }
     }
     if (form.id === 'task-form') {

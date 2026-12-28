@@ -202,6 +202,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     form.dataset.previousMealTitle=recipe?.title||'';
     form.dataset.mealPreviewPortions=fields.mealPortions.value;
     target.innerHTML=recipe&&recipe!==draft?recipePreview(recipe,Math.max(1,Number(fields.mealPortions.value)||recipe.yield||1)):'';
+    const fold=target.closest('[data-meal-preview-fold]');if(fold){fold.hidden=!recipe||recipe===draft;if(!form.dataset.mealPreviewInitialised){fold.open=!!form.dataset.id;form.dataset.mealPreviewInitialised='true';}}
     updateRecipePicker(form,recipe,draft);
   };
   const recipeOptions=(selected='',recipes=data().recipes)=>recipes.filter(r=>!r.removedFromCookbook||r.id===selected).map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.title)}</option>`).join('');
@@ -215,6 +216,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
     picker.querySelector('[data-meal-picker-count]').textContent=visibleRecipes(data()).length+' saved recipe'+(visibleRecipes(data()).length===1?'':'s');
     picker.querySelector('[data-meal-picker-rows]').innerHTML=recipePickerRows(list,recipe?.id);
     picker.querySelector('[data-meal-picker-message]').textContent='';
+    const search=picker.querySelector('[data-meal-picker-search]');if(search){search.closest('label').hidden=visibleRecipes(data()).length<6;filterCalendarRecipes(search);}
   }
   function refreshCalendarCookbook(form){
     const select=form?.elements.mealRecipeId;if(!select||calendarDraft(form))return;
@@ -225,11 +227,16 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
   }
   function recipePicker(recipes,recipe,recipeId,required){
     const count=recipes.filter(r=>!r.removedFromCookbook).length;
-    return `<div class="wide mp-cookbook-choice" data-meal-picker><div class="mp-cookbook-heading"><span>My cookbook</span><small data-meal-picker-count>${count} saved recipe${count===1?'':'s'}</small></div>
+    return `<div class="wide mp-cookbook-choice" data-meal-picker><div class="mp-cookbook-heading"><span>📖 My cookbook</span><small data-meal-picker-count>${count} saved recipe${count===1?'':'s'}</small></div>
       <select name="mealRecipeId" ${required?'required':''} class="mp-native-recipe" aria-hidden="true" tabindex="-1"><option value="">Choose a saved recipe</option>${recipeOptions(recipeId,recipes)}</select>
-      <details data-meal-picker-disclosure><summary><span data-meal-picker-title>${esc(recipe?.title||'Choose a saved recipe')}</span><span aria-hidden="true">⌄</span></summary><div class="mp-picker-rows" data-meal-picker-rows>${recipePickerRows(recipes,recipeId)}</div></details>
+      <details data-meal-picker-disclosure ${!recipeId&&count?'open':''}><summary><span data-meal-picker-title>${esc(recipe?.title||'Choose a saved recipe')}</span><span aria-hidden="true">⌄</span></summary><label class="mp-meal-search" ${count<6?'hidden':''}>Find a saved recipe<input type="search" data-meal-picker-search placeholder="Search recipes" data-no-writing-tools></label><div class="mp-picker-rows" data-meal-picker-rows>${recipePickerRows(recipes,recipeId)}</div></details>
       <p class="mp-picker-message" data-meal-picker-message role="status"></p></div>`;
   }
+  function filterCalendarRecipes(input){
+    const query=input.value.trim().toLowerCase();
+    input.closest('[data-meal-picker]').querySelectorAll('[data-meal-pick-recipe]').forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(query);});
+  }
+  document.addEventListener('input',event=>{if(event.target.matches?.('[data-meal-picker-search]'))filterCalendarRecipes(event.target);});
   document.addEventListener('invalid',event=>{
     if(!event.target.matches?.('#event-form [name=mealRecipeId]'))return;
     event.preventDefault();const picker=event.target.closest('[data-meal-picker]');
@@ -465,8 +472,9 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
   function calendarFields(event={}, {recipeRequired=false}={}){
     const recipes=data().recipes, recipeId=event.mealPlannerRecipeId||'',recipe=recipes.find(r=>r.id===recipeId);
     const slot=event.mealPlannerSlot||'Dinner',portions=event.mealPlannerPortions||recipe?.yield||2;
-    const choices=`${recipePicker(recipes,recipe,recipeId,recipeRequired)}${aiPanel(true)}${webPanel(true)}`;
-    return `<fieldset class="wide event-meal-details"><legend>${calendarIcon()} Recipe</legend>
+    const choices=`${recipePicker(recipes,recipe,recipeId,recipeRequired)}<div class="mp-calendar-discovery">${aiPanel(true)}${webPanel(true)}</div>`;
+    return `<fieldset class="wide event-meal-details"><legend>${calendarIcon()} Choose your meal</legend>
+      <div class="mp-calendar-intro"><strong>What shall we cook?</strong><span>Pick a favourite or discover something delicious.</span></div>
       ${recipe?'<details class="mp-change-recipe"><summary>Change recipe</summary>'+choices+'</details>':choices}
       ${recipeId&&!recipe?'<p class="mp-error">The linked recipe is not available in this notebook. Choose a saved recipe or create it again.</p>':''}
       <p class="mp-saved-notice" data-meal-save-notice role="status" hidden></p>
@@ -474,7 +482,7 @@ export function createMealPlanner({getState,save,saveEntries,render:renderApp,es
         <label>Meal type<select name="mealSlot">${SLOTS.map(x=>`<option ${x===slot?'selected':''}>${x}</option>`).join('')}</select></label>
         <label>Meal portions<input name="mealPortions" type="number" min="1" max="100" value="${esc(portions)}"></label>
       </div>
-      <div data-meal-calendar-preview>${recipePreview(recipe,portions)}</div>
+      <details class="wide mp-meal-preview-fold" data-meal-preview-fold ${recipe?'open':'hidden'}><summary>Recipe, ingredients &amp; cooking</summary><div data-meal-calendar-preview>${recipePreview(recipe,portions)}</div></details>
     </fieldset>`;
   }
   function calendarPhotoContext(target){

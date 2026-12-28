@@ -280,3 +280,38 @@
 .mp-recipe-method>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}.mp-recipe-method>summary::-webkit-details-marker{display:none}.mp-recipe-method>summary::after{content:"⌄";font-family:system-ui;font-size:1rem;line-height:1}.mp-recipe-method[open]>summary::after{transform:rotate(180deg)}
 
 .mp-pantry-add{display:grid;gap:8px;margin:14px 0 10px}.mp-pantry-add label{display:grid;gap:6px;font-weight:650;font-size:.9rem}.mp-pantry-add textarea{resize:vertical;min-height:60px}.mp-pantry-add-actions{display:flex;gap:8px}.mp-pantry-add-actions .mp-button{flex:1;display:flex;gap:6px;align-items:center;justify-content:center}.mp-pantry-add [aria-pressed=true]{background:#e8d8cb;color:#743f35;border-color:#b37665}.mp-pantry-add small{color:#657765;line-height:1.4;font-size:.78rem}.mp-pantry-add [data-mp-pantry-preview]:empty{display:none}
+
+/* Day-page meal planning: a compact cookbook-first editor, not an appointment form. */
+.meal-event-form .event-meal-details{padding:10px 12px 12px;background:linear-gradient(145deg,#fffaf0,#f8f9f0);border:1px solid #dfd9bd;border-radius:16px}
+.mp-calendar-intro{display:grid;gap:2px;padding:9px 12px 12px;color:#345747}
+.mp-calendar-intro strong{font:600 1.35rem Georgia,serif}
+.mp-calendar-intro span{font-size:.84rem;color:#536753}
+.meal-event-form .mp-cookbook-choice{border-color:#bfd1b7;background:#e5efdd;margin-bottom:8px}
+.meal-event-form .mp-picker-rows{max-height:min(24vh,12rem)}
+.meal-event-form .mp-picker-row{min-height:46px;grid-template-columns:38px minmax(0,1fr) 18px}
+.meal-event-form .mp-picker-row img,.meal-event-form .mp-picker-placeholder{width:38px;height:38px}
+.meal-event-form .mp-picker-row[hidden],.meal-event-form [hidden]{display:none!important}
+.mp-meal-search{padding:7px 8px 0;font-size:.8rem}
+.meal-event-form .mp-calendar-discovery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.meal-event-form .mp-calendar-discovery:has(details[open]){grid-template-columns:1fr}
+.meal-event-form .mp-calendar-discovery details{margin:0;min-width:0}
+.meal-event-form .mp-calendar-discovery .mp-ai-recipe:not([open])>summary{background:#e9e0f2;color:#58436a;font-size:.83rem}
+.meal-event-form .mp-calendar-discovery .mp-web-recipe:not([open])>summary{background:#f6e6ce;color:#775026}
+.meal-event-form .mp-calendar-discovery details>summary{padding:10px 37px 10px 9px;min-height:58px;line-height:1.25}
+.meal-event-form .mp-calendar-discovery details>summary .mp-recipe-help{right:4px;top:10px}
+.meal-event-form .event-meal-fields{margin-top:8px;border-top:1px solid #e4decf}
+.meal-event-form .event-editor-when{background:#eaf2f4;border-color:#c2d6d9}
+.meal-event-form .event-editor-when legend{color:#355963}
+.meal-event-form .mp-meal-preview-fold{border:1px solid #ded6c5;border-radius:12px;background:#fffdf8;padding:9px 12px}
+.meal-event-form .mp-meal-preview-fold>summary{color:#486956;font-weight:600;cursor:pointer}
+.meal-event-form .modal-footer{position:sticky;bottom:0;z-index:2;background:#fffdf8;padding:9px 0;margin-top:8px;box-shadow:0 -5px 14px #fffdf8}
+.meal-event-form .modal-footer .primary{background:#41634c;color:white}
+@media(max-width:360px){.meal-event-form .mp-calendar-discovery{grid-template-columns:1fr}.meal-event-form .mp-calendar-discovery details>summary{min-height:44px}.meal-event-form .mp-calendar-intro span{font-size:.8rem}}
+.meal-event-form .mp-serve-time .event-quick-time-heading,.meal-event-form .mp-serve-time .event-duration-line,.meal-event-form .mp-serve-time .event-time-arrow,.meal-event-form .mp-serve-time label:has([name=endTime]){display:none!important}
+.meal-event-form .mp-serve-time .event-time-fields{display:block}
+.meal-event-form .event-editor-when>.form-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.meal-event-form .event-editor-when>.form-grid>.wide{grid-column:auto}
+.meal-event-form .mp-meal-preview-fold{margin-top:10px}
+.meal-event-form .mp-planned-today{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;background:#edf2e5;border-radius:10px;color:#41634c;font-size:.8rem}
+.meal-event-form .mp-planned-today span{background:#fffdf8;padding:3px 8px;border-radius:20px}
+.meal-event-form .mp-add-another{border-color:#a6b99d;color:#395b45;background:#e8efe2}
