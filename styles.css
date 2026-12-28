@@ -22779,3 +22779,5 @@ button.narration-icon-button[hidden]{display:none!important}
 .month-display-controls .month-sync {min-width:0;flex:1 1 auto}
 .month-ritual-toggle {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#46654b;font:12px/1.25 var(--ui);min-height:30px;cursor:pointer}
 .month-ritual-toggle input {accent-color:#637b60;width:16px;height:16px;margin:0}
+
+.weather-credit{font-size:.68rem;line-height:1.35;color:var(--muted,#6e6559);margin:.4rem 0}.weather-credit a{color:inherit;text-decoration:underline;}

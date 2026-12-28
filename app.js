@@ -1,13 +1,13 @@
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.450';
-import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.450';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.450';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.450';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.450';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.450';
-import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe} from './cookbook-cloud.js?v=0.4.450';
-import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.450';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.450';
-import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.450';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.451';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.451';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.451';
+import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.451';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.451';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.451';
+import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe} from './cookbook-cloud.js?v=0.4.451';
+import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.451';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.451';
+import { renderBackgroundReminderSettings } from './background-reminders.js?v=0.4.451';
 import {
   plannerTemplates,
   plannerCategories,
@@ -17,17 +17,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.450';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.450';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.450';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.450';
+} from './templates.js?v=0.4.451';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.451';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.451';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.451';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.450';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.450';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.450';
+} from './shared-notes.js?v=0.4.451';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.451';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.451';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -37,7 +37,9 @@ import {
   weatherNeedsUpdate,
   weatherCityPreference,
   weatherMatchesCity,
-} from './calendar-weather.js?v=0.4.450';
+  searchWeatherCity,
+  metCalendarForecast,
+} from './calendar-weather.js?v=0.4.451';
 import {
   newCovers,
   coverById,
@@ -45,22 +47,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.450';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.450';
+} from './cover-library.js?v=0.4.451';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.451';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.450';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.450';
+} from './note-media.js?v=0.4.451';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.451';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.450';
-import { createTaskSync } from './google-tasks.js?v=0.4.450';
+} from './event-colours.js?v=0.4.451';
+import { createTaskSync } from './google-tasks.js?v=0.4.451';
 import {
   lists as taskLists,
   setTaskDone,
@@ -78,18 +80,18 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.450';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.450';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.450';
-import { createTaskView } from './task-view.js?v=0.4.450';
-import { createTaskWidget } from './task-widget.js?v=0.4.450';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.450';
-import * as Accounts from './accounts.js?v=0.4.450';
-import { mountAccounts } from './account-ui.js?v=0.4.450';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.450';
-import * as Gym from './gym.js?v=0.4.450';
-import * as PackGo from './pack-go.js?v=0.4.450';
-import { createMatrix } from './matrix.js?v=0.4.450';
+} from './tasks.js?v=0.4.451';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.451';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.451';
+import { createTaskView } from './task-view.js?v=0.4.451';
+import { createTaskWidget } from './task-widget.js?v=0.4.451';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.451';
+import * as Accounts from './accounts.js?v=0.4.451';
+import { mountAccounts } from './account-ui.js?v=0.4.451';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.451';
+import * as Gym from './gym.js?v=0.4.451';
+import * as PackGo from './pack-go.js?v=0.4.451';
+import { createMatrix } from './matrix.js?v=0.4.451';
 import {
   dateKey,
   parseDate,
@@ -119,8 +121,8 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.450';
-import * as Google from './google.js?v=0.4.450';
+} from './calendar.js?v=0.4.451';
+import * as Google from './google.js?v=0.4.451';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -130,21 +132,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.450';
+} from './backup-recovery.js?v=0.4.451';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.450';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.450';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.450';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.450';
-import * as OneDrive from './onedrive.js?v=0.4.450';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.450';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.450';
-import * as Dropbox from './dropbox.js?v=0.4.450';
-import * as Box from './box.js?v=0.4.450';
-import { cloudConfig } from './cloud-config.js?v=0.4.450';
+} from './backup-reminder.js?v=0.4.451';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.451';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.451';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.451';
+import * as OneDrive from './onedrive.js?v=0.4.451';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.451';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.451';
+import * as Dropbox from './dropbox.js?v=0.4.451';
+import * as Box from './box.js?v=0.4.451';
+import { cloudConfig } from './cloud-config.js?v=0.4.451';
 import {
   notebookContent,
   sameNotebookValue,
@@ -155,8 +157,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.450';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.450';
+} from './sync.js?v=0.4.451';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.451';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -178,7 +180,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.450';
+} from './planning-builder.js?v=0.4.451';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -192,7 +194,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.450';
+} from './idea-workspace.js?v=0.4.451';
 import {
   isScheduled,
   isComplete,
@@ -201,23 +203,23 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates, activeRituals, ritualGroup, toggleRitualGroup, setRitualPresence, ritualsWithDeletionReceipts,
-} from './rituals.js?v=0.4.450';
+} from './rituals.js?v=0.4.451';
 import {
   mountQuickCapture,
   captureItems,
   parseShareTarget,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.450';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.450';
-import * as TravelPlanner from './travel-planner.js?v=0.4.450';
-import * as MealPlanner from './meal-planner.js?v=0.4.450';
+} from './quick-capture.js?v=0.4.451';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.451';
+import * as TravelPlanner from './travel-planner.js?v=0.4.451';
+import * as MealPlanner from './meal-planner.js?v=0.4.451';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.450';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.450';
+} from './budget-planner.js?v=0.4.451';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.451';
 
 const KEY = scopeKey(Accounts.user?.id), HISTORY=KEY+'-history';
 const captureQuery = new URLSearchParams(location.search);
@@ -439,17 +441,17 @@ let date = TODAY,
   ritualProgressTab = 'week';
 const app = document.querySelector('#app'),
   modal = document.querySelector('#modal');
-const weatherCacheKey = KEY+'-weather-cache-v2';
+const weatherCacheKey = KEY+'-weather-cache-met-v1';
 function readWeatherCache(){
  try{
   const saved=JSON.parse(localStorage.getItem(weatherCacheKey)||'null');
-  return Number.isFinite(saved?.lat)&&Number.isFinite(saved?.lon)&&Array.isArray(saved?.dates)&&Array.isArray(saved?.min)&&Array.isArray(saved?.max)?saved:null;
+  return saved?.provider==='met-no'&&Number.isFinite(saved?.lat)&&Number.isFinite(saved?.lon)&&Array.isArray(saved?.dates)&&Array.isArray(saved?.min)&&Array.isArray(saved?.max)?saved:null;
  }catch{return null;}
 }
 let weatherData = readWeatherCache(),
   weatherOpen = false;
 const weatherCodeLabel = (code) =>
-  code === 0
+  code == null ? 'Weather' : code === 0
     ? 'Sunny'
     : code <= 2
       ? 'Partly cloudy'
@@ -533,7 +535,7 @@ function weatherMarkup(calendarMode = 'day') {
     Number.isFinite(w?.max?.[i]) && Number.isFinite(w?.min?.[i])
       ? `${w.min[i]}°–${w.max[i]}°C`
       : '—';
-  const rain = (i) => (Number.isFinite(w?.rain?.[i]) ? `Rain ${w.rain[i]}%` : 'Rain —');
+  const rain = (i) => (Number.isFinite(w?.rain?.[i]) ? `Rain ${w.rain[i]}%` : 'Rain chance unavailable');
   const weatherAvailable = (i) =>
     i >= 0 && Number.isFinite(w?.max?.[i]) && Number.isFinite(w?.min?.[i]);
   const today=dateKey(new Date()),withinRange=weatherMode==='week'?weekDays.some(key=>weatherForecastDay(key,today)):weatherForecastDay(selected,today);
@@ -577,7 +579,7 @@ function weatherMarkup(calendarMode = 'day') {
       : weatherAvailable(badgeIndex)
         ? `${weatherCodeLabel(w.codes[badgeIndex])}, ${badge} forecast`
         : 'Open weather forecast';
-  return `<div class="day-weather-wrap"><button type="button" class="day-weather" data-action="weather-toggle" aria-expanded="${weatherOpen}" aria-label="${badgeLabel}"><span class="day-weather-icon">${weatherCodeIcon(w?.codes?.[badgeIndex])}</span><span>${badge}</span><small>⌄</small></button>${weatherOpen ? `<div class="weather-scrim" data-weather-close></div><section class="weather-popover" role="dialog" aria-label="Weather forecast"><button class="weather-close" data-action="weather-close" aria-label="Close forecast">×</button><strong class="weather-period-heading">${weatherPeriodHeading(weatherMode === 'week' ? date : selected, weatherMode)}</strong><p class="weather-week-location">${esc(w?.location || 'Choose a location')}</p><div class="weather-mode" role="group" aria-label="Forecast view"><button type="button" data-weather-mode="day" aria-pressed="${weatherMode === 'day'}">Day</button><button type="button" data-weather-mode="week" aria-pressed="${weatherMode === 'week'}">Week</button></div>${weatherMode === 'week' ? week : day}<div class="weather-actions"><button data-action="weather-locate">Use my location</button><button data-action="weather-city">Choose city</button></div><label class="weather-city-entry" hidden>City<input data-weather-city-input placeholder="e.g. London"><button data-action="weather-search">Search</button></label><small class="weather-credit">Weather data © Open-Meteo</small></section>` : ''}</div>`;
+  return `<div class="day-weather-wrap"><button type="button" class="day-weather" data-action="weather-toggle" aria-expanded="${weatherOpen}" aria-label="${badgeLabel}"><span class="day-weather-icon">${weatherCodeIcon(w?.codes?.[badgeIndex])}</span><span>${badge}</span><small>⌄</small></button>${weatherOpen ? `<div class="weather-scrim" data-weather-close></div><section class="weather-popover" role="dialog" aria-label="Weather forecast"><button class="weather-close" data-action="weather-close" aria-label="Close forecast">×</button><strong class="weather-period-heading">${weatherPeriodHeading(weatherMode === 'week' ? date : selected, weatherMode)}</strong><p class="weather-week-location">${esc(w?.location || 'Choose a location')}</p><div class="weather-mode" role="group" aria-label="Forecast view"><button type="button" data-weather-mode="day" aria-pressed="${weatherMode === 'day'}">Day</button><button type="button" data-weather-mode="week" aria-pressed="${weatherMode === 'week'}">Week</button></div>${weatherMode === 'week' ? week : day}<p class="weather-credit"><a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · adapted forecast. Temperatures reflect available forecast samples; times use your device time zone.${w?.fetchedAt?' Updated '+esc(new Date(w.fetchedAt).toLocaleString()):''}${w?.stale?' · cached forecast':''}</p><div class="weather-actions"><button data-action="weather-locate">Use my location</button><button data-action="weather-city">Choose city</button></div><label class="weather-city-entry" hidden>City<input data-weather-city-input placeholder="e.g. London"><button data-action="weather-search">Search</button></label></section>` : ''}</div>`;
 }
 function weekWeatherMarkup() {
   return weatherMarkup('week');
@@ -594,7 +596,7 @@ async function loadWeather(lat = null, lon = null, label = '', requestedDay = nu
    try {
     if (lat === null) {
       if (Number.isFinite(saved?.lat) && Number.isFinite(saved?.lon) && (!city||weatherMatchesCity(saved,city))) {
-        if (Date.now() - saved.savedAt < 45 * 60 * 1000 && (!requestedDay||weatherHasDay(saved,requestedDay))) {
+        if (Number.isFinite(saved.refreshAfter)&&Date.now()<saved.refreshAfter) {
           const location = await weatherLocationName(saved.lat, saved.lon, saved.location);
           if (request === weatherRequest) {
             weatherData = { ...saved, location };
@@ -621,40 +623,18 @@ async function loadWeather(lat = null, lon = null, label = '', requestedDay = nu
     }
     // Weather needs only a neighbourhood-level location, not exact GPS.
     lat=Math.round(Number(lat)*100)/100;lon=Math.round(Number(lon)*100)/100;
-    const [geo, location] = await Promise.all([
-      fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code&timezone=auto&forecast_days=16`,
-        {signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined},
-      ),
-      weatherLocationName(lat, lon, label),
+    const [geo,location]=await Promise.all([
+      fetch(`/api/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`,{signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined}),
+      weatherLocationName(lat,lon,label),
     ]);
-    if (!geo.ok) throw Error('Weather unavailable');
-    const j = await geo.json();
-    if (!j.daily?.time?.length || !j.hourly?.time || request !== weatherRequest) return;
-    const dates = j.daily.time,
-      parts = dates.map((day) =>
-        [8, 14, 19].map((hour) => {
-          const i = j.hourly.time.indexOf(day + 'T' + String(hour).padStart(2, '0') + ':00');
-          const value = j.hourly.temperature_2m?.[i];
-          return {
-            temp: Number.isFinite(value) ? Math.round(value) : null,
-            code: j.hourly.weather_code?.[i] ?? null,
-          };
-        }),
-      );
-    const round = (n) => (Number.isFinite(n) ? Math.round(n) : null);
-    weatherData = {
-      lat,
-      lon,
-      location,
-      dates,
-      codes: j.daily.weather_code,
-      max: j.daily.temperature_2m_max.map(round),
-      min: j.daily.temperature_2m_min.map(round),
-      rain: j.daily.precipitation_probability_max,
-      parts,
-      savedAt: Date.now(),
-    };
+    if(!geo.ok)throw Error('Weather unavailable');
+    const j=await geo.json();
+    if(request!==weatherRequest)return;
+    const refreshAfter=Number(geo.headers.get('X-Ringbound-Refresh-After'))||Date.now()+3*3600000;
+    const fetchedAt=Number(geo.headers.get('X-Ringbound-Fetched-At'))||Date.now();
+    const forecast=metCalendarForecast(j,{refreshAfter,fetchedAt,stale:geo.headers.get('X-Ringbound-Stale')==='1'});
+    if(!forecast.dates.length)return;
+    weatherData={...forecast,lat,lon,location};
     try {
       localStorage.setItem(weatherCacheKey, JSON.stringify(weatherData));
     } catch {}
@@ -677,12 +657,8 @@ async function chooseWeatherCity(input,status){
  if(button)button.disabled=true;
  if(status)status.textContent='Finding city…';
  try{
-  const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`,{signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined});
-  if(!r.ok)throw Error('Weather service unavailable.');
-  const j=await r.json(),place=j.results?.[0];
-  if(!place)throw Error('City not found. Try another name.');
-  const city=weatherCityPreference({lat:place.latitude,lon:place.longitude,location:[place.name,place.admin1,place.country].filter(Boolean).join(', ')});
-  if(!city)throw Error('Invalid city. Try another name.');
+  const city=await searchWeatherCity(query);
+  if(!city)throw Error('City not found or ambiguous. Try a larger nearby city, or use your location.');
   // Only a deliberately chosen city (not exact GPS) becomes an account
   // preference. Save it independently of success fetching the forecast.
   const saved=await saveNotebookPatch({}, {weatherCity:city});
@@ -2999,7 +2975,7 @@ function diaryMarker(day){
 }
 function loadDiaryMarkers(){
  const owner=KEY;if(diaryMarkerScope===owner)return;diaryMarkerScope=owner;diaryMarkerDays=new Set();
- void import('./diary-vault.js?v=0.4.450').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
+ void import('./diary-vault.js?v=0.4.451').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
   if(KEY!==owner||diaryMarkerScope!==owner||!Array.isArray(days))return;
   diaryMarkerDays=new Set(days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)));
   if(!closed&&section==='calendar'&&diaryMarkerDays.size&&!document.activeElement?.matches?.('textarea,input,select'))render();
@@ -11827,7 +11803,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.450')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.451')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -12106,7 +12082,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.450').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.451').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
@@ -12138,7 +12114,7 @@ async function ensureDiary(){
   const active=()=>KEY===owner;
   const cloudActive=()=>active()&&!accountLocked&&!externalChange&&!storageCorrupt;
   const diaryMedia={connected:()=>cloudActive()&&Google.backupConnected(),store:file=>Google.uploadPrivateNoteAttachment(file,cloudActive),read:ref=>Google.downloadPrivateNoteAttachment(ref,cloudActive)};
-  diaryLoading=import('./diary-book.js?v=0.4.450').then(book=>{
+  diaryLoading=import('./diary-book.js?v=0.4.451').then(book=>{
     if(!active()||diaryOwner!==owner)throw Error('Notebook changed. Open your diary again.');
     diaryInstance=book.createBookDiary({scope:owner,active,remote:()=>active()?state.entries:{},savePatch:patch=>cloudActive()?saveNotebookPatch(patch,{},{mirrorFirst:true}):false,
       render,toast,openCalendar:openDiaryCalendar,media:diaryMedia,
@@ -12189,7 +12165,7 @@ function renderMeditation(){
     return '<section class="meditation" data-meditation aria-label="Meditation"></section>';
   }
   if(!meditationLoading&&!meditationError){
-    meditationLoading=import('./meditation.js?v=0.4.450').then(({createMeditation})=>{
+    meditationLoading=import('./meditation.js?v=0.4.451').then(({createMeditation})=>{
       meditationInstance=createMeditation({scope:KEY,entries:()=>state.entries,
         saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
         events:()=>state.events,toast,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,makeId:id,
@@ -12218,7 +12194,7 @@ function loadNightfall(){
   if(nightfallInstance)return Promise.resolve(nightfallInstance);
   if(nightfallLoading)return nightfallLoading;
   const owner=KEY;
-  nightfallLoading=import('./nightfall.js?v=0.4.450').then(({createNightfall})=>{
+  nightfallLoading=import('./nightfall.js?v=0.4.451').then(({createNightfall})=>{
     nightfallInstance=createNightfall({openTool:openNightfall,toast,scope:owner,
       canSync:()=>!!Accounts.user&&!accountLocked&&!externalChange&&!storageCorrupt,
       readRemote:()=>state.entries['note:nightfall:preferences']||null,

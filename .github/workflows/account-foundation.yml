@@ -50,6 +50,7 @@ jobs:
           run_check "Same-browser account and export isolation" node scripts/account-isolation-browser-smoke.mjs
           run_check "Account-scoped desk photographs" node scripts/desk-account-isolation-smoke.mjs
           run_check "Account-scoped Quick Notes drafts" node scripts/capture-account-isolation-smoke.mjs
+          run_check "MET Norway forecast and local city search" node scripts/weather-city-fallback-smoke.mjs
           run_check "Plant by Plant mobile and care calendar" env VERDANT_VIEWPORT=390 node scripts/verdant-browser-smoke.mjs
           run_check "Grouped plant care calendar" env VERDANT_VIEWPORT=390 node scripts/verdant-calendar-smoke.mjs
           run_check "Compact countdowns" npm run test:browser:countdowns

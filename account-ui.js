@@ -1,13 +1,14 @@
-import {settingsHeading} from './feature-help.js?v=0.4.450';
-import * as Accounts from './accounts.js?v=0.4.450';
-import {accountConfig} from './account-config.js?v=0.4.450';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.450';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.450';
-import {resolveConflict} from './sync.js?v=0.4.450';
+import {settingsHeading} from './feature-help.js?v=0.4.451';
+import * as Accounts from './accounts.js?v=0.4.451';
+import {accountConfig} from './account-config.js?v=0.4.451';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.451';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.451';
+import {resolveConflict} from './sync.js?v=0.4.451';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
  <ul><li>Connect calendar, task and personal cloud services only if you choose. Manage or disconnect them in My Account.</li>
+ <li>For weather, Ringbound uses a chosen city or an approximate device location with its forecast provider.</li>
  <li>Back up and export your notebook. A browser's local storage can be cleared, and not every personal cloud file is included in an export.</li>
  <li>Shared notes are accessible to the people you invite or give a sharing link to. Keep sensitive information in private notes.</li>
  <li>You can request account deletion from My Account. Device copies and personal cloud backups may need separate removal.</li></ul>
@@ -141,7 +142,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    if(error)throw Error('Account was not deleted. '+error.message);
    stopped=true;sync.stop();lock();await finishLocal();
    for(const key of Object.keys(localStorage))if(key===scopeKey(bootId)||key.startsWith(scopeKey(bootId)+'-'))localStorage.removeItem(key);
-   const {deleteMirror}=await import('./storage.js?v=0.4.450');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
+   const {deleteMirror}=await import('./storage.js?v=0.4.451');try{await deleteMirror(scopeKey(bootId));await deleteMirror(scopeKey(bootId)+'-google-event-drafts-v1');await deleteMirror(scopeKey(bootId)+'-history');}catch{alert('Cloud account deleted. Clear site data on this device to remove an inaccessible recovery copy.');}await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
  async function importLegacy(){

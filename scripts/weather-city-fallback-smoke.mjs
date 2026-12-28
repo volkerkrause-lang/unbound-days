@@ -4,6 +4,7 @@ import {chromium} from 'playwright';
 const url=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/'),day='2026-12-20';
 const dates=[day,'2026-12-21'];
 const forecast={daily:{time:dates,weather_code:[3,0],temperature_2m_max:[9,11],temperature_2m_min:[4,3],precipitation_probability_max:[20,5]},hourly:{time:dates.flatMap(d=>[8,14,19].map(h=>d+'T'+String(h).padStart(2,'0')+':00')),temperature_2m:[4,8,5,3,11,5],weather_code:[3,3,1,0,0,1]}};
+const met={properties:{timeseries:dates.flatMap((day,i)=>[8,14,19].map((h,j)=>({time:day+'T'+String(h).padStart(2,'0')+':00:00Z',data:{instant:{details:{air_temperature:i?[3,11,5][j]:[4,9,5][j]}},next_1_hours:{summary:{symbol_code:i?'clearsky_day':'cloudy'},details:{}}}})))}};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 async function open(width,height,seed){
  const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,timezoneId:'Europe/London',serviceWorkers:'block',reducedMotion:'reduce'});
@@ -16,9 +17,8 @@ async function open(width,height,seed){
   window.gpsRequests=0;Object.defineProperty(navigator.geolocation,'getCurrentPosition',{value:(_ok,fail)=>{window.gpsRequests++;fail({code:1,message:'permission denied'});}});
  },seed);
  await page.route('**/*',async r=>{
-  const u=new URL(r.request().url());if(u.origin===url.origin)return r.continue();
-  if(u.host==='geocoding-api.open-meteo.com')return r.fulfill({json:{results:[{name:'London',admin1:'England',country:'United Kingdom',latitude:51.5074,longitude:-0.1278}]}});
-  if(u.host==='api.open-meteo.com'){outgoing.push(u);return r.fulfill({json:forecast});}
+  const u=new URL(r.request().url());if(u.origin===url.origin&&u.pathname==='/api/weather'){outgoing.push(u);return r.fulfill({json:met});}
+  if(u.origin===url.origin)return r.continue();
   return r.abort();
  });
  await page.goto(url.href);await page.locator('.cover-tab[data-section=calendar]').click();
@@ -32,16 +32,16 @@ try{
   await horizon.getByRole('button',{name:'Choose city'}).click();
   await page.locator('[data-weather-city-input]').fill('London');
   await horizon.getByRole('button',{name:'Search',exact:true}).click();
-  await horizon.getByText(/London, England, United Kingdom/).waitFor();
+  await horizon.getByText(/London/).waitFor();
   assert.match(await horizon.innerText(),/4°–9°C/);
   const seed=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
-  assert.deepEqual(seed.settings.weatherCity,{location:'London, England, United Kingdom',lat:51.51,lon:-0.13});
-  assert.equal(outgoing.length,1);assert.equal(outgoing[0].searchParams.get('latitude'),'51.51');
+  assert.deepEqual(seed.settings.weatherCity,{location:'London',lat:51.5,lon:-0.12});
+  assert.equal(outgoing.length,1);assert.equal(outgoing[0].searchParams.get('lat'),'51.50');
   assert.deepEqual(errors,[]);await page.close();
   const second=await open(width,height,seed);
   await second.page.locator('.day-weather').getByText('9°C',{exact:true}).waitFor();
   await second.page.locator('.day-weather').click();
-  await second.horizon.getByText(/London, England, United Kingdom/).waitFor();
+  await second.horizon.getByText(/London/).waitFor();
   assert.match(await second.horizon.innerText(),/4°–9°C/);
   assert.equal(await second.page.evaluate(()=>window.gpsRequests),0,'Saved city works without geolocation or local forecast cache');
   assert.equal(second.outgoing.length,1);

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {nearbyWeatherName,weatherPeriodHeading,weatherWeekDays,weatherForecastDay,weatherHasDay,weatherNeedsUpdate,weatherCityPreference,weatherMatchesCity} from '../calendar-weather.js';
+import {nearbyWeatherName,weatherPeriodHeading,weatherWeekDays,weatherForecastDay,weatherHasDay,weatherNeedsUpdate,weatherCityPreference,weatherMatchesCity,metSymbolCode,metCalendarForecast,findWeatherCity} from '../calendar-weather.js';
 
 test('London is named from a coarse city index without sending coordinates away',async()=>{
  const cities=JSON.parse(await readFile(new URL('../data/weather-cities.json',import.meta.url),'utf8'));
@@ -21,14 +21,14 @@ test('calendar weather headings and weeks include the selected date, across mont
 
 test('auto weather refresh is date-specific, bounded and honours a fresh cached forecast',()=>{
  const today='2026-12-20',now=Date.parse(today+'T10:00:00Z');
- const cache={dates:[today],min:[3],max:[8],savedAt:now,location:'London'};
+ const cache={dates:[today],min:[3],max:[8],savedAt:now,refreshAfter:now+3*3600000,location:'London'};
  assert.equal(weatherHasDay(cache,today),true);
  assert.equal(weatherNeedsUpdate(cache,today,now),false);
- assert.equal(weatherNeedsUpdate(cache,today,now+45*60*1000),true);
- assert.equal(weatherNeedsUpdate({...cache,location:'Current location'},today,now),true);
- assert.equal(weatherNeedsUpdate(cache,'2026-12-21',now),true);
- assert.equal(weatherForecastDay('2027-01-04',today),true);
- assert.equal(weatherForecastDay('2027-01-05',today),false);
+ assert.equal(weatherNeedsUpdate(cache,today,now+3*3600000),true);
+ assert.equal(weatherNeedsUpdate({...cache,location:'Current location'},today,now),false);
+ assert.equal(weatherNeedsUpdate(cache,'2026-12-21',now),false);
+ assert.equal(weatherForecastDay('2026-12-28',today),true);
+ assert.equal(weatherForecastDay('2026-12-29',today),false);
  assert.equal(weatherForecastDay('2026-12-19',today),false);
 });
 
@@ -39,4 +39,17 @@ test('only a chosen coarse city is valid as a portable fallback; a different cac
  assert.equal(weatherMatchesCity({location:'Paris',lat:48.86,lon:2.35},city),false);
  assert.equal(weatherCityPreference({location:'',lat:51.5,lon:0}),null);
  assert.equal(weatherCityPreference({location:'invalid',lat:100,lon:0}),null);
+});
+
+test('MET data handles missing probabilities and real daytime samples without inventing values',()=>{
+ const sample=(time,temp,symbol,prob)=>({time,data:{instant:{details:{air_temperature:temp}},next_6_hours:{summary:{symbol_code:symbol},details:prob===null?{}:{probability_of_precipitation:prob}}}});
+ const f=metCalendarForecast({properties:{timeseries:[sample('2026-12-20T08:00:00Z',4,'cloudy',null),sample('2026-12-20T14:00:00Z',9,'fair_day',null),sample('2026-12-29T14:00:00Z',7,'rain',20)]}},{now:new Date('2026-12-20T00:00:00Z')});
+ assert.deepEqual(f.dates,['2026-12-20']);assert.deepEqual(f.min,[4]);assert.deepEqual(f.max,[9]);assert.deepEqual(f.rain,[null]);assert.equal(f.codes[0],2);
+ assert.equal(metSymbolCode('heavyrainandthunder'),95);
+ assert.equal(metSymbolCode('snowshowers_day'),73);
+ assert.equal(metSymbolCode(undefined),null);
+});
+test('manual search is local and never silently selects an ambiguous name',()=>{
+ assert.deepEqual(findWeatherCity('London',[['London',51.502,-.119,8567000]]),{location:'London',lat:51.5,lon:-.12});
+ assert.equal(findWeatherCity('Springfield',[['Springfield',1,1,10],['Springfield',2,2,20]]),null);
 });
