@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.454';
-import * as Accounts from './accounts.js?v=0.4.454';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.454';
-import {accountConfig} from './account-config.js?v=0.4.454';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.454';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.454';
-import {resolveConflict} from './sync.js?v=0.4.454';
+import {settingsHeading} from './feature-help.js?v=0.4.455';
+import * as Accounts from './accounts.js?v=0.4.455';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.455';
+import {accountConfig} from './account-config.js?v=0.4.455';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.455';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.455';
+import {resolveConflict} from './sync.js?v=0.4.455';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -18,6 +18,7 @@ export const accountPrivacySummary=()=>`<details class="hub-details account-priv
  </div></details>`;
 export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
+ const confirmationAttempts=new Map();
  const bootId=Accounts.user?.id||null;
  const pauseKey=scopeKey(bootId)+'-pause-notebook-sync';let paused=false;
  try{paused=!!bootId&&localStorage.getItem(pauseKey)==='true';}catch{}
@@ -42,14 +43,40 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   if(!Accounts.configured||!Accounts.client){openModal('Account setup required','<p>Accounts are not configured for this development copy. Set the isolated Supabase project URL and public key in account-config.js after applying the database migration.</p>');return;}
   if(!bootId){
    const signup=mode==='signup',reset=mode==='reset';
-   openModal(signup?'Create account':reset?'Reset password':'Log in',`<form id="account-form"><label>Email<input name="email" type="email" required autocomplete="email"></label>${reset?'':`<label>Password<input name="password" type="password" minlength="12" required autocomplete="${signup?'new-password':'current-password'}"></label>`}<div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">${signup?'Create account':reset?'Send reset email':'Log in'}</button></form>${reset?'':'<button class="secondary" id="account-google">Continue with Google</button><p class="hub-hint">After signing in, you can connect Google Calendar, Tasks and your own cloud storage.</p>'}<div><button class="text-action" id="account-signup">${signup?'Log in':'Create account'}</button><button class="text-action" id="account-reset">Forgot password?</button></div>${accountPrivacySummary()}`);
+   openModal(signup?'Create account':reset?'Reset password':'Log in',`<form id="account-form"><label>Email<input name="email" type="email" required autocomplete="email"></label>${reset?'':`<label>Password<input name="password" type="password" minlength="12" required autocomplete="${signup?'new-password':'current-password'}"></label>`}<div id="account-captcha"></div><p id="account-message" role="status"></p><button class="primary" type="submit">${signup?'Create account':reset?'Send reset email':'Log in'}</button>${reset?'':'<button type="button" class="text-action" id="account-resend-confirmation" hidden>Resend confirmation email</button>'}</form>${reset?'':'<button class="secondary" id="account-google">Continue with Google</button><p class="hub-hint">After signing in, you can connect Google Calendar, Tasks and your own cloud storage.</p>'}<div><button class="text-action" id="account-signup">${signup?'Log in':'Create account'}</button><button class="text-action" id="account-reset">Forgot password?</button></div>${accountPrivacySummary()}`);
    let captchaToken='';
    if(accountConfig.captchaSiteKey){await loadCaptcha();window.turnstile.render('#account-captcha',{sitekey:accountConfig.captchaSiteKey,callback:token=>captchaToken=token,'expired-callback':()=>captchaToken=''});}
-   document.querySelector('#account-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);run(async()=>{
-    const email=f.get('email'),password=f.get('password'),captcha=captchaToken||undefined;
-    if(signup){const data=await Accounts.result(Accounts.client.auth.signUp({email,password,options:{emailRedirectTo:Accounts.redirectURL(),captchaToken:captcha}}));message('Check your email to verify your account.');if(data.session)location.reload();}
-    else if(reset){await Accounts.result(Accounts.client.auth.resetPasswordForEmail(email,{redirectTo:Accounts.redirectURL(),captchaToken:captcha}));message('If the account exists, a password reset email has been sent.');}
-    else{await Accounts.result(Accounts.client.auth.signInWithPassword({email,password,options:{captchaToken:captcha}}));location.reload();}
+   const authForm=document.querySelector('#account-form'),resend=authForm.querySelector('#account-resend-confirmation');
+   const showResend=()=>{if(resend?.isConnected)resend.hidden=false;};
+   const normalEmail=email=>String(email||'').trim().toLowerCase();
+   let sending=false;
+   const lockAuth=busy=>{sending=busy;if(resend?.isConnected)resend.disabled=busy;};
+   const statusFor=txt=>{if(authForm.isConnected)message(txt);};
+   const guardEmail=()=>{const field=authForm.elements.email;return field.reportValidity()?field.value.trim():'';};
+   if(resend)resend.onclick=async()=>{
+    const email=guardEmail();if(!email||sending)return;
+    const recent=confirmationAttempts.get(normalEmail(email));
+    if(recent!==undefined&&Date.now()-recent<60000){statusFor('Please wait a minute before requesting another email. Check your inbox and spam folder.');return;}
+    if(accountConfig.captchaSiteKey&&!captchaToken){statusFor('Complete the security check before requesting another email.');return;}
+    const submit=authForm.querySelector('[type=submit]');if(submit.disabled)return;
+    lockAuth(true);submit.disabled=true;
+    // Record the explicit request even if the network reply is lost. Never
+    // automatically resend or reveal whether an arbitrary address exists.
+    confirmationAttempts.set(normalEmail(email),Date.now());
+    try{
+     await Accounts.result(Accounts.client.auth.resend({type:'signup',email,options:{emailRedirectTo:Accounts.redirectURL(),captchaToken:captchaToken||undefined}}));
+     statusFor('If confirmation is needed, an email has been requested. Check your inbox and spam folder.');
+    }catch(e){statusFor(e.status===429?'Too many email requests. Please wait before trying again.':'Could not request the email. Please try again later or contact support@ringbound.uk.');}
+    finally{if(submit.isConnected)submit.disabled=false;lockAuth(false);if(accountConfig.captchaSiteKey){captchaToken='';if(authForm.isConnected)try{window.turnstile.reset();}catch{}}}
+   };
+   authForm.onsubmit=e=>{e.preventDefault();if(sending)return;const f=new FormData(e.target);run(async()=>{
+    lockAuth(true);const email=f.get('email'),password=f.get('password'),captcha=captchaToken||undefined;
+    try{
+     if(signup){const data=await Accounts.result(Accounts.client.auth.signUp({email,password,options:{emailRedirectTo:Accounts.redirectURL(),captchaToken:captcha}}));confirmationAttempts.set(normalEmail(email),Date.now());statusFor('Check your email to verify your account.');showResend();if(data.session)location.reload();}
+     else if(reset){await Accounts.result(Accounts.client.auth.resetPasswordForEmail(email,{redirectTo:Accounts.redirectURL(),captchaToken:captcha}));statusFor('If the account exists, a password reset email has been sent.');}
+     else{await Accounts.result(Accounts.client.auth.signInWithPassword({email,password,options:{captchaToken:captcha}}));location.reload();}
+    }catch(e){if(!signup&&!reset&&(e.code==='email_not_confirmed'||/^email not confirmed\.?$/i.test(e.message||''))){showResend();statusFor('Email not confirmed. Check your inbox or request another confirmation email.');}else throw e;}
+    finally{lockAuth(false);if(accountConfig.captchaSiteKey){captchaToken='';if(authForm.isConnected)try{window.turnstile.reset();}catch{}}}
    });};
    document.querySelector('#account-signup').onclick=()=>show(signup?'login':'signup').catch(e=>toast(e.message));document.querySelector('#account-reset').onclick=()=>show('reset').catch(e=>toast(e.message));
    document.querySelector('#account-google')?.addEventListener('click',()=>run(()=>signup?Accounts.signInGoogleIdentity():Accounts.signInGoogle()));return;
