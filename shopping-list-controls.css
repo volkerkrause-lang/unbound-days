@@ -96,3 +96,9 @@
 .daily-shopping-recipe ul,.daily-shopping-recipe ol{padding-left:21px;font-size:.86rem;line-height:1.45}
 .daily-shopping-recipe h4{margin:9px 0 4px;color:#55714f}
 .daily-shopping-recipe summary small{font-weight:400;color:#796e59;margin-left:6px}
+
+.daily-meal-shopping-row+.daily-meal-shopping-row{margin-top:6px}
+.daily-meal-shopping-open small{display:block;font-size:.73rem;font-weight:400;color:#61725b}
+.mp-day-shopping-head .shopping-day-action{margin-left:auto;flex:none}
+.day-meal-shopping-schedule{display:inline-flex;align-items:center;gap:7px;margin-top:5px;font-size:.8rem}
+.day-meal-shopping-schedule svg{width:17px;height:17px;flex:none}

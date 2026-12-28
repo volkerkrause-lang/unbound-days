@@ -44,10 +44,9 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   // The planning action remains usable, even while the field is folded.
   await meal.getByRole('button',{name:'Plan a meal',exact:true}).click();
   const form=page.locator('#event-form');await form.waitFor();assert.equal(await form.locator('[name=date]').inputValue(),'2026-12-25');
-  await form.locator('[data-meal-picker-disclosure] summary').click();await form.locator('[data-meal-pick-recipe=lentils]').click();
+  await form.locator('[data-meal-pick-recipe=lentils]').click();
   await form.locator('[name=mealSlot]').selectOption('Dinner');await form.locator('[name=mealPortions]').fill('3');
-  await form.getByText('Scheduling & reminders',{exact:true}).click();
-  await form.locator('[name=title]').fill('Lentil stew');await form.getByRole('button',{name:'Save meal',exact:true}).click();await form.waitFor({state:'hidden'});
+  await form.getByRole('button',{name:'Save meal',exact:true}).click();await form.waitFor({state:'hidden'});
   await header.getByText('Plan a meal',{exact:true}).click();await body.waitFor();
   const row=meal.getByRole('button',{name:'Open planned meal: Lentil stew'});await row.waitFor();assert.match(await row.innerText(),/Dinner/);
   assert.equal(await page.locator('#day-agenda-content [data-edit-event]').filter({hasText:'Lentil stew'}).count(),1,'the meal still appears on the schedule');

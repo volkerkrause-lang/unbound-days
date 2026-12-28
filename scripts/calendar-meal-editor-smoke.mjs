@@ -159,6 +159,22 @@ try{
   assert.equal(new Set(meals.map(x=>x.id)).size,3);
   assert.ok(meals.every(x=>x.date===tomorrow));
   assert.equal(await page.locator('.day-planned-meal').count(),3);
+  assert.deepEqual(await page.locator('.day-planned-meal-slot').allTextContents(),['Breakfast','Lunch · 12:30','Dinner']);
+  await shop.click();const boxes=modal.locator('.mp-day-shopping input[type=checkbox]');
+  assert.ok(await boxes.count()>0);const tickedValue=await boxes.first().getAttribute('value');await boxes.first().check();
+  await page.waitForFunction(()=>!document.querySelector('.mp-day-shopping input:disabled'));
+  await modal.getByRole('button',{name:'Move meal shopping to another date'}).click();
+  const move=modal.locator('#meal-shopping-date-form');await move.waitFor();
+  const today=await page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
+  await move.locator('[name=date]').fill(today);await move.getByRole('button',{name:'Save shopping day'}).click();await move.waitFor({state:'hidden'});
+  assert.equal(await shop.count(),0);assert.equal(await page.locator('.day-planned-meal').count(),3);assert.equal(await page.locator('.day-meal-shopping-schedule').count(),1);
+  await page.locator('[data-action=prev]').click();assert.equal(await shop.count(),1);assert.equal(await page.locator('.day-planned-meal').count(),0);
+  await shop.click();assert.ok(await modal.locator('.mp-day-shopping input[type=checkbox]').evaluateAll((els,v)=>els.some(x=>x.value===v&&x.checked),tickedValue));
+  await modal.getByRole('button',{name:'Move meal shopping to another date'}).click();await move.waitFor();
+  await move.locator('[name=date]').fill(tomorrow);await move.getByRole('button',{name:'Save shopping day'}).click();await move.waitFor({state:'hidden'});
+  assert.equal(await shop.count(),0);await page.locator('[data-action=next]').click();assert.equal(await shop.count(),1);assert.equal(await page.locator('.day-planned-meal').count(),3);
+  const moved=await data();assert.deepEqual(moved.events.filter(x=>x.mealPlannerRecipeId),meals);assert.equal(moved.entries['meal-shopping-date:'+tomorrow],tomorrow);
+
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(name+': ordinary event stays intact; meal scheduling, portions and persistent day-specific checklists pass.');
