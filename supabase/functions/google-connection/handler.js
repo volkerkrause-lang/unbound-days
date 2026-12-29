@@ -1,3 +1,4 @@
+import {readBoundedJSON,requestBodyMessage} from '../_shared/bounded-json.js';
 const requiredScopes=['https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.calendarlist.readonly','https://www.googleapis.com/auth/tasks','https://www.googleapis.com/auth/drive.file'];
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 export async function seal(token,keyText){
@@ -11,7 +12,7 @@ export async function unseal(value,keyText){
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(keyText),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
  return decoder.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12)));
 }
-export function createHandler({env,authenticate,admin,fetch:request=fetch}){
+export function createHandler({env,authenticate,admin,fetch:request=fetch,bodyTimeoutMs=3500}){
  return async req=>{
   const origin=req.headers.get('Origin')||'';
   const allowed=(env.APP_ORIGINS||'').split(',').map(s=>s.trim()).includes(origin)&&!!origin;
@@ -21,12 +22,10 @@ export function createHandler({env,authenticate,admin,fetch:request=fetch}){
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return reply(405,{message:'Method denied'});
   try{
-   const jwt=req.headers.get('Authorization')?.replace(/^Bearer /,'');
-   if(!jwt)return reply(401,{message:'Authentication required'});
-   const user=await authenticate(jwt);if(!user)return reply(401,{message:'Invalid session'});
-   if(Number(req.headers.get('Content-Length'))>16384)return reply(413,{message:'Request too large'});
-   const raw=await req.text();if(raw.length>16384)return reply(413,{message:'Request too large'});
-   let body;try{body=JSON.parse(raw);}catch{return reply(400,{message:'Invalid request'});}
+   const jwt=req.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
+   if(!jwt||jwt.length>16384)return reply(401,{message:'Authentication required'});
+   const user=await authenticate(jwt);if(!user?.id)return reply(401,{message:'Invalid session'});
+   const parsed=await readBoundedJSON(req,16384,bodyTimeoutMs);if(parsed.status)return reply(parsed.status,{message:requestBodyMessage(parsed.status)});const body=parsed.data;
    const table=()=>admin.from('google_connections');
    const check=result=>{if(result.error)throw Error('Database unavailable');return result.data;};
    if(body.action==='disconnect'){check(await table().delete().eq('user_id',user.id));return reply(200,{status:'disconnected'});}

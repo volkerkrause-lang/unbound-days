@@ -37,7 +37,7 @@ function fixture({sub='google-one',aud='client',scopes=googleScopes,googleError=
  const q={select(){return this;},eq(){return this;},maybeSingle:async()=>({data:existing}),upsert:async row=>{writes.push(row);return {};},delete(){return {eq:async()=>({})};}};
  const handler=createHandler({env,admin:{from:()=>q},authenticate:async()=>authenticated?{id:'user-one',identities:[{provider:'google',identity_data:{sub:'google-one'}}]}:null,
  fetch:async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify(url.includes('tokeninfo')?{aud,sub,scope:scopes.join(' '),expires_in:3600}:googleError?{error:googleError}:{access_token:'test-access',expires_in:3600}),{status:googleError?400:200});}});
- return {calls,writes,send:(body,origin='https://dev.test')=>handler(new Request('https://function.test',{method:'POST',headers:{Origin:origin,Authorization:'Bearer signed-in'},body:JSON.stringify(body)}))};
+ return {calls,writes,send:(body,origin='https://dev.test')=>handler(new Request('https://function.test',{method:'POST',headers:{Origin:origin,Authorization:'Bearer signed-in','Content-Type':'application/json'},body:JSON.stringify(body)}))};
 }
 test('server rejects untrusted origins, unauthenticated users and mismatched Google identity/client',async()=>{
  const f=fixture();assert.equal((await f.send({action:'refresh'},'https://attacker.test')).status,403);assert.equal(f.calls.length,0);
