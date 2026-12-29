@@ -6,7 +6,7 @@
 }
 :root {
   --ink: #313a41;
-  --muted: #777b78;
+  --muted: #626961;
   --paper: #fffdf6;
   --line: #d9d8cc;
   --accent: #667863;
@@ -42,10 +42,26 @@ button:disabled {
   opacity: 0.5;
 }
 button:focus-visible,
-a:focus-visible {
+a:focus-visible,
+summary:focus-visible,
+#notebook-content:focus-visible,
+#modal-title:focus-visible {
   outline: 3px solid #477ca3;
   outline-offset: 3px;
 }
+.notebook-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  padding: 12px 16px;
+  color: #fff;
+  background: #31463b;
+  border-radius: 6px;
+  transform: translateY(-200%);
+}
+.notebook-skip-link:focus { transform: none; }
+body:not(.app-ready) .notebook-skip-link { visibility: hidden; }
 input:focus,
 textarea:focus,
 select:focus {
