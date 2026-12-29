@@ -22946,3 +22946,24 @@ button.narration-icon-button[hidden]{display:none!important}
 @media(max-height:500px){#modal:has(.reminder-editor) .modal-head{padding-block:8px}#modal:has(.reminder-editor) .modal-body{padding-block:6px}}
 
 .section-calendar.view-day .day-spread .daily-rituals header.day-action-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+
+
+/* On populated Ritual cards keep progress/count together, with the actual
+   add action in the same right-hand column as Task and Reminder. The older
+   combined selector for metallic header buttons must not size progress. */
+.section-calendar.view-day .day-spread .day-action-heading-main .ritual-header-status{
+ display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;margin-left:auto;white-space:nowrap;
+}
+.section-calendar.view-day .day-spread .daily-rituals .ritual-header-status .ritual-count{margin-left:0}
+.section-calendar.view-day .day-spread .day-action-heading-main .ritual-insights-button{
+ box-sizing:border-box;flex:0 0 29px;width:29px;min-width:29px;max-width:29px;height:29px;min-height:29px;max-height:29px;padding:2px;font-size:14px;
+}
+.section-calendar.view-day .day-spread .daily-rituals header.day-action-heading strong{white-space:nowrap}
+@media(max-width:600px),(max-width:950px) and (max-height:480px) and (pointer:coarse){
+ .section-calendar.view-day .day-spread .daily-rituals header.day-action-heading{gap:5px}
+ .section-calendar.view-day .day-spread .day-action-heading>.day-add-action{align-self:start;margin-top:2px}
+ .section-calendar.view-day .day-spread .daily-rituals .day-action-heading-main{gap:3px}
+ .section-calendar.view-day .day-spread .day-action-heading-main .ritual-header-status{gap:3px}
+ .section-calendar.view-day .day-spread .daily-rituals .ritual-header-status .ritual-count{font-size:11px}
+ #app .section-calendar.view-day .day-action-heading-main>.feature-help-trigger{flex:0 0 24px;width:24px;min-width:24px;height:24px;min-height:24px}
+}
