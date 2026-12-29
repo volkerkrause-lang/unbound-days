@@ -39,6 +39,7 @@ export async function reminderApi(request,env,{now=Date.now(),verify=verifyRemin
  let body;try{body=await readBody(request)}catch{return err(400,'Invalid request')}
  const action=body.action,deviceId=body.deviceId;
  try{
+  if(await q(db,'SELECT 1 FROM push_account_fences WHERE user_id=?',user).first())return err(410,'Reminder access has been withdrawn');
   if(action==='config')return ok({publicKey:env.RINGBOUND_VAPID_PUBLIC_KEY});
   if(action==='list'){
    const devices=await q(db,'SELECT device_id,preferences_json,updated_at FROM push_devices WHERE user_id=? ORDER BY updated_at DESC LIMIT 12',user).all();

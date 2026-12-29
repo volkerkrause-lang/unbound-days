@@ -4,9 +4,10 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {reminderApi,verifyReminderUser} from '../../functions/api/reminders.js';
 import {runScheduler,sendPush} from './scheduler.js';
+import {purgeReminderProjection} from './account-purge.js';
 const origin='https://unbound-development.pages.dev',now=Date.parse('2027-01-02T10:00:05Z');
 const mkDB=()=>{
- const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('./account-purge.sql',import.meta.url),'utf8'));
  const wrap=(sql,args)=>({
   all:async()=>({results:db.prepare(sql).all(...args)}),
   first:async()=>db.prepare(sql).get(...args)||null,
@@ -74,4 +75,64 @@ test('actual library produces encrypted RFC8291 payload with ephemeral synthetic
   assert.ok(!Buffer.from(init.body).includes(Buffer.from(message.body)));return new Response(null,{status:201})
  });
  assert.equal(out,201);
+});
+
+test('atomic account projection purge is isolated, idempotent and blocks stale authenticated writes',async()=>{
+ const e=fixture(), db=e.RINGBOUND_REMINDERS_DB;
+ const a='00000000-0000-4000-8000-000000000001',b='00000000-0000-4000-8000-000000000002';
+ for(const [user,n] of [[a,1],[b,2]]){
+  assert.equal((await api(e,{action:'register',deviceId:'phone',preferences,subscription:sub(n)},user)).status,200);
+  assert.equal((await api(e,{action:'schedule',baseRevision:0,reminder:record},user)).status,200);
+  assert.equal((await api(e,{action:'test',deviceId:'phone'},user)).status,'queued');
+ }
+ await assert.rejects(purgeReminderProjection(db,'not-a-verified-uuid'));
+ // Capture exact writes from a former authenticated session before the fence.
+ const stored=Object.fromEntries(['push_devices','push_schedules','push_deliveries'].map(t=>[t,db.db.prepare('SELECT * FROM '+t+' WHERE user_id=?').all(a)[0]]));
+ await purgeReminderProjection(db,a,{now});await purgeReminderProjection(db,a,{now:now+10});
+ for(const table of Object.keys(stored)){
+  assert.equal(db.db.prepare('SELECT count(*) AS n FROM '+table+' WHERE user_id=?').get(a).n,0);
+  assert.ok(db.db.prepare('SELECT count(*) AS n FROM '+table+' WHERE user_id=?').get(b).n>0);
+  const v=Object.values(stored[table]);
+  assert.throws(()=>db.db.prepare('INSERT OR IGNORE INTO '+table+' VALUES('+v.map(()=>'?').join(',')+')').run(...v),/account fenced/);
+ }
+ assert.equal((await api(e,{action:'register',deviceId:'phone',preferences,subscription:sub(1)},a)).status,410);
+ assert.equal((await api(e,{action:'schedule',baseRevision:0,reminder:record},a)).status,410);
+ assert.equal((await api(e,{action:'test',deviceId:'phone'},a)).status,410);
+ assert.equal((await api(e,{action:'purge',userId:b},b)).status,400);
+ const sent=[];await runScheduler(e,{now,send:async(s,m)=>{sent.push(s.endpoint);return 201}});
+ assert.ok(sent.length>0&&sent.every(x=>x.endsWith('2')));
+ assert.equal(db.db.prepare('SELECT fenced_at FROM push_account_fences WHERE user_id=?').get(a).fenced_at,now);
+});
+test('purging after claim but before push submission suppresses the claimed job',async()=>{
+ const e=fixture(),db=e.RINGBOUND_REMINDERS_DB;
+ const a='00000000-0000-4000-8000-000000000001';
+ await api(e,{action:'register',deviceId:'phone',preferences,subscription:sub(1)},a);
+ await api(e,{action:'schedule',baseRevision:0,reminder:record},a);
+ const prepare=db.prepare;let interleaved=false;
+ db.prepare=sql=>{
+  const stmt=prepare(sql);
+  if(!sql.startsWith('SELECT 1 FROM push_deliveries j JOIN'))return stmt;
+  return {bind:(...args)=>{const query=stmt.bind(...args);return {...query,first:async()=>{
+   assert.equal(db.db.prepare("SELECT count(*) AS n FROM push_deliveries WHERE user_id=? AND status='claimed'").get(a).n,1);
+   await purgeReminderProjection(db,a,{now});interleaved=true;return query.first();
+  }}}};
+ };
+ let sent=0;await runScheduler(e,{now,send:async()=>{sent++;return 201}});
+ assert.equal(interleaved,true);assert.equal(sent,0);
+ assert.equal(db.db.prepare('SELECT count(*) AS n FROM push_deliveries WHERE user_id=?').get(a).n,0);
+});
+
+test('failed account purge rolls back the fence and all earlier deletions',async()=>{
+ const e=fixture(),db=e.RINGBOUND_REMINDERS_DB;
+ const a='00000000-0000-4000-8000-000000000001';
+ await api(e,{action:'register',deviceId:'phone',preferences,subscription:sub(1)},a);
+ await api(e,{action:'schedule',baseRevision:0,reminder:record},a);
+ await api(e,{action:'test',deviceId:'phone'},a);
+ db.db.exec("CREATE TRIGGER synthetic_purge_failure BEFORE DELETE ON push_devices BEGIN SELECT RAISE(ABORT,'synthetic failure'); END;");
+ await assert.rejects(purgeReminderProjection(db,a,{now}),/synthetic failure/);
+ assert.equal(db.db.prepare('SELECT count(*) AS n FROM push_account_fences').get().n,0);
+ for(const t of ['push_devices','push_schedules','push_deliveries'])assert.ok(db.db.prepare('SELECT count(*) AS n FROM '+t+' WHERE user_id=?').get(a).n>0);
+ db.db.exec('DROP TRIGGER synthetic_purge_failure');
+ await purgeReminderProjection(db,a,{now});
+ assert.equal(db.db.prepare('SELECT count(*) AS n FROM push_account_fences').get().n,1);
 });

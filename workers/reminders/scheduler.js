@@ -56,6 +56,14 @@ export async function runScheduler(env,{now=Date.now(),send=sendPush}={}){
    const title=pref.details?await unseal(current.title_cipher,secret,job.user_id+'/'+job.reminder_id):'';
    const tag=(await hash(JSON.stringify(ids))).slice(0,32);
    const message={kind:'ringbound-reminder',title:'Ringbound reminder',body:isTest?'Your Ringbound test reminder':title||'Something to remember.',day:job.occurrence_day,tag};
+   // The async crypto above leaves a window for account purge, edits and
+   // device removal. Re-read the exact claim and its current projection before
+   // submitting a push. Once the push provider receives it, it cannot be recalled.
+   const stillCurrent=await q(db,`SELECT 1 FROM push_deliveries j JOIN push_schedules s ON s.user_id=j.user_id AND s.reminder_id=j.reminder_id AND s.revision=j.revision JOIN push_devices d ON d.user_id=j.user_id AND d.device_id=j.device_id WHERE j.user_id=? AND j.reminder_id=? AND j.revision=? AND j.occurrence_day=? AND j.device_id=? AND j.status='claimed' AND s.enabled=1 AND d.enabled=1 AND s.title_cipher=? AND d.subscription_cipher=? AND d.preferences_json=?`,...ids,current.title_cipher,current.subscription_cipher,current.preferences_json).first();
+   if(!stillCurrent){
+    await q(db,`UPDATE push_deliveries SET status='suppressed',updated_at=? WHERE ${identityWhere} AND status='claimed'`,now,...ids).run();
+    continue;
+   }
    const http=await send(subscription,message,{subject:'mailto:support@ringbound.uk',publicKey:env.RINGBOUND_VAPID_PUBLIC_KEY,privateKey:env.RINGBOUND_VAPID_PRIVATE_KEY});
    if(http>=200&&http<300){status='accepted';accepted++}
    else if(http===404||http===410){
