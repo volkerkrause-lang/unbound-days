@@ -109,3 +109,27 @@ test('callback reports only fixed safe reasons for credential rejection or missi
  assert.equal(cb.headers.get('Location'),origin+'/?google-broker=renewal-not-issued');
  assert.equal(y.getCookie(cb,'__Host-ringbound-google-session'),'');
 });
+
+
+test('invalid input counts against start rate limit before reading further payloads, disconnect remains available',async()=>{
+ const x=setup();
+ for(let n=0;n<6;n++){
+  const request=new Request(origin+'/api/google-oauth/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'synthetic-abuse'},body:'{invalid'});
+  assert.equal((await x.broker(request,env)).status,400);
+ }
+ let pulled=false;const stream=new ReadableStream({pull(){pulled=true;}},{highWaterMark:0});
+ const limited=new Request(origin+'/api/google-oauth/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'synthetic-abuse'},body:stream,duplex:'half'});
+ assert.equal((await x.broker(limited,env)).status,429);assert.equal(pulled,false);
+ assert.equal((await x.post('start',{},'',{headers:{'CF-Connecting-IP':'other-synthetic'}})).status,200);
+ assert.equal((await x.post('disconnect',{},'',{headers:{'CF-Connecting-IP':'synthetic-abuse'}})).status,200);assert.equal(x.calls.length,0);
+});
+
+test('stalled or oversized OAuth input is rejected without provider traffic or cookies',async()=>{
+ let calls=0,cancelled=false;
+ const broker=createGoogleOAuthBroker({bodyTimeoutMs:20,fetcher:async()=>{calls++;throw Error('unexpected fetch');}});
+ const stalled=new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('{"expectedSub":'));},cancel(){cancelled=true;}});
+ const make=body=>new Request(origin+'/api/google-oauth/refresh',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','Content-Length':'5'},body,duplex:'half'});
+ const result=await broker(make(stalled),env);assert.equal(result.status,400);assert.equal(cancelled,true);assert.equal(result.headers.get('Set-Cookie'),null);
+ const large=new ReadableStream({start(c){c.enqueue(new Uint8Array(2049));c.close();}});
+ assert.equal((await broker(make(large),env)).status,400);assert.equal(calls,0);
+});

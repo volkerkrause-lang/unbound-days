@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { videoInfo, fetchLinkPreview, saveCaptureIdea } from '../link-preview.js';
 import { mergeNotebook } from '../sync.js';
-import { createPreviewRateLimiter, isPublicIp, parseMetadata } from '../functions/api/link-preview.js';
+import { createPreviewRateLimiter, isPublicIp, parseMetadata, onRequestGet } from '../functions/api/link-preview.js';
 
 test('preview endpoint limiter bounds per-client bursts and expires old windows', () => {
   let now = 0;
@@ -72,4 +72,20 @@ test('concurrent new Ideas from two devices merge by persistent ID', () => {
   const remote={...base,notes:[{id:'from-tablet',title:'Tablet share'}]};
   const merged=mergeNotebook(base,local,remote).data;
   assert.deepEqual(merged.notes.map(note=>note.id).sort(),['from-phone','from-tablet']);
+});
+
+
+test('automatic metadata skips credential-like query parameters and removes fragments without altering saved links',async()=>{
+  let calls=0;
+  for(const url of ['https://example.org/doc?access_token=synthetic','https://example.org/doc?apiKey=synthetic','https://example.org/doc?X-Amz-Signature=synthetic','https://example.org/doc?session=synthetic'])assert.equal(await fetchLinkPreview(url,{fetcher:async()=>{calls++;throw Error('private link sent');}}),null);
+  const original='https://example.org/story?q=ordinary#private-fragment';
+  const result=await fetchLinkPreview(original,{fetcher:async (request,options)=>{calls++;const target=new URL(request,'https://ringbound.example').searchParams.get('url');assert.equal(target,'https://example.org/story?q=ordinary');assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');assert.equal(options.referrerPolicy,'no-referrer');return Response.json({url:target,title:'Example story'});}});
+  assert.equal(result.url,original);assert.equal(result.title,'Example story');assert.equal(calls,1);
+});
+
+test('preview endpoint refuses cross-site requests and never publicly caches fetched metadata',async t=>{
+ const previous=globalThis.fetch,targets=[];t.after(()=>{globalThis.fetch=previous;});globalThis.fetch=async input=>{const u=new URL(input);targets.push(u.href);return u.hostname==='cloudflare-dns.com'?Response.json({Status:0,Answer:u.searchParams.get('type')==='A'?[{type:1,data:'93.184.216.34'}]:[]}):new Response('<title>Example story</title>',{headers:{'Content-Type':'text/html'}});};
+ const url='https://ringbound.example/api/link-preview?url='+encodeURIComponent('https://example.org/synthetic');
+ const denied=await onRequestGet({request:new Request(url,{headers:{'Sec-Fetch-Site':'cross-site'}})});assert.equal(denied.status,403);assert.equal(targets.length,0);
+ const result=await onRequestGet({request:new Request(url,{headers:{'Sec-Fetch-Site':'same-origin','CF-Connecting-IP':'synthetic-preview'}})});assert.equal(result.status,200);assert.match(result.headers.get('Cache-Control'),/no-store/);assert.equal((await result.json()).title,'Example story');assert.equal(targets.length,3);
 });

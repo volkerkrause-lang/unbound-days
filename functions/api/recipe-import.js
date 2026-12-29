@@ -2,6 +2,7 @@ import { createPreviewRateLimiter, isPublicTarget, readLimited, safeUrl } from '
 
 const allowImport = createPreviewRateLimiter({ limit: 8, windowMs: 60_000, maxClients: 5000 });
 const MAX_INPUT = 8192;
+const INPUT_TIMEOUT_MS = 3500;
 const TIMEOUT_MS = 7000;
 const MAX_REDIRECTS = 3;
 
@@ -20,7 +21,7 @@ function imageUrl(value, base) {
   const item = Array.isArray(value) ? value[0] : value;
   const raw = typeof item === 'string' ? item : item?.url || item?.contentUrl || '';
   if (!raw) return '';
-  try { const url = new URL(raw, base); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : ''; } catch { return ''; }
+  try { return safeUrl(new URL(raw, base).href)?.href || ''; } catch { return ''; }
 }
 function recipeNodes(value, out = []) {
   if (!value || typeof value !== 'object') return out;
@@ -62,11 +63,33 @@ export function extractRecipeFromHtml(html, pageUrl) {
   return null;
 }
 
+// Enforce the actual received bytes, not just an optional or untrusted
+// Content-Length. Reject oversized or stalled input before any DNS/fetch.
+export async function readRecipeInput(request,{timeoutMs=INPUT_TIMEOUT_MS}={}){
+  const failure=code=>Object.assign(new Error(code),{code});
+  if(Number(request.headers.get('content-length')||0)>MAX_INPUT)throw failure('request_too_large');
+  if(!request.body)throw failure('invalid_request');
+  const reader=request.body.getReader(),bytes=new Uint8Array(MAX_INPUT);let size=0,timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;void reader.cancel().catch(()=>{});},timeoutMs);
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(timedOut)throw failure('request_timeout');
+      if(done)break;
+      if(size+value.byteLength>MAX_INPUT){void reader.cancel().catch(()=>{});throw failure('request_too_large');}
+      bytes.set(value,size);size+=value.byteLength;
+    }
+    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size)));
+  }finally{clearTimeout(timer);reader.releaseLock();}
+}
+
 export async function onRequestPost({ request }) {
   const client=request.headers.get('CF-Connecting-IP')||'unknown-client';
   if(!allowImport(client))return Response.json({error:'rate_limited',message:'Too many recipe imports. Please try again shortly.'},{status:429,headers:{'Cache-Control':'no-store','Retry-After':'60'}});
-  if(Number(request.headers.get('content-length')||0)>MAX_INPUT)return Response.json({error:'request_too_large',message:'The request was too large.'},{status:413,headers:{'Cache-Control':'no-store'}});
-  let body;try{body=await request.json();}catch{return Response.json({error:'invalid_request',message:'Enter a valid recipe page URL.'},{status:400,headers:{'Cache-Control':'no-store'}});}
+  let body;try{body=await readRecipeInput(request);}catch(error){
+    const details=error?.code==='request_too_large'?[413,'request_too_large','The request was too large.']:error?.code==='request_timeout'?[408,'request_timeout','The request took too long. Please try again.']:[400,'invalid_request','Enter a valid recipe page URL.'];
+    return Response.json({error:details[1],message:details[2]},{status:details[0],headers:{'Cache-Control':'no-store'}});
+  }
   let target=safeUrl(body?.url);
   if(!target||target.protocol!=='https:')return Response.json({error:'invalid_url',message:'Use a public HTTPS recipe page URL.'},{status:400,headers:{'Cache-Control':'no-store'}});
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),TIMEOUT_MS);

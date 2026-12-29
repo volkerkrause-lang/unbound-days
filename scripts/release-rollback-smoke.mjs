@@ -32,7 +32,12 @@ try{
   async function versionReady(version){
    await page.locator('.app-bar:not([inert])').waitFor();
    await page.waitForFunction(v=>[...document.scripts].some(s=>s.src.includes('app.js?v='+v)),version);
-   await page.waitForFunction(async v=>{const keys=await caches.keys();return !!navigator.serviceWorker.controller&&keys.includes('unbound-days-v'+v)&&!keys.some(k=>/^unbound-days-v\d+\.\d+\.\d+$/.test(k)&&k!=='unbound-days-v'+v);},version,{timeout:45000});
+   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   // Await the actual CacheStorage result rather than treating an async page
+   // predicate (a Promise) as truthy before the worker has completed activation.
+   const ready=()=>page.evaluate(async v=>{const keys=await caches.keys();return !!navigator.serviceWorker.controller&&keys.includes('unbound-days-v'+v)&&!keys.some(k=>/^unbound-days-v\d+\.\d+\.\d+$/.test(k)&&k!=='unbound-days-v'+v);},version);
+   for(let n=0;n<450&&!await ready();n++)await page.waitForTimeout(100);
+   assert.equal(await ready(),true,'exact release cache is active and obsolete core cache retired');
   }
   async function open(){await page.locator('[data-action="open"]').first().click();await page.getByLabel('Priority 1',{exact:true}).first().waitFor();return page.getByLabel('Priority 1',{exact:true}).first();}
   async function write(value){const field=await open();const entry=await field.getAttribute('data-entry');await field.fill(value);await field.blur();await page.waitForFunction(([key,entry,value])=>JSON.parse(localStorage.getItem(key)).entries[entry]===value,[key,entry,value]);return entry;}

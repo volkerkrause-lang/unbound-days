@@ -104,9 +104,9 @@ test('the desk availability probe does not request a second version of the image
  assert.match(desk,/button\.addEventListener\('click',\(\)=>\{if\(!deskProbe\.hasAttribute\('src'\)\)deskProbe\.src=deskAsset;/);
 });
 
-test('OAuth callback and broker routes never use service-worker response cache',async()=>{
+test('OAuth callback, broker and private link preview routes never use service-worker response cache',async()=>{
  const {listeners}=await installedResourceURLs();
- for(const path of ['api/google-oauth/callback?code=one&state=two','api/google-oauth/callback','?google-broker=connected','onedrive-return.html?code=one&state=two']){
+ for(const path of ['api/google-oauth/callback?code=one&state=two','api/google-oauth/callback','?google-broker=connected','onedrive-return.html?code=one&state=two','api/link-preview?url=https%3A%2F%2Fexample.org%2Fprivate']){
   let intercepted=false;listeners.fetch({request:new Request(root+path),respondWith(){intercepted=true;}});assert.equal(intercepted,false,path);
  }
 });

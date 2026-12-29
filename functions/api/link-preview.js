@@ -10,8 +10,8 @@ export function createPreviewRateLimiter({limit=30,windowMs=60_000,maxClients=50
     current=current||{startedAt:time,count:0};if(current.count>=limit)return false;current.count++;clients.set(key,current);return true;
   };
 }
-// Pages isolates reuse this short-lived limiter between requests; metadata is
-// additionally edge-cacheable for one hour to avoid repeat third-party fetches.
+// Pages isolates reuse this short-lived limiter between requests. Preview
+// responses are private and non-cacheable because notebook URLs can be sensitive.
 const allowPreviewRequest=createPreviewRateLimiter();
 
 export function isPublicIp(host) {
@@ -107,29 +107,32 @@ export async function readLimited(response) {
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   return new TextDecoder().decode(bytes);
 }
+const privatePreviewResponse=(body,status=200,headers={})=>Response.json(body,{status,headers:{'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',...headers}});
 export async function onRequestGet({ request }) {
+  const url=new URL(request.url),origin=request.headers.get('Origin'),site=request.headers.get('Sec-Fetch-Site');
+  if((origin&&origin!==url.origin)||(site&&site!=='same-origin'&&site!=='none'))return privatePreviewResponse({error:'origin_denied'},403);
   const client=request.headers.get('CF-Connecting-IP')||'unknown-client';
-  if(!allowPreviewRequest(client))return Response.json({error:'rate_limited'},{status:429,headers:{'Cache-Control':'no-store','Retry-After':'60'}});
-  const incoming = new URL(request.url).searchParams.get('url');
-  let target = safeUrl(incoming);
-  if (!target) return Response.json({ error: 'invalid_url' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  if(!allowPreviewRequest(client))return privatePreviewResponse({error:'rate_limited'},429,{'Retry-After':'60'});
+  const incoming = url.searchParams.get('url');
+  let target = typeof incoming==='string'&&incoming.length<=4096?safeUrl(incoming):null;
+  if (!target) return privatePreviewResponse({error:'invalid_url'},400);
   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
-      if (!target || !await isPublicTarget(target, abort.signal)) return Response.json({ error: 'blocked_host' }, { status: 400 });
+      if (!target || !await isPublicTarget(target, abort.signal)) return privatePreviewResponse({error:'blocked_host'},400);
       const response = await fetch(target.href, { redirect: 'manual', signal: abort.signal, headers: { Accept: 'text/html,application/xhtml+xml;q=0.9', 'User-Agent': 'UnboundLinkPreview/1.0' } });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
-        if (redirects === MAX_REDIRECTS) return Response.json({ error: 'too_many_redirects' }, { status: 502 });
+        if (redirects === MAX_REDIRECTS) return privatePreviewResponse({error:'too_many_redirects'},502);
         const location = response.headers.get('location');
         target = location ? safeUrl(new URL(location, target).href) : null;
-        if (!target) return Response.json({ error: 'blocked_redirect' }, { status: 502 });
+        if (!target) return privatePreviewResponse({error:'blocked_redirect'},502);
         continue;
       }
-      if (!response.ok || !/^(?:text\/html|application\/xhtml\+xml)/iu.test(response.headers.get('content-type') || '')) return Response.json({ error: 'unavailable' }, { status: 502 });
+      if (!response.ok || !/^(?:text\/html|application\/xhtml\+xml)/iu.test(response.headers.get('content-type') || '')) return privatePreviewResponse({error:'unavailable'},502);
       const html = await readLimited(response);
       const result = parseMetadata(html, target.href);
-      return Response.json({ url: incoming, ...result }, { headers: { 'Cache-Control': 'public, max-age=3600', 'Content-Type': 'application/json; charset=utf-8' } });
+      return privatePreviewResponse({url:incoming,...result});
     }
-  } catch { return Response.json({ error: 'unavailable' }, { status: 502 }); }
+  } catch { return privatePreviewResponse({error:'unavailable'},502); }
   finally { clearTimeout(timer); }
 }

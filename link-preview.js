@@ -1,4 +1,4 @@
-import { normaliseShareUrl, shareSource } from './quick-capture.js?v=0.4.460';
+import { normaliseShareUrl, shareSource } from './quick-capture.js?v=0.4.461';
 
 export function videoInfo(value) {
   const safe = normaliseShareUrl(value);
@@ -18,14 +18,20 @@ export function videoInfo(value) {
 export async function fetchLinkPreview(value, { fetcher = fetch, timeout = 4500 } = {}) {
   const safe = normaliseShareUrl(value);
   if (!safe) return null;
+  const target=new URL(safe);
+  // A captured link belongs to the notebook. Do not send obvious credential
+  // parameters or private fragments to the optional metadata service. The
+  // original saved link is unchanged, including its query and fragment.
+  if([...target.searchParams.keys()].some(key=>/(?:^|[_-])(?:token|secret|password|signature|credential|authorization|session|auth|key|code|sig)(?:$|[_-])/i.test(key.replace(/([a-z])([A-Z])/g,'$1_$2'))||/^x-(?:amz|goog)-/i.test(key)))return null;
+  target.hash='';const previewUrl=target.href;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetcher(`/api/link-preview?url=${encodeURIComponent(safe)}`, { signal: controller.signal, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    const response = await fetcher(`/api/link-preview?url=${encodeURIComponent(previewUrl)}`, { signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' } });
     if (!response.ok) return null;
     const data = await response.json();
     const metadataUrl = normaliseShareUrl(data?.url);
-    if (!metadataUrl || metadataUrl !== safe) return null;
+    if (!metadataUrl || metadataUrl !== previewUrl) return null;
     const image = normaliseShareUrl(data.image);
     const favicon = normaliseShareUrl(data.favicon);
     const video = videoInfo(safe);

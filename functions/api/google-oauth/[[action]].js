@@ -64,14 +64,16 @@ async function unseal(cfg,name,value,now){
   return record;
  }catch{return null;}
 }
-async function body(req){
+async function body(req,timeoutMs){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||'')||Number(req.headers.get('Content-Length'))>2048)throw Error('invalid');
  if(!req.body)throw Error('invalid');
- const reader=req.body.getReader();let total=0,arr=[];
- try{while(true){const r=await reader.read();if(r.done)break;total+=r.value.byteLength;if(total>2048){await reader.cancel();throw Error('large');}arr.push(r.value);}}
- finally{reader.releaseLock();}
- const bytes=new Uint8Array(total);let offset=0;for(const chunk of arr){bytes.set(chunk,offset);offset+=chunk.length;}
- const parsed=JSON.parse(new TextDecoder().decode(bytes));
+ const reader=req.body.getReader(),bytes=new Uint8Array(2048);let total=0,timedOut=false;
+ // A stalled body must not occupy an isolate indefinitely or extend the
+ // provider exchange deadline. Cancel and never parse partial input.
+ const timer=setTimeout(()=>{timedOut=true;void reader.cancel().catch(()=>{});},timeoutMs);
+ try{while(true){const r=await reader.read();if(timedOut)throw Error('timeout');if(r.done)break;if(total+r.value.byteLength>bytes.byteLength){void reader.cancel().catch(()=>{});throw Error('large');}bytes.set(r.value,total);total+=r.value.byteLength;}}
+ finally{clearTimeout(timer);reader.releaseLock();}
+ const parsed=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,total)));
  if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw Error('invalid');
  return parsed;
 }
@@ -99,7 +101,7 @@ async function identity(fetcher,accessToken){
  const value=await r.json();
  return validSub(value.sub)?value.sub:'';
 }
-export function createGoogleOAuthBroker({fetcher=fetch,now=Date.now}={}){
+export function createGoogleOAuthBroker({fetcher=fetch,now=Date.now,bodyTimeoutMs=3500}={}){
  // Best-effort per isolate throttling. Cloudflare edge quota/WAF monitoring is still necessary.
  const limits=new Map();
  function rateAllowed(req,path){
@@ -148,13 +150,15 @@ export function createGoogleOAuthBroker({fetcher=fetch,now=Date.now}={}){
   // Same-origin POST plus JSON, no permissive CORS, no wildcard origins.
   if(req.headers.get('Origin')!==cfg.origin||(req.headers.has('Sec-Fetch-Site')&&req.headers.get('Sec-Fetch-Site')!=='same-origin'))
    return response(403,{status:'origin'});
-  let input;try{input=await body(req);}catch{return response(400,{status:'invalid'});}
+  // Count malformed attempts before reading input. Disconnect remains available
+  // to clear this device's cookie even after the start/refresh budget is used.
+  if(action!=='/disconnect'&&!rateAllowed(req,action))return response(429,{status:'retry'});
+  let input;try{input=await body(req,bodyTimeoutMs);}catch{return response(400,{status:'invalid'});}
   if(input.expectedSub!==undefined&&input.expectedSub!==''&&!validSub(input.expectedSub))return response(400,{status:'invalid'});
   if(action==='/disconnect'){
    // Clear only this device's broker session. Google grant remains intact.
    return response(200,{status:'disconnected'},[cookie(STATE,'',0),cookie(SESSION,'',0)]);
   }
-  if(!rateAllowed(req,action))return response(429,{status:'retry'});
   const session=await getSession();
   if(session?.sub&&input.expectedSub&&session.sub!==input.expectedSub)return response(403,{status:'account-mismatch'});
   if(action==='/start'){
