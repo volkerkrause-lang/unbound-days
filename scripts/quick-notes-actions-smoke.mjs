@@ -24,13 +24,13 @@ try{
   await bookmark.click();
   async function visibleChoices(){
    const buttons=page.locator('.qc-destinations button');
-   assert.deepEqual(await buttons.allTextContents(),['Quick Notes','Shopping List','To-Do']);
+   assert.deepEqual(await buttons.allTextContents(),['Quick Notes','Reminder','Shopping List','To-Do']);
    const backgrounds=await buttons.evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
-   assert.equal(new Set(backgrounds).size,3,'each destination has its own colour');
+   assert.equal(new Set(backgrounds).size,4,'each destination has its own colour');
    const bottomGap=await buttons.last().evaluate(el=>innerHeight-el.getBoundingClientRect().bottom);
    if(width<650) assert.ok(bottomGap<=24,`save buttons should be within thumb reach, ${bottomGap}px from bottom`);
    const onScreen=await buttons.evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return el.contains(hit)&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.height>=44;}));
-   assert.deepEqual(onScreen,[true,true,true],`${width}×${height} save choices should be fully on screen`);
+   assert.deepEqual(onScreen,[true,true,true,true],`${width}×${height} save choices should be fully on screen`);
   }
   await visibleChoices();
   if(width===320){

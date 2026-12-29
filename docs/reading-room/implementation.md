@@ -1,4 +1,4 @@
-# The Reading Room — 0.4.469 development
+# The Reading Room — development
 ## Workflow
 From Planning Tools (Learning or Planning & Projects), add an audiobook or
 e-book by pasting a supported provider share link/ID and entering its title.
@@ -74,3 +74,38 @@ SVG/WebP artwork original, all existing app pictures preserved.
 Account deletion targets only the matching device-scoped local library and media
 records, including its private sync cache; server deletion and real account cleanup
 remain subject to authenticated end-to-end verification.
+
+
+## Simpler book connection
+
+Choose the service first. Open its official library, select the individual title,
+and use its Share / Copy link action. Return to Ringbound and paste the link
+(explicit clipboard button where supported), or share to the installed Ringbound
+PWA and choose **Add to Reading Room** in the existing Quick Preview. The book
+title can be taken from supplied share text or a readable link slug; otherwise
+enter an optional reminder label. No provider password, OAuth scope, catalogue
+scrape or paid API is needed. The picker cannot browse a private provider library
+inside Ringbound. The external service handles account access, playback and resume.
+
+**Add & schedule** opens a short date/time/repeat form with an at-start reminder
+and a 30-minute default. Author, narrator, cover, notes, tags, duration and
+advanced scheduling options remain available in closed disclosures. Local files
+and Ringbound audio use the same simple path. A known duplicate book link reuses
+the shelf record. Individual provider links are required, not the library
+homepage. Provider short links are opaque and are saved for direct opening, not
+expanded by Ringbound. Actual native app handoffs on physical devices remain
+unverified, and the web share target is available only on supporting installed
+PWAs.
+
+At-start reading reminders now participate in the existing private Web Push
+delivery projection when that service is enabled. Earlier lead-time reminders
+remain foreground-only because moving a monthly occurrence across midnight is
+not a valid recurrence transform. The development push service is still disabled
+while real authenticated verification is blocked; no closed-device alert is
+claimed. No media or provider content is fetched, uploaded or streamed by
+Ringbound for external books.
+
+Official guidance for sharing: [Audible](https://www.audible.co.uk/help/article/share-a-title),
+[Spotify](https://support.spotify.com/authors/article/finding-audiobook-url/),
+[Libby](https://help.libbyapp.com/en-us/6210.htm),
+[Apple Books](https://support.apple.com/guide/books/share-book-or-audiobook-information-ibks3b8c08a0/mac).

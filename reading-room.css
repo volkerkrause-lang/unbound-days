@@ -33,3 +33,16 @@
    small phone. It remains unchanged everywhere outside this quiet workspace. */
 .book-shell:has([data-reading-room])>.task-widget{display:none}
 @media(max-width:660px){.rr-book .rr-cover-foil{font-size:11px;padding:14% 9% 12% 13%}.rr-book .rr-cover-foil>span{overflow-wrap:normal;word-break:normal;hyphens:auto}}
+/* Provider-first book selection; rare catalogue fields are folded away. */
+.rr-choose h3{font-size:18px;margin:16px 0 8px}
+.rr-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rr-room .rr-source{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;text-align:left;justify-content:initial;align-items:center;min-height:65px;padding:9px;background:linear-gradient(135deg,#fff9e8,#e6e6d7);border:1px solid #d3c4a9;color:#3d4e40;box-shadow:0 2px 4px #3c352015}
+.rr-source span:nth-child(2){min-width:0}.rr-source strong,.rr-source small{display:block;overflow-wrap:anywhere}.rr-source small{font-size:11px}.rr-source-symbol{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;background:#dce8d9;color:#355f47}.rr-source-symbol svg{width:24px;height:24px}
+.rr-room .rr-source-audible{background:linear-gradient(135deg,#fff4db,#f1d7ad);color:#714d28}.rr-source-audible .rr-source-symbol{background:#e9bc78;color:#714d28}
+.rr-room .rr-source-spotify{background:linear-gradient(135deg,#ecf6e5,#cfebd3);color:#23593c}.rr-room .rr-source-libby{background:linear-gradient(135deg,#f7e3e2,#efd2d7);color:#753f50}
+.rr-room .rr-source-kindle{background:linear-gradient(135deg,#edf4fa,#cfdfed);color:#395d7b}.rr-room .rr-source-apple{background:linear-gradient(135deg,#fff0df,#edd0bd);color:#87513b}.rr-room .rr-source-google{background:linear-gradient(135deg,#eef0fa,#dce3f8);color:#485d9d}
+.rr-guide{padding:13px;background:#e9efe4;border:1px solid #ccd9c4;border-radius:10px;display:grid;gap:7px}.rr-guide h3{font-size:18px}.rr-guide p{margin:0}.rr-guide-help{color:#345947;font:600 12px system-ui,sans-serif}
+.rr-room .rr-open-provider{display:inline-flex;justify-content:center;align-items:center;min-height:44px;border-radius:9px;padding:9px 12px;text-decoration:none;font:600 14px system-ui,sans-serif}
+.rr-paste-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}.rr-paste-row button{min-width:64px}
+.rr-more{border:1px solid #ded1bb;border-radius:9px;background:#f7f1e6;padding:9px}.rr-more summary{font:600 13px system-ui,sans-serif;cursor:pointer;min-height:30px;display:list-item}.rr-more-body{display:grid;gap:10px;margin-top:8px}.rr-remind-summary{background:#e8e4f0;border:1px solid #d2c8e0;border-radius:8px;padding:9px}
+@media(max-width:380px){.rr-room .rr-source{grid-template-columns:29px minmax(0,1fr);gap:5px;padding:8px}.rr-source>span:last-child{display:none}.rr-source-symbol{width:28px;height:28px}.rr-source-symbol svg{width:20px;height:20px}.rr-source strong{font-size:12px}}

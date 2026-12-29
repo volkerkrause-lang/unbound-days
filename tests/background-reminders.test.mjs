@@ -86,3 +86,10 @@ test('remote device removal does not claim success when the server is unreachabl
  assert.equal(controller.state().devices.length,0);
  assert.equal(controller.state().message,'Device disconnected.');
 });
+
+test('at-start Reading Room reminders project only opted-in minimal delivery records',async()=>{
+ const {reminderProjection}=await import('../background-reminders.js'),day='2099-01-02';
+ const book={source:'reading-room',id:'book-fixture',title:'Read · Fixture',date:day,time:'18:00',reminder:'0',repeat:'weekly',readingURL:'https://www.audible.co.uk/pd/B012345678',exdates:['2099-01-09']};
+ const rows=reminderProjection([book,{...book,id:'off',reminder:''},{...book,id:'early',reminder:'5'},{...book,id:'deleted',deleted:true}],{},'Europe/London');
+ assert.equal(rows.length,1);assert.equal(rows[0].id,'book-fixture');assert.equal(rows[0].time,'18:00');assert.deepEqual(rows[0].skip,['2099-01-09']);assert.ok(!JSON.stringify(rows).includes('https:'));
+});

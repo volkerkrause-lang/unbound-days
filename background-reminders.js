@@ -150,7 +150,11 @@ export function createBackgroundReminderController({scope,getToken,getRecords,st
 export function reminderProjection(events,entries,zone){
  const result=[];
  for(const e of events||[]){
-  if(e.deleted||e.source!=='notebook-reminder'||!e.id||!e.time)continue;
+  // Reading sessions explicitly request an at-start reminder by default.
+  // Nonzero lead times still use the existing in-app reminder logic; don't
+  // shift a monthly/yearly recurrence to a different calendar date.
+  const reading=e.source==='reading-room'&&String(e.reminder)==='0';
+  if(e.deleted||e.source!=='notebook-reminder'&&!reading||!e.id||!e.time)continue;
   const prefix='reminder-status:'+encodeURIComponent(e.id)+':';
   const recentDay=new Date(Date.now()-3*86400000).toISOString().slice(0,10);
   const skip=[...(e.exdates||[]),...Object.keys(entries||{}).filter(k=>k.startsWith(prefix)&&['completed','dismissed'].includes(entries[k])).map(k=>k.slice(prefix.length))].filter(d=>d>=recentDay);

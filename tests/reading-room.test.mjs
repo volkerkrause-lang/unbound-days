@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {READING_PROVIDERS,providerForLink,providerBookURL,readingLink,cleanBook,cleanReadingRoom,emptyReadingRoom,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,mergeReadingRoom,validReadingEvent} from '../reading-room-data.js';
+import {READING_PROVIDERS,providerForLink,providerBookURL,readingLink,readingDisplayTitle,sharedReadingDraft,cleanBook,cleanReadingRoom,emptyReadingRoom,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,mergeReadingRoom,validReadingEvent} from '../reading-room-data.js';
 import {createReadingPlayer} from '../reading-room-player.js';
 import {libraryRecords,syncReadingRoom,readingRecord} from '../reading-room-cloud.js';
 const book=(extra={})=>cleanBook({id:'book-1',title:'A quiet journey',author:'Sample Author',provider:'audible',url:'https://www.audible.co.uk/pd/B012345678',createdAt:1,updatedAt:2,...extra});
@@ -15,8 +15,8 @@ test('official provider adapters link only, and private audio can play inside Ri
  assert.equal(READING_PROVIDERS.localAudio.canControlPlayback,true);assert.equal(READING_PROVIDERS.ringbound.canReadProgress,true);
 });
 test('calendar series with valid overnight duration, end date, reminder and skip',()=>{
- const e=makeReadingEvent(book(),{date:'2026-12-28',time:'23:50',minutes:30,repeat:'daily',until:'2026-12-30',reminder:'10'},'event-1');
- assert.equal(e.endDate,'2026-12-29');assert.equal(e.endTime,'00:20');assert.equal(e.reminder,'10');assert.equal(e.source,'reading-room');assert.equal(e.readingBookId,'book-1');assert.ok(validReadingEvent(e));
+ const e=makeReadingEvent(book(),{date:'2026-12-28',time:'23:50',minutes:30,repeat:'daily',until:'2026-12-30',reminder:'10',reminderTimeZone:'Europe/London'},'event-1');
+ assert.equal(e.endDate,'2026-12-29');assert.equal(e.endTime,'00:20');assert.equal(e.reminder,'10');assert.equal(e.reminderTimeZone,'Europe/London');assert.equal(e.source,'reading-room');assert.equal(e.readingBookId,'book-1');assert.ok(validReadingEvent(e));
  assert.equal(readingUpcoming([e],'2026-12-28',5).length,3);
  assert.equal(readingUpcoming([{...e,exdates:['2026-12-29']}],'2026-12-28',5).length,2);
  assert.equal(readingUpcoming([{...e,deleted:true}],'2026-12-28',5).length,0);
@@ -69,4 +69,15 @@ test('private sync rejects unexpected media bytes and malformed revision fields'
  assert.equal(readingRecord(key,JSON.stringify({...valid,privateFile:'fixture'})),null);
  const ev=makeReadingEvent(b,{date:'2026-12-28',time:'10:00',minutes:30},'event-1'),records=libraryRecords({books:[b],logs:[],goal:120},[ev]);
  assert.equal(records.size,3);
+});
+
+test('provider share text and official short links import locally without fetching or exposing tracking parameters',()=>{
+ assert.equal(providerBookURL('audible','Listen to this: https://www.audible.co.uk/pd/Quiet-Book-Audiobook/B012345678?source_code=tracking'),'https://www.audible.co.uk/pd/Quiet-Book-Audiobook/B012345678');
+ assert.equal(readingDisplayTitle('https://www.audible.co.uk/pd/Quiet-Book-Audiobook/B012345678'),'Quiet Book');
+ assert.equal(readingDisplayTitle('https://open.spotify.com/audiobook/a','Shared title'),'Shared title');
+ assert.equal(sharedReadingDraft('https://spotify.link/fixture?si=tracking','Shared title').provider,'spotify');
+ assert.equal(sharedReadingDraft('https://adbl.co/fixture','Shared title').provider,'audible');
+ assert.equal(sharedReadingDraft('https://share.libbyapp.com/title/123','Library title').provider,'libby');
+ assert.equal(sharedReadingDraft('https://open.spotify.com/track/fixture','Song'),null);
+ assert.equal(sharedReadingDraft('https://example.test/a','Unknown'),null);
 });

@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.472';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.473';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
@@ -213,7 +213,7 @@ export function captureItems(text,kind) {
   return (kind==='reminder' ? [text.replace(/\s+/gu,' ')] : text.split(/\n+/u)).map(stripListMarker).filter(Boolean);
 }
 
-export function mountQuickCapture({ root, shared = null, scope, standalone = false, dictation, onSave, onClose, onViewNotes, onViewShopping, shoppingListTitle = 'Shopping List', toast, previewPromise = null }) {
+export function mountQuickCapture({ root, shared = null, scope, standalone = false, dictation, onSave, onClose, onViewNotes, onViewShopping, readingDraft=null,onViewReadingRoom=null, shoppingListTitle = 'Shopping List', toast, previewPromise = null }) {
   const mode = shared?.fromShare ? 'type' : 'dictate';
   if(typeof scope!=='string'||!scope)throw Error('Open your notebook before using Quick Notes.');
   // Retain earlier ownerless drafts for private recovery; never load them into another account.
@@ -243,6 +243,7 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
     <div data-qc-compose>
     <p class="quick-capture-intro">${value.fromShare ? (value.previewMetadata?.contentType === 'video' ? 'Save this video to Quick Notes.' : 'Save this page to Quick Notes.') : 'A thought, a list or something to remember.'}</p>
     ${value.sharedUrl ? `<article class="quick-capture-link quick-preview-card ${isVideo?'is-video':''}" data-qc-preview>${fallbackThumbnail?`<a class="quick-preview-image" href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open shared video"><img src="${fallbackThumbnail}" alt="" referrerpolicy="no-referrer"><span class="idea-preview-play" aria-hidden="true">▶</span></a>`:''}<small>${isVideo?'Video · ':''}${escapeHtml(sourceHost)}</small><strong>${escapeHtml(value.sharedTitle || sourceHost)}</strong><a href="${escapeHtml(value.sharedUrl)}" target="_blank" rel="noopener noreferrer">Open original ${isVideo?'video':'website'} ↗</a></article>` : ''}
+    ${readingDraft&&onViewReadingRoom?'<button type="button" class="primary" data-qc-action="reading-room">Add to Reading Room</button><p class="quick-capture-intro">Schedule this book instead of saving it as a Quick Note.</p>':''}
     <div class="quick-capture-photo" data-qc-photo-wrap hidden>
       <div class="quick-capture-photo-preview" data-qc-photo-preview hidden></div>
       <div class="quick-capture-photo-actions"><button type="button" class="text-action danger" data-qc-action="remove-photo" hidden>Remove photo</button></div>
@@ -476,6 +477,9 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
     }
     if (Object.hasOwn(labels,action)) { chooseDestination(action); return; }
     if (/^date-[017]$/u.test(action)) { dueDate.value=captureDateIn(new Date(),Number(action.slice(-1))); return; }
+    if (action === 'reading-room'&&readingDraft&&onViewReadingRoom) {
+      if(destroyed)return;button.disabled=true;dictation?.dismiss();await flushDraft();if(!destroyed)onViewReadingRoom();return;
+    }
     if (action === 'view-notes') {
       const saved=flushDraft();
       if (standalone) { await saved; location.href='./?quickNotes=1'; }

@@ -18,11 +18,15 @@ try{
   await openTool();
   const rr=page.locator('[data-reading-room]');
   await rr.getByRole('button',{name:'+ Add a book',exact:true}).click();
-  await rr.locator('[name=url]').fill('https://www.audible.co.uk/pd/B012345678');await rr.locator('[name=title]').fill('Test Audiobook');await rr.locator('[name=author]').fill('Sample Author');await rr.getByRole('button',{name:'Save book',exact:true}).click();
+  await rr.locator('[data-provider=audible]').click();
+  assert.ok(await rr.getByRole('link',{name:'Open Audible ↗'}).isVisible());
+  assert.equal(await rr.locator('[name=author]').isVisible(),false);
+  assert.equal(await rr.locator('[name=narrator]').isVisible(),false);
+  await rr.locator('[name=url]').fill('https://www.audible.co.uk/pd/B012345678');await rr.locator('[name=title]').fill('Test Audiobook');await rr.locator('.rr-more summary').click();await rr.locator('[name=author]').fill('Sample Author');await rr.getByRole('button',{name:'Save book',exact:true}).click();
   await rr.getByRole('heading',{name:'Test Audiobook',exact:true}).waitFor();
   await rr.getByRole('button',{name:'Schedule',exact:true}).click();
   const date=dateKey(new Date()),form=rr.locator('[data-rr-form=schedule]');
-  await form.locator('[name=date]').fill(date);await form.locator('[name=time]').fill('18:00');await form.locator('[name=minutes]').fill('20');await form.locator('[name=repeat]').selectOption('weekly');await form.locator('[name=reminder]').selectOption('5');
+  await form.locator('[name=date]').fill(date);await form.locator('[name=time]').fill('18:00');await form.locator('.rr-more summary').click();await form.locator('[name=minutes]').fill('20');await form.locator('[name=repeat]').selectOption('weekly');await form.locator('[name=reminder]').selectOption('5');
   await form.getByRole('button',{name:'Save to Calendar'}).click();await rr.getByText('Session saved to Calendar.').waitFor();
   assert.ok(await rr.locator('.rr-session').count()>=1);
   await rr.locator('.rr-session').first().getByRole('button',{name:'Calendar',exact:true}).click();
@@ -33,7 +37,7 @@ try{
   const log=rr.locator('[data-rr-form=log]');await log.waitFor();await log.locator('[name=minutes]').fill('20');await log.locator('[name=chapter]').fill('Chapter 2');await log.getByRole('button',{name:'Save progress'}).click();await rr.getByText('Progress saved.').waitFor();
   await rr.getByRole('button',{name:'Progress',exact:true}).click();assert.ok(await rr.getByText('20 of 120 min').isVisible());
   await rr.getByRole('button',{name:'Library',exact:true}).click();await rr.getByRole('button',{name:'+ Add a book',exact:true}).click();
-  const editor=rr.locator('[data-rr-form=book]');await editor.locator('[name=provider]').selectOption('localAudio');await editor.locator('[name=title]').fill('Local test audio');await editor.locator('[name=media]').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:wav()});await editor.getByRole('button',{name:'Save book',exact:true}).click();
+  await rr.locator('[data-provider=localAudio]').click();const editor=rr.locator('[data-rr-form=book]');await editor.locator('[name=title]').fill('Local test audio');await editor.locator('[name=media]').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:wav()});await editor.getByRole('button',{name:'Save book',exact:true}).click();
   await rr.getByRole('button',{name:'Play inside Ringbound'}).click();await rr.locator('[data-rr-position]:not([disabled])').waitFor();
   const range=rr.locator('[data-rr-position]');await range.evaluate(el=>{el.value='8';el.dispatchEvent(new Event('change',{bubbles:true}));});await rr.locator('[data-rr-player]').getByRole('button',{name:'Pause',exact:true}).click();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1-reading-room-v1')));const local=saved.books.find(b=>b.title==='Local test audio');assert.ok(local.position>=7&&local.position<12,JSON.stringify(local));assert.ok(local.mediaId);assert.doesNotMatch(JSON.stringify(saved),/base64|blob:/);
@@ -52,7 +56,7 @@ try{
    await rr.locator('[data-rr-player]').getByRole('button',{name:'Stop',exact:true}).click();
    await rr.getByRole('button',{name:'Library',exact:true}).click();
    await rr.getByRole('button',{name:'+ Add a book',exact:true}).click();
-   await rr.locator('[name=provider]').selectOption('ringbound');
+   await rr.locator('[data-provider=ringbound]').click();
    await rr.locator('[name=ringboundId]').selectOption('nightfall-bookshop');
    await rr.getByRole('button',{name:'Save book',exact:true}).click();
    await rr.getByRole('button',{name:'Play inside Ringbound'}).click();

@@ -1,11 +1,11 @@
 // A small, local-first reading catalogue; no provider credentials or audio
 // bytes belong in these records. External links are opened only on user tap.
-import {dateKey,addDays,eventOnDate} from './calendar.js?v=0.4.472';
+import {dateKey,addDays,eventOnDate} from './calendar.js?v=0.4.473';
 export const RR_COLOURS=['forest','indigo','ruby','ochre','teal','violet','copper','navy'];
 const adapter=(label,home,kind,hosts=[],inside=false)=>Object.freeze({label,home,kind,hosts,canSearch:false,canImportLibrary:false,canReadProgress:inside,canControlPlayback:inside,canOpenBook:true,canSchedule:true,canUseSleepTimer:inside,canPlayInsideRingbound:inside});
 export const READING_PROVIDERS=Object.freeze({
- audible:adapter('Audible','https://www.audible.co.uk/library/titles','listen',['audible.co.uk','audible.com','audible.de','audible.fr','audible.ca','audible.com.au']),
- spotify:adapter('Spotify','https://open.spotify.com/','listen',['open.spotify.com']),
+ audible:adapter('Audible','https://www.audible.co.uk/library/titles','listen',['audible.co.uk','audible.com','audible.de','audible.fr','audible.ca','audible.com.au','adbl.co']),
+ spotify:adapter('Spotify','https://open.spotify.com/','listen',['open.spotify.com','spotify.link']),
  kindle:adapter('Kindle','https://read.amazon.co.uk/','read',['read.amazon.co.uk','read.amazon.com','amazon.co.uk','amazon.com','amazon.de','amazon.fr','a.co']),
  google:adapter('Google Play Books','https://play.google.com/books','both',['play.google.com','books.google.com','books.google.co.uk']),
  apple:adapter('Apple Books','https://books.apple.com/','both',['books.apple.com']),
@@ -38,14 +38,56 @@ export function readingLink(raw,provider){
   return u.href;
  }catch{return '';}
 }
+export const RR_PROVIDER_GUIDES=Object.freeze({
+ audible:{label:'Audiobooks',steps:'In Audible, open the title in your Library, tap its menu or Share, then Copy link.',help:'https://www.audible.co.uk/help/article/share-a-title'},
+ spotify:{label:'Audiobooks',steps:'Open the audiobook page in Spotify. Tap ⋯, Share, then Copy link.',help:'https://support.spotify.com/authors/article/finding-audiobook-url/'},
+ libby:{label:'Library loans',steps:'Open the book details in Libby. Tap the share icon beside the cover, then copy the link.',help:'https://help.libbyapp.com/en-us/6210.htm'},
+ kindle:{label:'E-books',steps:'Find the book on Amazon or in your Kindle library. Open its individual book page and copy the link, not the library homepage.'},
+ apple:{label:'Books & audiobooks',steps:'Open the book or audiobook in Books. Tap its More menu and choose Share Book or Share Audiobook; copy the link.',help:'https://support.apple.com/guide/books/share-book-or-audiobook-information-ibks3b8c08a0/mac'},
+ google:{label:'Books & audiobooks',steps:'Open the individual title in Google Play Books or the Play Store in your browser, then copy its book-page address.'},
+ localAudio:{label:'Play in Ringbound'},localBook:{label:'Read on your device'},ringbound:{label:'Ringbound recordings'},other:{label:'A physical or other book'}
+});
+export function pastedReadingURL(raw){
+ const input=str(raw,8000);const match=input.match(/https:\/\/[^\s<>"']+/i);
+ return match?match[0].replace(/[),.;!?\]}]+$/u,''):'';
+}
 export function providerBookURL(provider,raw){
- const input=str(raw,2000);
+ const input=pastedReadingURL(raw)||str(raw,2000);
  if(input.startsWith('https://'))return readingLink(input,provider);
  if(provider==='audible'&&/^[A-Z0-9]{10}$/i.test(input))return 'https://www.audible.co.uk/pd/'+input.toUpperCase();
  if(provider==='kindle'&&/^[A-Z0-9]{10}$/i.test(input))return 'https://www.amazon.co.uk/dp/'+input.toUpperCase();
  if(provider==='spotify'&&/^[A-Za-z0-9]{22}$/.test(input))return 'https://open.spotify.com/audiobook/'+input;
  if(provider==='google'&&/^[A-Za-z0-9_-]{1,100}$/.test(input))return 'https://play.google.com/store/books/details?id='+encodeURIComponent(input);
  return '';
+}
+export function readingDisplayTitle(raw,sharedTitle=''){
+ const url=pastedReadingURL(raw),hint=str(sharedTitle,180);
+ if(hint&&!/^https?:\/\//i.test(hint)&&!/^share(?: a)? (?:book|link|title)$/i.test(hint))return hint;
+ const words=str(String(raw||'').replace(url,'').trim().replace(/^[‘“"']|[’”"']$/g,''),180);
+ if(url&&words&&!/[\r\n]/.test(words)&&!/^(?:listen to|read this|check this out|https?:)/i.test(words))return words;
+ try{
+  const u=new URL(url),parts=u.pathname.split('/').filter(Boolean),provider=providerForLink(url);let slug='';
+  if(provider==='audible'&&parts[0]==='pd'&&parts.length>=3)slug=parts[1].replace(/-Audiobook$/i,'');
+  if(provider==='apple'&&['book','audiobook'].includes(parts[1])&&parts.length>=4)slug=parts[2];
+  if(provider==='kindle'&&parts[1]==='dp'&&parts.length>=3)slug=parts[0];
+  return slug?str(decodeURIComponent(slug).replace(/[-_]+/g,' '),180):'';
+ }catch{return '';}
+}
+export function sharedReadingDraft(url,title=''){
+ const provider=providerForLink(url);
+ if(!provider||provider==='other')return null;
+ const clean=readingLink(url,provider);if(!clean)return null;
+ const u=new URL(clean),path=u.pathname.toLowerCase();
+ // Only offer an explicit Reading Room destination for likely book shares.
+ // Short provider links are opaque: no automatic redirect or fetch.
+ const isBook=provider==='audible'&&(path.startsWith('/pd/')||u.hostname==='adbl.co')||
+ provider==='spotify'&&(path.includes('/audiobook/')||u.hostname==='spotify.link')||
+ provider==='libby'&&(/\/title\//.test(path)||/\/media\//.test(path))||
+ provider==='kindle'&&(/\/dp\//.test(path)||path.includes('/gp/product/')||path.includes('/kp/card')&&u.searchParams.has('asin')||u.hostname==='a.co')||
+ provider==='apple'&&/\/(?:book|audiobook)\//.test(path)||
+ provider==='google'&&(path.includes('/books')||u.searchParams.has('id'));
+ if(!isBook)return null;
+ return {provider,url:clean,title:readingDisplayTitle(clean,title),kind:READING_PROVIDERS[provider].kind==='both'?(path.includes('audiobook')?'listen':'read'):READING_PROVIDERS[provider].kind};
 }
 export function cleanBook(input,{now=Date.now()}={}){
  if(!input||!safeId(input.id)||!READING_PROVIDERS[input.provider])return null;
@@ -80,6 +122,7 @@ export function searchReadingBooks(books,{query='',filter='all',sort='recent',sc
   filter==='all'||filter==='favourites'&&b.favourite||filter==='completed'&&b.completed||filter==='active'&&!b.completed||filter==='scheduled'&&scheduled.has(b.id)||filter===b.kind||filter===b.provider
  )).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'en-GB'):b.lastOpened-a.lastOpened||b.createdAt-a.createdAt);
 }
+function validZone(zone){if(typeof zone!=='string'||!zone||zone.length>80)return false;try{new Intl.DateTimeFormat('en',{timeZone:zone});return true;}catch{return false;}}
 export function makeReadingEvent(book,details,id){
  if(!safeId(id)||!book||!safeId(book.id)||!validReadingDay(details.date)||!timeOK(details.time))throw Error('Choose a valid date and start time.');
  const duration=Number(details.minutes);if(!Number.isInteger(duration)||duration<5||duration>480)throw Error('Choose 5 to 480 minutes.');
@@ -89,7 +132,8 @@ export function makeReadingEvent(book,details,id){
  const [h,m]=details.time.split(':').map(Number),end= h*60+m+duration;
  const endDate=addDays(details.date,Math.floor(end/1440)),endTime=String(Math.floor(end%1440/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');
  const reminder=['','0','5','10','15','30','60'].includes(String(details.reminder??''))?String(details.reminder??''):'';
- return {id,title:(book.kind==='read'?'Read · ':'Listen · ')+book.title,date:details.date,time:details.time,endDate,endTime,lastDate:endTime==='00:00'?addDays(endDate,-1):endDate,repeat,until,reminder,
+ const zone=validZone(details.reminderTimeZone)?details.reminderTimeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+ return {id,title:(book.kind==='read'?'Read · ':'Listen · ')+book.title,date:details.date,time:details.time,endDate,endTime,lastDate:endTime==='00:00'?addDays(endDate,-1):endDate,repeat,until,reminder,reminderTimeZone:zone,
   category:'personal',notes:'',source:'reading-room',readingBookId:book.id,readingKind:book.kind,readingProvider:book.provider,readingTitle:book.title,readingURL:book.url||'',readingMinutes:duration,readingRingboundId:book.ringboundId||''};
 }
 export function cleanReadingEvent(e){
@@ -98,7 +142,7 @@ export function cleanReadingEvent(e){
  if(!Number.isInteger(e.readingMinutes)||e.readingMinutes<5||e.readingMinutes>480||!['none','daily','weekly','monthly','yearly'].includes(e.repeat)||e.until&&(!validReadingDay(e.until)||e.until<e.date))return null;
  if(e.exdates&&(!Array.isArray(e.exdates)||e.exdates.length>5000||!e.exdates.every(validReadingDay)))return null;
  if(+new Date(e.endDate+'T'+e.endTime)<=+new Date(e.date+'T'+e.time))return null;
- return {id:e.id,title:str(e.title,230),date:e.date,time:e.time,endDate:e.endDate,endTime:e.endTime,lastDate:e.lastDate,repeat:e.repeat,until:e.until||'',reminder:['','0','5','10','15','30','60'].includes(String(e.reminder??''))?String(e.reminder??''):'',category:'personal',notes:'',source:'reading-room',readingBookId:e.readingBookId,readingKind:e.readingKind==='read'?'read':'listen',readingProvider:e.readingProvider,readingTitle:str(e.readingTitle,180),readingURL:e.readingURL||'',readingMinutes:e.readingMinutes,readingRingboundId:safeId(e.readingRingboundId)?e.readingRingboundId:'',...(e.exdates?.length?{exdates:[...new Set(e.exdates)]}:{}),...(e.deleted?{deleted:true}:{})};
+ return {id:e.id,title:str(e.title,230),date:e.date,time:e.time,endDate:e.endDate,endTime:e.endTime,lastDate:e.lastDate,repeat:e.repeat,until:e.until||'',reminder:['','0','5','10','15','30','60'].includes(String(e.reminder??''))?String(e.reminder??''):'',category:'personal',notes:'',source:'reading-room',readingBookId:e.readingBookId,readingKind:e.readingKind==='read'?'read':'listen',readingProvider:e.readingProvider,readingTitle:str(e.readingTitle,180),readingURL:e.readingURL||'',readingMinutes:e.readingMinutes,readingRingboundId:safeId(e.readingRingboundId)?e.readingRingboundId:'',...(validZone(e.reminderTimeZone)?{reminderTimeZone:e.reminderTimeZone}:{}),...(e.exdates?.length?{exdates:[...new Set(e.exdates)]}:{}),...(e.deleted?{deleted:true}:{})};
 }
 export const validReadingEvent=e=>!!cleanReadingEvent(e);
 export function readingUpcoming(events,from=dateKey(new Date()),days=31){

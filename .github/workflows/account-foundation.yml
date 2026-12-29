@@ -67,6 +67,7 @@ jobs:
           run_check "First-run Google and storage connections" npm run test:browser:connections
           run_check "Planning Tools library" npm run test:browser:planning-library
           run_check "Reading Room schedule, player and responsive layouts" node scripts/reading-room-browser-smoke.mjs
+          run_check "Reading Room guided adding and native share handoff" node scripts/reading-room-simple-smoke.mjs
           run_check "Reading Room offline resume" env READING_OFFLINE=1 READING_TEST_WIDTHS=390 node scripts/reading-room-browser-smoke.mjs
           run_check "Budget privacy and old-cache upgrade" node scripts/budget-privacy-upgrade-smoke.mjs
           run_check "Account privacy information" node scripts/account-privacy-browser-smoke.mjs
@@ -84,6 +85,7 @@ jobs:
           run_check "Quick Capture mobile flow" npm run test:browser:quick-capture
           run_check "Private link preview cache and metadata" node scripts/link-preview-privacy-smoke.mjs
           run_check "Private local share handover" node scripts/share-intake-private-smoke.mjs
+          run_check "Quick Notes four destination controls" node scripts/quick-notes-actions-smoke.mjs
           run_check "Packaged third-party notices" node scripts/third-party-notices-smoke.mjs
           run_check "Task completion" node scripts/task-completion-smoke.mjs
           run_check "Mobile layout" node scripts/mobile-smoke.mjs
