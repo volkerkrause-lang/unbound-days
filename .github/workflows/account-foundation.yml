@@ -22,6 +22,10 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/development/')
         timeout-minutes: 5
         run: npx playwright install chromium
+      - name: Verify private owner progress dashboard
+        if: startsWith(github.ref, 'refs/heads/development/')
+        timeout-minutes: 5
+        run: node scripts/owner-progress-browser-smoke.mjs
       - name: Verify browser regressions independently
         # The full device and audio regression suite now exceeds 20 minutes.
         timeout-minutes: 30

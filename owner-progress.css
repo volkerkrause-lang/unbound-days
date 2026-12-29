@@ -1,0 +1,13 @@
+.cover-controls .owner-progress-control{display:inline-grid;place-items:center;min-width:44px;min-height:36px;padding:5px 8px;color:#f7e2ae;background:linear-gradient(155deg,#6c8069,#264c3e);border:1px solid #cbb886;border-radius:8px;box-shadow:0 2px 4px #211c2440}
+.cover-controls .owner-progress-control[hidden]{display:none!important}
+.owner-progress{color:#302a22;display:grid;gap:14px;max-width:720px;margin:auto}
+.owner-progress-hero{padding:18px 20px 16px;border:1px solid #9f977b;border-radius:12px;background:linear-gradient(155deg,#244b3a,#17362d);color:#fff9e8;box-shadow:0 4px 12px #18352620}
+.owner-progress-kicker{font-size:10px;font-weight:700;letter-spacing:.14em;color:#e4c580;margin:0 0 7px}
+.owner-progress-hero h3{font-size:22px;margin:0;color:inherit}.owner-progress-score{font-size:48px;font-weight:750;line-height:1.2;color:#ffdf88}
+.owner-progress-meter{width:100%;height:15px;accent-color:#eac46c;display:block}.owner-progress-meter::-webkit-progress-bar{background:#ffffff35;border-radius:20px}.owner-progress-meter::-webkit-progress-value{background:#eac46c;border-radius:20px}
+.owner-progress-caption{margin:7px 0;font-weight:600}.owner-progress-meta,.owner-progress-note{font-size:12px;line-height:1.4;color:#f4e8ca;margin:7px 0 0}
+.owner-progress-filters{display:flex;gap:6px;flex-wrap:wrap}.owner-progress-filter{border:1px solid #b9ad94;border-radius:20px;background:#faf4e8;color:#37463b;padding:8px 12px;font-size:12px;min-height:38px}
+.owner-progress-filter[aria-pressed=true]{background:#315c48;color:#fff;border-color:#315c48}.owner-progress-group{border:1px solid #ded4bf;border-radius:9px;background:#fffaf0;padding:8px 12px}
+.owner-progress-group h4{margin:5px 0 8px;font-size:15px;color:#315c48}
+.owner-progress-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:start;gap:8px;border-top:1px solid #e8dfce;padding:9px 0}.owner-progress-mark{font-size:17px;font-weight:700}.owner-progress-mark.passed,.owner-progress-status.passed{color:#286a43}.owner-progress-mark.testing,.owner-progress-status.testing{color:#175ba4}.owner-progress-mark.blocked,.owner-progress-status.blocked{color:#a13428}.owner-progress-status.pending{color:#6c6153}.owner-progress-item{min-width:0;overflow-wrap:anywhere}.owner-progress-item strong{font-size:13px;line-height:1.35;display:block}.owner-progress-item small{font-size:12px;display:block;color:#685e50;margin-top:3px;line-height:1.35}.owner-progress-status{font-size:11px;font-weight:700;white-space:nowrap}
+@media(max-width:430px){.owner-progress-hero{padding:14px}.owner-progress-group{padding:6px 9px}.owner-progress-row{gap:5px;grid-template-columns:17px minmax(0,1fr) auto}}

@@ -1,8 +1,8 @@
-import {googleInsertId} from './google-event-drafts.js?v=0.4.464';
-import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.464';
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.464';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.464';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.464';
+import {googleInsertId} from './google-event-drafts.js?v=0.4.465';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.465';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.465';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.465';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.465';
 let persistent=null,independent=null,independentSelected=()=>false,persistentEnabled=false,calendarScope=()=>'',directMode=false,connectAttempt=0,restoreGeneration=0;
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
@@ -33,6 +33,15 @@ async function ensureConnection(){
 }
 let accessToken='',expires=0,client=null,backupGranted=false,tasksGranted=false,contactsGranted=false,googleAccount='',connectionGeneration=0;
 export const connected=()=>!!accessToken&&Date.now()<expires;
+// Send a live provider credential only to this exact first-party development
+// endpoint. It is never returned to UI code or saved by the tracker.
+export async function readOwnerProgress(){
+ if(globalThis.location?.origin!=='https://unbound-development.pages.dev'||!connected())return null;
+ const r=await fetch('/api/owner-progress',{method:'POST',headers:{Authorization:'Bearer '+accessToken},credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(r.status===200||r.status===503)return r.json();
+ return null;
+}
+
 export async function connect(clientId,withBackup=false,{expectedAccount='',active=()=>true}={}){
  const attempt=++connectAttempt,initialGeneration=connectionGeneration;
  const current=()=>attempt===connectAttempt&&initialGeneration===connectionGeneration&&active();
