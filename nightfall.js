@@ -1,11 +1,11 @@
-import {stopHelpNarration} from './feature-help.js?v=0.4.469';
-import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.469';
-import {createNightfallOffline} from './nightfall-offline.js?v=0.4.469';
-import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.469';
-import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.469';
+import {stopHelpNarration} from './feature-help.js?v=0.4.470';
+import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.470';
+import {createNightfallOffline} from './nightfall-offline.js?v=0.4.470';
+import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.470';
+import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.470';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stories=nightfallStories||[],sounds=nightfallSounds||[],catalogue=[...stories,...sounds],byId=new Map(catalogue.map(a=>[a.id,a]));
-const styleURL=new URL('./nightfall.css?v=0.4.469',import.meta.url).href;
+const styleURL=new URL('./nightfall.css?v=0.4.470',import.meta.url).href;
 const labels={tonight:'Tonight',stories:'Sleep Stories',sounds:'Sleep Sounds'};
 const moodOptions=[['busy','My mind is too busy'],['stressful','I’ve had a stressful day'],['comfort','I need a little comfort'],['escape','I’d like to escape somewhere'],['sleepy','I’m ready to fall asleep']];
 const formatTime=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
@@ -66,7 +66,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  }
  function status(s){message=s;if(root?.isConnected){const el=root.querySelector('[data-nf-message]');if(el){el.textContent=s;el.hidden=!s;}}}
  try{channel=new BroadcastChannel('ringbound-nightfall-playback');channel.onmessage=e=>{if(e.data?.type==='start'&&e.data.client!==client)player.stop();};}catch{}
- const claim=()=>{stopHelpNarration();try{channel?.postMessage({type:'start',client});localStorage.setItem('ringbound-nightfall-playing-tab',client+':'+Date.now());}catch{}};
+ const claim=()=>{stopHelpNarration();window.dispatchEvent(new CustomEvent('ringbound:nightfall-playing'));try{channel?.postMessage({type:'start',client});localStorage.setItem('ringbound-nightfall-playing-tab',client+':'+Date.now());}catch{}};
  window.addEventListener('storage',e=>{if(e.key==='ringbound-nightfall-playing-tab'&&e.newValue&&!e.newValue.startsWith(client+':'))player.stop();});
  const player=createNightfallPlayer({onChange:s=>updatePlayback(s),onError:status,onPlaying:recordHistory,claim});
  function configure(){player.setMaster(prefs.master);player.setStoryGain(prefs.storyGain);player.setTimer('story',prefs.timers.story);player.setTimer('sound',prefs.timers.sound);}
@@ -238,6 +238,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  }
  document.addEventListener('keydown',e=>{if(dark&&e.key==='Escape'){e.preventDefault();hideBlack();}if(dark&&e.key==='Tab'){e.preventDefault();overlay?.querySelector('button').focus();}});
  window.addEventListener('ringbound:help-playing',()=>player.stop());
+ window.addEventListener('ringbound:reading-playing',()=>player.stop());
  document.addEventListener('visibilitychange',()=>{player.reconcile();if(!document.hidden&&prefs.syncEnabled)queueSync();});
  window.addEventListener('online',()=>{if(prefs.syncEnabled)queueSync();});
  window.addEventListener('pageshow',()=>player.reconcile());

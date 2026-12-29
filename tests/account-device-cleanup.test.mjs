@@ -10,11 +10,13 @@ test('cleanup requires a signed-in UUID and targets only exact account-scoped re
  for(const [db,,owns] of p.stores){
   if(db.includes('desk-images')){assert.equal(db,'unbound-desk-images-v2:'+a);continue;}
   let ak,bk;if(db==='unbound-days-recovery'){ak=a+'-recovery';bk=b+'-recovery';}
-  else if(db.includes('plant-media')){ak=a+':image:fake';bk=b+':image:fake';}
+  else if(db.includes('plant-media')||db.includes('reading-room-media')){ak=a+':image:fake';bk=b+':image:fake';}
   else if(db.includes('calendar-cache')){ak=JSON.stringify([1,A,'fake']);bk=JSON.stringify([1,B,'fake']);}
   else {ak=JSON.stringify([a,'fake']);bk=JSON.stringify([b,'fake']);}
   assert.equal(owns(ak),true,db);assert.equal(owns(bk),false,db);assert.equal(owns('legacy'),false,db);
  }
+ const garden=p.stores.find(([db])=>db==='ringbound-plant-media-v1')[2];
+ assert.equal(garden('reading-room:'+a+':sync'),true);assert.equal(garden('reading-room:'+b+':sync'),false);
  assert.equal(p.sessionKey('unbound-dropbox-oauth',JSON.stringify({scope:a})),true);
  assert.equal(p.sessionKey('unbound-dropbox-oauth',JSON.stringify({scope:b})),false);
 });

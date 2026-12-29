@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">
+ <defs>
+  <linearGradient id="bg" x2=".9" y2="1"><stop stop-color="#173a39"/><stop offset="1" stop-color="#547d71"/></linearGradient>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#d2a36b"/><stop offset=".23" stop-color="#987047"/><stop offset="1" stop-color="#583928"/></linearGradient>
+  <linearGradient id="cloth" x1="0" x2="1"><stop stop-color="#fff" stop-opacity=".18"/><stop offset=".12" stop-color="#000" stop-opacity=".16"/><stop offset=".22" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".13"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffd991" stop-opacity=".72"/><stop offset="1" stop-color="#ffd991" stop-opacity="0"/></radialGradient>
+  <filter id="shadow"><feDropShadow dx="4" dy="8" stdDeviation="8" flood-color="#102622" flood-opacity=".55"/></filter>
+ </defs>
+ <rect width="640" height="640" rx="38" fill="url(#bg)"/>
+ <ellipse cx="470" cy="142" rx="220" ry="195" fill="url(#glow)"/>
+ <path d="M52 570V95q268-52 536 0v475" fill="none" stroke="#bd985a" stroke-opacity=".44" stroke-width="5"/>
+ <rect x="49" y="512" width="542" height="30" rx="7" fill="url(#wood)" filter="url(#shadow)"/>
+ <g filter="url(#shadow)">
+  <g transform="translate(80 205)"><rect width="67" height="306" rx="8" fill="#963b42"/><rect width="67" height="306" rx="8" fill="url(#cloth)"/><path d="M7 23h53M7 41h53M7 269h53M7 288h53" stroke="#e3bb6f" stroke-width="3"/><path d="M33 88v116" stroke="#e5c58e" stroke-width="2"/><circle cx="33.5" cy="147" r="14" fill="none" stroke="#efd094" stroke-width="2"/></g>
+  <g transform="translate(152 158)"><rect width="76" height="353" rx="7" fill="#c08a3e"/><rect width="76" height="353" rx="7" fill="url(#cloth)"/><path d="M9 24h58M9 44h58M9 311h58M9 330h58" stroke="#6a4226" stroke-width="3"/><path d="M22 84h32v180H22z" fill="none" stroke="#f3dca0" stroke-width="2"/><path d="m38 128 14 25-14 25-14-25z" fill="#f7d799"/></g>
+  <g transform="translate(235 190)"><rect width="58" height="321" rx="6" fill="#4e7188"/><rect width="58" height="321" rx="6" fill="url(#cloth)"/><path d="M8 20h42M8 288h42M8 306h42" stroke="#c9dce3" stroke-width="3"/><path d="M15 74h28v168H15z" fill="none" stroke="#c5d9d9" stroke-width="2"/><circle cx="29" cy="157" r="10" fill="#d2b675"/></g>
+  <g transform="translate(302 136)"><rect width="114" height="375" rx="10" fill="#2d3e65"/><rect width="114" height="375" rx="10" fill="url(#cloth)"/><path d="M13 24h88M13 46h88M13 330h88M13 351h88" stroke="#e3b96c" stroke-width="3"/><rect x="17" y="68" width="80" height="228" rx="6" fill="none" stroke="#d9b577" stroke-width="2.5"/><path d="M57 153c-13-8-25-8-35-3v41c12-5 24-4 35 3 11-7 23-8 35-3v-41c-10-5-22-5-35 3Zm0 0v41" fill="none" stroke="#ead09c" stroke-width="3"/></g>
+  <g transform="translate(427 217) rotate(-10 48 147)"><rect width="83" height="294" rx="8" fill="#80628a"/><rect width="83" height="294" rx="8" fill="url(#cloth)"/><path d="M10 19h63M10 35h63M10 256h63M10 274h63" stroke="#e5cc9a" stroke-width="3"/><path d="M22 76h39v132H22z" fill="none" stroke="#cfb786" stroke-width="2"/></g>
+ </g>
+ <g transform="translate(393 80)" filter="url(#shadow)"><path d="M0 96V79a75 75 0 0 1 150 0v17" fill="none" stroke="#d4a25a" stroke-width="16" stroke-linecap="round"/><path d="M0 96V79a75 75 0 0 1 150 0v17" fill="none" stroke="#4d3222" stroke-width="9" stroke-linecap="round"/><rect x="-12" y="79" width="43" height="82" rx="17" fill="#e7c389" stroke="#764b2f" stroke-width="7"/><rect x="119" y="79" width="43" height="82" rx="17" fill="#e7c389" stroke="#764b2f" stroke-width="7"/><rect x="-7" y="89" width="29" height="63" rx="12" fill="#3c342f"/><rect x="128" y="89" width="29" height="63" rx="12" fill="#3c342f"/></g>
+ <rect x="65" y="542" width="510" height="8" rx="4" fill="#dab17c" opacity=".4"/>
+ <text x="320" y="598" text-anchor="middle" fill="#f4dfba" font-family="Georgia,serif" font-size="27" letter-spacing="3">THE READING ROOM</text>
+</svg>

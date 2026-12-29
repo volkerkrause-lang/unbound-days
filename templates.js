@@ -1281,6 +1281,7 @@ export const plannerIcons = {
     '<path d="M12 6.4C9.6 4.5 6.9 4.3 3.5 5.3v13.2c3.4-1 6.1-.8 8.5 1.1 2.4-1.9 5.1-2.1 8.5-1.1V5.3c-3.4-1-6.1-.8-8.5 1.1Zm0 0v13.2M6.4 9h2.8m6 0H18M6.4 12h2.8m6 0H18"/>',
 };
 export const plannerCatalogueTools = {
+  'reading-room': {title:'Reading Room',summary:'Your personal bookshelf: schedule e-books and audiobooks, keep progress and continue where you left off.',mode:'reading-room',search:'reading audiobook kindle audible spotify apple books google play books libby library book chapter listen novel ebook',picture:'./assets/planner-art/reading-room.webp'},
   meditation: {title:'Meditation', summary:'A quiet space for guided practice, beginner lessons, breathing and mindful routines.', mode:'meditation', search:'mindfulness meditate breathing calm focus wellbeing quiet meditation timer relaxing guided body scan',picture:'./assets/planner-art/meditation.webp'},
   nightfall: {title:'Nightfall', summary:'Sleep stories, soothing soundscapes and a gentle evening routine.', mode:'nightfall', search:'sleep bedtime rest relaxation sound rain meditation stories night no stress',picture:'./assets/planner-art/nightfall.webp'},
   diary: { title:'Diary', summary:'A personal journal for memories, intentions, reflections and photos.', mode:'diary', search:'journal diary memories writing reflection daily notes mood gratitude' },
@@ -1373,6 +1374,7 @@ const categoryDefinitions = [
   ['planning', 'Planning & Projects'],
 ];
 const applicationPlacement = {
+  'reading-room': ['learning',['planning'],'reading books audiobooks listen schedule reading list library chapter ebook commute'],
   meditation: ['health', ['learning'], 'meditate meditation mindfulness breathing focus calm stress relaxation timer self compassion guided practice wellbeing'],
   nightfall: ['health', [], 'sleep stories sleep sounds relax unwind rest ambience timer nighttime bedtime'],
   diary: ['planning', [], 'journal diary memories reflection gratitude daily writing mood'],

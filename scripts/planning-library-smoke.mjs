@@ -15,15 +15,18 @@ try{
   const open=async()=>{await page.goto(url,{waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().waitFor();if(firstOpen){assert.equal(artRequests.length,0,'fresh closed cover does not request library artwork');firstOpen=false;}await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('.planner-library').waitFor();};
   await open();
   const root=page.locator('#planner-catalogue'),cards=root.locator('[data-library-open]');
-  assert.equal(await cards.count(),17);assert.equal(await root.locator('.library-filter').count(),8);
-  assert.equal(await root.locator('.library-tool-picture').count(),15);
+  assert.equal(await cards.count(),18);assert.equal(await root.locator('.library-filter').count(),8);
+  assert.equal(await root.locator('.library-tool-picture').count(),16);
   assert.equal(await root.locator('.library-shortcuts').count(),0);
   assert.equal(await page.locator('[data-library-saved]').getAttribute('open'),null);
   for(const tool of availableApplications.filter(t=>t.picture)){
     const img=root.locator('[data-library-open="'+tool.id+'"] img');
     assert.match(await img.getAttribute('src'),/assets\/planner-art\//);
     await img.scrollIntoViewIfNeeded();
-    await img.evaluate(el=>el.decode());
+    // Lazy images may not yet have currentSrc immediately after scrolling.
+    // Wait for the actual decoded asset, not a fixed delay or a forced load.
+    await page.waitForFunction(id=>{const el=document.querySelector('[data-library-open="'+id+'"] img');return el?.complete&&el.naturalWidth>0;},tool.id,{timeout:10000});
+    try{await img.evaluate(el=>el.decode());}catch(error){throw Error(tool.id+": "+(await img.getAttribute("src"))+" failed to decode. "+failed.join(", "),{cause:error});}
     assert.ok(await img.evaluate(el=>el.naturalWidth>=400&&el.naturalHeight>=400&&getComputedStyle(el).objectFit==='contain'),tool.id);
   }
   await page.locator('.planner-library').scrollIntoViewIfNeeded();
@@ -59,7 +62,7 @@ try{
   // Verify all other entry points in one full desktop run. The fixture deliberately
   // uses a fresh guest notebook; real account credentials are never read.
   if(width===1440){
-   const checks={meditation:'.meditation[data-meditation] .md-hero',nightfall:'.nightfall[data-nightfall] .nf-welcome',diary:'.rb-personal-diary .rb-book-cover',gym:'.gym-planner','pack-go':'.pack-go','moving-planner':'.moving-planner,.move-v2,.move-planner','household-budget':'.budget-planner','meal-week':'.meal-planner','shopping-list':'.shopping-sheet','savings-finder':'.savings-finder','learning-trainer':'[data-learning-sheet]','diy-workshop':'.diy-workshop','travel-planner':'.travel-planner',custom:'.custom-library'};
+   const checks={'reading-room':'.reading-room .rr-banner',meditation:'.meditation[data-meditation] .md-hero',nightfall:'.nightfall[data-nightfall] .nf-welcome',diary:'.rb-personal-diary .rb-book-cover',gym:'.gym-planner','pack-go':'.pack-go','moving-planner':'.moving-planner,.move-v2,.move-planner','household-budget':'.budget-planner','meal-week':'.meal-planner','shopping-list':'.shopping-sheet','savings-finder':'.savings-finder','learning-trainer':'[data-learning-sheet]','diy-workshop':'.diy-workshop','travel-planner':'.travel-planner',custom:'.custom-library'};
    for(const tool of availableApplications.filter(t=>!['verdant','survey-studio','shared-notes'].includes(t.id))){
       await page.locator('.section-tabs [data-section=goals]').click();
       await root.locator('[data-library-open="'+tool.id+'"]').click();
