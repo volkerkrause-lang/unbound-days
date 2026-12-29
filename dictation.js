@@ -1,4 +1,4 @@
-import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.471';
+import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.472';
 const owners=new WeakMap();
 export function pageDictation(){return owners.get(document);}
 // WebKit bug 321436: repeated speech-recognition runs on iOS/iPadOS may
@@ -179,5 +179,5 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
  }else launch(op,id,Constructor);
  }
  document.addEventListener('beforeinput',e=>{if(!writing&&session?.field===e.target)stop();},{capture:true,signal});document.addEventListener('input',e=>{if(!writing&&review?.field===e.target){stop();update();}},{capture:true,signal});document.addEventListener('selectionchange',()=>{if(review&&!session)update();},{signal});document.addEventListener('focusin',e=>{if(review&&e.target!==review.field&&!review.button?.contains(e.target)&&!review.toolbarHost?.contains?.(e.target)&&!review.focusScope?.contains?.(e.target)&&!toolbar?.contains(e.target))dismiss();},{signal});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stop();},{signal});
- const api={start,stop,dismiss,warmIfPreviouslyUsed,dismissField(field){if(review?.field===field)dismiss();},dismissWithin(root){if(review&&root.contains(review.field))dismiss();},destroy(){dismiss();if(releasing){clearTimeout(releasing.timer);releasing.r.onend=null;releasing=null;}controller.abort();LocalEngine?.releaseIdle?.();if(owners.get(document)===api)owners.delete(document);}};owners.set(document,api);return api;
+ const api={start,stop,dismiss,warmIfPreviouslyUsed,isWritingField(field){return writing&&review?.field===field&&valid(review);},dismissField(field){if(review?.field===field)dismiss();},dismissWithin(root){if(review&&root.contains(review.field))dismiss();},destroy(){dismiss();if(releasing){clearTimeout(releasing.timer);releasing.r.onend=null;releasing=null;}controller.abort();LocalEngine?.releaseIdle?.();if(owners.get(document)===api)owners.delete(document);}};owners.set(document,api);return api;
 }
