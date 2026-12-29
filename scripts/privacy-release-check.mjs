@@ -10,7 +10,11 @@ const credentialPatterns=[
  ['private key',/-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/],
  ['GitHub access token',/\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/],
  ['Google API key',/\bAIza[0-9A-Za-z_-]{35}\b/],
+ ['Google OAuth client secret',/\bGOCSPX-[A-Za-z0-9_-]{20,}/],
+ ['Google OAuth refresh token',/\b1\/\/[A-Za-z0-9_-]{25,}/],
+ ['Google OAuth access token',/\bya29\.[A-Za-z0-9_-]{25,}/],
  ['Stripe secret',/\b(?:sk|rk)_(?:live|test)_[0-9A-Za-z]{20,}\b/],
+ ['Stripe webhook signing secret',/\bwhsec_[A-Za-z0-9]{20,}/],
  ['Supabase secret key',/\bsb_secret_[A-Za-z0-9_-]{20,}\b/],
  ['AWS access key ID',/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/],
 ];

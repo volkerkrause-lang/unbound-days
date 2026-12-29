@@ -4,7 +4,7 @@ No real user records, financial figures, diary text, appointments, photos, crede
 
 Every commit and push from the development checkout should also be checked against the exact staged files or Git commit tree before publishing; install the private pre-commit and pre-push hooks on every authorised development computer. Do not bypass them. After a history cleanup, old development histories must never be pushed or merged back.
 
-Every development and production build must pass the automated privacy tripwire before creating publishable output. It checks the exact neutral budget starter, tracked file names, common credential signatures and privileged Supabase keys. It is intentionally conservative; findings identify only the affected file and rule, never the matched secret. It cannot recognise all personal data, especially photographs, audio and arbitrary text. Review every new content asset and changed file for real personal information before committing.
+Every development and production build must pass the automated privacy tripwire before creating publishable output. It checks the exact neutral budget starter, tracked file names, common credential signatures (including Google OAuth client, access and refresh tokens, Stripe webhook signing secrets) and privileged Supabase keys. It is intentionally conservative; findings identify only the affected file and rule, never the matched secret. It cannot recognise all personal data, especially photographs, audio and arbitrary text. Review every new content asset and changed file for real personal information before committing.
 
 For commercial readiness:
 - Keep development, staging and production accounts and storage separate. Use minimum scopes and privileges.

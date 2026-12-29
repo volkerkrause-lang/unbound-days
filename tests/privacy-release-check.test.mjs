@@ -16,3 +16,19 @@ test('potential secrets block release without printing their values',()=>{
  const anon=Buffer.from(JSON.stringify({role:'anon'})).toString('base64url');
  assert.deepEqual(inspectContent('example.js','eyJsynthetic'+'.'+anon+'.synthetic'),[]);
 });
+
+test('Google OAuth and Stripe webhook credential shapes are detected without exposing values',()=>{
+ const suffix='x'.repeat(32);
+ const cases=[
+  ['Google OAuth client secret','GOC'+'SPX-'+suffix],
+  ['Google OAuth refresh token','1'+'//'+suffix],
+  ['Google OAuth access token','ya'+'29.'+suffix],
+  ['Stripe webhook signing secret','wh'+'sec_'+suffix],
+ ];
+ for(const [label,synthetic] of cases){
+  assert.deepEqual(inspectContent('config.js',JSON.stringify({credential:synthetic})),[label]);
+  assert.deepEqual(inspectContent('config.js','Bearer '+synthetic),[label]);
+ }
+ assert.deepEqual(inspectContent('config.js','RINGBOUND_GOOGLE_CLIENT_SECRET STRIPE_WEBHOOK_SECRET google-client.apps.googleusercontent.com'),[]);
+ assert.deepEqual(inspectContent('docs.md',['GOC'+'SPX-','1'+'//','ya'+'29.','wh'+'sec_'].join(' ')),[]);
+});
