@@ -106,7 +106,11 @@ export function createBackgroundReminderController({scope,getToken,getRecords,st
    local.enabled=false;try{persist()}catch{}
   }
   if(remote)devices=devices.filter(d=>d.id!==deviceId);
-  tell(remote&&unsubscribed?'Device disconnected.':unsubscribed?'Disconnected on this browser. Server cleanup will follow when delivery fails.':'Could not disconnect fully. Turn off notifications in your device settings.');
+  if(deviceId!==local.deviceId){
+   tell(remote?'Device disconnected.':'Could not remove that device from the server. Check your connection and try again.');
+   return remote;
+  }
+  tell(remote&&unsubscribed?'Device disconnected.':unsubscribed?'Disconnected on this browser. Server cleanup is not confirmed; reconnect and remove this device when online.':remote?'Server delivery disabled. Turn off browser notifications in your device settings as well.':'Could not disconnect fully. Turn off notifications in your device settings.');
   return remote||unsubscribed;
  }
  async function updatePrefs(prefs){

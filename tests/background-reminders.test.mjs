@@ -64,3 +64,25 @@ test('minimal reminder projection includes existing recurrence, exceptions and c
  const result=reminderProjection([{id:'one',source:'notebook-reminder',date:day,time:'10:00',repeat:'weekly',title:'Fixture',reminder:'0',exdates:['2099-01-09']},{id:'two',source:'appointment',date:day,time:'10:00',title:'Must not send'}],{'reminder-status:one:2099-01-16':'completed','diary:fixture':'Must not send'},'Europe/London');
  assert.equal(result.length,1);assert.deepEqual(result[0].skip,['2099-01-09','2099-01-16']);assert.equal(result[0].zone,'Europe/London');
 });
+
+test('remote device removal does not claim success when the server is unreachable',async()=>{
+ const {createBackgroundReminderController}=await import('../background-reminders.js');
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const notification={permission:'granted'},nav={serviceWorker:{ready:Promise.resolve({pushManager:{getSubscription:async()=>null}})},onLine:true};
+ let fail=true;
+ const controller=createBackgroundReminderController({scope:'remote-device-fixture',getToken:async()=>'*synthetic*',getRecords:()=>[],storage,nav,notification,secure:true,pushSupported:true,origin:'https://unbound-development.pages.dev',fetcher:async(_url,init)=>{
+  const b=JSON.parse(init.body);
+  if(b.action==='config')return new Response(JSON.stringify({ok:true,publicKey:'A'.repeat(87)}));
+  if(b.action==='list')return new Response(JSON.stringify({ok:true,devices:[{id:'other-phone',preferences:{enabled:true}}]}));
+  if(fail)throw Error('offline');
+  return new Response(JSON.stringify({ok:true}));
+ }});
+ await controller.check();
+ assert.equal(await controller.remove('other-phone'),false);
+ assert.equal(controller.state().devices.length,1);
+ assert.match(controller.state().message,/Could not remove that device/);
+ fail=false;
+ assert.equal(await controller.remove('other-phone'),true);
+ assert.equal(controller.state().devices.length,0);
+ assert.equal(controller.state().message,'Device disconnected.');
+});

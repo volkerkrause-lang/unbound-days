@@ -1,4 +1,4 @@
-import { normaliseShareUrl, shareSource } from './quick-capture.js?v=0.4.467';
+import { normaliseShareUrl, shareSource } from './quick-capture.js?v=0.4.468';
 
 export function videoInfo(value) {
   const safe = normaliseShareUrl(value);

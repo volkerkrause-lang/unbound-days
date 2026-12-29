@@ -1,6 +1,6 @@
 // Original Ringbound educational material, not copied from another app.
 // General wellbeing, not diagnosis or a treatment programme.
-import {courseLessons,lessonDurationSeconds,lessonVideoPrompt} from './meditation-course.js?v=0.4.467';
+import {courseLessons,lessonDurationSeconds,lessonVideoPrompt} from './meditation-course.js?v=0.4.468';
 export const meditationLessons=courseLessons.map(l=>({...l,time:lessonDurationSeconds(l)+' sec',text:l.blocks.map(b=>b.text).join(' '),prompt:lessonVideoPrompt(l)}));
 export const meditationSessions=[
  {id:'first',title:'A gentle beginning',category:'Beginner',minutes:3,image:'sun',description:'A welcoming first practice, with no pressure to feel a particular way.',cues:['Find a comfortable place. Let your eyes rest open or closed.','Notice the support underneath you. There is nothing to solve right now.','Choose an anchor: a natural breath, the feeling of your feet, or a sound.','When thoughts appear, notice them and gently return.','Feel the room around you. When you are ready, let the practice end.']},

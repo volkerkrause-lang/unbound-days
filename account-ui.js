@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.467';
-import * as Accounts from './accounts.js?v=0.4.467';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.467';
-import {accountConfig} from './account-config.js?v=0.4.467';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.467';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.467';
-import {resolveConflict} from './sync.js?v=0.4.467';
+import {settingsHeading} from './feature-help.js?v=0.4.468';
+import * as Accounts from './accounts.js?v=0.4.468';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.468';
+import {accountConfig} from './account-config.js?v=0.4.468';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.468';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.468';
+import {resolveConflict} from './sync.js?v=0.4.468';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
