@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import path from 'node:path';import {mkdtemp,readFile,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {bundledPackageRoots,writeThirdPartyNotices} from '../scripts/third-party-notices.mjs';
+const meta={outputs:{bundle:{inputs:{'node_modules/@supabase/supabase-js/dist/index.js':{bytesInOutput:23},'node_modules/tslib/tslib.js':{bytesInOutput:5},'node_modules/unused/index.js':{bytesInOutput:0},'app.js':{bytesInOutput:50}}}}};
+test('bundled notices use actual contributing package paths and retain individual runtime licences',async()=>{
+ assert.deepEqual(bundledPackageRoots([meta]),[path.resolve('node_modules/@supabase/supabase-js'),path.resolve('node_modules/tslib')]);
+ const dir=await mkdtemp(path.join(tmpdir(),'ringbound-notices-'));try{const target=path.join(dir,'notices.txt'),names=await writeThirdPartyNotices([meta],target),text=await readFile(target,'utf8');assert(names.some(n=>n.startsWith('@supabase/supabase-js@')));assert(names.some(n=>n.startsWith('tslib@')));assert(!names.some(n=>n.startsWith('unused@')));assert.match(text,/Tesseract prebuilt worker companion notices/);assert.match(text,/ieee754/);assert.match(text,/ODbL/);assert.match(text,/SIL OPEN FONT LICENSE/i);}finally{await rm(dir,{recursive:true,force:true});}
+});

@@ -17,7 +17,7 @@ export const REQUIRED_ASSETS = Object.freeze([
   'manifest.webmanifest', 'quick-capture.webmanifest',
   'assets/recipe-thai-red-curry-paste.jpg', 'assets/planner-art/verdant.svg','assets/planner-art/verdant.webp','assets/plants/poinsettia.jpg','assets/plants/poinsettia-thumb.jpg','assets/plants/flaming-katy.jpg','assets/plants/flaming-katy-thumb.jpg', 'assets/icon-leather.svg', 'assets/icon-leather-192.png', 'assets/icon-leather-512.png', 'assets/caveat.ttf',
   'data/countries.json', 'data/destination-stories.json', 'data/weather-cities.json?v=1',
-  'pdf.worker.min.mjs',
+  'pdf.worker.min.mjs', 'third-party-notices.txt',
 ]);
 
 const ROOT = 'https://unbound-build.invalid/unbound-days/';

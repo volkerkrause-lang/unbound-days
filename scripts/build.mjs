@@ -6,6 +6,9 @@ import {verifyPrivacyRelease} from './privacy-release-check.mjs';
 import {assembleStreamingSpeech} from './assemble-streaming-speech.mjs';
 import {assemblePrivateSpeechModel} from './assemble-private-speech-model.mjs';
 import {externalizeApprovedAudio} from './externalize-approved-audio.mjs';
+import {writeThirdPartyNotices} from './third-party-notices.mjs';
+const bundleMetafiles=[];
+async function bundle(options){const result=await build({...options,metafile:true});bundleMetafiles.push(result.metafile);return result;}
 
 verifyPrivacyRelease();
 const {version}=JSON.parse(await readFile('package.json','utf8'));
@@ -13,9 +16,9 @@ const graph=await sourceRelease('.',version);
 // Only the generated output directory is removed, never source or notebook storage.
 await rm('_site',{recursive:true,force:true});
 await mkdir('_site',{recursive:true});
-await build({entryPoints:['sdk.js'],outfile:'_site/supabase-client.js',bundle:true,format:'esm',platform:'browser',minify:true});
-await build({entryPoints:['travel-document-extractor.js'],outfile:'_site/travel-extractor.js',bundle:true,format:'esm',platform:'browser',minify:true});
-await build({entryPoints:['survey-qr.js'],outfile:'_site/survey-qr.js',bundle:true,format:'esm',platform:'browser',minify:true,banner:{js:'/*! QR Code Generator: copyright 2009 Kazuhiko Arase, MIT. See THIRD_PARTY_SURVEY_QR.md. */'}});
+await bundle({entryPoints:['sdk.js'],outfile:'_site/supabase-client.js',bundle:true,format:'esm',platform:'browser',minify:true});
+await bundle({entryPoints:['travel-document-extractor.js'],outfile:'_site/travel-extractor.js',bundle:true,format:'esm',platform:'browser',minify:true});
+await bundle({entryPoints:['survey-qr.js'],outfile:'_site/survey-qr.js',bundle:true,format:'esm',platform:'browser',minify:true,banner:{js:'/*! QR Code Generator: copyright 2009 Kazuhiko Arase, MIT. See THIRD_PARTY_SURVEY_QR.md. */'}});
 await copyFile('docs/THIRD_PARTY_SURVEY_QR.md','_site/THIRD_PARTY_SURVEY_QR.md');
 // Private speech is optional and intentionally excluded from install-time
 // service-worker precaching. The public model weights are separate, compressed assets.
@@ -24,7 +27,7 @@ await copyFile('speech-capture-worklet.js','_site/speech/capture-worklet.js');
 await assembleStreamingSpeech('_site/speech/vosk');
 await copyFile('docs/VOSK_APACHE_2_LICENSE.txt','_site/speech/vosk/LICENSE.txt');
 await assemblePrivateSpeechModel('speech-model','_site/speech/models/Xenova/whisper-tiny.en');
-await build({entryPoints:['local-speech-worker.mjs'],outfile:'_site/speech/runtime-worker.mjs',bundle:true,format:'esm',platform:'browser',minify:true});
+await bundle({entryPoints:['local-speech-worker.mjs'],outfile:'_site/speech/runtime-worker.mjs',bundle:true,format:'esm',platform:'browser',minify:true});
 for(const entry of ['ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs']){
  const source='node_modules/onnxruntime-web/dist/'+entry;
  if((await stat(source)).size>25*1024*1024)throw Error('Speech CPU runtime exceeds Pages asset size limit');
@@ -38,6 +41,7 @@ await mkdir('_site/ocr/lang',{recursive:true});
 await mkdir('_site/ocr',{recursive:true});
 await Promise.all([
  copyFile('node_modules/tesseract.js/dist/worker.min.js','_site/ocr/worker.min.js'),
+ copyFile('node_modules/tesseract.js/dist/worker.min.js.LICENSE.txt','_site/ocr/worker.min.js.LICENSE.txt'),
  copyFile('node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js','_site/ocr/tesseract-core-lstm.wasm.js'),
  copyFile('node_modules/tesseract.js-core/tesseract-core-lstm.wasm','_site/ocr/tesseract-core-lstm.wasm'),
  copyFile('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz','_site/ocr/lang/eng.traineddata.gz'),
@@ -47,6 +51,7 @@ await Promise.all([
  copyFile('node_modules/pdfjs-dist/LICENSE','_site/PDFJS-LICENSE'),
  copyFile('docs/THIRD_PARTY_TRAVEL_DOCUMENT_EXTRACTION.md','_site/THIRD_PARTY_TRAVEL_DOCUMENT_EXTRACTION.md')
 ]);
+await writeThirdPartyNotices(bundleMetafiles,'_site/third-party-notices.txt');
 // Package exactly the discovered source graph. This automatically includes
 // newly linked module/styles and all root HTML entry points.
 let sourceBytes=0,packagedBytes=0;
