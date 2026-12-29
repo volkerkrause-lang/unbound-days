@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.461';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.462';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
@@ -37,6 +37,13 @@ export function shareSource(value) {
   const safe = normaliseShareUrl(value);
   if (!safe) return '';
   try { return new URL(safe).hostname.replace(/^www\./iu, ''); } catch { return ''; }
+}
+
+export function localShareParameters(hash){
+  const prefix='#ringboundShare&';
+  if(typeof hash!=='string'||!hash.startsWith(prefix)||hash.length>128*1024)return null;
+  const params=new URLSearchParams(hash.slice(prefix.length));
+  return ['title','text','url'].some(key=>params.has(key))?params:null;
 }
 
 export function parseShareTarget(params) {

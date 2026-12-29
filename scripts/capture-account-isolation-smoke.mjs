@@ -28,6 +28,15 @@ try{
    assert.ok(!await page.getByText('Fictional ownerless shared item',{exact:false}).isVisible());
   }
   await check(A,'Fictional Alpha');await check(B,'Fictional Beta');await check(A,'Fictional Alpha');
+  // A newly delivered fragment must be moved into the current account's tab
+  // session before removing the URL; the next account must never see it.
+  const share=new URL('?saveToIdeas=1#ringboundShare&'+new URLSearchParams({title:'Fictional Alpha share',text:'Fictional Alpha private handoff',url:'https://example.org/?access_token=synthetic'}),origin);
+  await page.goto(share.href);await page.locator('#modal[open] .quick-capture').waitFor();assert.equal(await page.locator('[data-qc-text]').inputValue(),'Fictional Alpha private handoff');assert.equal(new URL(page.url()).hash,'');
+  await page.goto(new URL('capture-fixture.html',origin).href);
+  assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k+'-save-to-ideas-intake')).text,scope(A)),'Fictional Alpha private handoff');
+  await check(B,'Fictional Beta');assert.ok(!await page.getByText('Fictional Alpha share',{exact:false}).isVisible());
+  await page.goto(new URL('capture-fixture.html',origin).href);active=A;await page.evaluate(({sessionKey,value})=>localStorage.setItem(sessionKey,JSON.stringify(value)),{sessionKey,value:session(A)});
+  await page.goto(origin.href);await page.locator('#modal[open] .quick-capture').waitFor();assert.equal(await page.locator('[data-qc-text]').inputValue(),'Fictional Alpha private handoff');
   await page.goto(new URL('capture-fixture.html',origin).href);
   const kept=await page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('unbound-quick-capture',1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});const draft=await new Promise((resolve,reject)=>{const req=db.transaction('drafts','readonly').objectStore('drafts').get('capture');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();return draft?.text;});
   assert.equal(kept,'Fictional ownerless draft');assert.deepEqual(errors,[]);await context.close();console.log(name+' · drafts A → B → A; legacy draft and shared payload not exposed');

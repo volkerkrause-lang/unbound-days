@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normaliseShareUrl,parseShareTarget,shareSource} from '../quick-capture.js';
+import {normaliseShareUrl,parseShareTarget,shareSource,localShareParameters} from '../quick-capture.js';
 
 test('share target keeps the browser title, safe URL and optional comment',()=>{
  const result=parseShareTarget(new URLSearchParams({title:'A useful article',text:'Worth reading',url:'https://example.org/story?ref=share'}));
@@ -37,4 +37,11 @@ test('main PWA share target is separate from the Quick Notes shortcut',async()=>
  assert.equal(manifest.shortcuts.find(item=>item.name==='Quick Notes').url,'./?quickCapture=1');
  assert.equal(manifest.share_target.action,'./?saveToIdeas=1');
  assert.deepEqual(manifest.share_target.params,{title:'title',text:'text',url:'url'});
+});
+
+
+test('local handoff parses only its labelled fragment and does not alter legitimate link text',()=>{
+ const params=new URLSearchParams({title:'Synthetic note',text:'A thought',url:'https://example.org/path?x=1#part'});
+ assert.deepEqual(parseShareTarget(localShareParameters('#ringboundShare&'+params)),parseShareTarget(params));
+ assert.equal(localShareParameters('#other'),null);assert.equal(localShareParameters('#ringboundShare&'+'x'.repeat(131073)),null);
 });

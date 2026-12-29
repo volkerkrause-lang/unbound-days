@@ -8,6 +8,6 @@ test('static release headers retain explicit browser security boundaries',async(
  assert.deepEqual(csp['default-src'],["'self'"]);assert.deepEqual(csp['object-src'],["'none'"]);assert.deepEqual(csp['frame-ancestors'],["'none'"]);
  assert(!csp['script-src'].includes("'unsafe-inline'"));assert(!csp['script-src'].includes("'unsafe-eval'"));assert(!csp['script-src'].includes('*'));
  assert.equal(headers['x-frame-options'],'DENY');assert.equal(headers['x-content-type-options'],'nosniff');
- assert.equal(headers['strict-transport-security'],'max-age=86400');assert.equal(headers['referrer-policy'],'strict-origin-when-cross-origin');
+ assert.equal(headers['strict-transport-security'],'max-age=86400');assert.equal(headers['referrer-policy'],'strict-origin');
  assert.equal(headers['permissions-policy'],'camera=(self), geolocation=(self), microphone=(self)');
 });
