@@ -113,4 +113,10 @@ export async function reminderApi(request,env,{now=Date.now(),verify=verifyRemin
   return err(400,'Unsupported action');
  }catch{/* Never leak database, token, title, endpoint or key information. */return err(400,'Reminder request could not be saved. Review the settings and try again.')}
 }
-export const onRequest=({request,env})=>reminderApi(request,env);
+// Pages uses a private service binding. All delivery keys stay in the
+// isolated scheduler Worker, not the Pages build environment.
+export async function onRequest({request,env}){
+ if(new URL(request.url).origin!==ORIGIN||request.method!=='POST'||request.headers.get('Origin')!==ORIGIN||env.RINGBOUND_REMINDERS_ENABLED!=='true'||!env.RINGBOUND_REMINDERS_SERVICE)
+  return err(404,'Background service unavailable');
+ try{return await env.RINGBOUND_REMINDERS_SERVICE.fetch(request)}catch{return err(503,'Background service unavailable')}
+}

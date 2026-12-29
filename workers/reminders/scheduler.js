@@ -1,5 +1,6 @@
 import {nextOccurrence,quietDelivery,unseal,validateSubscription,hash} from '../../functions/lib/reminder-model.js';
 import {buildPushPayload} from '@block65/webcrypto-web-push';
+import {reminderApi} from '../../functions/api/reminders.js';
 const ttl=86400000,limit=8;
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const rows=async stmt=>(await stmt.all()).results||[];
@@ -70,6 +71,6 @@ export async function runScheduler(env,{now=Date.now(),send=sendPush}={}){
  return {enabled:true,enqueued,accepted,invalid};
 }
 export default {
- fetch(){return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}})},
+ fetch(request,env){return reminderApi(request,env)},
  scheduled(_event,env,ctx){ctx.waitUntil(runScheduler(env).catch(()=>({enabled:false})))}
 };
