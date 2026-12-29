@@ -22797,3 +22797,44 @@ button.narration-icon-button[hidden]{display:none!important}
 .month-ritual-toggle input {accent-color:#637b60;width:16px;height:16px;margin:0}
 
 .weather-credit{font-size:.68rem;line-height:1.35;color:var(--muted,#6e6559);margin:.4rem 0}.weather-credit a{color:inherit;text-decoration:underline;}
+
+/* Keep the compact notebook layout, but give controls a usable hit area.
+   The old phone Home label partly overlapped the notebook brand. */
+@media (max-width: 767px) and (orientation: portrait),
+       (max-device-width: 767px) and (orientation: portrait) and (pointer: coarse) {
+  .app-bar .brand-stack {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0 !important;
+  }
+  .app-bar .brand { min-height: 24px; }
+  .app-bar .home-button {
+    position: static !important;
+    min-height: 24px !important;
+    height: 24px !important;
+    min-width: 44px;
+    font-size: 11px !important;
+    text-align: center;
+  }
+}
+.app-bar .account-buttons .text-action { min-height: 24px; }
+.section-calendar .date-controls #year-select { min-height: 24px; }
+.section-calendar.view-day .day-agenda-mode button { min-height: 24px; }
+.section-calendar.view-day .day-spread .text-action { min-height: 24px; }
+@media(max-width:600px), (max-width:950px) and (max-height:480px) and (pointer:coarse){
+  .section-calendar.view-day.day-compact-mobile .day-spread :is(.day-task-collapse,.ritual-collapse) {
+    flex-basis: 24px; width: 24px; min-width: 24px;
+  }
+}
+.todo-view .strip-next { min-width: 24px; }
+.book-shell > .named-ribbons .ribbon-add { min-height: 24px; }
+
+/* Darker quiet prompts and numerical labels on the existing pale paper.
+   Leave the metallic gradients, coloured artwork and user ink unchanged. */
+.section-calendar.view-day .day-spread .empty-note,
+.todo-view .empty-note { color: #666653; }
+.section-calendar.view-day .day-spread .priority-input > span:first-child { color: #696854; }
+.section-calendar.view-day .day-spread :is(.day-task-collapse,.ritual-collapse,.ritual-hide) { color: #4e6856; }
+.section-calendar.view-day .day-spread .day-task-count { color: #496477; }
+.section-calendar.view-day .day-spread :is(.priority-add,.empty-rituals .text-action,#day-agenda-content .text-action),
+.planner-library .text-action { color: #4d6748; }
