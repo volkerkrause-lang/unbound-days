@@ -14,3 +14,7 @@ A future account-deletion orchestrator must:
 6. Delete per-account notification delivery projections and other personal server-side data as part of the same authorised deletion process, then verify final account deletion. Do not delete personal cloud backups or Google calendar/task files without a separate user decision.
 
 Keep ordinary disconnect and sign-out unchanged. Live verification of Google revocation, fresh account identity, D1 purge, and Supabase cascade/session invalidation remains a release gate. Do not deploy the backend into a shared or production account for tests.
+
+## Startup during a quota restriction
+
+An expired local session previously waited for the Supabase SDK's retry window, leaving the desk blank for about 30 seconds under HTTP 402. Normal startup now has a 1.5-second local fallback deadline, only if the persisted identity and refresh/access values are still present and consistent and there is no OAuth callback or local deletion receipt. The fallback selects the existing device notebook; it never authorises online access. Notebook cloud synchronisation is suspended while authentication is unresolved. A late definitive sign-out or account identity change locks and reloads the correct scope. A user may reconnect Google independently without delaying first paint; its verification and the owner-only dashboard remain separate. Synthetic tests cover quota, revoked session and a late different-account response.

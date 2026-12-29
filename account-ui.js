@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.468';
-import * as Accounts from './accounts.js?v=0.4.468';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.468';
-import {accountConfig} from './account-config.js?v=0.4.468';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.468';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.468';
-import {resolveConflict} from './sync.js?v=0.4.468';
+import {settingsHeading} from './feature-help.js?v=0.4.469';
+import * as Accounts from './accounts.js?v=0.4.469';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.469';
+import {accountConfig} from './account-config.js?v=0.4.469';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.469';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.469';
+import {resolveConflict} from './sync.js?v=0.4.469';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -27,7 +27,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  // Blurring a field during a tap can run before the target receives click.
  // Avoid repaint until the pressed control has had time to handle the action.
  const presses=new Set();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,cacheIdentity:bootId,retryStorage:localStorage,getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes:()=>presses.size===0&&canReceiveRecipes(),active:()=>!stopped&&!!bootId&&!paused,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=paused?PAUSED:text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,cacheIdentity:bootId,retryStorage:localStorage,getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes:()=>presses.size===0&&canReceiveRecipes(),active:()=>!stopped&&!!bootId&&!paused&&!Accounts.localOnlyAuth,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=paused?PAUSED:text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);
@@ -151,6 +151,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    el.querySelector('#account-retry-note').textContent=state==='Saved locally · cloud retry needed'?retryNote():'';
    el.querySelector('#account-sync-retry').onclick=()=>run(retryNow);return;
   }
+  if(Accounts.localOnlyAuth){el.innerHTML='<strong>Notebook saved on this device</strong><p>The account service is temporarily unavailable. Cloud sync will resume when authentication is restored.</p>';return;}
   if(state==='local'){el.innerHTML='<strong>Notebook is saved on this device</strong><p class="scratch-note">Sign in to sync changes across devices.</p>';return;}
   if(state==='New account · import or start writing'){el.innerHTML='<strong>Cloud notebook not created yet</strong><p class="scratch-note">Start writing or import a notebook to create it.</p>';return;}
   if(state==='Saved to cloud'){
@@ -214,9 +215,11 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   openModal('Review cloud conflict',`<p>Export first if you need a separate recovery copy. Choose each field explicitly.</p><form id="account-review">${pending.conflicts.map((c,i)=>`<fieldset><legend>${esc(c.path.join(' / '))}</legend><label><input type="radio" name="c${i}" value="local" required> This device <pre>${esc(JSON.stringify(c.local??'(deleted)'))}</pre></label><label><input type="radio" name="c${i}" value="remote"> Cloud <pre>${esc(JSON.stringify(c.remote??'(deleted)'))}</pre></label></fieldset>`).join('')}<button class="primary" type="submit">Apply choices</button></form>`);
   document.querySelector('#account-review').onsubmit=e=>{e.preventDefault();if(JSON.stringify(cloudContent(getState()))!==atReview){conflicts=null;closeModal();toast('Writing changed. Recheck cloud before reviewing.');sync.sync();return;}const values=new FormData(e.target);for(let i=0;i<pending.conflicts.length;i++)resolveConflict(pending.data,pending.conflicts[i],values.get('c'+i));snapshot();apply(storedContent(pending.data),{revision:pending.revision,base:pending.base});persist();conflicts=null;closeModal();render();sync.sync();};
  }
+ window.addEventListener('ringbound-auth-scope-invalidated',()=>{stopped=true;sync?.stop();lock();});
  if(Accounts.client){Accounts.client.auth.onAuthStateChange((event,session)=>{
   if(event==='INITIAL_SESSION')return;
-  if((session?.user?.id||null)!==bootId){stopped=true;sync?.stop();lock();setTimeout(()=>location.reload(),0);}
+  if((session?.user?.id||null)!==bootId){stopped=true;sync?.stop();lock();setTimeout(()=>location.reload(),0);return;}
+  if(event==='TOKEN_REFRESHED'&&bootId&&!paused&&!Accounts.localOnlyAuth)setTimeout(()=>void sync?.sync(),0);
   if(event==='PASSWORD_RECOVERY'){setTimeout(recoveryForm,0);}
  });}
  function recoveryForm(){

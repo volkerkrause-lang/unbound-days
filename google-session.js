@@ -71,3 +71,21 @@ export function localUserAfterAuthOutage({error,before,after}){
  if(!transient||!before||!after||before.user?.id!==after.user?.id||before.refresh_token!==after.refresh_token||!after.access_token||!after.refresh_token)return null;
  return /^[a-f0-9-]{36}$/i.test(after.user?.id||'')?after.user:null;
 }
+
+
+// An SDK may retry an expired session for tens of seconds. A stable, already
+// persisted identity selects only that device's local notebook; it does not
+// grant cloud access. Never fast-open a guest or a different account during
+// an OAuth callback or if the persisted credentials have changed.
+export async function initialNotebookSession({getSession,readStored,before=readStored(),allowLocalFallback=true,deadlineMs=1500}){
+ const transient={status:503};
+ const pending=Promise.resolve().then(getSession).catch(error=>({data:{session:null},error}));
+ if(!allowLocalFallback||!localUserAfterAuthOutage({error:transient,before,after:before}))return {result:await pending,before};
+ const marker=Symbol('local startup');let timer;
+ const selected=await Promise.race([pending,new Promise(resolve=>{timer=setTimeout(()=>resolve(marker),deadlineMs)})]);
+ clearTimeout(timer);
+ if(selected!==marker)return {result:selected,before};
+ const cached=localUserAfterAuthOutage({error:transient,before,after:readStored()});
+ if(!cached)return {result:await pending,before};
+ return {result:{data:{session:null},error:transient},before,pending};
+}

@@ -42,7 +42,9 @@ try{
    }
    return r.abort();
   });
-  await page.goto(origin);await page.locator('header.app-bar:not([inert])').waitFor();
+  const start=Date.now();
+  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.locator('header.app-bar:not([inert])').waitFor({timeout:12000});
+  if(expired){console.log('Expired desktop first paint:',Date.now()-start,'ms');assert.ok(Date.now()-start<12000,'expired session must open before the SDK retry window ends');assert.equal(calls.filter(x=>x.startsWith('/rest/v1/')).length,0,'no cloud notebook access before validated auth');}
   assert.equal(await page.locator('#account-open').textContent(),'My Account',name+' scoped notebook retained even if account token expired');
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByText('Google without notebook cloud',{exact:true}).click();
@@ -70,7 +72,7 @@ try{
   await page.locator('#event-form').waitFor({state:'hidden'});
   assert.equal(patches,2);
   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).cachedGoogle.some(e=>e.title==='Updated synthetic appointment'),key);
-  assert.ok(calls.some(x=>x.includes('/rest/v1/')));
+  if(!expired)assert.ok(calls.some(x=>x.includes('/rest/v1/')));
   await page.locator('#account-open').click();
   await page.getByRole('button',{name:'Pause notebook sync'}).click();
   await page.getByText('Notebook sync paused on this device',{exact:true}).waitFor();

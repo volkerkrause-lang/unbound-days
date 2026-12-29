@@ -1,6 +1,6 @@
-import {accountConfig} from './account-config.js?v=0.4.468';
-import {deviceAccountDeleted} from './account-device-cleanup.js?v=0.4.468';
-import {authStorage,googleLoginOptions,googleIdentityLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage} from './google-session.js?v=0.4.468';
+import {accountConfig} from './account-config.js?v=0.4.469';
+import {deviceAccountDeleted} from './account-device-cleanup.js?v=0.4.469';
+import {authStorage,googleLoginOptions,googleIdentityLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage,initialNotebookSession} from './google-session.js?v=0.4.469';
 let providerCredentials=null,providerAccount='';
 const identityOnlyKey='ringbound-google-identity-signup-v1';
 function clearIdentityOnly(){try{sessionStorage.removeItem(identityOnlyKey);}catch{}}
@@ -18,25 +18,46 @@ let sdkError='';
 export let localOnlyAuth=false;
 if(configured){
  try{
- const {createClient}=await import('./supabase-client.js?v=0.4.468');
+ const {createClient}=await import('./supabase-client.js?v=0.4.469');
  const key='sb-'+new URL(accountConfig.supabaseUrl).hostname.split('.')[0]+'-auth-token';
  const readExisting=()=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
  const before=readExisting();
+ // A callback must complete before selecting a notebook account. Only normal
+ // starts with an intact saved identity may display the local copy early.
+ const query=new URLSearchParams(location.search),fragment=new URLSearchParams(location.hash.replace(/^#/,'')),callback=['code','error','error_code','access_token','refresh_token','type'].some(k=>query.has(k)||fragment.has(k));
  client=createClient(accountConfig.supabaseUrl,accountConfig.supabasePublishableKey,{global:{fetch:createQuotaSafeAuthFetch({url:accountConfig.supabaseUrl})},auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage(localStorage,captureProvider)}});
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')clearGoogleCredentials();if(session?.user?.id===user?.id&&event==='TOKEN_REFRESHED'){localOnlyAuth=false;}});
- const {data,error}=await client.auth.getSession();
- if(error){user=localUserAfterAuthOutage({error,before,after:readExisting()});if(!user)throw error;localOnlyAuth=true;sdkError='Notebook account service unavailable; local notebook retained.';}else user=data.session?.user||null;
+ const initial=await initialNotebookSession({getSession:()=>client.auth.getSession(),readStored:readExisting,before,allowLocalFallback:!callback&&!deviceAccountDeleted(before?.user?.id)});
+ const {data,error}=initial.result;
+ if(error){user=localUserAfterAuthOutage({error,before:initial.before,after:readExisting()});if(!user)throw error;localOnlyAuth=true;sdkError='Notebook account service unavailable; local notebook retained.';}else user=data.session?.user||null;
  if(user&&deviceAccountDeleted(user.id)){user=null;localOnlyAuth=false;clearGoogleCredentials();try{await client.auth.signOut({scope:'local'});}catch{}}
- // The persisted session already identifies the local account scope. Verify it
- // in the background so a network round trip cannot hold the notebook screen.
- if(user&&navigator.onLine&&!localOnlyAuth){
+ // The persisted session selects the local account. It is never server
+ // authorisation. A late definitive logout or account change must lock and
+ // reload rather than expose or sync the old local notebook under a new user.
+ const invalidateScope=()=>{
+  user=null;verified=false;localOnlyAuth=false;clearGoogleCredentials();
+  window.dispatchEvent(new Event('ringbound-auth-scope-invalidated'));
+  location.reload();
+ };
+ const verifyLocal=()=>{
+  if(!user||!navigator.onLine||localOnlyAuth)return;
   const sessionUser=user;
   client.auth.getUser().then(async result=>{
-   if(result.error){if(result.error.status===401||result.error.status===403){if(user?.id===sessionUser.id)user=null;await client.auth.signOut({scope:'local'});return;}throw result.error;}
-   if(deviceAccountDeleted(sessionUser.id)){user=null;clearGoogleCredentials();return;}
+   if(user?.id!==sessionUser.id)return;
+   if(result.error){if(result.error.status===401||result.error.status===403){user=null;await client.auth.signOut({scope:'local'});return;}throw result.error;}
+   if(deviceAccountDeleted(sessionUser.id)||result.data.user?.id!==sessionUser.id){invalidateScope();return;}
    user=result.data.user;verified=true;
   }).catch(e=>{sdkError=e.message;/* retain the scoped offline session if verification is unavailable */});
- }
+ };
+ if(initial.pending&&user){
+  const scoped=user.id;
+  void initial.pending.then(result=>{
+   if(user?.id!==scoped)return;
+   if(result.error&&localUserAfterAuthOutage({error:result.error,before:initial.before,after:readExisting()})?.id===scoped)return;
+   if(result.error||result.data?.session?.user?.id!==scoped||deviceAccountDeleted(scoped)){invalidateScope();return;}
+   user=result.data.session.user;localOnlyAuth=false;sdkError='';verifyLocal();
+  }).catch(()=>{/* The same local scope remains until explicit authentication changes. */});
+ }else verifyLocal();
  }catch(e){sdkError=e.message;/* retain scoped offline session if verification unavailable */}
 }
 export const configurationError=()=>sdkError;
