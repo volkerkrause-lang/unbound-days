@@ -28,6 +28,9 @@ try{
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await context.addInitScript(()=>localStorage.setItem('unbound-days-v1-backup-onboarding','deferred'));
   await page.goto(origin);await page.locator('.app-bar:not([inert])').waitFor();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  // Chromium must actually parse the installed manifest without a share-target
+  // error, not merely accept syntactically valid JSON in a unit test.
+  if(width===390){const cdp=await context.newCDPSession(page);const installed=await cdp.send('Page.getAppManifest');assert.equal(installed.errors.filter(e=>/share.target/i.test(e.message)).length,0);const manifest=JSON.parse(installed.data);assert.equal(manifest.share_target.method,'POST');assert.equal(manifest.share_target.enctype,'application/x-www-form-urlencoded');assert.equal(new URL(manifest.share_target.action,installed.url).pathname,'/share-intake');await cdp.detach();}
   async function verifyAndSave(expected){
    await page.locator('#modal[open] .quick-capture').waitFor();assert.equal(await page.locator('#modal-title').textContent(),'Quick Preview');
    assert.equal(await page.locator('.quick-capture-link a').getAttribute('href'),expected.url);assert.equal(await page.locator('[data-qc-text]').inputValue(),expected.text);
@@ -38,7 +41,11 @@ try{
   log.length=0;
   // Existing installed GET target: the controlled worker must redirect locally.
   await page.goto(origin+'/?saveToIdeas=1&'+new URLSearchParams(pair));await verifyAndSave(pair);assert(!log.some(x=>x.hasPayload||x.privateReferrer));
-  // The future POST target is a genuine browser form navigation, not a mocked handler.
+  // Some older installed GET targets replace the action query entirely;
+  // Android may put its URL into text rather than a separate url field.
+  log.length=0;const fromText={title:title+' Android',text:text+' '+url+'-android'};
+  await page.goto(origin+'/?'+new URLSearchParams(fromText));await verifyAndSave({...pair,text,url:url+'-android'});assert(!log.some(x=>x.hasPayload||x.privateReferrer));
+  // The POST target is a genuine browser form navigation, not a mocked handler.
   await page.goto(origin+'/launch-test');await page.locator('[name=title]').fill(title+' POST');await page.locator('[name=text]').fill(text+' POST');await page.locator('[name=url]').fill(url+'-post');
   log.length=0;await page.getByRole('button',{name:'Share'}).click();await verifyAndSave({...pair,title:title+' POST',text:text+' POST',url:url+'-post'});assert(!log.some(x=>x.path==='/share-intake'||x.hasPayload||x.privateReferrer));
   // Local handover and ordinary draft save still work offline.
@@ -54,7 +61,7 @@ try{
  // Older, uncontrolled GET navigation itself still reaches hosting, but
  // static subresources should not repeat the original private URL as Referer.
  const uncontrolled=await browser.newContext({serviceWorkers:'block'}),fallbackPage=await uncontrolled.newPage();await uncontrolled.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
- log.length=0;await fallbackPage.goto(origin+'/?saveToIdeas=1&'+new URLSearchParams(pair));await fallbackPage.locator('#modal[open] .quick-capture').waitFor();assert.equal(new URL(fallbackPage.url()).searchParams.has('text'),false);assert.equal(log.filter(x=>x.hasPayload).length,1);assert(!log.some(x=>x.privateReferrer));await uncontrolled.close();
+ log.length=0;await fallbackPage.goto(origin+'/?'+new URLSearchParams(pair));await fallbackPage.locator('#modal[open] .quick-capture').waitFor();assert.equal(new URL(fallbackPage.url()).searchParams.has('text'),false);assert.equal(log.filter(x=>x.hasPayload).length,1);assert(!log.some(x=>x.privateReferrer));await uncontrolled.close();
  // Without an active worker the fallback does not consume or echo submitted data.
  const response=fallback({request:{method:'POST',get body(){throw Error('body must not be touched');}}});assert.equal(response.status,409);assert.match(response.headers.get('Cache-Control'),/no-store/);assert.match(await response.text(),/Open Ringbound first/);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

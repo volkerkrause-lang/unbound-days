@@ -11,7 +11,8 @@ test('Ringbound brand retains the installed app identities and shared storage',(
   assert.equal(app.scope,'./');
   assert.equal(quick.id,'./?quickCaptureApp=1');
   assert.equal(quick.start_url,'./?quickCapture=1');
-  assert.equal(app.share_target.action,'./?saveToIdeas=1');
+  assert.equal(app.share_target.action,'./share-intake');
+  assert.equal(app.share_target.method,'POST');
   assert.match(read('storage.js'),/unbound-days-v1/);
   assert.match(read('index.html'),/Ringbound · A place for everything\./);
   assert.match(read('index.html'),/class="brand-name">Ringbound</);
