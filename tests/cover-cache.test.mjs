@@ -12,7 +12,7 @@ const image=body=>new Response(body,{headers:{'content-type':'image/webp'}});
 // requests, notebook data, authentication or browser state are used here.
 function worker({failCopy=false}={}){
   const handlers=new Map(),cacheData=new Map(),downloads=[];
-  let network=true,claimed=false;
+  let network=true,claimed=false,retireAfterListing=null;
   const keyOf=input=>typeof input==='string'?url(input):input.url;
   class Cache{
     constructor(name){this.name=name;this.entries=new Map();}
@@ -22,6 +22,7 @@ function worker({failCopy=false}={}){
     }
     async keys(){return [...this.entries.keys()].map(x=>new Request(x));}
     async match(request){return this.entries.get(keyOf(request))?.clone();}
+    async delete(request){return this.entries.delete(keyOf(request));}
     async put(request,response){
       if(failCopy&&this.name==='unbound-days-cover-artwork-v1')throw new Error('Synthetic quota failure');
       this.entries.set(keyOf(request),response.clone());
@@ -32,9 +33,10 @@ function worker({failCopy=false}={}){
       if(!cacheData.has(name))cacheData.set(name,new Cache(name));
       return cacheData.get(name);
     },
-    async keys(){return [...cacheData.keys()];},
+    async keys(){const listed=[...cacheData.keys()];if(retireAfterListing){cacheData.delete(retireAfterListing);retireAfterListing=null;}return listed;},
     async delete(name){return cacheData.delete(name);},
-    async match(request){
+    async match(request,{cacheName}={}){
+      if(cacheName)return cacheData.get(cacheName)?.match(request);
       for(const cache of cacheData.values()){
         const response=await cache.match(request);
         if(response)return response;
@@ -65,7 +67,7 @@ function worker({failCopy=false}={}){
     await Promise.all(waiting);
     return result;
   }
-  return {caches,downloads,lifecycle,fetchCover,offline(){network=false;},online(){network=true;},get claimed(){return claimed;}};
+  return {caches,downloads,lifecycle,fetchCover,retireAfterListing(name){retireAfterListing=name;},offline(){network=false;},online(){network=true;},get claimed(){return claimed;}};
 }
 
 test('initial installation downloads core modules and lightweight offline Plant by Plant artwork only',async()=>{
@@ -179,4 +181,28 @@ test('chosen desk assets are cached on demand and retained across app updates',a
  assert.equal(await (await sw.fetchCover('assets/desks/slate-table.webp')).text(),'actual artwork');
  sw.offline();
  assert.equal(await (await sw.fetchCover('assets/desks/slate-table.webp')).text(),'actual artwork');
+});
+
+test('artwork fallback cannot recreate a retired cache during concurrent activation',async()=>{
+ const sw=worker(),retired='unbound-days-v0.4.460';
+ const old=await sw.caches.open(retired);
+ await old.put(url('api/link-preview?url=synthetic-old-private-link'),new Response('synthetic obsolete metadata'));
+ // Simulate an activation deleting a cache just after another request lists it.
+ // CacheStorage.match(cacheName) reads an existing cache without creating one.
+ sw.retireAfterListing(retired);
+ assert.equal(await (await sw.fetchCover('assets/collection/cover-40.webp?v=4')).text(),'actual artwork');
+ assert.equal((await sw.caches.keys()).includes(retired),false,'retired cache must not be recreated');
+});
+
+test('private preview metadata is purged even when old artwork must be retained',async()=>{
+ const sw=worker({failCopy:true}),retired='unbound-days-v0.4.460',cover='assets/cover-00-premium-v3.webp';
+ const old=await sw.caches.open(retired);
+ const preview=url('api/link-preview?url=synthetic-old-private-link');
+ await old.put(url(cover),image('previous artwork'));
+ await old.put(preview,new Response('synthetic obsolete metadata'));
+ await sw.lifecycle('activate');
+ assert.ok((await sw.caches.keys()).includes(retired),'artwork migration failed safely');
+ assert.equal(await old.match(preview),undefined,'private preview removed despite artwork copy failure');
+ sw.offline();
+ assert.equal(await (await sw.fetchCover(cover)).text(),'previous artwork');
 });

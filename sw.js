@@ -459,8 +459,10 @@ async function fetchArtwork(request){
     // the older cache intact until the next update can safely retry it.
     for(const key of await caches.keys()){
       if(!key.startsWith('unbound-days-')||key===COVER_CACHE||key===CACHE)continue;
-      const oldCache=await caches.open(key);
-      const old=await oldCache.match(request);
+      // Listing and reading can race an activation retiring this cache.
+      // CacheStorage.match with a cacheName does not create a missing cache;
+      // open() would resurrect a retired store after deletion.
+      const old=await caches.match(request,{cacheName:key});
       if(isImageResponse(old))return old;
     }
   }catch{/* Cache Storage may be unavailable in private browsing. */}
