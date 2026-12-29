@@ -28,8 +28,12 @@ async function scenario({name,initialState,read,holdFirstRead=false,holdSecondRe
   const u=new URL(route.request().url());
   if(u.origin===new URL(origin).origin){
    if(injectUnknown&&u.pathname.endsWith('/account-sync.js')){
-    const upstream=await route.fetch(),source=await upstream.text(),needle="busy=true;status('Checking cloud…');";
-    assert.ok(source.includes(needle),'Test status injection point must match the real sync module');
+    const upstream=await route.fetch(),source=await upstream.text();
+    // Generated esbuild output may normalise quote style and escape Unicode.
+    // Target exactly the same status boundary in both source and delivery form.
+    const needles=["busy=true;status('Checking cloud…');",'busy=true;status("Checking cloud\\u2026");','busy=true;status("Checking cloud…");'];
+    const needle=needles.find(value=>source.includes(value));
+    assert.ok(needle&&source.split(needle).length===2,'Test status injection point must match exactly once in the real sync module');
     return route.fulfill({response:upstream,body:source.replace(needle,"busy=true;status('Future unrecognised sync state');")});
    }
    return route.continue();

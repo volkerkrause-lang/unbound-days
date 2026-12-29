@@ -1,5 +1,5 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.459';
-import {shoppingListName} from './tasks.js?v=0.4.459';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.460';
+import {shoppingListName} from './tasks.js?v=0.4.460';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 // Keep the on-disk meal JSON string unchanged; decode validated records only for a three-way merge.
 const mealKey='meal-planner:data';
@@ -257,6 +257,10 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
  function handleFailure(error,label='Saving failed – retry required'){
   if(!active()||blocked())return {error};
   usage.failedAttempts++;const kind=error?.cloudKind;
+  // A request interrupted by a known device disconnection is not a server
+  // outage. Leave any existing quota/access backoff intact, and let the next
+  // online event or fresh startup reconcile the durable draft immediately.
+  if(kind==='network'&&globalThis.navigator?.onLine===false){lastStage='device offline';status('Offline – changes pending');return {error};}
   if(kind){retry.failure(kind,error);lastStage='cloud paused · '+kind;status(label.startsWith('Cloud conflict')?label:pauseStatus);}
   else status(label);
   return {error};

@@ -1,4 +1,4 @@
-import {build} from 'esbuild';
+import {build,transform} from 'esbuild';
 import {mkdir,copyFile,cp,rm,readFile,writeFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {sourceRelease,verifyPackagedGraph,renderServiceWorker} from './release-assets.mjs';
@@ -49,11 +49,21 @@ await Promise.all([
 ]);
 // Package exactly the discovered source graph. This automatically includes
 // newly linked module/styles and all root HTML entry points.
+let sourceBytes=0,packagedBytes=0;
 await Promise.all([...graph.files].map(async ([file,content])=>{
  const target=path.join('_site',file);
  await mkdir(path.dirname(target),{recursive:true});
- await writeFile(target,content);
+ // Keep the source, module URLs, identifiers and execution boundaries intact.
+ // Only strip delivery whitespace on generated JS/CSS; no application rewrite.
+ const extension=path.extname(file);
+ const output=extension==='.js'||extension==='.css'
+  ? (await transform(content,{loader:extension==='.css'?'css':'js',minifyWhitespace:true,legalComments:'inline',target:'esnext'})).code
+  : content;
+ sourceBytes+=Buffer.byteLength(content);
+ packagedBytes+=Buffer.byteLength(output);
+ await writeFile(target,output);
 }));
+console.log('Delivery source reduced by '+(sourceBytes-packagedBytes)+' bytes without changing module identities.');
 await Promise.all(['manifest.webmanifest','quick-capture.webmanifest','_headers'].map(file=>copyFile(file,'_site/'+file)));
 await cp('assets','_site/assets',{recursive:true});
 // The long narration is an on-demand asset, never in the core precache.

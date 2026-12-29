@@ -66,3 +66,20 @@ test('supported SDK query builders disable their internal retry loop',async t=>{
  const {engine}=harness({client,now:()=>1e6});
  assert((await engine.sync()).error);assert((await engine.sync()).paused);assert.equal(attempts,1);
 });
+
+
+test('a request interrupted by device offline does not delay the next online startup',async t=>{
+ online(t);const retryStorage=storage();let reads=0,remote=null,lastRequest='',writes=0;
+ const client={from:()=>({select:columns=>({limit:async()=>{
+  reads++;if(reads===1){globalThis.navigator.onLine=false;return {status:0,error:{message:'Failed to fetch'}};}
+  return {data:remote?[columns==='revision,last_request'?{revision:remote.revision,last_request:lastRequest}:remote]:[]};
+ }})}),rpc:async(name,args)=>{writes++;lastRequest=args.p_request_id;remote={revision:1,data:args.p_data};return {data:{revision:1}};}};
+ const draft=()=>({...empty(),entries:{'day:2026-12-29:priority:1':'Synthetic offline writing'}});
+ let device=harness({client,retryStorage,now:()=>1e6,state:draft});
+ assert((await device.engine.sync()).error);assert.equal(device.label,'Offline – changes pending');
+ assert.equal(device.engine.retry,null);assert.equal(retryStorage.getItem(scopeKey(A)+'-cloud-retry-v1'),null);
+ assert.equal(device.local.entries['day:2026-12-29:priority:1'],'Synthetic offline writing');
+ globalThis.navigator.onLine=true;device=harness({client,retryStorage,now:()=>1e6+1,state:draft});
+ await device.engine.sync();assert.equal(device.label,'Saved to cloud');assert.equal(writes,1);
+ assert.equal(remote.data.entries['day:2026-12-29:priority:1'],'Synthetic offline writing');
+});
