@@ -62,6 +62,7 @@ try {
   await day.getByRole('button',{name:'Custom fixture',exact:true}).waitFor();
   await day.locator('.daily-rituals').getByRole('button',{name:'Weekday reading',exact:true}).waitFor();
   await view('week').click();
+  for(const d of ['2026-12-21','2026-12-22']){const panel=page.locator('[data-week-rituals="'+d+'"]');if(!(await panel.evaluate(el=>el.open)))await panel.locator('summary').click();}
   await page.getByRole('button',{name:'Complete Weekday reading for 2026-12-21',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Uncheck Weekday reading for 2026-12-21',exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await page.getByRole('button',{name:'Complete Weekday reading for 2026-12-22',exact:true}).getAttribute('aria-pressed'),'false');
@@ -69,6 +70,7 @@ try {
   const sunday=page.locator('[data-day-cell="2026-12-20"]');
   await sunday.locator('[data-edit-event]').filter({hasText:'Sunday reminder'}).waitFor();
   await sunday.locator('[data-edit-task]').filter({hasText:'Tomorrow fixture'}).waitFor();
+  await page.locator('[data-month-rituals]').check();
   await page.getByRole('button',{name:'1 ritual on 21 December',exact:true}).click();
   await day.getByRole('button',{name:'Uncheck Weekday reading for 2026-12-21',exact:true}).waitFor();
   const saved=await read();

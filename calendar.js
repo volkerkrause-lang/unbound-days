@@ -17,22 +17,42 @@ export function eventOnDate(event,date){
   if(event.repeat==='yearly')return a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
   return false;
 }
+// Resolve a saved wall-clock reminder in its original IANA zone. An overlap
+// uses the earlier instant; a nonexistent spring-forward minute is rejected.
+export function reminderLocalParts(at,zone){
+ const f=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const p=Object.fromEntries(f.formatToParts(new Date(at)).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ return {date:p.year+'-'+p.month+'-'+p.day,time:p.hour+':'+p.minute,second:p.second};
+}
+export function reminderInstant(day,time,zone){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time||''))return null;
+ const wall=Date.parse(day+'T'+time+':00Z');if(!Number.isFinite(wall)||new Date(wall).toISOString().slice(0,10)!==day)return null;
+ if(!zone){const local=new Date(day+'T'+time);return dateKey(local)===day&&pad(local.getHours())+':'+pad(local.getMinutes())===time?+local:null;}
+ try{
+  const offsets=new Set([-86400000,0,86400000].map(delta=>{const at=wall+delta,p=reminderLocalParts(at,zone);return Date.parse(p.date+'T'+p.time+':'+p.second+'Z')-at;}));
+  const candidates=[...offsets].map(o=>wall-o).filter(at=>{const p=reminderLocalParts(at,zone);return p.date===day&&p.time===time;});
+  return candidates.length?Math.min(...candidates):null;
+ }catch{return null;}
+}
+export const reminderOccurrenceKey=(id,day)=>'reminder-status:'+encodeURIComponent(id)+':'+day;
 // Resolve starts rather than days covered by a multi-day entry. Candidate days
 // straddle midnight even when the reminder leads the appointment by a day.
-export function dueCalendarReminders(events,now=new Date(),previouslyShown=new Map(),scope=''){
+export function dueCalendarReminders(events,now=new Date(),previouslyShown=new Map(),scope='',shouldNotify=()=>true){
  const at=now.getTime(),windowMs=60_000,found=[];
  if(!Number.isFinite(at))return found;
  for(const [key,due] of previouslyShown)if(at-due>24*60*60_000)previouslyShown.delete(key);
  for(const event of events){
-  if(event.deleted||!event.id||!event.date||!/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(event.time||'')||event.reminder==null||String(event.reminder).trim()==='')continue;
+  if(event.deleted||event.reminderEnabled===false||!event.id||!event.date||!/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(event.time||'')||event.reminder==null||String(event.reminder).trim()==='')continue;
   const minutes=Number(event.reminder);
   if(!Number.isInteger(minutes)||minutes<0||minutes>7*24*60)continue;
   const daysBefore=minutes>=1440&&minutes%1440===0?minutes/1440:0,lead=minutes*60_000;
-  const candidates=new Set([at-windowMs+1,at].map(t=>daysBefore?addDays(dateKey(new Date(t)),daysBefore):dateKey(new Date(t+lead))));
+  const zoned=event.source==='notebook-reminder'&&event.reminderTimeZone;
+  const localDay=t=>{try{return zoned?reminderLocalParts(t,event.reminderTimeZone).date:dateKey(new Date(t))}catch{return dateKey(new Date(t))}};
+  const candidates=new Set([at-windowMs+1,at].map(t=>daysBefore?addDays(localDay(t),daysBefore):localDay(t+lead)));
   for(const date of candidates){
    if((!event.repeat||event.repeat==='none')&&date!==event.date)continue;
-   if(!eventOnDate(event,date))continue;
-   const due=daysBefore?new Date(`${addDays(date,-daysBefore)}T${event.time}`).getTime():new Date(`${date}T${event.time}`).getTime()-lead;
+   if(!eventOnDate(event,date)||!shouldNotify(event,date))continue;
+   const due=zoned?reminderInstant(date,event.time,event.reminderTimeZone):daysBefore?new Date(`${addDays(date,-daysBefore)}T${event.time}`).getTime():new Date(`${date}T${event.time}`).getTime()-lead;
    const key=JSON.stringify([scope,event.id,date]);
    if(!Number.isFinite(due)||at<due||at-due>=windowMs||previouslyShown.has(key))continue;
    previouslyShown.set(key,due);

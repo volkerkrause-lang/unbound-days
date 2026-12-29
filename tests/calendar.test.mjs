@@ -97,3 +97,18 @@ test('direct numeric appointment time and duration controls preserve exact minut
 });
 
 test('Google recurring deletion distinguishes instance and parent series including birthdays',()=>{const e={eventType:'birthday',google:{calendar:'primary',id:'instance-20261221',series:'master',recurring:true,etag:'instance-tag'}};assert.deepEqual(googleDeletionTarget(e),{calendar:'primary',id:'instance-20261221',etag:'instance-tag'});assert.deepEqual(googleDeletionTarget(e,'series'),{calendar:'primary',id:'master',etag:null});assert.throws(()=>googleDeletionTarget({...e,google:{...e.google,series:null}},'series'));});
+
+test('notebook reminder wall times retain the selected IANA zone across daylight saving',async()=>{
+ const {reminderInstant,reminderOccurrenceKey}=await import('../calendar.js');
+ assert.equal(new Date(reminderInstant('2027-01-10','09:00','Europe/London')).toISOString(),'2027-01-10T09:00:00.000Z');
+ assert.equal(new Date(reminderInstant('2027-07-10','09:00','Europe/London')).toISOString(),'2027-07-10T08:00:00.000Z');
+ assert.equal(reminderInstant('2027-03-28','01:30','Europe/London'),null);
+ assert.equal(new Date(reminderInstant('2027-10-31','01:30','Europe/London')).toISOString(),'2027-10-31T00:30:00.000Z');
+ assert.equal(reminderInstant('2027-02-30','09:00','Europe/London'),null);
+ const row={id:'safe-fixture',source:'notebook-reminder',title:'Example',date:'2027-07-10',time:'09:00',repeat:'daily',reminder:'0',reminderTimeZone:'Europe/London'};
+ const now=new Date('2027-07-10T08:00:30Z'),shown=new Map();
+ assert.equal(dueCalendarReminders([row],now,shown).length,1);
+ assert.equal(dueCalendarReminders([row],now,shown).length,0);
+ assert.equal(dueCalendarReminders([row],now,new Map(),'test',(e,d)=>reminderOccurrenceKey(e.id,d)!=='reminder-status:safe-fixture:2027-07-10').length,0);
+ assert.equal(dueCalendarReminders([{...row,reminderEnabled:false}],now).length,0);
+});

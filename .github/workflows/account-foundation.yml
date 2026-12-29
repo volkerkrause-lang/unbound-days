@@ -26,6 +26,15 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/development/')
         timeout-minutes: 5
         run: node scripts/owner-progress-browser-smoke.mjs
+      - name: Verify Day page actions and reminder lifecycle
+        if: startsWith(github.ref, 'refs/heads/development/')
+        timeout-minutes: 5
+        run: |
+          PORT=4405 node server.mjs &
+          export UNBOUND_TEST_URL=http://127.0.0.1:4405/
+          node scripts/day-actions-smoke.mjs
+          node scripts/todo-calendar-scheduling-smoke.mjs
+          node scripts/day-disclosures-smoke.mjs
       - name: Verify browser regressions independently
         # The full device and audio regression suite now exceeds 20 minutes.
         timeout-minutes: 30
