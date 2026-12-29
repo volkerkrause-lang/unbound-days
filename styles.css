@@ -22878,7 +22878,7 @@ button.narration-icon-button[hidden]{display:none!important}
 .section-calendar.view-day .day-action-heading-main .small-heading{
  display:flex;align-items:center;flex:0 1 auto;gap:6px;min-width:0;margin:0;padding:0;border:0;
 }
-.section-calendar.view-day .day-reminder-heading .day-heading-icon{display:none}
+.section-calendar.view-day .day-reminder-heading .day-heading-icon{display:inline-grid;color:#76558d;background:#e9ddf1}
 .section-calendar.view-day .day-action-heading-main :is(.day-task-count,.ritual-count){margin-left:auto}
 .section-calendar.view-day .day-action-heading>.day-add-action{justify-self:end}
 .section-calendar.view-day .day-reminder-section.is-collapsed .day-action-heading{margin-bottom:0}
