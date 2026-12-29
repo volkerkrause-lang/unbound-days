@@ -1,15 +1,8 @@
 const MAX_BYTES = 512 * 1024;
 const TIMEOUT_MS = 3500;
 const MAX_REDIRECTS = 3;
-export function createPreviewRateLimiter({limit=30,windowMs=60_000,maxClients=5000,now=Date.now}={}){
-  const clients=new Map();
-  return key=>{
-    const time=now();let current=clients.get(key);
-    if(current&&time-current.startedAt>=windowMs){clients.delete(key);current=null;}
-    if(!current&&clients.size>=maxClients){for(const [client,entry] of clients)if(time-entry.startedAt>=windowMs)clients.delete(client);if(clients.size>=maxClients)return false;}
-    current=current||{startedAt:time,count:0};if(current.count>=limit)return false;current.count++;clients.set(key,current);return true;
-  };
-}
+import { createPreviewRateLimiter } from '../lib/bounded-rate-limiter.js';
+export { createPreviewRateLimiter } from '../lib/bounded-rate-limiter.js';
 // Pages isolates reuse this short-lived limiter between requests. Preview
 // responses are private and non-cacheable because notebook URLs can be sensitive.
 const allowPreviewRequest=createPreviewRateLimiter();
