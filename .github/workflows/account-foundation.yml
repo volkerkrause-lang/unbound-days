@@ -18,6 +18,10 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - name: Verify private reminder scheduler and Web Push protocol
+        run: |
+          npm ci --prefix workers/reminders --ignore-scripts
+          node --test workers/reminders/scheduler.test.mjs
       - name: Install browser for responsive checks
         if: startsWith(github.ref, 'refs/heads/development/')
         timeout-minutes: 5

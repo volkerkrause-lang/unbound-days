@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.466';
-import * as Accounts from './accounts.js?v=0.4.466';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.466';
-import {accountConfig} from './account-config.js?v=0.4.466';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.466';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.466';
-import {resolveConflict} from './sync.js?v=0.4.466';
+import {settingsHeading} from './feature-help.js?v=0.4.467';
+import * as Accounts from './accounts.js?v=0.4.467';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.467';
+import {accountConfig} from './account-config.js?v=0.4.467';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.467';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.467';
+import {resolveConflict} from './sync.js?v=0.4.467';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -16,7 +16,7 @@ export const accountPrivacySummary=()=>`<details class="hub-details account-priv
  <p>Questions about your data or need help? Email <a href="mailto:support@ringbound.uk">support@ringbound.uk</a>. Please do not send passwords or sensitive notebook contents by email.</p>
  <p>Ringbound is currently a development preview. The full commercial privacy notice and terms will be provided before launch.</p>
  </div></details>`;
-export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
+export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,beforeLogout=async()=>true,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const confirmationAttempts=new Map();
  const bootId=Accounts.user?.id||null;
@@ -36,6 +36,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  async function run(action){const submit=document.querySelector('#account-form button[type=submit]');if(submit)submit.disabled=true;try{await action();}catch(e){message(e.message);}finally{if(submit?.isConnected)submit.disabled=false;}}
  async function logout(){
   if(!confirm('Log out? Unsynced writing remains in this account’s local recovery copy. Export first on a shared device.'))return;
+  if(!await beforeLogout()){toast('Turn off Ringbound notifications in device settings before signing out.');return;}
   stopped=true;sync?.stop();lock();
   try{await Accounts.result(Accounts.client.auth.signOut({scope:'local'}));location.reload();}catch(e){toast('Logout failed. Reload to continue: '+e.message);}
  }

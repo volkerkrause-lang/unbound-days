@@ -1,5 +1,5 @@
-import {preserveRitualPresence} from './rituals.js?v=0.4.466';
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.466';
+import {preserveRitualPresence} from './rituals.js?v=0.4.467';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.467';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -171,7 +171,7 @@ const eligible=(g,row)=>row&&validId(row.id)&&(g!=='tasks'||(!row.googleTask&&!S
 const fieldOK=f=>typeof f==='string'&&f.length>0&&f.length<=128&&!['__proto__','prototype','constructor','id'].includes(f)&&!f.startsWith('$');
 const stampOK=s=>Array.isArray(s)&&Number.isSafeInteger(s[0])&&s[0]>0&&s[0]<=Date.now()+86400000&&typeof s[1]==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(s[1]);
 const stampCompare=(a,b)=>!a?(!b?0:-1):!b?1:a[0]-b[0]||a[1].localeCompare(b[1]);
-const legacySchedule=new Set(['date','lastDate','endDate','time','endTime','allDay','repeat','repeatUntil','recurrence']);
+const legacySchedule=new Set(['date','lastDate','endDate','time','endTime','allDay','repeat','repeatUntil','recurrence','reminderTimeZone']);
 const editKey=(...p)=>JSON.stringify(p);
 const orderKeys=['taskListOrder','taskListPins'];
 function parseEditKey(k){

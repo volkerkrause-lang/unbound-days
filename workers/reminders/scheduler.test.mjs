@@ -1,0 +1,77 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {reminderApi,verifyReminderUser} from '../../functions/api/reminders.js';
+import {runScheduler,sendPush} from './scheduler.js';
+const origin='https://unbound-development.pages.dev',now=Date.parse('2027-01-02T10:00:05Z');
+const mkDB=()=>{
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+ const wrap=(sql,args)=>({
+  all:async()=>({results:db.prepare(sql).all(...args)}),
+  first:async()=>db.prepare(sql).get(...args)||null,
+  run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}})
+ });
+ return {prepare:sql=>({bind:(...args)=>wrap(sql,args)}),batch:async stmts=>{db.exec('BEGIN');try{const result=[];for(const s of stmts)result.push(await s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}},db};
+};
+const fixture=()=>({RINGBOUND_REMINDERS_ENABLED:'true',RINGBOUND_REMINDERS_DB:mkDB(),RINGBOUND_REMINDER_CIPHER_KEY:Buffer.alloc(32,7).toString('base64url'),RINGBOUND_VAPID_PUBLIC_KEY:'synthetic',RINGBOUND_VAPID_PRIVATE_KEY:'synthetic'});
+const req=(body,requestOrigin=origin)=>new Request(origin+'/api/reminders',{method:'POST',headers:{Origin:requestOrigin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+const api=async(env,body,user='owner-a',at=now)=>{const response=await reminderApi(req(body),env,{now:at,verify:async()=>user});return {status:response.status,...await response.json()}};
+const preferences={zone:'Europe/London',quietStart:'',quietEnd:'',enabled:true,overdue:true,details:true};
+const sub=n=>({endpoint:'https://fcm.googleapis.com/fcm/send/fixture'+n,keys:{p256dh:'A'.repeat(87),auth:'B'.repeat(22)}});
+const record={id:'reminder',day:'2027-01-02',time:'10:00',zone:'Europe/London',repeat:'daily',enabled:true,skip:[],title:'Example reminder'};
+test('private API owner/device separation, idempotent CAS edits and stale cancellation tombstones',async()=>{
+ const e=fixture();
+ assert.equal((await reminderApi(req({action:'config'},'https://evil.test'),e,{verify:async()=>{throw Error('must not verify')}})).status,404);
+ assert.equal((await api(e,{action:'config'},null)).status,401);
+ assert.equal((await api(e,{action:'register',deviceId:'phone',preferences,subscription:sub(1)})).status,200);
+ assert.equal((await api(e,{action:'register',deviceId:'other',preferences,subscription:sub(1)},'owner-b')).status,409);
+ assert.deepEqual((await api(e,{action:'list'},'owner-b')).devices,[]);
+ assert.equal((await api(e,{action:'remove-device',deviceId:'phone'},'owner-b')).status,200);
+ assert.equal((await api(e,{action:'list'})).devices.length,1);
+ let a=await api(e,{action:'schedule',baseRevision:0,reminder:record});assert.equal(a.revision,1);
+ a=await api(e,{action:'schedule',baseRevision:0,reminder:record});assert.equal(a.revision,1);
+ assert.equal((await api(e,{action:'schedule',baseRevision:0,reminder:{...record,time:'11:00'}})).status,409);
+ a=await api(e,{action:'schedule',baseRevision:1,reminder:{...record,time:'11:00'}});assert.equal(a.revision,2);
+ assert.equal((await api(e,{action:'cancel',baseRevision:1,reminderId:record.id})).status,409);
+ a=await api(e,{action:'cancel',baseRevision:2,reminderId:record.id});assert.equal(a.revision,3);
+ assert.equal((await api(e,{action:'schedule',baseRevision:1,reminder:record})).status,409);
+ assert.equal((await api(e,{action:'cancel',baseRevision:0,reminderId:'unknown'})).revision,1);
+ assert.equal((await api(e,{action:'schedule',baseRevision:0,reminder:{...record,id:'unknown'}})).status,409);
+ assert.ok(!JSON.stringify(e.RINGBOUND_REMINDERS_DB.db.prepare('SELECT * FROM push_devices').all()).includes(sub(1).endpoint));
+});
+test('scheduler delivers same occurrence at most once per device, invalid subscription cleanup, next recurrence',async()=>{
+ const e=fixture();
+ await api(e,{action:'register',deviceId:'phone',preferences,subscription:sub(1)});
+ await api(e,{action:'register',deviceId:'ipad',preferences:{...preferences,details:false},subscription:sub(2)});
+ await api(e,{action:'schedule',baseRevision:0,reminder:record});
+ const messages=[];
+ const send=async(s,m)=>{messages.push([s.endpoint,m]);return s.endpoint.endsWith('2')?410:201};
+ const first=await runScheduler(e,{now,send});assert.equal(first.accepted,1);assert.equal(first.invalid,1);assert.equal(messages.length,2);
+ assert.equal(messages.find(m=>m[0].endsWith('1'))[1].body,record.title);
+ assert.equal(messages.find(m=>m[0].endsWith('2'))[1].body,'Something to remember.');
+ await runScheduler(e,{now:now+1000,send});assert.equal(messages.length,2);
+ const list=await api(e,{action:'list'});assert.equal(list.devices.length,1);assert.equal(list.schedules[0].nextDue,Date.parse('2027-01-03T10:00:00Z'));
+});
+test('edited/deleted schedule does not send old due notification; quiet hours deferred only with opt-in',async()=>{
+ const e=fixture();
+ await api(e,{action:'register',deviceId:'phone',preferences:{...preferences,quietStart:'09:00',quietEnd:'11:00'},subscription:sub(1)});
+ await api(e,{action:'schedule',baseRevision:0,reminder:record});
+ let sent=0;const send=async()=>{sent++;return 201};
+ await runScheduler(e,{now,send});assert.equal(sent,0);
+ await api(e,{action:'cancel',baseRevision:1,reminderId:record.id});
+ await runScheduler(e,{now:Date.parse('2027-01-02T11:00:05Z'),send});assert.equal(sent,0);
+});
+test('actual library produces encrypted RFC8291 payload with ephemeral synthetic VAPID and recipient keys',async()=>{
+ const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const priv=await crypto.subtle.exportKey('jwk',kp.privateKey),pub=Buffer.from(await crypto.subtle.exportKey('raw',kp.publicKey)).toString('base64url');
+ const rx=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+ const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test-only',expirationTime:null,keys:{p256dh:Buffer.from(await crypto.subtle.exportKey('raw',rx.publicKey)).toString('base64url'),auth:Buffer.alloc(16,17).toString('base64url')}};
+ const message={kind:'ringbound-reminder',title:'Ringbound reminder',body:'Synthetic fixture only',day:'2027-01-02',tag:'abc123'};
+ const out=await sendPush(subscription,message,{subject:'mailto:support@ringbound.uk',publicKey:pub,privateKey:priv.d},async(endpoint,init)=>{
+  assert.equal(endpoint,subscription.endpoint);assert.equal(init.redirect,'error');assert.equal(init.method,'POST');
+  const h=new Headers(init.headers);assert.equal(h.get('content-encoding'),'aes128gcm');assert.ok(h.get('authorization').startsWith('vapid '));
+  assert.ok(!Buffer.from(init.body).includes(Buffer.from(message.body)));return new Response(null,{status:201})
+ });
+ assert.equal(out,201);
+});
