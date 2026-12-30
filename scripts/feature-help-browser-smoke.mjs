@@ -52,7 +52,7 @@ try{
   assert.ok(await task.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-agenda-header'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   assert.equal(await task.locator('[data-action=calendar-task-sync-check]').count(),0);
   assert.equal(await page.locator('[data-action=calendar-task-sync-check]').count(),0);
-  assert.deepEqual(await page.locator('[data-feature-help]:visible').evaluateAll(els=>els.map(el=>el.dataset.featureHelp).sort()),['close-summary','meal-summary','open-summary','rituals']);
+  assert.deepEqual(await page.locator('[data-feature-help]:visible').evaluateAll(els=>els.map(el=>el.dataset.featureHelp).sort()),['agenda','close-summary','meal-summary','open-summary','reminders','rituals','tasks']);
   const help=page.locator('[data-feature-help=rituals]');
   if(!touch){await help.hover();await page.locator('.feature-help-panel').waitFor();assert.equal(await page.evaluate(()=>window.helpAudio.speaks),0);}
   await help.click();await page.locator('.feature-help-panel').waitFor();

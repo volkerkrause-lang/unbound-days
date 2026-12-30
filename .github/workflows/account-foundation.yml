@@ -116,6 +116,7 @@ jobs:
           run_check "Diary integration" npm run test:browser:diary
           run_check "Illuminated diary styles, encrypted persistence and offline editing" node scripts/diary-illumination-smoke.mjs
           run_check "Private writing review and contextual controls" node scripts/writing-assistance-smoke.mjs
+          run_check "Five recorded Day page explanations" node scripts/day-page-guidance-smoke.mjs
           run_check "Nightfall responsive playback" node scripts/nightfall-browser-smoke.mjs
           run_check "Nightfall verified offline playback" env NIGHTFALL_OFFLINE_TEST=1 UNBOUND_TEST_LAYOUT=small-phone node scripts/nightfall-browser-smoke.mjs
           run_check "Diary cover and no-lock opening" npm run test:browser:diary-cover

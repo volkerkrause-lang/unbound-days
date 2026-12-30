@@ -51,9 +51,9 @@ try{
   if(name==='phone')assert.ok(five.height<=205,JSON.stringify(five));
   if(width>=834)assert.ok(five.columns>=2,JSON.stringify(five));
   await strip.screenshot({path:'/tmp/rb-compact-countdown-'+name+'.png'});
-  await summary.click();assert.equal(await strip.evaluate(e=>e.open),false);assert.equal(await cards.first().isVisible(),false);
+  await summary.locator('strong').click();assert.equal(await strip.evaluate(e=>e.open),false);assert.equal(await cards.first().isVisible(),false);
   await page.reload();await enter();assert.equal(await strip.evaluate(e=>e.open),false);
-  await summary.click();await check(5);
+  await summary.locator('strong').click();await check(5);
   // Add five new pins via Lookahead rather than editing the saved notebook.
   await page.locator('[data-action="open-day-ritual"]').click();
   const sheet=page.locator('[data-day-ritual-sheet]'),look=sheet.locator('.appointment-lookahead');if(!await look.evaluate(el=>el.open))await look.locator('summary').first().click();

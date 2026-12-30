@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {basicTidyText,proofreadingPrompt,proofreadOnDevice,isWritingField,isProofreadableField} from '../writing-assistance.js';
+import {basicTidyText,proofreadingPrompt,proofreadOnDevice,isWritingField,isProofreadableField,prepareOfflineCorrection} from '../writing-assistance.js';
 test('basic tidy is deliberately limited and preserves paragraphs',()=>{
  assert.equal(basicTidyText('hello , i like this. it works\nnext line'),'Hello, I like this. It works.\nNext line');
  assert.equal(basicTidyText('mispeled name'),'Mispeled name');
@@ -151,4 +151,18 @@ for(const [index,c] of stressCases.entries())test('offline stress '+(index+1)+' 
  const result=offlineProofread(c.input,spell);assert.equal(result.text,c.partial||c.expected);
  if(c.partial)assert.notEqual(result.text,c.expected);
  if(c.input.includes('journay'))assert.ok(result.uncertain.some(x=>x.word==='journay'&&x.suggestions.includes('journey')));
+});
+
+test('direct offline correction prepares exact field changes before applying',async()=>{
+ const target={...field({name:'notes'}),value:'teh note',isConnected:true,maxLength:100};
+ const result=await prepareOfflineCorrection(target,{review:async text=>({text:text.replace('teh','The')})});
+ assert.equal(result.status,'ready');assert.equal(result.original,'teh note');assert.equal(result.corrected,'The note');assert.equal(target.value,'teh note');
+});
+test('direct offline correction discards delayed results on edit, field switch, account change or failure',async()=>{
+ const target={...field({name:'notes'}),value:'teh note',isConnected:true,maxLength:100};let resolve;let current=true;
+ const pending=prepareOfflineCorrection(target,{isCurrent:()=>current,review:()=>new Promise(r=>resolve=r)});
+ current=false;resolve({text:'The note'});assert.equal((await pending).status,'stale');assert.equal(target.value,'teh note');
+ current=true;const changed=prepareOfflineCorrection(target,{review:async()=>{target.value='new note';return {text:'The note'};}});assert.equal((await changed).status,'stale');
+ assert.equal((await prepareOfflineCorrection(target,{review:async()=>{throw Error('offline');}})).status,'unavailable');
+ target.maxLength=3;assert.equal((await prepareOfflineCorrection(target,{review:async()=>({text:'Too long'} )})).status,'unavailable');
 });

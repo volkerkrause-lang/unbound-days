@@ -48,6 +48,14 @@ try{
   await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await note.inputValue(),correctedMixed);
   await note.fill('This is the original note.');
 
+  // Direct offline proofreading applies without opening Review, then
+  // restores the exact previous text on the same field.
+  await note.fill('They was celbrating a birthday');await controls(note);
+  await toolbar.getByRole('button',{name:'Correct writing offline'}).click();
+  await page.waitForFunction(()=>document.querySelector('textarea[data-entry$=":notes"]')?.value==='They were celebrating a birthday.');
+  assert.equal(await review.count(),0);await toolbar.getByRole('button',{name:'Undo proofreading'}).click();
+  assert.equal(await note.inputValue(),'They was celbrating a birthday');
+  await note.fill('This is the original note.');
   // Clearing text is explicit, scoped to one writing area, and undoable.
   await controls(note);page.once('dialog',d=>d.dismiss());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'This is the original note.');
   page.once('dialog',d=>d.accept());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'');
@@ -63,6 +71,12 @@ try{
   await review.getByRole('button',{name:'Device AI proofreader'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');
   await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await body.inputValue(),'The diary entry has words.');
+  await body.fill('She have finished the painting');await controls(body);
+  await toolbar.getByRole('button',{name:'Correct writing offline'}).click();
+  await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='She has finished the painting.');
+  assert.equal(await review.count(),0);await toolbar.getByRole('button',{name:'Undo proofreading'}).click();
+  assert.equal(await body.inputValue(),'She have finished the painting');
+  await body.fill('The diary entry has words.');
   const diaryTitle=await diary.locator('[name=title]').inputValue();await controls(body);
   page.once('dialog',d=>d.accept());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await body.inputValue(),'');
   assert.equal(await diary.locator('[name=title]').inputValue(),diaryTitle);

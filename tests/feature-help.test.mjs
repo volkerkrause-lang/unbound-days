@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {calendarDayHelp,settingsHelp,plannerFeatureHelp,settingsHeading,featureHelpIcon,createHelpNarrator} from '../feature-help.js';
-test('all nineteen day explanations have distinct static explanations and accessible controls',()=>{
- assert.equal(Object.keys(calendarDayHelp).length,19);
- assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,19);
+test('all twenty-two day explanations have distinct static explanations and accessible controls',()=>{
+ assert.equal(Object.keys(calendarDayHelp).length,22);
+ assert.equal(new Set(Object.values(calendarDayHelp).map(x=>x.text)).size,22);
  for(const [key,entry] of Object.entries(calendarDayHelp)){
   assert.ok(entry.text.length>20);
   assert.match(featureHelpIcon(key),new RegExp('data-feature-help="'+key+'"'));
@@ -58,7 +58,7 @@ test('Open the Day shares a versioned static recording and complete readable tra
  assert.match(OPEN_DAY_TRANSCRIPT.join(' '),/tasks you've set yourself for today, any reminders you've previously set, and your daily rituals/);
  assert.match(helpTranscriptMarkup(OPEN_DAY_TRANSCRIPT),/<details class="help-transcript"><summary>Read full transcript<\/summary>/);
  assert.equal(OPEN_DAY_TRANSCRIPT.filter(x=>x.trim()).length,16);
- assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','open-summary','close-summary','close','rituals','meal-summary']);
+ assert.deepEqual(Object.keys(calendarDayHelp).filter(key=>!!calendarDayHelp[key].audio),['open','open-summary','close-summary','close','rituals','agenda','countdowns','plant-care','reminders','meal-summary','tasks']);
 });
 
 test('static recording starts only on play, chooses Audio not TTS, pauses/resumes and cancels on stop',async()=>{
@@ -199,4 +199,16 @@ test('To-Do, Planning Tools and Notes use distinct verified static recordings an
   assert.ok(cues.every((cue,i)=>i===0?cue.at===0:cue.at>cues[i-1].at));
   assert.equal(m.ritualNarrationCue(id,cues.at(-1).at).target,cues.at(-1).target);
  }
+});
+
+test('five new Day help recordings are exact approved text, distinct and content-versioned',async()=>{
+ const {readFile}=await import('node:fs/promises');const {createHash}=await import('node:crypto');
+ const fixtures=[
+ ['countdowns','Countdowns are set in Open the Day under Look Ahead and show how much time remains until important dates or events.','1c2f5b082d49479492f12182dbb873781d8075e0fd71efa9c122c3c7d3a6c8f3'],
+ ['plant-care','Plant Care appears when you use the Plant app under Planning Tools and shows which plants need attention today.','a8bab26ca24fadcafd136286c39c93ac9810d01719b20a1c29ffdbdfa71d68eb'],
+ ['tasks','Things to do brings together the tasks you want to complete today. These can also be connected to your Google Tasks.','48cd4f792ec3da119e1edda78f1e994057a09c1461e9855839141cc68e70ce0a'],
+ ['reminders','Reminders highlight the things you do not want to forget today, including important actions, appointments or personal notes.','e462199c9b35bc574da4c7ebf4c178843b52d4f9df6c25ec672b8c03ef5976af'],
+ ['agenda','On the agenda shows what is scheduled in your calendar today. It can be synchronised with Google Calendar.','1eb1c6ca43d81f45e63310e48e81eb91690500755ca37b958602a339858ebd71']];
+ const urls=new Set();for(const [key,expected,hash] of fixtures){const item=calendarDayHelp[key],asset=new URL(item.audio);assert.equal(item.text,expected);assert.equal(item.compactAudio,true);assert.equal(asset.search,'?v='+hash.slice(0,8));assert.equal(createHash('sha256').update(await readFile(asset)).digest('hex'),hash);urls.add(item.audio);}
+ assert.equal(urls.size,5);
 });

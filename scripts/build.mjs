@@ -115,6 +115,12 @@ await readFile('_site/assets/narration/meal-planner-guide.mp3');
 await readFile('_site/assets/narration/to-do-guide.mp3');
 await readFile('_site/assets/narration/planning-tools-intro.mp3');
 await readFile('_site/assets/narration/notes-ideas-intro.mp3');
+// Short Day-page guidance remains same-origin, on-demand and separate from the large R2 catalogue.
+await readFile('_site/assets/day-page-guidance/countdowns.mp3');
+await readFile('_site/assets/day-page-guidance/plant-care.mp3');
+await readFile('_site/assets/day-page-guidance/things-to-do.mp3');
+await readFile('_site/assets/day-page-guidance/reminders.mp3');
+await readFile('_site/assets/day-page-guidance/on-the-agenda.mp3');
 await copyTrackedTree('data');
 // All offline URLs must be real output files. The generated bundles are
 // leaves; their internal source imports were inlined by esbuild.
