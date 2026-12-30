@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStreamingSpeechEngine} from '../streaming-speech.js';
+import {createStreamingSpeechEngine,acceptRefinedTranscript,refinePrivateSpeech} from '../streaming-speech.js';
 import {extractVoskWorker,voskDownloadArgs} from '../scripts/assemble-streaming-speech.mjs';
 import {readFile} from 'node:fs/promises';
 const tick=()=>new Promise(r=>setImmediate(r));
-function fixture(){
+function fixture({refine}={}){
  const workers=[],streams=[],captures=[];
  class Worker{constructor(){this.messages=[];workers.push(this);}postMessage(m){this.messages.push(m);}terminate(){this.dead=true;}reply(data){this.onmessage({data});}}
  class Context{resume(){return Promise.resolve();}close(){return Promise.resolve();}}
  const getStream=async()=>{const track={stopped:false,stop(){this.stopped=true;}},s={track,getTracks:()=>[track]};streams.push(s);return s;};
  const capture=async(ctx,stream,push)=>{const c={push,stop:async()=>{c.stopped=true;}};captures.push(c);return c;};
- const R=createStreamingSpeechEngine({workerFactory:()=>new Worker(),getStream,Context,capture,setTimer:()=>1,clearTimer:()=>{}});
+ const R=createStreamingSpeechEngine({workerFactory:()=>new Worker(),getStream,Context,capture,refine,setTimer:()=>1,clearTimer:()=>{}});
  return {R,workers,streams,captures,speak(){captures.at(-1).push(new Float32Array(3200).fill(.1));}};
 }
 test('streaming engine opens microphone without waiting for public model and emits live interim words',async()=>{
@@ -62,4 +62,34 @@ test('pinned speech model download tolerates slow hosted builds with bounded ret
  assert.ok(args.includes('--fail'));assert.ok(args.includes('--location'));
  assert.ok(args.includes('https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip'));
  assert.deepEqual(args.slice(-2),['-o','/tmp/synthetic-model.zip']);
+});
+
+test('long private pass accepts closely matching speech, rejects unrelated or truncated text',()=>{
+ const draft='we visited london and we had a wonderful lunch before coming home';
+ assert.equal(acceptRefinedTranscript(draft,'We visited London, and we had a wonderful lunch before coming home.'),true);
+ assert.equal(acceptRefinedTranscript(draft,'We visited London.'),false);
+ assert.equal(acceptRefinedTranscript(draft,'Please subscribe to my video channel for more interesting content tomorrow.'),false);
+ assert.equal(acceptRefinedTranscript('','Unspoken words'),false);
+});
+test('long speech stays live then improves after stop using temporary PCM, short speech skips second pass',async()=>{
+ let refineCalls=0;const f=fixture({refine:async pcm=>{refineCalls++;assert.equal(pcm.length,16000*13);return 'We had a wonderful day.';}}),r=new f.R(),events=[];
+ r.enhanceLong=true;r.onresult=e=>events.push({text:e.results.map(x=>x[0].transcript).join(' '),refined:e.refined});r.start();await tick();const w=f.workers[0];w.reply({event:'load',result:true});await tick();
+ const push=f.captures.at(-1).push;for(let i=0;i<65;i++)push(new Float32Array(3200).fill(.1));const id=w.messages.at(-1).recognizerId;
+ for(let i=0;i<65;i++)w.reply({event:'partialresult',recognizerId:id,result:{partial:'we had a wonderful day'}});
+ assert.equal(events.at(-1).text,'we had a wonderful day');assert.equal(refineCalls,0);
+ r.stop();await tick();w.reply({event:'result',recognizerId:id,terminal:true,result:{text:'we had a wonderful day'}});await tick();
+ assert.equal(refineCalls,1);assert.equal(events.at(-1).text,'We had a wonderful day.');assert.equal(events.at(-1).refined,true);assert.equal(r.phase,'finished');assert.equal(r.refineSamples,0);assert.ok(r.sequence.every(x=>x.refineParts.length===0));
+ assert.ok(w.dead,'streaming model released before the second pass');const short=new f.R();short.enhanceLong=true;short.start();await tick();const nextWorker=f.workers.at(-1);nextWorker.reply({event:'load',result:true});await tick();f.speak();const shortId=nextWorker.messages.at(-1).recognizerId;nextWorker.reply({event:'partialresult',recognizerId:shortId,result:{partial:'short note'}});short.stop();await tick();nextWorker.reply({event:'result',recognizerId:shortId,terminal:true,result:{text:'short note'}});assert.equal(short.phase,'finished');assert.equal(refineCalls,1);
+});
+test('resuming or aborting invalidates delayed accuracy results and discards capture',async()=>{
+ let resolve,signal;const f=fixture({refine:(_pcm,opts)=>{signal=opts.signal;return new Promise(r=>resolve=r);}}),r=new f.R(),events=[];
+ r.enhanceLong=true;r.onresult=e=>events.push(e);r.start();await tick();const w=f.workers[0];w.reply({event:'load',result:true});await tick();
+ for(let i=0;i<65;i++)f.captures.at(-1).push(new Float32Array(3200).fill(.1));const id=w.messages.at(-1).recognizerId;
+ for(let i=0;i<65;i++)w.reply({event:'partialresult',recognizerId:id,result:{partial:'we had a good day'}});
+ r.stop();await tick();w.reply({event:'result',recognizerId:id,terminal:true,result:{text:'we had a good day'}});await tick();assert.ok(signal);assert.equal(r.phase,'finishing');
+ assert.ok(r.resume());assert.equal(signal.aborted,true);resolve('We had a good day.');await tick();assert.ok(!events.some(e=>e.refined));r.abort();assert.equal(r.refineSamples,0);assert.equal(r.phase,'finished');
+});
+test('second-pass worker receives only temporary PCM and always terminates on abort',async()=>{
+ let w;class W{constructor(){w=this;}postMessage(m,transfer){this.message=m;this.transfer=transfer;}terminate(){this.dead=true;}}
+ const ac=new AbortController();const result=refinePrivateSpeech(new Float32Array(16000),{signal:ac.signal,workerFactory:()=>new W()});assert.equal(w.message.type,'transcribe');assert.equal(w.transfer.length,1);ac.abort();await assert.rejects(result,/Cancelled/);assert.equal(w.dead,true);
 });

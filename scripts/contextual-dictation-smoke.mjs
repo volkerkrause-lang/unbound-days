@@ -23,7 +23,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
     emit(phrase){this.onresult?.({results:[Object.assign([{transcript:phrase}],{isFinal:true})]});}
    }
    window.SpeechRecognition=Recognition;
-   if(name.startsWith('ipad')){
+   { // Private diary/long notes use the local recogniser on every device.
     window.localTracks=[];window.localWorkers=0;
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
      const track={stopped:false,stop(){this.stopped=true;}};
@@ -135,7 +135,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.locator('[data-action="open"]').click();await page.locator('.day-ritual-card[data-action="open-day-ritual"]').click();
   assert.equal(await inputs[0].inputValue(),values[0]+' another thought');
   for(let i=1;i<inputs.length;i++)assert.equal(await inputs[i].inputValue(),values[i]);
-  await page.evaluate(()=>{window.testSpeechRecognition=window.SpeechRecognition;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;if(!window.localTracks){window.testAudioContext=window.AudioContext;window.testWebkitAudioContext=window.webkitAudioContext;window.AudioContext=undefined;window.webkitAudioContext=undefined;}});
+  await page.evaluate(local=>{window.testSpeechRecognition=window.SpeechRecognition;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;if(!local){window.testAudioContext=window.AudioContext;window.testWebkitAudioContext=window.webkitAudioContext;window.AudioContext=undefined;window.webkitAudioContext=undefined;}},local);
   if(!local){await inputs[2].focus();await dict.click();await page.getByText(/Speech dictation is unavailable/).waitFor();}
   assert.equal(await inputs[2].inputValue(),values[2]);
   await modal.getByRole('button',{name:'Back to calendar'}).click();
@@ -160,8 +160,11 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    const noteDict=page.locator('#app .shared-write-tools:visible [data-action=dictate]');
    await noteDict.waitFor({state:'visible'});
    const clickNoteDict=async()=>{const point=await noteDict.evaluate(el=>{const r=el.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,hit:el.contains(document.elementFromPoint(x,y))};});assert.ok(point.hit,'Notes toolbar is unobstructed');await page.mouse.click(point.x,point.y);};
-   await clickNoteDict();await page.evaluate(()=>window.runs.at(-1).emit('a useful idea'));
-   assert.equal(await note.inputValue(),'A useful idea');await clickNoteDict();
+   const oldNative=await page.evaluate(()=>window.runs.length);await clickNoteDict();
+   await page.waitForFunction(()=>window.localCapture&&window.localTracks.some(t=>!t.stopped));
+   await page.evaluate(()=>window.localSpeak('a useful idea'));
+   await page.waitForFunction(()=>document.querySelector('.idea-converted-editor')?.value==='A useful idea');
+   assert.equal(await page.evaluate(()=>window.runs.length),oldNative,'long prose remains private');await clickNoteDict();
   }
   if(name==='ipad-portrait'||name==='mobile'){
    await page.locator('.section-tabs [data-section="tasks"]').click();
