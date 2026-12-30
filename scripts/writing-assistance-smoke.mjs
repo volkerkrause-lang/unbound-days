@@ -1,11 +1,12 @@
 // Synthetic local notebook. No provider traffic, real speech or private writing.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+const offline=process.env.WRITING_OFFLINE_TEST==='1';
 const origin=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',day='2026-12-30',key='unbound-days-v1';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const [width,height] of [[390,844],[834,1194],[1440,900]]){
-  const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,timezoneId:'Europe/London',serviceWorkers:'block',reducedMotion:'reduce'});
+ for(const [width,height] of [[320,720],[390,844],[834,1194],[1440,900]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,timezoneId:'Europe/London',serviceWorkers:offline?'allow':'block',reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());
   await page.clock.setFixedTime(new Date(day+'T12:00:00Z'));
@@ -19,10 +20,11 @@ try{
   const toolbar=page.locator('.shared-write-tools:visible').first(),review=page.locator('[data-writing-review-dialog]');
   const controls=async field=>{await field.click();await toolbar.waitFor();for(const a of ['keyboard','pencil','dictate'])assert.ok(await toolbar.locator('[data-action='+a+']').isVisible(),a+' visible');};
   const openReview=async field=>{await controls(field);await toolbar.getByRole('button',{name:'Review writing'}).click();await review.waitFor();};
-  await page.goto(origin);await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();
+  await page.goto(origin);if(offline){await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await page.context().setOffline(true);}
+  await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();
   const note=page.locator('textarea[data-entry="day:'+day+':notes"]');
   await note.fill('This is teh original note');await openReview(note);
-  await review.getByRole('button',{name:'Basic tidy'}).click();assert.equal(await review.locator('[data-review=suggested]').inputValue(),'This is teh original note.');
+  await review.getByRole('button',{name:'Check spelling & punctuation'}).click();await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
   assert.equal(await note.inputValue(),'This is teh original note');
   await review.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await note.inputValue(),'This is teh original note');
   await openReview(note);await review.getByRole('button',{name:'Proofread on this device'}).click();
@@ -30,16 +32,26 @@ try{
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
   assert.equal(await note.inputValue(),'This is teh original note');
   await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await note.inputValue(),'This is the original note.');
+  // Clearing text is explicit, scoped to one writing area, and undoable.
+  await controls(note);page.once('dialog',d=>d.dismiss());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'This is the original note.');
+  page.once('dialog',d=>d.accept());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'');
+  await toolbar.getByRole('button',{name:'Undo clear text',exact:true}).click();assert.equal(await note.inputValue(),'This is the original note.');
+
   // Actual Day-to-diary flow: the review targets only this encrypted entry.
   await page.locator('.day-ink-section [data-action=copy-day-to-diary]').click();
   const diary=page.locator('.rb-personal-diary');await diary.getByRole('button',{name:'Copy selected sections'}).click();
   const body=diary.locator('textarea[name=text]');await body.waitFor();await body.fill('Teh diary entry has words');
-  await openReview(body);await review.locator('summary').click();await review.getByRole('button',{name:'Copy text & instructions'}).click();
+  await openReview(body);await review.getByRole('button',{name:'Check spelling & punctuation'}).click();await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');assert.equal(await body.inputValue(),'Teh diary entry has words');await review.locator('summary').click();await review.getByRole('button',{name:'Copy text & instructions'}).click();
   assert.ok((await page.evaluate(()=>window.syntheticClipboard)).endsWith('Teh diary entry has words'));
   assert.equal(await body.inputValue(),'Teh diary entry has words'); // copy never applies
   await review.getByRole('button',{name:'Proofread on this device'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');
   await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await body.inputValue(),'The diary entry has words.');
+  const diaryTitle=await diary.locator('[name=title]').inputValue();await controls(body);
+  page.once('dialog',d=>d.accept());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await body.inputValue(),'');
+  assert.equal(await diary.locator('[name=title]').inputValue(),diaryTitle);
+  await toolbar.getByRole('button',{name:'Undo clear text',exact:true}).click();assert.equal(await body.inputValue(),'The diary entry has words.');assert.equal(await diary.locator('[name=title]').inputValue(),diaryTitle);
+
   await page.locator('.section-tabs [data-section=calendar]').click();await page.locator('.bookmark-today').click();
   // Ordinary title field receives the same three options, without polish clutter.
   await page.locator('.day-task-heading>.text-action').click();const title=page.locator('#task-form [name=title]');await controls(title);

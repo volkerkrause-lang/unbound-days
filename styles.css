@@ -22987,3 +22987,19 @@ button.narration-icon-button[hidden]{display:none!important}
 .shared-write-tools button[data-action='polish-writing'] .writing-tool-label{display:none}
 .shared-write-tools button[data-action='polish-writing']::after{content:'Review';display:block;font:500 9px/1.1 var(--ui,sans-serif);white-space:nowrap}
 .shared-write-tools [data-action=polish-writing][hidden]{display:none!important}
+
+.shared-write-tools button[data-action='clear-writing']{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;min-width:44px;overflow:visible;color:#785047}
+.shared-write-tools button[data-action='clear-writing'] svg{width:17px;height:17px;display:block}
+.shared-write-tools button[data-action='clear-writing'] .writing-tool-label{display:none}
+.shared-write-tools button[data-action='clear-writing']::after{content:'Clear';display:block;font:500 9px/1.1 var(--ui,sans-serif);white-space:nowrap}
+.shared-write-tools button[data-action='clear-writing'].restore-writing svg{display:none}
+.shared-write-tools button[data-action='clear-writing'].restore-writing::before{content:'↶';font-size:18px;line-height:17px}
+.shared-write-tools button[data-action='clear-writing'].restore-writing::after{content:'Undo'}
+.shared-write-tools button[data-action='clear-writing'][hidden]{display:none!important}
+/* On very narrow diary screens, keep the active writing strip in one row.
+   The short-lived dictation selection/undo controls take Clear's slot; Type
+   or switching fields ends the dictation correction state. */
+@media(max-width:360px){
+ #app .rb-diary-contextual-writing .shared-write-tools>button{width:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;padding-inline:1px}
+ #app .rb-diary-contextual-writing .shared-write-tools:has(.dictation-tools button:not(:disabled))>button[data-action='clear-writing']{display:none!important}
+}

@@ -50,7 +50,7 @@ test('offline shell contains exactly the active relative resource graph, without
  const {core}=await installedResourceURLs();
  const entries=['index.html','quick-capture.html','surveys.html','shared-note.html','shared-photo-picker.html','microsoft-calendar-return.html','onedrive-return.html'];
  const expected=new Set();
- const builtModules=new Set(['supabase-client.js','travel-extractor.js','survey-qr.js']);
+ const builtModules=new Set(['supabase-client.js','travel-extractor.js','survey-qr.js','writing-proofreader-runtime.js']);
  async function visit(specifier,base=root){
   const url=new URL(specifier,base);
   if(!url.href.startsWith(root)||expected.has(url.href))return;
@@ -63,6 +63,7 @@ test('offline shell contains exactly the active relative resource graph, without
   // literal dynamic import routes. Match actual requested query strings.
   for(const match of js.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.\.?\/[^'"]+)['"]/g))await visit(match[1],url);
   for(const match of js.matchAll(/new\s+URL\(\s*['"](\.\.?\/[^'"]+\.css(?:\?v=[\w.-]+)?)['"]\s*,\s*import\.meta\.url\s*\)/g))await visit(match[1],url);
+  for(const match of js.matchAll(/new\s+URL\(\s*['"](\.\/writing-proofreader-runtime\.js(?:\?v=[\w.-]+)?)['"]\s*,\s*import\.meta\.url\s*\)/g))await visit(match[1],url);
  }
  for(const entry of entries){
   await visit(entry);

@@ -11,6 +11,7 @@ export const BUNDLES = Object.freeze({
   'supabase-client.js': 'sdk.js',
   'travel-extractor.js': 'travel-document-extractor.js',
   'survey-qr.js': 'survey-qr.js',
+  'writing-proofreader-runtime.js': 'writing-proofreader-worker.js',
 });
 export const REQUIRED_ASSETS = Object.freeze([
   '',
@@ -43,6 +44,10 @@ function literals(source, extension) {
     for (const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.\.?\/[^'"\r\n]+)['"]/g)) {
       const value = match[1];
       refs.push({value, start: match.index + match[0].lastIndexOf(value)});
+    }
+    // The optional on-device spellchecker worker is a versioned offline asset.
+    for (const match of source.matchAll(/new\s+URL\(\s*['"](\.\/writing-proofreader-runtime\.js(?:\?v=[\w.-]+)?)['"]\s*,\s*import\.meta\.url\s*\)/g)) {
+      const value=match[1];refs.push({value,start:match.index+match[0].lastIndexOf(value)});
     }
     // Literal lazy style URLs are still part of the versioned offline graph.
     for (const match of source.matchAll(/new\s+URL\(\s*['"](\.\.?\/[^'"\r\n]+\.css(?:\?v=[\w.-]+)?)['"]\s*,\s*import\.meta\.url\s*\)/g)) {

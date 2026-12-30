@@ -13,7 +13,7 @@ export function bundledPackageRoots(metafiles){
  }
  return [...roots].sort();
 }
-const additional=['@huggingface/tokenizers','@huggingface/jinja','tesseract.js-core','@tesseract.js-data/eng','vosk-browser','zlibjs'];
+const additional=['@huggingface/tokenizers','@huggingface/jinja','tesseract.js-core','@tesseract.js-data/eng','vosk-browser','zlibjs','dictionary-en-gb'];
 const fallback={
  'onnxruntime-web':['docs/THIRD_PARTY_PRIVATE_SPEECH.md'],
  'qrcode-generator':['docs/THIRD_PARTY_SURVEY_QR.md'],

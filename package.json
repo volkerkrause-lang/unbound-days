@@ -1,6 +1,6 @@
 {
   "name": "unbound-days",
-  "version": "0.4.481",
+  "version": "0.4.482",
   "private": true,
   "type": "module",
   "scripts": {
@@ -38,7 +38,9 @@
     "@huggingface/transformers": "4.4.0",
     "@supabase/supabase-js": "2.117.3",
     "@tesseract.js-data/eng": "^1.0.0",
+    "dictionary-en-gb": "3.0.0",
     "esbuild": "0.28.2",
+    "nspell": "2.1.5",
     "pdfjs-dist": "6.5.438",
     "qrcode-generator": "2.0.4",
     "tesseract.js": "^6.0.1",
