@@ -1,5 +1,5 @@
-import {preserveRitualPresence} from './rituals.js?v=0.4.484';
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.484';
+import {preserveRitualPresence,ritualActivityTitle} from './rituals.js?v=0.4.485';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.485';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -65,7 +65,13 @@ export function mergeNotebook(base,local,remote){
  const data=merge(base,local,remote,[]);
  if([base,local,remote].some(x=>Array.isArray(x?.habits)))data.habits=preserveRitualPresence(data,base,local,remote);
  // A deletion/presence decision is resolved above, not sent for manual review.
- return {data,conflicts:conflicts.filter(c=>!(c.path[0]==='habits'&&data.habits?.some(h=>h.id===c.path[1]&&h.presenceChange&&(c.path.length===2&&h.deleted||['deleted','presenceChange'].includes(c.path[2])))))};
+ return {data,conflicts:conflicts.filter(c=>!(c.path[0]==='habits'&&data.habits?.some(h=>h.id===c.path[1]&&(
+  h.presenceChange&&(c.path.length===2&&h.deleted||['deleted','presenceChange'].includes(c.path[2]))||
+  ['gym','drink water'].includes(ritualActivityTitle(h.title))&&(
+   h.activityChoice&&c.path[2]==='activityChoice'||
+   Number.isFinite(Date.parse(h.scheduleUpdatedAt))&&['title','frequency','intervalDays','days','startDate','preferredTime','weeklyGoal','scheduleUpdatedAt','scheduleDeviceId'].includes(c.path[2])
+  )
+ ))))};
 }
 export function resolveConflict(data,conflict,choice){
  let node=data;

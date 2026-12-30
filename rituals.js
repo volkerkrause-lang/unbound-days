@@ -101,10 +101,11 @@ const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof v
 export function ritualActivityTitle(title){
  const name=String(title||'').trim().replace(/\s+/g,' ').toLowerCase();
  const gymName=name.replace(/[.!?]+$/,'').trim();
- return ['gym','go to gym','go to the gym'].includes(gymName)?'gym':name;
+ return ['gym','go to gym','go to the gym'].includes(gymName)?'gym':['water','drink water'].includes(gymName)?'drink water':name;
 }
+const activityFamily=h=>['gym','drink water'].includes(ritualActivityTitle(h.title))?ritualActivityTitle(h.title):'';
 function ritualSignature(h,today){
- const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,startDate,...config}=h;
+ const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,activityChoice,scheduleUpdatedAt,scheduleDeviceId,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,startDate,...config}=h;
  const kind=frequency||'daily',interval=kind==='interval'?ritualInterval(h):1;
  // Past start dates do not change overlapping daily/weekly recurrence.
  // A future start is still meaningful; interval phase is always meaningful.
@@ -128,14 +129,14 @@ export function relatedRitualSchedules(habits,id,today=localToday()){
  const row=habits.find(h=>h.id===id&&!h.deleted);
  if(!row)return [];
  const name=ritualActivityTitle(row.title),signature=ritualSignature(row,today);
- return activeRituals(habits,today).filter(h=>ritualActivityTitle(h.title)===name&&ritualSignature(h,today)!==signature);
+ return equivalentRituals(habits,today).filter(h=>ritualActivityTitle(h.title)===name&&ritualSignature(h,today)!==signature);
 }
 function mergeChangeMaps(rows,key){
  const merged={};
  for(const row of rows)for(const [k,v] of Object.entries(row[key]||{}))if(!merged[k]||compareChange(v,merged[k])>0)merged[k]=v;
  return merged;
 }
-export function activeRituals(habits=[],today=localToday()){
+function equivalentRituals(habits=[],today=localToday()){
  const groups=new Map();
  for(const h of habits){
   if(h.deleted)continue;
@@ -154,12 +155,65 @@ export function activeRituals(habits=[],today=localToday()){
   return merged;
  });
 }
+// Only two explicit activity families are consolidated across recurrence changes.
+export function ritualActivityGroup(habits,id,today=localToday()){
+ const row=habits.find(h=>h.id===id&&!h.deleted);
+ if(!row)return [];
+ const family=activityFamily(row);
+ return family?habits.filter(h=>!h.deleted&&activityFamily(h)===family):ritualGroup(habits,id,today);
+}
+// A tracked schedule edit is atomic: old whole-record merges must not mix
+// fields from different versions of the same recurring schedule.
+const scheduleStamp=r=>({updatedAt:r.scheduleUpdatedAt,deviceId:r.scheduleDeviceId});
+const scheduleKeys=['title','frequency','intervalDays','days','startDate','preferredTime','weeklyGoal','scheduleUpdatedAt','scheduleDeviceId'];
+function latestChoice(rows,family){
+ return rows.map(r=>r.activityChoice).filter(c=>c?.family===family&&c.preferredId).sort((a,b)=>compareChange(b,a)||String(b.preferredId).localeCompare(String(a.preferredId)))[0];
+}
+export function chooseRitualSchedule(habits,id,updatedAt,deviceId=''){
+ const row=habits.find(h=>h.id===id&&!h.deleted),family=row&&activityFamily(row);
+ if(!family)return false;
+ const choice={family,preferredId:id,updatedAt,deviceId};
+ for(const r of habits)if(activityFamily(r)===family)r.activityChoice={...choice};
+ return true;
+}
+export function activeRituals(habits=[],today=localToday()){
+ const groups=new Map();
+ for(const row of habits){
+  if(row.deleted)continue;
+  const key=activityFamily(row)||ritualSignature(row,today);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(row);
+ }
+ return [...groups.values()].map(rows=>{
+  const family=activityFamily(rows[0]),variants=equivalentRituals(rows,today);
+  if(!family||variants.length===1)return variants[0];
+  const choice=latestChoice(habits,family),chosen=rows.find(r=>r.id===choice?.preferredId);
+  const newestFor=v=>rows.filter(r=>ritualSignature(r,today)===ritualSignature(v,today)).sort((a,b)=>compareChange(scheduleStamp(b),scheduleStamp(a)))[0];
+  const primary=chosen?variants.find(v=>ritualSignature(v,today)===ritualSignature(chosen,today)):
+   [...variants].sort((a,b)=>Number(a.startDate>today)-Number(b.startDate>today)||compareChange(scheduleStamp(newestFor(b)),scheduleStamp(newestFor(a)))
+   ||Number(String(b.title).trim().toLowerCase()===family)-Number(String(a.title).trim().toLowerCase()===family)||String(a.id).localeCompare(String(b.id)))[0];
+  // Keep the chosen schedule intact; combine dated occurrence evidence, never
+  // sum repetition targets or duplicate the same dated/slot completion.
+  return {...primary,checks:[...new Set(rows.flatMap(r=>r.checks||[]))].sort(),completionChanges:mergeChangeMaps(rows,'completionChanges'),occurrenceChanges:mergeChangeMaps(rows,'occurrenceChanges')};
+ });
+}
+// A single delete action stamps all aliases at the same instant. Restore
+// those IDs as a unit; do not revive a record from an older deletion.
+export function restoreRitualActivity(habits,id,updatedAt,deviceId=''){
+ const row=habits.find(h=>h.id===id),family=row&&activityFamily(row);
+ if(!row)return [];
+ const deletion=row.presenceChange;
+ const group=family&&deletion?.deleted?habits.filter(h=>h.deleted&&activityFamily(h)===family&&h.presenceChange?.updatedAt===deletion.updatedAt&&h.presenceChange?.deviceId===deletion.deviceId):[row];
+ return group.map(h=>{setRitualPresence(h,false,updatedAt,deviceId);return h.id;});
+}
 export function toggleRitualGroup(habits,id,date,updatedAt,deviceId,slot=1){
- const group=ritualGroup(habits,id),view=activeRituals(group)[0];
+ const group=ritualActivityGroup(habits,id),view=activeRituals(group)[0];
  if(!view||!isScheduled(view,date)||!Number.isInteger(slot)||slot<1||slot>ritualDailyTarget(view,date))return false;
  const done=!isOccurrenceComplete(view,date,slot);
  for(const row of group){
-  if(!isScheduled(row,date)||slot>ritualDailyTarget(row,date))continue;
+  if(!isScheduled(row,date)||slot>ritualDailyTarget(row,date)){
+   if(!activityFamily(row)||!isOccurrenceComplete(row,date,slot))continue;
+  }
   // Write the same explicit decision to every duplicate row, including those
   // already in the desired state, so old ticks cannot win on the next sync.
   if(slot===1){
@@ -183,6 +237,29 @@ export function preserveRitualPresence(merged,base,local,remote){
   const i=result.findIndex(h=>h.id===id);
   if(i<0)result.push(structuredClone(row));
   else result[i]={...result[i],deleted:change.deleted,presenceChange:structuredClone(change)};
+ }
+ // Restore the newest explicitly timestamped schedule for an existing
+ // alias ID, even if a stale whole-record fast path was selected above.
+ const scheduleRows=new Map(),scheduleCandidates=[...lists.flat(),...result];
+ // Include an explicit rename out of a known family: an older Gym record
+ // must not overwrite a newer deliberately distinct name such as Gym cardio.
+ const familyIds=new Set(scheduleCandidates.filter(activityFamily).map(row=>row.id));
+ for(const row of scheduleCandidates)if(familyIds.has(row.id)&&Number.isFinite(Date.parse(row.scheduleUpdatedAt))){
+  const previous=scheduleRows.get(row.id);
+  if(!previous||compareChange(scheduleStamp(row),scheduleStamp(previous))>0)scheduleRows.set(row.id,row);
+ }
+ for(let i=0;i<result.length;i++){
+  const latest=scheduleRows.get(result[i].id);
+  if(!latest)continue;
+  const row={...result[i]};
+  for(const key of scheduleKeys){if(Object.hasOwn(latest,key))row[key]=structuredClone(latest[key]);else delete row[key];}
+  row.dailyTargets={...row.dailyTargets,...latest.dailyTargets};
+  result[i]=row;
+ }
+ // A stale snapshot cannot undo an explicit activity schedule choice.
+ for(const family of ['gym','drink water']){
+  const choice=latestChoice([...result,...lists.flat()],family);
+  if(choice)for(let i=0;i<result.length;i++)if(activityFamily(result[i])===family)result[i]={...result[i],activityChoice:structuredClone(choice)};
  }
  return result;
 }

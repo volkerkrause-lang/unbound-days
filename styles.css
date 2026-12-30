@@ -7533,10 +7533,10 @@ body:has(dialog[open]) #app .shared-write-tools {
   border-left: 3px solid var(--accent-gold);
   padding-left: 8px;
 }
-.day-spread .priority-input:nth-child(3n+2) {
+.day-spread .priority-input[data-priority-colour="1"] {
   border-left-color: var(--accent-sage);
 }
-.day-spread .priority-input:nth-child(3n+3) {
+.day-spread .priority-input[data-priority-colour="2"] {
   border-left-color: var(--accent-lavender);
 }
 .day-spread .priority-input > span:first-child {
