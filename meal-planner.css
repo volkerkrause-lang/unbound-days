@@ -385,3 +385,13 @@
  .meal-guide-demo .mp-picker-row small{font-size:.7rem}
  .meal-guide-demo .mp-picker-title{font-size:.82rem}
 }
+
+.mp-picker-item{display:flex;align-items:center;gap:4px;min-width:0}
+.mp-picker-item[hidden]{display:none!important}
+.mp-picker-item .mp-picker-row{flex:1;min-width:0}
+.mp-picker-delete{flex:none;min-width:36px;min-height:44px;border:0;background:transparent;color:#6c786e;border-radius:6px;font:inherit;cursor:pointer}
+.mp-picker-delete:focus-visible{outline:2px solid #486956;outline-offset:2px}
+
+.mp-cookbook-import{position:relative;cursor:pointer;display:inline-flex;align-items:center}
+.mp-cookbook-import input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.mp-cookbook-import:focus-within{outline:2px solid #486956;outline-offset:2px}

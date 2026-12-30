@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cookbookKey,syncCookbook,applyCookbookRecipe} from '../cookbook-cloud.js';
+import {cookbookKey,syncCookbook,applyCookbookRecipe,recoverableCookbookRecipes} from '../cookbook-cloud.js';
 const store=()=>{const m=new Map();return {get:async k=>m.get(k),put:async(k,v)=>m.set(k,structuredClone(v))}};
 const cloud=()=>{const files=[],contents=new Map();return {namespace:'fixture',list:async()=>structuredClone(files),read:async f=>structuredClone(contents.get(f.hash)),create:async(kind,hash,value,key='',parents=[])=>{const f={kind,hash,key,parents};files.push(f);contents.set(hash,structuredClone(value));return f;},files}};
 const recipe=(id,title)=>({id,title,ingredients:[{raw:'100 g rice'}],instructions:['Cook'],yield:2});
@@ -26,4 +26,26 @@ test('photo uploaded once and reconstructed when pulling a changed recipe',async
  await a.sync(drive);assert.equal(drive.files.filter(f=>f.kind==='photo').length,1);await b.sync(drive);assert.equal(b.recipes()[0].image,image);
  a.change(rs=>rs[0].title='New name');await a.sync(drive);await b.sync(drive);
  assert.equal(drive.files.filter(f=>f.kind==='photo').length,1);assert.equal(b.recipes()[0].image,image);
+});
+
+test('explicit cookbook deletion survives an offline fresh device with no Drive base',async()=>{
+ const drive=cloud(),old=recipe('a','Old recipe'),keep=recipe('b','My recipe'),a=device([old,keep]);
+ await a.sync(drive);
+ const phone=device([{...old,removedFromCookbook:true},recipe('c','New recipe')]);
+ const sync=await phone.sync(drive);assert.equal(sync.conflicts,0);assert.equal(sync.pending,0);
+ assert.equal(phone.recipes().find(x=>x.id==='a').removedFromCookbook,true);
+ assert.equal(phone.recipes().find(x=>x.id==='b').title,'My recipe');
+ const restored=device([old]);await restored.sync(drive);
+ assert.deepEqual(restored.recipes().filter(x=>!x.removedFromCookbook).map(x=>x.id).sort(),['b','c']);
+ await a.sync(drive);assert.equal(a.recipes().find(x=>x.id==='a').removedFromCookbook,true);
+ assert.equal(a.recipes().find(x=>x.id==='c').title,'New recipe');
+});
+
+test('local recovery offers only missing recipes, newest copy first, never deleted recipes',()=>{
+ const r=recipe('old','Old recipe'),other=recipe('keep','Kept'),recover=recipe('recover','Recover me');
+ const raw=recipes=>JSON.stringify({recipes,meals:[]});
+ const history=[{time:'2026-12-01',data:{entries:{[cookbookKey]:raw([r,other,recover])}}},{time:'2026-12-02',data:{entries:{[cookbookKey]:raw([{...r,removedFromCookbook:true},{...recover,title:'Newest recovery'}])}}}];
+ const candidates=recoverableCookbookRecipes(raw([other]),history);
+ assert.equal(candidates.length,1);assert.equal(candidates[0].recipe.title,'Newest recovery');
+ assert.equal(recoverableCookbookRecipes(raw([other,{...recover,removedFromCookbook:true}]),history).length,0);
 });

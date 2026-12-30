@@ -1,5 +1,5 @@
-import {preserveRitualPresence,ritualActivityTitle} from './rituals.js?v=0.4.494';
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.494';
+import {preserveRitualPresence,ritualActivityTitle} from './rituals.js?v=0.4.495';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.495';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -63,9 +63,25 @@ export function mergeNotebook(base,local,remote){
   conflicts.push({path,local:copy(l),remote:copy(r)});return copy(l);
  }
  const data=merge(base,local,remote,[]);
+ // Explicit cookbook removal is monotonic for a stable recipe ID. Never let
+ // a stale cloud snapshot, an older device, or a legacy backup undo it.
+ const mealKey='meal-planner:data',readMeal=n=>{try{const value=n?.entries?.[mealKey];const d=typeof value==='string'?JSON.parse(value):value;return d&&Array.isArray(d.recipes)&&Array.isArray(d.meals)?d:null;}catch{return null;}};
+ const meal=readMeal(data),receipts=new Map(),rich=new Map();
+ for(const n of [base,remote,local])for(const r of readMeal(n)?.recipes||[]){
+  if(r?.removedFromCookbook===true&&typeof r.id==='string')receipts.set(r.id,r);
+  if(r?.id&&(r.ingredients?.length||r.instructions?.length))rich.set(r.id,r);
+ }
+ if(meal&&receipts.size){
+  for(const [id,receipt] of receipts){
+   const r=meal.recipes.find(item=>item.id===id);
+   if(r){if(!r.ingredients?.length&&!r.instructions?.length&&rich.has(id))Object.assign(r,copy(rich.get(id)));r.removedFromCookbook=true;}else meal.recipes.push({...copy(rich.get(id)||receipt),removedFromCookbook:true});
+  }
+  const raw=data.entries[mealKey];data.entries[mealKey]=typeof raw==='string'?JSON.stringify(meal):meal;
+ }
+
  if([base,local,remote].some(x=>Array.isArray(x?.habits)))data.habits=preserveRitualPresence(data,base,local,remote);
  // A deletion/presence decision is resolved above, not sent for manual review.
- return {data,conflicts:conflicts.filter(c=>!(c.path[0]==='habits'&&data.habits?.some(h=>h.id===c.path[1]&&(
+ return {data,conflicts:conflicts.filter(c=>!(c.path[0]==='entries'&&c.path[1]===mealKey&&c.path[2]==='recipes'&&receipts.has(c.path[3])&&(c.path.length===4||c.path[4]==='removedFromCookbook'))).filter(c=>!(c.path[0]==='habits'&&data.habits?.some(h=>h.id===c.path[1]&&(
   h.presenceChange&&(c.path.length===2&&h.deleted||['deleted','presenceChange'].includes(c.path[2]))||
   ['gym','drink water'].includes(ritualActivityTitle(h.title))&&(
    h.activityChoice&&c.path[2]==='activityChoice'||

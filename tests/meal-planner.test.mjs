@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildShoppingRows, createMealPlanner, isDuplicateRecipe, parseRecipeIngredient, remainingShoppingLines, recipeCategory } from '../meal-planner.js';
+import { buildShoppingRows, createMealPlanner, isDuplicateRecipe, parseRecipeIngredient, remainingShoppingLines, recipeCategory, planCookbookImport } from '../meal-planner.js';
 
 test('parses common metric, kitchen and fractional ingredient quantities', () => {
   assert.deepEqual(parseRecipeIngredient('1 ½ cups flour'), {raw:'1 ½ cups flour',amount:1.5,unit:'cups',food:'flour'});
@@ -168,4 +168,29 @@ test('bulk pantry speech splits familiar foods, retains multiword ingredients an
  assert.deepEqual(pantryEntries('black pepper and sesame oil\nartisan sambal'),['black pepper','sesame oil','artisan sambal']);
  assert.deepEqual(pantryEntries('unfamiliar artisan spice mixture'),['unfamiliar artisan spice mixture']);
  assert.throws(()=>pantryEntries('x'.repeat(121)),/120 characters/);
+});
+
+test('deleting before personal Drive setup keeps a durable hidden recipe receipt',async()=>{
+ const oldDoc=globalThis.document,oldWindow=globalThis.window;globalThis.document={addEventListener(){}};globalThis.window={confirm:()=>true};
+ try{
+ const state={entries:{'meal-planner:data':JSON.stringify({recipes:[{id:'old',title:'Old recipe'},{id:'keep',title:'Keep me'}],meals:[]})},events:[],cachedGoogle:[]};
+ const planner=createMealPlanner({getState:()=>state,save:()=>true,render(){},esc:String,makeId:()=>'',toast(){}});
+ assert.match(planner.calendarFields(),/data-meal-remove-recipe="old"/);
+ await planner.handle({mpDelete:'old'});
+ assert.equal(JSON.parse(state.entries['meal-planner:data']).recipes.find(r=>r.id==='old').removedFromCookbook,true);
+ assert.equal(planner.recipeCount(),1);
+ assert.doesNotMatch(planner.calendarFields(),/Old recipe/);
+ assert.match(planner.calendarFields(),/Keep me/);
+ }finally{globalThis.document=oldDoc;globalThis.window=oldWindow;}
+});
+
+test('private cookbook file adds only new recipes and marks only matching unwanted IDs',()=>{
+ const raw=JSON.stringify({recipes:[{id:'old',title:'Old'},{id:'keep',title:'Keep'}],meals:[{id:'meal',recipeId:'old'}],pantry:['salt']});
+ const recipe={title:'Soup',yield:2,sourceUrl:'https://example.com/soup',ingredients:['1 onion'],instructions:['Simmer.']};
+ let i=0,plan=planCookbookImport(raw,{format:'ringbound-cookbook-import-v1',recipes:[recipe,{...recipe,title:'Keep'}],removals:[{id:'old',title:'Old'},{id:'keep',title:'Wrong'},{id:'missing',title:'Missing'}]},()=> 'id'+ ++i);
+ assert.deepEqual(plan.added,['Soup']);assert.deepEqual(plan.skipped,['Keep']);assert.deepEqual(plan.removed,['Old','Missing']);
+ assert.equal(plan.data.recipes.find(r=>r.id==='old').removedFromCookbook,true);
+ assert.equal(plan.data.recipes.find(r=>r.id==='keep').removedFromCookbook,undefined);
+ assert.deepEqual(plan.data.meals,[{id:'meal',recipeId:'old'}]);assert.deepEqual(plan.data.pantry,['salt']);
+ assert.throws(()=>planCookbookImport(raw,{format:'ringbound-cookbook-import-v1',recipes:[{...recipe,sourceUrl:'javascript:alert(1)'}]},()=> 'bad'));
 });

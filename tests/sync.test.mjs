@@ -179,3 +179,14 @@ test('Google linking is not recorded as a local task deletion',()=>{
  const ledger=editAt(start,linked,undefined,'phone',1000);
  assert.equal(ledger.edits[JSON.stringify(['tasks',oldTask.id,'$present'])],undefined);
 });
+
+test('explicit cookbook removal survives stale and missing recipe copies while other recipes stay intact',()=>{
+ const key='meal-planner:data',old={id:'old',title:'Old recipe',ingredients:[],instructions:[]},keep={id:'keep',title:'My recipe',ingredients:[],instructions:[]};
+ const book=(recipes)=>({entries:{[key]:{recipes,meals:[]}}});
+ const deleted={...old,removedFromCookbook:true};
+ let result=mergeNotebook(book([old,keep]),book([deleted,keep]),book([old,keep,{id:'new',title:'New'}]));
+ assert.equal(result.data.entries[key].recipes.find(r=>r.id==='old').removedFromCookbook,true);
+ assert.deepEqual(result.data.entries[key].recipes.filter(r=>!r.removedFromCookbook).map(r=>r.id).sort(),['keep','new']);
+ result=mergeNotebook(book([deleted,keep]),book([keep]),book([old,keep]));
+ assert.equal(result.data.entries[key].recipes.find(r=>r.id==='old').removedFromCookbook,true);
+});

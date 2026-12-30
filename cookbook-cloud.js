@@ -1,9 +1,9 @@
 // Private incremental cookbook revisions. No network activity until enabled.
 // The notebook keeps the original compatible local representation; Drive
 // records refer to immutable, content-addressed JPEGs instead of inline bytes.
-import {openGardenDrive,gardenPhotoBlob,createGardenCache,validPhotoId} from './verdant-storage.js?v=0.4.494';
-import {sha256} from './private-media.js?v=0.4.494';
-import {sameNotebookValue as same} from './sync.js?v=0.4.494';
+import {openGardenDrive,gardenPhotoBlob,createGardenCache,validPhotoId} from './verdant-storage.js?v=0.4.495';
+import {sha256} from './private-media.js?v=0.4.495';
+import {sameNotebookValue as same} from './sync.js?v=0.4.495';
 export const cookbookKey='meal-planner:data';
 const key=id=>'cookbook:recipe:'+id;
 const validKey=k=>typeof k==='string'&&/^cookbook:recipe:[A-Za-z0-9_-]{1,100}$/.test(k);
@@ -48,9 +48,19 @@ export async function syncCookbook({drive,cache,entries,apply,active=()=>true}){
    const baseKey='base:'+drive.namespace+':'+k,base=await cache.get(baseKey);
    if(group.length&&!heads.length||base&&!group.length){conflicts++;continue;}
    const values=[];for(const h of heads)values.push(await read(h));check();
-   let remote=values[0];if(values.some(v=>!same(v,remote))){conflicts++;continue;}
+   let remote=values[0];
+   const removed=values.filter(v=>v?.removedFromCookbook===true);
+   // An explicit removal wins over an older live copy, including when the
+   // device has no shared base. Keep immutable older revisions for recovery.
+   if(values.some(v=>!same(v,remote))){
+    if(removed.length&&removed.every(v=>same(v,removed[0])))remote=removed[0];
+    else {conflicts++;continue;}
+   }
    let chosen=l;
-   if(remote){
+   if(l?.removedFromCookbook===true&&!remote?.removedFromCookbook)
+    chosen=remote&&!l.ingredients.length&&!l.instructions.length?{...remote,removedFromCookbook:true}:l;
+   else if(remote?.removedFromCookbook===true&&!l?.removedFromCookbook)chosen=remote;
+   else if(remote){
     if(!l||same(l,remote))chosen=remote;
     else if(base&&same(l,base.data))chosen=remote;
     else if(base&&same(remote,base.data))chosen=l;
@@ -82,4 +92,18 @@ export function applyCookbookRecipe(raw,k,expected,value){
  if(i<0)d.recipes.push(value);else d.recipes[i]=value;
  if(value.removedFromCookbook&&d.selectedRecipe===value.id)d.selectedRecipe='';
  return JSON.stringify(d);
+}
+
+// Recover only missing recipe IDs from this notebook's existing local history.
+// Explicitly removed recipes stay removed; snapshots never replace current recipes.
+export function recoverableCookbookRecipes(raw,history){
+ const current=parse(raw),seen=new Set((current?.recipes||[]).map(r=>r.id)),hidden=new Set(),found=new Map();
+ if(raw&&!current)return [];
+ const rows=(Array.isArray(history)?history:[]).slice().sort((a,b)=>(Date.parse(b?.time)||0)-(Date.parse(a?.time)||0));
+ for(const row of rows)for(const r of readRecipes(row?.data?.entries?.[cookbookKey])){
+  if(!r||typeof r.id!=='string'||!validKey(key(r.id))||typeof r.title!=='string'||!Array.isArray(r.ingredients)||!Array.isArray(r.instructions))continue;
+  if(r.removedFromCookbook===true)hidden.add(r.id);
+  else if(!seen.has(r.id)&&!found.has(r.id))found.set(r.id,{recipe:structuredClone(r),time:row.time});
+ }
+ return [...found.values()].filter(x=>!hidden.has(x.recipe.id));
 }

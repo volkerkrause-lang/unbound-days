@@ -59,5 +59,55 @@ try{
   const local=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
   assert.deepEqual(local.tasks.map(t=>t.id),['kept']);assert.equal(JSON.parse(local.entries['meal-planner:data']).recipes.find(r=>r.id==='c').image,recipes[2].image);assert.deepEqual(errors,[]);
  }
- console.log('Cookbook sync: phone, iPad and desktop, three recipes only, no duplicates; notebook tasks preserved.');
+ // Delete directly from the Day-page recipe selector without touching the meal form.
+ await desktop.page.locator('.bookmark-today').click();
+ await desktop.page.getByRole('button',{name:'Plan a meal',exact:true}).click();
+ const picker=desktop.page.locator('.meal-event-form');
+ await picker.locator('[data-meal-remove-recipe="a"]').click();
+ await picker.locator('[data-meal-picker-count]').filter({hasText:'2 saved recipes'}).waitFor();
+ assert.equal(await picker.locator('[data-meal-pick-recipe="a"]').count(),0);
+ await picker.locator('[data-mp-calendar-sync]').click();
+ await desktop.page.waitForFunction(()=>document.querySelector('.meal-event-form [data-mp-cloud-status]')?.textContent==='Cookbook synced privately with Google Drive.');
+ await sync(phone.page);await sync(ipad.page);
+ for(const {page,errors} of [phone,ipad]){
+  assert.equal(await page.locator('.mp-recipe-card').count(),2);
+  const local=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+  assert.equal(JSON.parse(local.entries['meal-planner:data']).recipes.find(r=>r.id==='a').removedFromCookbook,true);
+  assert.deepEqual(local.tasks.map(t=>t.id),['kept']);assert.deepEqual(errors,[]);
+ }
+ const stale=await device(390,844,[recipes[0]]);
+ await sync(stale.page);
+ assert.equal(await stale.page.locator('.mp-recipe-card').count(),2);
+ assert.equal(await stale.page.locator('.mp-recipe-card').filter({hasText:'Rice'}).count(),0);
+ // One private file can add an entire cookbook without replacing the notebook.
+ const imported={format:'ringbound-cookbook-import-v1',removals:[{id:'b',title:'Soup'}],recipes:Array.from({length:17},(_,i)=>({id:'private-import-'+i,createdAt:'2026-12-30T09:00:00Z',title:'Fixture recipe '+i,yield:2,category:i===0?'Sauces':'Dinner',sourceUrl:'https://example.invalid/recipe/'+i,ingredients:['1 onion'],instructions:['Simmer.']}))};
+ const file={name:'fixture-cookbook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))};
+ const panel=stale.page.locator('.mp-cookbook-cloud');
+ if(!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
+ await panel.locator('[data-mp-import-cookbook]').setInputFiles(file);
+ await stale.page.waitForFunction(()=>document.querySelectorAll('.mp-recipe-card').length===18);
+ const data1=await stale.page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+ assert.equal(JSON.parse(data1.entries['meal-planner:data']).recipes.find(r=>r.id==='b').removedFromCookbook,true);
+ assert.deepEqual(data1.tasks.map(t=>t.id),['kept']);
+ // Reopening and reimporting the same file must not add duplicates.
+ await stale.page.reload();await stale.page.locator('[data-action=open]').first().click();await stale.page.locator('.section-tabs [data-section=goals]').click();await stale.page.locator('[data-library-open=meal-week]').click();
+ await stale.page.locator('.mp-recipe-card').first().waitFor();assert.equal(await stale.page.locator('.mp-recipe-card').count(),18);
+ const reloadPanel=stale.page.locator('.mp-cookbook-cloud');if(!await reloadPanel.evaluate(el=>el.open))await reloadPanel.locator('summary').click();
+ await reloadPanel.locator('[data-mp-import-cookbook]').setInputFiles(file);await stale.page.waitForTimeout(300);
+ assert.equal(await stale.page.locator('.mp-recipe-card').count(),18);
+ // Offer an explicit recovery of only a missing recipe from this device's saved notebook history.
+ const recovery=await device(390,844,[recipe('keep','Keep')]);
+ await recovery.page.evaluate(()=>{
+  const book=JSON.parse(localStorage.getItem('unbound-days-v1'));
+  const data=JSON.parse(book.entries['meal-planner:data']);
+  data.recipes.push({id:'recover',title:'Recovered fixture',ingredients:[{raw:'100 g rice'}],instructions:['Cook.'],yield:2});
+  book.entries['meal-planner:data']=JSON.stringify(data);
+  localStorage.setItem('unbound-days-v1-history',JSON.stringify([{time:new Date().toISOString(),data:book}]));
+ });
+ const recoveryPanel=recovery.page.locator('.mp-cookbook-cloud');await recoveryPanel.locator('summary').click();
+ await recoveryPanel.locator('[data-mp-recover-recipes]').click();
+ await recovery.page.getByRole('button',{name:/Recovered fixture/}).click();
+ await recovery.page.waitForFunction(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['meal-planner:data']).recipes.some(r=>r.id==='recover'));
+ assert.equal(await recovery.page.locator('.mp-recipe-card').count(),2);
+ console.log('Cookbook sync: phone, iPad and desktop; Day-page removal, stale-device recovery, 17-card batch reimport, local history recovery, photos and notebook tasks preserved.');
 }finally{await browser.close();}
