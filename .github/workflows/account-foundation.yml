@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - name: Verify local SQL migration isolation and deletion cascades
+        run: node scripts/rls-local-isolation-audit.mjs
       - run: npm run build
       - name: Verify private reminder scheduler and Web Push protocol
         run: |
@@ -71,6 +73,7 @@ jobs:
           run_check "Reading Room offline resume" env READING_OFFLINE=1 READING_TEST_WIDTHS=390 node scripts/reading-room-browser-smoke.mjs
           run_check "Budget privacy and old-cache upgrade" node scripts/budget-privacy-upgrade-smoke.mjs
           run_check "Account privacy information" node scripts/account-privacy-browser-smoke.mjs
+          run_check "Guest task and Reading Room network privacy" node scripts/guest-privacy-network-smoke.mjs
           run_check "Synthetic first-day customer journey" node scripts/beta-first-day-smoke.mjs
           run_check "Patched PDF extraction and raster OCR" node scripts/travel-pdf-security-smoke.mjs
           run_check "Same-browser account and export isolation" node scripts/account-isolation-browser-smoke.mjs
