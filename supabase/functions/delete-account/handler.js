@@ -19,7 +19,7 @@ async function readBody(req,timeoutMs){
  }catch{return {status:expired?408:400};}
  finally{clearTimeout(timer);reader.releaseLock();}
 }
-export function createDeleteAccountHandler({env,authenticate,verifyPassword,deleteUser,bodyTimeoutMs=3500}){
+export function createDeleteAccountHandler({env,authenticate,verifyPassword,revokeSessions,deleteUser,bodyTimeoutMs=3500}){
  return async req=>{
   const origin=req.headers.get('Origin')||'';
   const allowed=!!origin&&(env.APP_ORIGINS||'').split(',').map(s=>s.trim()).includes(origin);
@@ -40,8 +40,11 @@ export function createDeleteAccountHandler({env,authenticate,verifyPassword,dele
    // Fresh reauthentication is bound to the authenticated account, not a
    // user ID or email supplied in the body. Supabase Auth applies its limits.
    const verified=await verifyPassword(user.email,password,captchaToken);
-   if(verified?.id!==user.id)return reply(403,'Reauthentication required');
-   if(!await deleteUser(user.id))return reply(500,'Account deletion failed');
+   if(verified?.id!==user.id||typeof verified.accessToken!=='string'||!verified.accessToken||verified.accessToken.length>16384||/\s/.test(verified.accessToken))return reply(403,'Reauthentication required');
+   // Use only the fresh verified session returned by Auth, never a body JWT.
+   // Global sign-out revokes refresh sessions, not already-issued JWTs.
+   if(!await revokeSessions(verified.accessToken))return reply(503,'Could not confirm session revocation. Account not deleted; please sign in and retry.');
+   if(!await deleteUser(user.id))return reply(500,'Account deletion failed after signing out sessions. Sign in and retry.');
    return reply(200,'Account deleted');
   }catch{return reply(503,'Account deletion service unavailable. Please retry.');}
  };
