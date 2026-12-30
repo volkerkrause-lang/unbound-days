@@ -69,6 +69,7 @@ jobs:
           run_check "Legacy backup conflict recovery" node scripts/legacy-backup-review-smoke.mjs
           run_check "First-run Google and storage connections" npm run test:browser:connections
           run_check "Planning Tools library" npm run test:browser:planning-library
+          run_check "Planning Tools artwork cache and offline recovery" node scripts/planning-art-offline-smoke.mjs
           run_check "Reading Room schedule, player and responsive layouts" node scripts/reading-room-browser-smoke.mjs
           run_check "Reading Room guided adding and native share handoff" node scripts/reading-room-simple-smoke.mjs
           run_check "Reading Room offline resume" env READING_OFFLINE=1 READING_TEST_WIDTHS=390 node scripts/reading-room-browser-smoke.mjs

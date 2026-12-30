@@ -40,3 +40,7 @@ digest match does not establish rights. Recovered images, the founder portrait
 and undocumented default artwork need provenance/permission review before
 commercial publication. Do not replace or delete the artwork merely to increase
 the checklist percentage.
+
+## 30 December: five new Planning Tools illustrations
+
+The original generated contact sheet and each published WebP are identified by SHA-256 in `planning-tool-art-provenance.json`. These five new designs were created specifically for Ringbound (Build Your Own, Meditation, Reading Room, Shared Notes and Survey Studio), with no intentionally incorporated stock or competitor artwork. The [Europe Terms of Use](https://openai.com/policies/eu-terms-of-use/) were checked on 30 December 2026 for output ownership between the user and OpenAI, subject to applicable law. Generation provenance does not guarantee exclusive rights or clearance of arbitrary third-party claims. Older undocumented assets and the founder photograph remain subject to separate review.

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "generated": "2026-12-30",
+  "source": "Original OpenAI image generation commissioned for Ringbound; five separate crops of an original six-tile generated illustration sheet. No supplied personal photography or external stock imagery used as input. Resized to 480 by 480 and encoded as WebP.",
+  "sourceSheetSha256": "b8c384e39dce769671788918c23b16073385b73cb4f073f2b80e5946303aebb6",
+  "termsReviewed": "2026-12-30",
+  "termsUrl": "https://openai.com/policies/eu-terms-of-use/",
+  "rightsNote": "The applicable Europe Terms of Use cover output ownership as between the user and OpenAI, subject to applicable law. This record documents creation and file identity, not exclusivity, copyrightability, or clearance of every potential third-party right.",
+  "count": 5,
+  "assets": [
+    {
+      "id": "custom",
+      "title": "Build Your Own",
+      "path": "assets/planner-art/build-your-own.webp",
+      "width": 480,
+      "height": 480,
+      "bytes": 60996,
+      "sha256": "e6a077e9cfd0df82e7a3be21ac5bcf37955f8a982a3c91beece9052ea2134135",
+      "description": "green ring planner with brass fittings and a botanical sprig"
+    },
+    {
+      "id": "meditation",
+      "title": "Meditation",
+      "path": "assets/planner-art/meditation.webp",
+      "width": 480,
+      "height": 480,
+      "bytes": 66764,
+      "sha256": "367064aed50f138406f9378e6600b44abdaa6cb9f0fbd9b69cd69b8ae56a1187",
+      "description": "sage cushion, brass lantern and lavender"
+    },
+    {
+      "id": "reading-room",
+      "title": "Reading Room",
+      "path": "assets/planner-art/reading-room.webp",
+      "width": 480,
+      "height": 480,
+      "bytes": 71286,
+      "sha256": "745e28f5f8bf9148db98c10cc6a03c85c49090b9852e1bb4a189586b584e4e25",
+      "description": "books, headphones and ivy"
+    },
+    {
+      "id": "shared-notes",
+      "title": "Shared Notes",
+      "path": "assets/planner-art/shared-notes.webp",
+      "width": 480,
+      "height": 480,
+      "bytes": 64600,
+      "sha256": "c71cfb8b5581791f3fc00992e07c0167b62063ccf4386ab670ab9f91ddba2063",
+      "description": "two notebooks, photographs and stationery"
+    },
+    {
+      "id": "survey-studio",
+      "title": "Survey Studio",
+      "path": "assets/planner-art/survey-studio.webp",
+      "width": 480,
+      "height": 480,
+      "bytes": 56046,
+      "sha256": "44fac267d21bf353965743811c91a750c7397e1c234a4ade802a3813c085a672",
+      "description": "antique clipboard, questionnaire, charts and pencils"
+    }
+  ]
+}

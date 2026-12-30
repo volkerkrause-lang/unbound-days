@@ -80,7 +80,8 @@ try{
    await page.getByRole('heading',{name:'Shared Notes',exact:true}).waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
    await root.locator('[data-library-open=survey-studio]').click();
-   await page.waitForURL('**/surveys.html');
+   // Cloudflare Pages redirects HTML paths to their extensionless canonical URLs.
+   await page.waitForURL(u=>['/surveys','/surveys.html'].includes(u.pathname));
    await page.locator('#survey-back').click();await page.locator('.planner-library').waitFor();
   }
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));

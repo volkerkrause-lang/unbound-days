@@ -1,8 +1,8 @@
-import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.491';
-import {diaryDate,diaryToday} from './diary.js?v=0.4.491';
-import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.491';
-import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.491';
-import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.491';
+import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.492';
+import {diaryDate,diaryToday} from './diary.js?v=0.4.492';
+import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.492';
+import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.492';
+import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.492';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>crypto.randomUUID();
 const clone=v=>structuredClone(v);
