@@ -6,6 +6,9 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 const source='https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip';
+// The upstream 41 MB archive can exceed two minutes on hosted builders.
+// Keep bounded retries and the same pinned checksum; do not skip validation.
+export const voskDownloadArgs=destination=>['--fail','--location','--silent','--show-error','--connect-timeout','20','--retry','2','--retry-max-time','660','--max-time','300',source,'-o',destination];
 const modelSha='30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498';
 const workerSha='7ba6b482f49ff3d49290b85f4ca13d5c6a5787b237cac1c6d15129668d36f529';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -59,7 +62,7 @@ export async function assembleStreamingSpeech(output,{bundle='node_modules/vosk-
   let archive=await readFile(cache).catch(()=>null);
   if(!archive||sha(archive)!==modelSha){
    const temp=join(stage,'download.zip');
-   execFileSync('curl',['--fail','--location','--silent','--show-error','--retry','2','--max-time','120',source,'-o',temp],{stdio:'inherit'});
+   execFileSync('curl',voskDownloadArgs(temp),{stdio:'inherit'});
    archive=await readFile(temp);if(sha(archive)!==modelSha)throw Error('Vosk model checksum mismatch');
    await writeFile(cache,archive);
   }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStreamingSpeechEngine} from '../streaming-speech.js';
-import {extractVoskWorker} from '../scripts/assemble-streaming-speech.mjs';
+import {extractVoskWorker,voskDownloadArgs} from '../scripts/assemble-streaming-speech.mjs';
 import {readFile} from 'node:fs/promises';
 const tick=()=>new Promise(r=>setImmediate(r));
 function fixture(){
@@ -51,4 +51,15 @@ test('quiet PCM is amplified conservatively without changing silence or clipping
 test('no captured PCM produces an audio-capture error instead of no clear speech',async()=>{
  const f=fixture(),r=new f.R(),errors=[];r.onerror=e=>errors.push(e.error);r.start();await tick();const w=f.workers[0];w.reply({event:'load',result:true});await tick();
  r.stop();await tick();const id=w.messages.at(-1).recognizerId;w.reply({event:'result',recognizerId:id,terminal:true,result:{text:''}});assert.deepEqual(errors,['audio-capture']);
+});
+
+test('pinned speech model download tolerates slow hosted builds with bounded retries',()=>{
+ const args=voskDownloadArgs('/tmp/synthetic-model.zip');
+ assert.equal(args[args.indexOf('--max-time')+1],'300');
+ assert.equal(args[args.indexOf('--connect-timeout')+1],'20');
+ assert.equal(args[args.indexOf('--retry')+1],'2');
+ assert.equal(args[args.indexOf('--retry-max-time')+1],'660');
+ assert.ok(args.includes('--fail'));assert.ok(args.includes('--location'));
+ assert.ok(args.includes('https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip'));
+ assert.deepEqual(args.slice(-2),['-o','/tmp/synthetic-model.zip']);
 });
