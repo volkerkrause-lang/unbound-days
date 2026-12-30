@@ -16,7 +16,8 @@ try{
   await open();
   const root=page.locator('#planner-catalogue'),cards=root.locator('[data-library-open]');
   assert.equal(await cards.count(),18);assert.equal(await root.locator('.library-filter').count(),8);
-  assert.equal(await root.locator('.library-tool-picture').count(),16);
+  assert.equal(await root.locator('.library-tool-picture').count(),18);
+  for(const id of ['custom','meditation','reading-room','shared-notes','survey-studio']){const image=root.locator('[data-library-open="'+id+'"] img');assert.match(await image.getAttribute('src'),/\?art=20261230$/);await image.scrollIntoViewIfNeeded();await image.evaluate(el=>el.decode());assert.deepEqual(await image.evaluate(el=>[el.naturalWidth,el.naturalHeight]),[480,480]);}
   assert.equal(await root.locator('.library-shortcuts').count(),0);
   assert.equal(await page.locator('[data-library-saved]').getAttribute('open'),null);
   for(const tool of availableApplications.filter(t=>t.picture)){

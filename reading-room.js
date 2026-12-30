@@ -1,13 +1,13 @@
-import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.490';
-import {createReadingPlayer} from './reading-room-player.js?v=0.4.490';
-import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.490';
-import {sameNotebookValue as same} from './sync.js?v=0.4.490';
-import {optimiseImage} from './image-optimisation.js?v=0.4.490';
-import {dateKey,addDays} from './calendar.js?v=0.4.490';
-import {stopHelpNarration} from './feature-help.js?v=0.4.490';
-import {nightfallStories} from './nightfall-catalogue.js?v=0.4.490';
-import {guidedRecordings} from './meditation-recordings.js?v=0.4.490';
-const styleURL=new URL('./reading-room.css?v=0.4.490',import.meta.url).href;
+import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.491';
+import {createReadingPlayer} from './reading-room-player.js?v=0.4.491';
+import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.491';
+import {sameNotebookValue as same} from './sync.js?v=0.4.491';
+import {optimiseImage} from './image-optimisation.js?v=0.4.491';
+import {dateKey,addDays} from './calendar.js?v=0.4.491';
+import {stopHelpNarration} from './feature-help.js?v=0.4.491';
+import {nightfallStories} from './nightfall-catalogue.js?v=0.4.491';
+import {guidedRecordings} from './meditation-recordings.js?v=0.4.491';
+const styleURL=new URL('./reading-room.css?v=0.4.491',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const builtIns=[...nightfallStories.filter(x=>x.ready).map(x=>({id:'nightfall-'+x.id,title:x.title,narrator:x.narrator||'Ringbound',duration:x.duration,src:x.src,cover:x.cover})),
  ...Object.entries(guidedRecordings).filter(([,x])=>x.approved===true).map(([id,x])=>({id:'meditation-'+id,title:'Meditation · '+id,narrator:x.voice||'Ringbound',duration:x.duration,src:x.file}))];
@@ -94,7 +94,7 @@ export function createReadingRoom({scope:initialScope,events=()=>[],saveEvent=as
  function card(b){return '<article class="rr-book">'+bookArt(b)+'<div class="rr-book-info"><span class="rr-provider">'+icon(b.kind)+esc(READING_PROVIDERS[b.provider].label)+'</span><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||b.narrator||'')+'</p>'+progress(b)+'<div class="rr-card-actions">'+btn('continue',b.kind==='read'?'Read':'Listen','data-id="'+esc(b.id)+'"','rr-primary')+btn('detail','Details','data-id="'+esc(b.id)+'"')+btn('favourite',b.favourite?'★':'☆','data-id="'+esc(b.id)+'" aria-label="'+(b.favourite?'Remove favourite':'Favourite')+'" aria-pressed="'+b.favourite+'"','rr-icon')+'</div></div></article>';}
  function hero(){
   const recent=allBooks().filter(x=>!x.completed).sort((a,b)=>b.lastOpened-a.lastOpened||b.createdAt-a.createdAt)[0],stats=readingStats(data);
-  return '<header class="rr-banner"><div><span class="rr-eyebrow">Your personal library</span><h2>The Reading Room</h2><p>Make time for the next chapter.</p></div><img src="assets/planner-art/reading-room.webp" alt="" decoding="async"></header><div class="rr-top-actions">'+btn('add','+ Add a book','','rr-primary')+btn('info','ⓘ','aria-label="About the Reading Room"','rr-icon')+'</div>'+
+  return '<header class="rr-banner"><div><span class="rr-eyebrow">Your personal library</span><h2>The Reading Room</h2><p>Make time for the next chapter.</p></div><img src="assets/planner-art/reading-room.webp?art=20261230" alt="" decoding="async"></header><div class="rr-top-actions">'+btn('add','+ Add a book','','rr-primary')+btn('info','ⓘ','aria-label="About the Reading Room"','rr-icon')+'</div>'+
    (recent?'<section class="rr-continue" aria-label="Continue reading or listening">'+bookArt(recent)+'<div><small>Continue '+(recent.kind==='read'?'reading':'listening')+'</small><h3>'+esc(recent.title)+'</h3><p>'+esc(READING_PROVIDERS[recent.provider].label)+'</p>'+progress(recent)+btn('continue',recent.kind==='read'?'Continue reading':'Continue listening','data-id="'+esc(recent.id)+'"','rr-primary')+'</div></section>':'<section class="rr-empty"><span class="rr-empty-icon">'+icon('read')+'</span><h3>Your shelf is waiting</h3><p>Add a book you are reading, an audiobook link, or a personal file.</p></section>')+
    '<div class="rr-stats"><div><strong>'+Math.round(stats.minutes)+'</strong><span>Minutes this week</span></div><div><strong>'+stats.pages+'</strong><span>Pages this week</span></div><div><strong>'+allBooks().filter(b=>b.completed).length+'</strong><span>Books completed</span></div></div>';
  }

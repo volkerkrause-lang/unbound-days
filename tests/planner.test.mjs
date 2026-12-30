@@ -12,6 +12,8 @@ test('pinning, completing and archiving a form preserve writing and round-trip a
 test('unified application library preserves all routes and original artwork',()=>{
  const c=harness();c.shoppingIcon=()=>'<svg></svg>';
  assert.equal(templates.availableApplications.length,18);
+ assert.equal(templates.availableApplications.filter(tool=>tool.picture).length,18);
+ assert.equal(new Set(templates.availableApplications.map(tool=>tool.picture)).size,18);
  assert.deepEqual(templates.plannerCategories.map(c=>c.title),['Food & Cooking','Home & Garden','Travel','Finances','Health & Fitness','Learning','Planning & Projects']);
  const html=vm.runInContext('plannerCatalogue()',c);
  assert.equal((html.match(/data-library-open=/g)||[]).length,18);
@@ -51,12 +53,15 @@ test('every legacy form has an actual editable flow and a nonempty category',()=
   assert.ok(templates.plannerCategories.some(c=>c.id===form.category));
  }
 });
-test('original twelve art assets and the existing dedicated routes remain unchanged',()=>{
+test('all eighteen illustrated applications retain their dedicated routes',()=>{
  const expected={'reading-room':'reading-room',meditation:'meditation',nightfall:'nightfall',verdant:'verdant','savings-finder':'savings','diy-workshop':'diy','learning-trainer':'learning','shopping-list':'shopping','travel-planner':'travel','meal-week':'meals',diary:'diary'};
  for(const [id,mode] of Object.entries(expected))assert.equal(templates.applicationRegistry.find(t=>t.id===id).route.mode,mode);
  for(const id of ['pack-go','moving-planner','household-budget','gym'])assert.equal(templates.applicationRegistry.find(t=>t.id===id).route.template,id);
  assert.equal(templates.applicationRegistry.find(t=>t.id==='survey-studio').route.href,'./surveys.html');
- assert.equal(templates.applicationRegistry.filter(t=>t.picture).length,16);
+ assert.equal(templates.applicationRegistry.filter(t=>t.picture).length,18);
+ assert.deepEqual(templates.applicationRegistry.find(t=>t.id==='custom').route,{mode:'custom'});
+ assert.deepEqual(templates.applicationRegistry.find(t=>t.id==='shared-notes').route,{shared:true});
+ for(const [id,asset] of Object.entries({custom:'build-your-own',meditation:'meditation','reading-room':'reading-room','shared-notes':'shared-notes','survey-studio':'survey-studio'}))assert.equal(templates.applicationRegistry.find(t=>t.id===id).picture,'./assets/planner-art/'+asset+'.webp?art=20261230');
 });
 test('preferences reject unknown and duplicated IDs as well as malformed values',()=>{
  assert.deepEqual(templates.libraryPreferences({favourites:['none','gym','gym'],recent:['gym',null],sort:'bad',savedOpen:1}),{favourites:['gym'],recent:['gym'],sort:'alphabetical',savedOpen:false});

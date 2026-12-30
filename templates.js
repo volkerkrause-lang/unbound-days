@@ -1281,8 +1281,8 @@ export const plannerIcons = {
     '<path d="M12 6.4C9.6 4.5 6.9 4.3 3.5 5.3v13.2c3.4-1 6.1-.8 8.5 1.1 2.4-1.9 5.1-2.1 8.5-1.1V5.3c-3.4-1-6.1-.8-8.5 1.1Zm0 0v13.2M6.4 9h2.8m6 0H18M6.4 12h2.8m6 0H18"/>',
 };
 export const plannerCatalogueTools = {
-  'reading-room': {title:'Reading Room',summary:'Your personal bookshelf: schedule e-books and audiobooks, keep progress and continue where you left off.',mode:'reading-room',search:'reading audiobook kindle audible spotify apple books google play books libby library book chapter listen novel ebook',picture:'./assets/planner-art/reading-room.webp'},
-  meditation: {title:'Meditation', summary:'A quiet space for guided practice, beginner lessons, breathing and mindful routines.', mode:'meditation', search:'mindfulness meditate breathing calm focus wellbeing quiet meditation timer relaxing guided body scan',picture:'./assets/planner-art/meditation.webp'},
+  'reading-room': {title:'Reading Room',summary:'Your personal bookshelf: schedule e-books and audiobooks, keep progress and continue where you left off.',mode:'reading-room',search:'reading audiobook kindle audible spotify apple books google play books libby library book chapter listen novel ebook',picture:'./assets/planner-art/reading-room.webp?art=20261230'},
+  meditation: {title:'Meditation', summary:'A quiet space for guided practice, beginner lessons, breathing and mindful routines.', mode:'meditation', search:'mindfulness meditate breathing calm focus wellbeing quiet meditation timer relaxing guided body scan',picture:'./assets/planner-art/meditation.webp?art=20261230'},
   nightfall: {title:'Nightfall', summary:'Sleep stories, soothing soundscapes and a gentle evening routine.', mode:'nightfall', search:'sleep bedtime rest relaxation sound rain meditation stories night no stress',picture:'./assets/planner-art/nightfall.webp'},
   diary: { title:'Diary', summary:'A personal journal for memories, intentions, reflections and photos.', mode:'diary', search:'journal diary memories writing reflection daily notes mood gratitude' },
   verdant: {
@@ -1327,6 +1327,7 @@ export const plannerCatalogueTools = {
     search: 'survey surveys questionnaire feedback whatsapp email publish charts results response',
     href: './surveys.html',
     icon: 'survey-studio',
+    picture: './assets/planner-art/survey-studio.webp?art=20261230',
   },
   'travel-planner': {
     title: 'Travel Planner',
@@ -1391,8 +1392,7 @@ const applicationPlacement = {
   'meal-week': ['cooking', [], 'dinner lunch breakfast recipes cooking meals'],
   gym: ['health', [], 'exercise workout fitness gym cardio'],
 };
-// Shared Notes and Build Your Own already use their own notebook illustrations;
-// reuse those exact scenes instead of creating new artwork.
+// All Planning Tools use their own original stationery illustrations.
 export const applicationRegistry = [
   ...Object.entries(plannerCatalogueTools).map(([id, tool]) => {
     const [primaryCategory, secondaryCategories, keywords] = applicationPlacement[id] || ['planning', [], ''];
@@ -1404,10 +1404,10 @@ export const applicationRegistry = [
   }),
   {id:'shared-notes', title:'Shared Notes', summary:'Make lists, share photos and plan together.',
     primaryCategory:'planning', secondaryCategories:[], keywords:'notes checklist wish list collaborate share family friends',
-    picture:null, existingArt:'shared', route:{shared:true}, available:true},
+    picture:'./assets/planner-art/shared-notes.webp?art=20261230', route:{shared:true}, available:true},
   {id:'custom', title:'Build Your Own', summary:'Create a page with notes, lists, sketches and more.',
     primaryCategory:'planning', secondaryCategories:[], keywords:'custom forms smart templates planner create build',
-    picture:null, existingArt:'build', route:{mode:'custom'}, available:true},
+    picture:'./assets/planner-art/build-your-own.webp?art=20261230', route:{mode:'custom'}, available:true},
 ];
 export const availableApplications = applicationRegistry.filter(tool => tool.available);
 export const plannerCategories = categoryDefinitions.map(([id,title])=>({

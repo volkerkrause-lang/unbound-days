@@ -1,13 +1,13 @@
 # Planning Tools library inventory
 
-Development release 0.4.387. Existing tool entry points and storage schemas remain unchanged. Twelve WebP illustrations are the exact pre-existing assets; Shared Notes and Build Your Own reuse their original inline stationery scenes. Categories are filters, not storage folders. Personalisation is scoped to the current local notebook account and device; it does not create additional Supabase traffic. Existing notebook tab pins and saved data retain their current sync behaviour.
+Development release 0.4.387. Existing tool entry points and storage schemas remain unchanged. The library has 18 distinct illustrations. Development 0.4.491 adds original matching watercolour-style artwork for Build Your Own, Meditation, Reading Room, Shared Notes and Survey Studio (480 × 480 WebP, each under 80 KB). Other existing artwork remains byte-identical. Categories are filters, not storage folders. Personalisation is scoped to the current local notebook account and device; it does not create additional Supabase traffic. Existing notebook tab pins and saved data retain their current sync behaviour.
 
 ## Applications
 
 | Application | Stable ID | Primary category | Secondary | Existing artwork | Route |
 |---|---|---|---|---|---|
 | Budget Planner | `household-budget` | Finances | — | `./assets/planner-art/household-budget.webp` | template: household-budget |
-| Build Your Own | `custom` | Planning & Projects | — | Existing build stationery scene | mode: custom |
+| Build Your Own | `custom` | Planning & Projects | — | `./assets/planner-art/build-your-own.webp?art=20261230` | mode: custom |
 | DIY Workshop | `diy-workshop` | Home & Garden | Learning | `./assets/planner-art/diy-workshop.webp` | mode: diy |
 | Flashcard Studio | `learning-trainer` | Learning | — | `./assets/planner-art/learning-trainer.webp` | mode: learning |
 | Gym Workout Planner | `gym` | Health & Fitness | — | `./assets/planner-art/gym.webp` | template: gym |
@@ -16,9 +16,9 @@ Development release 0.4.387. Existing tool entry points and storage schemas rema
 | Packing List | `pack-go` | Travel | — | `./assets/planner-art/pack-go.webp` | template: pack-go |
 | Plant by Plant | `verdant` | Home & Garden | — | `./assets/planner-art/verdant.webp` | mode: verdant |
 | Savings Finder | `savings-finder` | Finances | — | `./assets/planner-art/savings-finder.webp` | mode: savings |
-| Shared Notes | `shared-notes` | Planning & Projects | — | Existing shared stationery scene | shared: true |
+| Shared Notes | `shared-notes` | Planning & Projects | — | `./assets/planner-art/shared-notes.webp?art=20261230` | shared: true |
 | Shopping List | `shopping-list` | Food & Cooking | — | `./assets/planner-art/shopping-list.webp` | mode: shopping |
-| Survey Studio | `survey-studio` | Planning & Projects | — | `./assets/planner-art/survey-studio.webp` | href: ./surveys.html |
+| Survey Studio | `survey-studio` | Planning & Projects | — | `./assets/planner-art/survey-studio.webp?art=20261230` | href: ./surveys.html |
 | Travel Planner | `travel-planner` | Travel | — | `./assets/planner-art/travel-planner.webp` | mode: travel |
 
 ## Editable legacy planning forms
