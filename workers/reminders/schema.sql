@@ -24,3 +24,8 @@ CREATE INDEX IF NOT EXISTS push_delivery_due ON push_deliveries(available_at) WH
 CREATE INDEX IF NOT EXISTS push_delivery_owner ON push_deliveries(user_id,device_id);
 
 CREATE INDEX IF NOT EXISTS push_delivery_recent ON push_deliveries(user_id,updated_at DESC);
+
+-- Additive indexes for the scheduler's global maintenance sweeps.
+-- Safe to repeat on an existing isolated reminder projection.
+CREATE INDEX IF NOT EXISTS push_delivery_stale_claim ON push_deliveries(updated_at) WHERE status='claimed';
+CREATE INDEX IF NOT EXISTS push_delivery_terminal_expiry ON push_deliveries(updated_at) WHERE status NOT IN ('queued','claimed');

@@ -136,3 +136,53 @@ test('failed account purge rolls back the fence and all earlier deletions',async
  await purgeReminderProjection(db,a,{now});
  assert.equal(db.db.prepare('SELECT count(*) AS n FROM push_account_fences').get().n,1);
 });
+
+test('scheduler maintenance uses additive partial time indexes, bounds stale claims and prunes only expired receipts',async()=>{
+ const e=fixture(),db=e.RINGBOUND_REMINDERS_DB,sql=db.db,day=86400000;
+ // Model an existing installation before the additive index migration.
+ sql.exec('DROP INDEX push_delivery_stale_claim; DROP INDEX push_delivery_terminal_expiry');
+ const insert=sql.prepare('INSERT INTO push_deliveries VALUES(?,?,?,?,?,?,?,?,?)');
+ const add=(id,status,updated)=>insert.run('maintenance-fixture',id,1,'2027-01-02','synthetic',now+day,now+day,status,updated);
+ for(let i=0;i<105;i++)add('claim-'+i,'claimed',now-900000-105+i);
+ for(let i=0;i<103;i++)add('expired-'+i,['accepted','invalid','failed','suppressed','uncertain'][i%5],now-7*day-103+i);
+ add('queued','queued',now-8*day);
+ add('recent-claim','claimed',now-900000);
+ add('recent-receipt','accepted',now-7*day);
+ for(let i=0;i<1000;i++)add('fresh-'+i,'accepted',now-i);
+ const explain=(query,...args)=>sql.prepare('EXPLAIN QUERY PLAN '+query).all(...args).map(row=>row.detail).join(' | ');
+ assert.match(explain("SELECT rowid FROM push_deliveries WHERE status='claimed' AND updated_at<? ORDER BY updated_at LIMIT ?",now-900000,100),/SCAN push_deliveries/);
+ assert.match(explain("SELECT rowid FROM push_deliveries WHERE updated_at<? AND status NOT IN ('queued','claimed') ORDER BY updated_at LIMIT ?",now-7*day,100),/SCAN push_deliveries/);
+ const migration=readFileSync(new URL('./maintenance-indexes.sql',import.meta.url),'utf8');
+ sql.exec(migration);sql.exec(migration);
+ const count=()=>sql.prepare('SELECT count(*) AS n FROM push_deliveries').get().n;
+ assert.equal(count(),1211);
+ const status=id=>sql.prepare('SELECT status,updated_at FROM push_deliveries WHERE reminder_id=?').get(id);
+ const originalPrepare=db.prepare;
+ let claimPlan,prunePlan;
+ db.prepare=query=>{
+  const stmt=originalPrepare(query);
+  if(!query.includes('rowid IN (SELECT rowid FROM push_deliveries'))return stmt;
+  return {bind:(...args)=>{
+   const plan=explain(query,...args);
+   if(query.startsWith('UPDATE'))claimPlan=plan;else if(query.startsWith('DELETE'))prunePlan=plan;
+   return stmt.bind(...args);
+  }};
+ };
+ const send=async()=>{throw Error('maintenance must not send a push')};
+ await runScheduler(e,{now,send});
+ assert.match(claimPlan,/SEARCH push_deliveries USING (?:COVERING )?INDEX push_delivery_stale_claim/);
+ assert.match(prunePlan,/SEARCH push_deliveries USING (?:COVERING )?INDEX push_delivery_terminal_expiry/);
+ assert.equal(count(),1111);
+ for(let i=0;i<100;i++)assert.deepEqual({...status('claim-'+i)},{status:'uncertain',updated_at:now});
+ for(let i=100;i<105;i++)assert.equal(status('claim-'+i).status,'claimed');
+ for(let i=0;i<100;i++)assert.equal(status('expired-'+i),undefined);
+ for(let i=100;i<103;i++)assert.ok(status('expired-'+i));
+ assert.equal(status('queued').status,'queued');
+ assert.equal(status('recent-claim').status,'claimed');
+ assert.equal(status('recent-receipt').status,'accepted');
+ await runScheduler(e,{now,send});
+ assert.equal(count(),1108);
+ for(let i=100;i<105;i++)assert.equal(status('claim-'+i).status,'uncertain');
+ for(let i=100;i<103;i++)assert.equal(status('expired-'+i),undefined);
+ assert.equal(sql.prepare("SELECT count(*) AS n FROM push_deliveries WHERE reminder_id LIKE 'fresh-%'").get().n,1000);
+});

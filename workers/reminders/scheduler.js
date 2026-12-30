@@ -1,7 +1,7 @@
 import {nextOccurrence,quietDelivery,unseal,validateSubscription,hash} from '../../functions/lib/reminder-model.js';
 import {buildPushPayload} from '@block65/webcrypto-web-push';
 import {reminderApi} from '../../functions/api/reminders.js';
-const ttl=86400000,limit=8;
+const ttl=86400000,limit=8,maintenanceLimit=100;
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const rows=async stmt=>(await stmt.all()).results||[];
 const changed=result=>Number(result?.meta?.changes||0);
@@ -73,9 +73,10 @@ export async function runScheduler(env,{now=Date.now(),send=sendPush}={}){
   }catch{/* No payload, endpoint or token logging; a lost response is uncertain. */}
   await q(db,`UPDATE push_deliveries SET status=?,updated_at=? WHERE ${identityWhere} AND status='claimed'`,status,now,...ids).run();
  }
- // No blind retry after an interrupted send; expire and prune bounded receipts.
- await q(db,"UPDATE push_deliveries SET status='uncertain',updated_at=? WHERE status='claimed' AND updated_at<?",now,now-900000).run();
- await q(db,"DELETE FROM push_deliveries WHERE rowid IN (SELECT rowid FROM push_deliveries WHERE updated_at<? AND status NOT IN ('queued','claimed') LIMIT 100)",now-7*ttl).run();
+ // No blind retry after an interrupted send. Partial time indexes keep
+ // both oldest-first sweeps bounded even with a large delivery history.
+ await q(db,"UPDATE push_deliveries SET status='uncertain',updated_at=? WHERE rowid IN (SELECT rowid FROM push_deliveries WHERE status='claimed' AND updated_at<? ORDER BY updated_at LIMIT ?)",now,now-900000,maintenanceLimit).run();
+ await q(db,"DELETE FROM push_deliveries WHERE rowid IN (SELECT rowid FROM push_deliveries WHERE updated_at<? AND status NOT IN ('queued','claimed') ORDER BY updated_at LIMIT ?)",now-7*ttl,maintenanceLimit).run();
  return {enabled:true,enqueued,accepted,invalid};
 }
 export default {

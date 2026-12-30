@@ -18,3 +18,25 @@
 The English OCR wrapper's npm metadata declares MIT while upstream Naptha tessdata and Tesseract trained-data repositories state Apache 2.0. Both provenance facts are documented; the upstream licence and prebuilt wrapper/worker notices are kept. Upstream Buffer and ieee754 licence texts complement the exact worker companion notice. Files under `third-party-licenses/` were retrieved from official source repositories on 29 December 2026; these are supplementary source notices, not a claim that bundled versions have been independently legally audited. See https://github.com/naptha/tessdata and https://github.com/tesseract-ocr/tessdata_best, https://github.com/feross/buffer and https://github.com/feross/ieee754.
 
 The generated notice inventory is based on packages that actually contribute bytes to browser builds, plus explicitly copied runtime assets; it is not an inventory of development-only tools or native packages that never ship to the browser. Any newly bundled package without local evidence fails the build rather than silently omitting its notice. The notice does not establish commercial rights for every third-party service, content source or all dependencies embedded inside prebuilt binaries. Final review remains required before paid launch.
+
+
+## 30 December verification: country lookup and structured media evidence
+
+The public country dataset contains 249 entries, and the deployed machine-readable
+file was byte-identical to the development source. The data origin and complete
+ODbL licence were both downloadable without sign-in; the About notices retain
+both. The clarification in `data/COUNTRIES_DATA_SOURCE.md` expressly identifies
+the adapted lookup dataset as ODbL and provides its machine-readable location.
+It does not license any application or private customer content. See
+https://opendatacommons.org/licenses/odbl/1-0/ (sections 4.4 and 4.6).
+
+Of 351 tracked image/audio files under assets (excluding fonts), 118 have a
+direct filename match in one or more of the four structured cover-generation,
+recovered-artwork, and Nightfall cover provenance manifests. Every recorded
+path existed and every recorded digest checked matched. The other 233 are not
+thereby unlicensed: some have separate source records (for example plant
+photos, narration, desk assets and soundscapes). Conversely, a filename or
+digest match does not establish rights. Recovered images, the founder portrait
+and undocumented default artwork need provenance/permission review before
+commercial publication. Do not replace or delete the artwork merely to increase
+the checklist percentage.
