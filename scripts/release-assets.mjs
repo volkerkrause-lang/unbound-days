@@ -87,7 +87,7 @@ export function rewriteReferences(source, file, version) {
   return {content, refs};
 }
 
-export async function collectReleaseGraph(directory, version, {packaged=false, entries}={}) {
+export async function collectReleaseGraph(directory, version, {packaged=false, entries, requireSource}={}) {
   assertVersion(version);
   entries ||= (await readdir(directory,{withFileTypes:true})).filter(e=>e.isFile()&&e.name.endsWith('.html')).map(e=>e.name).sort();
   if (!entries.includes('index.html')) throw new Error('Missing browser entry point index.html.');
@@ -109,6 +109,10 @@ export async function collectReleaseGraph(directory, version, {packaged=false, e
     urls.add(relative);
     const file = filePath(url);
     if (!file) return;
+    // Build-only source membership check before reading linked or discovered
+    // files. Generated bundles and notices are explicitly known leaves.
+    if(requireSource&&file!=='pdf.worker.min.mjs'&&file!=='third-party-notices.txt')
+      requireSource(Object.hasOwn(BUNDLES,file)?BUNDLES[file]:file);
     if (Object.hasOwn(BUNDLES,file) || file==='pdf.worker.min.mjs') return;
     if (!/\.(?:m?js|css|html)$/.test(file)) return;
     if (files.has(file)) return;
@@ -154,8 +158,9 @@ export async function verifyPackagedGraph(directory, version, sourceGraph) {
   return graph;
 }
 
-export async function sourceRelease(directory,version,{write=false}={}) {
-  const graph=await collectReleaseGraph(directory,version);
+export async function sourceRelease(directory,version,{write=false,requireSource}={}) {
+  const graph=await collectReleaseGraph(directory,version,{requireSource});
+  if(requireSource)requireSource('sw.js');
   const worker=await readFile(path.join(directory,'sw.js'),'utf8');
   const rendered=renderServiceWorker(worker,graph.urls,version);
   const changes=new Map([...graph.files].filter(([file,content])=>graph.originals.get(file)!==content));

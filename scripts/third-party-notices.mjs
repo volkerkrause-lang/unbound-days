@@ -29,6 +29,7 @@ const supplemental=[
  ['Weather place-name dataset','docs/THIRD_PARTY_WEATHER_PLACES.md'],['Plant reference photographs','assets/plants/README.md'],
  ['Caveat font','assets/Caveat-OFL.txt'],['Dancing Script font','assets/diary-fonts/dancingscript-OFL.txt'],['Kalam font','assets/diary-fonts/kalam-OFL.txt'],['Patrick Hand font','assets/diary-fonts/patrickhand-OFL.txt'],['Playfair Display font','docs/THIRD_PARTY_PLAYFAIR_DISPLAY_OFL.txt'],
 ];
+export const firstPartyNoticeFiles=[...new Set([...Object.values(fallback).flat(),...supplemental.map(([,file])=>file)].filter(file=>!file.startsWith('node_modules/')))];
 export async function writeThirdPartyNotices(metafiles,target){
  const roots=new Set([...bundledPackageRoots(metafiles),...additional.map(n=>path.resolve('node_modules',n))]);
  const sections=new Map();
