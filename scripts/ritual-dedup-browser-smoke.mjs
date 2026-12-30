@@ -12,14 +12,15 @@ try{
    localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');if(localStorage.getItem('unbound-days-v1'))return;
    const h=(id,title,startDate,frequency='daily')=>({id,title,startDate,frequency,checks:[]});
    const old=h('retired','Retired reading','2026-12-01');
-   localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[{...h('water','Drink water','2026-12-10'),checks:['2026-12-20']},{...h('water-older','drink water','2026-12-01'),checks:['2026-12-19']},h('water-third','Drink water','2026-12-22'),h('gym-one','Gym','2026-12-01'),h('gym-two','Gym','2026-12-01','weekdays'),old],entries:{},ink:{},settings:{cover:0,favorites:[]},trash:[{id:'legacy-deletion',collection:'habits',item:old,time:'2026-12-21T12:00:00Z'}],bookmarks:[]}));
+   localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks:[],events:[],notes:[],habits:[{...h('water','Drink water','2026-12-10'),checks:['2026-12-20']},{...h('water-older','drink water','2026-12-01'),checks:['2026-12-19']},h('water-third','Drink water','2026-12-22'),h('gym-one','Gym','2026-12-01'),h('gym-two','Gym','2026-12-01','weekdays'),h('gym-alias','Go to the gym.','2026-12-23'),old],entries:{},ink:{},settings:{cover:0,favorites:[]},trash:[{id:'legacy-deletion',collection:'habits',item:old,time:'2026-12-21T12:00:00Z'}],bookmarks:[]}));
   });
   const enter=async()=>{await page.goto(base);await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();};
   const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
   const daily=page.locator('.daily-rituals:not(.legacy-ritual-geometry)');
   await enter();await daily.waitFor();
   assert.equal(await daily.locator('[data-edit-ritual^=water]').count(),1,'three equivalent Drink water routines display once');
-  assert.equal(await daily.locator('[data-edit-ritual^=gym]').count(),2,'different gym schedules retained');
+  assert.equal(await daily.locator('.ritual-title[data-edit-ritual^=gym]').count(),2,'different gym schedules retained');
+  assert.equal(await daily.getByRole('button',{name:'Review',exact:true}).count(),1,'alternative schedules offer review');
   assert.equal(await daily.locator('[data-edit-ritual=retired]').count(),0,'old receipt prevents resurrection');
   await daily.locator('[data-edit-ritual^=water]').click();let form=page.locator('#ritual-form');await form.getByLabel('Times per scheduled day').fill('6');await form.getByRole('button',{name:'Save Ritual'}).click();await form.waitFor({state:'hidden'});
   const waterids=['water','water-older','water-third'];let stored=(await data()).habits;
@@ -33,7 +34,7 @@ try{
   await daily.locator('[data-edit-ritual^=water]').waitFor({state:'detached'});
   stored=(await data()).habits;assert.ok(waterids.every(id=>stored.find(x=>x.id===id)?.deleted&&stored.find(x=>x.id===id)?.presenceChange?.deleted),'all underlying aliases retired and preserved');
   await page.reload();await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();
-  assert.equal(await daily.locator('[data-edit-ritual^=water]').count(),0);assert.equal(await daily.locator('[data-edit-ritual^=gym]').count(),2);
+  assert.equal(await daily.locator('[data-edit-ritual^=water]').count(),0);assert.equal(await daily.locator('.ritual-title[data-edit-ritual^=gym]').count(),2);
   const week=page.locator('[data-view=week]:visible,[data-mobile-view=week]:visible').first();await week.click();await page.locator('.week-period').waitFor();assert.equal(await page.locator('[data-edit-ritual^=water]').count(),0);
   assert.deepEqual(errors,[]);console.log(width+'x'+height+': old duplicate schedules, history, tick, delete and restart preserved; separate routines kept.');await page.close();
  }

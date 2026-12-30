@@ -55,7 +55,9 @@ try{
   await area.fill('One');await selectAll();await press('Bulleted list');
   assert.deepEqual(await area.locator('ul li').allTextContents(),['One']);
   await press('Numbered list');assert.deepEqual(await area.locator('ol li').allTextContents(),['One']);
-  await area.press('End');await area.press('Enter');await area.press('End');
+  // End scrolls rather than moving the caret on macOS.
+  const caretEnd=()=>area.evaluate(e=>{e.focus();const range=document.createRange();range.selectNodeContents(e);range.collapse(false);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);});
+  await caretEnd();await area.press('Enter');await caretEnd();
   await page.keyboard.insertText('Two');
   await area.press('Enter');await area.press('Enter');
   await area.evaluate(editor=>{

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeRituals,ritualGroup,toggleRitualGroup,ritualsWithDeletionReceipts,setRitualPresence,isOccurrenceComplete} from '../rituals.js';
+import {activeRituals,ritualGroup,relatedRitualSchedules,toggleRitualGroup,ritualsWithDeletionReceipts,setRitualPresence,isOccurrenceComplete,ritualProgress} from '../rituals.js';
 import {mergeNotebook,mergeLegacyBackup} from '../sync.js';
 const day='2026-12-28', earlier='2026-12-27';
 const make=(id,extra={})=>({id,title:'Drink water',frequency:'daily',startDate:earlier,checks:[],dailyTargets:{[earlier]:3},...extra});
@@ -67,4 +67,39 @@ test('known historical trash receipt retires an already resurrected row but neve
  const restored=setRitualPresence(copy(current),false,day+'T09:00:00Z','tablet');
  assert.equal(ritualsWithDeletionReceipts([restored],[receipt])[0].deleted,false);
  assert.equal(activeRituals(mergeNotebook(base,stale,{habits:[restored],trash:[]}).data.habits).length,1);
+});
+
+test('gym aliases with a later start group the Wednesday/Friday and Monday/Wednesday/Friday week footprints without losing history',()=>{
+ const monday='2026-12-28',wednesday='2026-12-30',friday='2027-01-01';
+ const gym=(id,title,startDate,extra={})=>({id,title,frequency:'custom',days:[0,2,4],startDate,checks:[],...extra});
+ const rows=[gym('old','Gym',monday,{checks:[monday]}),gym('later','Go to the gym.',wednesday,{checks:[wednesday]})];
+ const before=copy(rows);
+ assert.equal(ritualProgress(rows[0],monday,friday).scheduled,3);
+ assert.equal(ritualProgress(rows[1],monday,friday).scheduled,2);
+ const visible=activeRituals(rows,wednesday);
+ assert.equal(visible.length,1);
+ assert.equal(ritualProgress(visible[0],monday,friday).scheduled,3);
+ assert.equal(ritualProgress(visible[0],monday,friday).completed,2);
+ assert.deepEqual(rows,before);
+ assert.equal(ritualGroup(rows,'later',wednesday).length,2);
+ assert.deepEqual(relatedRitualSchedules(rows,'old',wednesday),[]);
+ const duplicate=gym('new','  GO  TO GYM! ',wednesday);
+ assert.equal(ritualGroup([...rows,duplicate],duplicate.id,wednesday).length,3);
+ const merged=mergeNotebook({habits:[]},{habits:[rows[0]]},{habits:[rows[1]]});
+ assert.equal(activeRituals(merged.data.habits,wednesday).length,1);
+ assert.equal(merged.data.habits.length,2);
+ for(const row of ritualGroup(rows,'old',wednesday))setRitualPresence(row,true,wednesday+'T10:00:00Z','phone');
+ const stale={habits:before,trash:[]},retired={habits:rows,trash:[]};
+ assert.equal(activeRituals(mergeNotebook(stale,retired,stale).data.habits,wednesday).length,0);
+ assert.equal(activeRituals(mergeNotebook(stale,stale,retired).data.habits,wednesday).length,0);
+});
+test('gym aliases with different actual frequencies remain available for explicit review; related activities are not matched',()=>{
+ const wednesday='2026-12-30',gym=(id,title,extra={})=>({id,title,frequency:'custom',days:[0,2,4],startDate:'2026-12-28',checks:[],...extra});
+ const rows=[gym('a','Gym',{checks:['2026-12-28']}),gym('b','Go to the gym.',{days:[2,4]}),gym('c','Gym cardio'),gym('d','Gym strength'),gym('e','Gym',{preferredTime:'evening'}),gym('f','Gym',{startDate:'2027-01-05'})];
+ const before=copy(rows);
+ assert.equal(activeRituals(rows,wednesday).length,6);
+ assert.deepEqual(relatedRitualSchedules(rows,'a',wednesday).map(r=>r.id),['b','e','f']);
+ assert.deepEqual(relatedRitualSchedules(rows,'c',wednesday),[]);
+ assert.equal(ritualGroup(rows,'a',wednesday).length,1);
+ assert.deepEqual(rows,before);
 });

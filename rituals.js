@@ -96,6 +96,13 @@ export function ritualsWithDeletionReceipts(habits=[],trash=[]){
 // Only group genuinely equivalent configurations, not merely matching names.
 // Retain the original rows and all their history; the representative is a view.
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+// Deliberately limited aliases for the same everyday activity. Do not use
+// fuzzy matching: “Gym strength” and “Gym cardio” can be separate rituals.
+export function ritualActivityTitle(title){
+ const name=String(title||'').trim().replace(/\s+/g,' ').toLowerCase();
+ const gymName=name.replace(/[.!?]+$/,'').trim();
+ return ['gym','go to gym','go to the gym'].includes(gymName)?'gym':name;
+}
 function ritualSignature(h,today){
  const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,startDate,...config}=h;
  const kind=frequency||'daily',interval=kind==='interval'?ritualInterval(h):1;
@@ -108,12 +115,20 @@ function ritualSignature(h,today){
  const initial=start?ritualDailyTarget(h,start):1;
  if(initial!==1)targets.initial=initial;
  for(const [date,value] of Object.entries(dailyTargets||{}))if(!start||date>start)targets[date]=value;
- return JSON.stringify(canonical({title:String(title||'').trim().replace(/\s+/g,' ').toLowerCase(),frequency:kind,intervalDays:interval,phase,futureStart,days:kind==='custom'?[...new Set(days||[])].sort():[],preferredTime:preferredTime||'anytime',weeklyGoal:weeklyGoal||null,dailyTargets:targets,...config}));
+ return JSON.stringify(canonical({title:ritualActivityTitle(title),frequency:kind,intervalDays:interval,phase,futureStart,days:kind==='custom'?[...new Set(days||[])].sort():[],preferredTime:preferredTime||'anytime',weeklyGoal:weeklyGoal||null,dailyTargets:targets,...config}));
 }
 const localToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 export function ritualGroup(habits,id,today=localToday()){
  const row=habits.find(h=>h.id===id&&!h.deleted);
  return row?habits.filter(h=>!h.deleted&&ritualSignature(h,today)===ritualSignature(row,today)):[];
+}
+// Same activity with materially different schedules: review, never silently
+// merge or delete. Dates and completion history may represent deliberate plans.
+export function relatedRitualSchedules(habits,id,today=localToday()){
+ const row=habits.find(h=>h.id===id&&!h.deleted);
+ if(!row)return [];
+ const name=ritualActivityTitle(row.title),signature=ritualSignature(row,today);
+ return activeRituals(habits,today).filter(h=>ritualActivityTitle(h.title)===name&&ritualSignature(h,today)!==signature);
 }
 function mergeChangeMaps(rows,key){
  const merged={};

@@ -22967,3 +22967,23 @@ button.narration-icon-button[hidden]{display:none!important}
  .section-calendar.view-day .day-spread .daily-rituals .ritual-header-status .ritual-count{font-size:11px}
  #app .section-calendar.view-day .day-action-heading-main>.feature-help-trigger{flex:0 0 24px;width:24px;min-width:24px;height:24px;min-height:24px}
 }
+
+/* Optional private writing review, never replaces text without confirmation. */
+.rb-writing-review{max-width:min(620px,calc(100vw - 24px));width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(14px,3vw,24px);border:1px solid #b8ac8e;border-radius:14px;background:#fffaf0;color:#292b27;box-shadow:0 12px 55px #25282055}
+.rb-writing-review::backdrop{background:#18201988}
+.rb-writing-review-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rb-writing-review h2{margin:0;font-size:1.22rem;color:#244d42}
+.rb-writing-review p{font-size:.87rem;margin:.6em 0;line-height:1.45}
+.rb-writing-review label{display:block;font-weight:600;font-size:.85rem;margin:12px 0}
+.rb-writing-review textarea,.rb-writing-review select{display:block;box-sizing:border-box;width:100%;margin-top:5px;padding:9px;border:1px solid #b8ac8e;border-radius:7px;background:#fff;color:#282b27;font:inherit;font-weight:400;resize:vertical}
+.rb-writing-review textarea[readonly]{background:#f3eddf}
+.rb-writing-review-actions{display:flex;gap:8px;flex-wrap:wrap}
+.rb-writing-review button{min-height:40px;border:1px solid #b8ac8e;border-radius:7px;background:#f5eee0;color:#234238;padding:7px 10px}
+.rb-writing-review button.primary{background:#234d43;color:white}
+.rb-writing-review button:disabled{opacity:.5}
+.rb-writing-review details{padding:10px 0;border-block:1px solid #dfd6c4}
+.rb-writing-review summary{cursor:pointer;font-weight:600}
+.shared-write-tools button[data-action='polish-writing']{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;overflow:visible}
+.shared-write-tools button[data-action='polish-writing'] .writing-tool-label{display:none}
+.shared-write-tools button[data-action='polish-writing']::after{content:'Review';display:block;font:500 9px/1.1 var(--ui,sans-serif);white-space:nowrap}
+.shared-write-tools [data-action=polish-writing][hidden]{display:none!important}

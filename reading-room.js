@@ -1,13 +1,13 @@
-import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.479';
-import {createReadingPlayer} from './reading-room-player.js?v=0.4.479';
-import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.479';
-import {sameNotebookValue as same} from './sync.js?v=0.4.479';
-import {optimiseImage} from './image-optimisation.js?v=0.4.479';
-import {dateKey,addDays} from './calendar.js?v=0.4.479';
-import {stopHelpNarration} from './feature-help.js?v=0.4.479';
-import {nightfallStories} from './nightfall-catalogue.js?v=0.4.479';
-import {guidedRecordings} from './meditation-recordings.js?v=0.4.479';
-const styleURL=new URL('./reading-room.css?v=0.4.479',import.meta.url).href;
+import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.480';
+import {createReadingPlayer} from './reading-room-player.js?v=0.4.480';
+import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.480';
+import {sameNotebookValue as same} from './sync.js?v=0.4.480';
+import {optimiseImage} from './image-optimisation.js?v=0.4.480';
+import {dateKey,addDays} from './calendar.js?v=0.4.480';
+import {stopHelpNarration} from './feature-help.js?v=0.4.480';
+import {nightfallStories} from './nightfall-catalogue.js?v=0.4.480';
+import {guidedRecordings} from './meditation-recordings.js?v=0.4.480';
+const styleURL=new URL('./reading-room.css?v=0.4.480',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const builtIns=[...nightfallStories.filter(x=>x.ready).map(x=>({id:'nightfall-'+x.id,title:x.title,narrator:x.narrator||'Ringbound',duration:x.duration,src:x.src,cover:x.cover})),
  ...Object.entries(guidedRecordings).filter(([,x])=>x.approved===true).map(([id,x])=>({id:'meditation-'+id,title:'Meditation · '+id,narrator:x.voice||'Ringbound',duration:x.duration,src:x.file}))];
@@ -132,12 +132,12 @@ export function createReadingRoom({scope:initialScope,events=()=>[],saveEvent=as
    '<div data-rr-link-field>'+field(external?'2. Paste your book link':'Book link (optional)','<span class="rr-paste-row"><input name="url" type="text" value="'+esc(b.url||'')+'" placeholder="Paste the shared book link" autocomplete="off" data-no-writing-tools>'+btn('paste-link','Paste','','rr-secondary')+'</span>')+'<p class="rr-hint" data-rr-link-hint>Only the link is saved. Your provider will remember your place.</p></div>'+
    '<div data-rr-built-in hidden>'+field('Choose a Ringbound recording','<select name="ringboundId" data-rr-builtin>'+opt('','Choose a recording',b.ringboundId)+builtIns.map(a=>opt(a.id,a.title,b.ringboundId)).join('')+'</select>')+'</div>'+
    '<div data-rr-file-field hidden>'+field('Choose your own file','<input name="media" type="file" accept=".mp3,.m4a,.m4b,.aac,.wav,.ogg,.opus,.flac,.pdf,.epub,audio/*,application/pdf,application/epub+zip">')+'<p class="rr-hint">Choose from your device or personal cloud files. No upload to Ringbound. '+esc(b.fileName||'')+'</p></div>'+
-   field('Name on your reminder (optional for linked books)','<input name="title" maxlength="180" value="'+esc(b.title||'')+'" placeholder="Book title, if the link does not include it" autocomplete="off" data-no-writing-tools>')+
+   field('Name on your reminder (optional for linked books)','<input name="title" maxlength="180" value="'+esc(b.title||'')+'" placeholder="Book title, if the link does not include it" autocomplete="off">')+
    '<div data-rr-kind-field>'+field('Format','<select name="kind">'+opt('listen','Audiobook',b.kind||'listen')+opt('read','E-book / physical book',b.kind)+'</select>')+'</div>'+
-   '<details class="rr-more"><summary>More details (optional)</summary><div class="rr-more-body"><div class="rr-form-grid">'+field('Author','<input name="author" maxlength="150" value="'+esc(b.author||'')+'" data-no-writing-tools>')+field('Narrator','<input name="narrator" maxlength="150" value="'+esc(b.narrator||'')+'" data-no-writing-tools>')+
+   '<details class="rr-more"><summary>More details (optional)</summary><div class="rr-more-body"><div class="rr-form-grid">'+field('Author','<input name="author" maxlength="150" value="'+esc(b.author||'')+'">')+field('Narrator','<input name="narrator" maxlength="150" value="'+esc(b.narrator||'')+'">')+
    field('Total pages (optional)','<input type="number" name="totalPages" min="0" max="100000" value="'+esc(b.totalPages||'')+'">')+field('Audio length in minutes (optional)','<input type="number" name="duration" min="0" max="16000" value="'+esc(b.duration?Math.round(b.duration/60):'')+'">')+'</div>'+
    field('Cover colour','<select name="colour">'+RR_COLOURS.map(c=>opt(c,c[0].toUpperCase()+c.slice(1),colour)).join('')+'</select>')+field('Personal cover image (optional)','<input name="cover" type="file" accept="image/jpeg,image/png,image/webp">')+
-   field('Notes','<textarea rows="3" name="notes" maxlength="4000" data-no-writing-tools>'+esc(b.notes||'')+'</textarea>')+field('Tags (optional)','<input name="tags" maxlength="300" value="'+esc(b.tags||'')+'" data-no-writing-tools>')+'</div></details><div class="rr-form-actions">'+
+   field('Notes','<textarea rows="3" name="notes" maxlength="4000">'+esc(b.notes||'')+'</textarea>')+field('Tags (optional)','<input name="tags" maxlength="300" value="'+esc(b.tags||'')+'">')+'</div></details><div class="rr-form-actions">'+
    (editing?'<button type="submit" class="rr-primary">Save book</button>':'<button type="submit" name="next" value="schedule" class="rr-primary">Add &amp; schedule</button><button type="submit" name="next" value="shelf" class="rr-secondary">Save book</button>')+'</div></form></section>';
  }
  function scheduleForm(x){
@@ -154,7 +154,7 @@ export function createReadingRoom({scope:initialScope,events=()=>[],saveEvent=as
  }
  function logForm(x){const b=bookById(x.bookId);return b?'<section class="rr-panel"><div class="rr-heading"><h2>Log your progress</h2>'+btn('cancel','Cancel')+'</div><h3>'+esc(b.title)+'</h3><form class="rr-form" data-rr-form="log"><div class="rr-form-grid">'+field('Date','<input type="date" required name="day" value="'+esc(x.day||dateKey(new Date()))+'">')+field('Minutes spent','<input type="number" name="minutes" min="0" max="1440" value="'+esc(x.minutes||0)+'">')+
   (b.kind==='read'?field('Current page','<input type="number" name="page" min="0" max="'+(b.totalPages||100000)+'" value="'+b.page+'">')+field('Pages read this session','<input type="number" name="pages" min="0" max="10000" value="0">'):field('Last-known position (minutes)','<input type="number" name="position" min="0" max="16000" step=".1" value="'+(b.position?Math.round(b.position/6)/10:'')+'">'))+
-  field('Chapter (optional)','<input name="chapter" maxlength="100" value="'+esc(b.chapter)+'" data-no-writing-tools>')+'</div><button class="rr-primary">Save progress</button></form></section>':'<p>Book not available.</p>';}
+  field('Chapter (optional)','<input name="chapter" maxlength="100" value="'+esc(b.chapter)+'">')+'</div><button class="rr-primary">Save progress</button></form></section>':'<p>Book not available.</p>';}
  function info(){return '<section class="rr-panel"><h2>Read and listen with Ringbound</h2><p>Schedule a book from your preferred service, then start it from your calendar. Local audio and approved Ringbound recordings play inside Ringbound with resume, speed and sleep timer controls. External services handle their own playback, accounts and downloads; Ringbound does not store passwords or bypass DRM.</p><p>Your book list and listening progress are saved locally. Optional private Google Drive sync copies small records; personal audio and book files stay on your device. Select those files from your own cloud when needed.</p>'+btn('cancel','Back to library')+'</section>';}
  function extras(){return '<details class="rr-extras"><summary>Library settings &amp; backup</summary><div class="rr-toolbar">'+btn('sync',choice()?.enabled?'Sync now':'Enable private Drive sync')+(choice()?.enabled?btn('pause-sync','Pause sync'):'')+btn('export','Export library')+btn('clear-history','Clear history','','rr-danger')+'<label class="rr-secondary rr-import">Import library<input type="file" data-rr-import accept="application/json,.json" hidden></label></div><p class="rr-hint" data-rr-sync-status></p><p class="rr-hint">Exports contain metadata and schedules, not large files. Keep your original personal book and audio files in your own storage.</p></details>';}
  function paint(){if(!root?.isConnected)return;for(const u of coverURLs.values())URL.revokeObjectURL(u);coverURLs.clear();++coverGeneration;
