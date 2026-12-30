@@ -106,7 +106,7 @@ for(const [name,width,height,touch] of layouts){
   assert.match(await timer.locator('[data-nf-deadline]').innerText(),/Stops at/);
   await tap(act('toggle-play'));await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));await tap(act('toggle-play'));await page.waitForFunction(()=>window.nfTestAudio.filter(a=>!a.paused).length===2);
   await tap(act('dark'));assert.ok(await page.locator('.nf-black').isVisible());assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),2);await page.keyboard.press('Escape');assert.ok(!await page.locator('.nf-black').isVisible());
-  await nf.locator('[data-nf-save-mix] input').fill('Rain and fire');await tap(nf.locator('[data-nf-save-mix] button'));await nf.getByText('Rain and fire',{exact:true}).waitFor();
+  await nf.locator('[data-nf-save-mix] input').fill('Rain and fire');const mixForm=nf.locator('[data-nf-save-mix]');assert.deepEqual(await mixForm.locator('.shared-write-tools button:visible').evaluateAll(ns=>ns.map(n=>n.getAttribute('aria-label'))),['Pen','Dictate','Type']);await tap(mixForm.getByRole('button',{name:'Save mix',exact:true}));await nf.getByText('Rain and fire',{exact:true}).waitFor();
   // Bedtime never mixes a story and sound, and chooses presets independently.
   await tap(act('stop'));
   await tap(act('play',rain.id));await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.currentTime>.1));
