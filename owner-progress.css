@@ -42,10 +42,12 @@
 .owner-launch-pill.passed:before{background:#9bd5a8}.owner-launch-pill.testing:before{background:#8fc6ee}.owner-launch-pill.pending:before{background:#eac46c}.owner-launch-pill.blocked:before{background:#f2a18f}
 .owner-launch-content{display:grid;gap:9px;padding-top:10px;margin-top:8px;border-top:1px solid #ffffff32}
 .owner-launch-content .owner-progress-meta,.owner-launch-content .owner-progress-note{margin:0}
-.admin-section-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 12px;gap:8px;align-items:center;min-height:36px;list-style:none;cursor:pointer}
-.admin-section-title{display:flex;align-items:center;gap:8px;color:#315c48;font-size:15px;min-width:0}.admin-section-preview{font-size:11px;color:#6e6555;text-align:right;overflow-wrap:anywhere}
+.admin-section-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%) 12px;gap:8px;align-items:center;min-height:36px;list-style:none;cursor:pointer}
+.admin-section-title{display:flex;align-items:center;gap:8px;color:#315c48;font-size:15px;min-width:0}.admin-section-heading-simple{grid-template-columns:minmax(0,1fr) 12px}.admin-section-title strong{min-width:0;overflow-wrap:anywhere}.admin-section-preview{min-width:0;font-size:11px;color:#6e6555;text-align:right;overflow-wrap:anywhere}
 .admin-chevron{display:block;width:8px;height:8px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);opacity:.8;justify-self:center;margin-top:-4px;color:#697665}
 .owner-launch-heading .admin-chevron{color:#f2ce77}
 .admin-section[open]>.admin-section-heading>.admin-chevron,.owner-launch-section[open]>.owner-launch-heading>.admin-chevron{transform:rotate(225deg);margin-top:4px}
 .admin-section[open]>.admin-section-heading{margin-bottom:6px;border-bottom:1px solid #e9dfcd;padding-bottom:5px}
 @media(max-width:430px){.owner-launch-section{padding:11px 12px}.owner-launch-title{font-size:14px}.owner-launch-heading .owner-progress-score{font-size:30px}.admin-section-title{font-size:14px}.admin-section-icon{width:22px;height:22px;flex-basis:22px}.owner-launch-pill{font-size:9px;padding:4px 6px}}
+
+@media(max-width:360px){.admin-section-heading:not(.admin-section-heading-simple){grid-template-columns:minmax(0,1fr) 12px;grid-template-rows:auto auto;gap:3px 8px}.admin-section-heading:not(.admin-section-heading-simple)>.admin-section-preview{grid-column:1;grid-row:2;text-align:left;padding-left:30px}.admin-section-heading:not(.admin-section-heading-simple)>.admin-chevron{grid-column:2;grid-row:1/3}}

@@ -9,7 +9,7 @@ const user={id:uid,email:'example@example.test',app_metadata:{provider:'email',p
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const [name,width,height,owner] of [['phone',390,844,true],['phone-landscape',844,390,true],['iPad',834,1194,true],['iPad-landscape',1194,834,true],['desktop',1440,900,true],['non-owner',390,844,false]]){
+ for(const [name,width,height,owner] of [['small-phone',320,720,true],['phone',390,844,true],['phone-landscape',844,390,true],['iPad',834,1194,true],['iPad-landscape',1194,834,true],['desktop',1440,900,true],['non-owner',390,844,false]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(35000);
   await page.addInitScript(({key,sessionKey,user})=>{
@@ -22,7 +22,7 @@ try{
    const u=new URL(r.request().url());
    if(u.origin===origin){
     if(u.pathname.startsWith('/api/google-oauth/'))return r.fulfill({status:503,json:{status:'unavailable'}});
-    if(u.pathname==='/api/owner-progress'){requests++;assert.equal(r.request().method(),'POST');assert.equal(r.request().headers().authorization,'Bearer synthetic-google-direct');return owner?r.fulfill({headers:{'Cache-Control':'private, no-store'},json:{available:true,schema:1,version:'0.4.465',tests:864,updatedAt:ledgerStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',verifiedAdminAt:new Date().toISOString(),admin:{schema:1,updatedAt:firstStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',users:{active:null,registered:null,sessions:null,heartbeatAt:null},services:{r2:{status:'healthy',asOf:new Date().toISOString(),metrics:{storage:firstStatus==='passed'?'0.2 GB':'0.1 GB',storageAllowance:'10 GB-month'}},d1:{status:'unavailable',asOf:null,metrics:{}},supabase:{status:'action-needed',asOf:new Date().toISOString(),metrics:{restriction:'Quota reached'}},github:{status:'watch',asOf:new Date().toISOString(),metrics:{repository:'Public repository',cache:'9 GB'}}},costs:{estimated:null,charged:null,overage:null,reset:null},messages:firstStatus==='passed'?[]:[{id:'synthetic-quota',title:'Synthetic private attention',service:'supabase',time:'2026-12-29T13:45:00Z',severity:'warning',explanation:'Example issue only.',action:'Review later.'}]},items:[{id:'a',category:'Security',title:'Synthetic private check',status:ledgerStatus,detail:'Evidence is private'},{id:'b',category:'Devices',title:'Browser test',status:'passed'},{id:'c',category:'Devices',title:'Physical test',status:'blocked'}]}}):r.fulfill({status:404,json:{}});}
+    if(u.pathname==='/api/owner-progress'){requests++;assert.equal(r.request().method(),'POST');assert.equal(r.request().headers().authorization,'Bearer synthetic-google-direct');return owner?r.fulfill({headers:{'Cache-Control':'private, no-store'},json:{available:true,schema:1,version:'0.4.465',tests:864,updatedAt:ledgerStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',verifiedAdminAt:new Date().toISOString(),admin:{schema:1,updatedAt:firstStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',users:{active:null,registered:null,sessions:null,heartbeatAt:null},services:{r2:{status:'healthy',asOf:new Date().toISOString(),metrics:{storage:firstStatus==='passed'?'0.2 GB':'0.1 GB',storageAllowance:'10 GB-month'}},d1:{status:'unavailable',asOf:null,metrics:{}},supabase:{status:'action-needed',asOf:new Date().toISOString(),metrics:{restriction:'Quota reached'}},github:{status:'watch',asOf:new Date().toISOString(),metrics:{repository:'Public repository',cache:'9 GB'}}},costs:{estimated:'Total unavailable · R2 estimated £0 for observed usage',charged:null,overage:null,reset:null},messages:firstStatus==='passed'?[]:[{id:'synthetic-quota',title:'Synthetic private attention',service:'supabase',time:'2026-12-29T13:45:00Z',severity:'warning',explanation:'Example issue only.',action:'Review later.'}]},items:[{id:'a',category:'Security',title:'Synthetic private check',status:ledgerStatus,detail:'Evidence is private'},{id:'b',category:'Devices',title:'Browser test',status:'passed'},{id:'c',category:'Devices',title:'Physical test',status:'blocked'}]}}):r.fulfill({status:404,json:{}});}
     const file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!file.startsWith(root))return r.abort();
     try{return await r.fulfill({status:200,contentType:mime[path.extname(file)]||'application/octet-stream',body:await readFile(file)})}catch{return r.fulfill({status:404,body:'Not found'});}
    }
@@ -62,6 +62,23 @@ try{
    await page.getByText('Synthetic private check',{exact:true}).waitFor();
    await launch.locator('summary').click();
    assert.equal(await meter.isVisible(),true);
+   const costCard=page.locator('[data-admin-section="costs"]');
+   const costSummary=costCard.locator(':scope > summary');
+   const longCost=page.getByText('Total unavailable · R2 estimated £0 for observed usage',{exact:true});
+   assert.equal(await costSummary.innerText(),'Costs','cost detail belongs inside the section');
+   assert.equal(await longCost.count(),1);
+   assert.equal(await longCost.isVisible(),false);
+   const headerFit=await page.locator('.admin-section-heading').evaluateAll(headers=>headers.map(h=>{
+    const title=h.querySelector('.admin-section-title strong'),preview=h.querySelector('.admin-section-preview'),arrow=h.querySelector('.admin-chevron');
+    const bounds=e=>e?.getBoundingClientRect();
+    const textBounds=e=>{if(!e)return [];const r=document.createRange();r.selectNodeContents(e);return [...r.getClientRects()].filter(x=>x.width&&x.height);};
+    const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+    const outer=bounds(h),labels=[...textBounds(title),...textBounds(preview)];
+    return {title:title.textContent,ok:labels.every(r=>r.left>=outer.left-1&&r.right<=outer.right+1&&!overlap(r,bounds(arrow)))&&!textBounds(title).some(a=>textBounds(preview).some(b=>overlap(a,b)))};
+   }));
+   assert.ok(headerFit.every(x=>x.ok),name+' headings must not overlap: '+JSON.stringify(headerFit));
+   await costSummary.click();assert.equal(await longCost.isVisible(),true);
+   await costSummary.click();assert.equal(await longCost.isVisible(),false);
    for(const section of ['users','infrastructure','costs']){
     const card=page.locator('[data-admin-section="'+section+'"]'),initial=section==='infrastructure';assert.equal(await card.evaluate(el=>el.open),initial);
     await card.locator(':scope > summary').click();assert.equal(await card.evaluate(el=>el.open),!initial);

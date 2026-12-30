@@ -38,7 +38,10 @@ function sectionCard(ui,key,title,preview){
  const detail=node('details','admin-card admin-section');detail.dataset.adminSection=key;
  const summary=node('summary','admin-section-heading');summary.dataset.adminFocus='section-'+key;
  const heading=node('span','admin-section-title');heading.append(sectionIcon(key),node('strong','',title));
- summary.append(heading,node('span','admin-section-preview',preview),node('span','admin-chevron'));
+ summary.append(heading);
+ if(preview!==undefined)summary.append(node('span','admin-section-preview',preview));
+ else summary.classList.add('admin-section-heading-simple');
+ summary.append(node('span','admin-chevron'));
  detail.append(summary);detail.open=ui.openSections?.has(key)??true;
  detail.addEventListener('toggle',()=>{if(!ui.openSections)return;if(detail.open)ui.openSections.add(key);else ui.openSections.delete(key);});return detail;
 }
@@ -109,7 +112,7 @@ export function paintProgress(root,data,ui={read:new Set(),expanded:false,localS
   if(ui.openServices?.has(key))detail.open=true;detail.addEventListener('toggle',()=>{if(!ui.openServices)return;if(detail.open)ui.openServices.add(key);else ui.openServices.delete(key);});infra.append(detail);
  }
  infra.append(node('small','admin-note','Last collection attempt: '+formatTime(summary?.updatedAt)+' · Cached aggregate observations, not a live invoice.'));root.append(infra);
- const costs=sectionCard(ui,'costs','Costs',show(summary?.costs?.estimated));costs.append(row('Estimated monthly cost',summary?.costs?.estimated),row('Services generating charges',summary?.costs?.charged),row('Overage charges',summary?.costs?.overage),row('Billing / usage reset',summary?.costs?.reset));root.append(costs);
+ const costs=sectionCard(ui,'costs','Costs');costs.append(row('Estimated monthly cost',summary?.costs?.estimated),row('Services generating charges',summary?.costs?.charged),row('Overage charges',summary?.costs?.overage),row('Billing / usage reset',summary?.costs?.reset));root.append(costs);
  if(oldFocus)for(const el of root.querySelectorAll('[data-admin-focus]'))if(el.dataset.adminFocus===oldFocus){el.focus({preventScroll:true});break;}
 }
 export function createOwnerProgressView({request,active,open,isOpen,close,findButton,localSync=()=>null,localAttention=()=>[],now=Date.now}){
