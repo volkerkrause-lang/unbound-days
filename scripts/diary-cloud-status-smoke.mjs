@@ -1,7 +1,7 @@
 // Two independent synthetic vaults; never read a real user's diary.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-const base=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4411/');
+const base=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/');
 assert.match(base.hostname,/^(localhost|127\.0\.0\.1)$/,'Run against an isolated local build');
 const scope='unbound-days-v1';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});

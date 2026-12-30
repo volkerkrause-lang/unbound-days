@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
-const url=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4411/');
+const url=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/');
 assert.match(url.hostname,/^(localhost|127\.0\.0\.1)$/,'Use a local test build only');
 const paths={custom:'build-your-own',meditation:'meditation','reading-room':'reading-room','shared-notes':'shared-notes','survey-studio':'survey-studio'};
 const expected=Object.fromEntries(Object.entries(paths).map(([id,name])=>[id,createHash('sha256').update(readFileSync(new URL('../assets/planner-art/'+name+'.webp',import.meta.url))).digest('hex')]));
