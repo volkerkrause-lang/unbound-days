@@ -39,6 +39,15 @@ try{
   assert.equal(await note.inputValue(),"We were late i'll call tomorrow it's it's a useful plan");await review.getByRole('button',{name:'Cancel',exact:true}).click();
   await note.fill('This is the original note.');
 
+  // A mixed paragraph exercises real grammar and spelling in the cached worker.
+  const mixed="We were celbrating with a freind we had a lovely time\nthey was waiting at the station. I could of called earlier. however we decided to stay another night";
+  const correctedMixed="We were celebrating with a friend. We had a lovely time.\nThey were waiting at the station. I could have called earlier. However, we decided to stay another night.";
+  await note.fill(mixed);await openReview(note);
+  await page.waitForFunction(expected=>document.querySelector('[data-review=suggested]')?.value===expected,correctedMixed);
+  assert.equal(await note.inputValue(),mixed);assert.match(await review.locator('[data-review=status]').textContent(),/2 basic grammar corrections/);
+  await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await note.inputValue(),correctedMixed);
+  await note.fill('This is the original note.');
+
   // Clearing text is explicit, scoped to one writing area, and undoable.
   await controls(note);page.once('dialog',d=>d.dismiss());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'This is the original note.');
   page.once('dialog',d=>d.accept());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'');
@@ -48,7 +57,7 @@ try{
   await page.locator('.day-ink-section [data-action=copy-day-to-diary]').click();
   const diary=page.locator('.rb-personal-diary');await diary.getByRole('button',{name:'Copy selected sections'}).click();
   const body=diary.locator('textarea[name=text]');await body.waitFor();await body.fill('Teh diary entry has words');
-  await openReview(body);await review.getByRole('button',{name:'Check spelling & punctuation'}).click();await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');assert.equal(await body.inputValue(),'Teh diary entry has words');await review.locator('summary').click();await review.getByRole('button',{name:'Copy text & instructions'}).click();
+  await openReview(body);await review.getByRole('button',{name:'Check spelling, grammar & punctuation'}).click();await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');assert.equal(await body.inputValue(),'Teh diary entry has words');await review.locator('summary').click();await review.getByRole('button',{name:'Copy text & instructions'}).click();
   assert.ok((await page.evaluate(()=>window.syntheticClipboard)).endsWith('Teh diary entry has words'));
   assert.equal(await body.inputValue(),'Teh diary entry has words'); // copy never applies
   await review.getByRole('button',{name:'Device AI proofreader'}).click();
