@@ -16,5 +16,5 @@ const stamp=new Date().toISOString(),body=new TextEncoder().encode(JSON.stringif
 const sig=sign('sha256',signedProgressBytes(stamp,body),{key:await privateFile(keyfile,8192),dsaEncoding:'ieee-p1363'}).toString('base64url');
 const response=await fetch('https://unbound-development.pages.dev/api/owner-progress-update',{method:'PUT',headers:{'Content-Type':'application/json','X-Ringbound-Progress-Time':stamp,'X-Ringbound-Progress-Signature':sig},body,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
 if(!response.ok)throw Error('Private checklist update not accepted; HTTP '+response.status);
-const result=await response.json();if(result.updatedAt!==next.updatedAt||result.passed!==passed||result.total!==next.items.length)throw Error('Private checklist response did not match local ledger');
+const result=await response.json();if(result.updatedAt!==next.updatedAt||result.passed!==passed||result.total!==next.items.length||(next.admin&&result.adminUpdatedAt!==next.admin.updatedAt))throw Error('Private checklist response did not match local ledger');
 console.log('Verified private checklist '+(result.updated?'updated':'already current')+': '+result.passed+'/'+result.total+' · '+result.updatedAt);

@@ -138,7 +138,10 @@ jobs:
         with:
           name: classic-clean-mobile-browser
           path: test-results/
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: unbound-account-development
           path: _site/
+          # Validation artifact only; Cloudflare builds separately and no deploy job consumes it.
+          retention-days: 3

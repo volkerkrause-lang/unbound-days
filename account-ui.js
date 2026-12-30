@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.475';
-import * as Accounts from './accounts.js?v=0.4.475';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.475';
-import {accountConfig} from './account-config.js?v=0.4.475';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.475';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.475';
-import {resolveConflict} from './sync.js?v=0.4.475';
+import {settingsHeading} from './feature-help.js?v=0.4.476';
+import * as Accounts from './accounts.js?v=0.4.476';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.476';
+import {accountConfig} from './account-config.js?v=0.4.476';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.476';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.476';
+import {resolveConflict} from './sync.js?v=0.4.476';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -255,7 +255,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const record=await readBackupValue(f);const data=backupData(record);await importData(record?.format===RECOVERY_FORMAT?validationNotebook(data,empty()):data);file.value='';});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
- return {ready,show,check:()=>paused?Promise.resolve():sync?.sync(),refresh:()=>paused?Promise.resolve():sync?.sync({force:true,manual:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId&&!paused)sync?.queue();},active,cloudStatus:()=>cloudText,syncStage:()=>sync?.stage};
+ return {ready,show,check:()=>paused?Promise.resolve():sync?.sync(),refresh:()=>paused?Promise.resolve():sync?.sync({force:true,manual:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId&&!paused)sync?.queue();},active,cloudStatus:()=>cloudText,lastConfirmedSync:()=>active()&&lastConfirmed?lastConfirmed.toISOString():null,syncStage:()=>sync?.stage};
 }
 function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function loadCaptcha(){if(window.turnstile)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=resolve;s.onerror=()=>reject(Error('Could not load sign-in verification.'));document.head.append(s);});}

@@ -1,5 +1,6 @@
 // Development-only, read-only owner view. No private progress or personal
 // identifiers are packaged in source or static assets.
+import {validateAdminSummary} from '../lib/admin-summary.js';
 const origin='https://unbound-development.pages.dev';
 const objectKey='owner-private/launch-progress-v1.json';
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Pragma':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
@@ -12,7 +13,8 @@ export function validateProgress(value){
   if(!item||!validText(item.id,80)||ids.has(item.id)||!validText(item.category,80)||!validText(item.title,240)||!['passed','testing','pending','blocked'].includes(item.status)||!(item.detail===undefined||typeof item.detail==='string'&&item.detail.length<=600))return null;
   ids.add(item.id);items.push({id:item.id,category:item.category,title:item.title,status:item.status,detail:item.detail||''});
  }
- return {schema:1,updatedAt:value.updatedAt,version:value.version,tests:value.tests,items};
+ const admin=value.admin===undefined?undefined:validateAdminSummary(value.admin);if(admin===null)return null;
+ return {schema:1,updatedAt:value.updatedAt,version:value.version,tests:value.tests,items,...(admin?{admin}:{})};
 }
 export function createOwnerProgress({fetcher=fetch,now=Date.now}={}){
  const limits=new Map();
@@ -48,7 +50,7 @@ export function createOwnerProgress({fetcher=fetch,now=Date.now}={}){
    const item=await env.RINGBOUND_AUDIO.get(objectKey);
    if(!item||item.size>196608)return reply(503,{available:true});
    const data=validateProgress(await item.json());
-   return data?reply(200,{available:true,...data}):reply(503,{available:true});
+   return data?reply(200,{available:true,...data,verifiedAdminAt:new Date(now()).toISOString()}):reply(503,{available:true,verifiedAdminAt:new Date(now()).toISOString()});
   }catch{return reply(404);}
  };
 }

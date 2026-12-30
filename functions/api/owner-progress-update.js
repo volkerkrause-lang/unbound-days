@@ -44,12 +44,15 @@ export function createProgressUpdater({now=Date.now,timeoutMs=3500}={}){
    if(!previous||previous.size>maximum||!previous.etag)return reply(409);
    const old=validateProgress(await previous.json());
    if(!old)return reply(409);
+   // A checklist-only update from an older publisher must not erase the private admin snapshot.
+   if(old.admin&&!next.admin)next.admin=old.admin;
+   if(old.admin&&next.admin&&(Date.parse(next.admin.updatedAt)<Date.parse(old.admin.updatedAt)||(Date.parse(next.admin.updatedAt)===Date.parse(old.admin.updatedAt)&&JSON.stringify(next.admin)!==JSON.stringify(old.admin))))return reply(409);
    const n=Date.parse(next.updatedAt),o=Date.parse(old.updatedAt);
    if(n<o)return reply(409);
-   if(n===o)return JSON.stringify(old)===JSON.stringify(next)?reply(200,{updated:false,updatedAt:old.updatedAt,passed:old.items.filter(i=>i.status==='passed').length,total:old.items.length}):reply(409);
+   if(n===o)return JSON.stringify(old)===JSON.stringify(next)?reply(200,{updated:false,updatedAt:old.updatedAt,passed:old.items.filter(i=>i.status==='passed').length,total:old.items.length,...(old.admin?{adminUpdatedAt:old.admin.updatedAt}:{})}):reply(409);
    const result=await bucket.put(key,JSON.stringify(next),{onlyIf:{etagMatches:previous.etag},httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'}});
    if(!result)return reply(409);
-   return reply(200,{updated:true,updatedAt:next.updatedAt,passed:next.items.filter(i=>i.status==='passed').length,total:next.items.length});
+   return reply(200,{updated:true,updatedAt:next.updatedAt,passed:next.items.filter(i=>i.status==='passed').length,total:next.items.length,...(next.admin?{adminUpdatedAt:next.admin.updatedAt}:{})});
   }catch{return reply(503);}
  };
 }

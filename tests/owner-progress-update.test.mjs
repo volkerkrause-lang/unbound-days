@@ -19,3 +19,11 @@ test('wrong key, altered data, expired timestamp, malformed signature and cross-
 test('older snapshot and equal timestamp with altered data never overwrite',async()=>{const f=fixture();for(const d of [{...original,updatedAt:'2026-12-29T13:59:00Z'},{...original,items:newer.items}]){assert.equal((await f.run({request:request(d),env:f.env})).status,409);assert.equal(f.write(),0);}});
 test('missing object and concurrent replacement fail safely',async()=>{const f=fixture({missing:true});assert.equal((await f.run({request:request(),env:f.env})).status,409);assert.equal(f.write(),0);const g=fixture({conflict:true});assert.equal((await g.run({request:request(),env:g.env})).status,409);assert.deepEqual(g.current(),original);});
 test('disabled, missing public key, overlong body, malformed signed data fail closed',async()=>{for(const setting of ['RINGBOUND_OWNER_PROGRESS_ENABLED','RINGBOUND_OWNER_PROGRESS_WRITE_JWK']){const f=fixture();delete f.env[setting];assert.equal((await f.run({request:request(),env:f.env})).status,404);assert.equal(f.read(),0);}const f=fixture();assert.equal((await f.run({request:request(newer,{body:'x'.repeat(196609)}),env:f.env})).status,404);assert.equal(f.read(),0);assert.equal((await f.run({request:request({...newer,items:[]}),env:f.env})).status,400);assert.equal(f.read(),0);});
+
+test('signed admin observations are acknowledged and preserved across checklist-only updates',async()=>{
+ const f=fixture(),admin={schema:1,updatedAt:'2026-12-29T14:10:00Z',services:Object.fromEntries(['r2','d1','supabase','github'].map(k=>[k,{status:'unavailable',asOf:null,metrics:{}}])),costs:{},messages:[],users:{}};
+ let r=await f.run({request:request({...newer,admin}),env:f.env});assert.equal(r.status,200);assert.equal((await r.json()).adminUpdatedAt,admin.updatedAt);
+ const later={...newer,updatedAt:'2026-12-29T14:14:30Z'};
+ r=await f.run({request:request(later),env:f.env});assert.equal(r.status,200);assert.equal(f.current().admin.updatedAt,admin.updatedAt);
+ r=await f.run({request:request({...later,updatedAt:'2026-12-29T14:14:40Z',admin:{...admin,updatedAt:'2026-12-29T14:09:00Z'}}),env:f.env});assert.equal(r.status,409);
+});
