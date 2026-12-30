@@ -39,7 +39,7 @@ try{
    for(let n=0;n<450&&!await ready();n++)await page.waitForTimeout(100);
    assert.equal(await ready(),true,'exact release cache is active and obsolete core cache retired');
   }
-  async function open(){await page.locator('[data-action="open"]').first().click();await page.getByLabel('Priority 1',{exact:true}).first().waitFor();return page.getByLabel('Priority 1',{exact:true}).first();}
+  async function open(){await page.locator('[data-action="open"]').first().click();const collapsed=page.locator('[data-action=toggle-day-priorities][aria-expanded=false]');if(await collapsed.count())await collapsed.click();await page.getByLabel('Priority 1',{exact:true}).first().waitFor();return page.getByLabel('Priority 1',{exact:true}).first();}
   async function write(value){const field=await open();const entry=await field.getAttribute('data-entry');await field.fill(value);await field.blur();await page.waitForFunction(([key,entry,value])=>JSON.parse(localStorage.getItem(key)).entries[entry]===value,[key,entry,value]);return entry;}
   async function check(value){const f=await open();assert.equal(await f.inputValue(),value);const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(saved.entries['test-local-writing'],'Keep synthetic note');assert.equal(saved.tasks.find(t=>t.id==='rollback-test-task').title,'Keep synthetic task');assert.deepEqual(saved.ink,ink);}
   async function switchTo(next,version){root=next;await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});await page.reload();await versionReady(version);}

@@ -1,10 +1,41 @@
-import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.477';
-import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS, priorityTaskFor} from './tasks.js?v=0.4.477';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.478';
+import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS, priorityTaskFor} from './tasks.js?v=0.4.478';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
   && new Date(value+'T12:00:00Z').toISOString().slice(0,10) === value;
 const liveTask = task => task && typeof task.id === 'string' && !task.deleted && !task.archived;
+
+// Display-only per-account/day preferences. A fresh day follows its actual
+// scheduled content. A manual choice survives a reload for that date only,
+// until the section changes between empty and populated.
+export function createDayDisclosurePreferences({storage=()=>globalThis.localStorage,limit=400}={}){
+ const scopes=new Map(),names=new Set(['day-priorities','day-tasks','rituals','day-reminders']);
+ const storageKey=scope=>scope+'-day-auto-disclosures-v1';
+ const validKey=k=>typeof k==='string'&&validDate(k.slice(0,10))&&k[10]==='|'&&names.has(k.slice(11));
+ function load(scope){
+  if(scopes.has(scope))return scopes.get(scope);
+  let rows=[];try{const stored=JSON.parse(storage().getItem(storageKey(scope))||'[]');if(Array.isArray(stored))rows=stored.filter(r=>Array.isArray(r)&&r.length===3&&validKey(r[0])&&typeof r[1]==='boolean'&&typeof r[2]==='boolean').slice(-limit);}catch{}
+  const result=new Map(rows.map(([key,populated,collapsed])=>[key,{populated,collapsed}]));
+  if(scopes.size>=8)scopes.delete(scopes.keys().next().value);scopes.set(scope,result);return result;
+ }
+ function persist(scope,rows){try{storage().setItem(storageKey(scope),JSON.stringify([...rows].map(([k,v])=>[k,v.populated,v.collapsed])));}catch{}}
+ function collapsed(scope,day,name,hasItems){
+  const populated=Boolean(hasItems);if(!validDate(day)||!names.has(name))return !populated;
+  const rows=load(scope),key=day+'|'+name,previous=rows.get(key);
+  if(previous?.populated===populated)return previous.collapsed;
+  if(previous){rows.delete(key);persist(scope,rows);}
+  return !populated;
+ }
+ function remember(scope,day,name,hasItems,isCollapsed){
+  if(!validDate(day)||!names.has(name))return;
+  const rows=load(scope),key=day+'|'+name;
+  rows.delete(key);rows.set(key,{populated:Boolean(hasItems),collapsed:Boolean(isCollapsed)});
+  while(rows.size>limit)rows.delete(rows.keys().next().value);
+  persist(scope,rows);
+ }
+ return {collapsed,remember};
+}
 
 // Keep dated unfinished tasks separate from actual accomplishments.
 // Old active ticks without a recorded completion day keep their legacy due-day view.
@@ -125,7 +156,7 @@ export function ritualPriorityMovePatch(key,day,target,tasks,entries={}){
 }
 
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.477';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.478';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;

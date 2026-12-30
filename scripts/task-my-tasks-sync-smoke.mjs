@@ -66,6 +66,7 @@ try{
  const desktop=await profile(1366,true);await desktop.open('calendar');await desktop.day();
  await desktop.calendarTask(notebookTitle).waitFor();
  const priority=desktop.page.getByRole('textbox',{name:'Priority 1',exact:true});
+ await desktop.page.locator('[data-action=toggle-day-priorities][aria-expanded=false]').click();
  await priority.fill('Editing while Google Tasks arrives');
  assert.equal(await desktop.calendarTask(googleTitle).count(),0);
  desktop.releaseGoogle();

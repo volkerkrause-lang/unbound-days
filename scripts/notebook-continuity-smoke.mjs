@@ -276,6 +276,7 @@ try{
  assert.equal(await desktop.locator('[data-budget-row]').count(),0,'empty budget remained empty after logout and login');
  // Persist writing on a disconnected device, then recover it after restart.
  await mobile.locator('[data-section="calendar"]:visible').first().click();
+ const closedPriorities=mobile.locator('[data-action=toggle-day-priorities][aria-expanded=false]');if(await closedPriorities.count())await closedPriorities.click();
  const priority=mobile.locator('textarea[data-entry$=":priority:1"]:visible').first();
  await priority.waitFor();
  const priorityKey=await priority.getAttribute('data-entry');

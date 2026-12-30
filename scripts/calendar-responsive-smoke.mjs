@@ -13,6 +13,7 @@ try {
   await page.goto(url);
   await page.locator('[data-action="open"]').click();
   await page.locator('.bookmark-today').click();
+  await page.locator('[data-action=toggle-day-priorities][aria-expanded=false]').click();
   await page.getByLabel('Priority 1',{exact:true}).fill('Responsive writing');
   assert.equal(await page.locator('[data-action="highlight-toggle"]').count(),0);
   const weekView=page.locator('[data-mobile-view="week"]:visible,[data-view="week"]:visible').first();

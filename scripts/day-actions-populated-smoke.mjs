@@ -32,7 +32,8 @@ try{
    if(width>=360&&width<=600)assert.ok(Math.abs((m.label.y+m.label.h/2)-(m.progress.y+m.progress.h/2))<=2,JSON.stringify(m));
    console.log(width,height,'geometry:',m.buttons.map(x=>[x.w,x.h,x.right]),'progress',m.progress.w,'header',m.header.h);
   };
-  await check();
+  assert.equal(await page.locator('.daily-rituals [data-action=toggle-rituals]').getAttribute('aria-expanded'),'true');await check();
+  await page.locator('.daily-rituals [data-action=toggle-rituals]').click();await check();
   await page.locator('[data-action=toggle-day-reminders]').click();await check();await page.locator('[data-action=toggle-day-reminders]').click();await check();
   await page.locator('.ritual-insights-button').click();await page.locator('.ritual-progress-head').waitFor();await page.locator('.modal-footer [data-action=close-modal]').click();
   await page.locator('.daily-rituals [data-action=toggle-rituals]').click();await page.locator('.ritual-row').first().waitFor();await check();

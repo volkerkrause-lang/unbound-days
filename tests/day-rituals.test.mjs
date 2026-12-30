@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs, ritualSceneFor, ritualScenes } from '../day-rituals.js';
+import { createDayDisclosurePreferences, dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripPrefs, ritualSceneFor, ritualScenes } from '../day-rituals.js';
 
 test('daily pages use exact scheduled dates and exclude archived/deleted items, without mutating tasks',()=>{
  const day='2026-12-20', tasks=[
@@ -234,4 +234,29 @@ test('evening review includes written and linked unfinished priorities without r
  assert.equal(ritualPriorityMovePatch(keys[0],day,day,tasks,entries),null);
  assert.equal(entries['day:'+target+':priority:1'],'Keep existing text');
  assert.equal(tasks[0].date,day);
+});
+
+test('day disclosures follow actual contents, isolate day/account, and honour manual choices until occupancy changes',()=>{
+ const data=new Map(),storage=()=>({getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)});
+ const p=createDayDisclosurePreferences({storage}),a='fixture-a',b='fixture-b',day='2026-12-30',tomorrow='2026-12-31';
+ for(const section of ['day-priorities','day-tasks','rituals','day-reminders']){
+  assert.equal(p.collapsed(a,day,section,false),true);assert.equal(p.collapsed(a,tomorrow,section,true),false);
+  p.remember(a,day,section,false,false);assert.equal(p.collapsed(a,day,section,false),false);
+  assert.equal(p.collapsed(b,day,section,false),true);assert.equal(p.collapsed(a,tomorrow,section,false),true);
+  const reopened=createDayDisclosurePreferences({storage});assert.equal(reopened.collapsed(a,day,section,false),false);
+  assert.equal(p.collapsed(a,day,section,true),false);
+  p.remember(a,day,section,true,true);assert.equal(p.collapsed(a,day,section,true),true);
+  assert.equal(p.collapsed(a,day,section,false),true);
+  assert.equal(p.collapsed(a,day,section,true),false);
+ }
+});
+test('day disclosure preferences remain usable if storage is unavailable or corrupt, and bounded',()=>{
+ const p=createDayDisclosurePreferences({storage:()=>{throw Error('Storage disabled')},limit:2});
+ p.remember('fixture','2026-12-28','day-tasks',true,true);
+ p.remember('fixture','2026-12-29','day-tasks',true,true);
+ p.remember('fixture','2026-12-30','day-tasks',true,true);
+ assert.equal(p.collapsed('fixture','2026-12-28','day-tasks',true),false);
+ assert.equal(p.collapsed('fixture','2026-12-30','day-tasks',true),true);
+ const corrupt=createDayDisclosurePreferences({storage:()=>({getItem:()=>'{bad',setItem:()=>{}})});
+ assert.equal(corrupt.collapsed('fixture','2026-12-30','rituals',false),true);
 });

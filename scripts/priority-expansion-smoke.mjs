@@ -19,6 +19,7 @@ for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',
   const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   const fullFit=async f=>{await f.evaluate(el=>Promise.resolve());await page.waitForFunction(el=>el.clientHeight>=el.scrollHeight-1&&el.clientHeight>70&&el.scrollWidth<=el.clientWidth+2,await f.elementHandle());};
   assert.equal(await list.locator('.priority-text').count(),3);
+  assert.equal(await list.isVisible(),false);await page.locator('[data-action=toggle-day-priorities]').click();
   await field(1).fill(long);await fullFit(field(1));assert.equal(await field(1).inputValue(),long);
   await field(2).fill('Second priority');await field(3).fill('Third priority');
   await list.getByRole('button',{name:'+ Priority',exact:true}).click();

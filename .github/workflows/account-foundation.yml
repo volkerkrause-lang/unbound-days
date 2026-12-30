@@ -42,6 +42,7 @@ jobs:
           node scripts/day-actions-populated-smoke.mjs
           node scripts/todo-calendar-scheduling-smoke.mjs
           node scripts/day-disclosures-smoke.mjs
+          node scripts/day-auto-disclosure-smoke.mjs
       - name: Verify browser regressions independently
         # The full device and audio regression suite now exceeds 20 minutes.
         timeout-minutes: 30

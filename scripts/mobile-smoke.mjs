@@ -16,6 +16,7 @@ try{
  assert.equal(typeof warmStartup,'number','startup timing mark is available after reload');
  await page.locator('[data-action="open"]').click();
  await page.locator('.mobile-view-switch [data-mobile-view="day"]').click();
+ await page.locator('[data-action=toggle-day-priorities][aria-expanded=false]').click();
  await page.getByLabel('Priority 1',{exact:true}).fill('Keep my writing');
  await page.getByLabel('Priority 1',{exact:true}).blur();
  const geometry=await page.evaluate(()=>{const nav=document.querySelector('.section-tabs'),today=document.querySelector('.bookmark-today'),months=document.querySelector('.month-tabs');return{width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,nav:getComputedStyle(nav).position,scrollable:nav.scrollWidth>nav.clientWidth,today:getComputedStyle(today).position,months:getComputedStyle(months).display};});
