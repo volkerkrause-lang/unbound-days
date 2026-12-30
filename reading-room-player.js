@@ -1,4 +1,4 @@
-import {clockLabel} from './reading-room-data.js?v=0.4.492';
+import {clockLabel} from './reading-room-data.js?v=0.4.493';
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function createReadingPlayer({makeAudio=()=>new Audio(),now=Date.now,onChange=()=>{},onProgress=()=>{},onLog=()=>{},onError=()=>{},claim=()=>{}}={}){
  let audio=null,book=null,source='',releaseSource=null,handlers=[],lastSaved=0,lastTime=null,listened=0,deadline=null,chapterEnd=null,ready=false,generation=0,interval=null;

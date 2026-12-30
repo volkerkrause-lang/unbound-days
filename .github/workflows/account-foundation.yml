@@ -115,6 +115,7 @@ jobs:
           run_check "To-Do List recorded guide" node scripts/todo-guide-smoke.mjs
           run_check "Planning and Notes recorded guides" node scripts/page-guide-intros-smoke.mjs
           run_check "Diary integration" npm run test:browser:diary
+          run_check "Diary separate cloud vault status and data preservation" node scripts/diary-cloud-status-smoke.mjs
           run_check "Illuminated diary styles, encrypted persistence and offline editing" node scripts/diary-illumination-smoke.mjs
           run_check "Private writing review and contextual controls" node scripts/writing-assistance-smoke.mjs
           run_check "Five recorded Day page explanations" node scripts/day-page-guidance-smoke.mjs
