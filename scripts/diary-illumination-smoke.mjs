@@ -67,7 +67,8 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await book.getByRole('button',{name:'Copy selected sections'}).click();await field.waitFor();
   assert.equal(await book.locator('.rb-facing-page,.rb-book-ribbon,.rb-page-number').count(),0);assert.equal(await book.locator('[name=mood],[name=tags],[name=favourite]').count(),0);assert.equal(await book.locator('.rb-writing-menu').evaluate(e=>e.open),false);assert.match(await field.inputValue(),/Be present/);assert.match(await field.inputValue(),/A lovely evening/);assert.match(await field.inputValue(),/A walk in the park/);
   const original=await field.inputValue();
-  await disclose('diary-navigation');await act('illumination').click();
+  const openIllumination=async()=>{const shortcut=book.locator('.rb-illumination-shortcut'),controls=book.locator('.rb-diary-controlbar');if(await controls.evaluate(e=>e.open))await controls.locator('summary').first().click();await shortcut.waitFor();assert.equal(await shortcut.getAttribute('aria-label'),'Illumination style');assert.ok(await shortcut.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.querySelector('.rb-control-summary').getBoundingClientRect();return a.width>=44&&a.height>=44&&Math.abs(a.top-b.top)<2&&a.left>=b.right&&a.right<=innerWidth+1}));await shortcut.click();};
+  await openIllumination();
   const form=book.locator('[data-book-illumination]'),style=form.locator('[name=style]'),paper=form.locator('[name=paper]'),preview=form.locator('[data-illumination-preview]');
   await form.waitFor();
   for(const id of ['celtic','lindisfarne','botanical','royal','gothic','renaissance','victorian','japanese','celestial','linen']){
@@ -84,7 +85,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.ok(await book.locator('.rb-active-page').evaluate(el=>{const a=el.querySelector('[data-illumination-initial]').getBoundingClientRect(),b=el.querySelector('textarea').getBoundingClientRect();return a.bottom<=b.top+1&&b.right<=el.getBoundingClientRect().right+1;}));
   await field.fill('“Élan” and a lovely day');await saved();
   assert.equal(await book.locator('[data-illumination-initial] text').textContent(),'É');
-  await disclose('diary-navigation');await act('illumination').click();
+  await openIllumination();
   await form.locator('[name=scope]').selectOption('entry');await form.locator('[name=inherit]').uncheck();
   await style.selectOption('royal');await style.selectOption('off');assert.equal(await paper.inputValue(),'royal');
   await form.getByRole('button',{name:'Apply style'}).click();await field.waitFor();
@@ -95,17 +96,17 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   // Verify persisted encrypted entry and preference data without reading any real account.
   const savedStyles=await page.evaluate(async()=>{const m=await import('./diary-vault.js'),s=m.createVaultStorage('unbound-days-v1'),cfg=await s.get('config'),p=await s.get('local-protection'),key=await m.openProtection(cfg,p);const rows=await s.list();return Promise.all(rows.filter(r=>r.id.startsWith('record:')).map(async r=>({id:r.id,plaintextAbsent:!JSON.stringify(r.value).includes('Élan'),style:(await m.decryptRecord(key,cfg.id,r.id.slice(7),r.value.envelope)).illumination})));});
   assert.ok(savedStyles.every(r=>r.plaintextAbsent));assert.ok(savedStyles.some(r=>r.style?.style==='celestial'));assert.ok(savedStyles.some(r=>r.style?.style==='off'&&r.style?.paper==='royal'));
-  await disclose('diary-navigation');await act('illumination').click();
+  await openIllumination();
   await form.locator('[name=scope]').selectOption('entry');await form.locator('[name=inherit]').check();await form.getByRole('button',{name:'Apply style'}).click();await field.waitFor();
   assert.equal(await book.locator('.rb-active-page.rb-illumination-paper-celestial').count(),1);
   await go('add-page');await book.locator('.rb-control-page').filter({hasText:'Page 2 / 2'}).waitFor();await field.waitFor();assert.equal(await book.locator('[data-illumination-initial]').count(),0);
   await field.fill('Second page');await saved();
-  await disclose('diary-navigation');await act('illumination').click();await form.locator('[name=frequency]').selectOption('page');await form.getByRole('button',{name:'Apply style'}).click();await field.waitFor();
+  await openIllumination();await form.locator('[name=frequency]').selectOption('page');await form.getByRole('button',{name:'Apply style'}).click();await field.waitFor();
   assert.equal(await book.locator('[data-illumination-initial] text').textContent(),'S');
   assert.equal(await field.inputValue(),'Second page');
   // All decoration works with the network disabled after the app is loaded.
   await page.context().setOffline(true);
-  await disclose('diary-navigation');await act('illumination').click();await style.selectOption('botanical');await form.getByRole('button',{name:'Apply style'}).click();await field.waitFor();
+  await openIllumination();await style.selectOption('botanical');await form.getByRole('button',{name:'Apply style'}).click();await field.waitFor();
   assert.equal(await book.locator('.rb-active-page.rb-illumination-paper-botanical').count(),1);
   await page.context().setOffline(false);
   await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('diary');await page.locator('[data-library-open=diary]').click();await act('open').click();await field.waitFor();

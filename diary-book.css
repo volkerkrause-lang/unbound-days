@@ -553,3 +553,13 @@
 .rb-personal-diary .rb-illumination-paper-japanese,.rb-personal-diary .rb-illumination-paper-linen{background-image:repeating-linear-gradient(37deg,#a5917010 0 1px,transparent 1px 5px)}
 .rb-personal-diary .rb-illumination-paper-linen{outline-color:#8b92754d}
 .rb-personal-diary .rb-illumination-paper-celestial{background-image:radial-gradient(ellipse at 70% 5%,#769ac629,transparent 45%),radial-gradient(ellipse at 20% 100%,#a18a9e1c,transparent 55%)}
+
+
+/* An illustrated initial is always available alongside the collapsed
+   Diary controls, without inserting a button inside the summary. */
+.rb-diary-view-write .rb-diary-toolbar{position:relative}
+.rb-diary-view-write .rb-diary-controlbar>summary.rb-control-summary{width:calc(100% - 50px)}
+.rb-diary-view-write .rb-diary-toolbar>button.rb-illumination-shortcut{position:absolute;inset-block-start:0;inset-inline-end:0;display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;box-sizing:border-box;padding:4px;background:linear-gradient(155deg,#fff8df,#e2cb96 55%,#b49756);border:1px solid #a88b55;border-radius:9px;box-shadow:inset 0 1px #fff,0 1px 2px #6b53352b;cursor:pointer}
+.rb-diary-view-write .rb-diary-toolbar>button.rb-illumination-shortcut svg{display:block;width:32px;height:32px;max-width:none}
+.rb-diary-view-write .rb-diary-toolbar>button.rb-illumination-shortcut:focus-visible{outline:2px solid #574b3b;outline-offset:2px}
+@media(max-width:390px){.rb-diary-view-write .rb-diary-controlbar>summary.rb-control-summary:has(.rb-control-recording:not([hidden])){flex-wrap:wrap}.rb-diary-view-write .rb-diary-controlbar>summary.rb-control-summary>.rb-control-recording:not([hidden]){order:5;flex-basis:100%}}

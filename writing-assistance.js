@@ -1,4 +1,4 @@
-import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.480';
+import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.481';
 
 export const writingSelector='textarea,input:not([type]),input[type="text"],input[type="search"],[contenteditable="true"][data-formatted-note-input]';
 const sensitive=/(password|passcode|passphrase|credential|secret|token|recovery|api.?key|client.?id|invite.?code|(?:^|[-_ ])pin(?:$|[-_ ])|(?:^|[-_ ])otp(?:$|[-_ ])|^code$)/i;
