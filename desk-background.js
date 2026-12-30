@@ -1,7 +1,7 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.496';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.496';
-import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.496';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.496';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.497';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.497';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.497';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.497';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){

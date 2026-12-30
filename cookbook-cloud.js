@@ -1,9 +1,9 @@
 // Private incremental cookbook revisions. No network activity until enabled.
 // The notebook keeps the original compatible local representation; Drive
 // records refer to immutable, content-addressed JPEGs instead of inline bytes.
-import {openGardenDrive,gardenPhotoBlob,createGardenCache,validPhotoId} from './verdant-storage.js?v=0.4.496';
-import {sha256} from './private-media.js?v=0.4.496';
-import {sameNotebookValue as same} from './sync.js?v=0.4.496';
+import {openGardenDrive,gardenPhotoBlob,createGardenCache,validPhotoId} from './verdant-storage.js?v=0.4.497';
+import {sha256} from './private-media.js?v=0.4.497';
+import {sameNotebookValue as same} from './sync.js?v=0.4.497';
 export const cookbookKey='meal-planner:data';
 const key=id=>'cookbook:recipe:'+id;
 const validKey=k=>typeof k==='string'&&/^cookbook:recipe:[A-Za-z0-9_-]{1,100}$/.test(k);
@@ -45,9 +45,22 @@ export async function syncCookbook({drive,cache,entries,apply,active=()=>true}){
   check();try{
    if(!validKey(k)){pending++;continue;}
    const recipe=readRecipes(entries()[cookbookKey]).find(r=>key(r.id)===k)||null,l=await remoteRecipe(recipe,cache),group=groups.get(k)||[],parents=new Set(group.flatMap(f=>f.parents)),heads=[...new Map(group.filter(f=>!parents.has(f.hash)).map(f=>[f.hash,f])).values()];
-   const baseKey='base:'+drive.namespace+':'+k,base=await cache.get(baseKey);
+   const baseKey='base:'+drive.namespace+':'+k;let base=await cache.get(baseKey);
    if(group.length&&!heads.length||base&&!group.length){conflicts++;continue;}
    const values=[];for(const h of heads)values.push(await read(h));check();
+   // A reinstalled device can contain an exact older Drive revision but lack
+   // its local acknowledgement. Verify ancestry from the sole current head
+   // before healing; never guess a base for divergent or unverified edits.
+   if(!base&&l&&heads.length===1&&!same(l,values[0])&&!l.removedFromCookbook&&!values[0]?.removedFromCookbook){
+    const byHash=new Map(group.map(f=>[f.hash,f])),seen=new Set([heads[0].hash]),todo=[...heads[0].parents];
+    while(todo.length&&seen.size<=20){
+     const hash=todo.shift();if(seen.has(hash))continue;seen.add(hash);
+     const ancestor=byHash.get(hash);if(!ancestor)continue;
+     const previous=await read(ancestor);check();
+     if(same(l,previous)){base={data:previous,hash};break;}
+     todo.push(...ancestor.parents);
+    }
+   }
    let remote=values[0];
    const removed=values.filter(v=>v?.removedFromCookbook===true);
    // An explicit removal wins over an older live copy, including when the

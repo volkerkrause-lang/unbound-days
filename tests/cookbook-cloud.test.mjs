@@ -49,3 +49,27 @@ test('local recovery offers only missing recipes, newest copy first, never delet
  assert.equal(candidates.length,1);assert.equal(candidates[0].recipe.title,'Newest recovery');
  assert.equal(recoverableCookbookRecipes(raw([other,{...recover,removedFromCookbook:true}]),history).length,0);
 });
+
+
+test('a fresh device with a verified stale ancestor restores the latest recipe without overwriting independent edits',async()=>{
+ const drive=cloud(),original=recipe('a','Rice'),a=device([original]);
+ await a.sync(drive);a.change(rs=>rs[0].title='Rice with herbs');await a.sync(drive);
+ a.change(rs=>rs[0].title='Rice with lemon');await a.sync(drive);
+ const stale=device([original]),result=await stale.sync(drive);
+ assert.equal(result.conflicts,0);assert.equal(result.downloaded,1);assert.equal(result.uploaded,0);
+ assert.equal(stale.recipes()[0].title,'Rice with lemon');assert.equal(drive.files.length,3);
+ const independent=device([{...original,title:'My own version'}]);const conflict=await independent.sync(drive);
+ assert.equal(conflict.conflicts,1);assert.equal(independent.recipes()[0].title,'My own version');
+ assert.equal(drive.files.length,3);
+});
+
+test('an unrelated revision with the same local bytes cannot establish ancestry',async()=>{
+ const drive=cloud(),original=recipe('a','Rice'),a=device([original]);await a.sync(drive);
+ a.change(rs=>rs[0].title='Remote rice');await a.sync(drive);
+ const unrelated=recipe('a','Different local copy');
+ const current=drive.files.at(-1);await drive.create('record','unrelated-revision',unrelated,'cookbook:recipe:a',[]);
+ await drive.create('record','unrelated-cycle',unrelated,'cookbook:recipe:a',['unrelated-revision','unrelated-cycle']);
+ const local=device([unrelated]);const result=await local.sync(drive);
+ assert.equal(result.conflicts,1);assert.equal(local.recipes()[0].title,'Different local copy');
+ assert.equal(drive.files.filter(f=>f.hash===current.hash).length,1);
+});

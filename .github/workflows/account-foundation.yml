@@ -111,6 +111,7 @@ jobs:
           run_check "Close the Day unfinished priorities" node scripts/close-day-priorities-smoke.mjs
           run_check "Day meal section" npm run test:browser:day-meals
           run_check "Private cookbook sync" node scripts/cookbook-cloud-smoke.mjs
+          run_check "Private cookbook recovery during account outage" node scripts/cookbook-account-outage-smoke.mjs
           run_check "Meal Planner recorded guide" node scripts/meal-planner-guide-smoke.mjs
           run_check "To-Do List recorded guide" node scripts/todo-guide-smoke.mjs
           run_check "Planning and Notes recorded guides" node scripts/page-guide-intros-smoke.mjs
