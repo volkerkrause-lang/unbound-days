@@ -1,12 +1,12 @@
-import {shoppingCaptureItems} from './quick-capture.js?v=0.4.495';
-import {pageDictation} from './dictation.js?v=0.4.495';
-import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.495';
-import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.495';
-import {featureHelpIcon} from './feature-help.js?v=0.4.495';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.495';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.495';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.495';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.495';
+import {shoppingCaptureItems} from './quick-capture.js?v=0.4.496';
+import {pageDictation} from './dictation.js?v=0.4.496';
+import {renderCookGuide,installCookGuide} from './cook-guide.js?v=0.4.496';
+import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.496';
+import {featureHelpIcon} from './feature-help.js?v=0.4.496';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.496';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.496';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.496';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.496';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 export const recipeCategories=['Breakfast','Lunch','Dinner','Snacks','Desserts','Sides','Sauces','Drinks','Uncategorised'];
@@ -100,7 +100,7 @@ export function planCookbookImport(raw,payload,makeId){
  const validId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value);
  const titleKey=value=>String(value||'').trim().normalize('NFKC').toLocaleLowerCase('en-GB');
  const textList=(v,max)=>Array.isArray(v)&&v.length>0&&v.length<=max&&v.every(x=>typeof x==='string'&&x.trim()&&x.length<=300);
- const added=[],removed=[],skipped=[];
+ const added=[],removed=[],skipped=[],photos=[];
  for(const item of payload.removals||[]){
   if(!item||!validId(item.id)||typeof item.title!=='string'||!item.title.trim()||item.title.length>160)throw Error('Invalid cookbook removal.');
   const old=d.recipes.find(r=>r.id===item.id);
@@ -111,13 +111,22 @@ export function planCookbookImport(raw,payload,makeId){
  for(const item of payload.recipes){
   if(!item||typeof item.title!=='string'||!item.title.trim()||item.title.length>160||!textList(item.ingredients,100)||!textList(item.instructions,80)||
    !Number.isInteger(item.yield)||item.yield<1||item.yield>100||!item.sourceUrl||!safeWebUrl(item.sourceUrl))throw Error('A cookbook recipe is incomplete.');
-  if(d.recipes.some(r=>validId(item.id)&&r.id===item.id||!r.removedFromCookbook&&(titleKey(r.title)===titleKey(item.title)||isDuplicateRecipe(r,item)))){skipped.push(item.title);continue;}
+  if(item.image!==undefined&&item.image!==''&&!isRecipeIllustration(item.image))throw Error('A cookbook picture is not a supported compact JPEG.');
+  const existing=d.recipes.find(r=>validId(item.id)&&r.id===item.id)||d.recipes.find(r=>!r.removedFromCookbook&&isDuplicateRecipe(r,item))||d.recipes.find(r=>!r.removedFromCookbook&&titleKey(r.title)===titleKey(item.title));
+  if(existing){
+   // Only a verified matching recipe may receive a missing picture; user photos, edits and tombstones always win.
+   if(!existing.removedFromCookbook&&!existing.image&&isRecipeIllustration(item.image)&&
+      (validId(item.id)&&existing.id===item.id&&titleKey(existing.title)===titleKey(item.title)||isDuplicateRecipe(existing,item))){
+    existing.image=item.image;photos.push(existing.title);
+   }else skipped.push(item.title);
+   continue;
+  }
   // Stable, validated IDs let the same private import converge on different devices. Never replace a matching existing ID.
-  const recipe=cleanRecipe({id:validId(item.id)?item.id:undefined,createdAt:typeof item.createdAt==='string'&&Number.isFinite(Date.parse(item.createdAt))?new Date(item.createdAt).toISOString():undefined,title:item.title,category:item.category,sourceUrl:item.sourceUrl,sourceName:item.sourceName,description:item.description,prepTime:item.prepTime,cookTime:item.cookTime,yield:item.yield,cuisine:item.cuisine,ingredients:item.ingredients,instructions:item.instructions,notes:item.notes},makeId);
+  const recipe=cleanRecipe({id:validId(item.id)?item.id:undefined,createdAt:typeof item.createdAt==='string'&&Number.isFinite(Date.parse(item.createdAt))?new Date(item.createdAt).toISOString():undefined,title:item.title,image:item.image||'',category:item.category,sourceUrl:item.sourceUrl,sourceName:item.sourceName,description:item.description,prepTime:item.prepTime,cookTime:item.cookTime,yield:item.yield,cuisine:item.cuisine,ingredients:item.ingredients,instructions:item.instructions,notes:item.notes},makeId);
   if(!validId(recipe.id)||d.recipes.some(r=>r.id===recipe.id))throw Error('Could not create a unique recipe.');
   d.recipes.push(recipe);added.push(recipe.title);
  }
- return {data:d,added,removed,skipped};
+ return {data:d,added,removed,skipped,photos};
 }
 export function createMealPlanner({getState,save,saveEntries,cookbookSync,recoverRecipes,render:renderApp,esc,makeId,toast,onCalendarMeal=()=>{},onShoppingIngredients=()=>0,onShareIngredients=()=>{}}) {
   if(globalThis.document?.querySelectorAll)installCookGuide();
@@ -215,14 +224,15 @@ export function createMealPlanner({getState,save,saveEntries,cookbookSync,recove
       const payload=JSON.parse(await file.text());
       if(state!==getState()||!input.isConnected||state.entries[DATA_KEY]!==raw)throw Error('Cookbook changed. Choose the file again.');
       const plan=planCookbookImport(raw,payload,makeId);
-      if(!plan.added.length&&!plan.removed.length){toast('These recipes are already in your cookbook.');return;}
-      const message=['Import '+plan.added.length+' recipe(s) into this notebook?',plan.added.join(', '),
+      if(!plan.added.length&&!plan.removed.length&&!plan.photos.length){toast('These recipes and pictures are already in your cookbook.');return;}
+      const message=['Update this notebook’s cookbook?',plan.added.length?'Add '+plan.added.length+' recipe(s): '+plan.added.join(', '):'',
+        plan.photos.length?'Add pictures to '+plan.photos.length+' matching saved recipe(s): '+plan.photos.join(', '):'',
         plan.removed.length?'Remove '+plan.removed.length+' older recipe(s): '+plan.removed.join(', '):'',
         plan.skipped.length?plan.skipped.length+' existing recipe(s) will stay unchanged.':'','All other notebook data stays unchanged.'].filter(Boolean).join('\n\n');
       if(!window.confirm(message))return;
       if(state!==getState()||state.entries[DATA_KEY]!==raw)return;
       if(!await persistRecipe(plan.data))throw Error('Could not save cookbook. The file remains unchanged.');
-      if(state===getState()){renderApp();toast(plan.added.length+' recipes added · '+plan.removed.length+' removed.');}
+      if(state===getState()){renderApp();toast(plan.added.length+' recipes added · '+plan.photos.length+' pictures updated · '+plan.removed.length+' removed.');}
     }catch(error){if(state===getState())toast(error.message||'Could not read cookbook file.');}
     finally{if(input.isConnected)input.disabled=false;}
   });

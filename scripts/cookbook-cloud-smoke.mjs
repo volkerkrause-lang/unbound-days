@@ -95,6 +95,17 @@ try{
  const reloadPanel=stale.page.locator('.mp-cookbook-cloud');if(!await reloadPanel.evaluate(el=>el.open))await reloadPanel.locator('summary').click();
  await reloadPanel.locator('[data-mp-import-cookbook]').setInputFiles(file);await stale.page.waitForTimeout(300);
  assert.equal(await stale.page.locator('.mp-recipe-card').count(),18);
+ // Photo-only re-import must enrich existing recipes without duplicating them.
+ const illustrated={...imported,recipes:imported.recipes.map(r=>({...r,image:recipes[2].image}))};
+ const photoFile={name:'illustrated-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(illustrated))};
+ assert.ok(photoFile.buffer.length<2*1024*1024);
+ const illustratedPanel=stale.page.locator('.mp-cookbook-cloud');if(!await illustratedPanel.evaluate(el=>el.open))await illustratedPanel.locator('summary').click();
+ await illustratedPanel.locator('[data-mp-import-cookbook]').setInputFiles(photoFile);
+ await stale.page.waitForFunction(()=>document.querySelectorAll('.mp-recipe-card img').length===18);
+ const withPhotos=await stale.page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
+ assert.equal(JSON.parse(withPhotos.entries['meal-planner:data']).recipes.filter(r=>r.id.startsWith('private-import-')&&r.image).length,17);
+ assert.equal(await stale.page.locator('.mp-recipe-card').count(),18);
+ assert.deepEqual(withPhotos.tasks.map(t=>t.id),['kept']);
  // Offer an explicit recovery of only a missing recipe from this device's saved notebook history.
  const recovery=await device(390,844,[recipe('keep','Keep')]);
  await recovery.page.evaluate(()=>{
@@ -109,5 +120,5 @@ try{
  await recovery.page.getByRole('button',{name:/Recovered fixture/}).click();
  await recovery.page.waitForFunction(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['meal-planner:data']).recipes.some(r=>r.id==='recover'));
  assert.equal(await recovery.page.locator('.mp-recipe-card').count(),2);
- console.log('Cookbook sync: phone, iPad and desktop; Day-page removal, stale-device recovery, 17-card batch reimport, local history recovery, photos and notebook tasks preserved.');
+ console.log('Cookbook sync: phone, iPad and desktop; Day-page removal, stale-device recovery, 17-card batch and photo-only reimport, local history recovery, photos and notebook tasks preserved.');
 }finally{await browser.close();}

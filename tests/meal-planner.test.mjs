@@ -194,3 +194,19 @@ test('private cookbook file adds only new recipes and marks only matching unwant
  assert.deepEqual(plan.data.meals,[{id:'meal',recipeId:'old'}]);assert.deepEqual(plan.data.pantry,['salt']);
  assert.throws(()=>planCookbookImport(raw,{format:'ringbound-cookbook-import-v1',recipes:[{...recipe,sourceUrl:'javascript:alert(1)'}]},()=> 'bad'));
 });
+
+test('illustrated private import adds only missing matching pictures, preserving user photos and edits',()=>{
+ const picture='data:image/jpeg;base64,/9j/2Q==',custom='https://example.invalid/photo.jpg';
+ const fixture=(id,title)=>({id,title,sourceUrl:'https://example.invalid/'+id,yield:2,ingredients:['1 carrot'],instructions:['Cook.'],image:picture});
+ const recipes=[{...fixture('a','Soup'),image:'',notes:'my changes',ingredients:[{raw:'2 carrots'}]}, {...fixture('b','Stew'),image:custom}, {...fixture('c','Old'),removedFromCookbook:true,image:''}, {...fixture('d','Changed title'),image:''}];
+ const raw=JSON.stringify({recipes,meals:[{id:'m',recipeId:'a'}],pantry:['salt']});
+ const payload={format:'ringbound-cookbook-import-v1',recipes:[fixture('a','Soup'),fixture('b','Stew'),fixture('c','Old'),fixture('d','Original title'),fixture('new','Cake')]};
+ const plan=planCookbookImport(raw,payload,()=> 'unused');
+ assert.deepEqual(plan.photos,['Soup']);assert.deepEqual(plan.added,['Cake']);
+ const get=id=>plan.data.recipes.find(r=>r.id===id);
+ assert.equal(get('a').image,picture);assert.equal(get('a').notes,'my changes');assert.deepEqual(get('a').ingredients,[{raw:'2 carrots'}]);
+ assert.equal(get('b').image,custom);assert.equal(get('c').removedFromCookbook,true);assert.equal(get('c').image,'');assert.equal(get('d').image,'');assert.equal(get('new').image,picture);
+ assert.deepEqual(plan.data.meals,[{id:'m',recipeId:'a'}]);assert.deepEqual(plan.data.pantry,['salt']);
+ assert.deepEqual(planCookbookImport(JSON.stringify(plan.data),payload,()=> 'unused').photos,[]);
+ assert.throws(()=>planCookbookImport(raw,{format:'ringbound-cookbook-import-v1',recipes:[{...fixture('x','Invalid'),image:'data:image/svg+xml,<svg/>'}]},()=> 'unused'),/compact JPEG/);
+});
