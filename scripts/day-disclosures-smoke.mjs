@@ -9,7 +9,7 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4212/';
 const key='unbound-days-v1',day='2026-12-24',legacyKey='calendar-highlight:day:'+day;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',390,844,true],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['desktop',1440,1000,false]]){
+ for(const [name,width,height,touch] of [['small-phone',320,720,true],['phone',390,844,true],['phone-landscape',844,390,true],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['desktop',1440,1000,false]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);
   await page.route('**/*',async r=>{
@@ -24,12 +24,13 @@ try{
   await page.addInitScript(({key,day,legacyKey})=>{
    localStorage.setItem(key+'-backup-onboarding','deferred');if(localStorage.getItem(key))return;
    const stroke={color:'#91a58f',points:[{x:.15,y:.1,p:.5},{x:.35,y:.1,p:.5}]};
-   localStorage.setItem(key,JSON.stringify({version:1,tasks:[{id:'task',title:'Read a book',date:day,done:false,listId:'local'}],events:[{id:'dinner',title:'Dinner',date:day,time:'18:30',category:'personal'},{id:'christmas',title:'Christmas',date:'2026-12-25',category:'personal'}],notes:[],habits:[{id:'water',title:'Drink water',frequency:'daily',startDate:day,checks:[]}],entries:{['layout:'+legacyKey]:'tasks-above',['day:'+day+':notes']:'My day note','countdown:v1:christmas':JSON.stringify({id:'christmas',title:'Christmas',date:'2026-12-25',recurring:false,external:false})},ink:{[legacyKey]:[stroke]},settings:{cover:0,favorites:[],noteColour:'#123456'},trash:[],bookmarks:[]}));
+   localStorage.setItem(key,JSON.stringify({version:1,tasks:[{id:'task',title:'Read a book',date:day,done:false,listId:'local'}],events:[{id:'dinner',title:'Dinner',date:day,time:'18:30',category:'personal'},{id:'christmas',title:'Christmas',date:'2026-12-25',category:'personal'}],notes:[],habits:[{id:'water',title:'Drink water',frequency:'daily',startDate:day,checks:[]}],entries:{['layout:'+legacyKey]:'tasks-above',['day:'+day+':notes']:'My day note','countdown:v1:christmas':JSON.stringify({id:'christmas',title:'Christmas',date:'2026-12-25',recurring:false,external:false})},ink:{[legacyKey]:[stroke],['day:'+day+':ink']:[{...stroke,tool:'pen',size:3}]},settings:{cover:0,favorites:[],noteColour:'#123456'},trash:[],bookmarks:[]}));
   },{key,day,legacyKey});
   const enter=async()=>{await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();await page.locator('.day-spread').waitFor()};
   const stored=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   await page.goto(url);await enter();
   const before=(await stored()).ink[legacyKey];
+  const dayInkBefore=(await stored()).ink['day:'+day+':ink'];
   const buttons=await page.evaluate(()=>['.day-add-ritual','.day-add-reminder','.day-task-heading>.text-action','.day-agenda-mode button[aria-pressed=true]'].map(sel=>{const e=document.querySelector(sel),c=getComputedStyle(e);return{background:c.backgroundImage,shadow:c.boxShadow,color:c.color,right:e.getBoundingClientRect().right}}));
   assert.equal(new Set(buttons.map(b=>b.background)).size,4,'Distinct green, lilac, blue steel and silver finishes');
   const dimensions=await page.evaluate(()=>['.day-add-ritual','.day-add-reminder','.day-task-heading>.text-action'].map(sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{width:r.width,height:r.height}}));
@@ -55,6 +56,10 @@ try{
   await disclosure('.day-task-heading','Things to do','toggle-day-tasks');
   await disclosure('.day-agenda-header','On the agenda','toggle-day-agenda');
   await disclosure('.day-ink-section>.day-heading-help','Notes','toggle-day-notes');
+  const dayNotes=page.locator('#day-notes-content textarea'),extraDrawing=page.locator('[data-toggle-day-ink]');
+  assert.equal(await extraDrawing.isVisible(),!name.includes('phone'),'Only phones hide the duplicate notes drawing button');
+  await dayNotes.focus();const writing=page.locator('.shared-write-tools:visible');for(const label of ['Pen','Dictate','Type'])assert.ok(await writing.getByRole('button',{name:label,exact:true}).isVisible());await writing.getByRole('button',{name:'Type',exact:true}).click();assert.equal(await dayNotes.inputValue(),'My day note');
+  assert.equal(await page.locator('#day-ink-canvas').count(),1,'Saved handwriting canvas retained');
   // The agenda mode still works independently, as do existing appointment actions.
   await page.locator('[data-day-schedule-mode="timeline"]').click();
   await page.locator('.day-timeline').waitFor();
@@ -79,6 +84,7 @@ try{
   assert.equal(await page.locator('#day-notes-content').isVisible(),true);
   assert.deepEqual((await stored()).ink[legacyKey],before);
   assert.equal((await stored()).entries['day:'+day+':notes'],'My day note');
+  assert.deepEqual((await stored()).ink['day:'+day+':ink'],dayInkBefore,'Existing handwritten day notes survive reload');
   // The relocated highlighter is on the actual Notes & Ideas drawing toolbar.
   await page.locator('.section-tabs [data-section="launchpad"]').click();
   if(!await page.locator('#ink-canvas').count())await page.getByRole('button',{name:'New idea',exact:true}).click();
