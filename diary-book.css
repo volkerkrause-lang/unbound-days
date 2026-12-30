@@ -519,3 +519,37 @@
 .rb-book-memories .rb-memory-print{display:inline-flex;gap:4px;align-items:center;min-height:36px;font:600 .74rem var(--ui);margin:.3rem 0 0}
 .rb-memory-print svg{width:16px;height:16px;flex:none}
 @media(max-width:375px){.rb-diary-view-write .rb-more-icon-row{gap:2px}.rb-diary-view-write .rb-more-icon-row small{font-size:.58rem}.rb-diary-view-write .rb-more-icon-row svg{width:17px;height:17px}}
+
+/* Original illuminated manuscript styles, entirely local vector decoration.
+   The letter is a duplicate ornament in the date strip, never in the editable text. */
+.rb-illumination-initial{display:inline-flex;flex:none;width:clamp(45px,8vw,68px);height:clamp(45px,8vw,68px);margin-inline-start:auto;pointer-events:none}
+.rb-illumination-art{width:100%;height:100%;filter:drop-shadow(0 1px 1px #32271b38)}
+.rb-personal-diary .rb-illuminated-paper{--page-bg:var(--illum-paper);background-color:var(--illum-paper);color:var(--illum-ink)!important;background-image:radial-gradient(ellipse at 37% 12%,#ffffff13,transparent 72%);outline:1px solid var(--illum-accent);outline-offset:-7px}
+.rb-personal-diary .rb-illuminated-paper .rb-page-date{border-bottom-color:var(--illum-accent)}
+.rb-personal-diary .rb-illuminated-paper .rb-page-date strong,.rb-personal-diary .rb-illuminated-paper [data-book-writing] textarea,.rb-personal-diary .rb-illuminated-paper [data-book-writing] input[name=title]{color:var(--illum-ink)!important}
+.rb-personal-diary .rb-illuminated-paper [data-book-writing] textarea::placeholder,.rb-personal-diary .rb-illuminated-paper [data-book-writing] input::placeholder{color:var(--illum-ink)!important}
+.rb-personal-diary .rb-illumination-paper-celestial [data-book-writing] textarea{background-color:transparent!important}
+.rb-personal-diary .rb-illumination-paper-celestial .rb-book-ink-panel{background:#faf4e4;color:#382e2a;border-radius:5px}
+.rb-personal-diary .rb-illumination-settings{max-width:720px;margin:auto;padding:clamp(.9rem,3vw,1.8rem)}
+.rb-illumination-settings form,.rb-illumination-settings fieldset{display:grid;gap:.65rem;min-width:0}
+.rb-illumination-settings fieldset{border:1px solid #aa8e594c;border-radius:8px;padding:.75rem;margin:0}
+.rb-illumination-settings legend{font-size:.85rem;color:#715b35;padding:0 .35rem}
+.rb-illumination-settings label{display:grid;gap:.24rem}
+.rb-illumination-settings .rb-book-check{display:flex;align-items:center;gap:.4rem}
+.rb-illumination-settings h2,.rb-illumination-settings p{margin:0 0 .3rem}
+.rb-illumination-preview{border:1px solid #ad947763;border-radius:5px;padding:1rem;box-shadow:2px 3px 5px #70583921;margin:.3rem 0;color:#3a3024}
+.rb-illumination-preview-heading{display:flex;align-items:center;gap:.5rem;justify-content:space-between;font-size:.78rem;border-bottom:1px solid #b9a48274;padding-bottom:.4rem;margin-bottom:.45rem}
+.rb-illumination-preview h3,.rb-illumination-preview p{font:normal clamp(1rem,3vw,1.25rem)/1.55 Georgia,serif;margin:.3rem 0;color:inherit}
+.rb-illumination-preview h3{font-weight:bold}
+.rb-illumination-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.rb-illumination-open{margin:.5rem 0}
+@media(max-width:540px){.rb-illumination-settings fieldset{padding:.5rem}.rb-illumination-preview{padding:.7rem}.rb-illumination-settings select{max-width:100%}.rb-personal-diary .rb-illuminated-paper{outline-offset:-3px}}
+.rb-personal-diary .rb-illumination-open{display:inline-flex;align-items:center;gap:.35rem}
+.rb-personal-diary .rb-illumination-open svg{height:18px;width:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+.rb-personal-diary .rb-illumination-paper-celtic,.rb-personal-diary .rb-illumination-paper-royal{outline-style:double;outline-width:3px}
+.rb-personal-diary .rb-illumination-paper-lindisfarne{outline-style:dashed;outline-width:2px}
+.rb-personal-diary .rb-illumination-paper-botanical{background-image:radial-gradient(ellipse at 0 5%,#6d8c4a19,transparent 40%),radial-gradient(ellipse at 100% 95%,#c29b5e22,transparent 43%)}
+.rb-personal-diary .rb-illumination-paper-victorian{outline-style:double;background-image:radial-gradient(ellipse at 50% 50%,#fef8eb35,transparent 61%),radial-gradient(#98704e13 .6px,transparent 1px);background-size:auto,6px 7px}
+.rb-personal-diary .rb-illumination-paper-japanese,.rb-personal-diary .rb-illumination-paper-linen{background-image:repeating-linear-gradient(37deg,#a5917010 0 1px,transparent 1px 5px)}
+.rb-personal-diary .rb-illumination-paper-linen{outline-color:#8b92754d}
+.rb-personal-diary .rb-illumination-paper-celestial{background-image:radial-gradient(ellipse at 70% 5%,#769ac629,transparent 45%),radial-gradient(ellipse at 20% 100%,#a18a9e1c,transparent 55%)}
