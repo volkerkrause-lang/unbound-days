@@ -8,6 +8,34 @@ const allowedType=(type,name)=>types.has(type)||diaryCipher(type,name);
 const safeId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,150}$/.test(value);
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 export async function sha256(data){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');}
+// A visible, owner-only My Drive folder for Ringbound's opt-in galleries.
+// Do not request wider Drive access, write to shared folders, or move old IDs.
+// The Drive scope may not expose a folder created outside Ringbound.
+const folderType='application/vnd.google-apps.folder';
+const folderFields='id,name,mimeType,trashed,ownedByMe,shared,driveId,capabilities(canAddChildren),permissions(type,role),appProperties,createdTime';
+const privateRingboundFolder=f=>safeId(f?.id)&&f.name==='Ringbound'&&f.mimeType===folderType&&!f.trashed&&f.ownedByMe===true&&f.shared===false&&!f.driveId&&f.capabilities?.canAddChildren===true&&Array.isArray(f.permissions)&&f.permissions.length===1&&f.permissions[0].type==='user'&&f.permissions[0].role==='owner';
+export function ringboundDriveFolder({request,active}){
+ let pending;
+ const check=()=>{if(!active())throw Error('Google account changed. Local files were kept.');};
+ const call=async(path,options)=>{check();const value=await request(path,options);check();return value;};
+ const list=async()=>{let next='',found=[];for(let i=0;i<10;i++){
+  const p=new URLSearchParams({q:"trashed = false and mimeType = 'application/vnd.google-apps.folder' and name = 'Ringbound' and 'root' in parents and 'me' in owners",pageSize:'100',fields:'nextPageToken,files('+folderFields+')'});
+  if(next)p.set('pageToken',next);const r=await call('drive/v3/files?'+p,{fresh:true});found.push(...(r.files||[]).filter(privateRingboundFolder));next=r.nextPageToken||'';
+  if(!next)return found.sort((a,b)=>String(a.createdTime||'').localeCompare(String(b.createdTime||''))||a.id.localeCompare(b.id))[0];
+ }throw Error('Could not verify the Ringbound folder. Local files were kept.');};
+ const resolve=async()=>{
+  const existing=await list();if(existing)return existing.id;
+  const id=(await call('drive/v3/files/generateIds?count=1&space=drive',{fresh:true})).ids?.[0];if(!safeId(id))throw Error('Could not reserve a private Ringbound folder.');
+  const metadata={id,name:'Ringbound',mimeType:folderType,appProperties:{ringboundRootFolder:'1'}};
+  let created;try{created=await call('drive/v3/files?ignoreDefaultVisibility=true&fields='+encodeURIComponent(folderFields),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(metadata)});}catch(error){
+   // Creation might already have succeeded. Verify the reserved ID; no replay.
+   created=await call('drive/v3/files/'+id+'?fields='+encodeURIComponent(folderFields),{fresh:true});
+  }
+  if(created?.id!==id||!privateRingboundFolder(created))throw Error('Private Ringbound folder could not be verified. Local files were kept.');
+  return (await list())?.id||id;
+ };
+ return async()=>{check();if(!pending)pending=resolve().catch(e=>{pending=null;throw e;});const id=await pending;check();return id;};
+}
 export const privateMediaAccount=identity=>sha256(new TextEncoder().encode('unbound-drive-v1:'+identity));
 export function checkPrivateMediaFile(file){
  if(!file||!allowedType(file.type,file.name)||!Number.isSafeInteger(file.size)||file.size<1||file.size>privateMediaLimit)throw Error('Choose a supported image, PDF, text or Word file under 16 MB.');

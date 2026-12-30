@@ -9,11 +9,12 @@ const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 const rows=new Map();let serial=0,uploads=0,cloudCalls=0;
 function request(path,options={}){
- if(path.includes('generateIds'))return {ids:['recipefile'+(++serial)]};
+ if(path.startsWith('drive/v3/files?')&&new URLSearchParams(path.split('?')[1]).get('q')?.includes("name = 'Ringbound'"))return {files:[{id:'fixture-ringbound-folder',name:'Ringbound',mimeType:'application/vnd.google-apps.folder',ownedByMe:true,shared:false,trashed:false,capabilities:{canAddChildren:true},permissions:[{type:'user',role:'owner'}]}]};
+  if(path.includes('generateIds'))return {ids:['recipefile'+(++serial)]};
  if(path.startsWith('upload/')){
   uploads++;const bytes=Buffer.from(options.body),boundary=options.headers['Content-Type'].split('boundary=')[1];
   const first=bytes.indexOf('\r\n\r\n'),metaEnd=bytes.indexOf('\r\n--'+boundary,first+4),metadata=JSON.parse(bytes.subarray(first+4,metaEnd).toString());
-  assert.equal(metadata.appProperties.ringboundCookbook,'1');
+  assert.equal(metadata.appProperties.ringboundCookbook,'1');assert.deepEqual(metadata.parents,['fixture-ringbound-folder']);
   const mediaStart=bytes.indexOf('\r\n\r\n',metaEnd)+4,mediaEnd=bytes.lastIndexOf('\r\n--'+boundary),blob=bytes.subarray(mediaStart,mediaEnd);
   const record={...metadata,size:String(blob.length),sha256Checksum:createHash('sha256').update(blob).digest('hex')};
   rows.set(metadata.id,{record,blob});return record;

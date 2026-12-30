@@ -56,8 +56,9 @@ test('Drive adapter restricts namespace, creates private immutable files, checks
  const id=await sha256(new TextEncoder().encode('abc')),namespace=await deskCloudNamespace('demo');let metadata,uploads=0,active=true;
  const blob=new Blob(['abc'],{type:'image/jpeg'});
  const session={active:()=>active,request:async(path,options)=>{
+  if(path.startsWith('drive/v3/files?')&&new URLSearchParams(path.split('?')[1]).get('q')?.includes("name = 'Ringbound'"))return {files:[{id:'fixture-ringbound-folder',name:'Ringbound',mimeType:'application/vnd.google-apps.folder',ownedByMe:true,shared:false,trashed:false,capabilities:{canAddChildren:true},permissions:[{type:'user',role:'owner'}]}]};
   if(path.includes('generateIds'))return {ids:['file123']};
-  if(path.startsWith('upload/')){uploads++;assert.match(path,/ignoreDefaultVisibility=true/);const txt=await options.body.text();metadata=JSON.parse(txt.split('\r\n')[3]);return {...metadata,size:'3',sha256Checksum:id};}
+  if(path.startsWith('upload/')){uploads++;assert.match(path,/ignoreDefaultVisibility=true/);const txt=await options.body.text();metadata=JSON.parse(txt.split('\r\n')[3]);assert.deepEqual(metadata.parents,['fixture-ringbound-folder']);return {...metadata,size:'3',sha256Checksum:id};}
   if(path.includes('alt=media'))return blob;
   if(path.startsWith('drive/v3/files?'))return {files:[{...metadata,size:'3',sha256Checksum:id}]};
   throw Error(path);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkPrivateMediaFile,uploadPrivateMedia,downloadPrivateMedia,privateMediaKey,privateMediaItems,privateMediaAccount,sha256} from '../private-media.js';
+import {checkPrivateMediaFile,uploadPrivateMedia,downloadPrivateMedia,privateMediaKey,privateMediaItems,privateMediaAccount,sha256,ringboundDriveFolder} from '../private-media.js';
 import {notebookSectionPatch,reconstructNotebookSectionDelta} from '../account-sync.js';
 const file=new File(['private fixture'],'Study notes.txt',{type:'text/plain'});
 function fixture({lost=false,corrupt=false}={}){
@@ -59,4 +59,31 @@ test('opaque diary media is permitted only with the encrypted container header',
  let calls=0;const request=async()=>{calls++;throw Error('unexpected');};
  await assert.rejects(uploadPrivateMedia(new File(['plain private text'],'ringbound-diary-example.rbvault',{type:'application/octet-stream'}),{request,active:()=>true,identity:'a'}),/not encrypted/);assert.equal(calls,0);
  assert.throws(()=>checkPrivateMediaFile(new File(['RBV1'],'arbitrary.bin',{type:'application/octet-stream'})),/supported image/);
+});
+
+
+const folderFixture=(id,extra={})=>({id,name:'Ringbound',mimeType:'application/vnd.google-apps.folder',ownedByMe:true,shared:false,trashed:false,capabilities:{canAddChildren:true},permissions:[{type:'user',role:'owner'}],...extra});
+test('Ringbound storage reuses an accessible private My Drive folder, never a shared or inaccessible one',async()=>{
+ let lists=0,active=true;const request=async(path,options)=>{assert.equal(options.fresh,true);lists++;const q=new URLSearchParams(path.split('?')[1]).get('q');assert.match(q,/name = 'Ringbound'/);assert.match(q,/'root' in parents/);return {files:[folderFixture('shared',{shared:true}),folderFixture('uncertain',{permissions:undefined}),folderFixture('shared-drive',{driveId:'shared'}),folderFixture('old',{createdTime:'2026-01-01'}),folderFixture('new',{createdTime:'2026-02-01'})]};};
+ const folder=ringboundDriveFolder({request,active:()=>active});assert.deepEqual(await Promise.all([folder(),folder()]),['old','old']);assert.equal(lists,1);
+ active=false;await assert.rejects(folder(),/account changed/);
+});
+test('first upload creates a verified owner-only folder when no eligible folder is accessible',async()=>{
+ let created=null,creates=0;const request=async(path,options)=>{
+  if(path.includes('generateIds'))return {ids:['created-folder']};
+  if(options.method==='POST'){creates++;assert.match(path,/ignoreDefaultVisibility=true/);const data=JSON.parse(options.body);assert.equal(data.id,'created-folder');assert.equal(data.name,'Ringbound');assert.equal(data.mimeType,'application/vnd.google-apps.folder');created=folderFixture(data.id,{appProperties:data.appProperties});return created;}
+  return {files:created?[created]:[folderFixture('not-private',{shared:true})]};
+ };const folder=ringboundDriveFolder({request,active:()=>true});assert.equal(await folder(),'created-folder');assert.equal(await folder(),'created-folder');assert.equal(creates,1);
+});
+test('ambiguous folder creation is verified by reserved ID without repeating the write',async()=>{
+ let creates=0,created=false;const request=async(path,options)=>{
+  if(path.includes('generateIds'))return {ids:['reserved']};
+  if(options.method==='POST'){creates++;created=true;throw Error('lost response');}
+  if(path.startsWith('drive/v3/files/reserved?'))return folderFixture('reserved');
+  return {files:created?[folderFixture('reserved')]:[]};
+ };assert.equal(await ringboundDriveFolder({request,active:()=>true})(),'reserved');assert.equal(creates,1);
+});
+test('unverified created folder fails safely without writing any private file',async()=>{
+ const request=async(path,options)=>path.includes('generateIds')?{ids:['reserved']}:options.method==='POST'?folderFixture('reserved',{permissions:[{type:'anyone',role:'reader'}]}):{files:[]};
+ await assert.rejects(ringboundDriveFolder({request,active:()=>true})(),/could not be verified/);
 });

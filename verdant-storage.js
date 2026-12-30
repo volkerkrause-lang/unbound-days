@@ -1,7 +1,7 @@
 // Private garden media and revision sync. Existing notebook remains the
 // authoritative working copy; private Drive is an independent transport.
-import {sha256} from './private-media.js?v=0.4.497';
-import {sameNotebookValue as same} from './sync.js?v=0.4.497';
+import {sha256,ringboundDriveFolder} from './private-media.js?v=0.4.498';
+import {sameNotebookValue as same} from './sync.js?v=0.4.498';
 const id=/^[A-Za-z0-9_-]{1,100}$/;
 export const gardenKey=k=>/^verdant:(plant|journal):[A-Za-z0-9_-]{1,100}$/.test(k);
 const hashPattern=/^[a-f0-9]{64}$/;
@@ -69,9 +69,9 @@ export function mergeGardenRecord(base,local,remote){
  }
  const data=merge(base,local,remote);if(data&&(base?.archived||local?.archived||remote?.archived))data.archived=true;return {data,conflict};
 }
-const fields='id,name,mimeType,size,sha256Checksum,trashed,description,appProperties';
+const fields='id,name,mimeType,size,sha256Checksum,trashed,description,appProperties,parents';
 export async function openGardenDrive(session,scope,{tag='ringboundPlantGarden',namespacePrefix='ringbound-garden-v1:',recordKey=gardenKey,parseRecord=gardenRecord,label='garden'}={}){
- const namespace=await sha256(enc.encode(namespacePrefix+session.identity+':'+scope));
+ const namespace=await sha256(enc.encode(namespacePrefix+session.identity+':'+scope)),folder=ringboundDriveFolder(session);
  const request=async(path,opts)=>{if(!session.active())throw Error('Garden connection changed.');const r=await session.request(path,opts);if(!session.active())throw Error('Garden connection changed.');return r;};
  function parseFile(f){
   const p=f?.appProperties,kind=p?.kind;
@@ -91,14 +91,15 @@ export async function openGardenDrive(session,scope,{tag='ringboundPlantGarden',
   if(!p||!parseRecord(f.key,JSON.stringify(p))||await hashJson({data:p,parents:f.parents})!==f.hash)throw Error('Garden record could not be verified.');return p;
  }
  async function create(kind,hash,data,key='',parents=[]){
+  const parent=await folder();
   const generated=await request('drive/v3/files/generateIds?count=1&space=drive',{fresh:true}),fileId=generated?.ids?.[0];
   if(!id.test(fileId))throw Error('Drive could not reserve a garden file.');
-  const type=kind==='photo'?'image/jpeg':'application/json',metadata={id:fileId,mimeType:type,name:'Ringbound '+label+' '+kind+' '+hash.slice(0,16)+(kind==='photo'?'.jpg':'.json'),description:JSON.stringify({key,parents}),appProperties:{[tag]:'1',namespace,kind,hash}};
+  const type=kind==='photo'?'image/jpeg':'application/json',metadata={id:fileId,parents:[parent],mimeType:type,name:'Ringbound '+label+' '+kind+' '+hash.slice(0,16)+(kind==='photo'?'.jpg':'.json'),description:JSON.stringify({key,parents}),appProperties:{[tag]:'1',namespace,kind,hash}};
   const boundary='rb-garden-'+crypto.randomUUID(),body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${type}\r\n\r\n`,kind==='photo'?data:stable(data),`\r\n--${boundary}--`]);
   let saved;
   try{saved=await request('upload/drive/v3/files?uploadType=multipart&ignoreDefaultVisibility=true&fields='+fields,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});}
   catch{saved=await request('drive/v3/files/'+fileId+'?fields='+fields,{fresh:true});}
-  const f=parseFile(saved);if(!f||f.id!==fileId||f.kind!==kind||f.hash!==hash||f.key!==key||!same(f.parents,parents))throw Error('Garden upload not confirmed. Local copy kept.');
+  const f=parseFile(saved);if(!f||!Array.isArray(saved.parents)||saved.parents.length!==1||saved.parents[0]!==parent||f.id!==fileId||f.kind!==kind||f.hash!==hash||f.key!==key||!same(f.parents,parents))throw Error('Garden upload not confirmed. Local copy kept.');
   await read(f);return f;
  }
  return {list,read,create,namespace};
@@ -185,7 +186,7 @@ export async function hydrateGardenImages(root,cache,active=()=>true){
   try{
    let blob=img.dataset.gardenThumb==='yes'?await cache.get('thumb:'+hash):null;
    if(!blob){blob=await cache.get('image:'+hash);if(blob&&img.dataset.gardenThumb==='yes'){
-    const {optimiseImage,imageProfiles}=await import('./image-optimisation.js?v=0.4.497');
+    const {optimiseImage,imageProfiles}=await import('./image-optimisation.js?v=0.4.498');
     const small=await optimiseImage(blob,{...imageProfiles.shared,dimension:260,minimum:160,bytes:35000});await cache.put('thumb:'+hash,small);blob=small;
    }}
    if(!blob||!active()||!img.isConnected)continue;

@@ -1,12 +1,12 @@
 // Opt-in private Google Drive desk gallery. Original photographs are stored
 // once; only tiny immutable metadata records are appended on edits. A graph
 // of parent IDs detects concurrent edits without trusting device clocks.
-import {sha256} from './private-media.js?v=0.4.497';
+import {sha256,ringboundDriveFolder} from './private-media.js?v=0.4.498';
 const types=new Set(['image/jpeg','image/png','image/webp']);
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const safeId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test(s);
 const limit=5*1024*1024;
-const fields='id,name,description,mimeType,size,sha256Checksum,trashed,appProperties';
+const fields='id,name,description,mimeType,size,sha256Checksum,trashed,appProperties,parents';
 const tag='ringboundDeskGallery';
 export const deskCloudNamespace=identity=>sha256(new TextEncoder().encode('ringbound-desk-gallery-v1:'+identity));
 export const deskMeta=r=>r&&!r.deleted?{name:String(r.name||'Saved photograph').slice(0,100),description:String(r.description??(r.name==='AI desk photograph'?'AI-created desk photograph':'Personal desk photograph')).slice(0,180),deleted:false}:{name:'',description:'',deleted:true};
@@ -57,6 +57,7 @@ export function deskCloudPlan(local,base,remote){
 }
 export function createDeskDrive({session,namespace}){
  if(!hex(namespace))throw Error('Invalid desk gallery account.');
+ const folder=ringboundDriveFolder(session);
  const check=()=>{if(!session.active())throw Error('Google account changed. Desk synchronisation stopped.');};
  async function request(path,options){check();const r=await session.request(path,options);check();return r;}
  async function list(){
@@ -67,14 +68,15 @@ export function createDeskDrive({session,namespace}){
  async function create(hash,data,parents,blob){
   if(!hex(hash)||!validMeta(data)||parents.length>20||parents.some(p=>!safeId(p)))throw Error(unavailable);
   const kind=blob?'asset':'edit';if(blob&&(!types.has(blob.type)||blob.size<1||blob.size>limit||await sha256(await blob.arrayBuffer())!==hash))throw Error('Desk photograph could not be verified.');
+  const parent=await folder();
   const id=(await request('drive/v3/files/generateIds?count=1&space=drive',{fresh:true})).ids?.[0];if(!safeId(id))throw Error(unavailable);
-  const metadata={id,name:'Ringbound desk '+(kind==='asset'?'photo ':'edit ')+hash.slice(0,12)+(blob?({ 'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[blob.type]):'.json'),description:JSON.stringify({v:1,data,parents}),mimeType:blob?.type||'application/json',appProperties:{[tag]:'1',namespace,hash,kind}};
+  const metadata={id,parents:[parent],name:'Ringbound desk '+(kind==='asset'?'photo ':'edit ')+hash.slice(0,12)+(blob?({ 'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[blob.type]):'.json'),description:JSON.stringify({v:1,data,parents}),mimeType:blob?.type||'application/json',appProperties:{[tag]:'1',namespace,hash,kind}};
   let saved;
   try{
    if(blob){const boundary='ringbound-desk-'+crypto.randomUUID(),body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${blob.type}\r\n\r\n`,blob,`\r\n--${boundary}--`]);saved=await request('upload/drive/v3/files?uploadType=multipart&ignoreDefaultVisibility=true&fields='+fields,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});}
    else saved=await request('drive/v3/files?ignoreDefaultVisibility=true&fields='+fields,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(metadata)});
   }catch(e){try{saved=await request('drive/v3/files/'+id+'?fields='+fields,{fresh:true});}catch{throw Error('Drive save was not confirmed. Local photographs were kept.');}}
-  const op=parseFile(saved,namespace);if(op.id!==id||op.hash!==hash||op.kind!==kind||!same(op.data,data)||JSON.stringify(op.parents)!==JSON.stringify(parents))throw Error(unavailable);
+  const op=parseFile(saved,namespace);if(!Array.isArray(saved.parents)||saved.parents.length!==1||saved.parents[0]!==parent||op.id!==id||op.hash!==hash||op.kind!==kind||!same(op.data,data)||JSON.stringify(op.parents)!==JSON.stringify(parents))throw Error(unavailable);
   if(blob&&(op.size!==blob.size||op.type!==blob.type))throw Error(unavailable);
   if(blob&&!saved.sha256Checksum)await read(op);
   return op;

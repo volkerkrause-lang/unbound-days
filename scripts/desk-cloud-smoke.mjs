@@ -6,16 +6,18 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 const rows=new Map();let serial=0,uploads=0,downloads=0,edits=0,lists=0;
 const notebook={version:1,events:[],tasks:[{id:'preserved-task',title:'Keep me'}],notes:[],habits:[],entries:{},ink:{},settings:{cover:45,owner:'Demo',favorites:[],selectedCalendars:[],ink:'#313a41'}};
 function request(path,options){
- if(path.includes('generateIds'))return {ids:['remote'+(++serial)]};
+ if(path.startsWith('drive/v3/files?')&&new URLSearchParams(path.split('?')[1]).get('q')?.includes("name = 'Ringbound'"))return {files:[{id:'fixture-ringbound-folder',name:'Ringbound',mimeType:'application/vnd.google-apps.folder',ownedByMe:true,shared:false,trashed:false,capabilities:{canAddChildren:true},permissions:[{type:'user',role:'owner'}]}]};
+  if(path.includes('generateIds'))return {ids:['remote'+(++serial)]};
  if(path.startsWith('upload/')){
   uploads++;const bytes=Buffer.from(options.body),boundary=options.headers['Content-Type'].split('boundary=')[1];
   const first=bytes.indexOf('\r\n\r\n'),metaEnd=bytes.indexOf('\r\n--'+boundary,first+4),metadata=JSON.parse(bytes.subarray(first+4,metaEnd).toString());
+  assert.deepEqual(metadata.parents,['fixture-ringbound-folder']);
   const mediaStart=bytes.indexOf('\r\n\r\n',metaEnd)+4,mediaEnd=bytes.lastIndexOf('\r\n--'+boundary),blob=bytes.subarray(mediaStart,mediaEnd);
   const record={...metadata,size:String(blob.length),sha256Checksum:createHash('sha256').update(blob).digest('hex')};
   rows.set(metadata.id,{record,blob});return record;
  }
  if(path.startsWith('drive/v3/files?')&&options.method==='POST'){
-  edits++;const metadata=JSON.parse(options.body);rows.set(metadata.id,{record:metadata});return metadata;
+  edits++;const metadata=JSON.parse(options.body);assert.deepEqual(metadata.parents,['fixture-ringbound-folder']);rows.set(metadata.id,{record:metadata});return metadata;
  }
  if(path.startsWith('drive/v3/files?')){lists++;return {files:[...rows.values()].map(x=>x.record)};}
  if(path.includes('?alt=media')){downloads++;return {blob:Array.from(rows.get(path.split('/').at(-1).split('?')[0]).blob)};}
