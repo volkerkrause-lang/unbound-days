@@ -22791,6 +22791,13 @@ button.narration-icon-button[hidden]{display:none!important}
 .week-ritual-disclosure[open] > summary::before {transform:rotate(90deg)}
 .week-ritual-disclosure .week-ritual-count {margin-left:auto;font-size:12px}
 .week-ritual-disclosure .week-ritual-items {display:grid;gap:2px;padding-top:3px}
+.week-task-disclosure{display:block;margin:4px 0;min-width:0}
+.week-task-disclosure>summary{display:flex;align-items:center;gap:6px;list-style:none;color:#405d79;background:#eaf0f7;border:1px solid #c2d2e3;border-radius:5px;padding:4px 7px;min-height:28px;cursor:pointer;font:14px/1.25 var(--ui);box-sizing:border-box}
+.week-task-disclosure>summary::-webkit-details-marker{display:none}
+.week-task-disclosure>summary::before{content:'›';font-size:19px;line-height:1}
+.week-task-disclosure[open]>summary::before{transform:rotate(90deg)}
+.week-task-count{margin-left:auto;font-size:12px}
+.week-task-items{display:grid;gap:2px;padding-top:3px}
 .month-display-controls {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
 .month-display-controls .month-sync {min-width:0;flex:1 1 auto}
 .month-ritual-toggle {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#46654b;font:12px/1.25 var(--ui);min-height:30px;cursor:pointer}

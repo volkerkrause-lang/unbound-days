@@ -2,6 +2,10 @@
 
 The optional browser speech engine uses [Transformers.js 4.4.0](https://github.com/huggingface/transformers.js/tree/4.4.0) (Apache 2.0), [ONNX Runtime 1.31.1](https://github.com/microsoft/onnxruntime) (MIT) and the [Whisper tiny English ONNX model](https://huggingface.co/Xenova/whisper-tiny.en/tree/79fb389fc764e7c395bd330e9531d9d32ada7049), derived from [OpenAI Whisper](https://github.com/openai/whisper) (MIT). The engine downloads compressed, same-origin public model weights only when used; audio is processed on the device and is not saved or uploaded. The pinned dependency and model are independent of Supabase. Actual accuracy and speed depend on the device and spoken language.
 
+## Whisper ONNX conversion attribution
+
+The exact packaged Xenova conversion, revision `79fb389fc764e7c395bd330e9531d9d32ada7049`, [declares Apache-2.0 in its model card](https://huggingface.co/Xenova/whisper-tiny.en/blob/79fb389fc764e7c395bd330e9531d9d32ada7049/README.md). It converts OpenAI’s MIT-licensed Whisper tiny English model into ONNX for Transformers.js. The model weights are redistributed in compressed static parts without changing their contents. Both the upstream MIT notice below and the Apache License, Version 2.0 apply to their respective contributions. The complete Apache licence is shipped alongside this notice in `speech/TRANSFORMERS-LICENSE` and in the compiled third-party notices. No proprietary speech API or service is required.
+
 ## ONNX Runtime and Whisper MIT licence
 
 Copyright (c) Microsoft Corporation. All rights reserved.

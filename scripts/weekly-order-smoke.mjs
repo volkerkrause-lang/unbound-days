@@ -28,9 +28,14 @@ for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',
   assert.equal(await grid.locator(':scope > section').last().locator('h2').innerText(),'This week');
   const monday=grid.locator('.week-day').first(),ritual=monday.locator('details.week-ritual-disclosure'),summary=ritual.locator('summary');
   const task=monday.locator('.task-name'),appointment=monday.locator('.week-event-row .entry-chip');
-  assert.ok(await task.isVisible());assert.ok(await appointment.isVisible());
+  const tasks=monday.locator('details.week-task-disclosure'),taskSummary=tasks.locator('summary');
+  assert.equal(await tasks.evaluate(el=>el.open),false);assert.equal(await task.isVisible(),false);assert.ok(await appointment.isVisible());
+  assert.match(await taskSummary.innerText(),/^Tasks\s*1$/);assert.equal(await grid.locator('details.week-task-disclosure').count(),1);
+  await taskSummary.click();assert.ok(await task.isVisible());assert.ok(await appointment.isVisible());
+  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-calendar-display-week-tasks:2026-12-21')==='1');
   assert.ok(await task.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
   assert.equal(await task.evaluate(el=>getComputedStyle(el).fontSize),await appointment.evaluate(el=>getComputedStyle(el).fontSize));
+  const taskCheck=tasks.locator('[data-task-check]');await taskCheck.check();assert.equal(await taskCheck.isChecked(),true);assert.equal(await tasks.evaluate(el=>el.open),true);await taskCheck.uncheck();assert.equal(await taskCheck.isChecked(),false);
   assert.equal(await ritual.evaluate(el=>el.open),false);
   assert.equal(await ritual.locator('.ritual-title').isVisible(),false);
   await summary.click();assert.equal(await ritual.evaluate(el=>el.open),true);
@@ -47,27 +52,34 @@ for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',
   assert.equal(await page.locator('.calendar-ritual-chip').count(),0);
   await toggle.check();assert.ok(await page.locator('.calendar-ritual-chip').count()>0);
   await page.locator('[data-view="week"]:visible,[data-mobile-view="week"]:visible').first().click();
-  assert.equal(await ritual.evaluate(el=>el.open),true);
+  assert.equal(await ritual.evaluate(el=>el.open),true);assert.equal(await tasks.evaluate(el=>el.open),true);
   await page.locator('[data-view="month"]:visible,[data-mobile-view="month"]:visible').first().click();
   assert.equal(await toggle.isChecked(),true);
   await toggle.uncheck();assert.equal(await page.locator('.calendar-ritual-chip').count(),0);
   await page.locator('[data-view="week"]:visible,[data-mobile-view="week"]:visible').first().click();
   await summary.click();assert.equal(await ritual.evaluate(el=>el.open),false);
-
+  await taskSummary.focus();await page.keyboard.press('Enter');assert.equal(await tasks.evaluate(el=>el.open),false);assert.equal(await task.isVisible(),false);
+  await page.waitForFunction(()=>!localStorage.getItem('unbound-days-v1-calendar-display-week-tasks:2026-12-21'));
+  assert.ok(await appointment.isVisible());
   assert.equal(await page.locator('#calendar-highlight-canvas').isVisible(),false,'old strokes are not misaligned on re-ordered dates');
   const legacyButton=page.getByRole('button',{name:'Show original highlights'});await legacyButton.click();
   assert.ok(await grid.evaluate(el=>el.classList.contains('original-week-order')));
+  assert.equal(await grid.locator('details.week-task-disclosure').count(),0);assert.ok(await grid.locator('.task-name').first().isVisible());
   assert.equal(await page.locator('#calendar-highlight-canvas').isVisible(),true);
   await page.getByRole('button',{name:'Monday–Sunday layout'}).click();
   assert.deepEqual(await titles.evaluateAll(els=>els.map(e=>e.dataset.date)),days);
   const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem('unbound-days-v1')).ink[k],oldKey);
   assert.deepEqual(saved,strokes);
+  // Chronological ink from the immediately preceding release retains its expanded task geometry.
+  await page.evaluate(k=>{const d=JSON.parse(localStorage.getItem('unbound-days-v1'));d.entries['layout:'+k]='chronological-events';localStorage.setItem('unbound-days-v1',JSON.stringify(d));},oldKey);
+  await page.reload();await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();await page.locator('[data-view=week]:visible,[data-mobile-view=week]:visible').first().click();
+  assert.equal(await tasks.evaluate(el=>el.open),false);await page.getByRole('button',{name:'Show original highlights'}).click();assert.ok(await grid.evaluate(el=>el.classList.contains('chronological-week-order')));assert.ok(await grid.locator('.task-name').first().isVisible());assert.equal(await grid.locator('details.week-task-disclosure').count(),0);assert.equal(await page.locator('#calendar-highlight-canvas').isVisible(),true);await page.getByRole('button',{name:'Monday–Sunday layout'}).click();assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem('unbound-days-v1')).ink[k],oldKey),strokes);
   // New week also reads in chronological order, with standard highlighting available.
   await page.getByRole('button',{name:'Next week',exact:true}).click();
   assert.ok(await grid.evaluate(el=>el.classList.contains('chronological-week-order')));
   assert.equal(await titles.first().innerText(),'Monday');
   assert.equal(await page.locator('[data-action="highlight-toggle"]').isVisible(),true);
   assert.deepEqual(errors,[]);
-  console.log(name+': compact readable rows, ritual disclosure/keyboard/completion/persistence, month toggle, Monday–Sunday order, legacy ink passed');
+  console.log(name+': compact readable rows, task and ritual disclosure/keyboard/persistence, month toggle, Monday–Sunday order, legacy ink passed');
  }finally{await browser.close();}
 }
