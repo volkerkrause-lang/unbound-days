@@ -17,12 +17,12 @@ try{
    localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'synthetic-note':'Do not lose this notebook'},ink:{},trash:[],bookmarks:[],googleCacheAccount:'google-one',settings:{favorites:[],selectedCalendars:['primary'],defaultCalendar:'primary',backupProvider:'dropbox'}}));
    localStorage.setItem(key+'-backup-onboarding','deferred');
   },{key,sessionKey,user});
-  let requests=0,firstStatus='pending';
+  let requests=0,firstStatus='pending',ledgerStatus='pending';
   await page.route('**/*',async r=>{
    const u=new URL(r.request().url());
    if(u.origin===origin){
     if(u.pathname.startsWith('/api/google-oauth/'))return r.fulfill({status:503,json:{status:'unavailable'}});
-    if(u.pathname==='/api/owner-progress'){requests++;assert.equal(r.request().method(),'POST');assert.equal(r.request().headers().authorization,'Bearer synthetic-google-direct');return owner?r.fulfill({headers:{'Cache-Control':'private, no-store'},json:{available:true,schema:1,version:'0.4.465',tests:864,updatedAt:firstStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',verifiedAdminAt:new Date().toISOString(),admin:{schema:1,updatedAt:firstStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',users:{active:null,registered:null,sessions:null,heartbeatAt:null},services:{r2:{status:'healthy',asOf:new Date().toISOString(),metrics:{storage:firstStatus==='passed'?'0.2 GB':'0.1 GB',storageAllowance:'10 GB-month'}},d1:{status:'unavailable',asOf:null,metrics:{}},supabase:{status:'action-needed',asOf:new Date().toISOString(),metrics:{restriction:'Quota reached'}},github:{status:'watch',asOf:new Date().toISOString(),metrics:{repository:'Public repository',cache:'9 GB'}}},costs:{estimated:null,charged:null,overage:null,reset:null},messages:firstStatus==='passed'?[]:[{id:'synthetic-quota',title:'Synthetic private attention',service:'supabase',time:'2026-12-29T13:45:00Z',severity:'warning',explanation:'Example issue only.',action:'Review later.'}]},items:[{id:'a',category:'Security',title:'Synthetic private check',status:firstStatus,detail:'Evidence is private'},{id:'b',category:'Devices',title:'Browser test',status:'passed'},{id:'c',category:'Devices',title:'Physical test',status:'blocked'}]}}):r.fulfill({status:404,json:{}});}
+    if(u.pathname==='/api/owner-progress'){requests++;assert.equal(r.request().method(),'POST');assert.equal(r.request().headers().authorization,'Bearer synthetic-google-direct');return owner?r.fulfill({headers:{'Cache-Control':'private, no-store'},json:{available:true,schema:1,version:'0.4.465',tests:864,updatedAt:ledgerStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',verifiedAdminAt:new Date().toISOString(),admin:{schema:1,updatedAt:firstStatus==='passed'?'2026-12-29T13:46:00Z':'2026-12-29T13:45:00Z',users:{active:null,registered:null,sessions:null,heartbeatAt:null},services:{r2:{status:'healthy',asOf:new Date().toISOString(),metrics:{storage:firstStatus==='passed'?'0.2 GB':'0.1 GB',storageAllowance:'10 GB-month'}},d1:{status:'unavailable',asOf:null,metrics:{}},supabase:{status:'action-needed',asOf:new Date().toISOString(),metrics:{restriction:'Quota reached'}},github:{status:'watch',asOf:new Date().toISOString(),metrics:{repository:'Public repository',cache:'9 GB'}}},costs:{estimated:null,charged:null,overage:null,reset:null},messages:firstStatus==='passed'?[]:[{id:'synthetic-quota',title:'Synthetic private attention',service:'supabase',time:'2026-12-29T13:45:00Z',severity:'warning',explanation:'Example issue only.',action:'Review later.'}]},items:[{id:'a',category:'Security',title:'Synthetic private check',status:ledgerStatus,detail:'Evidence is private'},{id:'b',category:'Devices',title:'Browser test',status:'passed'},{id:'c',category:'Devices',title:'Physical test',status:'blocked'}]}}):r.fulfill({status:404,json:{}});}
     const file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!file.startsWith(root))return r.abort();
     try{return await r.fulfill({status:200,contentType:mime[path.extname(file)]||'application/octet-stream',body:await readFile(file)})}catch{return r.fulfill({status:404,body:'Not found'});}
    }
@@ -48,7 +48,27 @@ try{
   if(owner){
    await icon.waitFor({state:'visible'});
    await icon.click();await page.getByText('Infrastructure',{exact:true}).waitFor();
-   assert.equal(await page.getByText('The road to launch',{exact:true}).count(),0);
+   assert.equal(await page.getByText('The road to launch',{exact:true}).count(),1);
+   const launch=page.locator('[data-admin-section="launch"]'),meter=launch.locator('progress');
+   assert.equal(await meter.getAttribute('value'),'1');
+   assert.equal(await meter.getAttribute('max'),'3');
+   assert.equal(await meter.isVisible(),true);
+   assert.equal(await launch.evaluate(el=>el.open),false);
+   await launch.locator('summary').click();
+   await page.getByText('Synthetic private check',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Blocked 1',exact:true}).click();
+   assert.equal(await page.getByText('Synthetic private check',{exact:true}).count(),0);
+   await page.getByRole('button',{name:'All 3',exact:true}).click();
+   await page.getByText('Synthetic private check',{exact:true}).waitFor();
+   await launch.locator('summary').click();
+   assert.equal(await meter.isVisible(),true);
+   for(const section of ['users','infrastructure','costs']){
+    const card=page.locator('[data-admin-section="'+section+'"]'),initial=section==='infrastructure';assert.equal(await card.evaluate(el=>el.open),initial);
+    await card.locator(':scope > summary').click();assert.equal(await card.evaluate(el=>el.open),!initial);
+    await card.locator(':scope > summary').click();assert.equal(await card.evaluate(el=>el.open),initial);
+    if(section==='users')await card.locator(':scope > summary').click();
+   }
+
    assert.equal(await page.getByText('1 verified admin · total unavailable',{exact:true}).count(),1);
    assert.equal(await page.getByText('Synthetic private attention',{exact:true}).isVisible(),false);
    const messages=page.locator('.admin-message-toggle');const before=Number(await messages.locator('strong').textContent());assert.ok(before>=1);await messages.click();
@@ -61,8 +81,14 @@ try{
    const fit=await page.locator('#modal').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,viewport:innerWidth}));assert.ok(fit.scroll<=fit.width+2&&fit.width<=fit.viewport,name+' no horizontal overflow '+JSON.stringify(fit));
    await page.locator('#modal').getByRole('button',{name:'Close',exact:true}).first().click();
    await page.waitForFunction(()=>!document.querySelector('[data-owner-progress-content]')?.textContent);
-   firstStatus='passed';await icon.click();await page.getByText('Infrastructure',{exact:true}).waitFor();assert.equal(await page.getByText('Synthetic private attention',{exact:true}).count(),0);
-   if(name==='phone'){firstStatus='pending';await page.getByText('0.1 GB',{exact:true}).first().waitFor({timeout:75000});}
+   firstStatus='passed';ledgerStatus='passed';await icon.click();await page.getByText('Infrastructure',{exact:true}).waitFor();assert.equal(await page.getByText('Synthetic private attention',{exact:true}).count(),0);
+   assert.equal(await meter.getAttribute('value'),'2');
+   await page.getByText('0.2 GB',{exact:true}).first().waitFor();
+   if(name==='phone'){
+    ledgerStatus='pending'; // checklist-only refresh with unchanged admin timestamp
+    await meter.waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('.owner-progress-meter')?.value===1,{},{timeout:75000});
+    assert.equal(await page.getByText('0.2 GB',{exact:true}).first().isVisible(),true);
+   }
    await page.locator('#modal').getByRole('button',{name:'Close',exact:true}).first().click();
    await page.locator('.cover-tab[data-section="calendar"]').click();
    assert.equal(await page.getByText('Synthetic private check',{exact:true}).count(),0);
@@ -70,6 +96,6 @@ try{
    await page.waitForTimeout(16500);assert.ok(requests>0);assert.equal(await icon.isVisible(),false);assert.equal(await page.getByText('Synthetic private check',{exact:true}).count(),0);
   }
   assert.ok(!(await page.evaluate(()=>Object.values(localStorage).join(' '))).includes('Synthetic private attention'));
-  assert.deepEqual(errors,[]);console.log(name+' passed: owner authorization, responsive display, quiet metrics and message controls, no local data');await page.close();
+  assert.deepEqual(errors,[]);console.log(name+' passed: owner authorization, responsive display, collapsible launch progress and metrics, updated checklist, no local data');await page.close();
  }
 }finally{await browser.close();}

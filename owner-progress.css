@@ -24,3 +24,28 @@
 .admin-service{border-top:1px solid #e9dfcd}.admin-service-heading{display:grid;grid-template-columns:minmax(90px,1fr) minmax(50px,1.15fr) auto;gap:7px;align-items:center;list-style:none;cursor:pointer;min-height:44px;font-size:13px}.admin-service-heading::-webkit-details-marker{display:none}.admin-service-heading>span:first-child{font-weight:650;color:#315c48}.admin-service-preview{font-size:11px;overflow-wrap:anywhere;text-align:right}.admin-state{font-size:10px;font-weight:700;white-space:nowrap;border-radius:10px;padding:3px 6px;background:#eee9df;color:#655d50}.admin-state.healthy{background:#dcece0;color:#286a43}.admin-state.watch{background:#f3e9ca;color:#775b18}.admin-state.action-needed{background:#f5e0d8;color:#92352c}
 .admin-service[open] .admin-service-heading{border-bottom:1px solid #e9dfcd}.admin-service[open]{padding-bottom:4px}
 @media(max-width:430px){.admin-card{padding:8px 10px}.admin-line,.admin-message-toggle{font-size:12px}.admin-service-heading{font-size:12px;gap:5px}.admin-state{font-size:9px;padding:3px 4px}}
+
+/* Collapsible illustrated sections keep the progress meter and key totals in view. */
+.owner-launch-section{padding:13px 15px 11px;min-width:0}
+.owner-launch-heading{display:grid;grid-template-columns:minmax(0,1fr) auto 13px;gap:5px 10px;align-items:center;list-style:none;cursor:pointer}
+.owner-launch-heading::-webkit-details-marker,.admin-section-heading::-webkit-details-marker{display:none}
+.owner-launch-title{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700;color:#fff9e8;min-width:0}
+.admin-section-icon{width:24px;height:24px;flex:0 0 24px;color:#456b51}
+.owner-launch-title .admin-section-icon{color:#f2ce77}
+.owner-launch-heading .owner-progress-score{font-size:34px;line-height:1.1;color:#ffdf88}
+.owner-launch-heading .owner-progress-meter,.owner-launch-heading .owner-progress-caption,.owner-launch-statuses{grid-column:1/-1}
+.owner-launch-heading .owner-progress-meter{height:12px;margin:5px 0 0;border:none;border-radius:20px}
+.owner-launch-heading .owner-progress-caption{font-size:12px;margin:1px 0 3px;line-height:1.3}
+.owner-launch-statuses{display:flex;flex-wrap:wrap;gap:5px;line-height:1.2}
+.owner-launch-pill{display:inline-flex;align-items:center;gap:4px;border:1px solid #ffffff30;border-radius:14px;padding:4px 7px;font-size:10px;color:#f7f0d9;background:#ffffff10}
+.owner-launch-pill:before{content:'';width:7px;height:7px;border-radius:50%;background:#b9b0a0}
+.owner-launch-pill.passed:before{background:#9bd5a8}.owner-launch-pill.testing:before{background:#8fc6ee}.owner-launch-pill.pending:before{background:#eac46c}.owner-launch-pill.blocked:before{background:#f2a18f}
+.owner-launch-content{display:grid;gap:9px;padding-top:10px;margin-top:8px;border-top:1px solid #ffffff32}
+.owner-launch-content .owner-progress-meta,.owner-launch-content .owner-progress-note{margin:0}
+.admin-section-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 12px;gap:8px;align-items:center;min-height:36px;list-style:none;cursor:pointer}
+.admin-section-title{display:flex;align-items:center;gap:8px;color:#315c48;font-size:15px;min-width:0}.admin-section-preview{font-size:11px;color:#6e6555;text-align:right;overflow-wrap:anywhere}
+.admin-chevron{display:block;width:8px;height:8px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);opacity:.8;justify-self:center;margin-top:-4px;color:#697665}
+.owner-launch-heading .admin-chevron{color:#f2ce77}
+.admin-section[open]>.admin-section-heading>.admin-chevron,.owner-launch-section[open]>.owner-launch-heading>.admin-chevron{transform:rotate(225deg);margin-top:4px}
+.admin-section[open]>.admin-section-heading{margin-bottom:6px;border-bottom:1px solid #e9dfcd;padding-bottom:5px}
+@media(max-width:430px){.owner-launch-section{padding:11px 12px}.owner-launch-title{font-size:14px}.owner-launch-heading .owner-progress-score{font-size:30px}.admin-section-title{font-size:14px}.admin-section-icon{width:22px;height:22px;flex-basis:22px}.owner-launch-pill{font-size:9px;padding:4px 6px}}
