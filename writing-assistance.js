@@ -1,4 +1,4 @@
-import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.483';
+import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.484';
 
 export const writingSelector='textarea,input:not([type]),input[type="text"],input[type="search"],[contenteditable="true"][data-formatted-note-input]';
 const sensitive=/(password|passcode|passphrase|credential|secret|token|recovery|api.?key|client.?id|invite.?code|(?:^|[-_ ])pin(?:$|[-_ ])|(?:^|[-_ ])otp(?:$|[-_ ])|^code$)/i;
@@ -33,7 +33,7 @@ export function reviewOffline(text,{signal,timeout=15000}={}){
   const finish=(result,error)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);worker?.terminate();error?reject(Error(error)):resolve(result);};
   const abort=()=>finish(null,'Cancelled');
   try{
-   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.483',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.484',import.meta.url),{type:'module'});
    worker.onmessage=event=>event.data?.ok&&typeof event.data.result?.text==='string'?finish(event.data.result):finish(null,'Local dictionary unavailable');
    worker.onerror=()=>finish(null,'Local dictionary unavailable');
    signal?.addEventListener('abort',abort,{once:true});
@@ -61,10 +61,14 @@ export function openWritingReview(field,{isCurrent=()=>true}={}){
   dialog.className='rb-writing-review';
   dialog.dataset.writingReviewDialog='';
   dialog.setAttribute('aria-labelledby','rb-writing-review-title');
-  dialog.innerHTML='<div class="rb-writing-review-heading"><h2 id="rb-writing-review-title">Review your writing</h2><button type="button" data-review="cancel" aria-label="Close review">×</button></div><p>Keep your own words. Review and edit any suggested changes before applying them.</p><label>Original<textarea readonly data-review="original" rows="4"></textarea></label><div class="rb-writing-review-actions"><button type="button" data-review="tidy">Check spelling &amp; punctuation</button><button type="button" data-review="device">Proofread on this device</button></div><p role="status" data-review="status">Checks British English spelling, common punctuation and capital letters on this device without AI. Longer or ambiguous sentences may still need your judgement.</p><details><summary>Use your own AI for spelling and grammar</summary><p>Optional: copy your text and instructions, then paste them into your chosen AI. This shares private text with that service. Nothing is sent or opened automatically.</p><label>Your AI<select data-review="provider"></select></label><div class="rb-writing-review-actions"><button type="button" data-review="copy">Copy text &amp; instructions</button><button type="button" data-review="open">Open chosen AI</button></div><p>Paste the corrected text into Suggested version below. You can also edit it yourself.</p></details><label>Suggested version<textarea data-review="suggested" rows="5" spellcheck="true"></textarea></label><div class="rb-writing-review-actions"><button type="button" data-review="cancel">Cancel</button><button type="button" class="primary" data-review="apply" disabled>Apply reviewed text</button></div>';
+  dialog.innerHTML='<div class="rb-writing-review-heading"><h2 id="rb-writing-review-title">Review your writing</h2><button type="button" data-review="cancel" aria-label="Close review">×</button></div><p>Keep your own words. Review and edit any suggested changes before applying them.</p><label>Original<textarea readonly data-review="original" rows="4"></textarea></label><div class="rb-writing-review-actions"><button type="button" data-review="tidy">Check spelling &amp; punctuation</button><button type="button" data-review="device">Device AI proofreader</button></div><p role="status" data-review="status">Checks British English spelling, common punctuation and capital letters on this device without AI. Longer or ambiguous sentences may still need your judgement.</p><details><summary>Use your own AI for spelling and grammar</summary><p>Optional: copy your text and instructions, then paste them into your chosen AI. This shares private text with that service. Nothing is sent or opened automatically.</p><label>Your AI<select data-review="provider"></select></label><div class="rb-writing-review-actions"><button type="button" data-review="copy">Copy text &amp; instructions</button><button type="button" data-review="open">Open chosen AI</button></div><p>Paste the corrected text into Suggested version below. You can also edit it yourself.</p></details><label>Suggested version<textarea data-review="suggested" rows="5" spellcheck="true"></textarea></label><div class="rb-writing-review-actions"><button type="button" data-review="cancel">Cancel</button><button type="button" class="primary" data-review="apply" disabled>Apply reviewed text</button></div>';
   const get=key=>dialog.querySelector('[data-review="'+key+'"]');
   const suggested=get('suggested'),status=get('status'),provider=get('provider');
   get('original').value=original;suggested.value=original;
+  // Do not offer an unusable browser AI button on iPad or other browsers
+  // without the optional Proofreader API; the offline dictionary and explicit
+  // external AI handoff remain available.
+  get('device').hidden=true;
   for(const [id,p] of Object.entries(personalAIProviders)){
     const option=document.createElement('option');option.value=id;option.textContent=p.name;provider.append(option);
   }
@@ -89,8 +93,8 @@ export function openWritingReview(field,{isCurrent=()=>true}={}){
         const result=await reviewOffline(original,{signal:offlineController.signal});
         if(closed||id!==request||!valid())return;
         suggested.value=result.text;
-        const details=[result.spelling?result.spelling+' spelling correction'+(result.spelling===1?'':'s'):'No confident spelling correction',result.punctuation?'punctuation or capitals adjusted':'no punctuation changes'];
-        status.textContent='Offline review: '+details.join('; ')+'. Review before applying.'+(result.limited?' Longer text or additional unfamiliar words were left unchanged.':'')+(result.uncertain?.length?' Other possible spellings: '+result.uncertain.map(x=>x.word+' → '+x.suggestions.join(' / ')).join('; ')+'.':'');
+        const details=[result.spelling?result.spelling+' spelling correction'+(result.spelling===1?'':'s'):'No confident spelling correction',result.punctuation?'punctuation or capitals adjusted':'no punctuation changes'];if(result.repetitions)details.push('obvious repetitions removed');
+        status.textContent='Offline review: '+details.join('; ')+'. Review before applying; a dictionary cannot recover words that dictation misheard.'+(result.limited?' Longer text or additional unfamiliar words were left unchanged.':'')+(result.uncertain?.length?' Other possible spellings: '+result.uncertain.map(x=>x.word+' → '+x.suggestions.join(' / ')).join('; ')+'.':'');
         update();
       }catch{
         if(!closed&&id===request&&valid()){suggested.value=basicTidyText(original);status.textContent='Local dictionary unavailable. Basic spacing and capitals only; your original text is unchanged.';update();}
@@ -101,7 +105,7 @@ export function openWritingReview(field,{isCurrent=()=>true}={}){
       try{
         const result=await proofreadOnDevice(original);
         if(closed||id!==request||!valid())return;
-        if(result===null)status.textContent='On-device proofreading is not ready on this browser. No model was downloaded. Try the offline spelling and punctuation check, or your own AI.';
+        if(result===null){get('device').hidden=true;status.textContent='The optional device AI is no longer available. No model was downloaded. The offline check and your own AI remain available.';}
         else{suggested.value=result;status.textContent='Proofread on your device. Please check names, meaning and wording before applying.';update();}
       }catch{if(!closed&&id===request)status.textContent='On-device proofreading could not finish. Your original text is safe.';}
       finally{if(!closed)get('device').disabled=false;}
@@ -121,6 +125,13 @@ export function openWritingReview(field,{isCurrent=()=>true}={}){
     }
   });
   document.body.append(dialog);dialog.showModal();update();
+  // Check only availability. Never create or download an AI model merely
+  // because the user opened Review, and avoid advertising unavailable AI.
+  if(globalThis.Proofreader?.availability&&globalThis.Proofreader?.create){
+    Promise.resolve().then(()=>globalThis.Proofreader.availability({expectedInputLanguages:['en']})).then(availability=>{
+      if(!closed&&valid())get('device').hidden=availability!=='available';
+    }).catch(()=>{});
+  }
   // Opening Review is an explicit local check; no text is sent to any service.
   get('tidy').click();
   return dialog;

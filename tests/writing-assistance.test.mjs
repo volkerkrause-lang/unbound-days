@@ -49,3 +49,19 @@ test('ambiguous spelling suggestions preserve words and British English',()=>{
  const result=offlineProofread('color is a valid American spelling',spell);assert.equal(result.text,'Color is a valid American spelling.');
  assert.deepEqual(offlineProofread('x'.repeat(25001),spell),{text:'x'.repeat(25001),spelling:0,punctuation:false,uncertain:[],limited:true});
 });
+
+test('offline review separates independent clauses with contracted pronouns and removes unmistakable stutters',()=>{
+ const r=offlineProofread("we were late i'll call tomorrow it's it's a useful plan",spell);
+ assert.equal(r.text,"We were late. I'll call tomorrow. It's a useful plan.");
+ assert.equal(r.repetitions,1);
+ assert.equal(offlineProofread("when we arrived home i was tired",spell).text,"When we arrived home, I was tired.");
+});
+test('conservative spelling does not strip a letter from valid contemporary vocabulary or rewrite grammatical repetition',()=>{
+ assert.equal(offlineProofread('The old ecommerce website is useful',spell).text,'The old ecommerce website is useful.');
+ assert.equal(offlineProofread('I had had a busy day',spell).text,'I had had a busy day.');
+ assert.equal(offlineProofread('I know that that is true',spell).text,'I know that that is true.');
+ assert.equal(offlineProofread('It was very very cold',spell).text,'It was very very cold.');
+ assert.equal(offlineProofread('We should check whether it is correct',spell).text,'We should check whether it is correct.');
+ assert.equal(offlineProofread('I was thinking she is right',spell).text,'I was thinking she is right.');
+ assert.equal(offlineProofread('we travelled to london on monday',spell).text,'We travelled to London on Monday.');
+});

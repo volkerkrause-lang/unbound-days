@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDictation,prefersKeyboardDictation,keyboardDictationHint} from '../dictation.js';
+import {createDictation,prefersKeyboardDictation,keyboardDictationHint,formatSpokenPunctuation} from '../dictation.js';
 class Element extends EventTarget{
  constructor(){super();this.value='';this.isConnected=true;this.classes=new Set();this.classList={add:(...xs)=>xs.forEach(x=>this.classes.add(x)),remove:(...xs)=>xs.forEach(x=>this.classes.delete(x)),toggle:(x,on)=>on?this.classes.add(x):this.classes.delete(x)};this.style={};this.children=new Map();}
  setAttribute(){}setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b;}focus(){this.focusCount=(this.focusCount||0)+1;}remove(){this.isConnected=false;}contains(){return false;}
@@ -204,4 +204,16 @@ test('focus in diary control disclosure does not discard active dictation',()=>{
   rec.onresult({results:[Object.assign([{transcript:'still recording'}],{isFinal:true})]});assert.equal(field.value,'Still recording');
   handlers.focusin({target:other});assert.equal(rec.onresult,null);assert.ok(!button.classes.has('recording'));
  }finally{api.destroy();}
+});
+
+test('explicit spoken punctuation commands preserve ordinary mentions of punctuation',()=>{
+ assert.equal(formatSpokenPunctuation('I arrived insert comma then I sat down insert full stop it was quiet'), 'I arrived, then I sat down. It was quiet');
+ assert.equal(formatSpokenPunctuation('insert question mark'), '?');
+ assert.equal(formatSpokenPunctuation('the comma and full stop are punctuation'), 'the comma and full stop are punctuation');
+});
+test('dictation inserts explicit spoken punctuation at the active caret and keeps later sentences capitalised',()=>{
+ globalThis.document=new Element();document.body={append(){}};document.createElement=()=>new Element();globalThis.window={};globalThis.innerHeight=800;
+ const field=new Element(),button=new Element();let rec;class Recognition{constructor(){rec=this;}start(){this.onstart?.();}stop(){}abort(){}}
+ const api=createDictation({toast(){},identity:()=>1,Recognition:()=>Recognition});
+ try{field.value='I arrived';field.setSelectionRange(field.value.length,field.value.length);api.start(field,button,{continuous:true});rec.onresult?.({results:[Object.assign([{transcript:'insert full stop it was quiet insert comma so I rested'}],{isFinal:true})]});assert.equal(field.value,'I arrived. It was quiet, so I rested');}finally{api.destroy();}
 });

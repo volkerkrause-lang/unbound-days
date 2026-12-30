@@ -46,7 +46,7 @@ export const calendarDayHelp = Object.freeze({
     'Start bedtime: Choose your favourite sleep story or sleep sound.'
   ]),ending:'And now, it’s time to rest.',audio:CLOSE_DAY_AUDIO,compactAudio:true},
   priorities: {title:'Three priorities',text:'Focus on what matters most. Write a priority or pick a task in Open the Day. Tick it off when finished. Use the return arrow to move a linked task back to To-Do. Collapse this section whenever you like.'},
-  writing: {title:'Writing tools',text:'Tap a writing field for Pen, Dictate and Type. On iPad or iPhone, tap Dictate and then the microphone on the system keyboard. On supported other browsers, Dictate starts the microphone.'},
+  writing: {title:'Writing tools',text:'Tap a writing field for Pen, Dictate and Type. Tap Dictate again to stop. While Ringbound is listening, you can say “insert comma” or “insert full stop” for punctuation. Review longer notes before applying corrections. If Ringbound cannot start speech recognition, use the microphone on your device’s keyboard.'},
   rituals: {title:'Daily Rituals',text:RITUALS_SUMMARY_TEXT,audio:RITUALS_SUMMARY_AUDIO,compactAudio:true},
   agenda: {title:'On the agenda',text:'View your appointments, reminders and birthdays. Tap an entry to open or edit it. Tap a location to open Google Maps. Add an appointment to plan something new.'},
   timeline: {title:'List or Timeline',text:'Choose List for a compact schedule or Timeline to see appointments in time order. Your chosen view is remembered.'},

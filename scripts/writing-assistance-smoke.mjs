@@ -28,11 +28,17 @@ try{
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
   assert.equal(await note.inputValue(),'This is teh original note');
   await review.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await note.inputValue(),'This is teh original note');
-  await openReview(note);await review.getByRole('button',{name:'Proofread on this device'}).click();
+  await openReview(note);await review.getByRole('button',{name:'Device AI proofreader'}).click();
   await review.getByRole('button',{name:'Apply reviewed text'}).waitFor();
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
   assert.equal(await note.inputValue(),'This is teh original note');
   await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await note.inputValue(),'This is the original note.');
+  // Reproduce the types of errors in dictation, with synthetic unrelated text.
+  await note.fill("we were late i'll call tomorrow it's it's a useful plan");await openReview(note);
+  await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==="We were late. I'll call tomorrow. It's a useful plan.");
+  assert.equal(await note.inputValue(),"We were late i'll call tomorrow it's it's a useful plan");await review.getByRole('button',{name:'Cancel',exact:true}).click();
+  await note.fill('This is the original note.');
+
   // Clearing text is explicit, scoped to one writing area, and undoable.
   await controls(note);page.once('dialog',d=>d.dismiss());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'This is the original note.');
   page.once('dialog',d=>d.accept());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'');
@@ -45,13 +51,17 @@ try{
   await openReview(body);await review.getByRole('button',{name:'Check spelling & punctuation'}).click();await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');assert.equal(await body.inputValue(),'Teh diary entry has words');await review.locator('summary').click();await review.getByRole('button',{name:'Copy text & instructions'}).click();
   assert.ok((await page.evaluate(()=>window.syntheticClipboard)).endsWith('Teh diary entry has words'));
   assert.equal(await body.inputValue(),'Teh diary entry has words'); // copy never applies
-  await review.getByRole('button',{name:'Proofread on this device'}).click();
+  await review.getByRole('button',{name:'Device AI proofreader'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');
   await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await body.inputValue(),'The diary entry has words.');
   const diaryTitle=await diary.locator('[name=title]').inputValue();await controls(body);
   page.once('dialog',d=>d.accept());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await body.inputValue(),'');
   assert.equal(await diary.locator('[name=title]').inputValue(),diaryTitle);
   await toolbar.getByRole('button',{name:'Undo clear text',exact:true}).click();assert.equal(await body.inputValue(),'The diary entry has words.');assert.equal(await diary.locator('[name=title]').inputValue(),diaryTitle);
+  await page.evaluate(()=>{window.Proofreader={availability:async()=> 'downloadable',create:async()=>{throw Error('Unexpected model creation');}};});await openReview(body);
+  assert.equal(await review.getByRole('button',{name:'Device AI proofreader'}).isVisible(),false);
+  assert.ok(await review.locator('summary').isVisible());await review.getByRole('button',{name:'Cancel',exact:true}).click();
+
 
   await page.locator('.section-tabs [data-section=calendar]').click();await page.locator('.bookmark-today').click();
   // Ordinary title field receives the same three options, without polish clutter.

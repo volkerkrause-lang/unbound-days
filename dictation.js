@@ -1,4 +1,4 @@
-import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.483';
+import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.484';
 const owners=new WeakMap();
 export function pageDictation(){return owners.get(document);}
 // WebKit bug 321436: repeated speech-recognition runs on iOS/iPadOS may
@@ -8,6 +8,14 @@ export function pageDictation(){return owners.get(document);}
 // programmatically; focus the intended field synchronously on the user's tap.
 export function prefersKeyboardDictation(nav=globalThis.navigator){
  return !!nav&&(/iPad|iPhone|iPod/i.test(nav.userAgent||'')||(/Mac/i.test(nav.platform||'')&&nav.maxTouchPoints>1));
+}
+// Explicit spoken punctuation is opt-in through the phrase "insert ...".
+ // Ordinary references to commas or full stops are never rewritten.
+const spokenMarks=Object.freeze({comma:',','full stop':'.','question mark':'?','exclamation mark':'!',colon:':',semicolon:';'});
+export function formatSpokenPunctuation(text){
+ const original=String(text);let changed=false;
+ const result=original.replace(/(?:^|[ \t]+)insert (comma|full stop|question mark|exclamation mark|colon|semicolon)(?:[.,!?])?(?=\s|$)/gi,(_,command)=>{changed=true;return spokenMarks[command.toLowerCase()];});
+ return changed?result.replace(/([.!?]\s+)([a-z])/gi,(_,gap,letter)=>gap+letter.toLocaleUpperCase('en-GB')):original;
 }
 export const keyboardDictationHint='Tap the microphone on your device’s keyboard to dictate. Your words will appear here.';
 
@@ -113,7 +121,7 @@ export function createDictation({toast,identity,Recognition=()=>window.SpeechRec
    if(!recognition.local&&!s.stopping&&(spoken!==s.lastSpoken||segments.filter(result=>result.final).length!==s.finalCount))armActivityTimeout();
    s.lastSpoken=spoken;s.finalCount=segments.filter(result=>result.final).length;
    s.finalReceived||=segments.some(result=>result.final&&result.text);
-   let text=transcriptCase(spoken,before.slice(0,startAt));
+   let text=formatSpokenPunctuation(transcriptCase(spoken,before.slice(0,startAt)));
    if(startAt===end&&startAt>0&&!/\s$/.test(before.slice(0,startAt))&&!/^[,.;:!?]/.test(text))text=' '+text;
    if(end<before.length&&!/^\s|^[,.;:!?]/.test(before.slice(end)))text+=' ';
    if(Number.isFinite(op.maxLength))text=text.slice(0,Math.max(0,op.maxLength-before.length+(end-startAt)));

@@ -23010,3 +23010,5 @@ button.narration-icon-button[hidden]{display:none!important}
 @media(max-width:540px){.rb-writing-review textarea{min-height:5rem;max-height:25vh}.rb-writing-review textarea[data-review=suggested]{min-height:6rem}}
 
 @media(max-width:390px){#modal-content .shared-write-tools>button,#app .shared-write-tools>button{width:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;padding-inline:1px}#modal-content .shared-write-tools:has(.dictation-tools button:not(:disabled))>button[data-action=clear-writing],#app .shared-write-tools:has(.dictation-tools button:not(:disabled))>button[data-action=clear-writing]{display:none!important}}
+
+.rb-writing-review [hidden]{display:none!important}
