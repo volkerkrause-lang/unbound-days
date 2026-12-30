@@ -521,12 +521,12 @@
 @media(max-width:375px){.rb-diary-view-write .rb-more-icon-row{gap:2px}.rb-diary-view-write .rb-more-icon-row small{font-size:.58rem}.rb-diary-view-write .rb-more-icon-row svg{width:17px;height:17px}}
 
 /* Original illuminated manuscript styles, entirely local vector decoration.
-   The letter is a duplicate ornament in the date strip, never in the editable text. */
-.rb-illumination-initial{display:inline-flex;flex:none;width:clamp(45px,8vw,68px);height:clamp(45px,8vw,68px);margin-inline-start:auto;pointer-events:none}
+   The native textarea stays authoritative; a non-interactive reading mirror
+   floats the illuminated initial into the paragraph when editing stops. */
 .rb-illumination-art{width:100%;height:100%;filter:drop-shadow(0 1px 1px #32271b38)}
 .rb-personal-diary .rb-illuminated-paper{--page-bg:var(--illum-paper);background-color:var(--illum-paper);color:var(--illum-ink)!important;background-image:radial-gradient(ellipse at 37% 12%,#ffffff13,transparent 72%);outline:1px solid var(--illum-accent);outline-offset:-7px}
 .rb-personal-diary .rb-illuminated-paper .rb-page-date{border-bottom-color:var(--illum-accent)}
-.rb-personal-diary .rb-illuminated-paper .rb-page-date strong,.rb-personal-diary .rb-illuminated-paper [data-book-writing] textarea,.rb-personal-diary .rb-illuminated-paper [data-book-writing] input[name=title]{color:var(--illum-ink)!important}
+.rb-personal-diary .rb-illuminated-paper .rb-page-date strong,.rb-personal-diary .rb-illuminated-paper [data-book-writing] textarea,.rb-personal-diary .rb-illuminated-paper [data-book-writing] input[name=title],.rb-personal-diary .rb-illuminated-paper .rb-illuminated-reading{color:var(--illum-ink)!important}
 .rb-personal-diary .rb-illuminated-paper [data-book-writing] textarea::placeholder,.rb-personal-diary .rb-illuminated-paper [data-book-writing] input::placeholder{color:var(--illum-ink)!important}
 .rb-personal-diary .rb-illumination-paper-celestial [data-book-writing] textarea{background-color:transparent!important}
 .rb-personal-diary .rb-illumination-paper-celestial .rb-book-ink-panel{background:#faf4e4;color:#382e2a;border-radius:5px}
@@ -563,3 +563,25 @@
 .rb-diary-view-write .rb-diary-toolbar>button.rb-illumination-shortcut svg{display:block;width:32px;height:32px;max-width:none}
 .rb-diary-view-write .rb-diary-toolbar>button.rb-illumination-shortcut:focus-visible{outline:2px solid #574b3b;outline-offset:2px}
 @media(max-width:390px){.rb-diary-view-write .rb-diary-controlbar>summary.rb-control-summary:has(.rb-control-recording:not([hidden])){flex-wrap:wrap}.rb-diary-view-write .rb-diary-controlbar>summary.rb-control-summary>.rb-control-recording:not([hidden]){order:5;flex-basis:100%}}
+
+/* A real manuscript-style drop cap, not a date badge. The face-up reading
+   layer and the unmodified native textarea share the same grid cell. Only
+   one is visible at a time; focus, selection, dictation and undo remain in
+   the original native textarea. The reading layer is not announced twice. */
+.rb-illuminated-body{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;width:100%}
+.rb-illuminated-body>textarea,.rb-illuminated-body>.rb-illuminated-reading{grid-area:1/1;min-width:0}
+.rb-illuminated-body>textarea{position:relative;z-index:1;align-self:start}
+.rb-illuminated-body>.rb-illuminated-reading{visibility:hidden;pointer-events:none;user-select:none;min-width:0;display:flow-root;white-space:pre-wrap;overflow-wrap:anywhere;padding:.2rem .05rem;font-family:var(--diary-style,var(--hand));font-size:var(--diary-size,22px);line-height:var(--diary-spacing,1.55);color:var(--diary-ink,#382e2a)}
+.rb-illuminated-reading[hidden]{display:none!important}
+.rb-illuminated-body.has-letter:not(:focus-within)>textarea{opacity:0;align-self:stretch;height:auto!important;resize:none;cursor:text}
+.rb-illuminated-body.has-letter:not(:focus-within)>.rb-illuminated-reading{visibility:visible}
+.rb-dropcap{float:inline-start;position:relative;display:block;box-sizing:border-box;inline-size:clamp(78px,calc(var(--diary-size,22px)*4.75),136px);aspect-ratio:1;max-inline-size:42%;margin:.12em .38em .12em 0;pointer-events:none;break-inside:avoid;page-break-inside:avoid}
+.rb-dropcap>.rb-illumination-art{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px #32271b50)}
+.rb-dropcap-prefix{position:absolute;left:-.06em;top:-.38em;z-index:1;font:700 1.18em/1 Georgia,serif;color:inherit;text-shadow:0 1px 1px #0002}
+.rb-personal-diary .rule-lined .rb-illuminated-reading{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--diary-size,22px)*var(--diary-spacing,1.55) - 1px),#8e756a26 calc(var(--diary-size,22px)*var(--diary-spacing,1.55) - 1px),#8e756a26 calc(var(--diary-size,22px)*var(--diary-spacing,1.55)))}
+.rb-personal-diary .rule-squared .rb-illuminated-reading{background-image:linear-gradient(#8e756a24 1px,transparent 1px),linear-gradient(90deg,#8e756a24 1px,transparent 1px);background-size:20px 20px}
+.rb-personal-diary .rule-dotted .rb-illuminated-reading{background-image:radial-gradient(#8e756a60 .7px,transparent .8px);background-size:16px 16px}
+.rb-illumination-preview-body,.rb-diary-print .rb-print-text{display:flow-root;white-space:pre-wrap;overflow-wrap:anywhere}
+.rb-illumination-preview-body .rb-dropcap{inline-size:clamp(78px,24vw,120px)}
+@media(max-width:360px){.rb-dropcap{inline-size:clamp(70px,calc(var(--diary-size,22px)*3.9),106px);margin-inline-end:.24em}}
+@media print{.rb-diary-print .rb-dropcap{inline-size:24mm;max-inline-size:34%;filter:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}}

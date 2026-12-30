@@ -75,6 +75,10 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    await style.selectOption(id);
    assert.equal(await paper.inputValue(),id);
    assert.equal(await preview.locator('svg').count(),1);
+   assert.equal(await preview.locator('.rb-illumination-preview-heading svg').count(),0);
+   assert.equal(await preview.locator('.rb-illumination-preview-body [data-illumination-initial] text').textContent(),'T');
+   assert.equal(await preview.locator('.rb-illumination-continuation').textContent(),'oday the sunlight fell across the kitchen table. I paused to enjoy a quiet cup of tea and the beautiful ordinariness of the morning.');
+   if(name==='desktop'&&process.env.RB_ART_SCREENSHOTS)await preview.screenshot({path:'/tmp/rb-dropcap-art-'+id+'.png'});
    assert.ok(await preview.locator('.rb-illumination-paper-'+id).count());
    assert.ok(await preview.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'preview fits '+name+' '+id);
   }
@@ -82,9 +86,18 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await field.waitFor();assert.equal(await field.inputValue(),original);
   assert.equal(await book.locator('.rb-active-page.rb-illumination-paper-celestial').count(),1);
   assert.equal(await book.locator('[data-illumination-initial] text').textContent(),original.match(/\p{L}/u)[0].toUpperCase());
-  assert.ok(await book.locator('.rb-active-page').evaluate(el=>{const a=el.querySelector('[data-illumination-initial]').getBoundingClientRect(),b=el.querySelector('textarea').getBoundingClientRect();return a.bottom<=b.top+1&&b.right<=el.getBoundingClientRect().right+1;}));
+  assert.equal(await book.locator('.rb-page-date [data-illumination-initial]').count(),0,'the initial belongs in the paragraph, not beside the date');
+  const reading=book.locator('[data-illuminated-reading]');
+  assert.equal(await reading.getAttribute('aria-hidden'),'true');
+  assert.ok(await book.locator('.rb-active-page').evaluate(el=>{const cap=el.querySelector('[data-illumination-initial]'),r=el.querySelector('[data-illuminated-reading]'),c=cap.getBoundingClientRect(),b=r.getBoundingClientRect(),range=document.createRange(),node=el.querySelector('.rb-illumination-continuation').firstChild;range.setStart(node,0);range.setEnd(node,1);const glyph=range.getBoundingClientRect();return getComputedStyle(r).visibility==='visible'&&c.top>=b.top-1&&c.top<b.top+35&&glyph.left>=c.right-1&&glyph.top<c.bottom&&c.right<=el.getBoundingClientRect().right+1;}),'text wraps next to initial');
+  assert.equal(await field.evaluate(el=>getComputedStyle(el).opacity),'0');
+  await field.click();assert.equal(await reading.evaluate(el=>getComputedStyle(el).visibility),'hidden');assert.equal(await field.evaluate(el=>getComputedStyle(el).opacity),'1');
   await field.fill('“Élan” and a lovely day');await saved();
   assert.equal(await book.locator('[data-illumination-initial] text').textContent(),'É');
+  assert.equal(await book.locator('.rb-illumination-continuation').textContent(),'lan” and a lovely day');
+  await field.blur();assert.equal(await reading.evaluate(el=>getComputedStyle(el).visibility),'visible');
+  assert.equal(await field.inputValue(),'“Élan” and a lovely day');
+  if(name==='desktop'&&process.env.RB_ART_SCREENSHOTS)await book.locator('.rb-active-page').screenshot({path:'/tmp/rb-dropcap-page.png'});
   await openIllumination();
   await form.locator('[name=scope]').selectOption('entry');await form.locator('[name=inherit]').uncheck();
   await style.selectOption('royal');await style.selectOption('off');assert.equal(await paper.inputValue(),'royal');

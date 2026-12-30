@@ -24,7 +24,8 @@ try{
   await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();
   const note=page.locator('textarea[data-entry="day:'+day+':notes"]');
   await note.fill('This is teh original note');await openReview(note);
-  await review.getByRole('button',{name:'Check spelling & punctuation'}).click();await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
+  // Opening Review itself automatically starts private offline correction.
+  await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
   assert.equal(await note.inputValue(),'This is teh original note');
   await review.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await note.inputValue(),'This is teh original note');
   await openReview(note);await review.getByRole('button',{name:'Proofread on this device'}).click();

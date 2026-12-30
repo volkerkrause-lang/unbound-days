@@ -1,8 +1,8 @@
-import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.482';
-import {diaryDate,diaryToday} from './diary.js?v=0.4.482';
-import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.482';
-import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.482';
-import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.482';
+import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.483';
+import {diaryDate,diaryToday} from './diary.js?v=0.4.483';
+import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.483';
+import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.483';
+import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.483';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>crypto.randomUUID();
 const clone=v=>structuredClone(v);
@@ -38,16 +38,65 @@ export function normalizeIllumination(value){
  return {style:Object.hasOwn(illuminationStyles,v.style)?v.style:'off',paper:Object.hasOwn(illuminationStyles,v.paper)&&v.paper!=='off'?v.paper:'none',frequency:v.frequency==='page'?'page':'entry'};
 }
 export function effectiveIllumination(prefs,entry){return normalizeIllumination(entry?.illumination??prefs?.illumination);}
+// Split only the opening alphabetic character in the page body, never the title.
+// Opening quotation marks, whitespace and combining marks are preserved; a
+// numerical heading or other significant prefix is left unembellished.
+export function splitIlluminatedText(value){
+ const text=String(value??''),match=text.match(/^([\s“‘"'«‹¿¡([{—–-]*)(\p{L}\p{M}*)/u);
+ return match?{prefix:match[1],letter:match[2],rest:text.slice(match[0].length)}:{prefix:'',letter:'',rest:text};
+}
 export function illuminatedLetter(entry,index,setting){
  if(setting.style==='off'||(setting.frequency!=='page'&&index!==0))return '';
- return (String(entry?.pages?.[index]?.text||'').match(/\p{L}[\p{M}]*/u)?.[0]||(index===0?String(entry?.title||'').match(/\p{L}[\p{M}]*/u)?.[0]:'' )||'').toLocaleUpperCase();
+ return splitIlluminatedText(entry?.pages?.[index]?.text).letter.toLocaleUpperCase();
 }
 const illuminationName=id=>illuminationStyles[id]?.name||'Original paper';
-function initialArtwork(id,letter){
- const s=illuminationStyles[id];if(!s||id==='off')return '';
- const letterColour=id==='linen'?'#4f5949':'#fff4d9';
- return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" class="rb-illumination-art" style="color:'+s.accent+'"><rect x="3" y="3" width="94" height="94" rx="5" fill="'+s.field+'"/><g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" fill="none">'+s.art+'</g><text x="50" y="71" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="64" fill="'+letterColour+'">'+esc(letter)+'</text></svg>';
+// Small, original hand-drawn motifs in an intentionally limited palette.
+// Repeating botanical, textile and architectural forms are vector geometry,
+// not scans or borrowed manuscript artwork. No filter or external asset is
+// required, including for offline use and printing.
+const turn=(angle,content)=>'<g transform="rotate('+angle+' 50 50)">'+content+'</g>';
+const around=content=>[0,90,180,270].map(a=>turn(a,content)).join('');
+const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="none"/>';
+const leaf=(x,y,a,c)=>'<path transform="translate('+x+' '+y+') rotate('+a+')" d="M0 0Q-7-8 0-15Q7-8 0 0Z" fill="'+c+'" stroke="#d3b77b" stroke-width=".45"/>';
+const flower=(x,y,c,r=1)=>'<g transform="translate('+x+' '+y+') scale('+r+')"><g fill="'+c+'" stroke="#f3dba2" stroke-width=".5">'+[0,72,144,216,288].map(a=>'<ellipse cx="0" cy="-3.7" rx="2.2" ry="3.3" transform="rotate('+a+')"/>').join('')+'</g><circle r="1.8" fill="#f5ce79" stroke="#92652f" stroke-width=".5"/></g>';
+const star=(x,y,r,c)=>'<path d="M'+x+' '+(y-r)+'L'+(x+r*.25)+' '+(y-r*.25)+' '+(x+r)+' '+y+' '+(x+r*.25)+' '+(y+r*.25)+' '+x+' '+(y+r)+' '+(x-r*.25)+' '+(y+r*.25)+' '+(x-r)+' '+y+' '+(x-r*.25)+' '+(y-r*.25)+'Z" fill="'+c+'"/>';
+function ornateDetails(id){
+ const gold='#e2bf73',cream='#f8e9b9',teal='#7db9a5',ruby='#b75861',lapis='#4c7bb6';
+ const line=(d,c=gold,w=1.2)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+ const braid='M9 16Q14 7 20 16T31 16T42 16T53 16T64 16T75 16T86 16T92 16M9 10Q14 19 20 10T31 10T42 10T53 10T64 10T75 10T86 10T92 10';
+ switch(id){
+ case 'celtic':return around(line(braid,'#142f37',5)+line(braid,gold,3)+line('M8 23H92',teal,1)+[13,35,57,79].map(x=>dot(x,13,1.5,cream)).join(''))+around('<path d="M6 25Q21 20 24 6L27 10Q23 29 10 29Z" fill="'+lapis+'" stroke="'+gold+'" stroke-width=".8"/>');
+ case 'lindisfarne':return around([13,26,39,52,65,78,91].map((x,i)=>'<path d="M'+x+' 6l5 6-5 6-5-6Z" fill="'+[teal,ruby,lapis][i%3]+'" stroke="'+gold+'" stroke-width="1"/><path d="M'+x+' 8l3 4-3 4-3-4Z" fill="'+cream+'" opacity=".75"/>').join('')+line('M7 22H93',cream,1.3))+around('<path d="M7 7H25V25H7Z M9 16H23M16 9V23" fill="#763e55" stroke="'+gold+'" stroke-width="1.7"/>');
+ case 'botanical':return around(line('M8 8C35 6 14 31 10 43C7 53 19 53 18 67C17 77 8 86 9 92',teal,1.6)+[leaf(13,24,24,'#799d65'),leaf(11,42,-48,'#b0bb76'),leaf(17,63,39,'#6f9a77'),leaf(10,84,-23,'#a6b88c'),flower(13,10,ruby,.9),flower(15,52,'#a7bad2',.8),flower(13,89,'#d7a16f',.8)].join(''));
+ case 'royal':return around('<path d="M7 7H24V24H7Z" fill="#254d85" stroke="'+gold+'" stroke-width="1.2"/><path d="M15 10q-7 6 0 9-3-6-5-1m5-8q7 6 0 9 3-6 5-1M15 10v12" stroke="'+cream+'" stroke-width="1.2" fill="none"/><path d="M28 9H72L68 15H32Z" fill="#982e42" stroke="'+gold+'" stroke-width=".7"/>'+[35,45,55,65].map(x=>star(x,12,2.7,cream)).join(''))+around(line('M24 26Q40 16 48 23Q28 20 28 39',gold,1.3));
+ case 'gothic':return around('<path d="M6 29V13Q15 5 24 13V29Z" fill="#33588a" stroke="'+gold+'" stroke-width="1"/><path d="M9 24V15l6-5 6 5v9l-6 5Z" fill="#a65364" stroke="'+cream+'" stroke-width=".8"/><path d="M12 14l3-3 3 3v10h-6Z" fill="#84afad"/><path d="M29 7H71L66 17H34Z" fill="#557696" stroke="'+gold+'" stroke-width=".8"/>'+[37,50,63].map(x=>'<circle cx="'+x+'" cy="12" r="3.6" fill="'+ruby+'" stroke="'+cream+'" stroke-width=".55"/>'+star(x,12,2.4,cream)).join(''))+around(line('M8 40Q14 34 20 40V70Q14 76 8 70',teal,1.1));
+ case 'renaissance':return around(line('M8 26Q6 8 25 8C42 8 28 30 20 22C14 16 24 13 25 19M28 8C41 8 41 18 50 19C59 18 59 8 72 8',gold,1.5)+[leaf(19,23,-65,'#98a36e'),leaf(31,14,45,'#b0a772'),leaf(45,17,-25,'#8e9b6a'),leaf(58,17,25,'#8e9b6a'),flower(10,10,ruby,.7)].join(''));
+ case 'victorian':return around(line('M7 27Q7 7 27 7M11 25Q11 11 25 11M14 24C31 19 18 31 19 17C20 11 12 16 17 20',gold,1.2)+line('M30 8H70M30 12H70','#b58c57',.7)+Array.from({length:12},(_,i)=>dot(29+i*3.7,10,.52,cream)).join('')+'<path d="M41 7Q50 2 59 7L50 15Z" fill="#8d6546" stroke="'+gold+'" stroke-width=".8"/>');
+ case 'japanese':return line('M5 76Q27 95 52 90Q72 87 95 73M7 81Q29 99 54 95Q76 91 94 78','#b1c4ba',1)+line('M4 16Q22 6 39 8M4 22Q22 12 39 14','#a0b8ba',.9)+line('M72 5Q66 16 84 24Q91 33 93 51','#be9c7b',1.6)+[flower(72,8,'#c78291',1.2),flower(80,16,'#f0b4b7',.9),flower(90,26,'#b76270',1.1),flower(93,40,'#e4a1aa',.7),flower(12,84,'#c78291',.8),flower(28,91,'#eab6a5',.8)].join('')+'<path d="M82 81h11v11H82z M85 84h5v5h-5z" fill="#a9424a" stroke="#f0b4a0" stroke-width=".7"/>';
+ case 'celestial':return '<circle cx="50" cy="50" r="40" stroke="#a68b60" stroke-width=".6" stroke-dasharray="1 3" fill="none"/><circle cx="50" cy="50" r="36" stroke="#7595ba" stroke-width=".8" fill="none"/><path d="M12 35Q50 1 88 35M12 65Q50 99 88 65" stroke="#6284b4" stroke-width=".7" fill="none"/><path d="M79 6a10 10 0 1 0 10 14A8 8 0 0 1 79 6Z" fill="'+gold+'"/>'+[[11,12,4],[24,10,2],[38,8,3],[61,9,2],[91,34,3],[89,51,5],[90,70,2],[76,87,4],[59,91,2],[31,90,4],[11,80,3],[9,52,2],[13,40,2]].map(([x,y,r])=>star(x,y,r,iColour(x,y))).join('')+[[18,31],[16,67],[83,27],[83,64],[24,78]].map(([x,y])=>dot(x,y,1.1,cream)).join('');
+ case 'linen':return around(line('M7 7H93M7 11H93','#b4b29b',.6)+Array.from({length:16},(_,i)=>line('M'+(9+i*5.1)+' 8v2','#7d8f70',.55)).join(''))+around(line('M10 26Q8 14 25 10','#87967f',1)+leaf(12,21,80,'#a1ae98')+leaf(18,14,-45,'#a6b394')+flower(11,10,'#b8b6a1',.66));
+ default:return '';
+ }
+ function iColour(x,y){return (x+y)%3===0?'#a1c5e3':cream;}
 }
+let illuminationArtworkSequence=0;
+export function initialArtwork(id,letter){
+ const s=illuminationStyles[id];if(!s||id==='off')return '';
+ const pale=id==='linen',edge=pale?'#9c9f81':'#8f6534',frame=pale?'#b2b4a0':'#ddbe76';
+ // Distinct references per SVG, so the toolbar icon and page initial may
+ // use different palettes without an ID collision in the same document.
+ const ref='rb-initial-'+(++illuminationArtworkSequence),glyph=ref+'-glyph',foil=ref+'-foil',etch=ref+'-etch';
+ const defs='<defs><linearGradient id="'+foil+'" x1="0" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="'+(pale?'#637761':'#fff5c9')+'"/><stop offset=".27" stop-color="'+(pale?'#405847':'#ecd49a')+'"/><stop offset=".43" stop-color="'+(pale?'#6d806c':'#fff0b8')+'"/><stop offset=".67" stop-color="'+(pale?'#405847':'#d5ab5b')+'"/><stop offset="1" stop-color="'+(pale?'#566b53':'#fff0c2')+'"/></linearGradient><pattern id="'+etch+'" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 2.5 2.5 0 5 2.5 2.5 5Z" stroke="'+(pale?'#c0c4ac':'#8b6833')+'" stroke-width=".35" fill="none" opacity=".55"/><circle cx="2.5" cy="2.5" r=".45" fill="'+(pale?'#e6dfc9':'#fff5cd')+'"/></pattern><text id="'+glyph+'" x="50" y="73" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="68" textLength="48" lengthAdjust="spacingAndGlyphs">'+esc(letter)+'</text></defs>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" class="rb-illumination-art" style="color:'+s.accent+'">'+defs+'<rect x="1.5" y="1.5" width="97" height="97" rx="4" fill="'+s.field+'" stroke="'+edge+'" stroke-width="2"/><rect x="4" y="4" width="92" height="92" rx="2.5" fill="none" stroke="'+frame+'" stroke-width="1.25"/><g aria-hidden="true" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" fill="none">'+s.art+'</g><g aria-hidden="true">'+ornateDetails(id)+'</g><path d="M27 25Q50 17 73 25L77 74Q50 83 23 74Z" fill="'+s.field+'" fill-opacity=".54" stroke="'+frame+'" stroke-opacity=".63" stroke-width=".55"/><use href="#'+glyph+'" fill="url(#'+foil+')" stroke="'+edge+'" stroke-width="1.2" paint-order="stroke fill"/><use href="#'+glyph+'" fill="url(#'+etch+')" opacity=".67"/></svg>';
+}
+
+export function illuminatedBody(text,setting){
+ const {prefix,letter,rest}=splitIlluminatedText(text);
+ if(!letter||setting.style==='off')return esc(text);
+ const punctuation=prefix.trim(),spacing=punctuation?prefix.slice(0,prefix.indexOf(punctuation)):prefix;
+ return esc(spacing)+'<span class="rb-dropcap" data-illumination-initial>'+(punctuation?'<span class="rb-dropcap-prefix">'+esc(punctuation)+'</span>':'')+initialArtwork(setting.style,letter.toLocaleUpperCase())+'</span><span class="rb-illumination-continuation">'+esc(rest)+'</span>';
+}
+
 function illuminationPaper(settings){
  const s=illuminationStyles[settings.paper];
  return s&&settings.paper!=='off'?' rb-illuminated-paper rb-illumination-paper-'+settings.paper:'';
@@ -56,11 +105,12 @@ function illuminationVars(settings){
  const s=illuminationStyles[settings.paper];
  return s&&settings.paper!=='off'?';--illum-paper:'+s.paper+';--illum-ink:'+s.ink+';--illum-accent:'+s.accent:'';
 }
-function illuminationBadge(entry,index,settings){
- if(settings.style==='off'||(settings.frequency!=='page'&&index!==0))return '';
- const letter=illuminatedLetter(entry,index,settings);
- return '<span class="rb-illumination-initial" aria-hidden="true" data-illumination-initial'+(!letter?' style="visibility:hidden"':'')+'>'+initialArtwork(settings.style,letter)+'</span>';
+function illuminatePage(setting,index){return setting.style!=='off'&&(setting.frequency==='page'||index===0);}
+function illuminatedBodyMarkup(text,setting){
+ const active=!!splitIlluminatedText(text).letter;
+ return '<div class="rb-illuminated-reading" aria-hidden="true" data-illuminated-reading'+(active?'':' hidden')+'>'+illuminatedBody(text,setting)+'</div>';
 }
+
 
 export const defaultDiaryPrefs=Object.freeze({title:'My Diary',coverName:'',coverInk:'match',coverFont:'classic',cover:1001,ribbon:'burgundy',paper:'cream',rule:'lined',font:'hand',size:22,ink:'#382e2a',spacing:1.55,penTool:'pen',penSize:3,penInk:'#382e2a',prompts:true,lockOnLeave:true,lockMinutes:10,lastId:'',lastPage:'',coverPhoto:null,useCoverPhoto:false,intro:true,illumination:Object.freeze(normalizeIllumination())});
 export function diaryPrefs(value={}){
@@ -499,7 +549,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    const emptyEntry=pageIndex===0&&!e.title.trim()&&!e.pages.some(item=>item.text.trim()||item.ink||item.media.length);
    const prompt=emptyEntry&&prefs.prompts?prompts[new Date(e.date+'T12:00:00Z').getUTCDay()]:'';
    const writingControls='<div class="rb-diary-contextual-writing" data-diary-writing-row hidden><button type="button" class="rb-control-target" data-diary-target-label data-diary-hide-writing aria-label="Hide writing controls" title="Hide writing controls">Writing: Entry</button><span class="rb-control-recording" role="status" data-diary-control-status hidden></span><div data-diary-writing-host></div></div>';
-   body=tools+writingControls+'<div class="rb-book-shell rb-single-book ribbon-'+esc(prefs.ribbon)+'"><div class="rb-book-spread"><article class="rb-sheet rb-active-page paper-'+esc(p.paper)+' rule-'+esc(p.rule)+' font-'+esc(prefs.font)+illuminationPaper(illumination)+'" style="--diary-size:'+prefs.size+'px;--diary-spacing:'+prefs.spacing+';--diary-ink:'+esc(p.paper==='dark'&&prefs.ink==='#382e2a'?'#f7f0dc':prefs.ink)+illuminationVars(illumination)+'"><div class="rb-page-date"><strong>'+esc(dateLabel(e.date))+'</strong>'+illuminationBadge(e,pageIndex,illumination)+'</div>'+'<form data-book-writing><div class="rb-diary-writing-field"><input aria-label="Diary entry title" name="title" value="'+esc(e.title)+'" placeholder="'+(emptyEntry?'Give this memory a title':'')+'" maxlength="160" data-private-dictation data-no-quick-delete></div><div class="rb-diary-writing-field" data-book-writing-surface><textarea aria-label="Diary entry" name="text" data-private-dictation data-no-quick-delete rows="10" placeholder="'+esc(prompt)+'">'+esc(p.text)+'</textarea>'+
+   body=tools+writingControls+'<div class="rb-book-shell rb-single-book ribbon-'+esc(prefs.ribbon)+'"><div class="rb-book-spread"><article class="rb-sheet rb-active-page paper-'+esc(p.paper)+' rule-'+esc(p.rule)+' font-'+esc(prefs.font)+illuminationPaper(illumination)+'" style="--diary-size:'+prefs.size+'px;--diary-spacing:'+prefs.spacing+';--diary-ink:'+esc(p.paper==='dark'&&prefs.ink==='#382e2a'?'#f7f0dc':prefs.ink)+illuminationVars(illumination)+'"><div class="rb-page-date"><strong>'+esc(dateLabel(e.date))+'</strong></div>'+'<form data-book-writing><div class="rb-diary-writing-field"><input aria-label="Diary entry title" name="title" value="'+esc(e.title)+'" placeholder="'+(emptyEntry?'Give this memory a title':'')+'" maxlength="160" data-private-dictation data-no-quick-delete></div><div class="rb-diary-writing-field" data-book-writing-surface>'+(illuminatePage(illumination,pageIndex)?'<div class="rb-illuminated-body'+(splitIlluminatedText(p.text).letter?' has-letter':'')+'" data-illuminated-body>':'')+'<textarea aria-label="Diary entry" name="text" data-private-dictation data-no-quick-delete rows="10" placeholder="'+esc(prompt)+'">'+esc(p.text)+'</textarea>'+(illuminatePage(illumination,pageIndex)?illuminatedBodyMarkup(p.text,illumination)+'</div>':'')+
     '<div class="rb-book-ink-panel" '+(!p.ink&&!(disclosures.get('navigation')&&disclosures.get('handwriting'))?'hidden':'')+'><canvas data-book-ink tabindex="0" aria-label="Draw or handwrite with a stylus, touch or mouse"></canvas></div></div></form>'+
     '<section class="rb-book-media">'+p.media.map(m=>m.type.startsWith('image/')?frame(m):'<div class="rb-book-attachment"><button data-book-open-media="'+m.id+'">'+esc(m.type.startsWith('audio/')?'▶ Play '+m.name:m.name)+'</button><span data-book-audio="'+m.id+'"></span><small>'+(m.cloud?'Private Drive copy':'Saved locally')+'</small></div>').join('')+'</section>'+
     '</article></div></div>';
@@ -644,7 +694,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   const sheet=document.createElement('div');sheet.className='rb-diary-print font-'+prefs.font;sheet.style.setProperty('--diary-size',prefs.size+'px');sheet.style.setProperty('--diary-spacing',prefs.spacing);sheet.style.setProperty('--diary-ink',prefs.ink);sheet.setAttribute('aria-hidden','true');
   const printUrls=[];
   for(const p of e.pages){const article=document.createElement('article');article.className='paper-'+p.paper+' rule-'+p.rule;
-   const h=document.createElement('h2');h.textContent=e.title||'Diary entry';const date=document.createElement('p');date.textContent=dateLabel(e.date);const text=document.createElement('p');text.className='rb-print-text';text.textContent=p.text;article.append(h,date,text);
+   const h=document.createElement('h2');h.textContent=e.title||'Diary entry';const date=document.createElement('p');date.textContent=dateLabel(e.date);const text=document.createElement('p');text.className='rb-print-text';const setting=effectiveIllumination(prefs,e);if(illuminatePage(setting,e.pages.indexOf(p)))text.innerHTML=illuminatedBody(p.text,setting);else text.textContent=p.text;article.append(h,date,text);
    for(const m of p.media.filter(x=>x.type.startsWith('image/')))try{const blob=await getFile(m);const img=document.createElement('img'),u=URL.createObjectURL(blob);printUrls.push(u);img.src=u;article.append(img);if(m.caption){const cap=document.createElement('p');cap.textContent=m.caption;article.append(cap);}await img.decode().catch(()=>{});}catch{const miss=document.createElement('p');miss.textContent='Photo unavailable on this device';article.append(miss);}
    if(p.ink)try{const blob=await getFile(p.ink),strokes=JSON.parse(await blob.text()),c=document.createElement('canvas');c.width=800;c.height=250;for(const s of strokes)drawInkStroke(c.getContext('2d'),s,c.width,c.height);article.append(c);}catch{}
    sheet.append(article);
@@ -659,12 +709,12 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
  function illuminationPreview(){
   const v=illuminationInherit?normalizeIllumination(prefs.illumination):illuminationDraft;
   const sample={title:'A moment to remember',pages:[{text:'Today the sunlight fell across the kitchen table. I paused to enjoy a quiet cup of tea and the beautiful ordinariness of the morning.'}]};
-  return '<div class="rb-illumination-preview'+illuminationPaper(v)+' paper-'+esc(page()?.paper||prefs.paper)+'" style="'+illuminationVars(v).slice(1)+'"><div class="rb-illumination-preview-heading"><small>Sample diary page</small>'+illuminationBadge(sample,0,v)+'</div><h3>A moment to remember</h3><p>'+esc(sample.pages[0].text)+'</p></div>';
+  return '<div class="rb-illumination-preview'+illuminationPaper(v)+' paper-'+esc(page()?.paper||prefs.paper)+'" style="'+illuminationVars(v).slice(1)+'"><div class="rb-illumination-preview-heading"><small>Sample diary page</small></div><h3>A moment to remember</h3><p class="rb-illumination-preview-body">'+illuminatedBody(sample.pages[0].text,v)+'</p></div>';
  }
  function illuminationForm(){
   const currentEntry=current(),v=illuminationInherit?normalizeIllumination(prefs.illumination):illuminationDraft;
   const choices=Object.fromEntries(Object.entries(illuminationStyles).map(([id,s])=>[id,s.name]));
-  return '<article class="rb-sheet rb-illumination-settings"><h2>Illumination style</h2><p>Give your diary a little of the art of historic manuscripts. Your writing and original paper choices stay intact.</p><form data-book-illumination><label>Apply to<select name="scope">'+selectOptions(currentEntry?{diary:'Entire diary',entry:'This entry only'}:{diary:'Entire diary'},illuminationScope)+'</select></label>'+(illuminationScope==='entry'?'<label class="rb-book-check"><input name="inherit" type="checkbox" '+(illuminationInherit?'checked':'')+'> Use the diary-wide style</label>':'')+'<fieldset '+(illuminationInherit?'disabled':'')+'><legend>Choose a style</legend><label>Artwork<select name="style">'+selectOptions(choices,v.style)+'</select></label><p data-illumination-description>'+esc(illuminationStyles[v.style].description)+'</p><label>Decorative paper<select name="paper">'+selectOptions({none:'Keep original paper',...Object.fromEntries(Object.entries(illuminationStyles).filter(([id])=>id!=='off').map(([id,s])=>[id,s.name]))},v.paper)+'</select></label><label>Show the illuminated initial<select name="frequency">'+selectOptions({entry:'First page of each entry',page:'Every written page'},v.frequency)+'</select></label><small>Ringbound uses one entry across one or more pages. Choose whether to decorate its opening page or each written page. Off removes the initial but keeps your chosen decorative paper.</small></fieldset><div data-illumination-preview>'+illuminationPreview()+'</div><div class="rb-illumination-actions"><button type="submit">Apply style</button><button type="button" data-book="cancel-illumination">Cancel</button></div></form></article>';
+  return '<article class="rb-sheet rb-illumination-settings"><h2>Illumination style</h2><p>Give your diary a little of the art of historic manuscripts. The illuminated opening letter flows into the first paragraph. Tap the writing to edit normally; the artwork returns when you leave the field. Your original text and paper choices stay intact.</p><form data-book-illumination><label>Apply to<select name="scope">'+selectOptions(currentEntry?{diary:'Entire diary',entry:'This entry only'}:{diary:'Entire diary'},illuminationScope)+'</select></label>'+(illuminationScope==='entry'?'<label class="rb-book-check"><input name="inherit" type="checkbox" '+(illuminationInherit?'checked':'')+'> Use the diary-wide style</label>':'')+'<fieldset '+(illuminationInherit?'disabled':'')+'><legend>Choose a style</legend><label>Artwork<select name="style">'+selectOptions(choices,v.style)+'</select></label><p data-illumination-description>'+esc(illuminationStyles[v.style].description)+'</p><label>Decorative paper<select name="paper">'+selectOptions({none:'Keep original paper',...Object.fromEntries(Object.entries(illuminationStyles).filter(([id])=>id!=='off').map(([id,s])=>[id,s.name]))},v.paper)+'</select></label><label>Show the illuminated initial<select name="frequency">'+selectOptions({entry:'First page of each entry',page:'Every written page'},v.frequency)+'</select></label><small>Ringbound uses one entry across one or more pages. Choose whether to decorate its opening page or each written page. Off removes the initial but keeps your chosen decorative paper.</small></fieldset><div data-illumination-preview>'+illuminationPreview()+'</div><div class="rb-illumination-actions"><button type="submit">Apply style</button><button type="button" data-book="cancel-illumination">Cancel</button></div></form></article>';
  }
  function resetIlluminationDraft(scope){
   illuminationScope=scope==='entry'&&current()?'entry':'diary';
@@ -683,10 +733,10 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   form.querySelector('[data-illumination-preview]').innerHTML=illuminationPreview();
  }
  function refreshIlluminatedLetter(root){
-  const badge=root.querySelector('[data-illumination-initial]');if(!badge)return;
-  const setting=effectiveIllumination(prefs,current()),letter=illuminatedLetter(current(),pageIndex,setting);
-  badge.style.visibility=letter?'visible':'hidden';
-  badge.innerHTML=initialArtwork(setting.style,letter);
+  const body=root.querySelector('[data-illuminated-body]'),reading=body?.querySelector('[data-illuminated-reading]');if(!reading)return;
+  const setting=effectiveIllumination(prefs,current()),text=page()?.text||'',active=!!splitIlluminatedText(text).letter;
+  reading.hidden=!active;body.classList.toggle('has-letter',active);
+  reading.innerHTML=active?illuminatedBody(text,setting):'';
  }
  async function action(name){
   setTimer();finishWritingEdit();const menu=rootNow?.querySelector('.rb-book-menu');if(menu&&!['record-voice','backup-media','retry-personalisation','undo','redo','add-page','duplicate-page','page-up','page-down','remove-page','remove-entry','save'].includes(name))menu.open=false;
@@ -747,7 +797,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   if(rootNow!==root||!root?.querySelector('.rb-book-cover.rb-opening'))finishCoverAnimation();
   rootNow=root;if(!root)return;binding?.abort();binding=new AbortController();const signal=binding.signal;
   cleanupUrls();void hydrate(root);bindInk(root,signal);
-  const writing=root.querySelector('[data-book-writing] textarea');const sizeWriting=()=>{if(!writing?.isConnected)return;writing.style.height='auto';writing.style.height=Math.max(writing.scrollHeight,parseFloat(getComputedStyle(writing).minHeight)||0)+'px';};if(writing){sizeWriting();writing.addEventListener('input',sizeWriting,{signal});window.addEventListener('resize',sizeWriting,{signal});document.fonts?.ready.then(sizeWriting);}
+  const writing=root.querySelector('[data-book-writing] textarea');const sizeWriting=()=>{if(!writing?.isConnected)return;writing.style.height='auto';writing.style.height=Math.max(writing.scrollHeight,parseFloat(getComputedStyle(writing).minHeight)||0)+'px';};if(writing){sizeWriting();writing.addEventListener('input',sizeWriting,{signal});writing.addEventListener('focus',sizeWriting,{signal});window.addEventListener('resize',sizeWriting,{signal});document.fonts?.ready.then(sizeWriting);}
   // Native details toggle notifications are deferred. Close the preceding
   // settings section at the next click, before the new summary opens, so an
   // older notification cannot close the newly selected section.
@@ -776,7 +826,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    if(ev.target.closest('[data-book-prefs]')){if(ev.target.matches('[name=title],[name=coverName],[name=coverInk],[name=coverFont],[name=paper],[name=rule],[name=ribbon],[name=font],[name=size],[name=spacing],[name=ink],[name=penTool],[name=penInk],[name=penSize],[name=prompts]'))updateLettering(ev.target.closest('form'));return;}
    if(ev.target.matches('[data-book-writing-pref]')){updateWritingPreference(ev.target);return;}
    const e=current();if(!key||!e)return;setTimer();
-   if(ev.target.matches('[data-book-writing] [name=title]')){if(!editBaseline)editBaseline=clone(e);e.title=ev.target.value;if(ev.target.value.trim())dismissInspiration(root);refreshIlluminatedLetter(root);enqueueWrite();}
+   if(ev.target.matches('[data-book-writing] [name=title]')){if(!editBaseline)editBaseline=clone(e);e.title=ev.target.value;if(ev.target.value.trim())dismissInspiration(root);enqueueWrite();}
    else if(ev.target.matches('[data-book-writing] [name=text]')){if(!editBaseline)editBaseline=clone(e);page().text=ev.target.value;if(ev.target.value.trim())dismissInspiration(root);refreshIlluminatedLetter(root);enqueueWrite();}
    else if(ev.target.matches('[data-book-caption]')){const ref=page().media.find(x=>x.id===ev.target.dataset.bookCaption);if(ref){ref.caption=ev.target.value;enqueueWrite();}}
   },{signal});

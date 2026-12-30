@@ -38,7 +38,7 @@ async function bundle(options){
 await bundle({entryPoints:['sdk.js'],outfile:'_site/supabase-client.js',bundle:true,format:'esm',platform:'browser',minify:true});
 await bundle({entryPoints:['travel-document-extractor.js'],outfile:'_site/travel-extractor.js',bundle:true,format:'esm',platform:'browser',minify:true});
 await bundle({entryPoints:['survey-qr.js'],outfile:'_site/survey-qr.js',bundle:true,format:'esm',platform:'browser',minify:true,banner:{js:'/*! QR Code Generator: copyright 2009 Kazuhiko Arase, MIT. See THIRD_PARTY_SURVEY_QR.md. */'}});
-await bundle({entryPoints:['writing-proofreader-worker.js'],outfile:'_site/writing-proofreader-runtime.js',bundle:true,format:'esm',platform:'browser',minify:true,loader:{'.aff':'text','.dic':'text'}});
+await bundle({entryPoints:['writing-proofreader-worker.js'],outfile:'_site/writing-proofreader-runtime.js',bundle:true,format:'esm',platform:'browser',minify:true,loader:{'.aff':'text','.dic':'text'},banner:{js:'/*! British English spelling: SCOWL copyright 2000-2018 Kevin Atkinson; UKACD copyright (c) J Ross Beresford 1993-1999. Complete licences and attribution: third-party-notices.txt. */'}});
 await bundle({entryPoints:['local-speech-worker.mjs'],outfile:'_site/speech/runtime-worker.mjs',bundle:true,format:'esm',platform:'browser',minify:true});
 // Only the generated output directory is removed, never source or notebook storage.
 await rm('_site',{recursive:true,force:true});
