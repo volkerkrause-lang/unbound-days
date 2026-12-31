@@ -30,7 +30,7 @@ const recipes=[recipe('fixture-one','Fixture alpha',image),recipe('fixture-two',
 const item={id:'fixture-meal',recipeId:'fixture-one',date:'2026-12-30',title:'Fixture scheduled meal',servings:2};
 async function device(width,height,initial,account=uid,identity='fixture-google-one'){
  const user={id:account,email:'cookbook-fixture@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
- const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+ const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
  const key='unbound-days-v1-account-'+account;
  const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<1200,serviceWorkers:'block',reducedMotion:'reduce'});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());

@@ -4,7 +4,7 @@ const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/');
 const A='00000000-0000-4000-8000-000000000081',B='00000000-0000-4000-8000-000000000082',scope=id=>id?'unbound-days-v1-account-'+id:'unbound-days-v1';
 const sessionKey='sb-msgitgnzgfrsaxgklohy-auth-token';
 const users=Object.fromEntries([A,B].map((id,i)=>[id,{id,email:'photo-test-'+i+'@example.test',app_metadata:{provider:'email',providers:['email']},user_metadata:{},aud:'authenticated',created_at:'2026-01-01T00:00:00Z'}]));
-const session=id=>({access_token:'synthetic.access.'+(id===A?'alpha':'beta'),refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:users[id]});
+const session=id=>({access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:id})).replace(/=+$/,'')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:users[id]});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const [name,width,height] of [['phone',390,844],['ipad',834,1194],['desktop',1440,1000]]){

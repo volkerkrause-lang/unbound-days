@@ -15,7 +15,7 @@ test('unified application library preserves all routes and original artwork',()=
  assert.equal(templates.availableApplications.filter(tool=>tool.picture).length,18);
  assert.equal(new Set(templates.availableApplications.map(tool=>tool.picture)).size,18);
  assert.deepEqual(templates.plannerCategories.map(c=>c.title),['Food & Cooking','Home & Garden','Travel','Finances','Health & Fitness','Learning','Planning & Projects']);
- const html=vm.runInContext('plannerCatalogue()',c);
+ const html=vm.runInContext('Object.values(plannerCatalogue()).join("")',c);
  assert.equal((html.match(/data-library-open=/g)||[]).length,18);
  for(const tool of templates.availableApplications){
   assert.ok(html.includes('data-library-open="'+tool.id+'"'));
@@ -43,7 +43,7 @@ test('personalisation validates IDs, retains order, and sorts without changing n
  assert.deepEqual(Array.from(vm.runInContext('getLibraryPreferences().favourites',c)),['verdant']);
  assert.deepEqual(Array.from(vm.runInContext('getLibraryPreferences().recent',c)),['gym','verdant']);
  assert.equal(vm.runInContext("libraryApplications('',null,getLibraryPreferences())[0].id",c),'gym');
- const html=vm.runInContext('plannerCatalogue()',c);assert.match(html,/My Favourites/);assert.match(html,/Recently Used/);
+ const html=vm.runInContext('Object.values(plannerCatalogue()).join("")',c);assert.match(html,/My Favourites/);assert.match(html,/Recently Used/);
  assert.equal(JSON.stringify(entries),before);
 });
 
@@ -64,8 +64,9 @@ test('all eighteen illustrated applications retain their dedicated routes',()=>{
  for(const [id,asset] of Object.entries({custom:'build-your-own',meditation:'meditation','reading-room':'reading-room','shared-notes':'shared-notes','survey-studio':'survey-studio'}))assert.equal(templates.applicationRegistry.find(t=>t.id===id).picture,'./assets/planner-art/'+asset+'.webp?art=20261230');
 });
 test('preferences reject unknown and duplicated IDs as well as malformed values',()=>{
- assert.deepEqual(templates.libraryPreferences({favourites:['none','gym','gym'],recent:['gym',null],sort:'bad',savedOpen:1}),{favourites:['gym'],recent:['gym'],sort:'alphabetical',savedOpen:false});
- assert.deepEqual(templates.libraryPreferences(null),{favourites:[],recent:[],sort:'alphabetical',savedOpen:false});
+ assert.deepEqual(templates.libraryPreferences({favourites:['none','gym','gym'],recent:['gym',null],sort:'bad',savedOpen:1}),{favourites:['gym'],recent:['gym'],sort:'alphabetical',savedOpen:false,controlsOpen:true});
+ assert.equal(templates.libraryPreferences({controlsOpen:false}).controlsOpen,false);
+ assert.deepEqual(templates.libraryPreferences(null),{favourites:[],recent:[],sort:'alphabetical',savedOpen:false,controlsOpen:true});
 });
 test('search and category filters never alter legacy notebook content',()=>{
  const c=harness({'form:old:type':'normal-day','form:old:flow-context':'Keep'});

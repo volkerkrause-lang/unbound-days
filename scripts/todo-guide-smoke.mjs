@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import {TODO_GUIDE_CUES,TODO_GUIDE_AUDIO} from '../feature-help.js';
 const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const mock=process.env.TODO_GUIDE_MOCK==='1';
-const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio']});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio']});
 try{
  for(const [width,height] of [[320,720],[390,844],[844,390],[834,1194],[1194,834],[1440,1000]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,reducedMotion:'reduce',serviceWorkers:mock?'block':'allow'}),errors=[];

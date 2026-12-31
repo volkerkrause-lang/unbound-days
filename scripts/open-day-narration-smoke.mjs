@@ -6,7 +6,7 @@ import {assertRitualHelpGeometry,assertRitualHelpClosed,assertRitualGuideTarget}
 const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['small-phone',320,720,true],['phone',390,844,true],['phone-landscape',844,390,true]]){
   if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio',...(process.env.CHROMIUM_EXECUTABLE_PATH&&process.platform==='linux'?['--no-zygote','--single-process']:[])]});
   try{
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,timezoneId:'Europe/London',reducedMotion:process.env.UNBOUND_TEST_MOTION||'reduce',serviceWorkers:'allow'});
   page.setDefaultTimeout(20000);

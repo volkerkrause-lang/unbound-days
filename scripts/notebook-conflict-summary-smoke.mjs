@@ -6,7 +6,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:!!proxy,hasTouch:true,reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const user={id:'00000000-0000-4000-8000-000000000042',email:'conflict@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated'};
- const token={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user};
+ const token={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user};
  const key='unbound-days-v1-account-'+user.id;
  const empty=()=>({version:1,events:[],tasks:[],notes:[],collections:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[],selectedCalendars:[],ink:'#313a41'}});
  const base={...empty(),entries:{private:'Prior writing','form:private-demo:name':'Old name'},settings:{...empty().settings,navigationOrder:['calendar','goals','tasks','launchpad']}};

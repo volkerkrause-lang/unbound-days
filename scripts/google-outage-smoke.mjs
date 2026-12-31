@@ -18,7 +18,7 @@ try{
   let remoteEvent=event,patches=0,tasksReads=0;
   await page.addInitScript(({key,sessionKey,user,expired})=>{
    const expiry=Math.floor(Date.now()/1000)+(expired?-3600:3600);
-   localStorage.setItem(sessionKey,JSON.stringify({access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:expiry,user}));
+   localStorage.setItem(sessionKey,JSON.stringify({access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:expiry,user}));
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'synthetic-note':'Do not lose this notebook'},ink:{},trash:[],bookmarks:[],googleCacheAccount:'google-one',settings:{favorites:[],selectedCalendars:['primary'],defaultCalendar:'primary',backupProvider:'dropbox'}}));
    localStorage.setItem(key+'-backup-onboarding','deferred');
   },{key,sessionKey,user,expired});

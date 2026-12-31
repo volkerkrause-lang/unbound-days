@@ -565,3 +565,15 @@
 .ritual-demo-countdowns:not(:empty){margin-top:.45rem;padding:.45rem .55rem;background:#fff8e6;border:1px solid #b88c4055;border-radius:8px;color:#725422;font-size:.77rem}
 .ritual-demo-countdowns div{display:flex;gap:.5rem;align-items:baseline;margin-top:.25rem}.ritual-demo-countdowns b{white-space:nowrap;color:#8d5e13}
 .ritual-demo-feedback{font-size:.8rem;color:#69522f}
+
+/* The guide is a discreet control below the illustration, not over it. */
+.day-ritual-sheet>.ritual-guide-link{display:flex;justify-content:flex-end;margin:3px 0 5px;padding:0 2px}
+#modal .ritual-guide-link .feature-help-trigger{
+ min-height:44px;gap:5px;padding:4px 8px;border-radius:7px;
+ background:#fffaf0;color:#4d6255;border:1px solid #c8c0ae;
+ box-shadow:none;font:600 12px/1.25 var(--ui)
+}
+#modal .ritual-guide-link .feature-help-trigger svg{width:18px;height:18px}
+#modal .ritual-guide-link .feature-help-trigger:hover,#modal .ritual-guide-link .feature-help-trigger[aria-expanded=true]{background:#ede9de;color:#344d40}
+#modal .evening-sheet .ritual-guide-link .feature-help-trigger{background:#f6f0e6;color:#344763;border-color:#c3c4d0;box-shadow:none}
+#modal .evening-sheet .ritual-guide-link .feature-help-trigger:hover,#modal .evening-sheet .ritual-guide-link .feature-help-trigger[aria-expanded=true]{background:#e4e8f0;color:#263a57}

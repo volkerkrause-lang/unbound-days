@@ -5,7 +5,7 @@ const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const key='unbound-days-v1-account-'+id,otherKey='unbound-days-v1-account-'+other;
 const user={id,email:'delete-fixture@example.test',app_metadata:{provider:'email',providers:['email']},user_metadata:{},aud:'authenticated',created_at:'2026-01-01T00:00:00Z'};
-const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 const notebook={version:1,events:[],tasks:[],notes:[],habits:[],entries:{'synthetic-note':'Only a test'},ink:{},trash:[],bookmarks:[],settings:{favorites:[],selectedCalendars:[],ink:'#313a41'}};
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{

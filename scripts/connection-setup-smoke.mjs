@@ -18,7 +18,7 @@ try{
   let starts=[],refreshes=0,googleReads=0,driveCalls=0,callback='consent-denied';
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(name,e.message);});page.on('dialog',d=>d.accept());
   await page.addInitScript(({key,sessionKey,user})=>{
-   if(!localStorage.getItem(sessionKey))localStorage.setItem(sessionKey,JSON.stringify({access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));
+   if(!localStorage.getItem(sessionKey))localStorage.setItem(sessionKey,JSON.stringify({access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'synthetic-writing':'Keep this writing'},ink:{},trash:[],bookmarks:[],settings:{favorites:[],selectedCalendars:['primary'],defaultCalendar:'primary',backupProvider:'dropbox'}}));
   },{key,sessionKey,user});
   await page.route('**/*',async r=>{

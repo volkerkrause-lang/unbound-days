@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/').origin;
 const id='00000000-0000-4000-8000-000000000043', other='00000000-0000-4000-8000-000000000044';
 const user=uid=>({id:uid,email:'fixture@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{},created_at:'2026-01-01T00:00:00Z'});
-const session=(uid,expired)=>({access_token:'synthetic.cached.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+(expired?-3600:3600),user:user(uid)});
+const session=(uid,expired)=>({access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:uid})).replace(/=+$/,'')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+(expired?-3600:3600),user:user(uid)});
 const storageKey='unbound-days-v1-account-'+id,sessionKey='sb-msgitgnzgfrsaxgklohy-auth-token';
 const book=(title)=>({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'private-fixture':title},ink:{},trash:[],bookmarks:[],settings:{cover:0,owner:title,favorites:[],selectedCalendars:[]}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});

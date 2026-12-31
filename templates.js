@@ -1421,7 +1421,7 @@ export function libraryPreferences(value) {
   const ids=new Set(availableApplications.map(tool=>tool.id));
   const clean=list=>Array.isArray(list)?[...new Set(list.filter(id=>ids.has(id)))]:[];
   return {favourites:clean(value?.favourites), recent:clean(value?.recent),
-    sort:value?.sort==='recent'?'recent':'alphabetical', savedOpen:value?.savedOpen===true};
+    sort:value?.sort==='recent'?'recent':'alphabetical', savedOpen:value?.savedOpen===true, controlsOpen:value?.controlsOpen!==false};
 }
 export function libraryApplications(query='', category=null, preferences={}) {
   const prefs=libraryPreferences(preferences);

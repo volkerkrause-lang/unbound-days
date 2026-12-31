@@ -8,7 +8,7 @@ import {privateMediaAccount,sha256,privateMediaKey} from '../private-media.js';
 const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/').origin;
 const uid='00000000-0000-4000-8000-000000000051';
 const user={id:uid,email:'pilot@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
-const session={access_token:'synthetic.pilot.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 const notebookKey='unbound-days-v1-account-'+uid;
 const db=new PGlite();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});

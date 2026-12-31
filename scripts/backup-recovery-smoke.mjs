@@ -12,7 +12,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 const uid='00000000-0000-4000-8000-000000000042',key='unbound-days-v1-account-'+uid;
 const sessionKey='sb-msgitgnzgfrsaxgklohy-auth-token';
 const user={id:uid,email:'synthetic@example.test',app_metadata:{provider:'google',providers:['google']},user_metadata:{},aud:'authenticated',created_at:'2026-01-01T00:00:00Z'};
-const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 const blank=()=>({version:1,events:[],tasks:[],notes:[],collections:[],habits:[],travel:{trips:[],bookings:[],activities:[],ideaLinks:[],checklists:[],budgetEntries:[],attachments:[]},entries:{},ink:{},trash:[],bookmarks:[],settings:{cover:0,coverYear:2026,ink:'#313a41',favorites:[],selectedCalendars:[],backupProvider:'google',taskLists:[],navigationOrder:['calendar','goals','tasks','launchpad']},cachedGoogle:[],googleCalendars:[]});
 const first={...blank(),entries:{writing:'Synthetic note'},tasks:[{id:'task1',title:'Keep me',done:false}],ink:{'day:2026-12-20:ink':[{tool:'pen',color:'#000000',size:2,points:[{x:.1,y:.2},{x:.6,y:.7}]}]}};
 let remote={data:storedContent(cloudContent(first)),revision:1};

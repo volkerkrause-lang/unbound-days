@@ -12,7 +12,7 @@ try{
    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await context.addInitScript(({signedIn,key,sessionKey,user})=>{
     localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
-    if(signedIn){localStorage.setItem(sessionKey,JSON.stringify({access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));
+    if(signedIn){localStorage.setItem(sessionKey,JSON.stringify({access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));
     localStorage.setItem(key,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'sample-note':'Fictional content'},ink:{},trash:[],bookmarks:[],settings:{favorites:[],selectedCalendars:[]}}));}
    },{signedIn,key,sessionKey,user});
    await page.route('**/*',async r=>{

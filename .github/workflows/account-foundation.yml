@@ -68,6 +68,8 @@ jobs:
           run_check "Restore confirmation concurrent update" env RESTORE_SCENARIO=before-confirm node scripts/restore-concurrency-smoke.mjs
           run_check "Restore transactional concurrent update" env RESTORE_SCENARIO=during-cas node scripts/restore-concurrency-smoke.mjs
           run_check "Legacy account import recovery and ownership" node scripts/account-import-recovery-smoke.mjs
+          run_check "Notebook session switch before SDK write" node scripts/notebook-session-switch-smoke.mjs
+          run_check "Compact To-Do and guide controls" node scripts/todo-compact-guide-smoke.mjs
           run_check "Private Drive backup and restore UI" node scripts/private-backup-browser-smoke.mjs
           run_check "Legacy backup conflict recovery" node scripts/legacy-backup-review-smoke.mjs
           run_check "First-run Google and storage connections" npm run test:browser:connections

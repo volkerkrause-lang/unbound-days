@@ -7,7 +7,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 const account='synthetic-google',userId='00000000-0000-4000-8000-000000000042',storageKey='unbound-days-v1-account-'+userId;
 const user={id:userId,email:'synthetic-account@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated'};
 const today='2026-12-07',tomorrow='2026-12-08',fixedTime=new Date(today+'T12:00:00Z');
-const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',expires_at:Math.floor(+fixedTime/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',expires_at:Math.floor(+fixedTime/1000)+3600,user};
 const blank=()=>({version:1,events:[],tasks:[],notes:[],collections:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],settings:{favorites:[],selectedCalendars:[],ink:'#313a41',cover:0}});
 const main='google-main',googleKey=`gt:${account}:${main}`,other='google-other';
 const notebookTitle='Book the example experience',googleTitle='Call the example office',phoneTitle='Notebook task added on phone';
@@ -33,6 +33,8 @@ async function profile(width,startsWithNotebookTask,seed){
    if(path==='/rest/v1/profiles')return json({role:'user'});
    if(path==='/rest/v1/notebooks'&&u.searchParams.get('select')==='revision,tasks:data->tasks')return json([{revision,tasks:cloud.tasks}]);
    if(path==='/rest/v1/notebooks')return json([{revision,...(u.searchParams.get('select')==='revision'?{}:{data:cloud})}]);
+   // This fixture models the pre-incremental server. It must explicitly reject unsupported RPCs; an aborted connection would represent a different failure.
+   if(path==='/rest/v1/rpc/read_learning_changes'||path==='/rest/v1/rpc/patch_learning_records')return json({code:'PGRST202',message:'Synthetic older server: RPC not found'},404);
    if(path==='/rest/v1/rpc/save_notebook'){
     const body=route.request().postDataJSON();
     if(body.p_expected_revision!==revision)return json({message:'revision_conflict'},409);

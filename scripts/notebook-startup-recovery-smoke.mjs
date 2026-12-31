@@ -8,7 +8,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 const bad='{"version":1,"notes":[';
 const mirror={version:1,events:[],tasks:[],notes:[],entries:{},ink:{},settings:{cover:0,owner:'Recovered example'},savedAt:'2026-12-02T12:00:00Z'};
 const user={id:'00000000-0000-4000-8000-000000000043',email:'startup@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
-const session={access_token:'synthetic.startup.token',refresh_token:'synthetic-test',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-test',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 try{
  for(const [name,width,alternates] of [['desktop',1366,true],['Android phone',390,true],['unreadable',390,false],['signed-in recovery',390,false]]){
   const page=await browser.newPage({viewport:{width,height:844},hasTouch:width===390,serviceWorkers:'block',ignoreHTTPSErrors:!!proxy,acceptDownloads:true});

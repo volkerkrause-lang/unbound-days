@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4218/';
 const id='00000000-0000-4000-8000-000000000042',key='unbound-days-v1-account-'+id;
 const user={id,email:'synthetic@example.test',app_metadata:{provider:'google',providers:['google']},user_metadata:{},aud:'authenticated',created_at:'2026-01-01T00:00:00Z'};
-const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 const seed={version:1,events:[{id:'local-birthday',title:"Avery's birthday",date:'2026-01-15',repeat:'yearly',time:'',endTime:'',category:'personal'}],tasks:[],notes:[],habits:[],entries:{},ink:{},trash:[],bookmarks:[],cachedGoogle:[],googleCalendars:[],settings:{cover:0,favorites:[],selectedCalendars:['primary'],defaultCalendar:'primary'}};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{

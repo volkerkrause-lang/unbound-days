@@ -7,7 +7,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 try{
  for(const [name,width,height] of [['phone',390,844],['phone-landscape',844,390],['ipad',834,1194],['ipad-landscape',1194,834],['desktop',1440,1000]]){
   const user={id:'00000000-0000-4000-8000-000000000071',email:'beta-fixture@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{},created_at:new Date().toISOString(),email_confirmed_at:new Date().toISOString()};
-  const session={access_token:'synthetic.beta.token',refresh_token:'synthetic-beta-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+  const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-beta-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
   const key='unbound-days-v1-account-'+user.id, taskTitle='Synthetic first-day task';
   const context=await browser.newContext({viewport:{width,height},hasTouch:width<1200,reducedMotion:'reduce',timezoneId:'Europe/London',serviceWorkers:'block',acceptDownloads:true});
   const page=await context.newPage(),errors=[],external=new Set();page.on('pageerror',e=>errors.push(e.message));

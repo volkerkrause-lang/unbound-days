@@ -12,7 +12,8 @@ export async function assertRitualHelpGeometry(sheet,width,height,playing=false)
    scrollWidth:dialog.scrollWidth,clientWidth:dialog.clientWidth,headerScroll:dialog.querySelector('.modal-head').scrollWidth,headerWidth:dialog.querySelector('.modal-head').clientWidth};
  });
  assert.ok(result.trigger&&result.help&&result.main,JSON.stringify(result));
- assert.ok(result.hero.right-result.trigger.right<45,'help trigger is on the right of the ritual hero');
+ assert.ok(result.hero.right-result.trigger.right<45,'help trigger is aligned below the right edge of the ritual hero');
+ assert.ok(result.trigger.top>=result.hero.bottom-1,'help trigger never overlays the illustration');
  assert.equal(result.position,'static','help is part of normal notebook layout');
  assert.equal(result.role,'region');assert.equal(result.popover,false);assert.equal(result.scrims,0);assert.equal(result.expanded,'true');
  assert.ok(result.scrollWidth<=result.clientWidth+2,'no horizontal overflow');

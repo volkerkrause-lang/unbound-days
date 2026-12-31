@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 const origin=new URL(process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173').origin;
 const user={id:'00000000-0000-4000-8000-000000000042',email:'continuity@example.test',aud:'authenticated',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
-const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 const key='budget:qa:data';
 const budget={version:1,active:'2026-11',months:{'2026-11':{name:'QA',categories:[{id:'bills',name:'Bills',kind:'expense',items:[{id:'bill',name:'Example payment',planned:3000,fixed:true,frequency:'Monthly'},{id:'delete-me',name:'Disposable example',planned:40,frequency:'One-off'}]}]}},goals:[],debts:[]};
 const db=new PGlite();

@@ -18,6 +18,17 @@ try{
   assert.equal(await cards.count(),18);assert.equal(await root.locator('.library-filter').count(),8);
   assert.equal(await root.locator('.library-tool-picture').count(),18);
   for(const id of ['custom','meditation','reading-room','shared-notes','survey-studio']){const image=root.locator('[data-library-open="'+id+'"] img');assert.match(await image.getAttribute('src'),/\?art=20261230$/);await image.scrollIntoViewIfNeeded();await image.evaluate(el=>el.decode());assert.deepEqual(await image.evaluate(el=>[el.naturalWidth,el.naturalHeight]),[480,480]);}
+  const browse=root.locator('[data-library-browse]'),heading=page.locator('.planning-guide-heading');
+  assert.equal(await heading.getByRole('heading',{name:'Planning Tools',exact:true}).count(),1);
+  assert.equal(await page.getByText('Explore your tools',{exact:true}).count(),0);
+  assert.equal(await page.locator('#notebook-content').count(),1);
+  assert.ok(await browse.evaluate(el=>el.open));
+  await browse.locator('summary').click();
+  assert.equal(await page.locator('#planner-search').isVisible(),false);
+  assert.equal(await root.locator('[data-planner-category=all]').isVisible(),false);
+  assert.equal(await cards.first().isVisible(),true);
+  await browse.locator('summary').click();
+  assert.equal(await page.locator('#planner-search').isVisible(),true);
   assert.equal(await root.locator('.library-shortcuts').count(),0);
   assert.equal(await page.locator('[data-library-saved]').getAttribute('open'),null);
   for(const tool of availableApplications.filter(t=>t.picture)){
@@ -50,6 +61,8 @@ try{
   await root.locator('[data-library-shortcut=verdant]').click();await page.locator('.verdant').waitFor();
   await page.getByRole('button',{name:'Back to Planning Tools',exact:true}).click();
   await page.locator('.library-shortcuts[aria-label="Recently Used"]').waitFor();
+  await browse.locator('summary').click();assert.equal(await root.locator('.library-shortcuts[aria-label="Recently Used"]').isVisible(),false);
+  await browse.locator('summary').click();assert.equal(await root.locator('.library-shortcuts[aria-label="Recently Used"]').isVisible(),true);
   await root.locator('[data-library-sort]').selectOption('recent');assert.equal(await cards.first().getAttribute('data-library-open'),'verdant');
   await page.locator('[data-library-saved]>summary').click();await page.locator('[data-planner-open=old]').click();await page.locator('.planner-table').waitFor();
   assert.ok(await page.locator('textarea').evaluateAll(els=>els.some(e=>e.value==='Original writing')));

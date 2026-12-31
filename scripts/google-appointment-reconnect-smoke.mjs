@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const userId='00000000-0000-4000-8000-000000000042',key='unbound-days-v1-account-'+userId;
 const user={id:userId,email:'synthetic-account@example.test',app_metadata:{provider:'google',providers:['google']},user_metadata:{},aud:'authenticated',created_at:'2026-01-01T00:00:00Z'};
-const session={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
+const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 const day='2026-12-20',id='google:primary:original-event';
 const original={id:'original-event',summary:'Synthetic theatre',start:{date:day},end:{date:'2026-12-21'},etag:'original-etag'};
 const cached={id,title:original.summary,date:day,lastDate:day,endDate:day,time:'',endTime:'',category:'personal',repeat:'none',google:{id:'original-event',calendar:'primary',etag:'original-etag'},location:'',notes:'',reminder:''};

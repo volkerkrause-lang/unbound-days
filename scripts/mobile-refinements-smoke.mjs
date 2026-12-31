@@ -41,7 +41,7 @@ try{
    const group=await cards.boundingBox();assert.ok(box.y>=group.y-1&&box.y+box.height<=group.y+60+1,`${type} phone controls stay in the reserved slot: ${JSON.stringify({box,group})}`);
    const overlap=(a,b)=>a.x<b.x+b.width-1&&b.x<a.x+a.width-1&&a.y<b.y+b.height-1&&b.y<a.y+a.height-1;
    const others=await page.locator('.task-entry-panel input[name=title],.task-entry-panel .primary,.task-entry-panel select:visible,.task-list-strip button:visible').evaluateAll(ns=>ns.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
-   assert.ok(others.every(r=>!overlap(box,r)),`${type} toolbar never covers another field, submit button or task menu`);
+   assert.ok(others.every(r=>!overlap(box,r)),`${type} toolbar never covers another field, submit button or task menu: ${JSON.stringify({box,overlaps:others.filter(r=>overlap(box,r)),field,panel})}`);
   }
   assert.equal(await page.locator('.shared-write-tools:visible').count(),1);
  }

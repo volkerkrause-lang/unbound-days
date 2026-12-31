@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 const user={id:'00000000-0000-4000-8000-000000000042',email:'planning@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated'};
-const token={access_token:'synthetic.access.token',refresh_token:'synthetic-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user};
+const token={access_token:'eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:user.id})).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')+'.synthetic',refresh_token:'synthetic-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user};
 const key='unbound-days-v1-account-'+user.id;
 const active='2026-12';
 const storedBudget=JSON.stringify({version:1,active,months:{[active]:{name:'My saved December budget',confirmed:true,mode:'simple',categories:[{id:'income',name:'Income',kind:'income',items:[{id:'salary',name:'Verified fixture',planned:9500}]}]}},goals:[],debts:[]});

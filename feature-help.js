@@ -219,7 +219,7 @@ const escapeText = input => String(input).replace(/[&<>"']/g, c=>({'&':'&amp;','
 export function featureHelpIcon(id, extraClass='', {inline=false,label=''}={}) {
   const item=helpContent[id];
   if(!item)return '';
-  return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" ${inline?'data-inline-feature-help':'aria-haspopup="dialog"'} aria-expanded="false">${label?`<span class="ritual-guide-label">${escapeText(label)}</span>`:''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></button>`;
+  return `<button type="button" class="feature-help-trigger ${escapeText(extraClass)}" data-feature-help="${escapeText(id)}" aria-label="Help: ${escapeText(item.title)}" ${inline?'data-inline-feature-help':'aria-haspopup="dialog"'} aria-expanded="false">${label?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" stroke-linejoin="round"/></svg><span class="ritual-guide-label">${escapeText(label)}</span>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg>`}</button>`;
 }
 // Only an explicitly chosen recording creates an Audio instance. All other
 // explanations retain the existing browser speech synthesis behaviour.
