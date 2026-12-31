@@ -1,7 +1,7 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.508';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.508';
-import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.508';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskSceneItems,tabletDeskItems} from './desk-presets.js?v=0.4.508';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.509';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.509';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.509';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskSceneItems,tabletDeskItems,deskPhotoFor,dedicatedDeskPhoto} from './desk-presets.js?v=0.4.509';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -224,7 +224,7 @@ body.desk-enabled .desk-button{touch-action:manipulation}
 document.head.append(style);
 const button=document.createElement('button');button.className='desk-button';button.textContent='Desk background';button.setAttribute('aria-label','Choose desk background');
 const menu=document.createElement('div');menu.className='desk-menu';menu.hidden=true;
-menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><details class="desk-sync-panel"><summary>Sync my desk photographs</summary><p>Enable on each device with the same Google account. Your photographs are combined via your own Google Drive and kept locally for offline use.</p><button type="button" data-desk-sync="run">Enable desk sync</button><button type="button" data-desk-sync="pause" hidden>Pause sync</button><button type="button" data-desk-sync="settings" hidden>Open Google settings</button><small role="status" data-desk-sync-status>Stored locally only.</small></details><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><div class="desk-choices" role="group" aria-label="Built-in desk photographs"></div><button data-desk="restore" hidden>Restore removed desks</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Built-in desks show only the tabletop in portrait, and realistic desk scenes in landscape.</small>`;
+menu.innerHTML=`<strong>Desk background</strong><button data-desk="upload">Choose your own photograph</button><details class="desk-sync-panel"><summary>Sync my desk photographs</summary><p>Enable on each device with the same Google account. Your photographs are combined via your own Google Drive and kept locally for offline use.</p><button type="button" data-desk-sync="run">Enable desk sync</button><button type="button" data-desk-sync="pause" hidden>Pause sync</button><button type="button" data-desk-sync="settings" hidden>Open Google settings</button><small role="status" data-desk-sync-status>Stored locally only.</small></details><section class="desk-personal" hidden><h3>My photographs</h3><div class="desk-personal-choices" role="group" aria-label="Saved desk photographs"></div><small>Saved on this device for reuse.</small></section><div class="desk-choices" role="group" aria-label="Built-in desk photographs"></div><button data-desk="restore" hidden>Restore removed desks</button>${aiPhotoButton('data-desk="ai"')}<button data-desk="none">No background</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Kyoto and Traveller’s Desk use separate photographs for portrait and landscape.</small>`;
 document.body.append(button,menu);
 const photoDialog=document.createElement('dialog');photoDialog.className='desk-photo-dialog';
 photoDialog.setAttribute('aria-labelledby','desk-photo-dialog-title');
@@ -259,7 +259,7 @@ const input=menu.querySelector('input[type=file]');
 const x={value:'50'},y={value:'50'};
 function setPosition(){document.body.style.setProperty('--desk-position','50% 50%');}
 setPosition();
-function apply(mode,blob){if(!isDeskMode(mode))mode='wood';mode=shownDesk(mode);if(mode!==activeMode){clearDeskPhoto();removeProps();for(const id of readyDeskPhotos.keys())if(id!==mode)readyDeskPhotos.delete(id);}activeMode=mode;const preset=deskPreset(mode);document.body.classList.toggle('desk-preset',!!preset);if(preset){document.body.dataset.deskPreset=preset.id;document.body.style.setProperty('--desk-surface',`url("${preset.surface}")`);document.body.style.setProperty('--desk-surface-colour',preset.colour);document.body.style.setProperty('--desk-surface-ink',preset.ink);}else{delete document.body.dataset.deskPreset;for(const name of ['--desk-surface','--desk-surface-colour','--desk-surface-ink'])document.body.style.removeProperty(name);}for(const el of menu.querySelectorAll('[data-desk]'))if(isDeskMode(el.dataset.desk))el.setAttribute('aria-pressed',String(el.dataset.desk===mode));scheduleProps();if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null;}if(mode!=='custom'||!blob)document.body.style.removeProperty('--desk-image');document.body.classList.toggle('desk-enabled',mode!=='none');document.body.classList.toggle('desk-custom',mode==='custom'&&!!blob);if(blob){imageURL=URL.createObjectURL(blob);document.body.style.setProperty('--desk-image',`url("${imageURL}")`);}try{if(deskScope){writePref(KEY,mode);localStorage.setItem(KEY,mode==='custom'?'wood':mode);}}catch{}if(mode==='wood')warmArtwork('./a_clean_warmly_lit_top_down_angled_overhead_stil.webp');else if(preset)warmArtwork(preset.surface);}
+function apply(mode,blob){if(!isDeskMode(mode))mode='wood';mode=shownDesk(mode);if(mode!==activeMode){clearDeskPhoto();removeProps();readyDeskPhotos.clear();}activeMode=mode;const preset=deskPreset(mode);document.body.classList.toggle('desk-preset',!!preset);if(preset){document.body.dataset.deskPreset=preset.id;document.body.style.setProperty('--desk-surface',`url("${preset.surface}")`);document.body.style.setProperty('--desk-surface-colour',preset.colour);document.body.style.setProperty('--desk-surface-ink',preset.ink);}else{delete document.body.dataset.deskPreset;for(const name of ['--desk-surface','--desk-surface-colour','--desk-surface-ink'])document.body.style.removeProperty(name);}for(const el of menu.querySelectorAll('[data-desk]'))if(isDeskMode(el.dataset.desk))el.setAttribute('aria-pressed',String(el.dataset.desk===mode));scheduleProps();if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null;}if(mode!=='custom'||!blob)document.body.style.removeProperty('--desk-image');document.body.classList.toggle('desk-enabled',mode!=='none');document.body.classList.toggle('desk-custom',mode==='custom'&&!!blob);if(blob){imageURL=URL.createObjectURL(blob);document.body.style.setProperty('--desk-image',`url("${imageURL}")`);}try{if(deskScope){writePref(KEY,mode);localStorage.setItem(KEY,mode==='custom'?'wood':mode);}}catch{}if(mode==='wood')warmArtwork('./a_clean_warmly_lit_top_down_angled_overhead_stil.webp');else if(preset)warmArtwork(preset.surface);}
 let lastRemote='',selectionVersion=0;
 function broadcast(mode){const detail={mode,x:Number(x.value),y:Number(y.value)};lastRemote=JSON.stringify(detail);window.dispatchEvent(new CustomEvent('unbound:desk-change',{detail}));}
 function clearGallery(){
@@ -458,15 +458,15 @@ function clearDeskPhoto(){document.body.classList.remove('desk-photo-ready');doc
 function removeProps(){propsLayer?.remove();propsLayer=undefined;}
 // Decode the selected scene ahead of rotation. Retain only its Image
 // object; other designs stay on demand and cannot crowd out the current one.
-function prepareDeskPhoto(preset,priority='low'){
- const photo=DESK_PHOTO_SCENES[preset.id];
- if(readyDeskPhotos.has(photo.id)||loadingDeskPhotos.has(photo.id)||failedDeskPhotos.has(photo.id))return;
- loadingDeskPhotos.add(photo.id);
+function prepareDeskPhoto(preset,priority='low',portrait=false){
+ const photo=deskPhotoFor(preset.id,portrait),key=photo.src;
+ if(readyDeskPhotos.has(key)||loadingDeskPhotos.has(key)||failedDeskPhotos.has(key))return;
+ loadingDeskPhotos.add(key);
  const probe=new Image();probe.fetchPriority=priority;probe.decoding='async';
  const finish=ok=>{
-  loadingDeskPhotos.delete(photo.id);
-  if(ok&&activeMode===photo.id){readyDeskPhotos.clear();readyDeskPhotos.set(photo.id,probe);}
-  else if(!ok)failedDeskPhotos.add(photo.id);
+  loadingDeskPhotos.delete(key);
+  if(ok&&activeMode===photo.id){if(!dedicatedDeskPhoto(photo.id))readyDeskPhotos.clear();readyDeskPhotos.set(key,probe);}
+  else if(!ok)failedDeskPhotos.add(key);
   if(activeMode===photo.id)scheduleProps();
  };
  probe.onload=async()=>{
@@ -489,15 +489,15 @@ function warmPortraitDesk(){
  else setTimeout(run,300);
 }
 function renderDeskPhoto(preset,book,obstacles){
- const photo=DESK_PHOTO_SCENES[preset.id];
- if(!deskPhotoFits(photo,innerWidth,innerHeight,book,obstacles)||failedDeskPhotos.has(photo.id)){clearDeskPhoto();return false;}
- if(readyDeskPhotos.has(photo.id)){
+ const portrait=innerWidth<=innerHeight,photo=deskPhotoFor(preset.id,portrait),key=photo.src;
+ if((!dedicatedDeskPhoto(preset.id)&&!deskPhotoFits(photo,innerWidth,innerHeight,book,obstacles))||failedDeskPhotos.has(key)){clearDeskPhoto();return false;}
+ if(readyDeskPhotos.has(key)){
   removeProps();
   document.body.style.setProperty('--desk-scene-photo',`url("${photo.src}")`);
   document.body.classList.add('desk-photo-ready');document.body.dataset.deskPhoto=photo.id;
   return true;
  }
- clearDeskPhoto();removeProps();prepareDeskPhoto(preset,'high');
+ clearDeskPhoto();removeProps();prepareDeskPhoto(preset,'high',portrait);
  // Keep only the plain tabletop while the chosen scene is downloading.
  return true;
 }
@@ -524,8 +524,9 @@ function enlargeLandscapeCover(scene,preset){
 function renderProps(){
  const scene=document.querySelector('#app > .cover-scene'),preset=deskPreset(activeMode);
  const portrait=preset&&isTabletDeskPortrait(innerWidth,innerHeight,navigator.maxTouchPoints);
- if(!scene||(innerWidth<=innerHeight&&!portrait)){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
- if(!portrait)enlargeLandscapeCover(scene,preset);
+ const dedicated=preset&&dedicatedDeskPhoto(preset.id);
+ if(!scene||(innerWidth<=innerHeight&&!portrait&&!dedicated)){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
+ if(innerWidth>innerHeight)enlargeLandscapeCover(scene,preset);
  if(!preset){clearDeskPhoto();removeProps();return;}
  const sceneRect=scene.getBoundingClientRect(),book=scene.querySelector(':scope > .cover-book')?.getBoundingClientRect();
  if(!book)return;
@@ -534,7 +535,7 @@ function renderProps(){
  const bounds={left:0,right:innerWidth,top:Math.max(sceneRect.top,header?.bottom||0,portrait?(controls?.bottom||0):0),bottom:innerHeight};
  const obstacles=coverObstacles(scene);
  const balanced=isTabletDeskLandscape(innerWidth,innerHeight,navigator.maxTouchPoints),tablet=balanced||portrait;
- if(!portrait&&(!balanced||preset.id==='marble')&&renderDeskPhoto(preset,book,obstacles)){removeProps();return;}
+ if((dedicated||(!portrait&&(!balanced||preset.id==='marble')))&&renderDeskPhoto(preset,book,obstacles)){removeProps();return;}
  clearDeskPhoto();
  // Offline or unusual screen proportions: use existing individually measured
  // accessories instead, preserving the full cover and all tabs.
@@ -642,6 +643,13 @@ body.desk-enabled.desk-preset:before{background:none}
   background-position:center center!important;background-size:cover!important;
  }
  body.desk-enabled.desk-preset.desk-photo-ready:has(#app > .cover-scene) .app-bar{position:relative!important;z-index:3!important}
+}
+@media(orientation:portrait){
+ body.desk-enabled.desk-preset.desk-photo-ready:is([data-desk-preset='kyoto'],[data-desk-preset='traveller']):has(#app > .cover-scene){background-image:none!important}
+ body.desk-enabled.desk-preset.desk-photo-ready:is([data-desk-preset='kyoto'],[data-desk-preset='traveller']):has(#app > .cover-scene)::before{
+  background-image:var(--desk-scene-photo)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:cover!important;
+ }
+ body.desk-enabled.desk-preset.desk-photo-ready:is([data-desk-preset='kyoto'],[data-desk-preset='traveller']):has(#app > .cover-scene) .app-bar{position:relative!important;z-index:3!important}
 }
 body.desk-enabled.desk-preset .desk-scene-items{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}
 body.desk-enabled.desk-preset .desk-scene-item{position:absolute;display:block;max-width:none;max-height:none;object-fit:contain;pointer-events:none;filter:drop-shadow(3px 6px 7px #21170f38)}

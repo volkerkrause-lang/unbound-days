@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskItems,tabletDeskSceneItems} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskItems,tabletDeskSceneItems,deskPhotoFor,dedicatedDeskPhoto} from '../desk-presets.js';
 
-test('five fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
- assert.equal(DESK_PRESETS.length,5);
- assert.equal(new Set(DESK_PRESETS.map(x=>x.id)).size,5);
+test('six fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
+ assert.equal(DESK_PRESETS.length,6);
+ assert.equal(new Set(DESK_PRESETS.map(x=>x.id)).size,6);
  assert.ok(['wood','none','custom',...DESK_PRESETS.map(x=>x.id)].every(isDeskMode));
  assert.equal(isDeskMode('made-up'),false);
  assert.equal(deskPreset('wood'),undefined);
@@ -45,7 +45,7 @@ test('if a small screen leaves no safe region, props are omitted instead of cove
 test('every desk has a different arrangement of complete compact photographic accessories',async()=>{
  for(const {src} of DESK_SCENE_ITEMS){const blob=await readFile(new URL('../'+src.slice(2),import.meta.url));assert.equal(blob.toString('ascii',8,12),'WEBP');assert.ok(blob.length<90000);}
  const sequences=DESK_PRESETS.map(p=>deskSceneItems(p.id).map(x=>x.id).join(','));
- assert.equal(new Set(sequences).size,5);assert.ok(sequences.some(x=>x.includes('calculator')));assert.ok(sequences.some(x=>x.includes('cube')));
+ assert.equal(new Set(sequences).size,6);assert.ok(sequences.some(x=>x.includes('calculator')));assert.ok(sequences.some(x=>x.includes('cube')));
  assert.ok(deskSceneItems('kyoto').some(x=>x.id==='matcha'));
 });
 test('landscape accommodates every theme outside the larger notebook, portrait stays empty',()=>{
@@ -61,7 +61,7 @@ test('landscape accommodates every theme outside the larger notebook, portrait s
 });
 
 
-test('the five integrated landscape photos are compact and have inspected safe bands',async()=>{
+test('the six integrated landscape photos are compact and have inspected safe bands',async()=>{
  for(const preset of DESK_PRESETS){const photo=DESK_PHOTO_SCENES[preset.id];assert.ok(photo&&photo.safeLeft<.30&&photo.safeRight>.70);const blob=await readFile(new URL('../'+photo.src.slice(2),import.meta.url));assert.equal(blob.toString('ascii',8,12),'WEBP');assert.ok(blob.length<300000);}
 });
 test('photo fit uses the actual centred cover crop, protects tabs and rejects narrow or portrait layouts',()=>{
@@ -154,4 +154,14 @@ test('tablet accessories match realistic notebook-relative dimensions and may cr
   }
   assert.ok(items.some(o=>o.left<0||o.left+o.width>bounds.right||o.top+o.height>bounds.bottom),'natural edge crop');
  }
+});
+
+test('Kyoto and Traveller have independent compact portrait and landscape photos',async()=>{
+ for(const id of ['kyoto','traveller']){
+  assert.ok(dedicatedDeskPhoto(id));
+  const wide=deskPhotoFor(id),tall=deskPhotoFor(id,true);
+  assert.notEqual(wide.src,tall.src);assert.ok(wide.width>wide.height&&tall.height>tall.width);
+  for(const photo of [wide,tall]){const data=await readFile(new URL('../'+photo.src.slice(2),import.meta.url));assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<300000);}
+ }
+ assert.equal(dedicatedDeskPhoto('marble'),false);
 });

@@ -74,7 +74,7 @@ try{
   }
   await picker.click();await page.locator('[data-desk=kyoto]').click();await page.waitForFunction(()=>document.body.dataset.deskPreset==='kyoto');
   assert.equal((await inspect()).scene,'none','built-in scene remains seamless');
-  const preset=await inspect();assert.ok(preset.body.includes('kyoto-table.webp')||(preset.body==='none'&&preset.bodyPseudo.includes('kyoto-photo.webp')));
+  const preset=await inspect();assert.ok(preset.body.includes('kyoto-table.webp')||(preset.body==='none'&&/kyoto-(?:landscape|portrait)-v2\.webp/.test(preset.bodyPseudo)));
   await picker.click();await page.locator('[data-desk=none]').click();assert.ok(!await page.locator('body').evaluate(e=>e.classList.contains('desk-enabled')));
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
   assert.ok(state.tasks.some(t=>t.id==='keep-task'));

@@ -68,4 +68,28 @@ try{
   console.log(width,height,'selected artwork only; no competing photo during delayed download; warm rotation',elapsed,'ms', [...new Set(art)]);
   await page.close();
  }
+
+ // The user-supplied portrait and landscape scenes need different cached
+ // image identities even though their selected preset stays the same.
+ const page=await browser.newPage({viewport:{width:834,height:1194},hasTouch:true,serviceWorkers:'block'});
+ await page.route('**/*',r=>new URL(r.request().url()).origin===origin.origin?r.continue():r.abort());
+ await page.addInitScript(notebook=>{
+  localStorage.setItem('unbound-days-v1',JSON.stringify(notebook));
+  localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');
+ },notebook);
+ await page.goto(origin.href,{waitUntil:'domcontentloaded'});await page.locator('.cover-scene .cover-book').waitFor();
+ for(const [id,suffix] of [['kyoto','v2'],['traveller','v1']]){
+  await page.getByRole('button',{name:'Choose desk background'}).click();
+  await page.locator('[data-desk="'+id+'"]').click();
+  for(const [width,height,orientation] of [[834,1194,'portrait'],[1194,834,'landscape'],[834,1194,'portrait'],[1194,834,'landscape'],[834,1194,'portrait']]){
+   await page.setViewportSize({width,height});
+   const filename=id+'-'+orientation+'-'+suffix+'.webp';
+   await page.waitForFunction(({id,filename})=>document.body.dataset.deskPhoto===id&&getComputedStyle(document.body,'::before').backgroundImage.includes(filename),{id,filename});
+   const state=await page.evaluate(()=>({photo:getComputedStyle(document.body,'::before').backgroundImage,size:getComputedStyle(document.body,'::before').backgroundSize,props:document.querySelectorAll('.desk-scene-item').length,mode:localStorage.getItem('unbound-desk-background-v1')}));
+   assert.equal(state.mode,id);assert.equal(state.size,'cover');assert.equal(state.props,0);
+   await page.screenshot({path:'/tmp/desk-oriented-'+id+'-'+orientation+'.png'});
+  }
+ }
+ console.log('Kyoto and Traveller repeated rotation: correct dedicated photograph, no cut-outs or stretching');
+ await page.close();
 }finally{await browser.close();}

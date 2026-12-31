@@ -2,15 +2,16 @@
 // fixed image crop, a measured free region always keeps the props outside
 // the notebook, tabs/ribbons and the controls when the cover is closed.
 const root='./assets/desks/';
-const preset=(id,name,description,colour,ink)=>Object.freeze({
- id,name,description,colour,ink,surface:root+id+'-table.webp',props:root+id+'-props.webp'
+const preset=(id,name,description,colour,ink,surfaceId=id)=>Object.freeze({
+ id,name,description,colour,ink,surface:root+surfaceId+'-table.webp',props:root+surfaceId+'-props.webp'
 });
 export const DESK_PRESETS=Object.freeze([
  preset('walnut','Walnut library','Tea, reading glasses and fountain pen','#57402e','#fff7e4'),
  preset('marble','Marble morning','Espresso and greenery on white marble','#efebe4','#342e27'),
  preset('coastal','Coastal oak','Citrus cocktail and colourful puzzle cube','#d6c9b5','#362b20'),
- preset('kyoto','Kyoto writing desk','Matcha, bamboo whisk and washi crane','#b18655','#2d2119'),
- preset('slate','Slate study','Calculator, espresso and fountain pen','#3d4142','#fff7e4')
+ preset('kyoto','Kyoto writing desk','Cherry blossoms, matcha and Japanese calligraphy','#b18655','#2d2119'),
+ preset('slate','Slate study','Calculator, espresso and fountain pen','#3d4142','#fff7e4'),
+ preset('traveller','Traveller’s desk','Vintage camera, compass and maps','#775133','#fff7e4','walnut')
 ]);
 export const deskPreset=id=>DESK_PRESETS.find(p=>p.id===id);
 export const isDeskMode=mode=>['wood','none','custom'].includes(mode)||!!deskPreset(mode);
@@ -63,7 +64,8 @@ export const DESK_SCENE_LAYOUTS=Object.freeze({
  marble:Object.freeze([spot('espresso','left',.03,.54,.59,.22),spot('plant','right',.36,.96,.68,.72)]),
  coastal:Object.freeze([spot('cocktail','left',.42,.98,.75,.20),spot('cube','right',.08,.65,.67,.75)]),
  kyoto:Object.freeze([spot('origami','left',.02,.44,.75,.15),spot('whisk','left',.50,.97,.68,.58),spot('matcha','right',.15,.76,.78,.68)]),
- slate:Object.freeze([spot('calculator','left',.03,.55,.64,.25),spot('pen','left',.57,.98,.58,.65),spot('espresso','right',.32,.89,.63,.70)])
+ slate:Object.freeze([spot('calculator','left',.03,.55,.64,.25),spot('pen','left',.57,.98,.58,.65),spot('espresso','right',.32,.89,.63,.70)]),
+ traveller:Object.freeze([spot('espresso','left',.42,.98,.59,.22),spot('pen','right',.36,.96,.59,.72)])
 });
 export function deskSceneItems(presetId){
  return (DESK_SCENE_LAYOUTS[presetId]||DESK_SCENE_LAYOUTS.walnut).map(slot=>({...DESK_SCENE_ITEMS.find(p=>p.id===slot.id),...slot}));
@@ -79,7 +81,8 @@ const portraitSpots=Object.freeze({
  marble:[['espresso','top','left',.08],['pen','right','right',.37],['plant','bottom','right',.93],['calculator','bottom','left',.93]],
  coastal:[['cocktail','top','left',.08],['cube','bottom','right',.92]],
  kyoto:[['origami','top','left',.10],['matcha','top','right',.10],['whisk','bottom','right',.90]],
- slate:[['calculator','top','left',.10],['espresso','top','right',.10],['pen','bottom','right',.90]]
+ slate:[['calculator','top','left',.10],['espresso','top','right',.10],['pen','bottom','right',.90]],
+ traveller:[['espresso','bottom','left',.93],['pen','bottom','right',.90]]
 });
 export function tabletDeskSceneItems(presetId,portrait=false){
  if(!portrait)return deskSceneItems(presetId);
@@ -143,10 +146,18 @@ export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=48,pre
 // Each landscape photograph has an independently inspected, empty central band.
 // Keep the existing measured individual-object layout as an offline and narrow
 // aspect-ratio fallback, rather than letting a background prop cover the book.
-const deskPhoto=(id,left,right)=>Object.freeze({id,src:root+id+'-photo.webp',width:1536,height:1024,safeLeft:left,safeRight:right});
+const deskPhoto=(id,left,right,filename=id+'-photo.webp',width=1536,height=1024)=>Object.freeze({id,src:root+filename,width,height,safeLeft:left,safeRight:right});
 export const DESK_PHOTO_SCENES=Object.freeze({
- walnut:deskPhoto('walnut',.19,.744),marble:deskPhoto('marble',.21,.735),coastal:deskPhoto('coastal',.26,.79),kyoto:deskPhoto('kyoto',.24,.75),slate:deskPhoto('slate',.23,.79)
+ walnut:deskPhoto('walnut',.19,.744),marble:deskPhoto('marble',.21,.735),coastal:deskPhoto('coastal',.26,.79),kyoto:deskPhoto('kyoto',.24,.75,'kyoto-landscape-v2.webp',1448,1086),slate:deskPhoto('slate',.23,.79),traveller:deskPhoto('traveller',.24,.78,'traveller-landscape-v1.webp',1449,1086)
 });
+// These two desks have a separate, deliberately composed photograph for
+// each orientation. Keep the notebook unchanged and allow natural edge crop.
+export const DESK_PORTRAIT_PHOTOS=Object.freeze({
+ kyoto:deskPhoto('kyoto',.21,.80,'kyoto-portrait-v2.webp',1086,1448),
+ traveller:deskPhoto('traveller',.21,.80,'traveller-portrait-v1.webp',1086,1448)
+});
+export const dedicatedDeskPhoto=id=>Object.hasOwn(DESK_PORTRAIT_PHOTOS,id);
+export const deskPhotoFor=(id,portrait=false)=>(portrait&&DESK_PORTRAIT_PHOTOS[id])||DESK_PHOTO_SCENES[id];
 export function deskPhotoFits(photo,width,height,book,obstacles=[],gap=6){
  if(!photo||!book||!Number.isFinite(width)||!Number.isFinite(height)||width<=height||height<=0||book.right<=book.left)return false;
  const scale=Math.max(width/photo.width,height/photo.height),imageWidth=scale*photo.width;
