@@ -23,7 +23,7 @@ async function scenario({name,initialState,read,holdFirstRead=false,holdSecondRe
  const page=await context.newPage(),errors=[],blockedExternal=[];let reads=0,rpcs=0,releaseFirst,remoteBackup=null;
  const firstGate=new Promise(resolve=>releaseFirst=resolve);
  page.on('pageerror',e=>errors.push(e.message));
- await context.addInitScript(({sessionKey,session,storageKey,state})=>{localStorage.setItem(sessionKey,JSON.stringify(session));localStorage.setItem(storageKey,JSON.stringify(state));localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');}, {sessionKey,session,storageKey,state:initialState});
+ await page.addInitScript(({sessionKey,session,storageKey,state})=>{localStorage.setItem(sessionKey,JSON.stringify(session));localStorage.setItem(storageKey,JSON.stringify(state));localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');}, {sessionKey,session,storageKey,state:initialState});
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(u.origin===new URL(origin).origin){
@@ -142,6 +142,69 @@ try{
   for(let i=0;i<100&&counts().rpcs<1;i++)await new Promise(resolve=>setTimeout(resolve,50));
   assert.equal(counts().rpcs,1,'explicit local choice is saved through the mocked cloud endpoint');
   console.log('Account browser: conflict review preserves writing until an explicit choice, then keeps chosen writing');
+ }});
+
+ // A different device/browser tab can save an IndexedDB recovery copy even
+ // when localStorage is unavailable. The conflict dialog must not replace it.
+ for(const timing of ['before-confirm','during-cas']){
+ await scenario({name:'conflict choice with newer durable writing '+timing,initialState:local,read:async()=>({status:200,contentType:'application/json',body:JSON.stringify(remoteRows(remote))}),run:async({page,context,counts})=>{
+  await page.getByRole('button',{name:'Review Changes'}).waitFor();
+  await page.locator('#account-conflicts').evaluate(button=>button.click());
+  await page.locator('#account-review').waitFor();
+  await page.locator('input[name="c0"][value="remote"]').check();
+  const other=await context.newPage();
+  await other.route('**/*',r=>new URL(r.request().url()).pathname==='/synthetic-conflict-tab'?r.fulfill({contentType:'text/html',body:'<title>Synthetic competing tab</title>'}):r.abort());
+  await other.goto(new URL('/synthetic-conflict-tab',origin).href);
+  if(timing==='during-cas'){
+    await page.evaluate(()=>{
+     const put=IDBObjectStore.prototype.put,held=new WeakSet(),d=Object.getOwnPropertyDescriptor(IDBTransaction.prototype,'oncomplete');
+     IDBObjectStore.prototype.put=function(value,key){if(typeof key==='string'&&key.endsWith('-before-restore'))held.add(this.transaction);return put.call(this,value,key);};
+     Object.defineProperty(IDBTransaction.prototype,'oncomplete',{...d,set(callback){if(held.has(this))d.set.call(this,function(event){window.__releaseConflictPrior=()=>callback.call(this,event);});else d.set.call(this,callback);}});
+    });
+    await page.getByRole('button',{name:'Apply choices'}).click();
+    await page.waitForFunction(()=>typeof window.__releaseConflictPrior==='function');
+  }
+  await other.evaluate(async({key,local})=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('unbound-days-recovery',1);
+   open.onupgradeneeded=()=>open.result.createObjectStore('copies');
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{const db=open.result,t=db.transaction('copies','readwrite');
+    t.objectStore('copies').put({...local,savedAt:new Date(Date.now()+60000).toISOString(),entries:{'synthetic-note':'Newer durable conflict writing'}},key);
+    t.oncomplete=()=>{db.close();resolve();};t.onerror=()=>reject(t.error);};
+  }),{key:storageKey,local});
+  if(timing==='during-cas')await page.evaluate(()=>window.__releaseConflictPrior());
+  else await page.getByRole('button',{name:'Apply choices'}).click();
+  await page.waitForFunction(()=>document.querySelector('#account-review-status')?.textContent.includes('not applied'));
+  const mirror=await other.evaluate(key=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('unbound-days-recovery',1);open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{const db=open.result,r=db.transaction('copies').objectStore('copies').get(key);r.onsuccess=()=>{db.close();resolve(r.result)};r.onerror=()=>reject(r.error)};
+  }),storageKey);
+  assert.equal(mirror.entries['synthetic-note'],'Newer durable conflict writing','An older reviewed choice must never overwrite newer durable writing');
+  assert.equal(counts().rpcs,0,'Do not upload a stale conflict decision');
+  const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
+  assert.equal(saved.entries['synthetic-note'],writing);
+  console.log('Account browser: stale conflict choice preserves the newer durable writing '+timing);
+ }});
+ }
+
+ await scenario({name:'cancelled conflict review while saving recovery',initialState:local,read:async()=>({status:200,contentType:'application/json',body:JSON.stringify(remoteRows(remote))}),run:async({page,counts})=>{
+  await page.getByRole('button',{name:'Review Changes'}).waitFor();
+  await page.locator('#account-conflicts').evaluate(button=>button.click());
+  await page.locator('input[name="c0"][value="remote"]').check();
+  await page.evaluate(()=>{
+   const put=IDBObjectStore.prototype.put,held=new WeakSet(),d=Object.getOwnPropertyDescriptor(IDBTransaction.prototype,'oncomplete');
+   IDBObjectStore.prototype.put=function(value,key){if(typeof key==='string'&&key.endsWith('-before-restore'))held.add(this.transaction);return put.call(this,value,key);};
+   Object.defineProperty(IDBTransaction.prototype,'oncomplete',{...d,set(callback){if(held.has(this))d.set.call(this,function(event){window.__releaseConflictCancel=()=>callback.call(this,event);});else d.set.call(this,callback);}});
+  });
+  await page.getByRole('button',{name:'Apply choices'}).click();
+  await page.waitForFunction(()=>typeof window.__releaseConflictCancel==='function');
+  await page.locator('#modal').evaluate(d=>d.close());
+  await page.evaluate(()=>window.__releaseConflictCancel());
+  await page.waitForTimeout(150);
+  const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
+  assert.equal(saved.entries['synthetic-note'],writing);
+  assert.equal(counts().rpcs,0);
+  console.log('Account browser: closing a conflict review cancels its pending replacement');
  }});
 
  await scenario({name:'new account state',initialState:blank(),read:async()=>({status:200,contentType:'application/json',body:'[]'}),run:async({page})=>{

@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.518';
-import * as Accounts from './accounts.js?v=0.4.518';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.518';
-import {accountConfig} from './account-config.js?v=0.4.518';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.518';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.518';
-import {resolveConflict} from './sync.js?v=0.4.518';
+import {settingsHeading} from './feature-help.js?v=0.4.519';
+import * as Accounts from './accounts.js?v=0.4.519';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.519';
+import {accountConfig} from './account-config.js?v=0.4.519';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.519';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.519';
+import {resolveConflict} from './sync.js?v=0.4.519';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -16,7 +16,7 @@ export const accountPrivacySummary=()=>`<details class="hub-details account-priv
  <p>Questions about your data or need help? Email <a href="mailto:support@ringbound.uk">support@ringbound.uk</a>. Please do not send passwords or sensitive notebook contents by email.</p>
  <p>Ringbound is currently a development preview. The full commercial privacy notice and terms will be provided before launch.</p>
  </div></details>`;
-export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal, captureImportReview, importReviewCurrent, commitImport, beforeLogout=async()=>true,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
+export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal, captureImportReview, importReviewCurrent, commitReviewedCloud, beforeLogout=async()=>true,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const confirmationAttempts=new Map();
  const bootId=Accounts.user?.id||null;
@@ -236,7 +236,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    const receipt=await request('notebooks?select=revision,last_request&user_id=eq.'+encodeURIComponent(bootId)+'&limit=1');
    if(!Array.isArray(receipt)||receipt.length!==1||Number(receipt[0].revision)!==1||receipt[0].last_request!==requestId)throw Error('Cloud import receipt did not match. Previous local writing was retained.');
    requireCurrent();
-   await commitImport(storedContent(content),{revision:1,base:content},review);
+   await commitReviewedCloud(storedContent(content),{revision:1,base:content},review);
    if(active()&&Accounts.user?.id===bootId)message('Imported. Original legacy notebook retained.');
   }finally{importing=false;}
  }
@@ -256,9 +256,29 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   };
  }
  function review(){
-  const pending=conflicts;if(!pending)return;const atReview=JSON.stringify(cloudContent(getState()));
-  openModal('Review cloud conflict',`<p>Export first if you need a separate recovery copy. Choose each field explicitly.</p><form id="account-review">${pending.conflicts.map((c,i)=>`<fieldset><legend>${esc(c.path.join(' / '))}</legend><label><input type="radio" name="c${i}" value="local" required> This device <pre>${esc(JSON.stringify(c.local??'(deleted)'))}</pre></label><label><input type="radio" name="c${i}" value="remote"> Cloud <pre>${esc(JSON.stringify(c.remote??'(deleted)'))}</pre></label></fieldset>`).join('')}<button class="primary" type="submit">Apply choices</button></form>`);
-  document.querySelector('#account-review').onsubmit=e=>{e.preventDefault();if(JSON.stringify(cloudContent(getState()))!==atReview){conflicts=null;closeModal();toast('Writing changed. Recheck cloud before reviewing.');sync.sync();return;}const values=new FormData(e.target);for(let i=0;i<pending.conflicts.length;i++)resolveConflict(pending.data,pending.conflicts[i],values.get('c'+i));snapshot();apply(storedContent(pending.data),{revision:pending.revision,base:pending.base});persist();conflicts=null;closeModal();render();sync.sync();};
+  const pending=conflicts;if(!pending||!active())return;const atReview=captureImportReview();
+  openModal('Review cloud conflict',`<p>Export first if you need a separate recovery copy. Choose each field explicitly.</p><form id="account-review">${pending.conflicts.map((c,i)=>`<fieldset><legend>${esc(c.path.join(' / '))}</legend><label><input type="radio" name="c${i}" value="local" required> This device <pre>${esc(JSON.stringify(c.local??'(deleted)'))}</pre></label><label><input type="radio" name="c${i}" value="remote"> Cloud <pre>${esc(JSON.stringify(c.remote??'(deleted)'))}</pre></label></fieldset>`).join('')}<p id="account-review-status" role="status"></p><button class="primary" type="submit">Apply choices</button></form>`);
+  const form=document.querySelector('#account-review'),submit=form.querySelector('button[type=submit]'),status=form.querySelector('#account-review-status');
+  let applying=false;
+  const acceptable=()=>active()&&Accounts.user?.id===bootId&&conflicts===pending&&form.isConnected&&document.querySelector('#modal')?.open;
+  form.onsubmit=async e=>{
+   e.preventDefault();if(applying)return;
+   if(!acceptable()||!importReviewCurrent(atReview)){status.textContent='Writing or cloud review changed. Reload before reviewing again.';submit.disabled=true;return;}
+   const values=new FormData(form),data=structuredClone(pending.data);
+   for(let i=0;i<pending.conflicts.length;i++){
+    const choice=values.get('c'+i);if(!['local','remote'].includes(choice))return;
+    resolveConflict(data,pending.conflicts[i],choice);
+   }
+   applying=true;submit.disabled=true;
+   try{
+    await commitReviewedCloud(storedContent(data),{revision:pending.revision,base:pending.base},atReview,acceptable);
+    if(active()&&Accounts.user?.id===bootId){conflicts=null;closeModal();render();void sync.sync();}
+   }catch(error){
+    if(form.isConnected)status.textContent='Your reviewed choice was not applied. '+error.message;
+    // A stale copy must be re-opened rather than submitted again.
+    if(form.isConnected&&acceptable()&&importReviewCurrent(atReview))submit.disabled=false;
+   }finally{applying=false;}
+  };
  }
  window.addEventListener('ringbound-auth-scope-invalidated',()=>{stopped=true;sync?.stop();lock();});
  if(Accounts.client){Accounts.client.auth.onAuthStateChange((event,session)=>{
