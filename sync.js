@@ -1,5 +1,5 @@
-import {preserveRitualPresence,ritualActivityTitle} from './rituals.js?v=0.4.522';
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.522';
+import {preserveRitualPresence,ritualActivityTitle} from './rituals.js?v=0.4.523';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.523';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
