@@ -1,17 +1,17 @@
-import {stopHelpNarration} from './feature-help.js?v=0.4.507';
-import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.507';
-import {nightfallVideoScenes} from './nightfall-video-scenes.js?v=0.4.507';
-import {createNightfallOffline} from './nightfall-offline.js?v=0.4.507';
-import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.507';
-import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.507';
+import {stopHelpNarration} from './feature-help.js?v=0.4.508';
+import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.508';
+import {nightfallVideoScenes} from './nightfall-video-scenes.js?v=0.4.508';
+import {createNightfallOffline} from './nightfall-offline.js?v=0.4.508';
+import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.508';
+import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.508';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stories=nightfallStories||[],sounds=nightfallSounds||[],catalogue=[...stories,...sounds],byId=new Map(catalogue.map(a=>[a.id,a]));
-const styleURL=new URL('./nightfall.css?v=0.4.507',import.meta.url).href;
+const styleURL=new URL('./nightfall.css?v=0.4.508',import.meta.url).href;
 const labels={tonight:'Tonight',stories:'Sleep Stories',sounds:'Sleep Sounds'};
 const moodOptions=[['busy','My mind is too busy'],['stressful','I’ve had a stressful day'],['comfort','I need a little comfort'],['escape','I’d like to escape somewhere'],['sleepy','I’m ready to fall asleep']];
 const formatTime=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
 const galleryArt=(a,cls='')=>'<div class="nf-art '+cls+' nf-scene-'+esc(a.id)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="" loading="'+(cls?'eager':'lazy')+'" decoding="async">':'')+'<span class="nf-art-glow" aria-hidden="true"></span></div>';
-// Native, silent loops are supplied only for the original sleep sounds.
+// Native, silent loops are supplied for the original sleep stories and sounds.
 const clipFor=a=>a&&Object.hasOwn(nightfallVideoScenes,a.id)?nightfallVideoScenes[a.id]:null;
 const sceneLabel=a=>clipFor(a)?'Animated scene':'Full-screen picture';
 const isStory=a=>stories.includes(a);

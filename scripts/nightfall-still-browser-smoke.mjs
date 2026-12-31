@@ -1,4 +1,4 @@
-// Ten native animated sleep-sound scenes; original static story covers.
+// Twenty native animated story and sound scenes, original poster fallback.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {nightfallSounds,nightfallStories} from '../nightfall-catalogue.js';
@@ -16,12 +16,11 @@ try{
   const getAct=a=>nf.locator('[data-nf-action="'+a+'"]');
   const settings=nf.locator('.nf-bedtime-settings');await settings.locator('summary').click();
   for(const kind of ['story','sound']){
-   const select=nf.locator('[data-nf-bedtime-display='+kind+']');assert.deepEqual(await select.locator('option').allTextContents(),[kind==='sound'?'Animated scene':'Full-screen picture','Dark screen']);
+   const select=nf.locator('[data-nf-bedtime-display='+kind+']');assert.deepEqual(await select.locator('option').allTextContents(),['Animated scene','Dark screen']);
    await select.selectOption('scene');
   }
   const catalogue=[...nightfallStories.map(a=>({...a,kind:'story'})),...nightfallSounds.map(a=>({...a,kind:'sound'}))];
   for(const item of catalogue){
-   if(layout!=='desktop'&&item.kind==='story'&&!['midnight-express','heather-hills'].includes(item.id))continue;
    const clip=nightfallVideoScenes[item.id];
    if(!await settings.evaluate(el=>el.open))await settings.locator('summary').click();
    await nf.locator('[data-nf-bedtime-id='+item.kind+']').selectOption(item.id);
@@ -68,16 +67,16 @@ try{
   await nf.locator('[data-nf-bedtime-display=sound]').selectOption('dark');await nf.locator('[data-nf-action=bedtime-start][data-kind=sound]').click();
   const dark=page.locator('.nf-black:not(.nf-full-scene)');await dark.waitFor();assert.equal(await dark.locator('img,svg,.nf-motion').count(),0);assert.equal(await dark.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 0, 0)');
   await page.keyboard.press('Escape');assert.equal(await page.locator('.nf-scene-video').count(),0);await getAct('stop').click();assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  await ctx.close();console.log(layout+': full-screen pictures, all ten native loops, exclusive audio and dark screen passed.');
+  await ctx.close();console.log(layout+': full-screen pictures, all twenty native loops, exclusive audio and dark screen passed.');
  }
  // Dedicated failure/reduced-motion and cache tests. A failed video must never
  // interrupt the sleep sound or obscure its original poster.
- for(const scenario of ['unavailable','reduced-motion','cached','cached-train']){
-  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:scenario==='reduced-motion'?'reduce':'no-preference',serviceWorkers:scenario.startsWith('cached')?'allow':'block'}),page=await ctx.newPage();
-  let requests=0;const id=scenario==='cached-train'?'night-train':'rain-window',clip=nightfallVideoScenes[id].url.slice(2);
+ for(const scenario of ['unavailable','reduced-motion','cached','cached-train','unavailable-story','reduced-motion-story','cached-story']){
+  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:scenario.startsWith('reduced-motion')?'reduce':'no-preference',serviceWorkers:scenario.startsWith('cached')?'allow':'block'}),page=await ctx.newPage();
+  let requests=0;const story=scenario.endsWith('-story'),kind=story?'story':'sound',id=story?'midnight-express':scenario==='cached-train'?'night-train':'rain-window',clip=nightfallVideoScenes[id].url.slice(2);
   await ctx.route('**/*',r=>{
    if(new URL(r.request().url()).origin!==new URL(base).origin)return r.abort();
-   if(r.request().url().includes(clip)){requests++;if(scenario==='unavailable')return r.abort();}
+   if(r.request().url().includes(clip)){requests++;if(scenario.startsWith('unavailable'))return r.abort();}
    return r.continue();
   });
   await page.addInitScript(()=>{Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true});localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');const A=window.Audio;window.nfTestAudio=[];window.Audio=class extends A{constructor(...a){super(...a);window.nfTestAudio.push(this)}};});
@@ -91,9 +90,9 @@ try{
   const nf=page.locator('[data-nightfall]');await nf.locator('.nf-nav').waitFor();
   assert.equal(requests,0);
   await nf.locator('.nf-bedtime-settings summary').click();
-  await nf.locator('[data-nf-bedtime-id=sound]').selectOption(id);
-  await nf.locator('[data-nf-bedtime-display=sound]').selectOption('scene');
-  await nf.locator('[data-nf-action=bedtime-start][data-kind=sound]').click();
+  await nf.locator('[data-nf-bedtime-id='+kind+']').selectOption(id);
+  await nf.locator('[data-nf-bedtime-display='+kind+']').selectOption('scene');
+  await nf.locator('[data-nf-action=bedtime-start][data-kind='+kind+']').click();
   await page.waitForFunction(id=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes(id+'-')),id);
   if(scenario.startsWith('cached')){
    await page.waitForFunction(()=>document.querySelector('.nf-scene-video')?.classList.contains('nf-video-ready'));
@@ -106,7 +105,7 @@ try{
   }else{
    await page.waitForFunction(()=>!document.querySelector('.nf-scene-video'));
    assert.equal(await page.locator('.nf-full-cover img').count(),1);
-   if(scenario==='reduced-motion')assert.equal(requests,0);
+   if(scenario.startsWith('reduced-motion'))assert.equal(requests,0);
   }
   await page.keyboard.press('Escape');await nf.locator('[data-nf-action=stop]').click();await ctx.close();
   console.log(id+' '+scenario+' passed.');

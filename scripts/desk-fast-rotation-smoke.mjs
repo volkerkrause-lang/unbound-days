@@ -24,6 +24,15 @@ try{
   },notebook);
   await page.goto(origin.href,{waitUntil:'domcontentloaded'});await page.locator('.cover-scene .cover-book').waitFor();
   const state=()=>page.evaluate(()=>({body:getComputedStyle(document.body).backgroundImage,photo:getComputedStyle(document.body,'::before').backgroundImage,scene:getComputedStyle(document.querySelector('.cover-scene')).backgroundImage,photoID:document.body.dataset.deskPhoto,props:document.querySelectorAll('.desk-scene-item:not([hidden])').length,cover:document.querySelector('.cover-art').style.backgroundImage}));
+  if(landHeight>520){
+   await page.waitForFunction(()=>document.querySelector('.desk-scene-items[data-layout="portrait-tablet"] .desk-scene-item:not([hidden])'));
+   const first=await state();assert.match(first.body,/walnut-table/);assert.equal(first.scene,'none');assert.ok(first.props>0);assert.equal(first.photoID,undefined);
+   release();
+   await page.setViewportSize({width:landWidth,height:landHeight});await page.waitForFunction(()=>document.querySelector('.desk-scene-items[data-layout="landscape-tablet"] .desk-scene-item:not([hidden])'));
+   assert.ok((await state()).props>0);assert.equal((await state()).photoID,undefined);
+   await page.setViewportSize({width,height});await page.waitForFunction(()=>document.querySelector('.desk-scene-items[data-layout="portrait-tablet"] .desk-scene-item:not([hidden])'));
+   assert.ok((await state()).props>0);assert.deepEqual(errors,[]);console.log(width,height,'proportional photos in both orientations without competing full background');await page.close();continue;
+  }
   for(let i=0;i<100&&!requested;i++)await page.waitForTimeout(50);
   assert.ok(requested,'warm the chosen landscape photo during idle portrait');
   assert.match((await state()).body,/walnut-table/);

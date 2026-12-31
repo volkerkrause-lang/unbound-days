@@ -125,7 +125,7 @@ for(const [name,width,height,touch] of layouts){
   await bedtimeStoryTimer.locator('[name=timerMode]').selectOption('end');await tap(bedtimeStoryTimer.getByRole('button',{name:'Save timer'}));
   await bedtimeSoundTimer.locator('[name=timerMode]').selectOption('30');await bedtimeSoundTimer.locator('[name=fade]').selectOption('30');await tap(bedtimeSoundTimer.getByRole('button',{name:'Save timer'}));
   await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=story]'));await page.locator('.nf-black:not(.nf-full-scene)').waitFor();await page.waitForFunction(id=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('/'+id+'-')),chosenStory.id);assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');
-  // Story offers the same still full-screen illustration or dark screen.
+  // Story offers an animated full-screen scene or dark screen; preserve its original poster.
   // Switching the display must not restart audio or add an audio source.
   await page.emulateMedia({reducedMotion:'no-preference'});await tap(act('scene'));await page.locator('.nf-full-scene').waitFor();
   const storyArt=page.locator('.nf-full-scene .nf-full-cover img');await storyArt.waitFor();assert.equal(await storyArt.getAttribute('src'),chosenStory.cover);assert.equal(await storyArt.evaluate(el=>getComputedStyle(el).animationName),'none');

@@ -69,6 +69,58 @@ export function deskSceneItems(presetId){
  return (DESK_SCENE_LAYOUTS[presetId]||DESK_SCENE_LAYOUTS.walnut).map(slot=>({...DESK_SCENE_ITEMS.find(p=>p.id===slot.id),...slot}));
 }
 export const isTabletDeskLandscape=(width,height,maxTouchPoints)=>width>height&&width>=768&&height>520&&height<=1100&&maxTouchPoints>0;
+export const isTabletDeskPortrait=(width,height,maxTouchPoints)=>height>=width&&width>=768&&width<=1100&&maxTouchPoints>0;
+// Realistically sized photographs, calibrated against the marble tabletop.
+// Size follows the notebook rather than the available side lane; decorative
+// objects naturally run out of frame just as they would in a close desk photo.
+const objectWidth=Object.freeze({plant:.65,cup:.47,espresso:.49,pen:.49,calculator:.45,glasses:.52,matcha:.44,whisk:.45,origami:.39,cocktail:.43,cube:.36});
+const portraitSpots=Object.freeze({
+ walnut:[['cup','top','left',.03],['glasses','top','right',.12],['pen','right','right',.72]],
+ marble:[['espresso','top','left',.08],['pen','right','right',.37],['plant','bottom','right',.93],['calculator','bottom','left',.93]],
+ coastal:[['cocktail','top','left',.08],['cube','bottom','right',.92]],
+ kyoto:[['origami','top','left',.10],['matcha','top','right',.10],['whisk','bottom','right',.90]],
+ slate:[['calculator','top','left',.10],['espresso','top','right',.10],['pen','bottom','right',.90]]
+});
+export function tabletDeskSceneItems(presetId,portrait=false){
+ if(!portrait)return deskSceneItems(presetId);
+ return (portraitSpots[presetId]||portraitSpots.walnut).map(([id,zone,side,anchor])=>({...DESK_SCENE_ITEMS.find(x=>x.id===id),zone,side,anchor}));
+}
+export function tabletDeskItems(bounds,book,obstacles,{presetId='walnut',portrait=false,gap=16}={}){
+ if(!book||book.right<=book.left)return [];
+ const w=bounds.right-bounds.left,h=bounds.bottom-bounds.top,bw=book.right-book.left;
+ const blocks=[book,...obstacles].filter(o=>o&&[o.left,o.right,o.top,o.bottom].every(Number.isFinite));
+ const leftEdge=Math.min(...blocks.map(o=>o.left)),rightEdge=Math.max(...blocks.map(o=>o.right));
+ const topEdge=Math.min(...blocks.map(o=>o.top)),bottomEdge=Math.max(...blocks.map(o=>o.bottom));
+ const clip=r=>({left:Math.max(bounds.left,r.left),right:Math.min(bounds.right,r.left+r.width),top:Math.max(bounds.top,r.top),bottom:Math.min(bounds.bottom,r.top+r.height)});
+ const placed=[];
+ for(const item of tabletDeskSceneItems(presetId,portrait)){
+  const width=bw*objectWidth[item.id],height=width/item.aspect;
+  const crop=item.id==='plant'?.27:item.id==='pen'?.10:.18;
+  let left=item.side==='left'?bounds.left-width*crop:bounds.right-width*(1-crop);
+  let top;
+  if(!portrait){
+   left=item.side==='left'?Math.min(left,leftEdge-gap-width):Math.max(left,rightEdge+gap);
+   top=bounds.top+h*(item.from+item.to)/2-height/2;
+   // Keep edge accessories naturally cropped rather than pushing them into
+   // another object's slot or into the book.
+   if(item.from<=.05)top=Math.min(top,bounds.top-height*.12);
+   if(item.to>=.95)top=Math.max(top,bounds.bottom-height*.88);
+  }else if(item.zone==='top'){
+   top=Math.min(bounds.top+12,topEdge-gap-height);
+  }else if(item.zone==='bottom'){
+   top=Math.max(bottomEdge+gap,bounds.bottom-height*.82);
+  }else{
+   left=Math.max(left,rightEdge+gap);
+   top=bounds.top+h*item.anchor-height/2;
+  }
+  const r={...item,left,top,width,height},visible=clip(r);
+  if(visible.right-visible.left<width*.28||visible.bottom-visible.top<height*.28)continue;
+  if(blocks.some(b=>intersects(visible,b))||placed.some(p=>intersects(visible,clip(p))))continue;
+  placed.push(r);
+ }
+ return placed;
+}
+
 export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=48,presetId='walnut',maxBookWidth=Infinity,maxBookHeight=Infinity}={}){
  const w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
  if(w<=h||w<=0||h<=0||!book||book.right<=book.left)return [];

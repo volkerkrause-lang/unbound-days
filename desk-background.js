@@ -1,7 +1,7 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.507';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.507';
-import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.507';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems,isTabletDeskLandscape} from './desk-presets.js?v=0.4.507';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.508';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.508';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.508';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskSceneItems,tabletDeskItems} from './desk-presets.js?v=0.4.508';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -523,27 +523,31 @@ function enlargeLandscapeCover(scene,preset){
 }
 function renderProps(){
  const scene=document.querySelector('#app > .cover-scene'),preset=deskPreset(activeMode);
- if(!scene||innerWidth<=innerHeight){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
- enlargeLandscapeCover(scene,preset);
+ const portrait=preset&&isTabletDeskPortrait(innerWidth,innerHeight,navigator.maxTouchPoints);
+ if(!scene||(innerWidth<=innerHeight&&!portrait)){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
+ if(!portrait)enlargeLandscapeCover(scene,preset);
  if(!preset){clearDeskPhoto();removeProps();return;}
  const sceneRect=scene.getBoundingClientRect(),book=scene.querySelector(':scope > .cover-book')?.getBoundingClientRect();
  if(!book)return;
  const header=document.querySelector('.app-bar')?.getBoundingClientRect();
- const bounds={left:0,right:innerWidth,top:Math.max(sceneRect.top,header?.bottom||0),bottom:innerHeight};
+ const controls=scene.querySelector(':scope > .cover-controls')?.getBoundingClientRect();
+ const bounds={left:0,right:innerWidth,top:Math.max(sceneRect.top,header?.bottom||0,portrait?(controls?.bottom||0):0),bottom:innerHeight};
  const obstacles=coverObstacles(scene);
- const balanced=isTabletDeskLandscape(innerWidth,innerHeight,navigator.maxTouchPoints);
- if((!balanced||preset.id==='marble')&&renderDeskPhoto(preset,book,obstacles)){removeProps();return;}
+ const balanced=isTabletDeskLandscape(innerWidth,innerHeight,navigator.maxTouchPoints),tablet=balanced||portrait;
+ if(!portrait&&(!balanced||preset.id==='marble')&&renderDeskPhoto(preset,book,obstacles)){removeProps();return;}
  clearDeskPhoto();
  // Offline or unusual screen proportions: use existing individually measured
  // accessories instead, preserving the full cover and all tabs.
- if(!propsLayer||propsLayer.parentNode!==scene||propsLayer.dataset.preset!==preset.id){
-  removeProps();propsLayer=document.createElement('div');propsLayer.className='desk-scene-items';propsLayer.dataset.preset=preset.id;propsLayer.setAttribute('aria-hidden','true');
-  for(const item of deskSceneItems(preset.id)){const img=document.createElement('img');img.className='desk-scene-item';img.dataset.deskItem=item.id;img.alt='';img.hidden=true;img.src=item.src;propsLayer.append(img);img.addEventListener('error',()=>{img.hidden=true;});}
-  scene.append(propsLayer);for(const url of [preset.surface,...deskSceneItems(preset.id).map(x=>x.src)])navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url})).catch(()=>{});
+ const items=tablet?tabletDeskSceneItems(preset.id,portrait):deskSceneItems(preset.id),layout=portrait?'portrait-tablet':tablet?'landscape-tablet':'normal';
+ if(!propsLayer||propsLayer.parentNode!==scene||propsLayer.dataset.preset!==preset.id||propsLayer.dataset.layout!==layout){
+  removeProps();propsLayer=document.createElement('div');propsLayer.className='desk-scene-items';propsLayer.dataset.preset=preset.id;propsLayer.dataset.layout=layout;propsLayer.setAttribute('aria-hidden','true');
+  for(const item of items){const img=document.createElement('img');img.className='desk-scene-item';img.dataset.deskItem=item.id;img.alt='';img.hidden=true;img.src=item.src;propsLayer.append(img);img.addEventListener('error',()=>{img.hidden=true;});}
+  scene.append(propsLayer);for(const url of [preset.surface,...items.map(x=>x.src)])navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url})).catch(()=>{});
  }
- const placements=landscapeDeskItems(bounds,book,obstacles,{gap:innerHeight<=520?10:18,presetId:preset.id,...(balanced?{maxBookWidth:.28,maxBookHeight:.38}:{})});
+ if(tablet){propsLayer.style.left=-(sceneRect.left+scene.clientLeft)+'px';propsLayer.style.top=-(sceneRect.top+scene.clientTop)+'px';propsLayer.style.right='auto';propsLayer.style.bottom='auto';propsLayer.style.width=innerWidth+'px';propsLayer.style.height=innerHeight+'px';propsLayer.style.clipPath=`inset(${bounds.top}px 0 0 0)`;}
+ const placements=tablet?tabletDeskItems(bounds,book,obstacles,{presetId:preset.id,portrait}):landscapeDeskItems(bounds,book,obstacles,{gap:innerHeight<=520?10:18,presetId:preset.id});
  for(const img of propsLayer.children){const p=placements.find(x=>x.id===img.dataset.deskItem);if(!p){img.hidden=true;continue;}
-  img.style.left=`${p.left-sceneRect.left-scene.clientLeft}px`;img.style.top=`${p.top-sceneRect.top-scene.clientTop}px`;
+  img.style.left=`${tablet?p.left:p.left-sceneRect.left-scene.clientLeft}px`;img.style.top=`${tablet?p.top:p.top-sceneRect.top-scene.clientTop}px`;
   img.style.width=`${p.width}px`;img.style.height=`${p.height}px`;img.hidden=false;
  }
 }
@@ -642,7 +646,8 @@ body.desk-enabled.desk-preset:before{background:none}
 body.desk-enabled.desk-preset .desk-scene-items{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}
 body.desk-enabled.desk-preset .desk-scene-item{position:absolute;display:block;max-width:none;max-height:none;object-fit:contain;pointer-events:none;filter:drop-shadow(3px 6px 7px #21170f38)}
 .desk-scene-item[hidden]{display:none!important}
-@media(orientation:portrait){.desk-scene-items{display:none!important}}
+body.desk-enabled.desk-preset .desk-scene-items:is([data-layout='landscape-tablet'],[data-layout='portrait-tablet']){position:absolute;overflow:hidden}
+@media(orientation:portrait){.desk-scene-items:not([data-layout='portrait-tablet']){display:none!important}}
 @media(orientation:landscape){
  body.desk-enabled.desk-preset:not(.desk-custom) .cover-scene{
   justify-content:center!important;align-items:center!important;padding:0 clamp(34px,5vw,74px) 28px 0!important;overflow:visible!important;

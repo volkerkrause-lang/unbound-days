@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits,isTabletDeskLandscape} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskItems,tabletDeskSceneItems} from '../desk-presets.js';
 
 test('five fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
  assert.equal(DESK_PRESETS.length,5);
@@ -126,5 +126,32 @@ test('measured tablet accessories stay proportional to the marble-sized notebook
    assert.ok(p.height<=500*.38+1e-6);
    assert.ok(p.side==='left'?p.left+p.width<book.left:p.left>obstacles[0].right);
   }
+ }
+});
+
+test('tablet portrait detection leaves phone and non-touch desktop alone',()=>{
+ assert.ok(isTabletDeskPortrait(834,1194,5));assert.ok(isTabletDeskPortrait(768,1024,1));
+ assert.ok(!isTabletDeskPortrait(390,844,5));assert.ok(!isTabletDeskPortrait(1194,834,5));assert.ok(!isTabletDeskPortrait(834,1194,0));
+});
+test('tablet accessories match realistic notebook-relative dimensions and may crop only outside the safe book area',()=>{
+ const scenarios=[
+ [{left:0,top:48,right:1194,bottom:834},{left:244,right:820,top:192,bottom:642},[{left:820,right:880,top:220,bottom:610},{left:260,right:320,top:642,bottom:690}],false],
+ [{left:0,top:90,right:834,bottom:1194},{left:42,right:526,top:327,bottom:907},[{left:526,right:586,top:365,bottom:867},{left:90,right:114,top:907,bottom:973}],true],
+ [{left:0,top:90,right:768,bottom:1024},{left:38,right:483,top:265,bottom:800},[{left:483,right:543,top:300,bottom:760},{left:82,right:104,top:800,bottom:860}],true]
+ ];
+ for(const [bounds,book,obstacles,portrait] of scenarios)for(const {id:presetId} of DESK_PRESETS){
+  const items=tabletDeskItems(bounds,book,obstacles,{presetId,portrait});
+  assert.equal(items.length,tabletDeskSceneItems(presetId,portrait).length);
+  const clip=r=>({left:Math.max(bounds.left,r.left),right:Math.min(bounds.right,r.left+r.width),top:Math.max(bounds.top,r.top),bottom:Math.min(bounds.bottom,r.top+r.height)});
+  const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+  for(const [i,item] of items.entries()){
+   assert.ok(item.width>=(book.right-book.left)*.35-1&&item.width<=(book.right-book.left)*.65+1);
+   assert.ok(Math.abs(item.width/item.height-item.aspect)<1e-9);
+   const visible=clip(item);
+   assert.ok(visible.right>visible.left&&visible.bottom>visible.top);
+   assert.ok(![book,...obstacles].some(o=>overlaps(o,visible)));
+   assert.ok(!items.slice(0,i).some(o=>overlaps(clip(o),visible)));
+  }
+  assert.ok(items.some(o=>o.left<0||o.left+o.width>bounds.right||o.top+o.height>bounds.bottom),'natural edge crop');
  }
 });
