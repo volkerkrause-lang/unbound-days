@@ -166,3 +166,10 @@ body:has(.nf-mini:not([hidden])) .task-widget{bottom:calc(70px + env(safe-area-i
 .nf-full-scene .nf-reveal-controls.nf-reveal-quiet{background:#11192375;border-color:#e8dbca28}
 .nf-reveal-quiet .nf-reveal-label{max-width:0;opacity:0;margin-left:0}
 @media(prefers-reduced-motion:reduce){.nf-full-scene .nf-reveal-controls,.nf-reveal-label{transition:none!important}}
+
+/* Use the actual browser/device fullscreen API when offered. In windowed or
+   unsupported web views the entire available viewport is still covered. */
+html.nf-immersive,html.nf-immersive body{background:#070c16!important}
+.nf-black:fullscreen{width:100%;height:100%;max-width:none;max-height:none;margin:0}
+.nf-black:-webkit-full-screen{width:100%;height:100%;max-width:none;max-height:none;margin:0}
+.nf-black::backdrop{background:#070c16}

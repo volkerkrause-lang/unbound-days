@@ -9,7 +9,7 @@ try{
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'no-preference',serviceWorkers:'block',hasTouch:width<1000}),page=await ctx.newPage();
   const external=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
   await ctx.route('**/*',r=>{if(new URL(r.request().url()).origin===new URL(base).origin)return r.continue();external.push(r.request().url());return r.abort();});
-  await page.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');const NativeAudio=window.Audio;window.nfTestAudio=[];window.Audio=class extends NativeAudio{constructor(...a){super(...a);window.nfTestAudio.push(this);}};});
+  await page.addInitScript(()=>{Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true});localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');const NativeAudio=window.Audio;window.nfTestAudio=[];window.Audio=class extends NativeAudio{constructor(...a){super(...a);window.nfTestAudio.push(this);}};});
   await page.goto(base);await page.locator('[data-action=open]').first().click();await page.locator('.section-tabs [data-section=goals]').click();await page.locator('#planner-search').fill('sleep');await page.locator('[data-library-open=nightfall]').click();
   const nf=page.locator('[data-nightfall]');await nf.locator('.nf-nav').waitFor();
   const getAct=a=>nf.locator('[data-nf-action="'+a+'"]');
@@ -52,7 +52,13 @@ try{
    const box=await screen.boundingBox();assert.equal(box.width,width);assert.equal(box.height,height);
    await page.waitForFunction(id=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('/'+id+'-')),item.id);
    assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);
-   if(item.id==='rain-window')await screen.getByRole('button',{name:'Reveal playback controls'}).click();else await page.keyboard.press('Escape');assert.equal(await page.locator('.nf-rain-video').count(),0);await getAct('stop').click();await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));
+   if(item.id==='rain-window'){
+    assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#070c16');
+    assert.ok(await page.locator('html').evaluate(el=>el.classList.contains('nf-immersive')));
+    await screen.getByRole('button',{name:'Reveal playback controls'}).click();
+    assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#342820');
+    assert.ok(!await page.locator('html').evaluate(el=>el.classList.contains('nf-immersive')));
+   }else await page.keyboard.press('Escape');assert.equal(await page.locator('.nf-rain-video').count(),0);await getAct('stop').click();await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));
   }
   if(!await settings.evaluate(el=>el.open))await settings.locator('summary').click();
   await nf.locator('[data-nf-bedtime-display=sound]').selectOption('dark');await nf.locator('[data-nf-action=bedtime-start][data-kind=sound]').click();
@@ -70,7 +76,7 @@ try{
    if(r.request().url().includes(clip)){requests++;if(scenario==='unavailable')return r.abort();}
    return r.continue();
   });
-  await page.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');const A=window.Audio;window.nfTestAudio=[];window.Audio=class extends A{constructor(...a){super(...a);window.nfTestAudio.push(this)}};});
+  await page.addInitScript(()=>{Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true});localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');const A=window.Audio;window.nfTestAudio=[];window.Audio=class extends A{constructor(...a){super(...a);window.nfTestAudio.push(this)}};});
   await page.goto(base);
   if(scenario==='cached'){
    await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
@@ -101,4 +107,39 @@ try{
   await page.keyboard.press('Escape');await nf.locator('[data-nf-action=stop]').click();await ctx.close();
   console.log('Rain pilot '+scenario+' passed.');
  }
+ // Use the actual fullscreen API in a native-capable desktop Chromium session.
+ const fullCtx=await browser.newContext({viewport:{width:1366,height:900},screen:{width:1366,height:900},serviceWorkers:'block',reducedMotion:'no-preference'}),fullPage=await fullCtx.newPage();
+ await fullCtx.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+ await fullPage.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');window.fullscreenRequests=0;window.fullscreenOutcome='none';const native=Element.prototype.requestFullscreen;if(native)Element.prototype.requestFullscreen=function(...args){window.fullscreenRequests++;window.fullscreenOutcome='pending';return native.apply(this,args).then(v=>{window.fullscreenOutcome='resolved';return v;},e=>{window.fullscreenOutcome='rejected: '+e.name;throw e;});};});
+ await fullPage.goto(base);await fullPage.locator('[data-action=open]').first().click();await fullPage.locator('.section-tabs [data-section=goals]').click();await fullPage.locator('#planner-search').fill('sleep');await fullPage.locator('[data-library-open=nightfall]').click();
+ const fullNF=fullPage.locator('[data-nightfall]');await fullNF.locator('.nf-nav').waitFor();await fullNF.locator('.nf-bedtime-settings summary').click();
+ await fullNF.locator('[data-nf-bedtime-id=sound]').selectOption('rain-window');await fullNF.locator('[data-nf-bedtime-display=sound]').selectOption('scene');
+ await fullNF.locator('[data-nf-action=bedtime-start][data-kind=sound]').click();
+ await fullPage.locator('.nf-immersive-scene').waitFor();
+ if(await fullPage.evaluate(()=>document.fullscreenEnabled)){
+  await fullPage.waitForFunction(()=>window.fullscreenRequests===1);
+  await fullPage.waitForFunction(()=>window.fullscreenOutcome!=='pending',null,{timeout:10000});
+  const nativeResult=await fullPage.evaluate(()=>({outcome:window.fullscreenOutcome,active:document.fullscreenElement?.classList.contains('nf-immersive-scene')||false}));
+  if(nativeResult.active){
+   const bounds=await fullPage.evaluate(()=>{const r=document.fullscreenElement.getBoundingClientRect();return {width:r.width,height:r.height,screenWidth:innerWidth,screenHeight:innerHeight};});assert.equal(bounds.width,bounds.screenWidth);assert.equal(bounds.height,bounds.screenHeight);
+   console.log('Native immersive fullscreen entered.');
+  }else{
+   assert.ok(nativeResult.outcome.startsWith('rejected:'),'Native API returned without entering: '+nativeResult.outcome);
+   assert.ok(await fullPage.locator('.nf-immersive-scene').isVisible());
+   console.log('OS/browser denied native fullscreen: '+nativeResult.outcome+'; edge-to-edge fallback retained.');
+  }
+  await fullPage.locator('.nf-immersive-scene').getByRole('button',{name:'Reveal playback controls'}).click();
+  await fullPage.waitForFunction(()=>!document.fullscreenElement);
+  assert.ok(!await fullPage.locator('html').evaluate(el=>el.classList.contains('nf-immersive')));
+ }else{await fullPage.keyboard.press('Escape');console.log('Native fullscreen unavailable; edge-to-edge fallback retained.');}
+ await fullNF.locator('[data-nf-action=stop]').click();await fullCtx.close();
+ const mockCtx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),mockPage=await mockCtx.newPage();
+ await mockCtx.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+ await mockPage.addInitScript(()=>{localStorage.setItem('unbound-days-v1-backup-onboarding','deferred');let active=null;Object.defineProperty(document,'fullscreenEnabled',{value:true,configurable:true});Object.defineProperty(document,'fullscreenElement',{get:()=>active,configurable:true});Element.prototype.requestFullscreen=function(){active=this;document.dispatchEvent(new Event('fullscreenchange'));return Promise.resolve();};document.exitFullscreen=()=>{active=null;document.dispatchEvent(new Event('fullscreenchange'));return Promise.resolve();};});
+ await mockPage.goto(base);await mockPage.locator('[data-action=open]').first().click();await mockPage.locator('.section-tabs [data-section=goals]').click();await mockPage.locator('#planner-search').fill('sleep');await mockPage.locator('[data-library-open=nightfall]').click();
+ const mockNF=mockPage.locator('[data-nightfall]');await mockNF.locator('.nf-nav').waitFor();await mockNF.locator('.nf-bedtime-settings summary').click();await mockNF.locator('[data-nf-bedtime-id=sound]').selectOption('rain-window');await mockNF.locator('[data-nf-bedtime-display=sound]').selectOption('scene');await mockNF.locator('[data-nf-action=bedtime-start][data-kind=sound]').click();
+ await mockPage.waitForFunction(()=>document.fullscreenElement?.classList.contains('nf-immersive-scene'));
+ await mockPage.evaluate(()=>document.exitFullscreen());await mockPage.waitForFunction(()=>document.querySelector('.nf-black').hidden&&!document.documentElement.classList.contains('nf-immersive'));
+ assert.equal(await mockPage.locator('meta[name=theme-color]').getAttribute('content'),'#342820');await mockNF.locator('[data-nf-action=stop]').click();await mockCtx.close();console.log('Native success/external exit lifecycle verified in simulated platform.');
+
 }finally{await browser.close();}
