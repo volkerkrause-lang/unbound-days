@@ -27,10 +27,15 @@ try{
    const screen=page.locator('.nf-full-scene'),art=screen.locator('.nf-full-cover img');
    await screen.waitFor();await page.waitForFunction(()=>{const el=document.querySelector('.nf-full-scene .nf-full-cover img');return el?.complete&&el.naturalWidth>0;},null,{timeout:15000});await art.evaluate(el=>el.decode());
    assert.equal(await art.getAttribute('src'),item.cover);
-   assert.equal(await screen.locator('.nf-motion,.nf-cine-moving,[data-nf-motion],svg').count(),0);
-   assert.equal(await screen.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+   assert.equal(await screen.locator('.nf-full-cover .nf-motion,.nf-full-cover .nf-cine-moving,.nf-full-cover [data-nf-motion],.nf-full-cover svg').count(),0);
+   assert.equal(await screen.locator('.nf-full-cover').evaluate(el=>el.getAnimations({subtree:true}).length),0);
    if(item.id==='rain-window'){
     const video=screen.locator('video.nf-rain-video');
+    const reveal=screen.getByRole('button',{name:'Reveal playback controls'});
+    assert.equal(await reveal.count(),1);
+    const openWidth=(await reveal.boundingBox()).width;assert.ok(openWidth>100);
+    await reveal.locator('.nf-reveal-label').waitFor();
+
     await page.waitForFunction(()=>{const v=document.querySelector('.nf-rain-video');return v?.classList.contains('nf-video-ready')&&v.currentTime>0.15;},null,{timeout:20000});
     assert.deepEqual(await video.evaluate(v=>({muted:v.muted,loop:v.loop,inline:v.playsInline,width:v.videoWidth,height:v.videoHeight,duration:v.duration})),{muted:true,loop:true,inline:true,width:768,height:768,duration:12});
     assert.deepEqual(await video.evaluate(v=>{const r=v.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,fit:getComputedStyle(v).objectFit};}),{x:0,y:0,width,height,fit:'cover'});
@@ -39,11 +44,15 @@ try{
     // Seek close to the seam and verify the decoder loops without stopping.
     await video.evaluate(v=>{v.currentTime=11.75;});
     await page.waitForFunction(()=>{const v=document.querySelector('.nf-rain-video');return v&&v.currentTime>0.1&&v.currentTime<2&&!v.paused;},null,{timeout:4000});
+    await page.waitForFunction(()=>{const el=document.querySelector('.nf-reveal-quiet');return el&&el.getBoundingClientRect().width<=47&&Number(getComputedStyle(el.querySelector('.nf-reveal-label')).opacity)===0;},null,{timeout:6000});
+    const quietBox=await reveal.boundingBox();assert.ok(quietBox.width>=44&&quietBox.height>=44&&quietBox.x+quietBox.width<=width&&quietBox.y+quietBox.height<=height);
+    const active=await page.evaluate(()=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('rain-window-')));assert.ok(active);
+
    }else assert.equal(await screen.locator('video').count(),0);
    const box=await screen.boundingBox();assert.equal(box.width,width);assert.equal(box.height,height);
    await page.waitForFunction(id=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('/'+id+'-')),item.id);
    assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);
-   await page.keyboard.press('Escape');assert.equal(await page.locator('.nf-rain-video').count(),0);await getAct('stop').click();await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));
+   if(item.id==='rain-window')await screen.getByRole('button',{name:'Reveal playback controls'}).click();else await page.keyboard.press('Escape');assert.equal(await page.locator('.nf-rain-video').count(),0);await getAct('stop').click();await page.waitForFunction(()=>window.nfTestAudio.every(a=>a.paused));
   }
   if(!await settings.evaluate(el=>el.open))await settings.locator('summary').click();
   await nf.locator('[data-nf-bedtime-display=sound]').selectOption('dark');await nf.locator('[data-nf-action=bedtime-start][data-kind=sound]').click();

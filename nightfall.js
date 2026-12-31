@@ -1,11 +1,11 @@
-import {stopHelpNarration} from './feature-help.js?v=0.4.503';
-import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.503';
-import {createNightfallOffline} from './nightfall-offline.js?v=0.4.503';
-import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.503';
-import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.503';
+import {stopHelpNarration} from './feature-help.js?v=0.4.504';
+import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.504';
+import {createNightfallOffline} from './nightfall-offline.js?v=0.4.504';
+import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.504';
+import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.504';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stories=nightfallStories||[],sounds=nightfallSounds||[],catalogue=[...stories,...sounds],byId=new Map(catalogue.map(a=>[a.id,a]));
-const styleURL=new URL('./nightfall.css?v=0.4.503',import.meta.url).href;
+const styleURL=new URL('./nightfall.css?v=0.4.504',import.meta.url).href;
 const labels={tonight:'Tonight',stories:'Sleep Stories',sounds:'Sleep Sounds'};
 const moodOptions=[['busy','My mind is too busy'],['stressful','I’ve had a stressful day'],['comfort','I need a little comfort'],['escape','I’d like to escape somewhere'],['sleepy','I’m ready to fall asleep']];
 const formatTime=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
@@ -22,6 +22,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
  let owner=scope,allowed=true,root=null,visible=false,tab='tonight',filter='all',query='',mood='',message='',dark=false,expanded=false,viewSignature='',mediaSignature='',scrollAfterPlay=false;
  let prefs=read(),syncMeta=readMeta(),syncTimer=null,syncBusy=false,syncMessage='',syncConflict=false,downloads=new Set(),jobs=new Map(),statusScan=0,mini=null,overlay=null,channel=null,bedtimeRoot=null,bedtimeCallback=null,screenMode='dark',bedtimePlaying=null,bedtimeStarting=false,selectedScreen=null;
  let sceneVideo=null;
+ let revealTimer=null;
  const client=globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
  const offline=createNightfallOffline({onChange:()=>void scanDownloads()});
  function read(){try{return nightfallPreferences(JSON.parse(localStorage.getItem(owner+'-nightfall-v1')||'null'));}catch{return nightfallPreferences();}}
@@ -205,7 +206,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
    for(const card of root.querySelectorAll('[data-nf-card]')){const item=[s.story,...s.sounds].find(t=>t?.asset.id===card.dataset.nfCard),el=card.querySelector('[data-nf-card-state]');if(el){el.hidden=!item;el.textContent=item?(item.paused?' · Paused':' · Playing'):'';}}
   }
   syncMini(s);syncMediaSession(s);
-  if(dark&&overlay){if(!s.active&&!overlay.querySelector('[data-nf-ended]')){disposeSceneVideo();screenMode='dark';overlay.className='nf-black';overlay.innerHTML='<button type="button" data-nf-ended>Return to Ringbound</button>';}}
+  if(dark&&overlay){if(!s.active&&!overlay.querySelector('[data-nf-ended]')){clearRevealTimer();disposeSceneVideo();screenMode='dark';overlay.className='nf-black';overlay.innerHTML='<button type="button" data-nf-ended>Return to Ringbound</button>';}}
   syncSceneVideo(s);
  }
  function syncMini(s){
@@ -258,20 +259,27 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
    v.objectURL=URL.createObjectURL(blob);el.src=v.objectURL;syncSceneVideo();
   }catch{if(sceneVideo===v)disposeSceneVideo();}
  }
+ function clearRevealTimer(){
+  if(revealTimer!==null){clearTimeout(revealTimer);revealTimer=null;}
+ }
  function showScreen(mode='dark'){
   const s=player.snapshot(),a=s.story?.asset||s.sounds[0]?.asset;
   if(!a){status('Choose a sound or story first.');return;}
-  disposeSceneVideo();dark=true;screenMode=mode;selectedScreen=mode;
+  clearRevealTimer();disposeSceneVideo();dark=true;screenMode=mode;selectedScreen=mode;
   if(!overlay){overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.addEventListener('click',hideBlack);document.body.append(overlay);}
   overlay.className='nf-black'+(mode==='scene'?' nf-full-scene nf-scene-'+esc(a.id):'');
   overlay.setAttribute('aria-label',(mode==='scene'?sceneLabel(a):'Dark screen')+', tap to reveal controls');
-  overlay.innerHTML=(mode==='scene'?galleryArt(a,'nf-full-cover'):'')+'<button type="button">Tap to reveal controls</button>';
-  overlay.hidden=false;overlay.querySelector('button').focus({preventScroll:true});
+  const animated=mode==='scene'&&a.id==='rain-window';
+  const reveal=animated?'<button type="button" class="nf-reveal-controls" aria-label="Reveal playback controls"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#141b25"/><circle cx="15" cy="17" r="2" fill="#141b25"/></svg><span class="nf-reveal-label" aria-hidden="true">Tap to reveal controls</span></button>':'<button type="button">Tap to reveal controls</button>';
+  overlay.innerHTML=(mode==='scene'?galleryArt(a,'nf-full-cover'):'')+reveal;
+  overlay.hidden=false;
+  const revealButton=overlay.querySelector('button');revealButton.focus({preventScroll:true});
+  if(animated)revealTimer=setTimeout(()=>{revealTimer=null;if(dark&&revealButton.isConnected&&overlay.contains(revealButton))revealButton.classList.add('nf-reveal-quiet');},3200);
   if(mode==='scene'&&a.id==='rain-window')void createRainVideo(overlay.querySelector('.nf-full-cover'));
   updatePlayback(s);
  }
  function hideBlack(){
-  disposeSceneVideo();dark=false;if(overlay)overlay.hidden=true;
+  clearRevealTimer();disposeSceneVideo();dark=false;if(overlay)overlay.hidden=true;
   if(root?.isConnected)root.querySelector('[data-nf-action="dark"]')?.focus({preventScroll:true});
  }
  document.addEventListener('keydown',e=>{if(dark&&e.key==='Escape'){e.preventDefault();hideBlack();}if(dark&&e.key==='Tab'){e.preventDefault();overlay?.querySelector('button').focus();}});

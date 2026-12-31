@@ -156,3 +156,13 @@ body:has(.nf-mini:not([hidden])) .task-widget{bottom:calc(70px + env(safe-area-i
 
 /* Match the original rain poster to the edge-to-edge video crop. */
 .nf-full-scene.nf-scene-rain-window .nf-full-cover img{object-fit:cover}
+
+
+/* An unobtrusive scene control: the initial instruction retracts into a
+   small touch-sized icon. The entire scene remains tappable. */
+.nf-full-scene .nf-reveal-controls{position:absolute;left:auto;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));transform:none;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 11px;border-radius:999px;background:#11192399;border:1px solid #e8dbca40;color:#e5d8c5;box-shadow:0 2px 12px #0003;transition:background .35s ease,border-color .35s ease}
+.nf-reveal-controls svg{flex:none}
+.nf-reveal-label{display:block;max-width:11rem;white-space:nowrap;overflow:hidden;margin-left:8px;opacity:1;transition:max-width .35s ease,opacity .25s ease,margin-left .35s ease}
+.nf-full-scene .nf-reveal-controls.nf-reveal-quiet{background:#11192375;border-color:#e8dbca28}
+.nf-reveal-quiet .nf-reveal-label{max-width:0;opacity:0;margin-left:0}
+@media(prefers-reduced-motion:reduce){.nf-full-scene .nf-reveal-controls,.nf-reveal-label{transition:none!important}}
