@@ -1,18 +1,19 @@
-import {stopHelpNarration} from './feature-help.js?v=0.4.505';
-import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.505';
-import {createNightfallOffline} from './nightfall-offline.js?v=0.4.505';
-import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.505';
-import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.505';
+import {stopHelpNarration} from './feature-help.js?v=0.4.506';
+import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.506';
+import {nightfallVideoScenes} from './nightfall-video-scenes.js?v=0.4.506';
+import {createNightfallOffline} from './nightfall-offline.js?v=0.4.506';
+import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.506';
+import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.506';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stories=nightfallStories||[],sounds=nightfallSounds||[],catalogue=[...stories,...sounds],byId=new Map(catalogue.map(a=>[a.id,a]));
-const styleURL=new URL('./nightfall.css?v=0.4.505',import.meta.url).href;
+const styleURL=new URL('./nightfall.css?v=0.4.506',import.meta.url).href;
 const labels={tonight:'Tonight',stories:'Sleep Stories',sounds:'Sleep Sounds'};
 const moodOptions=[['busy','My mind is too busy'],['stressful','I’ve had a stressful day'],['comfort','I need a little comfort'],['escape','I’d like to escape somewhere'],['sleepy','I’m ready to fall asleep']];
 const formatTime=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
 const galleryArt=(a,cls='')=>'<div class="nf-art '+cls+' nf-scene-'+esc(a.id)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="" loading="'+(cls?'eager':'lazy')+'" decoding="async">':'')+'<span class="nf-art-glow" aria-hidden="true"></span></div>';
-// Only the approved Rain on the Window pilot has moving artwork.
-const rainVideo={url:'./assets/nightfall/video/rain-window-loop-v1.mp4',bytes:1689136};
-const sceneLabel=a=>a?.id==='rain-window'?'Animated scene':'Full-screen picture';
+// Native, silent loops are supplied only for the original sleep sounds.
+const clipFor=a=>a&&Object.hasOwn(nightfallVideoScenes,a.id)?nightfallVideoScenes[a.id]:null;
+const sceneLabel=a=>clipFor(a)?'Animated scene':'Full-screen picture';
 const isStory=a=>stories.includes(a);
 const formatSize=n=>Number.isFinite(n)&&n>0?(n/1048576).toFixed(n>=1048576?1:2)+' MB':'Size not yet confirmed';
 const button=(action,label,extra='')=>'<button type="button" data-nf-action="'+action+'" '+extra+'>'+label+'</button>';
@@ -243,19 +244,19 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
   if(!v.el.paused||v.pending)return;
   v.pending=true;v.el.play().catch(e=>{if(sceneVideo===v&&e?.name!=='AbortError')disposeSceneVideo();}).finally(()=>{v.pending=false;});
  }
- async function createRainVideo(art){
-  if(!art||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-  const el=document.createElement('video');el.className='nf-rain-video';el.muted=true;el.defaultMuted=true;el.loop=true;el.playsInline=true;el.preload='auto';
+ async function createSceneVideo(art,clip){
+  if(!art||!clip||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const el=document.createElement('video');el.className='nf-scene-video';el.muted=true;el.defaultMuted=true;el.loop=true;el.playsInline=true;el.preload='auto';
   el.setAttribute('muted','');el.setAttribute('playsinline','');el.setAttribute('aria-hidden','true');el.disablePictureInPicture=true;
   const v={el,abort:new AbortController(),objectURL:null,pending:false};sceneVideo=v;art.append(el);
   el.addEventListener('playing',()=>{if(sceneVideo===v)el.classList.add('nf-video-ready');});
   el.addEventListener('error',()=>{if(sceneVideo===v)disposeSceneVideo();});
   try{
    // Download the small complete clip before playing; no network buffering at loop seams.
-   const response=await fetch(rainVideo.url,{signal:v.abort.signal});
+   const response=await fetch(clip.url,{signal:v.abort.signal});
    if(!response.ok||response.status!==200)throw Error('Video unavailable');
    const blob=await response.blob();
-   if(blob.size!==rainVideo.bytes||!blob.type.startsWith('video/mp4'))throw Error('Invalid video');
+   if(blob.size!==clip.bytes||!blob.type.startsWith('video/mp4'))throw Error('Invalid video');
    if(sceneVideo!==v)return;
    v.objectURL=URL.createObjectURL(blob);el.src=v.objectURL;syncSceneVideo();
   }catch{if(sceneVideo===v)disposeSceneVideo();}
@@ -307,7 +308,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
   if(!overlay){overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.addEventListener('click',hideBlack);document.body.append(overlay);}
   overlay.className='nf-black'+(mode==='scene'?' nf-full-scene nf-scene-'+esc(a.id):'');
   overlay.setAttribute('aria-label',(mode==='scene'?sceneLabel(a):'Dark screen')+', tap to reveal controls');
-  const animated=mode==='scene'&&a.id==='rain-window';
+  const clip=mode==='scene'?clipFor(a):null,animated=!!clip;
   overlay.classList.toggle('nf-immersive-scene',animated);
   const reveal=animated?'<button type="button" class="nf-reveal-controls" aria-label="Reveal playback controls"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#141b25"/><circle cx="15" cy="17" r="2" fill="#141b25"/></svg><span class="nf-reveal-label" aria-hidden="true">Tap to reveal controls</span></button>':'<button type="button">Tap to reveal controls</button>';
   overlay.innerHTML=(mode==='scene'?galleryArt(a,'nf-full-cover'):'')+reveal;
@@ -315,7 +316,7 @@ export function createNightfall({openTool=()=>{},toast=()=>{},scope='unbound-day
   const revealButton=overlay.querySelector('button');revealButton.focus({preventScroll:true});
   if(animated)enterImmersive(overlay);
   if(animated)revealTimer=setTimeout(()=>{revealTimer=null;if(dark&&revealButton.isConnected&&overlay.contains(revealButton))revealButton.classList.add('nf-reveal-quiet');},3200);
-  if(mode==='scene'&&a.id==='rain-window')void createRainVideo(overlay.querySelector('.nf-full-cover'));
+  if(animated)void createSceneVideo(overlay.querySelector('.nf-full-cover'),clip);
   updatePlayback(s);
  }
  function hideBlack(){

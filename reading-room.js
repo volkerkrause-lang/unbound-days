@@ -1,13 +1,13 @@
-import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.505';
-import {createReadingPlayer} from './reading-room-player.js?v=0.4.505';
-import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.505';
-import {sameNotebookValue as same} from './sync.js?v=0.4.505';
-import {optimiseImage} from './image-optimisation.js?v=0.4.505';
-import {dateKey,addDays} from './calendar.js?v=0.4.505';
-import {stopHelpNarration} from './feature-help.js?v=0.4.505';
-import {nightfallStories} from './nightfall-catalogue.js?v=0.4.505';
-import {guidedRecordings} from './meditation-recordings.js?v=0.4.505';
-const styleURL=new URL('./reading-room.css?v=0.4.505',import.meta.url).href;
+import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.506';
+import {createReadingPlayer} from './reading-room-player.js?v=0.4.506';
+import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.506';
+import {sameNotebookValue as same} from './sync.js?v=0.4.506';
+import {optimiseImage} from './image-optimisation.js?v=0.4.506';
+import {dateKey,addDays} from './calendar.js?v=0.4.506';
+import {stopHelpNarration} from './feature-help.js?v=0.4.506';
+import {nightfallStories} from './nightfall-catalogue.js?v=0.4.506';
+import {guidedRecordings} from './meditation-recordings.js?v=0.4.506';
+const styleURL=new URL('./reading-room.css?v=0.4.506',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const builtIns=[...nightfallStories.filter(x=>x.ready).map(x=>({id:'nightfall-'+x.id,title:x.title,narrator:x.narrator||'Ringbound',duration:x.duration,src:x.src,cover:x.cover})),
  ...Object.entries(guidedRecordings).filter(([,x])=>x.approved===true).map(([id,x])=>({id:'meditation-'+id,title:'Meditation · '+id,narrator:x.voice||'Ringbound',duration:x.duration,src:x.file}))];

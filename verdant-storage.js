@@ -1,7 +1,7 @@
 // Private garden media and revision sync. Existing notebook remains the
 // authoritative working copy; private Drive is an independent transport.
-import {sha256,ringboundDriveFolder} from './private-media.js?v=0.4.505';
-import {sameNotebookValue as same} from './sync.js?v=0.4.505';
+import {sha256,ringboundDriveFolder} from './private-media.js?v=0.4.506';
+import {sameNotebookValue as same} from './sync.js?v=0.4.506';
 const id=/^[A-Za-z0-9_-]{1,100}$/;
 export const gardenKey=k=>/^verdant:(plant|journal):[A-Za-z0-9_-]{1,100}$/.test(k);
 const hashPattern=/^[a-f0-9]{64}$/;
@@ -186,7 +186,7 @@ export async function hydrateGardenImages(root,cache,active=()=>true){
   try{
    let blob=img.dataset.gardenThumb==='yes'?await cache.get('thumb:'+hash):null;
    if(!blob){blob=await cache.get('image:'+hash);if(blob&&img.dataset.gardenThumb==='yes'){
-    const {optimiseImage,imageProfiles}=await import('./image-optimisation.js?v=0.4.505');
+    const {optimiseImage,imageProfiles}=await import('./image-optimisation.js?v=0.4.506');
     const small=await optimiseImage(blob,{...imageProfiles.shared,dimension:260,minimum:160,bytes:35000});await cache.put('thumb:'+hash,small);blob=small;
    }}
    if(!blob||!active()||!img.isConnected)continue;

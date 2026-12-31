@@ -149,13 +149,13 @@ body:has(.nf-mini:not([hidden])) .task-widget{bottom:calc(70px + env(safe-area-i
 .nf-full-cover{background:#070c16}
 .nf-full-cover img,.nf-playing-cover img{animation:none!important;transition:none!important}
 
-/* The single pilot clip is decoded natively. Its original picture stays beneath
+/* The sleep-sound clips are decoded natively. The original picture stays beneath
    it until playback succeeds, including offline and reduced-motion fallback. */
-.nf-full-cover .nf-rain-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.66);opacity:0;pointer-events:none;animation:none!important;transition:none!important}
-.nf-full-cover .nf-rain-video.nf-video-ready{opacity:1}
+.nf-full-cover .nf-scene-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.66);opacity:0;pointer-events:none;animation:none!important;transition:none!important}
+.nf-full-cover .nf-scene-video.nf-video-ready{opacity:1}
 
-/* Match the original rain poster to the edge-to-edge video crop. */
-.nf-full-scene.nf-scene-rain-window .nf-full-cover img{object-fit:cover}
+/* Match each original sound poster to its edge-to-edge video crop. */
+.nf-full-scene.nf-immersive-scene .nf-full-cover img{object-fit:cover}
 
 
 /* An unobtrusive scene control: the initial instruction retracts into a

@@ -1,8 +1,8 @@
-import {googleInsertId} from './google-event-drafts.js?v=0.4.505';
-import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.505';
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.505';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.505';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.505';
+import {googleInsertId} from './google-event-drafts.js?v=0.4.506';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.506';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.506';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.506';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.506';
 let persistent=null,independent=null,independentSelected=()=>false,persistentEnabled=false,calendarScope=()=>'',directMode=false,connectAttempt=0,restoreGeneration=0;
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
