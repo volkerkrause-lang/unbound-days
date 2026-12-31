@@ -24,15 +24,19 @@ try{
  for(const type of ['task','reminder','ritual']){
   const toggle=page.locator(`[data-task-panel="${type}"][aria-expanded="false"]`);if(await toggle.isVisible())await toggle.click();
  }
- // Focus must preserve the three cards and their title fields at every width.
- // The mobile group owns one stable shared toolbar slot above the cards.
+ // The empty mobile toolbar slot is collapsed. Opening it once must not
+ // change card sizes or internal field positions; switching fields is stable.
  const cards=page.locator('.task-entry-split');
  const cardGeometry=()=>cards.evaluate(el=>{const base=el.getBoundingClientRect();return [...el.querySelectorAll('form')].map(f=>{const r=f.getBoundingClientRect(),i=f.querySelector('input[name=title]').getBoundingClientRect();return [f.id,r.x-base.x,r.y-base.y,r.width,r.height,i.x-r.x,i.y-r.y,i.width].map(v=>typeof v==='number'?Math.round(v*10)/10:v);});});
- const baseline=await cardGeometry();
+ const baseline=await cardGeometry();let activeGeometry=null;
  for(const type of ['reminder','task','ritual','reminder']){
   const card=page.locator(`#${type}-quick`),input=card.locator('input[name=title]');await input.click();
   const toolbar=card.locator('.shared-write-tools:visible');await toolbar.waitFor();
-  assert.deepEqual(await cardGeometry(),baseline,`${type} focus preserves all three card and title positions`);
+  const currentGeometry=await cardGeometry();
+  if(width<=650){
+   if(!activeGeometry){activeGeometry=currentGeometry;assert.deepEqual(currentGeometry.map(r=>[r[0],r[1],r[2]-52,...r.slice(3)]),baseline,'Shared slot opens only for active writing');}
+   else assert.deepEqual(currentGeometry,activeGeometry,'Switching active fields preserves card positions');
+  }else assert.deepEqual(currentGeometry,baseline,`${type} focus preserves all three card and title positions`);
   assert.equal(await cards.locator(':scope > *').count(),3);
   const box=await toolbar.boundingBox(),field=await input.boundingBox(),panel=await card.boundingBox();
   assert.ok(box.x>=panel.x-1&&box.x+box.width<=panel.x+panel.width+1,`${type} controls stay within card width`);

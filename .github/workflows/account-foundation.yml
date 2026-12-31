@@ -107,7 +107,7 @@ jobs:
           run_check "Mobile layout" node scripts/mobile-smoke.mjs
           run_check "Cover artwork" node scripts/cover-artwork-audit.mjs
           run_check "Cover library" node scripts/cover-library-smoke.mjs
-          run_check "Cover library iPad" env UNBOUND_DEVICE=ipad node scripts/cover-library-smoke.mjs
+          run_check "Cover library iPad" timeout --kill-after=10s 120s env UNBOUND_DEVICE=ipad node scripts/cover-library-smoke.mjs
           run_check "Cover library portrait" env UNBOUND_DEVICE=portrait node scripts/cover-library-smoke.mjs
           run_check "Cover library mobile" env UNBOUND_DEVICE=mobile node scripts/cover-library-smoke.mjs
           run_check "Filofax" node scripts/filofax-smoke.mjs

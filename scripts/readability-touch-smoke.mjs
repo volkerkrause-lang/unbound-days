@@ -24,7 +24,7 @@ try{
   await reflow();await min('.day-spread .day-task-collapse,.day-agenda-mode button,#year-select');
   await page.locator('[data-action=toggle-day-priorities][aria-expanded=false]').click();await page.locator('[data-action=toggle-day-tasks][aria-expanded=false]').click();
   await contrast('.day-spread .empty-note,.day-spread .day-task-count,.priority-input>span:first-child');
-  await page.locator('.section-tabs [data-section=tasks]').click();await reflow();await min('.todo-view .strip-next');await contrast('.todo-view .empty-note');
+  await page.locator('.section-tabs [data-section=tasks]').click();await reflow();await min('.todo-view .strip-next,.todo-view .task-mobile-actions-toggle');await contrast('.todo-view .empty-note');
   await page.locator('.section-tabs [data-section=goals]').click();await reflow();
   await page.locator('#account-open').click();await page.locator('#account-signup').click();await reflow();await min('#account-form [name=email],#account-form [name=password],#account-form button[type=submit]');
   assert.deepEqual(errors,[]);console.log(w+'x'+h+': reflow, Home/brand, minimum selected targets, sampled text contrast, signup controls passed');await page.close();
