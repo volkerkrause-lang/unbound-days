@@ -1,18 +1,18 @@
-import {stopHelpNarration} from './feature-help.js?v=0.4.502';
-import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.502';
-import {createNightfallOffline} from './nightfall-offline.js?v=0.4.502';
-import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.502';
-import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.502';
+import {stopHelpNarration} from './feature-help.js?v=0.4.503';
+import {nightfallStories,nightfallSounds} from './nightfall-catalogue.js?v=0.4.503';
+import {createNightfallOffline} from './nightfall-offline.js?v=0.4.503';
+import {createNightfallPlayer,readyMedia,TIMER_PRESETS,MAX_SOUND_LAYERS,DEFAULT_GAINS,normalizeTimer} from './nightfall-player.js?v=0.4.503';
+import {nightfallPreferences,nightfallRecommendation,sharedNightfallPreferences} from './nightfall-preferences.js?v=0.4.503';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stories=nightfallStories||[],sounds=nightfallSounds||[],catalogue=[...stories,...sounds],byId=new Map(catalogue.map(a=>[a.id,a]));
-const styleURL=new URL('./nightfall.css?v=0.4.502',import.meta.url).href;
+const styleURL=new URL('./nightfall.css?v=0.4.503',import.meta.url).href;
 const labels={tonight:'Tonight',stories:'Sleep Stories',sounds:'Sleep Sounds'};
 const moodOptions=[['busy','My mind is too busy'],['stressful','I’ve had a stressful day'],['comfort','I need a little comfort'],['escape','I’d like to escape somewhere'],['sleepy','I’m ready to fall asleep']];
 const formatTime=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
 const galleryArt=(a,cls='')=>'<div class="nf-art '+cls+' nf-scene-'+esc(a.id)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="" loading="'+(cls?'eager':'lazy')+'" decoding="async">':'')+'<span class="nf-art-glow" aria-hidden="true"></span></div>';
 // Only the approved Rain on the Window pilot has moving artwork.
 const rainVideo={url:'./assets/nightfall/video/rain-window-loop-v1.mp4',bytes:1689136};
-const sceneLabel=a=>a?.id==='rain-window'?'Full-screen video':'Full-screen picture';
+const sceneLabel=a=>a?.id==='rain-window'?'Animated scene':'Full-screen picture';
 const isStory=a=>stories.includes(a);
 const formatSize=n=>Number.isFinite(n)&&n>0?(n/1048576).toFixed(n>=1048576?1:2)+' MB':'Size not yet confirmed';
 const button=(action,label,extra='')=>'<button type="button" data-nf-action="'+action+'" '+extra+'>'+label+'</button>';

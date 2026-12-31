@@ -21,8 +21,7 @@ timer expiry. Dark screen still performs no video fetch. Failed video loading,
 autoplay rejection or reduced motion leaves the original picture and audio.
 No new R2 storage, paid API, or data collection is needed.
 
-Manual checks on Android and iPad: select Rain on the Window, Full-screen
-video, start bedtime, watch through at least three loops, confirm audio
+Manual checks on Android and iPad: select Rain on the Window, Animated scene, start bedtime, watch through at least three loops, confirm audio
 continues smoothly and a tap returns to controls. Try dark screen and a
 short timer. Older devices or browser restrictions may show the still
 picture. This is a single-scene trial, not approval to change other scenes.

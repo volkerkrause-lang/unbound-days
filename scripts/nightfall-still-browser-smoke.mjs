@@ -15,7 +15,7 @@ try{
   const getAct=a=>nf.locator('[data-nf-action="'+a+'"]');
   const settings=nf.locator('.nf-bedtime-settings');await settings.locator('summary').click();
   for(const kind of ['story','sound']){
-   const select=nf.locator('[data-nf-bedtime-display='+kind+']');assert.deepEqual(await select.locator('option').allTextContents(),[kind==='sound'&&(await nf.locator('[data-nf-bedtime-id=sound]').inputValue())==='rain-window'?'Full-screen video':'Full-screen picture','Dark screen']);
+   const select=nf.locator('[data-nf-bedtime-display='+kind+']');assert.deepEqual(await select.locator('option').allTextContents(),[kind==='sound'&&(await nf.locator('[data-nf-bedtime-id=sound]').inputValue())==='rain-window'?'Animated scene':'Full-screen picture','Dark screen']);
    await select.selectOption('scene');
   }
   const catalogue=[...nightfallStories.map(a=>({...a,kind:'story'})),...nightfallSounds.map(a=>({...a,kind:'sound'}))];
