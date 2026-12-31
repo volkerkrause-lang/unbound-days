@@ -21,8 +21,8 @@ try{for(const [width,height] of [[390,844],[834,1194],[1366,900]]){
  await page.locator('.idea-page-surface.idea-paper-custom .idea-custom-paper').waitFor();
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
  let data=await saved();const libraryId=data.entries['idea:saved:library'];assert.ok(libraryId);assert.ok(data.entries['idea:paper-library:'+libraryId+':image'].startsWith('data:image/jpeg'));
- await page.getByRole('button',{name:'Open Quick Notes & Collections'}).click();await drawer.waitFor();await drawer.locator('[data-note=quick-a]').click();
- await page.getByRole('button',{name:'Paper library'}).click();await page.locator('[data-paper-library-id]').click();await page.locator('.idea-page-surface.idea-paper-custom .idea-custom-paper').waitFor();
+ await page.getByRole('button',{name:'Open Quick Notes & Collections'}).click();await drawer.waitFor();await drawer.locator('[data-note=quick-a]').click();await page.locator('[data-note-title=quick-a]').waitFor();
+ await page.getByRole('button',{name:'Paper library'}).click();await page.locator('[data-paper-library-id]').click();await page.locator('#modal[open]').waitFor({state:'hidden'});await page.locator('.idea-page-surface.idea-paper-custom .idea-custom-paper').waitFor();
  assert.equal((await saved()).entries['idea:quick-a:library'],libraryId);
  if(!await drawer.isVisible())await page.getByRole('button',{name:'Open Quick Notes & Collections'}).click();
  await drawer.locator('[data-action=quick-notes-delete-all]').click();assert.equal(await page.locator('#modal button.secondary').evaluate(el=>document.activeElement===el),true);await page.locator('#modal .secondary').click();

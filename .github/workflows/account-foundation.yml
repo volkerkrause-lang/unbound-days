@@ -91,6 +91,7 @@ jobs:
           run_check "Private link preview cache and metadata" node scripts/link-preview-privacy-smoke.mjs
           run_check "Private local share handover" node scripts/share-intake-private-smoke.mjs
           run_check "Private service-worker cache boundary" node scripts/private-cache-browser-smoke.mjs
+          run_check "Account-bound note attachment undo" node scripts/note-media-account-smoke.mjs
           run_check "Quick Notes four destination controls" node scripts/quick-notes-actions-smoke.mjs
           run_check "Packaged third-party notices" node scripts/third-party-notices-smoke.mjs
           run_check "Task completion" node scripts/task-completion-smoke.mjs

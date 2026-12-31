@@ -31,3 +31,32 @@ test('large new raster attachment transmits only optimised image with matching M
  const document=await prepareFormNoteAttachment(pdf,{optimise:()=>assert.fail('PDF must not be re-encoded'),read:async()=> 'data:application/pdf;base64,QUJDRA==',id:()=> 'pdf'});
  assert.equal(document.type,'application/pdf');
 });
+
+import {createNoteMedia} from '../note-media.js';
+function attachmentHistoryFixture(){
+ let owner='synthetic-A',note='same-note',blocked=false,saves=0;
+ const key='idea:'+note+':attachments';
+ const attachment=(label,width=100)=>({id:'same-id',name:label,type:'image/jpeg',data:'data:image/jpeg;base64,'+(label==='A'?'QQ==':'Qg=='),width,left:0});
+ const states={'synthetic-A':{[key]:JSON.stringify([attachment('A')])},'synthetic-B':{[key]:JSON.stringify([attachment('B')])}};
+ const media=createNoteMedia({notebookId:()=>owner,entries:()=>states[owner],current:()=>note,save(){saves++},render(){},esc:String,toast(){},blocked:()=>blocked});
+ return {media,key,states,setOwner(value){owner=value},setBlocked(value){blocked=value},replace(label,width){states[owner]={[key]:JSON.stringify([attachment(label,width)])}},external(label,width){states[owner][key]=JSON.stringify([attachment(label,width)])},
+  value(){return JSON.parse(states[owner][key])},resize(width){return media.input({dataset:{noteWidth:'same-id'},value:String(width),closest:()=>({style:{}})})},get saves(){return saves}};
+}
+test('attachment undo/redo stay inside current notebook despite identical note and attachment IDs',()=>{
+ const f=attachmentHistoryFixture();f.resize(70);assert.equal(f.value()[0].width,70);assert.equal(f.media.undo(),true);assert.equal(f.value()[0].width,100);assert.equal(f.media.redo(),true);assert.equal(f.value()[0].width,70);
+ f.setOwner('synthetic-B');assert.equal(f.media.undo(),false);assert.equal(f.media.redo(),false);assert.equal(f.value()[0].data,'data:image/jpeg;base64,Qg==');
+ f.resize(60);assert.equal(f.media.undo(),true);assert.equal(f.value()[0].name,'B');
+ f.media.cancel();f.setOwner('synthetic-A');assert.equal(f.media.undo(),false);assert.equal(f.value()[0].name,'A');
+});
+test('lock, remote entry replacement and restore invalidate note undo safely',()=>{
+ const f=attachmentHistoryFixture();f.resize(80);f.setBlocked(true);assert.equal(f.media.undo(),false);f.resize(65);assert.equal(f.value()[0].width,80);f.setBlocked(false);
+ f.external('A',55);assert.equal(f.media.undo(),false);assert.equal(f.value()[0].width,55);
+ f.resize(50);f.replace('A',95);assert.equal(f.media.undo(),false);assert.equal(f.value()[0].width,95);
+ f.resize(30);f.media.cancel();assert.equal(f.media.undo(),false);assert.equal(f.value()[0].width,30);
+});
+test('delayed obsolete attachment click cannot delete identical ID in replacement account',async()=>{
+ const f=attachmentHistoryFixture();const pending=f.media.click({noteMediaDelete:'same-id'});f.setOwner('synthetic-B');assert.equal(await pending,true);assert.equal(f.value()[0].name,'B');assert.equal(f.saves,0);
+});
+test('same geometry does not repeatedly save unchanged attachment bytes',()=>{
+ const f=attachmentHistoryFixture();f.resize(100);assert.equal(f.saves,0);f.resize(80);f.resize(80);assert.equal(f.saves,1);
+});

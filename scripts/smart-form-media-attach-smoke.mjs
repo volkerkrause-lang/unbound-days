@@ -68,7 +68,7 @@ try{
   assert.equal((await entries())[key],undefined);
   await modal.getByRole('button',{name:'Attach and link',exact:true}).click();
   await image.waitFor();
-  assert.match(await image.getAttribute('src'),/^data:image\/jpeg/);
+  assert.match(await image.getAttribute('src'),/^data:image\/(?:jpeg|webp|png);base64,/);assert.equal(await image.evaluate(async el=>{await el.decode();return el.naturalWidth;}),1);
   assert.deepEqual(errors,[]);
   console.log(name+': attach into an existing page, cancel, corrupted list protection, deduplication and reload passed.');
   await page.close();
