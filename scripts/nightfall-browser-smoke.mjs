@@ -124,8 +124,13 @@ for(const [name,width,height,touch] of layouts){
   const bedtimeStoryTimer=nf.locator('[data-nf-bedtime-timer=story]'),bedtimeSoundTimer=nf.locator('[data-nf-bedtime-timer=sound]');
   await bedtimeStoryTimer.locator('[name=timerMode]').selectOption('end');await tap(bedtimeStoryTimer.getByRole('button',{name:'Save timer'}));
   await bedtimeSoundTimer.locator('[name=timerMode]').selectOption('30');await bedtimeSoundTimer.locator('[name=fade]').selectOption('30');await tap(bedtimeSoundTimer.getByRole('button',{name:'Save timer'}));
-  await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=story]'));await page.locator('.nf-black:not(.nf-full-scene)').waitFor();await page.waitForFunction(id=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('/'+id+'-')),chosenStory.id);assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');await tap(act('stop'));
-  await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=sound]'));await page.locator('.nf-full-scene.nf-scene-rain-window').waitFor();await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('rain-window')));assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');
+  await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=story]'));await page.locator('.nf-black:not(.nf-full-scene)').waitFor();await page.waitForFunction(id=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('/'+id+'-')),chosenStory.id);assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');
+  // Story offers the same full-screen illustration or dark screen. The
+  // display mode can be changed without restarting or adding an audio source.
+  await page.emulateMedia({reducedMotion:'no-preference'});await tap(act('scene'));await page.locator('.nf-full-scene').waitFor();const animatedStory=page.locator('.nf-full-scene [data-nf-motion="'+chosenStory.id+'"]');await animatedStory.waitFor();assert.equal(await animatedStory.locator('.nf-cine-moving').first().evaluate(el=>getComputedStyle(el).animationPlayState),'running');
+  assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);
+  await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});await tap(act('dark'));await page.locator('.nf-black:not(.nf-full-scene)').waitFor();await page.keyboard.press('Escape');await tap(act('stop'));
+  await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=sound]'));await page.locator('.nf-full-scene.nf-scene-rain-window').waitFor();assert.equal(await page.locator('.nf-full-scene [data-nf-motion=rain-window] svg').count(),1);await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('rain-window')));assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');
   const geometry=await nf.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,buttons:[...el.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height).map(b=>b.getBoundingClientRect().height)}));
   assert.ok(geometry.scroll<=geometry.width+2,'No horizontal overflow '+JSON.stringify(geometry));assert.ok(geometry.buttons.every(h=>h>=43),'Comfortable touch targets');
   if(name==='small-phone'||name==='desktop')await page.screenshot({path:'/tmp/nightfall-bedtime-'+name+'.png',fullPage:true});
@@ -145,8 +150,8 @@ for(const [name,width,height,touch] of layouts){
    await page.emulateMedia({reducedMotion:'no-preference'});await nf.locator('[data-nf-search]').fill('');
    const motion=new Set();
    for(const a of nightfallSounds.filter(a=>a.ready)){
-    await tap(act('play',a.id));await page.waitForFunction(()=>document.querySelector('.nf-playing .nf-motion')&&getComputedStyle(document.querySelector('.nf-playing .nf-motion')).animationName!=='none');
-    const scene=nf.locator('.nf-playing-scene'),name=await scene.locator('.nf-motion').evaluate(el=>getComputedStyle(el).animationName);motion.add(name);
+    await tap(act('play',a.id));await page.waitForFunction(()=>document.querySelector('.nf-playing .nf-cine-moving')&&getComputedStyle(document.querySelector('.nf-playing .nf-cine-moving')).animationPlayState==='running');
+    const scene=nf.locator('.nf-playing-scene'),name=await scene.locator('.nf-motion').getAttribute('data-nf-motion');motion.add(name);assert.equal(name,a.id);
     const cover=scene.locator('img');await cover.scrollIntoViewIfNeeded();await page.waitForFunction(id=>{const img=document.querySelector('.nf-playing-scene.nf-scene-'+id+' img');return img?.complete&&img.naturalWidth>0;},a.id,{timeout:20000});await tap(act('stop'));
    }
    assert.equal(motion.size,10);await page.emulateMedia({reducedMotion:'reduce'});

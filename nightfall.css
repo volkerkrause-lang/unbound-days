@@ -199,3 +199,35 @@ body:has(.nf-mini:not([hidden])) .task-widget{bottom:calc(70px + env(safe-area-i
 .nf-full-scene.nf-playing .nf-full-cover img{animation:nf-bedtime-light 32s ease-in-out infinite alternate}
 @keyframes nf-bedtime-light{from{filter:brightness(.61)}to{filter:brightness(.71)}}
 @media(prefers-reduced-motion:reduce){.nf-full-scene .nf-full-cover img{animation:none!important}}
+/* Scene-specific cinemagraphs. Align square SVG content with art cropping
+   (slice for player, meet for bedtime). Only visible active scene animates. */
+.nf-motion.nf-motion-cinematic,.nf-playing .nf-motion.nf-motion-cinematic{background:none;clip-path:none;opacity:1;transform:none;animation:none;z-index:0}
+.nf-motion-cinematic svg{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.nf-cine-moving{transform-box:view-box;transform-origin:var(--nf-origin,center);animation-duration:var(--nf-duration,16s);animation-delay:var(--nf-delay,0s);animation-iteration-count:infinite;animation-play-state:paused;animation-timing-function:ease-in-out}
+.nf-playing .nf-cine-moving{animation-play-state:running}
+.nf-cine-drift{animation-name:nf-cine-drift;animation-direction:alternate}
+.nf-cine-water{animation-name:nf-cine-water;animation-direction:alternate}
+.nf-cine-fire{animation-name:nf-cine-fire;animation-direction:alternate}
+.nf-cine-glow{animation-name:nf-cine-glow;animation-direction:alternate}
+.nf-cine-drop{animation-name:nf-cine-drop;animation-timing-function:linear}
+.nf-cine-snow{animation-name:nf-cine-snow;animation-timing-function:linear}
+.nf-cine-light,.nf-cine-ember{animation-name:nf-cine-light;animation-direction:alternate}
+.nf-cine-star{animation-name:nf-cine-star;animation-direction:alternate}
+.nf-cine-ring{animation-name:nf-cine-ring;transform-box:fill-box;transform-origin:center}
+@keyframes nf-cine-drift{0%{transform:translate(calc(var(--nf-dx)*-.55),calc(var(--nf-dy)*-.55)) scale(1.012);opacity:.82}100%{transform:translate(var(--nf-dx),var(--nf-dy)) scale(1.023);opacity:.94}}
+@keyframes nf-cine-water{0%{transform:translate(calc(var(--nf-dx)*-.5),calc(var(--nf-dy)*-.5)) scale(1.015,.982);opacity:.8}55%{transform:translate(0,var(--nf-dy)) scale(1.025,1.045);opacity:1}100%{transform:translate(var(--nf-dx),calc(var(--nf-dy)*-.3)) scale(1.02,1.017);opacity:.9}}
+@keyframes nf-cine-fire{0%{transform:translate(-1px,2px) scale(.98,.96);opacity:.82}32%{transform:translate(2px,-4px) scale(.985,1.07);opacity:1}64%{transform:translate(-2px,1px) scale(1.025,1.015);opacity:.91}100%{transform:translate(1px,-2px) scale(.97,1.045);opacity:.97}}
+@keyframes nf-cine-glow{0%{opacity:.16}100%{opacity:.47}}
+@keyframes nf-cine-drop{0%{transform:translate(0,-5px);opacity:0}17%{opacity:.65}78%{opacity:.45}100%{transform:translate(var(--nf-dx),var(--nf-dy));opacity:0}}
+@keyframes nf-cine-snow{0%{transform:translate(0,-8px);opacity:0}18%{opacity:.48}78%{opacity:.4}100%{transform:translate(var(--nf-dx),var(--nf-dy));opacity:0}}
+@keyframes nf-cine-light{0%{transform:translate(0,0);opacity:.14}50%{opacity:.56}100%{transform:translate(var(--nf-dx),var(--nf-dy));opacity:.26}}
+@keyframes nf-cine-star{0%{opacity:.08}100%{opacity:.38}}
+@keyframes nf-cine-ring{0%{transform:scale(.6);opacity:0}30%{opacity:.24}100%{transform:scale(1.8);opacity:0}}
+/* Bedtime keeps the original image dimmed and exactly aligns the animated
+   copy. Do not pulse the whole picture underneath local moving regions. */
+.nf-full-scene.nf-animated-art .nf-full-cover img{animation:none;filter:brightness(.66)}
+.nf-full-scene .nf-motion.nf-motion-cinematic,.nf-full-scene.nf-playing .nf-motion.nf-motion-cinematic{filter:brightness(.66);z-index:-2}
+.nf-animated-art .nf-full-cover::before{content:"";position:absolute;inset:-24px;background-image:var(--nf-scene-image);background-position:center;background-size:cover;filter:blur(22px) brightness(.22);pointer-events:none}
+.nf-animated-art .nf-full-cover img{z-index:1}
+.nf-animated-art .nf-art-glow{z-index:2}
+@media(prefers-reduced-motion:reduce){.nf-motion-cinematic{display:none!important}.nf-cine-moving{animation:none!important}}
