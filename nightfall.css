@@ -82,28 +82,6 @@
 .nf-playing-title{padding:1.05rem;z-index:2}
 .nf-playing-title h2{font-size:clamp(1.5rem,3vw,2.2rem);text-shadow:0 2px 6px #111}
 .nf-playing-title small,.nf-playing-title span{font-size:.75rem;color:#f3e0b8}
-.nf-motion{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.15}
-.nf-playing .nf-motion{animation:nf-breath 15s ease-in-out infinite alternate}
-.nf-scene-rain-window .nf-motion,.nf-scene-rainforest .nf-motion{background-image:repeating-linear-gradient(110deg,transparent 0 26px,#c5ddea4d 27px 28px,transparent 29px 55px);background-size:100% 200%}
-.nf-playing .nf-scene-rain-window .nf-motion,.nf-playing .nf-scene-rainforest .nf-motion{animation:nf-rain 12s linear infinite}
-.nf-scene-hearth .nf-motion{background:radial-gradient(ellipse at 48% 72%,#ffc47f8c 0,transparent 63%)}
-.nf-playing .nf-scene-hearth .nf-motion{animation:nf-breath 9s ease-in-out infinite alternate}
-.nf-scene-moonlit-ocean .nf-motion,.nf-scene-forest-stream .nf-motion{background:repeating-linear-gradient(0deg,transparent 0 13px,#c1e4e738 15px 16px,transparent 17px 30px);clip-path:polygon(0 47%,100% 46%,100% 100%,0 100%)}
-.nf-playing .nf-scene-moonlit-ocean .nf-motion,.nf-playing .nf-scene-forest-stream .nf-motion{animation:nf-flow 12s ease-in-out infinite alternate}
-.nf-scene-winter-sanctuary .nf-motion{background:radial-gradient(circle,#e5f1fc 0 1px,transparent 2px);background-size:37px 47px}
-.nf-playing .nf-scene-winter-sanctuary .nf-motion{animation:nf-rain 28s linear infinite}
-.nf-scene-night-train .nf-motion{background:linear-gradient(90deg,transparent 10%,#ebe3d344 48%,transparent 85%);background-size:180% 100%}
-.nf-playing .nf-scene-night-train .nf-motion{animation:nf-train 18s linear infinite}
-.nf-scene-summer-evening .nf-motion{background:radial-gradient(circle at 24% 37%,#fee5ac 0 2px,transparent 4px),radial-gradient(circle at 71% 58%,#fee5ac 0 2px,transparent 5px),radial-gradient(circle at 55% 46%,#fee5ac 0 1px,transparent 3px)}
-.nf-playing .nf-scene-summer-evening .nf-motion{animation:nf-breath 12s ease-in-out infinite alternate}
-.nf-scene-deep-stillness .nf-motion{background:radial-gradient(ellipse,#6d88bc44,transparent 80%)}
-.nf-scene-aurora .nf-motion{background:linear-gradient(120deg,transparent,#82b9a050,#ac8abe60,transparent)}
-.nf-playing .nf-scene-deep-stillness .nf-motion,.nf-playing .nf-scene-aurora .nf-motion{animation:nf-breath 24s ease-in-out infinite alternate}
-@keyframes nf-rain{from{background-position:0 0}to{background-position:0 200%}}
-@keyframes nf-train{from{background-position:100% 0}to{background-position:-100% 0}}
-@keyframes nf-flow{from{transform:translateY(-2px);opacity:.08}to{transform:translateY(5px);opacity:.22}}
-@keyframes nf-breath{from{opacity:.08}to{opacity:.25}}
-@media(prefers-reduced-motion:reduce){.nf-playing .nf-motion,.nf-motion{animation:none!important;transform:none!important}}
 .nf-transport{display:flex;gap:.35rem;flex-wrap:wrap}
 .nf-transport button{flex:1}
 .nf-volume{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.4rem .8rem}
@@ -150,35 +128,6 @@ body:has(.nf-mini:not([hidden])) .task-widget{bottom:calc(70px + env(safe-area-i
 .nf-inline-player button{flex:none;padding:.4rem .5rem;font-size:.77rem}
 [data-nf-card-state]{color:#e4c98d;font-weight:650}
 @media(max-width:360px){.nf-filters button{font-size:.72rem;padding:.3rem .15rem;overflow-wrap:anywhere}.nf-inline-player{flex-wrap:wrap}.nf-inline-player>div{flex-basis:100%}.nf-inline-player button{flex:1}}
-/* Each environment has its own deliberately gentle movement vocabulary.
-   No shared high-contrast flashing, and static artwork remains underneath. */
-.nf-scene-rain-window .nf-motion{background:repeating-linear-gradient(110deg,transparent 0 26px,#c5ddea4d 27px 28px,transparent 29px 55px);background-size:100% 200%}
-.nf-playing .nf-scene-rain-window .nf-motion{animation:nf-window-drops 12s linear infinite}
-.nf-scene-rainforest .nf-motion{background:radial-gradient(ellipse 2px 9px at 16% 25%,#d8eadb77 0 65%,transparent 75%),radial-gradient(ellipse 2px 12px at 63% 70%,#d8eadb66 0 60%,transparent 72%),linear-gradient(100deg,#35564655,transparent 65%);background-size:81px 137px,111px 181px,100% 100%}
-.nf-playing .nf-scene-rainforest .nf-motion{animation:nf-leaf-drops 19s linear infinite}
-.nf-scene-hearth .nf-motion{background:radial-gradient(ellipse at 48% 72%,#ffc47f8c 0,transparent 63%)}
-.nf-playing .nf-scene-hearth .nf-motion{animation:nf-ember-glow 11s ease-in-out infinite alternate}
-.nf-scene-moonlit-ocean .nf-motion{background:repeating-linear-gradient(0deg,transparent 0 13px,#c1e4e738 15px 16px,transparent 17px 30px);clip-path:polygon(0 47%,100% 46%,100% 100%,0 100%)}
-.nf-playing .nf-scene-moonlit-ocean .nf-motion{animation:nf-ocean-shimmer 16s ease-in-out infinite alternate}
-.nf-scene-forest-stream .nf-motion{background:repeating-radial-gradient(ellipse at 52% 45%,transparent 0 16px,#c9ead226 17px 18px,transparent 19px 27px);background-size:117px 71px;clip-path:polygon(22% 42%,83% 42%,100% 100%,0 100%)}
-.nf-playing .nf-scene-forest-stream .nf-motion{animation:nf-stream-ripple 10s linear infinite}
-.nf-playing .nf-scene-winter-sanctuary .nf-motion{animation:nf-snow-drift 28s linear infinite}
-.nf-scene-night-train .nf-motion{background:repeating-linear-gradient(90deg,transparent 0 100px,#a8c1d11c 112px 130px,transparent 146px 230px);background-size:200% 100%}
-.nf-playing .nf-scene-night-train .nf-motion{animation:nf-train-silhouette 24s linear infinite}
-.nf-playing .nf-scene-summer-evening .nf-motion{animation:nf-fireflies 15s ease-in-out infinite alternate}
-.nf-playing .nf-scene-deep-stillness .nf-motion{animation:nf-stillness-breath 22s ease-in-out infinite alternate}
-.nf-playing .nf-scene-aurora .nf-motion{animation:nf-aurora-drift 30s ease-in-out infinite alternate}
-@keyframes nf-window-drops{from{background-position:0 0}to{background-position:0 200%}}
-@keyframes nf-leaf-drops{from{background-position:0 0,0 0,0 0}to{background-position:0 137px,0 181px,0 0}}
-@keyframes nf-ember-glow{from{opacity:.11;transform:scale(1)}to{opacity:.25;transform:scale(1.025)}}
-@keyframes nf-ocean-shimmer{from{transform:translateX(-4px) translateY(-1px);opacity:.08}to{transform:translateX(4px) translateY(5px);opacity:.2}}
-@keyframes nf-stream-ripple{from{background-position:0 0;opacity:.12}to{background-position:117px 71px;opacity:.12}}
-@keyframes nf-snow-drift{from{background-position:0 0}to{background-position:37px 94px}}
-@keyframes nf-train-silhouette{from{background-position:100% 0}to{background-position:-100% 0}}
-@keyframes nf-fireflies{from{opacity:.05;transform:translate(-1px,2px)}to{opacity:.2;transform:translate(3px,-2px)}}
-@keyframes nf-stillness-breath{from{opacity:.07;transform:scale(.92)}to{opacity:.22;transform:scale(1.08)}}
-@keyframes nf-aurora-drift{from{opacity:.08;transform:translateX(-6%) rotate(-2deg)}to{opacity:.23;transform:translateX(6%) rotate(2deg)}}
-@media(prefers-reduced-motion:reduce){.nf-playing .nf-motion,.nf-motion{animation:none!important;transform:none!important}}
 /* A bedtime choice is one source. The other choice remains saved for later. */
 .nf-bedtime-panel{display:grid;gap:.6rem;border:1px solid #b5a16a65;border-radius:12px;background:linear-gradient(145deg,#263550,#1b2743);padding:.75rem}
 .nf-bedtime-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;min-width:0}
@@ -195,39 +144,7 @@ body:has(.nf-mini:not([hidden])) .task-widget{bottom:calc(70px + env(safe-area-i
 .nf-full-scene button{position:absolute;bottom:max(1.2rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2;background:#101827b0;color:#d2d1ce;border-color:#8a91a34a}
 @media(max-width:540px){.nf-bedtime-settings-grid{grid-template-columns:1fr}.nf-bedtime-choice strong{font-size:.82rem}.nf-bedtime-choice small{font-size:.63rem}}
 @media(max-width:340px){.nf-bedtime-choices{grid-template-columns:1fr}.nightfall .nf-bedtime-choice,.ritual-nightfall-entry .nf-bedtime-choice{min-height:70px}}
-/* Keep the actual bedtime choices first; the original welcome remains below. */
-.nf-full-scene.nf-playing .nf-full-cover img{animation:nf-bedtime-light 32s ease-in-out infinite alternate}
-@keyframes nf-bedtime-light{from{filter:brightness(.61)}to{filter:brightness(.71)}}
-@media(prefers-reduced-motion:reduce){.nf-full-scene .nf-full-cover img{animation:none!important}}
-/* Scene-specific cinemagraphs. Align square SVG content with art cropping
-   (slice for player, meet for bedtime). Only visible active scene animates. */
-.nf-motion.nf-motion-cinematic,.nf-playing .nf-motion.nf-motion-cinematic{background:none;clip-path:none;opacity:1;transform:none;animation:none;z-index:0}
-.nf-motion-cinematic svg{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
-.nf-cine-moving{transform-box:view-box;transform-origin:var(--nf-origin,center);animation-duration:var(--nf-duration,16s);animation-delay:var(--nf-delay,0s);animation-iteration-count:infinite;animation-play-state:paused;animation-timing-function:ease-in-out}
-.nf-playing .nf-cine-moving{animation-play-state:running}
-.nf-cine-drift{animation-name:nf-cine-drift;animation-direction:alternate}
-.nf-cine-water{animation-name:nf-cine-water;animation-direction:alternate}
-.nf-cine-fire{animation-name:nf-cine-fire;animation-direction:alternate}
-.nf-cine-glow{animation-name:nf-cine-glow;animation-direction:alternate}
-.nf-cine-drop{animation-name:nf-cine-drop;animation-timing-function:linear}
-.nf-cine-snow{animation-name:nf-cine-snow;animation-timing-function:linear}
-.nf-cine-light,.nf-cine-ember{animation-name:nf-cine-light;animation-direction:alternate}
-.nf-cine-star{animation-name:nf-cine-star;animation-direction:alternate}
-.nf-cine-ring{animation-name:nf-cine-ring;transform-box:fill-box;transform-origin:center}
-@keyframes nf-cine-drift{0%{transform:translate(calc(var(--nf-dx)*-.55),calc(var(--nf-dy)*-.55)) scale(1.012);opacity:.82}100%{transform:translate(var(--nf-dx),var(--nf-dy)) scale(1.023);opacity:.94}}
-@keyframes nf-cine-water{0%{transform:translate(calc(var(--nf-dx)*-.5),calc(var(--nf-dy)*-.5)) scale(1.015,.982);opacity:.8}55%{transform:translate(0,var(--nf-dy)) scale(1.025,1.045);opacity:1}100%{transform:translate(var(--nf-dx),calc(var(--nf-dy)*-.3)) scale(1.02,1.017);opacity:.9}}
-@keyframes nf-cine-fire{0%{transform:translate(-1px,2px) scale(.98,.96);opacity:.82}32%{transform:translate(2px,-4px) scale(.985,1.07);opacity:1}64%{transform:translate(-2px,1px) scale(1.025,1.015);opacity:.91}100%{transform:translate(1px,-2px) scale(.97,1.045);opacity:.97}}
-@keyframes nf-cine-glow{0%{opacity:.16}100%{opacity:.47}}
-@keyframes nf-cine-drop{0%{transform:translate(0,-5px);opacity:0}17%{opacity:.65}78%{opacity:.45}100%{transform:translate(var(--nf-dx),var(--nf-dy));opacity:0}}
-@keyframes nf-cine-snow{0%{transform:translate(0,-8px);opacity:0}18%{opacity:.48}78%{opacity:.4}100%{transform:translate(var(--nf-dx),var(--nf-dy));opacity:0}}
-@keyframes nf-cine-light{0%{transform:translate(0,0);opacity:.14}50%{opacity:.56}100%{transform:translate(var(--nf-dx),var(--nf-dy));opacity:.26}}
-@keyframes nf-cine-star{0%{opacity:.08}100%{opacity:.38}}
-@keyframes nf-cine-ring{0%{transform:scale(.6);opacity:0}30%{opacity:.24}100%{transform:scale(1.8);opacity:0}}
-/* Bedtime keeps the original image dimmed and exactly aligns the animated
-   copy. Do not pulse the whole picture underneath local moving regions. */
-.nf-full-scene.nf-animated-art .nf-full-cover img{animation:none;filter:brightness(.66)}
-.nf-full-scene .nf-motion.nf-motion-cinematic,.nf-full-scene.nf-playing .nf-motion.nf-motion-cinematic{filter:brightness(.66);z-index:-2}
-.nf-animated-art .nf-full-cover::before{content:"";position:absolute;inset:-24px;background-image:var(--nf-scene-image);background-position:center;background-size:cover;filter:blur(22px) brightness(.22);pointer-events:none}
-.nf-animated-art .nf-full-cover img{z-index:1}
-.nf-animated-art .nf-art-glow{z-index:2}
-@media(prefers-reduced-motion:reduce){.nf-motion-cinematic{display:none!important}.nf-cine-moving{animation:none!important}}
+/* The original artwork is deliberately still on every device. Keep the
+   screen free of moving overlays, pulsing brightness and image transitions. */
+.nf-full-cover{background:#070c16}
+.nf-full-cover img,.nf-playing-cover img{animation:none!important;transition:none!important}

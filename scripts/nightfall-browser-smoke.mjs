@@ -96,7 +96,7 @@ for(const [name,width,height,touch] of layouts){
   assert.ok(rain.ready);await tap(act('favourite',rain.id));await tap(nf.locator('[data-filter=favourites]'));assert.equal(await nf.locator('.nf-card').count(),1);
   await tap(act('play',rain.id));await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.currentTime>.15&&a.readyState>=2),null,{timeout:15000});
   assert.equal(await nf.locator('.nf-playing-scene.nf-scene-rain-window').count(),1);
-  assert.equal(await nf.locator('.nf-playing-scene .nf-motion').evaluate(el=>getComputedStyle(el).animationName),'none','reduced motion');
+  assert.equal(await nf.locator('.nf-playing-scene .nf-motion').count(),0,'No motion layer');assert.equal(await nf.locator('.nf-playing-scene img').evaluate(el=>getComputedStyle(el).animationName),'none');
   // New track from explicit gesture; no duplicate stream for a duplicate layer.
   await nf.locator('[data-nf-search]').fill('');await tap(nf.locator('[data-filter=all]'));
   await tap(act('layer','hearth'));await page.waitForFunction(()=>window.nfTestAudio.filter(a=>!a.paused&&a.currentTime>.1).length===2,null,{timeout:15000});
@@ -125,12 +125,13 @@ for(const [name,width,height,touch] of layouts){
   await bedtimeStoryTimer.locator('[name=timerMode]').selectOption('end');await tap(bedtimeStoryTimer.getByRole('button',{name:'Save timer'}));
   await bedtimeSoundTimer.locator('[name=timerMode]').selectOption('30');await bedtimeSoundTimer.locator('[name=fade]').selectOption('30');await tap(bedtimeSoundTimer.getByRole('button',{name:'Save timer'}));
   await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=story]'));await page.locator('.nf-black:not(.nf-full-scene)').waitFor();await page.waitForFunction(id=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('/'+id+'-')),chosenStory.id);assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');
-  // Story offers the same full-screen illustration or dark screen. The
-  // display mode can be changed without restarting or adding an audio source.
-  await page.emulateMedia({reducedMotion:'no-preference'});await tap(act('scene'));await page.locator('.nf-full-scene').waitFor();const animatedStory=page.locator('.nf-full-scene [data-nf-motion="'+chosenStory.id+'"]');await animatedStory.waitFor();assert.equal(await animatedStory.locator('.nf-cine-moving').first().evaluate(el=>getComputedStyle(el).animationPlayState),'running');
+  // Story offers the same still full-screen illustration or dark screen.
+  // Switching the display must not restart audio or add an audio source.
+  await page.emulateMedia({reducedMotion:'no-preference'});await tap(act('scene'));await page.locator('.nf-full-scene').waitFor();
+  const storyArt=page.locator('.nf-full-scene .nf-full-cover img');await storyArt.waitFor();assert.equal(await storyArt.getAttribute('src'),chosenStory.cover);assert.equal(await storyArt.evaluate(el=>getComputedStyle(el).animationName),'none');
   assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);
   await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});await tap(act('dark'));await page.locator('.nf-black:not(.nf-full-scene)').waitFor();await page.keyboard.press('Escape');await tap(act('stop'));
-  await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=sound]'));await page.locator('.nf-full-scene.nf-scene-rain-window').waitFor();assert.equal(await page.locator('.nf-full-scene [data-nf-motion=rain-window] svg').count(),1);await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('rain-window')));assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');
+  await tap(nf.locator('[data-nf-action=bedtime-start][data-kind=sound]'));await page.locator('.nf-full-scene.nf-scene-rain-window').waitFor();assert.equal(await page.locator('.nf-full-scene .nf-motion,.nf-full-scene svg').count(),0);assert.equal(await page.locator('.nf-full-scene .nf-full-cover img').getAttribute('src'),rain.cover);await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.src.includes('rain-window')));assert.equal(await page.evaluate(()=>window.nfTestAudio.filter(a=>!a.paused).length),1);await page.keyboard.press('Escape');
   const geometry=await nf.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,buttons:[...el.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height).map(b=>b.getBoundingClientRect().height)}));
   assert.ok(geometry.scroll<=geometry.width+2,'No horizontal overflow '+JSON.stringify(geometry));assert.ok(geometry.buttons.every(h=>h>=43),'Comfortable touch targets');
   if(name==='small-phone'||name==='desktop')await page.screenshot({path:'/tmp/nightfall-bedtime-'+name+'.png',fullPage:true});
@@ -146,15 +147,14 @@ for(const [name,width,height,touch] of layouts){
   await tab('tonight');await tap(nf.locator('.nf-settings>summary'));const history=nf.locator('[data-nf-pref=historyEnabled]');assert.equal(await history.isChecked(),false);await history.check();assert.equal(await nf.locator('[data-nf-pref=syncEnabled]').isChecked(),false);
   await tab('sounds');await nf.locator('[data-nf-search]').fill('rain on the window');await tap(act('play',rain.id));await page.waitForFunction(()=>window.nfTestAudio.some(a=>!a.paused&&a.currentTime>.1));await tap(act('stop'));assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1-nightfall-v1')).history.some(x=>x.id==='rain-window')));
   if(name==='desktop'){
-   // Verify each original sound has its own static cover and distinct motion.
+   // Every sound retains its original image and no motion with motion allowed.
    await page.emulateMedia({reducedMotion:'no-preference'});await nf.locator('[data-nf-search]').fill('');
-   const motion=new Set();
    for(const a of nightfallSounds.filter(a=>a.ready)){
-    await tap(act('play',a.id));await page.waitForFunction(()=>document.querySelector('.nf-playing .nf-cine-moving')&&getComputedStyle(document.querySelector('.nf-playing .nf-cine-moving')).animationPlayState==='running');
-    const scene=nf.locator('.nf-playing-scene'),name=await scene.locator('.nf-motion').getAttribute('data-nf-motion');motion.add(name);assert.equal(name,a.id);
-    const cover=scene.locator('img');await cover.scrollIntoViewIfNeeded();await page.waitForFunction(id=>{const img=document.querySelector('.nf-playing-scene.nf-scene-'+id+' img');return img?.complete&&img.naturalWidth>0;},a.id,{timeout:20000});await tap(act('stop'));
+    await tap(act('play',a.id));const scene=nf.locator('.nf-playing-scene'),cover=scene.locator('img');
+    await cover.scrollIntoViewIfNeeded();await cover.evaluate(el=>el.decode());
+    assert.equal(await cover.getAttribute('src'),a.cover);assert.equal(await cover.evaluate(el=>getComputedStyle(el).animationName),'none');assert.equal(await scene.locator('.nf-motion,svg').count(),0);await tap(act('stop'));
    }
-   assert.equal(motion.size,10);await page.emulateMedia({reducedMotion:'reduce'});
+   await page.emulateMedia({reducedMotion:'reduce'});
    await nf.locator('[data-nf-search]').fill('rain on the window');
   }
   if(offlineTest){

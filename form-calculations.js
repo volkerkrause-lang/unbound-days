@@ -1,4 +1,4 @@
-import {projectDebt} from './debt-tracker.js?v=0.4.499';
+import {projectDebt} from './debt-tracker.js?v=0.4.500';
 
 // A form formula contains only an operation and references to stable field
 // IDs. Never execute user-provided code or persist a second copy of a result.

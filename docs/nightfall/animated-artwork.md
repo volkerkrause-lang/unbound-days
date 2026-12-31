@@ -27,3 +27,11 @@ accessibility pause/reduced-motion and original art persistence. The existing
 Nightfall playback suite covers all stories, exclusive playback, seeking,
 timers, downloads, bedtime preferences and Close the Day. Physical battery
 and rendering performance are not claimed; verify on actual user devices.
+
+**Superseded later on 31 December:** Volker tested the animations on his iPad
+and found them too subtle or uneven (including train and falling snow). On his
+instruction the experimental SVG/CSS layers and the previous animated overlays
+and pulsing effects are removed. Nightfall offers only the original still
+full-screen picture or a dark screen. The existing preference values are kept
+so no saved bedtime choice, timer, story or sound changes. No animation,
+additional picture duplicate or video remains in the screen.
