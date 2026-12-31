@@ -5,7 +5,7 @@ import {nightfallSounds,nightfallStories} from '../nightfall-catalogue.js';
 const base=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const [layout,width,height] of [['desktop',1366,900],['ipad',834,1194],['phone',390,844]]){
+ for(const [layout,width,height] of [['desktop',1366,900],['ipad',834,1194],['ipad-landscape',1194,834],['phone',390,844],['phone-landscape',844,390]]){
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'no-preference',serviceWorkers:'block',hasTouch:width<1000}),page=await ctx.newPage();
   const external=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
   await ctx.route('**/*',r=>{if(new URL(r.request().url()).origin===new URL(base).origin)return r.continue();external.push(r.request().url());return r.abort();});
@@ -33,6 +33,9 @@ try{
     const video=screen.locator('video.nf-rain-video');
     await page.waitForFunction(()=>{const v=document.querySelector('.nf-rain-video');return v?.classList.contains('nf-video-ready')&&v.currentTime>0.15;},null,{timeout:20000});
     assert.deepEqual(await video.evaluate(v=>({muted:v.muted,loop:v.loop,inline:v.playsInline,width:v.videoWidth,height:v.videoHeight,duration:v.duration})),{muted:true,loop:true,inline:true,width:768,height:768,duration:12});
+    assert.deepEqual(await video.evaluate(v=>{const r=v.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,fit:getComputedStyle(v).objectFit};}),{x:0,y:0,width,height,fit:'cover'});
+    assert.equal(await art.evaluate(el=>getComputedStyle(el).objectFit),'cover');
+
     // Seek close to the seam and verify the decoder loops without stopping.
     await video.evaluate(v=>{v.currentTime=11.75;});
     await page.waitForFunction(()=>{const v=document.querySelector('.nf-rain-video');return v&&v.currentTime>0.1&&v.currentTime<2&&!v.paused;},null,{timeout:4000});

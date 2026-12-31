@@ -1,7 +1,7 @@
-import {createGardenCache,openGardenDrive,mergeGardenRecord} from './verdant-storage.js?v=0.4.501';
-import {sha256} from './private-media.js?v=0.4.501';
-import {sameNotebookValue as same} from './sync.js?v=0.4.501';
-import {cleanBook,cleanReadingRoom,validReadingEvent,cleanReadingEvent} from './reading-room-data.js?v=0.4.501';
+import {createGardenCache,openGardenDrive,mergeGardenRecord} from './verdant-storage.js?v=0.4.502';
+import {sha256} from './private-media.js?v=0.4.502';
+import {sameNotebookValue as same} from './sync.js?v=0.4.502';
+import {cleanBook,cleanReadingRoom,validReadingEvent,cleanReadingEvent} from './reading-room-data.js?v=0.4.502';
 export const readingRecordKey=k=>typeof k==='string'&&/^reading-room:(book|log|schedule|settings):[A-Za-z0-9_-]{1,100}$/.test(k);
 export function readingRecord(key,raw){try{
  const p=JSON.parse(raw);if(!readingRecordKey(key)||!p||key!==('reading-room:'+p.type+':'+p.id))return null;

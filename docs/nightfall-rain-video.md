@@ -14,7 +14,7 @@ python scripts/nightfall/render-rain-loop.py assets/nightfall/covers/rain-window
 
 The 1,689,136-byte versioned clip is fetched once on demand and cached by the
 service worker, then played from a fully loaded object URL, inline and muted.
-The native video decoder handles looping rather than a JavaScript/CSS
+The full-screen video and matching poster cover the viewport edge to edge with proportional cropping, never stretching. The native video decoder handles looping rather than a JavaScript/CSS
 animation. The video begins only while the existing rain audio is playing,
 pauses when the app is hidden or audio pauses, and is disposed on exit or
 timer expiry. Dark screen still performs no video fetch. Failed video loading,
