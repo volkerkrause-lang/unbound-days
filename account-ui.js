@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.510';
-import * as Accounts from './accounts.js?v=0.4.510';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.510';
-import {accountConfig} from './account-config.js?v=0.4.510';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.510';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.510';
-import {resolveConflict} from './sync.js?v=0.4.510';
+import {settingsHeading} from './feature-help.js?v=0.4.511';
+import * as Accounts from './accounts.js?v=0.4.511';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.511';
+import {accountConfig} from './account-config.js?v=0.4.511';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.511';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.511';
+import {resolveConflict} from './sync.js?v=0.4.511';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -154,11 +154,17 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   if(Accounts.localOnlyAuth){el.innerHTML='<strong>Notebook saved on this device</strong><p>The account service is temporarily unavailable. Cloud sync will resume when authentication is restored.</p>';return;}
   if(state==='local'){el.innerHTML='<strong>Notebook is saved on this device</strong><p class="scratch-note">Sign in to sync changes across devices.</p>';return;}
   if(state==='New account · import or start writing'){el.innerHTML='<strong>Cloud notebook not created yet</strong><p class="scratch-note">Start writing or import a notebook to create it.</p>';return;}
+  if(state==='Changes waiting for editor'){
+   el.innerHTML='<strong>Changes waiting to sync</strong><p>Your saved changes remain on this device. Ringbound will merge cloud changes when you finish editing.</p>';return;
+  }
+  if(state==='Offline – changes pending'){
+   el.innerHTML='<strong>Offline · saved on this device</strong><p>Cloud synchronisation will resume when you reconnect.</p>';return;
+  }
   if(state==='Saved to cloud'){
    const when=lastConfirmed?`<p class="scratch-note">Last confirmed cloud save: ${esc(lastConfirmed.toLocaleString())}</p>`:'';
    el.innerHTML=`<strong>Everything is up to date</strong>${when}`;return;
   }
-  const labels={'checking':'Checking cloud…','Checking cloud…':'Checking cloud…','Saved locally · cloud pending':'Changes waiting to sync','Cloud save pending':'Changes waiting to sync','Another device changed this notebook · retrying':'Retrying sync…','Cloud busy · retry shortly':'Waiting to retry sync…'};
+  const labels={'checking':'Checking cloud…','Checking cloud…':'Checking cloud…','Saved locally · cloud pending':'Changes waiting to sync','Cloud save pending':'Changes waiting to sync','Saving…':'Changes waiting to sync','Another device changed this notebook · retrying':'Retrying sync…','Cloud busy · retry shortly':'Waiting to retry sync…'};
   el.innerHTML=`<strong>${esc(labels[state]||'Cloud sync not confirmed')}</strong>`;
  }
  async function deleteForm(){
