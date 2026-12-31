@@ -12,6 +12,7 @@ const mime = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.wasm': 'application/wasm',
   '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
   '.gz': 'application/gzip',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
