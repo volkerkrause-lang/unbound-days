@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.517';
-import * as Accounts from './accounts.js?v=0.4.517';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.517';
-import {accountConfig} from './account-config.js?v=0.4.517';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.517';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.517';
-import {resolveConflict} from './sync.js?v=0.4.517';
+import {settingsHeading} from './feature-help.js?v=0.4.518';
+import * as Accounts from './accounts.js?v=0.4.518';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.518';
+import {accountConfig} from './account-config.js?v=0.4.518';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.518';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.518';
+import {resolveConflict} from './sync.js?v=0.4.518';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -16,7 +16,7 @@ export const accountPrivacySummary=()=>`<details class="hub-details account-priv
  <p>Questions about your data or need help? Email <a href="mailto:support@ringbound.uk">support@ringbound.uk</a>. Please do not send passwords or sensitive notebook contents by email.</p>
  <p>Ringbound is currently a development preview. The full commercial privacy notice and terms will be provided before launch.</p>
  </div></details>`;
-export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal,beforeLogout=async()=>true,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
+export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal, captureImportReview, importReviewCurrent, commitImport, beforeLogout=async()=>true,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const confirmationAttempts=new Map();
  const bootId=Accounts.user?.id||null;
@@ -186,20 +186,59 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
    await Accounts.client.auth.signOut({scope:'local'});location.reload();
   });};
  }
+ let importing=false;
  async function importLegacy(){
+  const review=captureImportReview();
   const raw=localStorage.getItem(scopeKey(null));if(!raw)throw Error('No legacy notebook on this origin. Export from the old site, then use the file import option below.');
-  await importData(JSON.parse(raw));
+  await importData(JSON.parse(raw),review);
  }
- async function importData(data){
-  if(!active())throw Error('Notebook changed in another tab or needs recovery. Export unsaved writing, then reload before importing.');
-  validateBackup(data);
-  if(!confirm('This replaces any unsynced writing in this account. Import into this account? Download and keep the recovery export first. Import is allowed only before this account has a cloud notebook.'))return;
-  // Download BEFORE attempting any migration. Original guest copies remain untouched.
-  downloadJSON(data,'unbound-before-account-import.json');
-  const recovered=JSON.parse(JSON.stringify(data));validateBackup(recovered);
-  const hash=await fingerprint(data);if(hash!==await fingerprint(recovered))throw Error('Recovery export roundtrip failed.');const content=cloudContent(recovered);
-  const response=await Accounts.result(Accounts.client.rpc('save_notebook',{p_data:storedContent(content),p_expected_revision:0,p_request_id:crypto.randomUUID(),p_import_hash:hash}));
-  snapshot();apply(storedContent(content),{revision:response.revision,base:content});persist();render();message('Imported. Original legacy notebook retained.');
+ async function importData(data,review=captureImportReview()){
+  if(importing)throw Error('An import is already in progress.');
+  importing=true;
+  const current=()=>active()&&Accounts.user?.id===bootId&&importReviewCurrent(review);
+  const requireCurrent=()=>{if(!current())throw Error('Notebook changed. Reload and review before importing.');};
+  try{
+   requireCurrent();validateBackup(data);
+   if(!confirm('This replaces any unsynced writing in this account. Import into this account? Download and keep the recovery export first. Import is allowed only before this account has a cloud notebook.'))return;
+   requireCurrent();
+   // Download the notebook being replaced, never a second copy of the import.
+   const {_cloud,...previous}=structuredClone(getState());
+   downloadJSON(previous,'unbound-before-account-import.json');
+   const recovered=structuredClone(data);validateBackup(recovered);
+   const hash=await fingerprint(data);if(hash!==await fingerprint(recovered))throw Error('Recovery export roundtrip failed.');
+   requireCurrent();
+   if(!await snapshot())throw Error('Could not confirm the local recovery copy. No import attempted.');
+   requireCurrent();
+   const {session}=await Accounts.result(Accounts.client.auth.getSession());
+   requireCurrent();
+   if(session?.user?.id!==bootId||!session.access_token)throw Error('Notebook account changed. No import attempted.');
+   const bearer=session.access_token;
+   const verified=await Accounts.result(Accounts.client.auth.getUser(bearer));
+   requireCurrent();
+   if(verified?.user?.id!==bootId)throw Error('Notebook account changed. No import attempted.');
+   const content=cloudContent(recovered),requestId=crypto.randomUUID();
+   // Bind the request and its readback to the server-verified original token.
+   // A mutable SDK session may refresh or change owners between asynchronous steps.
+   const api=new URL('/rest/v1/',accountConfig.supabaseUrl);
+   const headers={apikey:accountConfig.supabasePublishableKey,Authorization:'Bearer '+bearer,'Content-Type':'application/json'};
+   async function request(path,options={}){
+    const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),20000);
+    try{
+     const response=await fetch(new URL(path,api),{...options,headers,cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+     if(!response.ok)throw Error('Cloud import was not confirmed');
+     return await response.json();
+    }catch{throw Error('Cloud import was not confirmed. Your previous local recovery copy was retained. Check cloud sync before retrying.');}
+    finally{clearTimeout(deadline);}
+   }
+   const saved=await request('rpc/save_notebook',{method:'POST',body:JSON.stringify({p_data:storedContent(content),p_expected_revision:0,p_request_id:requestId,p_import_hash:hash})});
+   if(Number(saved?.revision)!==1)throw Error('Cloud import was not confirmed. Previous local writing was retained.');
+   if(!current())throw Error('Cloud import may have completed, but local writing changed. Reload before reviewing cloud sync.');
+   const receipt=await request('notebooks?select=revision,last_request&user_id=eq.'+encodeURIComponent(bootId)+'&limit=1');
+   if(!Array.isArray(receipt)||receipt.length!==1||Number(receipt[0].revision)!==1||receipt[0].last_request!==requestId)throw Error('Cloud import receipt did not match. Previous local writing was retained.');
+   requireCurrent();
+   await commitImport(storedContent(content),{revision:1,base:content},review);
+   if(active()&&Accounts.user?.id===bootId)message('Imported. Original legacy notebook retained.');
+  }finally{importing=false;}
  }
  function conflictSummary(){
   const pending=conflicts;if(!pending)return;
@@ -258,7 +297,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  window.addEventListener('storage',e=>{if(e.key===pauseKey){paused=e.newValue==='true';cloudText=paused?PAUSED:'Checking cloud…';onStatus();if(!paused&&!stopped)void sync?.sync();}});
  if(Accounts.recovery)setTimeout(recoveryForm,0);
  const file=document.createElement('input');file.type='file';file.accept='.json,.json.gz,.gz,application/json,application/gzip';file.hidden=true;document.body.append(file);
- file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const record=await readBackupValue(f);const data=backupData(record);await importData(record?.format===RECOVERY_FORMAT?validationNotebook(data,empty()):data);file.value='';});
+ file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const review=captureImportReview();try{const record=await readBackupValue(f);const data=backupData(record);await importData(record?.format===RECOVERY_FORMAT?validationNotebook(data,empty()):data,review);}finally{file.value='';}});
  // Attach file-import button whenever the account panel is opened.
  const observer=new MutationObserver(()=>{const button=document.querySelector('#account-import');if(button&&!document.querySelector('#account-import-file')){const extra=document.createElement('button');extra.id='account-import-file';extra.className='secondary';extra.textContent='Import legacy export file';extra.onclick=()=>file.click();button.after(extra);}});observer.observe(document.querySelector('#modal-content'),{childList:true,subtree:true});
  return {ready,show,check:()=>paused?Promise.resolve():sync?.sync(),refresh:()=>paused?Promise.resolve():sync?.sync({force:true,manual:true}),cloudChecked:()=>!!sync?.checked,queue:()=>{if(!stopped&&bootId&&!paused)sync?.queue();},active,cloudStatus:()=>cloudText,lastConfirmedSync:()=>active()&&lastConfirmed?lastConfirmed.toISOString():null,syncStage:()=>sync?.stage};
