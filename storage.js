@@ -64,7 +64,16 @@ export async function writeMirror(data,key='latest',options={}){
   // Flashcard primary pilot uses a transactional stale-copy guard. Legacy
   // recovery callers retain their previous behavior; don't fall back to another
   // primary if a newer locally durable notebook was observed.
-  if(Object.hasOwn(options,'notNewerThan')){
+  if(Object.hasOwn(options,'expectedNotebookJSON')){
+   const expected=options.expectedNotebookJSON,read=store.get(key);
+   read.onsuccess=()=>{
+    try{
+     const current=read.result==null?null:JSON.stringify(read.result);
+     if(current!==expected){refused=Object.assign(Error('A saved notebook changed during recovery. No restore applied.'),{code:'newer_local_notebook'});t.abort();return;}
+     put();
+    }catch(error){refused=error;t.abort();}
+   };
+  }else if(Object.hasOwn(options,'notNewerThan')){
    const read=store.get(key);
    read.onsuccess=()=>{
     if((Date.parse(read.result?.savedAt)||0)>(Date.parse(options.notNewerThan)||0)){
