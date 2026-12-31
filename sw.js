@@ -1,5 +1,5 @@
 
-const CACHE='unbound-days-v0.4.511';
+const CACHE='unbound-days-v0.4.512';
 const COVER_CACHE='unbound-days-cover-artwork-v1';
 const SPEECH_CACHE='ringbound-private-speech-v1';
 const NARRATION_CACHE='ringbound-narration-v1';
@@ -15,13 +15,13 @@ const NIGHTFALL_VIDEO_BYTES=Object.freeze({"./assets/nightfall/video/rain-window
 const ASSETS=[
 /* CORE_ASSET_LIST_BEGIN */
   './',
-  './account-config.js?v=0.4.511',
-  './account-device-cleanup.js?v=0.4.511',
-  './account-sync.js?v=0.4.511',
-  './account-ui.js?v=0.4.511',
-  './accounts.js?v=0.4.511',
-  './app.js?v=0.4.511',
-  './artwork-preload.js?v=0.4.511',
+  './account-config.js?v=0.4.512',
+  './account-device-cleanup.js?v=0.4.512',
+  './account-sync.js?v=0.4.512',
+  './account-ui.js?v=0.4.512',
+  './accounts.js?v=0.4.512',
+  './app.js?v=0.4.512',
+  './artwork-preload.js?v=0.4.512',
   './assets/caveat.ttf',
   './assets/icon-leather-192.png',
   './assets/icon-leather-512.png',
@@ -33,181 +33,181 @@ const ASSETS=[
   './assets/plants/poinsettia-thumb.jpg',
   './assets/plants/poinsettia.jpg',
   './assets/recipe-thai-red-curry-paste.jpg',
-  './background-reminders.js?v=0.4.511',
-  './backup-recovery.js?v=0.4.511',
-  './backup-reminder.js?v=0.4.511',
-  './box.js?v=0.4.511',
-  './budget-planner.css?v=0.4.511',
-  './budget-planner.js?v=0.4.511',
-  './calendar-weather.js?v=0.4.511',
-  './calendar.js?v=0.4.511',
-  './cloud-config.js?v=0.4.511',
-  './connection-setup.js?v=0.4.511',
-  './cook-guide.css?v=0.4.511',
-  './cook-guide.js?v=0.4.511',
-  './cookbook-cloud.js?v=0.4.511',
-  './cover-gallery.js?v=0.4.511',
-  './cover-library.js?v=0.4.511',
-  './custom-form-finish.css?v=0.4.511',
+  './background-reminders.js?v=0.4.512',
+  './backup-recovery.js?v=0.4.512',
+  './backup-reminder.js?v=0.4.512',
+  './box.js?v=0.4.512',
+  './budget-planner.css?v=0.4.512',
+  './budget-planner.js?v=0.4.512',
+  './calendar-weather.js?v=0.4.512',
+  './calendar.js?v=0.4.512',
+  './cloud-config.js?v=0.4.512',
+  './connection-setup.js?v=0.4.512',
+  './cook-guide.css?v=0.4.512',
+  './cook-guide.js?v=0.4.512',
+  './cookbook-cloud.js?v=0.4.512',
+  './cover-gallery.js?v=0.4.512',
+  './cover-library.js?v=0.4.512',
+  './custom-form-finish.css?v=0.4.512',
   './data/countries.json',
   './data/destination-stories.json',
   './data/weather-cities.json?v=1',
-  './day-rituals.css?v=0.4.511',
-  './day-rituals.js?v=0.4.511',
-  './day-timeline.css?v=0.4.511',
-  './day-timeline.js?v=0.4.511',
-  './debt-tracker.js?v=0.4.511',
-  './desk-background.js?v=0.4.511',
-  './desk-cloud.js?v=0.4.511',
-  './desk-presets.js?v=0.4.511',
-  './diary-book.css?v=0.4.511',
-  './diary-book.js?v=0.4.511',
-  './diary-covers.js?v=0.4.511',
-  './diary-vault.js?v=0.4.511',
-  './diary.css?v=0.4.511',
-  './diary.js?v=0.4.511',
-  './dictation.js?v=0.4.511',
-  './diy-workshop-finishes.js?v=0.4.511',
-  './diy-workshop-fixings.js?v=0.4.511',
-  './diy-workshop-illustrations.js?v=0.4.511',
-  './diy-workshop-lesson.js?v=0.4.511',
-  './diy-workshop-plumbing.js?v=0.4.511',
-  './diy-workshop-services.js?v=0.4.511',
-  './diy-workshop.css?v=0.4.511',
-  './diy-workshop.js?v=0.4.511',
-  './dropbox.js?v=0.4.511',
-  './event-colours.js?v=0.4.511',
-  './feature-help.js?v=0.4.511',
-  './form-calculations.js?v=0.4.511',
-  './form-inputs.js?v=0.4.511',
-  './form-rules.js?v=0.4.511',
-  './form-tables.js?v=0.4.511',
-  './form-templates.js?v=0.4.511',
-  './google-broker-client.js?v=0.4.511',
-  './google-calendar-cache.js?v=0.4.511',
-  './google-event-drafts.js?v=0.4.511',
-  './google-session.js?v=0.4.511',
-  './google-tasks.js?v=0.4.511',
-  './google.js?v=0.4.511',
-  './gym.js?v=0.4.511',
-  './idea-workspace.js?v=0.4.511',
-  './image-optimisation.js?v=0.4.511',
+  './day-rituals.css?v=0.4.512',
+  './day-rituals.js?v=0.4.512',
+  './day-timeline.css?v=0.4.512',
+  './day-timeline.js?v=0.4.512',
+  './debt-tracker.js?v=0.4.512',
+  './desk-background.js?v=0.4.512',
+  './desk-cloud.js?v=0.4.512',
+  './desk-presets.js?v=0.4.512',
+  './diary-book.css?v=0.4.512',
+  './diary-book.js?v=0.4.512',
+  './diary-covers.js?v=0.4.512',
+  './diary-vault.js?v=0.4.512',
+  './diary.css?v=0.4.512',
+  './diary.js?v=0.4.512',
+  './dictation.js?v=0.4.512',
+  './diy-workshop-finishes.js?v=0.4.512',
+  './diy-workshop-fixings.js?v=0.4.512',
+  './diy-workshop-illustrations.js?v=0.4.512',
+  './diy-workshop-lesson.js?v=0.4.512',
+  './diy-workshop-plumbing.js?v=0.4.512',
+  './diy-workshop-services.js?v=0.4.512',
+  './diy-workshop.css?v=0.4.512',
+  './diy-workshop.js?v=0.4.512',
+  './dropbox.js?v=0.4.512',
+  './event-colours.js?v=0.4.512',
+  './feature-help.js?v=0.4.512',
+  './form-calculations.js?v=0.4.512',
+  './form-inputs.js?v=0.4.512',
+  './form-rules.js?v=0.4.512',
+  './form-tables.js?v=0.4.512',
+  './form-templates.js?v=0.4.512',
+  './google-broker-client.js?v=0.4.512',
+  './google-calendar-cache.js?v=0.4.512',
+  './google-event-drafts.js?v=0.4.512',
+  './google-session.js?v=0.4.512',
+  './google-tasks.js?v=0.4.512',
+  './google.js?v=0.4.512',
+  './gym.js?v=0.4.512',
+  './idea-workspace.js?v=0.4.512',
+  './image-optimisation.js?v=0.4.512',
   './index.html',
-  './learning-ai.js?v=0.4.511',
-  './learning-import.js?v=0.4.511',
-  './learning-media-zip.js?v=0.4.511',
-  './learning-scheduler.js?v=0.4.511',
-  './learning-trainer.css?v=0.4.511',
-  './learning-trainer.js?v=0.4.511',
-  './link-preview.js?v=0.4.511',
-  './local-speech.js?v=0.4.511',
+  './learning-ai.js?v=0.4.512',
+  './learning-import.js?v=0.4.512',
+  './learning-media-zip.js?v=0.4.512',
+  './learning-scheduler.js?v=0.4.512',
+  './learning-trainer.css?v=0.4.512',
+  './learning-trainer.js?v=0.4.512',
+  './link-preview.js?v=0.4.512',
+  './local-speech.js?v=0.4.512',
   './manifest.webmanifest',
-  './matrix.js?v=0.4.511',
-  './meal-ai.js?v=0.4.511',
-  './meal-planner.css?v=0.4.511',
-  './meal-planner.js?v=0.4.511',
-  './meditation-course.js?v=0.4.511',
-  './meditation-data.js?v=0.4.511',
-  './meditation-foundation.js?v=0.4.511',
-  './meditation-guided-audio.js?v=0.4.511',
-  './meditation-media.js?v=0.4.511',
-  './meditation-recordings.js?v=0.4.511',
-  './meditation.css?v=0.4.511',
-  './meditation.js?v=0.4.511',
+  './matrix.js?v=0.4.512',
+  './meal-ai.js?v=0.4.512',
+  './meal-planner.css?v=0.4.512',
+  './meal-planner.js?v=0.4.512',
+  './meditation-course.js?v=0.4.512',
+  './meditation-data.js?v=0.4.512',
+  './meditation-foundation.js?v=0.4.512',
+  './meditation-guided-audio.js?v=0.4.512',
+  './meditation-media.js?v=0.4.512',
+  './meditation-recordings.js?v=0.4.512',
+  './meditation.css?v=0.4.512',
+  './meditation.js?v=0.4.512',
   './microsoft-calendar-return.html',
-  './microsoft-calendar-return.js?v=0.4.511',
-  './microsoft-calendar.js?v=0.4.511',
-  './moving-planner.css?v=0.4.511',
-  './moving-planner.js?v=0.4.511',
-  './nightfall-catalogue.js?v=0.4.511',
-  './nightfall-offline.js?v=0.4.511',
-  './nightfall-player.js?v=0.4.511',
-  './nightfall-preferences.js?v=0.4.511',
-  './nightfall-video-scenes.js?v=0.4.511',
-  './nightfall.css?v=0.4.511',
-  './nightfall.js?v=0.4.511',
-  './note-media.js?v=0.4.511',
-  './notebook-back.css?v=0.4.511',
-  './notebook-tabs.css?v=0.4.511',
-  './onedrive-backup.js?v=0.4.511',
+  './microsoft-calendar-return.js?v=0.4.512',
+  './microsoft-calendar.js?v=0.4.512',
+  './moving-planner.css?v=0.4.512',
+  './moving-planner.js?v=0.4.512',
+  './nightfall-catalogue.js?v=0.4.512',
+  './nightfall-offline.js?v=0.4.512',
+  './nightfall-player.js?v=0.4.512',
+  './nightfall-preferences.js?v=0.4.512',
+  './nightfall-video-scenes.js?v=0.4.512',
+  './nightfall.css?v=0.4.512',
+  './nightfall.js?v=0.4.512',
+  './note-media.js?v=0.4.512',
+  './notebook-back.css?v=0.4.512',
+  './notebook-tabs.css?v=0.4.512',
+  './onedrive-backup.js?v=0.4.512',
   './onedrive-return.html',
-  './onedrive-return.js?v=0.4.511',
-  './onedrive.js?v=0.4.511',
-  './owner-progress.css?v=0.4.511',
-  './owner-progress.js?v=0.4.511',
-  './pack-go.js?v=0.4.511',
-  './packing-design.css?v=0.4.511',
-  './payday-cycle.js?v=0.4.511',
+  './onedrive-return.js?v=0.4.512',
+  './onedrive.js?v=0.4.512',
+  './owner-progress.css?v=0.4.512',
+  './owner-progress.js?v=0.4.512',
+  './pack-go.js?v=0.4.512',
+  './packing-design.css?v=0.4.512',
+  './payday-cycle.js?v=0.4.512',
   './pdf.worker.min.mjs',
-  './personal-ai-image.js?v=0.4.511',
-  './personal-ai-photo-source.css?v=0.4.511',
-  './personal-ai-photo-source.js?v=0.4.511',
-  './personal-ai.css?v=0.4.511',
-  './personal-ai.js?v=0.4.511',
-  './personal-backup.js?v=0.4.511',
-  './planning-builder.js?v=0.4.511',
-  './private-media.js?v=0.4.511',
+  './personal-ai-image.js?v=0.4.512',
+  './personal-ai-photo-source.css?v=0.4.512',
+  './personal-ai-photo-source.js?v=0.4.512',
+  './personal-ai.css?v=0.4.512',
+  './personal-ai.js?v=0.4.512',
+  './personal-backup.js?v=0.4.512',
+  './planning-builder.js?v=0.4.512',
+  './private-media.js?v=0.4.512',
   './quick-capture.html',
-  './quick-capture.js?v=0.4.511',
+  './quick-capture.js?v=0.4.512',
   './quick-capture.webmanifest',
-  './reading-room-cloud.js?v=0.4.511',
-  './reading-room-data.js?v=0.4.511',
-  './reading-room-player.js?v=0.4.511',
-  './reading-room.css?v=0.4.511',
-  './reading-room.js?v=0.4.511',
-  './ritual-landscapes.js?v=0.4.511',
-  './rituals.js?v=0.4.511',
-  './savings-ai.js?v=0.4.511',
-  './savings-finder-data.js?v=0.4.511',
-  './savings-finder-extras.js?v=0.4.511',
-  './savings-finder-upgrade.css?v=0.4.511',
-  './savings-finder.css?v=0.4.511',
-  './savings-finder.js?v=0.4.511',
-  './shared-note-file-controls.js?v=0.4.511',
-  './shared-note-gallery.js?v=0.4.511',
-  './shared-note-guest.js?v=0.4.511',
-  './shared-note-undo.js?v=0.4.511',
+  './reading-room-cloud.js?v=0.4.512',
+  './reading-room-data.js?v=0.4.512',
+  './reading-room-player.js?v=0.4.512',
+  './reading-room.css?v=0.4.512',
+  './reading-room.js?v=0.4.512',
+  './ritual-landscapes.js?v=0.4.512',
+  './rituals.js?v=0.4.512',
+  './savings-ai.js?v=0.4.512',
+  './savings-finder-data.js?v=0.4.512',
+  './savings-finder-extras.js?v=0.4.512',
+  './savings-finder-upgrade.css?v=0.4.512',
+  './savings-finder.css?v=0.4.512',
+  './savings-finder.js?v=0.4.512',
+  './shared-note-file-controls.js?v=0.4.512',
+  './shared-note-gallery.js?v=0.4.512',
+  './shared-note-guest.js?v=0.4.512',
+  './shared-note-undo.js?v=0.4.512',
   './shared-note.html',
-  './shared-notes.css?v=0.4.511',
-  './shared-notes.js?v=0.4.511',
-  './shared-page-photos.js?v=0.4.511',
-  './shared-photo-picker.css?v=0.4.511',
+  './shared-notes.css?v=0.4.512',
+  './shared-notes.js?v=0.4.512',
+  './shared-page-photos.js?v=0.4.512',
+  './shared-photo-picker.css?v=0.4.512',
   './shared-photo-picker.html',
-  './shared-photo-picker.js?v=0.4.511',
-  './shopping-list-controls.css?v=0.4.511',
-  './shopping-voice.js?v=0.4.511',
-  './storage.js?v=0.4.511',
-  './streaming-speech.js?v=0.4.511',
-  './styles.css?v=0.4.511',
-  './supabase-client.js?v=0.4.511',
-  './survey-distribution.js?v=0.4.511',
-  './survey-qr.js?v=0.4.511',
-  './survey-report-pdf.js?v=0.4.511',
-  './survey-summary.js?v=0.4.511',
-  './survey-templates.js?v=0.4.511',
-  './surveys.css?v=0.4.511',
+  './shared-photo-picker.js?v=0.4.512',
+  './shopping-list-controls.css?v=0.4.512',
+  './shopping-voice.js?v=0.4.512',
+  './storage.js?v=0.4.512',
+  './streaming-speech.js?v=0.4.512',
+  './styles.css?v=0.4.512',
+  './supabase-client.js?v=0.4.512',
+  './survey-distribution.js?v=0.4.512',
+  './survey-qr.js?v=0.4.512',
+  './survey-report-pdf.js?v=0.4.512',
+  './survey-summary.js?v=0.4.512',
+  './survey-templates.js?v=0.4.512',
+  './surveys.css?v=0.4.512',
   './surveys.html',
-  './surveys.js?v=0.4.511',
-  './sync.js?v=0.4.511',
-  './task-completion.css?v=0.4.511',
-  './task-view.js?v=0.4.511',
-  './task-widget.js?v=0.4.511',
-  './tasks.js?v=0.4.511',
-  './templates.js?v=0.4.511',
+  './surveys.js?v=0.4.512',
+  './sync.js?v=0.4.512',
+  './task-completion.css?v=0.4.512',
+  './task-view.js?v=0.4.512',
+  './task-widget.js?v=0.4.512',
+  './tasks.js?v=0.4.512',
+  './templates.js?v=0.4.512',
   './third-party-notices.txt',
-  './travel-extractor.js?v=0.4.511',
-  './travel-hub.css?v=0.4.511',
-  './travel-hub.js?v=0.4.511',
-  './travel-planner.js?v=0.4.511',
-  './verdant-analysis.js?v=0.4.511',
-  './verdant-care.js?v=0.4.511',
-  './verdant-match.js?v=0.4.511',
-  './verdant-storage.js?v=0.4.511',
-  './verdant.css?v=0.4.511',
-  './verdant.js?v=0.4.511',
-  './voice-recorder.js?v=0.4.511',
-  './writing-assistance.js?v=0.4.511',
-  './writing-proofreader-runtime.js?v=0.4.511'
+  './travel-extractor.js?v=0.4.512',
+  './travel-hub.css?v=0.4.512',
+  './travel-hub.js?v=0.4.512',
+  './travel-planner.js?v=0.4.512',
+  './verdant-analysis.js?v=0.4.512',
+  './verdant-care.js?v=0.4.512',
+  './verdant-match.js?v=0.4.512',
+  './verdant-storage.js?v=0.4.512',
+  './verdant.css?v=0.4.512',
+  './verdant.js?v=0.4.512',
+  './voice-recorder.js?v=0.4.512',
+  './writing-assistance.js?v=0.4.512',
+  './writing-proofreader-runtime.js?v=0.4.512'
 /* CORE_ASSET_LIST_END */
 ];
 
@@ -335,6 +335,76 @@ const COVER_ASSETS=[
 ];
 
 const scopeURL=new URL('./',self.location.href);
+const coreURLs=new Set(ASSETS.map(asset=>new URL(asset,scopeURL).href));
+// Pages redirects .html entry points to extensionless canonical URLs. Keep
+// offline shortcuts working without adding arbitrary page routes.
+const htmlShells=new Map();
+for(const href of coreURLs){
+ const url=new URL(href);
+ if(url.search||!url.pathname.endsWith('.html'))continue;
+ htmlShells.set(url.pathname,href);
+ const canonical=url.pathname.endsWith('/index.html')?scopeURL.pathname:url.pathname.slice(0,-5);
+ htmlShells.set(canonical,href);
+}
+function canonicalHTML(url){
+ const path=url.pathname.endsWith('/index.html')?scopeURL.pathname:url.pathname.endsWith('.html')?url.pathname.slice(0,-5):url.pathname;
+ return new URL(path,scopeURL.origin).href;
+}
+// Only known public shell/resources and ordinary static media may use the
+// shared worker cache. New server API routes are network-only by default.
+function apiPath(url){
+ const path=url.pathname;
+ return path==='/api'||path.startsWith('/api/')||path===new URL('api',scopeURL).pathname||path.startsWith(new URL('api/',scopeURL).pathname);
+}
+function versionQuery(url){
+ if(!url.search)return true;
+ const entries=[...url.searchParams];
+ return entries.length===1&&/^(?:v|art)$/.test(entries[0][0])&&/^[a-zA-Z0-9._-]{1,80}$/.test(entries[0][1]);
+}
+function publicStaticURL(url){
+ if(coreURLs.has(url.href)||(!url.search&&htmlShells.has(url.pathname)))return true;
+ if(!url.pathname.startsWith(scopeURL.pathname)||!versionQuery(url))return false;
+ const path=url.pathname.slice(scopeURL.pathname.length);
+ return /^(?:assets|data|ocr)\/[a-zA-Z0-9_.\/-]+\.(?:webp|png|jpe?g|svg|ttf|woff2?|mp3|mp4|m4a|ogg|wav|webm|txt|md|json|js|mjs|wasm|gz|css)$/i.test(path);
+}
+function shellLaunchURL(url){
+ if(!url.search)return false;
+ if([new URL('shared-photo-picker.html',scopeURL).pathname,new URL('shared-photo-picker',scopeURL).pathname].includes(url.pathname))
+  return url.search==='?use=cover';
+ if(![scopeURL.pathname,new URL('index.html',scopeURL).pathname].includes(url.pathname))return false;
+ const entries=[...url.searchParams];
+ return entries.length<=7&&new Set(entries.map(([key])=>key)).size===entries.length&&entries.every(([key,value])=>
+  (['quickCapture','saveToIdeas','shareIntakeError','shopping','quickNotes'].includes(key)&&['','1'].includes(value))||
+  (key==='planning'&&value==='categories')||(key==='reminderDay'&&/^\d{4}-\d{2}-\d{2}$/.test(value)));
+}
+function privateResponse(response){
+ const control=response.headers.get('Cache-Control')||'',vary=response.headers.get('Vary')||'';
+ return /(?:^|,)\s*(?:private|no-store)(?:\s*(?:=|,)|\s*$)/i.test(control)||vary.split(',').some(value=>/^(?:\*|authorization|cookie)$/i.test(value.trim()));
+}
+function publicResponse(response,request,{installed=false}={}){
+ if(!response||response.status!==200||privateResponse(response))return false;
+ if(response.redirected){
+  // Pages canonicalizes public HTML entry points during installation.
+  const original=new URL(request.url);
+  return installed&&!original.search&&htmlShells.has(original.pathname)&&response.url===canonicalHTML(original);
+ }
+ return !response.url||response.url===request.url;
+}
+// Navigation redirects use redirect:manual. Returning an already-followed
+// response from CacheStorage can cause Chromium to reject it. Rewrap only
+// the verified public canonical HTML response; retain security headers and
+// the requested navigation URL, not the original redirect metadata.
+function offlinePublicResponse(response){
+ if(!response.redirected)return response;
+ const headers=new Headers(response.headers);
+ headers.delete('Content-Encoding');headers.delete('Content-Length');
+ return new Response(response.body,{status:200,headers});
+}
+function provenPrivateURL(url){
+ if(apiPath(url))return true;
+ return [...url.searchParams.keys()].some(key=>/^(?:code|state|token|access_token|refresh_token|id_token|session|authorization|google-broker|title|text|url)$/i.test(key));
+}
+
 const nightfallVideoURLs=new Map(Object.entries(NIGHTFALL_VIDEO_BYTES).map(([path,bytes])=>[new URL(path,scopeURL).href,bytes]));
 const narrationURLs=new Set(['assets/narration/open-the-day.mp3?v=580c3d04','assets/narration/open-the-day-guide.mp3?v=6e1cf7a6','assets/narration/open-the-day-summary.mp3?v=aa793f24','assets/narration/close-the-day.mp3?v=716d7242','assets/narration/close-the-day-summary.mp3?v=b4d90b51','assets/narration/plan-a-meal-summary.mp3?v=8ae9f97b','assets/narration/daily-rituals-summary.mp3?v=ad89ea17','assets/narration/meal-planner-guide.mp3?v=3a37e185','assets/narration/to-do-guide.mp3?v=ee1bd3bc','assets/narration/planning-tools-intro.mp3?v=80a2d319','assets/narration/notes-ideas-intro.mp3?v=e5b203eb','assets/day-page-guidance/countdowns.mp3?v=1c2f5b08','assets/day-page-guidance/plant-care.mp3?v=a8bab26c','assets/day-page-guidance/things-to-do.mp3?v=48cd4f79','assets/day-page-guidance/reminders.mp3?v=e462199c','assets/day-page-guidance/on-the-agenda.mp3?v=1eb1c6ca'].map(asset=>new URL(asset,scopeURL).href));
 // Safari often probes audio with a Range request. Cache a single full
@@ -521,7 +591,7 @@ self.addEventListener('activate',event=>{
         const url=new URL(request.url);
         // Remove private preview metadata explicitly before retiring the cache:
         // another tab or an artwork lookup may still hold an old cache handle.
-        if(url.pathname===new URL('api/link-preview',scopeURL).pathname){try{await old.delete(request);}catch{preserved=false;}continue;}
+        if(provenPrivateURL(url)){try{await old.delete(request);}catch{preserved=false;}continue;}
         if(!isCoverURL(url))continue;
         try{
           if(isImageResponse(await artwork.match(request)))continue;
@@ -584,10 +654,11 @@ self.addEventListener('fetch',event=>{
   // Weather stores are account-scoped in the app; never cache requests containing location in the shared service worker.
   // Link previews may include private notebook URLs and metadata. Never put
   // them in shared Cache Storage, even if an older endpoint caches publicly.
-  if(requestUrl.pathname===new URL('api/reminders',scopeURL).pathname||requestUrl.pathname===new URL('api/owner-progress',scopeURL).pathname||requestUrl.pathname===new URL('api/link-preview',scopeURL).pathname||requestUrl.pathname===new URL('api/weather',scopeURL).pathname)return;
-  if((requestUrl.pathname.startsWith('/api/google-oauth/')||requestUrl.pathname.startsWith(new URL('api/google-oauth/',scopeURL).pathname))||requestUrl.searchParams.has('google-broker')||(requestUrl.searchParams.has('code')&&requestUrl.searchParams.has('state')))return;
+  if(request.headers.has('Authorization')||provenPrivateURL(requestUrl))return;
   if(['shared-note.html','shared-note','api/shared-note-card'].some(path=>
     requestUrl.pathname===new URL(path,scopeURL).pathname||requestUrl.pathname==='/'+path))return;
+  const safeLaunch=shellLaunchURL(requestUrl);
+  if(!safeLaunch&&!versionQuery(requestUrl)&&!coreURLs.has(requestUrl.href))return;
   // Public, version-pinned speech runtime and model assets are fetched only
   // on the first actual use. Never cache any microphone data or transcript.
   if(narrationURLs.has(requestUrl.href)){event.respondWith(narrationResponse(request).catch(()=>Response.error()));return;}
@@ -625,17 +696,35 @@ self.addEventListener('fetch',event=>{
     event.respondWith(getCover(request,{fallback:!deskURLs.has(requestUrl.href)&&requestUrl.href!==aboutURL}).then(response=>response||Response.error()));
     return;
   }
-  const transientShare=requestUrl.searchParams.has('saveToIdeas');
+  const knownStatic=publicStaticURL(requestUrl);
+  // Launch queries load the public shell but are not themselves cached; never
+  // turn an unknown API/path or a private response into an offline page.
+  if(!knownStatic&&!safeLaunch)return;
   event.respondWith(fetch(request).then(response=>{
-    if(response.ok&&!transientShare){
+    if(knownStatic&&request.cache!=='no-store'&&publicResponse(response,request)){
       const copy=response.clone();
       event.waitUntil(caches.open(CACHE).then(cache=>cache.put(request,copy)).catch(()=>{}));
+    }else if(knownStatic&&(privateResponse(response)||response.status===401||response.status===403||response.redirected&&!publicResponse(response,request,{installed:true}))){
+      // A previously public route can become protected. Retire only its
+      // exact old core-cache copy; do not touch downloads or notebook data.
+      event.waitUntil(caches.open(CACHE).then(cache=>cache.delete(request)).catch(()=>{}));
     }
     return response;
   }).catch(async()=>{
-    const cached=await caches.match(request);
-    if(cached)return cached;
-    if(request.mode==='navigate')return caches.match(new URL('index.html',scopeURL).href);
+    if(request.cache==='no-store')return Response.error();
+    const cache=await caches.open(CACHE);
+    if(knownStatic){
+      const saved=await cache.match(request);
+      if(publicResponse(saved,request,{installed:true}))return offlinePublicResponse(saved);
+    }
+    if(request.mode==='navigate'&&(safeLaunch||!requestUrl.search&&htmlShells.has(requestUrl.pathname))){
+      const href=htmlShells.get(requestUrl.pathname);
+      if(href){
+        // The bare root is precached without a redirect on Pages.
+        const shell=new Request(requestUrl.pathname===scopeURL.pathname?scopeURL.href:href),saved=await cache.match(shell);
+        if(publicResponse(saved,shell,{installed:true}))return offlinePublicResponse(saved);
+      }
+    }
     return Response.error();
   }));
 });

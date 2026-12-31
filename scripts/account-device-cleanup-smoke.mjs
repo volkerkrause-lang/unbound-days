@@ -7,7 +7,7 @@ const server=createServer((req,res)=>{if(req.url==='/account-device-cleanup.js')
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try{
- browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox']});
  for(const [label,width,height] of [['desktop',1440,900],['tablet',834,1194],['mobile',390,844]]){
   const context=await browser.newContext({viewport:{width,height}});try{
    const page=await context.newPage();await page.goto('http://127.0.0.1:'+server.address().port);
@@ -26,10 +26,15 @@ try{
     await write('ringbound-plant-media-v1','records',[readingA,readingB]);
     const bdesk='unbound-desk-images-v2:'+b;await write(bdesk,'images',['photo:test']);
     for(const k of [a,a+'-history',b,b+'-history','unbound-days-v1','unbound-desk-background-v1:'+a,'unbound-desk-background-v1:'+b,'ringbound:diary:draft:'+JSON.stringify([a,'2026-01-01'])])localStorage.setItem(k,'synthetic');
+    for(const scope of [a,b,'unbound-days-v1'])localStorage.setItem('diy-workshop-resume:'+scope,'synthetic');
+    const publicDownloads=await caches.open('ringbound-nightfall-media-v1');
+    await publicDownloads.put('/public-audio.mp3',new Response('synthetic download'));
     sessionStorage.setItem(a+'-google-independent-pending-v1','synthetic');sessionStorage.setItem(b+'-google-independent-pending-v1','synthetic');
     const r=await eraseAccountDeviceData(A);
     let isolated=r.complete&&localStorage.getItem(a)===null&&localStorage.getItem(b)!==null&&localStorage.getItem('unbound-days-v1')!==null&&sessionStorage.getItem(b+'-google-independent-pending-v1')!==null&&!sessionStorage.getItem(a+'-google-independent-pending-v1');
     for(const [name,store] of dbs){const rows=await get(name,store),ak=keys(name,a,A),bk=keys(name,b,B);isolated&&=!rows.includes(ak)&&(name.includes('desk-images')?rows.length===0:rows.includes(bk)&&rows.includes('ownerless-legacy'));}
+    isolated&&=localStorage.getItem('diy-workshop-resume:'+a)===null&&localStorage.getItem('diy-workshop-resume:'+b)==='synthetic'&&localStorage.getItem('diy-workshop-resume:unbound-days-v1')==='synthetic';
+    isolated&&=(await (await publicDownloads.match('/public-audio.mp3')).text())==='synthetic download';
     const revisions=await get('ringbound-plant-media-v1','records');
     isolated&&=!revisions.includes(readingA)&&revisions.includes(readingB);
     isolated&&=(await get(bdesk,'images')).includes('photo:test');

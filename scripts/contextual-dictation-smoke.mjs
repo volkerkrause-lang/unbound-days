@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipad-landscape',1194,834,true],['mobile',390,844,true],['mobile-landscape',844,390,true]]){
   if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--use-gl=angle','--use-angle=swiftshader','--disable-gpu-sandbox','--in-process-gpu']});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage',...(process.platform==='linux'?['--no-zygote','--single-process','--use-gl=angle','--use-angle=swiftshader','--disable-gpu-sandbox','--in-process-gpu']:[])]});
   try{
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
@@ -24,7 +24,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    }
    window.SpeechRecognition=Recognition;
    { // Private diary/long notes use the local recogniser on every device.
-    window.localTracks=[];window.localWorkers=0;
+    window.localTracks=[];window.localWorkers=0;window.voskIds=[];
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
      const track={stopped:false,stop(){this.stopped=true;}};
      window.nextTranscript='';window.localTracks.push(track);return {getTracks:()=>[track]};
@@ -44,8 +44,8 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
     };
     const RealWorker=window.Worker;
     window.Worker=class{
-     constructor(url,...args){if(!String(url).includes('/speech/vosk/worker.js'))return new RealWorker(url,...args);window.localWorkers++;}
-     postMessage(msg){queueMicrotask(()=>{
+     constructor(url,...args){if(!String(url).includes('/speech/vosk/worker.js'))return new RealWorker(url,...args);window.localWorkers++;window.voskWorker=this;}
+     postMessage(msg){if(msg.action==='create')window.voskIds.push(msg.recognizerId);queueMicrotask(()=>{
       if(msg.action==='load')this.onmessage?.({data:{event:'load',result:true}});
       if(msg.action==='audioChunk')this.onmessage?.({data:{event:'partialresult',recognizerId:msg.recognizerId,result:{partial:window.nextTranscript||''}}});
       if(msg.action==='remove')this.onmessage?.({data:{event:'result',recognizerId:msg.recognizerId,result:{text:window.nextTranscript||''},terminal:true}});
@@ -62,6 +62,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.locator('.day-ritual-card[data-action="open-day-ritual"]').click();
   const local=name.startsWith('ipad');
   const modal=page.locator('#modal');
+  let priorId,firstTrack;
   const inputs=['Priority 1','Priority 2','Priority 3','How would you like this day to feel?'].map(label=>modal.getByLabel(label,{exact:true}));
   const toolbar=modal.getByRole('toolbar',{name:'Writing controls'});
   const dict=toolbar.locator('[data-action=dictate]');
@@ -82,15 +83,26 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    await field.evaluate(el=>{el.focus();el.setSelectionRange(el.value.length,el.value.length);});
    if(touch){await field.evaluate(el=>el.blur());await toolbar.waitFor({state:'visible'});}
    await checkGeometry(field);
+   if(local&&i===1)await page.context().setOffline(true);
    await dict.click();
    if(local){
     await page.waitForFunction(()=>window.localCapture?.onaudioprocess&&window.localTracks.at(-1)&&!window.localTracks.at(-1).stopped);
     assert.equal(await dict.getAttribute('aria-label'),'Stop dictation');
+    if(i===1){
+     await page.waitForFunction(id=>window.voskIds.at(-1)!==id&&window.localTracks[0].stopped,priorId);
+     const before=await field.inputValue();
+     await page.evaluate(id=>{
+      window.voskWorker.onmessage({data:{event:'partialresult',recognizerId:id,result:{partial:'stale private phrase'}}});
+      window.voskWorker.onmessage({data:{event:'result',recognizerId:id,result:{text:'stale private phrase'},terminal:true}});
+     },priorId);
+     assert.equal(await field.inputValue(),before);
+     assert.equal(await inputs[0].inputValue(),values[0]);
+    }
     await page.evaluate(value=>window.localSpeak(value),values[i]);
     await page.waitForFunction(value=>Array.from(document.querySelectorAll('#modal textarea,#modal input')).some(el=>el.value===value),values[i]);
     assert.equal(await dict.getAttribute('aria-label'),'Stop dictation','words arrive before stop');
-    await dict.click();
-    await page.waitForFunction(()=>window.localTracks.at(-1).stopped);
+    if(i===0){priorId=await page.evaluate(()=>window.voskIds.at(-1));firstTrack=await page.evaluate(()=>window.localTracks.length);assert.ok(priorId&&firstTrack);}
+    else {await dict.click();await page.waitForFunction(()=>window.localTracks.at(-1).stopped);if(i===1){await page.context().setOffline(false);console.log(name+': direct on-device field handoff while offline rejects stale partial and final and stops first microphone');}}
     await field.waitFor();await page.waitForFunction(value=>Array.from(document.querySelectorAll('#modal textarea,#modal input')).some(el=>el.value===value),values[i]);
     assert.equal(await page.evaluate(()=>window.runs.length),0,'Apple uses independent on-device speech');
    }else{

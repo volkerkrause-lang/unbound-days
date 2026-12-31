@@ -14,7 +14,7 @@ export function accountCleanupPlan(id){
  if(typeof id!=='string'||!validId.test(id))throw Error('A verified account ID is required.');
  const scope='unbound-days-v1-account-'+id;
  const prefix=key=>typeof key==='string'&&(key===scope||key.startsWith(scope+'-'));
- const scoped=key=>prefix(key)||deskPrefs.some(base=>key===base+':'+scope)||(typeof key==='string'&&key.startsWith('ringbound:diary:draft:')&&tupleOwner(key.slice('ringbound:diary:draft:'.length),0,scope));
+ const scoped=key=>prefix(key)||key==='diy-workshop-resume:'+scope||deskPrefs.some(base=>key===base+':'+scope)||(typeof key==='string'&&key.startsWith('ringbound:diary:draft:')&&tupleOwner(key.slice('ringbound:diary:draft:'.length),0,scope));
  return {scope,localKey:scoped,sessionKey:(key,value)=>scoped(key)||sessionRecords.includes(key)&&parse(value)?.scope===scope,
  stores:[
   ['unbound-days-recovery','copies',prefix],

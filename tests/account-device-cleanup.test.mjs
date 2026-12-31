@@ -5,8 +5,8 @@ const A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbb
 test('cleanup requires a signed-in UUID and targets only exact account-scoped records',()=>{
  assert.throws(()=>accountCleanupPlan(null));assert.throws(()=>accountCleanupPlan('guest'));
  const p=accountCleanupPlan(A);
- for(const k of [a,a+'-history','unbound-desk-background-v1:'+a,'ringbound:diary:draft:'+JSON.stringify([a,'2026-01-01'])])assert.equal(p.localKey(k),true,k);
- for(const k of [b,b+'-history','unbound-days-v1','unbound-desk-background-v1:'+b,a+'x-history','unbound-desk-background-v1'])assert.equal(p.localKey(k),false,k);
+ for(const k of [a,a+'-history','unbound-desk-background-v1:'+a,'diy-workshop-resume:'+a,'ringbound:diary:draft:'+JSON.stringify([a,'2026-01-01'])])assert.equal(p.localKey(k),true,k);
+ for(const k of [b,b+'-history','unbound-days-v1','unbound-desk-background-v1:'+b,'diy-workshop-resume:'+b,'diy-workshop-resume:unbound-days-v1',a+'x-history','unbound-desk-background-v1'])assert.equal(p.localKey(k),false,k);
  for(const [db,,owns] of p.stores){
   if(db.includes('desk-images')){assert.equal(db,'unbound-desk-images-v2:'+a);continue;}
   let ak,bk;if(db==='unbound-days-recovery'){ak=a+'-recovery';bk=b+'-recovery';}

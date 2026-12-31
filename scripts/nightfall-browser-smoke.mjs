@@ -6,7 +6,7 @@ const layouts=[['desktop',1440,1000,false],['ipad-portrait',834,1194,true],['ipa
 const offlineTest=process.env.NIGHTFALL_OFFLINE_TEST==='1';
 for(const [name,width,height,touch] of layouts){
  if(process.env.UNBOUND_TEST_LAYOUT&&process.env.UNBOUND_TEST_LAYOUT!==name)continue;
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage',...(process.env.CHROMIUM_EXECUTABLE_PATH?['--no-zygote','--single-process']:[])]});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage',...(process.env.CHROMIUM_EXECUTABLE_PATH&&process.platform==='linux'?['--no-zygote','--single-process']:[])]});
  try{
   const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:name==='small-phone',reducedMotion:'reduce',serviceWorkers:offlineTest?'allow':'block',timezoneId:'Europe/London'});
   const page=await context.newPage(),errors=[],nightfallRequests=[];
@@ -88,7 +88,7 @@ for(const [name,width,height,touch] of layouts){
   await nf.locator('[data-nf-search]').fill('rain on the window');assert.equal(await nf.locator('.nf-card').count(),1);
   const rain=nightfallSounds.find(a=>a.id==='rain-window');
   if(offlineTest){
-    const range=await page.evaluate(async src=>{const r=await fetch(src,{headers:{Range:'bytes=12-99'}});return {status:r.status,contentRange:r.headers.get('Content-Range'),length:(await r.arrayBuffer()).byteLength};},rain.src+'?nightfall-range-fallback=1');
+    const range=await page.evaluate(async src=>{const r=await fetch(src,{headers:{Range:'bytes=12-99'}});return {status:r.status,contentRange:r.headers.get('Content-Range'),length:(await r.arrayBuffer()).byteLength};},rain.src+'?v=nightfall-range-fallback');
     assert.equal(range.status,206,'service worker provides media range even when static origin returns full 200');
     assert.equal(range.length,88);assert.match(range.contentRange,/^bytes 12-99\//);
     assert.equal(await page.evaluate(async src=>!!await (await caches.open('ringbound-nightfall-media-v1')).match(new URL(src,location.href).href)),false,'streaming alone is not an offline download');
