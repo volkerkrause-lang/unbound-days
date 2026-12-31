@@ -1,9 +1,9 @@
-import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.515';
-import {foundationStages,foundationLessons,practiceOptions,clampPractice} from './meditation-foundation.js?v=0.4.515';
-import {createGuidedAudio,recordedGuide} from './meditation-guided-audio.js?v=0.4.515';
-import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.515';
+import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.516';
+import {foundationStages,foundationLessons,practiceOptions,clampPractice} from './meditation-foundation.js?v=0.4.516';
+import {createGuidedAudio,recordedGuide} from './meditation-guided-audio.js?v=0.4.516';
+import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.516';
 const artURL=new URL('./assets/meditation/quiet-garden.svg',import.meta.url).href;
-const styleURL=new URL('./meditation.css?v=0.4.515',import.meta.url).href;
+const styleURL=new URL('./meditation.css?v=0.4.516',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;'}[c]));
 const clock=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const minutes=s=>s>=60?Math.round(s/60*10)/10+' min':Math.round(s)+' sec';
@@ -22,7 +22,7 @@ export function createMeditation({scope:initialScope,entries,saveEntries,schedul
  let guideDuration=30,guideSound='none',guidePlan=null,guideLoading=false,guideGen=0,guideDevice=false,guideFallback=false;
  const resetGuide=()=>{guideGen++;guideLoading=false;guideAudio.halt();guidePlan=null;guideDuration=30;guideFallback=false;};
 
- let bellEnabled=true,visual=true,media=null,mediaKind='',mediaId='',mediaURL='',audio=null,flushBusy=false,notice='',pendingOpen=null,bell=null,painting=false;
+ let bellEnabled=true,visual=true,media=null,mediaKind='',mediaId='',mediaURL='',mediaGeneration=0,mediaPicker=null,pendingMediaPaint=false,audio=null,flushBusy=false,notice='',pendingOpen=null,bell=null,painting=false;
  const pendingKey=()=>scope+'-meditation-pending-v1';
  const store=()=>meditationMediaStore(scope);
  const courseKey=()=>scope+'-meditation-course-v1';
@@ -46,17 +46,24 @@ export function createMeditation({scope:initialScope,entries,saveEntries,schedul
    const next=pending();for(const k of keys)if(next[k]===p[k])delete next[k];savePending(next);
   }catch{/* device queue remains available */}finally{flushBusy=false;}
  }
- function clearMedia(){if(audio){audio.pause();audio=null;}if(mediaURL)URL.revokeObjectURL(mediaURL);mediaURL='';media=null;mediaKind='';mediaId='';}
+ function clearMedia(){mediaGeneration++;mediaPicker=null;pendingMediaPaint=false;if(audio){audio.pause();audio=null;}if(mediaURL)URL.revokeObjectURL(mediaURL);mediaURL='';media=null;mediaKind='';mediaId='';}
+ function paintLoadedMedia(){if(mediaPicker?.isConnected){pendingMediaPaint=true;return;}paint();}
+ function mediaTarget(kind,id){return visible&&(kind==='video'?view==='learn'&&lesson===id:view==='session'&&selected===id);}
  async function loadMedia(kind,id){
   if(mediaKind===kind&&mediaId===id)return;
-  clearMedia();mediaKind=kind;mediaId=id;const gen=scopeGen,owner=scope;
-  try{const item=await store().get(kind,id);if(gen!==scopeGen||scope!==owner||mediaKind!==kind||mediaId!==id||!visible)return;if(item?.file){
+  clearMedia();mediaKind=kind;mediaId=id;const gen=scopeGen,owner=scope,readGen=mediaGeneration;
+  const current=()=>gen===scopeGen&&scope===owner&&readGen===mediaGeneration&&mediaKind===kind&&mediaId===id&&mediaTarget(kind,id);
+  try{
+   const item=await store().get(kind,id);
+   // The empty slot already exists. Repainting on an empty async lookup
+   // can destroy the original file input while its native chooser is open.
+   if(!current()||!item?.file)return;
    if(!Number.isFinite(item.duration)||item.duration<=0){try{item.duration=await verifyMediaPlayback(item.file,kind);}catch{item.duration=null;}}
-   if(gen!==scopeGen||scope!==owner||mediaKind!==kind||mediaId!==id||!visible)return;
+   if(!current())return;
    media=item;mediaURL=URL.createObjectURL(item.file);
    if(kind==='audio'&&!session&&preferRecording&&recordingSeconds())practiceMode='recording';
-  }paint();}
-  catch{if(scope===owner&&visible){notice='Device media could not be read. You can choose the original file again.';paint();}}
+   paintLoadedMedia();
+  }catch{if(current()){notice='Device media could not be read. You can choose the original file again.';paintLoadedMedia();}}
  }
  function route(next){
   if(next==='session'&&session?.mode==='guided')next='learn';
@@ -189,8 +196,9 @@ export function createMeditation({scope:initialScope,entries,saveEntries,schedul
   visible=isVisible;editable=isEditable;if(visible){void flush();}
  }
  async function click(e){
+  if(e.target.matches?.('[data-md-upload]')&&editable&&canEdit()){mediaPicker=e.target;return;}
   const b=e.target.closest('[data-md-nav],[data-md-choose],[data-md-filter],[data-md-lesson],[data-md-lessons],[data-md-minutes],[data-md-start],[data-md-pause],[data-md-finish],[data-md-discard],[data-md-calendar],[data-md-guide-start],[data-md-mode],[data-md-remove],[data-md-delete-log]');if(!b||!root.contains(b))return;
-  e.preventDefault();e.stopPropagation();const d=b.dataset;
+  e.preventDefault();e.stopPropagation();mediaPicker=null;pendingMediaPaint=false;const d=b.dataset;
   if(d.mdNav){route(d.mdNav);return;}
   if(d.mdChoose){choose(d.mdChoose);return;}
   if(d.mdFilter){filter=d.mdFilter;paint();return;}
@@ -210,6 +218,7 @@ export function createMeditation({scope:initialScope,entries,saveEntries,schedul
  }
  async function changed(e){
   const f=e.target;
+  if(f===mediaPicker){mediaPicker=null;const deferred=pendingMediaPaint;pendingMediaPaint=false;if(!f.files?.length&&deferred)paint();}
   if(f.matches('[data-md-guide-duration]')){guideDuration=clampPractice(allLesson(lesson),f.value);return;}
   if(f.matches('[data-md-guide-sound]')){guideSound=f.value;return;}
   if(f.matches('[data-md-guide-device]')){guideDevice=f.checked;return;}
@@ -218,13 +227,13 @@ export function createMeditation({scope:initialScope,entries,saveEntries,schedul
   if(f.matches('[data-md-visual]')){visual=f.checked;root.querySelector('.md-orb')?.classList.toggle('is-breathing',session?.running&&visual);return;}
   if(f.matches('[data-md-upload]')&&f.files?.[0]&&editable&&canEdit()){
    const owner=scope,gen=scopeGen,kind=f.dataset.mdUpload,id=f.dataset.mdMediaId,file=f.files[0];f.disabled=true;
-   try{const measured=await verifyMediaPlayback(file,kind);if(gen!==scopeGen||scope!==owner||!canEdit())return;await store().put(kind,id,file,measured);if(gen!==scopeGen||scope!==owner)return;notice='File saved on this device.';clearMedia();await loadMedia(kind,id);paint();}
-   catch(error){if(gen===scopeGen){notice=error.message||'File could not be saved.';paint();}}
+   try{const measured=await verifyMediaPlayback(file,kind);if(gen!==scopeGen||scope!==owner||!canEdit())return;await store().put(kind,id,file,measured);if(gen!==scopeGen||scope!==owner||!mediaTarget(kind,id)||!editable||!canEdit())return;notice='File saved on this device.';clearMedia();await loadMedia(kind,id);if(gen===scopeGen&&scope===owner&&mediaTarget(kind,id))paint();}
+   catch(error){if(gen===scopeGen&&scope===owner&&mediaTarget(kind,id)){notice=error.message||'File could not be saved.';paint();}}
   }
  }
  async function submit(e){if(!e.target.matches('[data-md-schedule]'))return;e.preventDefault();e.stopPropagation();if(!editable||!canEdit())return;const form=e.target,b=form.querySelector('[type=submit]'),values=Object.fromEntries(new FormData(form));b.disabled=true;try{await schedule(meditationEvent({...values,sessionId:values.session},makeId()));notice='Meditation added to your Ringbound calendar.';paint();}catch(error){notice=error.message||'Could not save your appointment.';paint();}}
  function courseToggle(e){const target=e.target;if(!target?.matches?.('[data-md-course-stage]')||!root?.contains(target))return;const st=courseState(),id=target.dataset.mdCourseStage;st.stages[id]=target.open;saveCourse(st);}
- function bind(el){root=el;if(!root)return;root.addEventListener('click',click);root.addEventListener('change',changed);root.addEventListener('submit',submit);root.addEventListener('toggle',courseToggle,true);if(pendingOpen){const p=pendingOpen;pendingOpen=null;choose(p.id,p.minutes);}else{paint();if(view==='session')void loadMedia('audio',selected);if(view==='learn'&&lesson)void loadMedia('video',lesson);}void flush();}
+ function bind(el){root=el;if(!root)return;mediaPicker=null;pendingMediaPaint=false;root.addEventListener('click',click);root.addEventListener('cancel',e=>{if(e.target===mediaPicker){mediaPicker=null;if(pendingMediaPaint){pendingMediaPaint=false;paint();}}},true);root.addEventListener('change',changed);root.addEventListener('submit',submit);root.addEventListener('toggle',courseToggle,true);if(pendingOpen){const p=pendingOpen;pendingOpen=null;choose(p.id,p.minutes);}else{paint();if(view==='session')void loadMedia('audio',selected);if(view==='learn'&&lesson)void loadMedia('video',lesson);}void flush();}
  function openPractice(id,minutes){pendingOpen={id,minutes};if(root?.isConnected&&visible){const p=pendingOpen;pendingOpen=null;choose(p.id,p.minutes);}}
  window.addEventListener('online',()=>{if(visible)void flush();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&visible){tick();void flush();}});
  return {bind,setContext,openPractice};

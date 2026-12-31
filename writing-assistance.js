@@ -1,4 +1,4 @@
-import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.515';
+import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.516';
 
 export const writingSelector='textarea,input:not([type]),input[type="text"],input[type="search"],[contenteditable="true"][data-formatted-note-input]';
 const sensitive=/(password|passcode|passphrase|credential|secret|token|recovery|api.?key|client.?id|invite.?code|(?:^|[-_ ])pin(?:$|[-_ ])|(?:^|[-_ ])otp(?:$|[-_ ])|^code$)/i;
@@ -33,7 +33,7 @@ export function reviewOffline(text,{signal,timeout=15000}={}){
   const finish=(result,error)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);worker?.terminate();error?reject(Error(error)):resolve(result);};
   const abort=()=>finish(null,'Cancelled');
   try{
-   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.515',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.516',import.meta.url),{type:'module'});
    worker.onmessage=event=>event.data?.ok&&typeof event.data.result?.text==='string'?finish(event.data.result):finish(null,'Local dictionary unavailable');
    worker.onerror=()=>finish(null,'Local dictionary unavailable');
    signal?.addEventListener('abort',abort,{once:true});
