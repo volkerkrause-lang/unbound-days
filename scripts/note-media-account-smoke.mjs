@@ -14,6 +14,7 @@ const records={'test-A':{[key]:JSON.stringify([make('A')])},'test-B':{[key]:JSON
 const root=document.getElementById('attachment'),render=()=>root.innerHTML=media.html(note);
 const media=createNoteMedia({notebookId:()=>owner,entries:()=>records[owner],current:()=>note,save(){saves++},render,esc:String,toast(){},blocked:()=>false});
 root.addEventListener('input',e=>media.input(e.target));
+root.addEventListener('change',e=>media.geometryChange(e.target));
 document.getElementById('undo').onclick=()=>media.undo();
 document.getElementById('redo').onclick=()=>media.redo();
 document.getElementById('switch').onclick=()=>{media.cancel();owner=owner==='test-A'?'test-B':'test-A';render()};

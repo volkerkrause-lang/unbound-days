@@ -1,6 +1,6 @@
 // A small, local-first reading catalogue; no provider credentials or audio
 // bytes belong in these records. External links are opened only on user tap.
-import {dateKey,addDays,eventOnDate} from './calendar.js?v=0.4.513';
+import {dateKey,addDays,eventOnDate} from './calendar.js?v=0.4.514';
 export const RR_COLOURS=['forest','indigo','ruby','ochre','teal','violet','copper','navy'];
 const adapter=(label,home,kind,hosts=[],inside=false)=>Object.freeze({label,home,kind,hosts,canSearch:false,canImportLibrary:false,canReadProgress:inside,canControlPlayback:inside,canOpenBook:true,canSchedule:true,canUseSleepTimer:inside,canPlayInsideRingbound:inside});
 export const READING_PROVIDERS=Object.freeze({

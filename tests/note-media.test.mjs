@@ -40,7 +40,7 @@ function attachmentHistoryFixture(){
  const states={'synthetic-A':{[key]:JSON.stringify([attachment('A')])},'synthetic-B':{[key]:JSON.stringify([attachment('B')])}};
  const media=createNoteMedia({notebookId:()=>owner,entries:()=>states[owner],current:()=>note,save(){saves++},render(){},esc:String,toast(){},blocked:()=>blocked});
  return {media,key,states,setOwner(value){owner=value},setBlocked(value){blocked=value},replace(label,width){states[owner]={[key]:JSON.stringify([attachment(label,width)])}},external(label,width){states[owner][key]=JSON.stringify([attachment(label,width)])},
-  value(){return JSON.parse(states[owner][key])},resize(width){return media.input({dataset:{noteWidth:'same-id'},value:String(width),closest:()=>({style:{}})})},get saves(){return saves}};
+  value(){return JSON.parse(states[owner][key])},resize(width){const control={dataset:{noteWidth:'same-id'},value:String(width),closest:()=>({style:{}})};const handled=media.input(control);media.geometryChange(control);return handled},get saves(){return saves}};
 }
 test('attachment undo/redo stay inside current notebook despite identical note and attachment IDs',()=>{
  const f=attachmentHistoryFixture();f.resize(70);assert.equal(f.value()[0].width,70);assert.equal(f.media.undo(),true);assert.equal(f.value()[0].width,100);assert.equal(f.media.redo(),true);assert.equal(f.value()[0].width,70);

@@ -6,6 +6,7 @@ const proxy=process.env.UNBOUND_TEST_PROXY;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],...(proxy?{proxy:{server:proxy}}:{})});
 try{
  for(const [name,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['phone',390,844]]){
+  if(process.env.UNBOUND_TEST_LAYOUT&&name!==process.env.UNBOUND_TEST_LAYOUT)continue;
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const origin=new URL(url).origin;
@@ -117,7 +118,14 @@ try{
    assert.equal(await taskPanel.isVisible(),false);assert.equal(await ritualPanel.isVisible(),false);
   }
 
-  if(width<=650)await page.getByRole('button',{name:'Task and list actions'}).tap();
+  if(width<=650){
+   const actions=page.getByRole('button',{name:'Task and list actions'}),activeWriting=page.locator('#task-quick .inline-writing-tools:not([hidden])');
+   if(await activeWriting.isVisible()){
+    const a=await actions.boundingBox(),b=await activeWriting.boundingBox();
+    assert.ok(a.y+a.height<=b.y||b.y+b.height<=a.y||a.x+a.width<=b.x||b.x+b.width<=a.x,'quick-task writing controls must not cover the list menu');
+   }
+   await actions.tap();
+  }
   await page.getByRole('button',{name:'Edit lists',exact:true}).click();
   const editor=page.getByRole('region',{name:'Edit task lists'});
   const order=()=>editor.locator('li').evaluateAll(rows=>rows.map(row=>row.dataset.taskEditorList));

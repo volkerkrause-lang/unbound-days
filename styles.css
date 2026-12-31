@@ -22396,6 +22396,22 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   max-width:calc(100% - 12px)!important;
   z-index:5;
 }
+/* Phone cards stack in one column: an absolute toolbar above the first card
+   could cover the list menu, and above later cards it covered another field.
+   Keep only the active card's controls in a compact temporary row instead. */
+@media(max-width:650px){
+ #app .todo-view .task-entry-panel > .inline-writing-tools.shared-write-tools{
+  position:relative!important;
+  inset:auto!important;
+  grid-column:1/-1;
+  grid-row:3;
+  justify-self:end;
+  margin:0!important;
+  max-width:100%!important;
+  z-index:2;
+ }
+}
+
 .ritual-priority.inline-writing-priority {
   display:grid!important;
   grid-template-columns:auto minmax(0,1fr) auto;

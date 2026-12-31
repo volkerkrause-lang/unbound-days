@@ -1,6 +1,6 @@
-import {privateMediaItems,privateMediaKey} from './private-media.js?v=0.4.513';
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.513';
-import {createVoiceRecorder} from './voice-recorder.js?v=0.4.513';
+import {privateMediaItems,privateMediaKey} from './private-media.js?v=0.4.514';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.514';
+import {createVoiceRecorder} from './voice-recorder.js?v=0.4.514';
 export const readFile=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(Error('Could not read this file.'));r.readAsDataURL(file);});
 const notebookFileTypes=['application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 const notebookFormImages=['image/jpeg','image/png','image/webp','image/gif','image/avif'];
@@ -26,7 +26,7 @@ export function stageFormNoteAttachment(raw,attachment){
  const existing=entries.find(item=>item?.id&&item.name===attachment.name&&item.type===attachment.type&&item.data===attachment.data);
  return existing?{id:existing.id,raw,added:false}:{id:attachment.id,raw:JSON.stringify([...entries,attachment]),added:true};
 }
-export function createNoteMedia({notebookId,entries,current,save,render,esc,toast,blocked,privateDrive}){
+export function createNoteMedia({notebookId,entries,current,save,render,esc,toast,blocked,privateDrive,geometryIdleMs=240,scheduleGeometry=setTimeout,cancelGeometry=clearTimeout}){
  const key=id=>`idea:${id}:attachments`;
  const items=id=>{try{return JSON.parse(entries()[key(id)]||'[]');}catch{return [];}};
  // Undo is private to the active notebook and its current entry version.
@@ -109,9 +109,12 @@ export function createNoteMedia({notebookId,entries,current,save,render,esc,toas
  async function click(d){const owner=notebookId(),record=entries(),note=current();if(await privateClick(d))return true;
   const action=d.noteMediaOpen||d.noteMediaMove||d.noteMediaDelete||'noteRecord'in d||'noteAttach'in d;
   if(action&&(blocked()||owner!==notebookId()||record!==entries()||note!==current()))return true;
+  if(action)flushGeometry();
   if(d.noteMediaOpen){const a=items(current()).find(a=>a.id===d.noteMediaOpen);if(a){const raw=atob(a.data.split(',')[1]),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:a.type}));window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}return true;}if(d.noteMediaMove){const all=items(current()),from=all.findIndex(a=>a.id===d.noteMediaMove),to=from+Number(d.direction);if(from>=0&&to>=0&&to<all.length){[all[from],all[to]]=[all[to],all[from]];write(current(),all);render();}return true;}if('noteRecord'in d){await voice.toggle(current(),'memo',notebookId());return true;}if('noteAttach'in d){document.querySelector('#note-attachment-file')?.click();return true;}if(d.noteMediaDelete){write(current(),items(current()).filter(a=>a.id!==d.noteMediaDelete));render();return true;}return false;}
  async function addTo(note,file,captureId=null,notebook=notebookId(),isActive=()=>true){
   if(!file)return false;
+  if(blocked()||notebook!==notebookId()||!isActive())throw Error('Notebook changed during upload. Please try again.');
+  flushGeometry();
   validateNotebookFile(file,false,true);
   const record=entries();
   const media=optimisable(file)?await optimiseImage(file,imageProfiles.attachment):file;
@@ -123,7 +126,68 @@ export function createNoteMedia({notebookId,entries,current,save,render,esc,toas
   write(note,all);return true;
  }
  async function upload(file){if(!file)return;const note=current(),notebook=notebookId();await addTo(note,file,null,notebook);if(current()===note)render();}
- function input(el){const id=el.dataset.noteWidth||el.dataset.noteLeft;if(!id)return false;if(blocked()||el.isConnected===false)return true;const all=items(current()),a=all.find(a=>a.id===id);if(!a)return true;a[el.dataset.noteWidth?'width':'left']=Number(el.value);a.left=Math.min(a.left||0,100-(a.width||100));const figure=el.closest('figure');figure.style.width=a.width+'%';figure.style.marginLeft=a.left+'%';write(current(),all);return true;}
- function undo(){if(blocked()||!current())return false;const h=historyFor(current());if(!h.undo.length)return false;h.redo.push(items(current()));write(current(),h.undo.pop(),false);render();return true;}function redo(){if(blocked()||!current())return false;const h=historyFor(current());if(!h.redo.length)return false;h.undo.push(items(current()));write(current(),h.redo.pop(),false);render();return true;}
- return {html,click,upload,uploadPrivate,addTo,input,undo,redo,cancel:()=>{clearHistory();voice.cancel();}};
+ // Resize visually on every input, but commit a single undoable change
+ // on release, on idle fallback, or before leaving the active page.
+ // Attachment binary stays untouched; only dimensions are staged.
+ let geometry=null,geometryTimer=null,geometryPointer=null;
+ const geometryId=el=>el?.dataset?.noteWidth||el?.dataset?.noteLeft;
+ function clearGeometryTimer(){if(geometryTimer!==null)cancelGeometry(geometryTimer);geometryTimer=null;}
+ function clearGeometry(){clearGeometryTimer();geometry=null;geometryPointer=null;}
+ function geometryActive(d){return !blocked()&&d.owner===notebookId()&&d.record===entries()&&d.raw===entries()[key(d.note)]&&(!privateDrive||privateDrive.exists(d.note));}
+ function flushGeometry(){
+  const d=geometry;clearGeometry();
+  if(!d||!geometryActive(d))return false;
+  const all=items(d.note),a=all.find(a=>a.id===d.id);
+  if(!a)return false;
+  a.width=d.width;a.left=d.left;
+  return write(d.note,all);
+ }
+ function queueGeometry(delay=geometryIdleMs){clearGeometryTimer();geometryTimer=scheduleGeometry(()=>{geometryTimer=null;flushGeometry()},delay);}
+ function geometryStart(event){
+  const el=event?.target;if(!geometryId(el)||blocked()||el.isConnected===false)return false;
+  // A new gesture finishes any previous draft, never reuses its undo state.
+  if(geometry&&geometry.element!==el)flushGeometry();
+  if(geometry&&!geometryActive(geometry))clearGeometry();
+  clearGeometryTimer();geometryPointer={id:event.pointerId,element:el,owner:notebookId(),record:entries(),note:current()};
+  return true;
+ }
+ function geometryEnd(event){
+  if(!geometryPointer||event.pointerId!==geometryPointer.id)return false;
+  geometryPointer=null;
+  // Range change normally follows pointerup. A zero-delay fallback handles
+  // release outside the slider without committing before its final input.
+  if(geometry){if(event.type==='pointercancel')flushGeometry();else queueGeometry(0);}
+  return true;
+ }
+ function input(el){
+  const id=geometryId(el);if(!id)return false;
+  if(blocked()||el.isConnected===false)return true;
+  const note=current(),owner=notebookId(),record=entries(),value=Number(el.value);
+  if(!Number.isFinite(value))return true;
+  if(geometry&&(geometry.note!==note||geometry.id!==id||geometry.owner!==owner||geometry.record!==record||geometry.element!==el))flushGeometry();
+  if(geometry&&!geometryActive(geometry)){clearGeometry();return true;}
+  if(geometryPointer&&(geometryPointer.owner!==owner||geometryPointer.record!==record||geometryPointer.note!==note||geometryPointer.element!==el))geometryPointer=null;
+  if(!geometry){
+   const a=items(note).find(a=>a.id===id);if(!a)return true;
+   geometry={owner,record,note,id,element:el,raw:record[key(note)],width:Number(a.width)||100,left:Number(a.left)||0};
+  }
+  if(el.dataset.noteWidth)geometry.width=Math.max(15,Math.min(100,value));
+  else geometry.left=Math.max(0,Math.min(85,value));
+  geometry.left=Math.min(geometry.left,100-geometry.width);
+  const figure=el.closest('figure');if(figure){figure.style.width=geometry.width+'%';figure.style.marginLeft=geometry.left+'%';}
+  clearGeometryTimer();
+  // Pauses during a held pointer are part of a single gesture. Keyboard or
+  // synthetic input without a change event uses a bounded idle fallback.
+  if(!geometryPointer)queueGeometry();
+  return true;
+ }
+ function geometryChange(el){
+  const id=geometryId(el);if(!id)return false;
+  if(geometry&&geometry.element===el&&geometry.id===id)flushGeometry();
+  else if(geometryPointer?.element===el)geometryPointer=null;
+  return true;
+ }
+
+ function undo(){if(blocked()||!current())return false;flushGeometry();const h=historyFor(current());if(!h.undo.length)return false;h.redo.push(items(current()));write(current(),h.undo.pop(),false);render();return true;}function redo(){if(blocked()||!current())return false;flushGeometry();const h=historyFor(current());if(!h.redo.length)return false;h.undo.push(items(current()));write(current(),h.redo.pop(),false);render();return true;}
+ return {html,click,upload,uploadPrivate,addTo,input,geometryStart,geometryEnd,geometryChange,flushGeometry,undo,redo,cancel:()=>{clearGeometry();clearHistory();voice.cancel();}};
 }
