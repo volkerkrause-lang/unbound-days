@@ -1,7 +1,7 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.509';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.509';
-import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.509';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskSceneItems,tabletDeskItems,deskPhotoFor,dedicatedDeskPhoto} from './desk-presets.js?v=0.4.509';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.510';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.510';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.510';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskSceneItems,tabletDeskItems,deskPhotoFor,dedicatedDeskPhoto,portraitDeskBounds} from './desk-presets.js?v=0.4.510';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -521,10 +521,23 @@ function enlargeLandscapeCover(scene,preset){
  style.setProperty('--landscape-cover-scale',String(fit.scale));
  style.setProperty('--landscape-cover-x',fit.x+'px');style.setProperty('--landscape-cover-y',fit.y+'px');
 }
+function fitPortraitDeskCover(scene,preset,enabled){
+ const element=scene.querySelector(':scope > .cover-book');if(!element)return;
+ const style=element.style;
+ style.removeProperty('--portrait-desk-scale');style.removeProperty('--portrait-desk-x');style.removeProperty('--portrait-desk-y');
+ if(!enabled)return;
+ const header=document.querySelector('.app-bar')?.getBoundingClientRect(),controls=scene.querySelector(':scope > .cover-controls')?.getBoundingClientRect();
+ const bounds=portraitDeskBounds(preset.id,innerWidth,innerHeight,Math.max(header?.bottom||0,controls?.bottom||0));
+ if(!bounds)return;
+ const fit=landscapeBookFit(element.getBoundingClientRect(),coverObstacles(scene),bounds,{preferred:1});
+ style.setProperty('--portrait-desk-scale',String(fit.scale));
+ style.setProperty('--portrait-desk-x',fit.x+'px');style.setProperty('--portrait-desk-y',fit.y+'px');
+}
 function renderProps(){
  const scene=document.querySelector('#app > .cover-scene'),preset=deskPreset(activeMode);
  const portrait=preset&&isTabletDeskPortrait(innerWidth,innerHeight,navigator.maxTouchPoints);
  const dedicated=preset&&dedicatedDeskPhoto(preset.id);
+ if(scene)fitPortraitDeskCover(scene,preset,!!(portrait&&dedicated));
  if(!scene||(innerWidth<=innerHeight&&!portrait&&!dedicated)){clearDeskPhoto();removeProps();if(scene&&preset)warmPortraitDesk();return;}
  if(innerWidth>innerHeight)enlargeLandscapeCover(scene,preset);
  if(!preset){clearDeskPhoto();removeProps();return;}
@@ -645,6 +658,9 @@ body.desk-enabled.desk-preset:before{background:none}
  body.desk-enabled.desk-preset.desk-photo-ready:has(#app > .cover-scene) .app-bar{position:relative!important;z-index:3!important}
 }
 @media(orientation:portrait){
+ body.desk-enabled.desk-preset:is([data-desk-preset='kyoto'],[data-desk-preset='traveller']) #app > .cover-scene > .cover-book{
+  scale:var(--portrait-desk-scale,1);translate:var(--portrait-desk-x,0px) var(--portrait-desk-y,0px);transform-origin:center center;
+ }
  body.desk-enabled.desk-preset.desk-photo-ready:is([data-desk-preset='kyoto'],[data-desk-preset='traveller']):has(#app > .cover-scene){background-image:none!important}
  body.desk-enabled.desk-preset.desk-photo-ready:is([data-desk-preset='kyoto'],[data-desk-preset='traveller']):has(#app > .cover-scene)::before{
   background-image:var(--desk-scene-photo)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:cover!important;

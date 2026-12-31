@@ -151,11 +151,23 @@ export const DESK_PHOTO_SCENES=Object.freeze({
  walnut:deskPhoto('walnut',.19,.744),marble:deskPhoto('marble',.21,.735),coastal:deskPhoto('coastal',.26,.79),kyoto:deskPhoto('kyoto',.24,.75,'kyoto-landscape-v2.webp',1448,1086),slate:deskPhoto('slate',.23,.79),traveller:deskPhoto('traveller',.24,.78,'traveller-landscape-v1.webp',1449,1086)
 });
 // These two desks have a separate, deliberately composed photograph for
-// each orientation. Keep the notebook unchanged and allow natural edge crop.
+// each orientation. Allow natural edge crop; fit the closed portrait cover in its measured clear region.
 export const DESK_PORTRAIT_PHOTOS=Object.freeze({
  kyoto:deskPhoto('kyoto',.21,.80,'kyoto-portrait-v2.webp',1086,1448),
  traveller:deskPhoto('traveller',.21,.80,'traveller-portrait-v1.webp',1086,1448)
 });
+// The central space was measured from the original portrait compositions.
+// Account for cover cropping at every iPad aspect ratio, not screen percentages
+// alone. The traveller's coffee and maps sit lower than the Kyoto props.
+export function portraitDeskBounds(id,width,height,headerBottom=0,gap=8){
+ const photo=DESK_PORTRAIT_PHOTOS[id];
+ if(!photo||width<=0||height<width)return null;
+ const scale=Math.max(width/photo.width,height/photo.height),iw=photo.width*scale,ih=photo.height*scale;
+ const ox=(width-iw)/2,oy=(height-ih)/2;
+ return {left:Math.max(gap,ox+iw*.19+gap),right:Math.min(width-gap,ox+iw*.79-gap),
+  top:Math.max(headerBottom+gap,oy+ih*.245+gap),
+  bottom:Math.min(height-gap,oy+ih*(id==='traveller'?.75:.80)-gap)};
+}
 export const dedicatedDeskPhoto=id=>Object.hasOwn(DESK_PORTRAIT_PHOTOS,id);
 export const deskPhotoFor=(id,portrait=false)=>(portrait&&DESK_PORTRAIT_PHOTOS[id])||DESK_PHOTO_SCENES[id];
 export function deskPhotoFits(photo,width,height,book,obstacles=[],gap=6){

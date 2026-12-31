@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskItems,tabletDeskSceneItems,deskPhotoFor,dedicatedDeskPhoto} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits,isTabletDeskLandscape,isTabletDeskPortrait,tabletDeskItems,tabletDeskSceneItems,deskPhotoFor,dedicatedDeskPhoto,portraitDeskBounds} from '../desk-presets.js';
 
 test('six fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
  assert.equal(DESK_PRESETS.length,6);
@@ -164,4 +164,19 @@ test('Kyoto and Traveller have independent compact portrait and landscape photos
   for(const photo of [wide,tall]){const data=await readFile(new URL('../'+photo.src.slice(2),import.meta.url));assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<300000);}
  }
  assert.equal(dedicatedDeskPhoto('marble'),false);
+});
+
+test('dedicated iPad portrait scene leaves visible left and right accessories clear of book and tabs',()=>{
+ for(const [w,h] of [[768,1024],[834,1194],[1024,1366]])for(const id of ['kyoto','traveller']){
+  const bounds=portraitDeskBounds(id,w,h,90),book={left:w*.043,right:w*.643,top:h*.258,bottom:h*.795};
+  const tabs=[{left:w*.63,right:w*.705,top:h*.29,bottom:h*.73},{left:w*.09,right:w*.14,top:h*.78,bottom:h*.828}];
+  const fit=landscapeBookFit(book,tabs,bounds,{preferred:1});
+  assert.ok(fit.x>w*.05&&fit.scale>.65&&fit.scale<=1);
+  const cx=(book.left+book.right)/2,cy=(book.top+book.bottom)/2;
+  for(const r of [book,...tabs]){
+   const left=cx+(r.left-cx)*fit.scale+fit.x,right=cx+(r.right-cx)*fit.scale+fit.x,top=cy+(r.top-cy)*fit.scale+fit.y,bottom=cy+(r.bottom-cy)*fit.scale+fit.y;
+   assert.ok(left>=bounds.left-.01&&right<=bounds.right+.01&&top>=bounds.top-.01&&bottom<=bounds.bottom+.01);
+  }
+ }
+ assert.equal(portraitDeskBounds('marble',768,1024),null);
 });

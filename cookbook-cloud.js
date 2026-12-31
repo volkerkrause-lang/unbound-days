@@ -1,9 +1,9 @@
 // Private incremental cookbook revisions. No network activity until enabled.
 // The notebook keeps the original compatible local representation; Drive
 // records refer to immutable, content-addressed JPEGs instead of inline bytes.
-import {openGardenDrive,gardenPhotoBlob,createGardenCache,validPhotoId} from './verdant-storage.js?v=0.4.509';
-import {sha256} from './private-media.js?v=0.4.509';
-import {sameNotebookValue as same} from './sync.js?v=0.4.509';
+import {openGardenDrive,gardenPhotoBlob,createGardenCache,validPhotoId} from './verdant-storage.js?v=0.4.510';
+import {sha256} from './private-media.js?v=0.4.510';
+import {sameNotebookValue as same} from './sync.js?v=0.4.510';
 export const cookbookKey='meal-planner:data';
 const key=id=>'cookbook:recipe:'+id;
 const validKey=k=>typeof k==='string'&&/^cookbook:recipe:[A-Za-z0-9_-]{1,100}$/.test(k);
