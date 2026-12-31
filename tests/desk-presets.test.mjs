@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits} from '../desk-presets.js';
+import {DESK_PRESETS,deskPreset,isDeskMode,placeDeskProps,landscapeDeskItems,DESK_SCENE_ITEMS,deskSceneItems,DESK_PHOTO_SCENES,landscapeBookFit,deskPhotoFits,isTabletDeskLandscape} from '../desk-presets.js';
 
 test('five fresh decorative desks coexist with the original, custom and no-background modes',async()=>{
  assert.equal(DESK_PRESETS.length,5);
@@ -105,4 +105,26 @@ test('wide preset cover fits the measured photo band even when initially too wid
  assert.ok(fit.scale<1);
  assert.ok(deskPhotoFits(photo,844,390,rects[0],rects.slice(1)));
  assert.ok(rects.every(r=>r.top>=bounds.top-1e-6&&r.bottom<=bounds.bottom+1e-6));
+});
+
+test('tablet landscape balancing excludes portrait, phones and desktop without touch',()=>{
+ assert.ok(isTabletDeskLandscape(1194,834,5));
+ assert.ok(isTabletDeskLandscape(1366,1024,5));
+ assert.ok(!isTabletDeskLandscape(834,1194,5));
+ assert.ok(!isTabletDeskLandscape(844,390,5));
+ assert.ok(!isTabletDeskLandscape(1440,1024,0));
+});
+test('measured tablet accessories stay proportional to the marble-sized notebook',()=>{
+ const book={left:265,right:905,top:100,bottom:600};
+ const bounds={left:0,right:1194,top:60,bottom:834};
+ const obstacles=[{left:900,right:970,top:130,bottom:580}];
+ for(const {id:presetId} of DESK_PRESETS){
+  const items=landscapeDeskItems(bounds,book,obstacles,{presetId,maxBookWidth:.28,maxBookHeight:.38});
+  assert.equal(items.length,deskSceneItems(presetId).length);
+  for(const p of items){
+   assert.ok(p.width<=640*.28+1e-6);
+   assert.ok(p.height<=500*.38+1e-6);
+   assert.ok(p.side==='left'?p.left+p.width<book.left:p.left>obstacles[0].right);
+  }
+ }
 });

@@ -33,6 +33,16 @@ try{
   // screen must contain only the current tabletop, never a second photo.
   await page.setViewportSize({width:landWidth,height:landHeight});
   await page.waitForFunction(()=>innerWidth>innerHeight);
+  if(landHeight>520){
+   await page.waitForFunction(()=>document.querySelector('.desk-scene-item:not([hidden])')&&!document.body.classList.contains('desk-photo-ready'));
+   release();
+   const first=await state();assert.match(first.body,/walnut-table/);assert.equal(first.scene,'none');assert.ok(first.props>0);assert.ok(!first.photo.includes('walnut-photo.webp'));
+   await page.setViewportSize({width,height});await page.waitForFunction(()=>!document.querySelector('.desk-scene-items')&&!document.body.classList.contains('desk-photo-ready'));
+   await page.setViewportSize({width:landWidth,height:landHeight});await page.waitForFunction(()=>document.querySelector('.desk-scene-item:not([hidden])'));
+   const warm=await state();assert.equal(warm.photoID,undefined);assert.ok(warm.props>0);assert.match(warm.body,/walnut-table/);assert.deepEqual(errors,[]);
+   console.log(width,height,'balanced measured accessories on both rotations, no competing photograph');
+   await page.close();continue;
+  }
   const waiting=await state();
   assert.match(waiting.body,/walnut-table/);assert.equal(waiting.scene,'none');assert.equal(waiting.props,0);assert.ok(!waiting.photo.includes('walnut-photo.webp'));
   release();

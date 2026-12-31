@@ -68,7 +68,8 @@ export const DESK_SCENE_LAYOUTS=Object.freeze({
 export function deskSceneItems(presetId){
  return (DESK_SCENE_LAYOUTS[presetId]||DESK_SCENE_LAYOUTS.walnut).map(slot=>({...DESK_SCENE_ITEMS.find(p=>p.id===slot.id),...slot}));
 }
-export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=48,presetId='walnut'}={}){
+export const isTabletDeskLandscape=(width,height,maxTouchPoints)=>width>height&&width>=768&&height>520&&height<=1100&&maxTouchPoints>0;
+export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=48,presetId='walnut',maxBookWidth=Infinity,maxBookHeight=Infinity}={}){
  const w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
  if(w<=h||w<=0||h<=0||!book||book.right<=book.left)return [];
  const bw=book.right-book.left;
@@ -79,7 +80,7 @@ export function landscapeDeskItems(bounds,book,obstacles,{gap=12,minWidth=48,pre
  if(available<=0)return [];
  return deskSceneItems(presetId).flatMap(item=>{
   const lane=lanes[item.side],laneWidth=lane.end-lane.start,slotHeight=(item.to-item.from)*available;
-  const width=Math.min(bw*item.scale,laneWidth,slotHeight*item.aspect);
+  const width=Math.min(bw*item.scale,laneWidth,slotHeight*item.aspect,bw*maxBookWidth,(book.bottom-book.top)*maxBookHeight*item.aspect);
   if(!Number.isFinite(width)||width<minWidth)return [];
   const height=width/item.aspect;
   const left=lane.start+(laneWidth-width)*item.align,top=upper+available*item.from+(slotHeight-height)/2;

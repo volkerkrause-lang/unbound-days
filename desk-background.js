@@ -1,7 +1,7 @@
-import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.506';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.506';
-import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.506';
-import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems} from './desk-presets.js?v=0.4.506';
+import {imageProfiles,optimiseImage} from './image-optimisation.js?v=0.4.507';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.507';
+import {createDeskDrive,deskCloudNamespace,deskMeta,syncDeskGallery} from './desk-cloud.js?v=0.4.507';
+import {DESK_PRESETS,DESK_PHOTO_SCENES,deskPhotoFits,landscapeBookFit,deskSceneItems,deskPreset,isDeskMode,landscapeDeskItems,isTabletDeskLandscape} from './desk-presets.js?v=0.4.507';
 // Decorative desk layer; independent of notebook layout and cover personalisation.
 const quickCaptureQuery=new URLSearchParams(location.search);
 if(quickCaptureQuery.has('quickCapture')||['url','text','title'].some(key=>quickCaptureQuery.has(key))){
@@ -515,7 +515,9 @@ function enlargeLandscapeCover(scene,preset){
  const header=document.querySelector('.app-bar')?.getBoundingClientRect();
  const controls=scene.querySelector(':scope > .cover-controls')?.getBoundingClientRect();
  const top=Math.max(header?.bottom||0,controls?.bottom||0)+3;
- const fit=landscapeBookFit(book,obstacles,{left:7,right:innerWidth-7,top,bottom:innerHeight-4},{photo:preset?DESK_PHOTO_SCENES[preset.id]:null,width:innerWidth,height:innerHeight,fitPhoto:!!preset});
+ const balanced=preset&&isTabletDeskLandscape(innerWidth,innerHeight,navigator.maxTouchPoints);
+ const photo=preset?DESK_PHOTO_SCENES[balanced?'marble':preset.id]:null;
+ const fit=landscapeBookFit(book,obstacles,{left:7,right:innerWidth-7,top,bottom:innerHeight-4},{photo,width:innerWidth,height:innerHeight,fitPhoto:!!preset});
  style.setProperty('--landscape-cover-scale',String(fit.scale));
  style.setProperty('--landscape-cover-x',fit.x+'px');style.setProperty('--landscape-cover-y',fit.y+'px');
 }
@@ -529,7 +531,9 @@ function renderProps(){
  const header=document.querySelector('.app-bar')?.getBoundingClientRect();
  const bounds={left:0,right:innerWidth,top:Math.max(sceneRect.top,header?.bottom||0),bottom:innerHeight};
  const obstacles=coverObstacles(scene);
- if(renderDeskPhoto(preset,book,obstacles)){removeProps();return;}
+ const balanced=isTabletDeskLandscape(innerWidth,innerHeight,navigator.maxTouchPoints);
+ if((!balanced||preset.id==='marble')&&renderDeskPhoto(preset,book,obstacles)){removeProps();return;}
+ clearDeskPhoto();
  // Offline or unusual screen proportions: use existing individually measured
  // accessories instead, preserving the full cover and all tabs.
  if(!propsLayer||propsLayer.parentNode!==scene||propsLayer.dataset.preset!==preset.id){
@@ -537,7 +541,7 @@ function renderProps(){
   for(const item of deskSceneItems(preset.id)){const img=document.createElement('img');img.className='desk-scene-item';img.dataset.deskItem=item.id;img.alt='';img.hidden=true;img.src=item.src;propsLayer.append(img);img.addEventListener('error',()=>{img.hidden=true;});}
   scene.append(propsLayer);for(const url of [preset.surface,...deskSceneItems(preset.id).map(x=>x.src)])navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:'CACHE_ACTIVE_COVER',url})).catch(()=>{});
  }
- const placements=landscapeDeskItems(bounds,book,obstacles,{gap:innerHeight<=520?10:18,presetId:preset.id});
+ const placements=landscapeDeskItems(bounds,book,obstacles,{gap:innerHeight<=520?10:18,presetId:preset.id,...(balanced?{maxBookWidth:.28,maxBookHeight:.38}:{})});
  for(const img of propsLayer.children){const p=placements.find(x=>x.id===img.dataset.deskItem);if(!p){img.hidden=true;continue;}
   img.style.left=`${p.left-sceneRect.left-scene.clientLeft}px`;img.style.top=`${p.top-sceneRect.top-scene.clientTop}px`;
   img.style.width=`${p.width}px`;img.style.height=`${p.height}px`;img.hidden=false;
