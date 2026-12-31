@@ -1,7 +1,7 @@
 const MAX_BYTES = 512 * 1024;
 const TIMEOUT_MS = 3500;
 const MAX_REDIRECTS = 3;
-import { createPreviewRateLimiter } from '../lib/bounded-rate-limiter.js';
+import { createPreviewRateLimiter, edgeClientKey, externalFetchSlot, sameSiteAction } from '../lib/bounded-rate-limiter.js';
 export { createPreviewRateLimiter } from '../lib/bounded-rate-limiter.js';
 // Pages isolates reuse this short-lived limiter between requests. Preview
 // responses are private and non-cacheable because notebook URLs can be sensitive.
@@ -102,13 +102,15 @@ export async function readLimited(response) {
 }
 const privatePreviewResponse=(body,status=200,headers={})=>Response.json(body,{status,headers:{'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',...headers}});
 export async function onRequestGet({ request }) {
-  const url=new URL(request.url),origin=request.headers.get('Origin'),site=request.headers.get('Sec-Fetch-Site');
-  if((origin&&origin!==url.origin)||(site&&site!=='same-origin'&&site!=='none'))return privatePreviewResponse({error:'origin_denied'},403);
-  const client=request.headers.get('CF-Connecting-IP')||'unknown-client';
+  const url=new URL(request.url);
+  if(!sameSiteAction(request))return privatePreviewResponse({error:'origin_denied'},403);
+  const client=edgeClientKey(request);
   if(!allowPreviewRequest(client))return privatePreviewResponse({error:'rate_limited'},429,{'Retry-After':'60'});
   const incoming = url.searchParams.get('url');
   let target = typeof incoming==='string'&&incoming.length<=4096?safeUrl(incoming):null;
   if (!target) return privatePreviewResponse({error:'invalid_url'},400);
+  const slot=externalFetchSlot();
+  if(!slot.release)return privatePreviewResponse({error:'rate_limited'},429,{'Retry-After':String(slot.retryAfter)});
   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
@@ -127,5 +129,5 @@ export async function onRequestGet({ request }) {
       return privatePreviewResponse({url:incoming,...result});
     }
   } catch { return privatePreviewResponse({error:'unavailable'},502); }
-  finally { clearTimeout(timer); }
+  finally { clearTimeout(timer);slot.release(); }
 }

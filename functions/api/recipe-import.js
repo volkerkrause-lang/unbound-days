@@ -1,4 +1,5 @@
 import { createPreviewRateLimiter, isPublicTarget, readLimited, safeUrl } from './link-preview.js';
+import { edgeClientKey, externalFetchSlot, sameSiteAction } from '../lib/bounded-rate-limiter.js';
 
 const allowImport = createPreviewRateLimiter({ limit: 8, windowMs: 60_000, maxClients: 5000 });
 const MAX_INPUT = 8192;
@@ -84,8 +85,14 @@ export async function readRecipeInput(request,{timeoutMs=INPUT_TIMEOUT_MS}={}){
 }
 
 export async function onRequestPost({ request }) {
-  const client=request.headers.get('CF-Connecting-IP')||'unknown-client';
+  if(!sameSiteAction(request))return Response.json({error:'origin_denied',message:'Recipe import must be requested from Ringbound.'},{status:403,headers:{'Cache-Control':'no-store'}});
+  const client=edgeClientKey(request);
   if(!allowImport(client))return Response.json({error:'rate_limited',message:'Too many recipe imports. Please try again shortly.'},{status:429,headers:{'Cache-Control':'no-store','Retry-After':'60'}});
+  const slot=externalFetchSlot();
+  if(!slot.release)return Response.json({error:'rate_limited',message:'Recipe import is busy. Please try again shortly.'},{status:429,headers:{'Cache-Control':'no-store','Retry-After':String(slot.retryAfter)}});
+  try{return await importRecipe(request);}finally{slot.release();}
+}
+async function importRecipe(request){
   let body;try{body=await readRecipeInput(request);}catch(error){
     const details=error?.code==='request_too_large'?[413,'request_too_large','The request was too large.']:error?.code==='request_timeout'?[408,'request_timeout','The request took too long. Please try again.']:[400,'invalid_request','Enter a valid recipe page URL.'];
     return Response.json({error:details[1],message:details[2]},{status:details[0],headers:{'Cache-Control':'no-store'}});
