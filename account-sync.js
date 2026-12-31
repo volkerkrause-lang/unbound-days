@@ -1,5 +1,5 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.521';
-import {shoppingListName} from './tasks.js?v=0.4.521';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.522';
+import {shoppingListName} from './tasks.js?v=0.4.522';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 // Keep the on-disk meal JSON string unchanged; decode validated records only for a three-way merge.
 const mealKey='meal-planner:data';
@@ -230,7 +230,7 @@ function createCloudRetry({storage,key,now}){
  }};
 }
 
-export function createSync({client,getState,apply,persist,empty,conflict,status,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null,retryStorage=null,now=Date.now}){
+export function createSync({client,getState,apply,persist,checkLocal=async()=>true,empty,conflict,status,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render=()=>{},setCloud,active=()=>true,blocked=()=>false,editing=()=>false,validate=()=>{},cacheIdentity=null,retryStorage=null,now=Date.now}){
  let busy=false,again=false,timer,queuedAt=null,checked=false,requireFullRead=true,pendingRender=false,lastStage='not checked',learningProtocol=true,expandedEntries=true,sectionProtocol=!!cacheIdentity;
  // Last validated server snapshot, scoped to this active sync engine only.
  // In a conflict the durable acknowledged base MUST stay at its old revision;
@@ -255,6 +255,7 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
   }
  }
  function handleFailure(error,label='Saving failed – retry required'){
+  if(error?.code==='newer_local_notebook'){if(active())status('Reload needed · newer saved notebook');return {error};}
   if(!active()||blocked())return {error};
   usage.failedAttempts++;const kind=error?.cloudKind;
   // A request interrupted by a known device disconnection is not a server
@@ -362,6 +363,8 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
       again=false;lastStage='read notebook';const remote=await readRemote(options.force===true);serviceRead=true;
     if(!active())return;
     if(blocked()){status('Offline – changes pending');return;}
+    if(!await checkLocal()){if(active())status('Reload needed · newer saved notebook');return;}
+    if(!active()||blocked())return;
     if(remote){lastStage='validate notebook';validate(remote.data);}
     lastStage='compare notebooks';
     if(!remote&&!getState()._cloud&&sameNotebookValue(cloudContent(getState()),cloudContent(empty()))){checked=true;status('New account · import or start writing');return;}
@@ -466,6 +469,9 @@ export function createSync({client,getState,apply,persist,empty,conflict,status,
     checked=true;
     const content=cloudContent(getState());
     if(sameNotebookValue(content,result.base)&&remote){lastStage='verified';status('Saved to cloud');continue;}
+    if(!await checkLocal()){if(active())status('Reload needed · newer saved notebook');return;}
+    if(!active()||blocked())return;
+    if(!sameNotebookValue(cloudContent(getState()),content)){again=true;continue;}
     lastStage='save notebook';
     const requestId=crypto.randomUUID();
     const whole={p_data:storedContent(content),p_expected_revision:result.revision,p_request_id:requestId,p_import_hash:null};

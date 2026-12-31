@@ -1,5 +1,5 @@
-import {cloudConfig} from './cloud-config.js?v=0.4.521';
-import * as Accounts from './accounts.js?v=0.4.521';
+import {cloudConfig} from './cloud-config.js?v=0.4.522';
+import * as Accounts from './accounts.js?v=0.4.522';
 let accessToken='',expiresAt=0;
 const callback=()=>new URL('./',location.href).href;
 const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');

@@ -18,7 +18,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const remoteRows=data=>[{data,revision:3}];
 const waitForServer=async()=>{for(let i=0;i<40;i++){try{const r=await fetch(origin);if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,250));}throw Error(`Preview server did not become ready at ${origin}`);};
 
-async function scenario({name,initialState,read,holdFirstRead=false,holdSecondRead=false,injectUnknown=false,run}){
+async function scenario({name,initialState,read,holdFirstRead=false,holdSecondRead=false,injectUnknown=false,beforeRelease,run}){
  const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
  const page=await context.newPage(),errors=[],blockedExternal=[];let reads=0,rpcs=0,releaseFirst,remoteBackup=null;
  const firstGate=new Promise(resolve=>releaseFirst=resolve);
@@ -65,7 +65,7 @@ async function scenario({name,initialState,read,holdFirstRead=false,holdSecondRe
   await page.clock.setFixedTime(new Date());
   await page.goto(origin,{waitUntil:'commit'});
   await page.locator('#account-open').waitFor();
-  if(holdFirstRead)releaseFirst();
+  if(holdFirstRead){if(beforeRelease)await beforeRelease({page,context,counts:()=>({reads,rpcs})});releaseFirst();}
   await page.waitForFunction(()=>!document.querySelector('.app-bar')?.inert);
   await page.locator('#modal').evaluate(dialog=>{if(dialog.open)dialog.close();});
   await page.locator('#account-open').click();
@@ -142,6 +142,65 @@ try{
   for(let i=0;i<100&&counts().rpcs<1;i++)await new Promise(resolve=>setTimeout(resolve,50));
   assert.equal(counts().rpcs,1,'explicit local choice is saved through the mocked cloud endpoint');
   console.log('Account browser: conflict review preserves writing until an explicit choice, then keeps chosen writing');
+ }});
+
+ // Ordinary automatic reconciliation must also leave newer durable writing intact.
+ const clean=seed('base writing',base);
+ const newerDurable='Newer durable automatic-sync writing';
+ await scenario({name:'automatic sync with newer durable writing',initialState:clean,holdFirstRead:true,read:async()=>({status:200,contentType:'application/json',body:JSON.stringify(remoteRows(remote))}),beforeRelease:async({context})=>{
+  const other=await context.newPage();
+  await other.route('**/*',r=>new URL(r.request().url()).pathname==='/synthetic-automatic-tab'?r.fulfill({contentType:'text/html',body:'<title>Synthetic competing tab</title>'}):r.abort());
+  await other.goto(new URL('/synthetic-automatic-tab',origin).href);
+  await other.evaluate(async({key,clean,newerDurable})=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('unbound-days-recovery',1);
+   open.onupgradeneeded=()=>open.result.createObjectStore('copies');
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{const db=open.result,t=db.transaction('copies','readwrite');
+    t.objectStore('copies').put({...clean,savedAt:new Date(Date.now()+60000).toISOString(),entries:{'synthetic-note':newerDurable}},key);
+    t.oncomplete=()=>{db.close();resolve();};t.onerror=()=>reject(t.error);};
+  }),{key:storageKey,clean,newerDurable});
+ },run:async({page,counts})=>{
+  await page.waitForFunction(()=>!document.querySelector('#account-sync-state')?.textContent.includes('Checking cloud'));
+  await page.waitForTimeout(500);
+  const mirror=await page.evaluate(key=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('unbound-days-recovery',1);open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{const db=open.result,r=db.transaction('copies').objectStore('copies').get(key);r.onsuccess=()=>{db.close();resolve(r.result)};r.onerror=()=>reject(r.error)};
+  }),storageKey);
+  assert.equal(mirror.entries['synthetic-note'],newerDurable,'Automatic reconciliation must never overwrite newer durable writing');
+  assert.equal(counts().rpcs,0,'Do not upload stale local writing');
+  console.log('Account browser: automatic sync preserves newer durable writing');
+ }});
+
+ // Race between a successful preflight read and the transactional replacement.
+ await scenario({name:'automatic sync racing a durable save after preflight',initialState:clean,holdFirstRead:true,read:async()=>({status:200,contentType:'application/json',body:JSON.stringify(remoteRows(remote))}),beforeRelease:async({page})=>{
+  await page.evaluate(key=>{
+   const get=IDBObjectStore.prototype.get,d=Object.getOwnPropertyDescriptor(IDBRequest.prototype,'onsuccess'),held=new WeakSet();
+   IDBObjectStore.prototype.get=function(k){const r=get.call(this,k);if(k===key&&this.transaction.mode==='readonly'&&!window.__heldSyncRead){window.__heldSyncRead=true;held.add(r);}return r;};
+   Object.defineProperty(IDBRequest.prototype,'onsuccess',{...d,set(callback){if(held.has(this))d.set.call(this,function(event){window.__releaseSyncRead=()=>callback.call(this,event);});else d.set.call(this,callback);}});
+  },storageKey);
+ },run:async({page,context,counts})=>{
+  await page.waitForFunction(()=>typeof window.__releaseSyncRead==='function');
+  await page.locator('#modal').evaluate(d=>d.close());
+  const other=await context.newPage();
+  await other.route('**/*',r=>new URL(r.request().url()).pathname==='/synthetic-race-tab'?r.fulfill({contentType:'text/html',body:'<title>Synthetic competing tab</title>'}):r.abort());
+  await other.goto(new URL('/synthetic-race-tab',origin).href);
+  await other.evaluate(async({key,clean,newerDurable})=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('unbound-days-recovery',1);
+   open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,t=db.transaction('copies','readwrite');
+    t.objectStore('copies').put({...clean,savedAt:new Date(Date.now()+60000).toISOString(),entries:{'synthetic-note':newerDurable}},key);
+    t.oncomplete=()=>{db.close();resolve();};t.onerror=()=>reject(t.error);};
+  }),{key:storageKey,clean,newerDurable});
+  await page.evaluate(()=>window.__releaseSyncRead());
+  await page.waitForFunction(()=>document.querySelector('#save-status')?.textContent.includes('Reload needed'));
+  const mirror=await other.evaluate(key=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('unbound-days-recovery',1);open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{const db=open.result,r=db.transaction('copies').objectStore('copies').get(key);r.onsuccess=()=>{db.close();resolve(r.result)};r.onerror=()=>reject(r.error)};
+  }),storageKey);
+  assert.equal(mirror.entries['synthetic-note'],newerDurable,'Transactional guard protects a newer durable save after preflight');
+  const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
+  assert.equal(saved.entries['synthetic-note'],'base writing','Do not replace the legacy cache before the durable guard succeeds');
+  assert.equal(counts().rpcs,0);
+  console.log('Account browser: a competing durable save after preflight blocks automatic sync and preserves the cache');
  }});
 
  // A different device/browser tab can save an IndexedDB recovery copy even

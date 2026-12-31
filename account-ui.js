@@ -1,10 +1,10 @@
-import {settingsHeading} from './feature-help.js?v=0.4.521';
-import * as Accounts from './accounts.js?v=0.4.521';
-import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.521';
-import {accountConfig} from './account-config.js?v=0.4.521';
-import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.521';
-import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.521';
-import {resolveConflict} from './sync.js?v=0.4.521';
+import {settingsHeading} from './feature-help.js?v=0.4.522';
+import * as Accounts from './accounts.js?v=0.4.522';
+import {markDeviceAccountDeleted,eraseAccountDeviceData} from './account-device-cleanup.js?v=0.4.522';
+import {accountConfig} from './account-config.js?v=0.4.522';
+import {scopeKey,cloudContent,fingerprint,createSync,validationNotebook,storedContent,notebookConflictSummary,notebookEntryFormatSummary} from './account-sync.js?v=0.4.522';
+import {backupData,readBackupValue,RECOVERY_FORMAT} from './backup-recovery.js?v=0.4.522';
+import {resolveConflict} from './sync.js?v=0.4.522';
 // Development transparency notice. This is not the final commercial privacy notice.
 export const accountPrivacySummary=()=>`<details class="hub-details account-privacy-summary"><summary>Your privacy &amp; data</summary><div class="hub-hint">
  <p>Your notebook is personal. Ringbound saves your writing on this device and, when signed in, synchronises supported notebook data to your account.</p>
@@ -16,7 +16,7 @@ export const accountPrivacySummary=()=>`<details class="hub-details account-priv
  <p>Questions about your data or need help? Email <a href="mailto:support@ringbound.uk">support@ringbound.uk</a>. Please do not send passwords or sensitive notebook contents by email.</p>
  <p>Ringbound is currently a development preview. The full commercial privacy notice and terms will be provided before launch.</p>
  </div></details>`;
-export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal, captureImportReview, importReviewCurrent, commitReviewedCloud, beforeLogout=async()=>true,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
+export function mountAccounts({getState,empty,apply,persist,checkLocal,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes=()=>false,render,openModal,closeModal,toast,exportNotebook,snapshot,validateBackup,lock,finishLocal, captureImportReview, importReviewCurrent, commitReviewedCloud, beforeLogout=async()=>true,onStatus=()=>{},blocked=()=>false,editing=()=>false}){
  let stopped=false,conflicts=null,cloudText=Accounts.user?'checking':'local',cloudError=false,lastConfirmed=null,timer;
  const confirmationAttempts=new Map();
  const bootId=Accounts.user?.id||null;
@@ -27,7 +27,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
  // Blurring a field during a tap can run before the target receives click.
  // Avoid repaint until the pressed control has had time to handle the action.
  const presses=new Set();
- const sync=Accounts.client&&bootId?createSync({client:Accounts.client,cacheIdentity:bootId,retryStorage:localStorage,getState,empty,apply,persist,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes:()=>presses.size===0&&canReceiveRecipes(),active:()=>!stopped&&!!bootId&&!paused&&!Accounts.localOnlyAuth,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=paused?PAUSED:text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
+ const sync=Accounts.client&&bootId?createSync({client:Accounts.client,cacheIdentity:bootId,retryStorage:localStorage,getState,empty,apply,persist,checkLocal,setCloud,receiveTasks,receiveRecipes,canReceiveRecipes:()=>presses.size===0&&canReceiveRecipes(),active:()=>!stopped&&!!bootId&&!paused&&!Accounts.localOnlyAuth,blocked,editing:()=>presses.size>0||editing(),render:()=>{if(!blocked())render();},validate:content=>{const copy=validationNotebook(content,empty());try{validateBackup(copy);}catch(error){if(error.message==='Invalid writing.'){const summary=notebookEntryFormatSummary(copy.entries);throw Error(summary?'Invalid writing format: '+summary:'Invalid writing.');}throw error;}},conflict:r=>{conflicts=r;},status:text=>{cloudText=paused?PAUSED:text;cloudError=text==='Saved locally · cloud retry needed';if(text==='Saved to cloud'){lastConfirmed=new Date();conflicts=null;}const el=document.querySelector('#account-sync-state');if(el)renderSyncState(el);onStatus();}}):null;
  const buttons=document.createElement('span');buttons.className='account-buttons';document.querySelector('.bar-actions').prepend(buttons);
  buttons.innerHTML=`<button class="text-action" id="account-open">${bootId?'My Account':'Log In'}</button>${bootId?'<button class="text-action" id="account-logout">Log Out</button>':''}`;
  buttons.querySelector('#account-open').onclick=()=>show().catch(e=>toast(e.message));buttons.querySelector('#account-logout')?.addEventListener('click',logout);
@@ -139,6 +139,7 @@ export function mountAccounts({getState,empty,apply,persist,setCloud,receiveTask
   if(document.querySelector('#account-sync-usage')?.open)renderUsage();
   const state=typeof cloudText==='string'?cloudText:'';
   el.dataset.tone=conflicts||state==='Cloud conflict · review in My Account'||state==='Saving failed – retry required'||state==='Saved locally · cloud retry needed'?'attention':state==='Saved to cloud'?'good':'neutral';
+  if(state==='Reload needed · newer saved notebook'){el.dataset.tone='attention';el.innerHTML='<strong>Reload to recover newer writing</strong><p>A newer notebook copy was saved on this device. Cloud sync is paused to protect it. Reload Ringbound before continuing.</p>';return;}
   if(paused){el.innerHTML='<strong>Notebook sync paused on this device</strong><p>Your changes stay local until you resume. Google and private backups can work independently.</p>';return;}
   if(conflicts||state==='Cloud conflict · review in My Account'){
    el.innerHTML='<strong>Some changes need attention</strong><p>Changes on this device and in the cloud differ. Choose which version to keep for each item.</p>';
