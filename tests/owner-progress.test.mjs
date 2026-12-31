@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOwnerProgress,validateProgress} from '../functions/api/owner-progress.js';
-import {progressCounts,createOwnerProgressView,adminCounts} from '../owner-progress.js';
+import {progressCounts,createOwnerProgressView,adminCounts,serviceStatusExplanation} from '../owner-progress.js';
 const origin='https://unbound-development.pages.dev';
 const sample={schema:1,updatedAt:'2026-12-29T12:00:00Z',version:'0.4.465',tests:860,items:[{id:'one',category:'Security',title:'Synthetic test passed',status:'passed'},{id:'two',category:'Security',title:'Real account test',status:'blocked'},{id:'three',category:'Devices',title:'Phone',status:'pending'},{id:'four',category:'Devices',title:'Browser test',status:'testing'}]};
 const clientId='test-ringbound.apps.googleusercontent.com';
@@ -58,4 +58,15 @@ test('admin aggregate schema accepts only known metrics and bounded message data
  assert.equal(validateProgress({...sample,admin:{...admin,users:{active:1,heartbeatAt:null}}}),null);
  assert.equal(validateProgress({...sample,admin:{...admin,messages:[{id:'bad',title:'Test',service:'github',time:admin.updatedAt,severity:'urgent',explanation:'Synthetic'}]}}),null);
  assert.equal(validateProgress({...sample,admin:{...admin,services:{...admin.services,r2:{status:'healthy',asOf:admin.updatedAt,metrics:{storage:'x'.repeat(181)}}}}}),null);
+});
+
+test('Watch explains unverified D1 and GitHub billing without implying overage',()=>{
+ const d1=serviceStatusExplanation('d1',{status:'watch',metrics:{database:'69.6 KB',databaseLimit:'Unavailable'}});
+ assert.match(d1,/storage usage is measured/);assert.match(d1,/does not confirm an overage/);
+ const gh=serviceStatusExplanation('github',{status:'watch',metrics:{repository:'Public',artifacts:'62 GB',overage:'Unavailable'}});
+ assert.match(gh,/build artifacts and cache/);assert.match(gh,/does not confirm an extra charge/);
+ assert.match(serviceStatusExplanation('d1',{status:'healthy'},true),/out of date/);
+ assert.equal(serviceStatusExplanation('d1',{status:'healthy'},false),'');
+ assert.match(serviceStatusExplanation('d1',undefined),/unavailable/);
+ assert.doesNotMatch(serviceStatusExplanation('d1',{status:'watch',metrics:{databaseLimit:'500 MB',accountLimit:'5 GB',overage:'None'}}),/not verified/);
 });

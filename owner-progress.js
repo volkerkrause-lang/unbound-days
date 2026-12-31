@@ -13,6 +13,21 @@ const services={r2:'Cloudflare R2',d1:'Cloudflare D1',supabase:'Supabase',github
 const metricNames={storage:'Storage used',storageAllowance:'Free allowance',classA:'Class A operations',classB:'Class B operations',overage:'Overage',reset:'Usage reset',database:'Database size',databaseLimit:'Database limit',accountLimit:'Account limit',reads:'Rows read today',writes:'Rows written today',egress:'Data transfer',restriction:'Restriction',repository:'Repository / API',actions:'Actions minutes',artifacts:'Artifact storage',cache:'Cache storage',rateLimit:'API rate limit'};
 const serviceMetrics={r2:['storage','storageAllowance','classA','classB','overage','reset'],d1:['database','databaseLimit','accountLimit','reads','writes','overage','reset'],supabase:['database','storage','egress','restriction','overage','reset'],github:['repository','actions','artifacts','cache','rateLimit','overage','reset']};
 const statusLabels={healthy:'Healthy',watch:'Watch','action-needed':'Action needed',unavailable:'Unavailable'};
+// A status describes verified observations, not an invoice. Keep the reason
+// in the expandable service row, with no extra banner or popup.
+export function serviceStatusExplanation(key,service,stale=false){
+ const status=service?.status,metrics=service?.metrics||{};
+ const unknown=value=>value==null||/unavailable|not verified|not authorised/i.test(String(value));
+ if(stale&&status==='healthy')return 'Watch: the last healthy observation is out of date. Current usage is not verified.';
+ if(status==='watch'){
+  if(key==='d1'&&(unknown(metrics.databaseLimit)||unknown(metrics.accountLimit)||unknown(metrics.overage)))return 'Watch: '+(unknown(metrics.database)?'current storage usage is unavailable':'storage usage is measured')+', but account limits or billing are not verified. This warning alone does not confirm an overage.';
+  if(key==='github'&&(unknown(metrics.overage)||unknown(metrics.actions)))return 'Watch: retained build artifacts and cache can accumulate. Account billing or allowances are not verified. This warning alone does not confirm an extra charge.';
+  return 'Watch: review the usage and limits below. This status alone does not establish an extra charge.';
+ }
+ if(status==='action-needed')return 'Action needed: review the restriction or messages below; this does not by itself confirm a charge.';
+ if(!status||status==='unavailable')return 'Current provider information is unavailable. This is not a confirmed failure or overage.';
+ return '';
+}
 const show=v=>v===null||v===undefined?'Unavailable':String(v);
 const formatTime=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Unavailable';
 const fresh=(stamp,now,window)=>Number.isFinite(Date.parse(stamp))&&Date.parse(stamp)<=now+300000&&now-Date.parse(stamp)<=window;
@@ -107,11 +122,12 @@ export function paintProgress(root,data,ui={read:new Set(),expanded:false,localS
   const s=summary?.services?.[key];const stale=s?.asOf&&!fresh(s.asOf,ui.now,26*3600000),status=stale&&s.status==='healthy'?'watch':s?.status||'unavailable';
   const detail=node('details','admin-service');const heading=node('summary','admin-service-heading');heading.dataset.adminFocus='service-'+key;
   heading.append(node('span','',services[key]),node('span','admin-service-preview',show(s?.metrics?.[keys[0]])),node('span','admin-state '+status,statusLabels[status]||'Unavailable'));detail.append(heading);
+  const reason=serviceStatusExplanation(key,s,stale);if(reason)detail.append(node('p','admin-note admin-service-reason',reason));
   for(const field of keys)detail.append(row(metricNames[field],s?.metrics?.[field]));
   detail.append(node('small','admin-note',(stale?'Last observation (stale): ':'Observed: ')+formatTime(s?.asOf)));
   if(ui.openServices?.has(key))detail.open=true;detail.addEventListener('toggle',()=>{if(!ui.openServices)return;if(detail.open)ui.openServices.add(key);else ui.openServices.delete(key);});infra.append(detail);
  }
- infra.append(node('small','admin-note','Last collection attempt: '+formatTime(summary?.updatedAt)+' · Cached aggregate observations, not a live invoice.'));root.append(infra);
+ infra.append(node('small','admin-note','Last collection attempt: '+formatTime(summary?.updatedAt)+' · Tap a service for details. Cached observations, not a live invoice.'));root.append(infra);
  const costs=sectionCard(ui,'costs','Costs');costs.append(row('Estimated monthly cost',summary?.costs?.estimated),row('Services generating charges',summary?.costs?.charged),row('Overage charges',summary?.costs?.overage),row('Billing / usage reset',summary?.costs?.reset));root.append(costs);
  if(oldFocus)for(const el of root.querySelectorAll('[data-admin-focus]'))if(el.dataset.adminFocus===oldFocus){el.focus({preventScroll:true});break;}
 }

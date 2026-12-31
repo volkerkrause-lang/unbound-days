@@ -22396,19 +22396,30 @@ canvas[data-ink-snapped] { outline: 1px solid #78987b55; outline-offset: -1px; }
   max-width:calc(100% - 12px)!important;
   z-index:5;
 }
-/* Phone cards stack in one column: an absolute toolbar above the first card
-   could cover the list menu, and above later cards it covered another field.
-   Keep only the active card's controls in a compact temporary row instead. */
+/* On a phone, the cards need one stable shared writing-controls slot.
+   Anchoring above each card covers the list menu; inserting a transient row
+   makes neighbouring inputs move during touch/focus. One compact slot avoids
+   both problems. The form still owns its active controls and accessibility. */
 @media(max-width:650px){
+ #app .todo-view .task-entry-split{
+  position:relative;
+  padding-top:60px;
+ }
+ #app .todo-view .task-entry-split::before{
+  content:"Quick add";
+  position:absolute;
+  top:23px;
+  left:4px;
+  color:#536757;
+  font:600 11px/1.2 var(--ui);
+ }
+ #app .todo-view .task-entry-split .task-entry-panel{position:static!important;}
  #app .todo-view .task-entry-panel > .inline-writing-tools.shared-write-tools{
-  position:relative!important;
-  inset:auto!important;
-  grid-column:1/-1;
-  grid-row:3;
-  justify-self:end;
+  position:absolute!important;
+  inset:0 4px auto auto!important;
   margin:0!important;
-  max-width:100%!important;
-  z-index:2;
+  max-width:calc(100% - 75px)!important;
+  z-index:5;
  }
 }
 

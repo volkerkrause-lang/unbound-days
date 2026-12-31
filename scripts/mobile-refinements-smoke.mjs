@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 await mkdir('test-results',{recursive:true});
 for(const [name,width,height] of [['s23',412,915],['small',360,780],['ipad-portrait',820,1180],['ipad-landscape',1180,820],['desktop',1440,1000]]){
-if(process.env.UNBOUND_DEVICE&&process.env.UNBOUND_DEVICE!==name)continue;const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:process.env.CHROMIUM_EXECUTABLE_PATH?['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--use-gl=angle','--use-angle=swiftshader','--disable-gpu-sandbox','--in-process-gpu']:[]});
+if(process.env.UNBOUND_DEVICE&&process.env.UNBOUND_DEVICE!==name)continue;const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:process.env.CHROMIUM_EXECUTABLE_PATH&&process.platform==='linux'?['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--use-gl=angle','--use-angle=swiftshader','--disable-gpu-sandbox','--in-process-gpu']:[]});
 try{
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{window.SpeechRecognition=class {start(){this.onstart?.();this.onresult?.({resultIndex:0,results:[Object.assign([{transcript:'dictated test'}],{isFinal:true})]});}stop(){this.onend?.();}};});
@@ -24,8 +24,8 @@ try{
  for(const type of ['task','reminder','ritual']){
   const toggle=page.locator(`[data-task-panel="${type}"][aria-expanded="false"]`);if(await toggle.isVisible())await toggle.click();
  }
- // Focus must not insert a fourth grid cell, shift the illustrated cards,
- // squeeze a title, or change their height when the keyboard opens.
+ // Focus must preserve the three cards and their title fields at every width.
+ // The mobile group owns one stable shared toolbar slot above the cards.
  const cards=page.locator('.task-entry-split');
  const cardGeometry=()=>cards.evaluate(el=>{const base=el.getBoundingClientRect();return [...el.querySelectorAll('form')].map(f=>{const r=f.getBoundingClientRect(),i=f.querySelector('input[name=title]').getBoundingClientRect();return [f.id,r.x-base.x,r.y-base.y,r.width,r.height,i.x-r.x,i.y-r.y,i.width].map(v=>typeof v==='number'?Math.round(v*10)/10:v);});});
  const baseline=await cardGeometry();
@@ -35,7 +35,14 @@ try{
   assert.deepEqual(await cardGeometry(),baseline,`${type} focus preserves all three card and title positions`);
   assert.equal(await cards.locator(':scope > *').count(),3);
   const box=await toolbar.boundingBox(),field=await input.boundingBox(),panel=await card.boundingBox();
-  assert.ok(box.x>=panel.x-1&&box.x+box.width<=panel.x+panel.width+1&&box.y+box.height<=field.y+1,`${type} controls stay above the field, not in the grid`);
+  assert.ok(box.x>=panel.x-1&&box.x+box.width<=panel.x+panel.width+1,`${type} controls stay within card width`);
+  assert.ok(box.y+box.height<=field.y+1,`${type} controls stay above the field`);
+  if(width<=650){
+   const group=await cards.boundingBox();assert.ok(box.y>=group.y-1&&box.y+box.height<=group.y+60+1,`${type} phone controls stay in the reserved slot: ${JSON.stringify({box,group})}`);
+   const overlap=(a,b)=>a.x<b.x+b.width-1&&b.x<a.x+a.width-1&&a.y<b.y+b.height-1&&b.y<a.y+a.height-1;
+   const others=await page.locator('.task-entry-panel input[name=title],.task-entry-panel .primary,.task-entry-panel select:visible,.task-list-strip button:visible').evaluateAll(ns=>ns.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
+   assert.ok(others.every(r=>!overlap(box,r)),`${type} toolbar never covers another field, submit button or task menu`);
+  }
   assert.equal(await page.locator('.shared-write-tools:visible').count(),1);
  }
  const reminder=page.locator('#reminder-quick input[name=title]');await reminder.fill('Synthetic reminder');await page.locator('#reminder-quick button[type=submit]').click();
