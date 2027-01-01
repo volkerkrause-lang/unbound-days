@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',key='unbound-days-v1',today='2026-12-29',populated='2026-12-30';
-const actions=['toggle-day-priorities','toggle-day-tasks','toggle-rituals','toggle-day-reminders'];
+const actions=['toggle-day-priorities','toggle-day-tasks','toggle-rituals','toggle-day-reminders','toggle-day-agenda'];
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const [w,h] of [[320,720],[390,844],[834,1194],[1440,1000]]){
@@ -15,7 +15,7 @@ try{
    localStorage.setItem(key+'-backup-onboarding','deferred');
    if(localStorage.getItem(key))return;
    localStorage.setItem(key,JSON.stringify({version:1,tasks:[{id:'archived',title:'Archived fixture',date:today,archived:true,listId:'local'},{id:'task',title:'Scheduled fixture',date:populated,done:false,listId:'local'}],
-    events:[{id:'reminder',title:'Reminder fixture',date:populated,time:'10:00',source:'notebook-reminder',reminder:'0',reminderTimeZone:'Europe/London'}],
+    events:[{id:'appointment',title:'Appointment fixture',date:populated,time:'09:00'},{id:'reminder',title:'Reminder fixture',date:populated,time:'10:00',source:'notebook-reminder',reminder:'0',reminderTimeZone:'Europe/London'}],
     habits:[{id:'ritual',title:'Weekly fixture',frequency:'interval',intervalDays:7,startDate:populated,checks:[]}],notes:[],
     entries:{['day:'+today+':priority:1']:'   ',['day:'+populated+':priority:1']:'Priority fixture'},ink:{},trash:[],bookmarks:[],settings:{cover:0,favorites:[],ritualsCollapsed:true,dayPrioritiesCollapsed:true,dayTasksCollapsed:true}}));
   },{key,today,populated});
@@ -30,6 +30,9 @@ try{
   await page.getByText('Weekly fixture',{exact:true}).waitFor();
   await page.getByText('Scheduled fixture',{exact:true}).waitFor();
   await page.getByText('Reminder fixture',{exact:true}).waitFor();
+  await page.getByText('Appointment fixture',{exact:true}).waitFor();
+  const order=await page.locator('.day-spread>div>section').evaluateAll(els=>els.map(el=>['priorities','day-agenda-section','day-task-section','day-reminder-section','daily-rituals','day-meal-section','day-ink-section'].find(c=>el.classList.contains(c))));
+  assert.deepEqual(order,['priorities','day-agenda-section','day-task-section','day-reminder-section','daily-rituals','day-meal-section','day-ink-section']);
   for(const a of actions)await toggle(a);await state(false);
   await nav('next');await state(false); // no scheduled ritual despite active definition
   await nav('prev');await state(false); // original manual choices preserved for this date

@@ -13,7 +13,8 @@ try{
   await page.goto(origin);await page.locator('.cover-book').waitFor();await page.locator('.ribbon').click();
   const card=page.locator('.calendar-verdant-day');await card.waitFor();
   assert.equal(await card.evaluate(e=>e.open),false,'plant section starts collapsed');
-  await card.locator(':scope > summary').click();
+  await card.locator(':scope > summary > span').first().click();
+  await page.waitForFunction(()=>document.querySelector('.calendar-verdant-day')?.open);
   assert.match(await card.innerText(),/Test aloe/);assert.doesNotMatch(await card.innerText(),/Example only|Disabled/);
   assert.equal(await card.locator('.calendar-verdant-plant').count(),2,'one card per plant, not one per check');
   assert.match(await card.locator(':scope > summary').innerText(),/2 plants/);

@@ -76,6 +76,8 @@ try {
   assert.equal(await look.evaluate(el=>el.open),false);
   await sheet.getByRole('button',{name:'Back to calendar'}).click();
   const strip=page.locator('.day-countdown-strip');
+  assert.equal(await strip.evaluate(e=>e.open),false);
+  await strip.locator(':scope > summary strong').click();
   await strip.getByText('Christmas',{exact:true}).waitFor();
   assert.equal(await strip.locator('.day-countdown-card').count(),2);
   assert.match(await strip.locator('.day-countdown-card').filter({hasText:'Christmas'}).innerText(),/2\s+days/);
@@ -86,8 +88,8 @@ try {
   // Opening/closing the whole strip must not alter pins or require a cloud save.
   const countdownSummary=strip.locator(':scope > summary');
   assert.equal(await countdownSummary.locator('.countdown-count').innerText(),'2');
-  await countdownSummary.click();
-  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-countdowns-collapsed')==='1');
+  await countdownSummary.locator("strong").click();
+  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-countdowns-compact-collapsed')==='1');
   assert.equal(await strip.evaluate(el=>el.open),false);
   assert.equal(await strip.locator('.day-countdown-card').first().isVisible(),false);
   await page.getByRole('button',{name:'Next day',exact:true}).click();
@@ -95,8 +97,8 @@ try {
   await page.reload();await enter();
   assert.equal(await strip.evaluate(el=>el.open),false);
   assert.equal(await countdownSummary.locator('.countdown-count').innerText(),'2');
-  await countdownSummary.click();
-  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-countdowns-collapsed')==='0');
+  await countdownSummary.locator("strong").click();
+  await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-countdowns-compact-collapsed')==='0');
   assert.equal(await strip.evaluate(el=>el.open),true);
   assert.equal(await strip.locator('.day-countdown-card').count(),2);
   // Navigate without changing the device clock. Counts must follow the page.

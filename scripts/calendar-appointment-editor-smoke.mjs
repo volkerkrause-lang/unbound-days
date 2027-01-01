@@ -12,6 +12,8 @@ try{
   await page.goto(url);
   async function openDay(){await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();}
   await openDay();
+  const agendaToggle=page.locator('[data-action="toggle-day-agenda"]');
+  if(await agendaToggle.getAttribute("aria-expanded")==="false")await agendaToggle.click();
   await page.locator('.day-spread [data-action="add-event"]').click();
   const form=page.locator('#event-form');
   await form.waitFor();

@@ -47,6 +47,7 @@ try{
    assert.deepEqual(size.dates,[...size.dates].sort(),'Chronological order');
    return size;
   };
+  assert.equal(await strip.evaluate(e=>e.open),false);await summary.locator("strong").click();
   const five=await check(5);assert.ok(five.cardHeights.every(h=>h<=49),JSON.stringify(five));
   if(name==='phone')assert.ok(five.height<=205,JSON.stringify(five));
   if(width>=834)assert.ok(five.columns>=2,JSON.stringify(five));

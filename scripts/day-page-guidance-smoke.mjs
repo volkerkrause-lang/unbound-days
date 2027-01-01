@@ -22,7 +22,8 @@ try{
   },{key,seed});
   await page.goto(origin);await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();await page.locator('.day-spread').waitFor();
   const state=()=>page.evaluate(()=>({countdowns:document.querySelector('.day-countdown-strip')?.open,plant:document.querySelector('.calendar-verdant-day')?.open,plantPref:localStorage.getItem('unbound-days-v1-plant-care-day-expanded'),tasks:document.querySelector('#day-task-list')?.hidden,reminders:document.querySelector('#day-reminder-list')?.hidden,agenda:document.querySelector('#day-agenda-content')?.hidden}));
-  const before=await state();assert.equal(before.plant,false);assert.equal(before.countdowns,true);
+  const before=await state();
+  assert.ok(await page.evaluate(()=>{const q=s=>document.querySelector(s),before=(a,b)=>Boolean(q(a).compareDocumentPosition(q(b))&Node.DOCUMENT_POSITION_FOLLOWING);return before(".day-countdown-strip",".priorities")&&before(".day-meal-section",".calendar-verdant-day")&&before(".calendar-verdant-day",".day-ink-section");}));assert.equal(before.plant,false);assert.equal(before.countdowns,false);
   const panel=page.locator('.feature-help-panel');
   for(const [id,title,exact] of cases){
    const icon=page.locator('[data-feature-help="'+id+'"]');assert.equal(await icon.count(),1,id);

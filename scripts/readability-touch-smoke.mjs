@@ -21,7 +21,7 @@ try{
   await reflow();
   if(w<600){await min('.app-bar .brand,.app-bar .home-button');const a=await page.locator('.app-bar .brand').boundingBox(),b=await page.locator('.app-bar .home-button').boundingBox();assert.ok(a.y+a.height<=b.y+.5,'Home no longer overlaps the brand');}
   await page.locator('[data-action=open]').click();
-  await reflow();await min('.day-spread .day-task-collapse,.day-agenda-mode button,#year-select');
+  await reflow();await page.locator('[data-action=toggle-day-agenda][aria-expanded=false]').click();await min('.day-spread .day-task-collapse,.day-agenda-mode button,#year-select');
   await page.locator('[data-action=toggle-day-priorities][aria-expanded=false]').click();await page.locator('[data-action=toggle-day-tasks][aria-expanded=false]').click();
   await contrast('.day-spread .empty-note,.day-spread .day-task-count,.priority-input>span:first-child');
   await page.locator('.section-tabs [data-section=tasks]').click();await reflow();await min('.todo-view .strip-next,.todo-view .task-mobile-actions-toggle');await contrast('.todo-view .empty-note');

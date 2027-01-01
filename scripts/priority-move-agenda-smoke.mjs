@@ -17,12 +17,14 @@ try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
   await page.getByRole('button',{name:'Open today',exact:true}).click();
   const ritual=page.locator('.daily-rituals:not(.legacy-ritual-geometry)'),agenda=page.locator('.day-agenda-header');
-  assert.ok((await ritual.boundingBox()).y<(await agenda.boundingBox()).y);
+  assert.ok((await agenda.boundingBox()).y<(await ritual.boundingBox()).y);
   await page.locator('[data-day-schedule-mode=timeline]').click();
   await page.locator('[data-day-schedule-mode=timeline][aria-pressed=true]').waitFor();
   assert.equal((await saved()).settings.dayScheduleMode,'timeline');
-  assert.ok((await ritual.boundingBox()).y<(await agenda.boundingBox()).y);
+  assert.ok((await agenda.boundingBox()).y<(await ritual.boundingBox()).y);
   await page.locator('[data-action=next]').click();
+  assert.equal(await page.locator('[data-action=toggle-day-agenda]').getAttribute('aria-expanded'),'false');
+  await page.locator('[data-action=toggle-day-agenda]').click();
   assert.equal(await page.locator('[data-day-schedule-mode=timeline]').getAttribute('aria-pressed'),'true');
   await page.locator('.bookmark-today').click();
   await page.locator('[data-action=open-day-ritual]').click();
@@ -59,7 +61,7 @@ try{
   await page.locator('[data-day-schedule-mode=list][aria-pressed=true]').waitFor();
   await page.reload({waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Open today',exact:true}).click();
   assert.equal(await page.locator('[data-day-schedule-mode=list]').getAttribute('aria-pressed'),'true');
-  assert.deepEqual(errors,[]);console.log(name+': rituals before agenda, remembered timeline/list, original task moved/completed/returned and reload verified');
+  assert.deepEqual(errors,[]);console.log(name+': agenda before rituals, remembered timeline/list, original task moved/completed/returned and reload verified');
   await page.close();
  }
 }finally{await browser.close();}
