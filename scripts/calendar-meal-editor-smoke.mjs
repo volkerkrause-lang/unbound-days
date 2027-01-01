@@ -109,6 +109,17 @@ try{
   const shop=page.getByRole('button',{name:'Meal shopping list',exact:true});
   assert.equal(await shop.count(),1);
   assert.ok(await shop.evaluate(el=>!!el.closest('.daily-shopping-hub')));
+  const shoppingGeometry=await shop.evaluate(el=>{
+   const hub=el.closest('.daily-shopping-hub'),title=el.querySelector('.shopping-day-label .small-heading'),reference=document.querySelector('.day-spread .day-meal-heading .small-heading');
+   const labelStyle=getComputedStyle(title),referenceStyle=getComputedStyle(reference),row=el.closest('.daily-meal-shopping-row'),rect=title.getBoundingClientRect();
+   return {text:title.textContent,hubText:hub.innerText,height:row.getBoundingClientRect().height,overflow:row.scrollWidth>row.clientWidth+2,matchingFont:labelStyle.fontFamily===referenceStyle.fontFamily&&labelStyle.fontSize===referenceStyle.fontSize,actionWidths:[...row.querySelectorAll('.shopping-day-action')].map(a=>a.getBoundingClientRect().width),titleVisible:rect.width>0&&rect.width<=title.parentElement.clientWidth+1};
+  });
+  assert.equal(shoppingGeometry.text,'Shopping List');
+  assert.doesNotMatch(shoppingGeometry.hubText,/Planned meal ingredients/);
+  assert.ok(shoppingGeometry.height<=46,JSON.stringify(shoppingGeometry));
+  assert.ok(!shoppingGeometry.overflow&&shoppingGeometry.matchingFont&&shoppingGeometry.titleVisible,JSON.stringify(shoppingGeometry));
+  assert.ok(shoppingGeometry.actionWidths.every(w=>w>=44),JSON.stringify(shoppingGeometry));
+
   await shop.click();
   await modal.getByRole('img',{name:'Meal shopping list cover',exact:true}).waitFor();
   const lentils=modal.getByRole('checkbox',{name:'400 g lentils',exact:true});

@@ -68,15 +68,27 @@
 }
 
 /* One day-bound shopping hub, with independent personal and shared lists. */
-.daily-shopping-hub{border:1px solid #cddbc7;border-radius:12px;background:#f5f7ee;padding:9px 10px;margin:0 0 10px;color:#36533e}
+/* The row is the heading and the shortcut: no duplicate banner or subtitle. */
+.daily-shopping-hub{min-width:0;margin:0 0 10px;color:#36533e}
 .daily-shopping-hub[hidden]{display:none}
-.daily-shopping-head{display:flex;align-items:center;gap:8px;padding:5px 4px 9px;font:600 1.08rem Georgia,serif}
-.daily-shopping-head svg{width:22px;height:22px;color:#527351;flex:none}
-.daily-shopping-hub .shopping-day-entry{margin:0 0 6px;background:#fffdf5}
-.daily-shopping-hub .shopping-today-link{min-height:42px}
-.daily-meal-shopping-row{display:flex;align-items:center;gap:6px;border:1px solid #d8ddcb;border-radius:9px;background:#fffdf5}
-.daily-meal-shopping-open{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;flex:1;min-width:0;padding:7px 11px;border:0;background:transparent;color:#36533e;font:600 .88rem var(--ui);text-align:left}
-.daily-meal-shopping-row .shopping-day-action{flex:none}
+.daily-shopping-hub .shopping-day-entry,.daily-meal-shopping-row{box-sizing:border-box;display:flex;align-items:stretch;gap:0;min-width:0;width:100%;min-height:44px;margin:0;border:1px solid #d9ddd2;border-radius:9px;background:#f6f7f1;color:#36533e}
+.daily-shopping-hub .shopping-day-entry + .daily-meal-shopping-row,.daily-meal-shopping-row+.daily-meal-shopping-row{margin-top:5px}
+.daily-shopping-hub .shopping-today-link,.daily-meal-shopping-open{display:flex;align-items:center;gap:7px;min-width:0;min-height:42px;flex:1;padding:0 7px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left}
+.daily-shopping-hub .shopping-today-link svg,.daily-meal-shopping-open svg,.shopping-demo-cart{flex:none;width:22px;height:22px;color:#527351}
+.daily-shopping-hub .shopping-day-label{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.daily-shopping-hub .shopping-day-label .small-heading{display:block;min-width:0;flex:none;border:0;margin:0;padding:0;font:400 19px/1.25 var(--serif);letter-spacing:0;text-transform:none}
+.daily-shopping-hub .shopping-day-label small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 11px/1.2 var(--ui);color:#61725b}
+.daily-shopping-hub :is(.shopping-today-link,.daily-meal-shopping-open)>span:last-child{margin-left:auto;flex:none;font-size:20px;line-height:1}
+.daily-shopping-hub .shopping-day-action{flex:0 0 44px;min-height:44px}
+.daily-meal-shopping-open:focus-visible{outline:2px solid #527351;outline-offset:-3px}
+@media(max-width:600px), (max-width:950px) and (max-height:480px) and (pointer:coarse){
+ .daily-shopping-hub{margin-bottom:6px}
+ .section-calendar.view-day.day-compact-mobile .daily-shopping-hub .shopping-day-label .small-heading{font-size:16px;line-height:1.2}
+ .daily-shopping-hub .shopping-today-link,.daily-meal-shopping-open{gap:5px;padding-inline:5px}
+ .daily-shopping-hub .shopping-today-link svg,.daily-meal-shopping-open svg{width:20px;height:20px}
+ .daily-shopping-hub .shopping-day-label small:not(.shopping-source-date){display:none}
+ .daily-shopping-hub .shopping-source-date{font-size:10px}
+}
 .daily-shared-shopping{margin:8px 0 0}
 .daily-shared-shopping h4{font-size:.8rem;font-weight:650;margin:0 0 6px;color:#52674f}
 .daily-shared-shopping-card{border:1px solid #d7dfcc;border-radius:9px;background:#fffdf6;margin:6px 0;overflow:hidden}
@@ -97,8 +109,6 @@
 .daily-shopping-recipe h4{margin:9px 0 4px;color:#55714f}
 .daily-shopping-recipe summary small{font-weight:400;color:#796e59;margin-left:6px}
 
-.daily-meal-shopping-row+.daily-meal-shopping-row{margin-top:6px}
-.daily-meal-shopping-open small{display:block;font-size:.73rem;font-weight:400;color:#61725b}
 .mp-day-shopping-head .shopping-day-action{margin-left:auto;flex:none}
 .day-meal-shopping-schedule{display:inline-flex;align-items:center;gap:7px;margin-top:5px;font-size:.8rem}
 .day-meal-shopping-schedule svg{width:17px;height:17px;flex:none}
