@@ -47,8 +47,8 @@ jobs:
           node scripts/day-disclosures-smoke.mjs
           node scripts/day-auto-disclosure-smoke.mjs
       - name: Verify browser regressions independently
-        # The full device and audio regression suite now exceeds 20 minutes.
-        timeout-minutes: 30
+        # Let all independent browser regressions finish; do not discard later checks after 30 minutes.
+        timeout-minutes: 60
         if: startsWith(github.ref, 'refs/heads/development/')
         run: |
           node server.mjs &

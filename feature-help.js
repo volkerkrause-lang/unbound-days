@@ -106,40 +106,18 @@ export const MEAL_GUIDE_CUES=Object.freeze([
  {at:52.32,target:'shopping-date',label:'Choose a separate shopping day'},
  {at:54.4,target:'finish',label:'Enjoy your meals'}
 ]);
-export const TODO_GUIDE_AUDIO=new URL("./assets/day-page-guidance/todo-with-habits.mp3?v=1af9ed8c",import.meta.url).href;
+export const TODO_GUIDE_AUDIO=new URL("./assets/day-page-guidance/todo-brief.mp3?v=4be9ba96",import.meta.url).href;
 export const TODO_GUIDE_TRANSCRIPT=Object.freeze([
- "Welcome to your To-Do List. Connect Ringbound to Google Tasks if you would like your tasks to synchronise automatically between the two.",
- "Use a task for something you need to do, or a habit for something you want to do regularly.",
- "To create a task, tap the plus next to Task. Write, dictate or type what you want to do.",
- "Choose when to do it. You can pick a day, or leave it for Someday. For a particular time, tap the clock.",
- "If you need a nudge, open Reminder and choose when to be reminded. This is optional and belongs to your task, not a separate entry.",
- "Open Details if you want to add notes or subtasks. Save your task, and a dated task will appear under Things to do on your Day page.",
- "To create a habit, enter what you want to do regularly, such as drinking more water, and tap the plus button.",
- "Choose how often to do it and how many times per day. Set an optional preferred time, or add a reminder in More options. Tap Add Habit.",
- "Your habits appear on the appropriate days in your calendar. Tick each repetition as you go.",
- "Now the things you need to do and the habits you want to build have a place in your notebook."
+ "Here you can schedule your tasks. You can synchronise them with Google Tasks and set an additional reminder when you need one.",
+ "Habits help you keep up with things you want to do regularly, such as going to the gym or drinking enough water. Choose how often and tick them off as you go."
 ]);
-// Word-aligned phrase boundaries in the revised 79.37-second recording.
+// Word-aligned cues in the concise 18.56-second recording.
 export const TODO_GUIDE_CUES=Object.freeze([
- {"at":0,"target":"intro","label":"Your To-Do List"},
- {"at":2.64,"target":"google","label":"Connect to Google Tasks"},
- {"at":9.66,"target":"three","label":"Tasks and habits"},
- {"at":15.46,"target":"task","label":"Add a task"},
- {"at":19.62,"target":"task-input","label":"Write, dictate or type"},
- {"at":23.3,"target":"task-date","label":"Choose a day or Someday"},
- {"at":27.92,"target":"task-time","label":"Choose an optional time"},
- {"at":31.2,"target":"reminder","label":"Set an optional reminder"},
- {"at":40.44,"target":"details","label":"Notes and optional subtasks"},
- {"at":44.48,"target":"task-save","label":"Save your task"},
- {"at":45.76,"target":"task-calendar","label":"Your task on the Day page"},
- {"at":50.82,"target":"ritual","label":"Create a habit"},
- {"at":52.32,"target":"ritual-plus","label":"Name your habit and tap plus"},
- {"at":58.26,"target":"frequency","label":"Choose how often"},
- {"at":59.82,"target":"repetitions","label":"Times per scheduled day"},
- {"at":61.82,"target":"preferred-time","label":"Optional preferred time and reminder"},
- {"at":66.7,"target":"ritual-add","label":"Add Habit"},
- {"at":68.88,"target":"calendar","label":"Your habit on the Day page"},
- {"at":74.78,"target":"finish","label":"Tasks and habits in one notebook"}
+ {"at":0,"target":"task","label":"Schedule your tasks"},
+ {"at":2.62,"target":"google","label":"Synchronise with Google Tasks"},
+ {"at":5.48,"target":"reminder","label":"Set an additional reminder"},
+ {"at":8.84,"target":"ritual","label":"Build everyday habits"},
+ {"at":15.78,"target":"frequency","label":"Choose how often and tick them off"}
 ]);
 export const PLANNING_GUIDE_AUDIO=new URL("./assets/narration/planning-tools-intro.mp3?v=80a2d319",import.meta.url).href;
 export const PLANNING_GUIDE_TRANSCRIPT=Object.freeze([
@@ -185,7 +163,7 @@ export const plannerFeatureHelp=Object.freeze({
   'planning-guide':{title:'Planning Tools',text:'Explore a growing library of practical tools to plan, learn, stay organised and look after yourself. Some are included and others may be optional extras.',audio:PLANNING_GUIDE_AUDIO,transcript:PLANNING_GUIDE_TRANSCRIPT,compactAudio:true},
   'notes-guide':{title:'Notes & Ideas',text:'Capture a thought using writing, dictation, typing or sketching. Keep it in Quick Notes or organise related ideas into collections, and revisit them whenever you like.',audio:NOTES_GUIDE_AUDIO,transcript:NOTES_GUIDE_TRANSCRIPT,compactAudio:true},
 
-  'todo-guide':{title:'To-Do List',text:'Connect Google Tasks, add a task with an optional reminder, and create habits. The examples show how these appear in your calendar.',audio:TODO_GUIDE_AUDIO,transcript:TODO_GUIDE_TRANSCRIPT,compactAudio:true},
+  'todo-guide':{title:'To-Do List',text:'Schedule tasks, synchronise with Google Tasks and set optional reminders. Build habits such as gym sessions or drinking enough water.',audio:TODO_GUIDE_AUDIO,transcript:TODO_GUIDE_TRANSCRIPT,compactAudio:true},
   'meal-guide':{title:'Meal Planner',text:'Choose a saved recipe, create one with your AI or find one on the web. Choose meal type, portions, day and optional serving time. Save, add another or plan your shopping separately.',audio:MEAL_GUIDE_AUDIO,transcript:MEAL_GUIDE_TRANSCRIPT,compactAudio:true},
   'todo-task':{title:'Task',text:'Add something you want to get done. Choose today, tomorrow or another date to put it in the calendar, or leave the date blank to keep it only in this task list.'},
   'todo-reminder':{title:'Reminder',text:'Choose a date and time for your task and open Reminder to set an optional notification, at the task time or beforehand. The reminder stays with the task.'},
@@ -235,29 +213,43 @@ export function createHelpNarrator(host=globalThis,onState=()=>{}) {
   const set=value=>{state=value;onState(value);};
   const supports=audio=>audio?typeof host.Audio==='function':supported;
   const relinquish=()=>{if(activeNarrators.get(host)===stop)activeNarrators.delete(host);};
+  const clearStall=record=>{if(record?.stallTimer){host.clearTimeout?.(record.stallTimer);record.stallTimer=null;}};
   const stop=()=>{
-    const was=active;active=null;relinquish();
+    const was=active;active=null;clearStall(was);relinquish();
     if(was){try{
       if(was.kind==='audio'){was.media.pause();was.media.removeAttribute('src');was.media.load();}
       else engine.cancel();
     }catch{}}
     set('idle');
   };
-  function play(text,audio=null){
+  function play(text,audio=null,{recover=false}={}){
     stop();
     if(!supports(audio)){set('unavailable');return false;}
     activeNarrators.get(host)?.();activeNarrators.set(host,stop);
     if(typeof host.dispatchEvent==='function'&&typeof host.Event==='function')host.dispatchEvent(new host.Event('ringbound:help-playing'));
     try{
       if(audio){
-        const media=new host.Audio(),record={kind:'audio',media};active=record;
+        const media=new host.Audio(),record={kind:'audio',media,recover,position:0,reload:false};active=record;
         media.preload='none';media.src=audio;
-        media.onplaying=()=>{if(active===record)set('playing');};
-        media.onended=()=>{if(active===record){active=null;relinquish();set('ended');}};
-        media.onerror=()=>{if(active===record){active=null;relinquish();set('unavailable');}};
+        media.onplaying=()=>{clearStall(record);if(active===record&&state!=='paused')set('playing');};
+        // A real buffering gap can recover normally. Only offer recovery
+        // if playback remains stalled at the same position.
+        media.onwaiting=()=>{
+          if(!record.recover||active!==record||!['playing','loading'].includes(state)||record.stallTimer||!host.setTimeout)return;
+          const position=media.currentTime||0;
+          record.stallTimer=host.setTimeout(()=>{
+            record.stallTimer=null;
+            if(active===record&&['playing','loading'].includes(state)&&!media.ended&&Math.abs((media.currentTime||0)-position)<.05){record.reload=true;pause();}
+          },12000);
+        };
+        media.ontimeupdate=()=>{if(active===record&&Number.isFinite(media.currentTime)&&media.currentTime>0)record.position=media.currentTime;};
+        // A browser/audio-focus pause is not the end of the recording.
+        media.onpause=()=>{if(active===record&&record.recover&&state==='playing'&&!media.ended){clearStall(record);record.position=media.currentTime||record.position;set('paused');}};
+        media.onended=()=>{clearStall(record);if(active===record){active=null;relinquish();set('ended');}};
+        media.onerror=()=>{clearStall(record);if(active===record&&record.recover&&(record.position>0||media.currentTime>0)){record.position=media.currentTime||record.position;record.reload=true;set('paused');}else if(active===record){active=null;relinquish();set('unavailable');}};
         set('loading');
         const result=media.play();
-        result?.then?.(()=>{if(active===record&&state==='loading')set('playing');}).catch(()=>{if(active===record){active=null;relinquish();set('unavailable');}});
+        result?.then?.(()=>{if(active===record&&state==='loading')set('playing');}).catch(()=>{if(active===record&&state!=='paused'){active=null;relinquish();set('unavailable');}});
         return true;
       }
       const utterance=new Speech(text),record={kind:'speech',media:utterance};active=record;utterance.lang='en-GB';utterance.rate=.94;
@@ -267,12 +259,21 @@ export function createHelpNarrator(host=globalThis,onState=()=>{}) {
       if(engine.paused)engine.resume();set('playing');engine.speak(utterance);return true;
     }catch{active=null;relinquish();set('unavailable');return false;}
   }
-  function pause(){if(!active||state!=='playing')return;try{if(active.kind==='audio')active.media.pause();else engine.pause();set('paused');}catch{stop();}}
+  function pause(){if(!active||!['playing','loading'].includes(state))return;try{clearStall(active);set('paused');if(active.kind==='audio'){active.position=active.media.currentTime||active.position;active.media.pause();}else engine.pause();}catch{stop();}}
   function resume(){
     if(!active||state!=='paused')return;
     const record=active;
     try{
-      if(record.kind==='audio'){set('loading');record.media.play()?.then?.(()=>{if(active===record)set('playing');}).catch(()=>{if(active===record){active=null;relinquish();set('unavailable');}});}
+      if(record.kind==='audio'){
+        const media=record.media;
+        if(record.reload){
+          const time=record.position;record.reload=false;
+          media.onloadedmetadata=()=>{media.onloadedmetadata=null;if(active===record){try{media.currentTime=Math.min(time,Math.max(0,media.duration-.1));}catch{}}};
+          media.load();
+        }
+        set('loading');
+        media.play()?.then?.(()=>{if(active===record&&state==='loading')set('playing');}).catch(()=>{if(active===record&&state!=='paused'){if(record.recover){record.reload=!!media.error;set('paused');}else{active=null;relinquish();set('unavailable');}}});
+      }
       else{engine.resume();set('playing');}
     }catch{stop();}
   }
@@ -495,32 +496,21 @@ export function createTodoDemonstration(sheet){
  const doc=sheet.ownerDocument,root=doc.createElement('div');
  const old={hidden:real.hidden,inert:real.inert};
  const scroll=pageGuideScrollArea(sheet),scrollTop=scroll.scrollTop,header=pageGuideHeaderPosition(sheet,scroll);header.update();
- const dateAt=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
- const day=dateAt(1),label=new Date(day+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+ const date=new Date();date.setDate(date.getDate()+1);
+ const day=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
  const target=k=>'data-ritual-guide-target="'+k+'"',action='type="button" data-todo-demo-action aria-disabled="true"';
  root.className='todo-guide-demo';root.setAttribute('data-todo-demo','');root.setAttribute('aria-label','Example To-Do List; nothing is saved');
  root.innerHTML=`<div class="ritual-demo-notice" role="status">Guide mode · Example entries only</div>
- <section class="todo-demo-card todo-demo-intro" ${target('intro')}><h2>To-Do List</h2><p>Tasks and habits in your notebook.</p></section>
- <section class="todo-demo-card todo-demo-google" ${target('google')}><p class="todo-demo-kicker">Example · Settings</p><h3>Google Calendar, Tasks &amp; Drive</h3><p>Connect your usual Google account in Settings so tasks can be synchronised.</p><button class="primary" ${action}>Connect Google Calendar, Tasks &amp; Drive</button><small>Google Tasks ⇄ Ringbound</small></section>
- <section class="todo-demo-card todo-demo-three" ${target('three')}><h3>Tasks and habits</h3><div class="todo-demo-three-row"><span>☑ Task</span><span>🌱 Habit</span></div></section>
- <section class="todo-demo-card todo-demo-task" ${target('task')}><div class="todo-demo-entry"><span class="todo-demo-symbol" aria-hidden="true">☑</span><label>New task<input value="Return library books" readonly data-no-writing-tools></label><button class="primary todo-demo-plus" ${action} aria-label="Example add task">+</button></div><div class="todo-demo-expanded" data-todo-demo-composer hidden><h3>New task</h3><div ${target('task-input')}><label>Task<input value="Return library books" readonly data-no-writing-tools></label><div class="todo-demo-tools"><span>✎ Pen</span><span>◉ Dictate</span><span>▤ Type</span></div></div><section class="unified-task-when" ${target('task-date')}><strong>When</strong><div class="unified-task-quick-dates"><button class="secondary" ${action}>Today</button><button class="secondary" ${action}>Tomorrow</button><button class="secondary" ${action}>Next week</button><button class="secondary" ${action}>Someday</button></div><div class="unified-task-when-fields"><label>Date<input type="date" aria-label="Example task date" value="${day}" data-no-writing-tools></label><label ${target('task-time')}>Time · optional<div class="unified-task-time"><input type="time" value="10:30" aria-label="Example task time" data-no-writing-tools><button class="secondary" ${action} aria-label="Example clock">◷</button></div></label></div></section><details class="unified-task-details" data-todo-demo-reminder ${target('reminder')}><summary>🔔 Reminder <small>Optional</small></summary><label>Notify me<select data-no-writing-tools aria-label="Example optional task reminder"><option>No reminder</option><option selected>At task time</option><option>15 minutes before</option></select></label></details><details class="unified-task-details" data-todo-demo-details ${target('details')}><summary>≡ Details <small>Optional</small></summary><label>Notes<textarea rows="2" readonly data-no-writing-tools>Bring library card</textarea></label><label>Parent task<select data-no-writing-tools><option>No parent</option></select></label><label>New subtasks<textarea rows="2" readonly data-no-writing-tools>Collect books</textarea></label></details><div ${target('task-save')}><button class="primary" ${action}>Add task</button></div></div></section>
- <section class="todo-demo-card todo-demo-calendar" ${target('task-calendar')} data-todo-demo-task-calendar hidden><p class="todo-demo-kicker">Example · Day page</p><h3>${label}</h3><strong>Things to do</strong><span class="todo-demo-calendar-row">☐ Return library books · 10:30 🔔</span></section>
- <section class="todo-demo-card todo-demo-ritual" ${target('ritual')}><div class="todo-demo-entry" ${target('ritual-plus')}><span class="todo-demo-symbol" aria-hidden="true">🌱</span><label>New habit<input value="Drink water" readonly data-no-writing-tools></label><button class="primary todo-demo-plus" ${action} aria-label="Example add habit">+</button></div><small>Shows in Calendar</small><div class="todo-demo-expanded" data-todo-demo-ritual hidden><h3>Add a Habit</h3><p>Build a routine and track your progress.</p><label>Habit name<input value="Drink water" readonly data-no-writing-tools></label><fieldset class="ritual-frequency" ${target('frequency')}><legend>Frequency</legend><div class="ritual-frequency-options todo-demo-frequencies"><button class="secondary" ${action}>Daily</button><button class="secondary" ${action}>Weekdays</button><button class="secondary" ${action}>Weekends</button><button class="secondary" ${action}>Custom</button><button class="secondary" ${action}>Every…</button></div><label>Every <input type="number" min="1" max="365" value="1" aria-label="Example days between habits" data-no-writing-tools> days</label></fieldset><label class="ritual-target" ${target('repetitions')}>Times per scheduled day<input type="number" min="1" max="99" value="4" aria-label="Example times per scheduled day" data-no-writing-tools><small>One tick box for each repetition.</small></label><label>Start date<input type="date" value="${day}" aria-label="Example habit start date" data-no-writing-tools></label><p>Shows in Calendar on its scheduled days.</p><details class="ritual-more" data-todo-demo-more><summary>More options</summary><label ${target('preferred-time')}>Preferred time<select aria-label="Example preferred time" data-no-writing-tools><option>Anytime</option><option selected>Morning</option><option>Afternoon</option><option>Evening</option></select></label><label>Reminder · optional<input type="time" value="09:00" data-no-writing-tools></label><label>Weekly repetition goal (optional)<input type="number" value="28" data-no-writing-tools></label></details><div ${target('ritual-add')}><button class="primary" ${action}>Add Habit</button></div></div></section>
- <section class="todo-demo-card todo-demo-calendar" ${target('calendar')} data-todo-demo-final-calendar hidden><p class="todo-demo-kicker">Example · Day page</p><h3>${label}</h3><strong>Daily Habits</strong><span class="todo-demo-calendar-row">🌱 Drink water · 0 of 4</span><div class="todo-demo-ticks" aria-label="Four example repetition ticks"><span>☐ 1</span><span>☐ 2</span><span>☐ 3</span><span>☐ 4</span></div><strong>Things to do</strong><span class="todo-demo-calendar-row">☐ Return library books · 10:30 🔔</span></section>
- <p class="todo-demo-card todo-demo-finish" ${target('finish')} hidden>Everything you need to do, remember or practise has its own place.</p>`;
+ <section class="todo-demo-card todo-demo-task" ${target('task')}><div class="todo-demo-entry"><span class="todo-demo-symbol" aria-hidden="true">☑</span><label>New task<input value="Return library books" readonly data-no-writing-tools></label><button class="primary todo-demo-plus" ${action} aria-label="Example add task">+</button></div><section class="unified-task-when"><label>Date<input type="date" aria-label="Example task date" value="${day}" data-no-writing-tools></label></section><div data-todo-demo-reminder-slot><details class="unified-task-details" data-todo-demo-reminder ${target('reminder')}><summary>🔔 Task reminder <small>Optional</small></summary><label>Notify me<select data-no-writing-tools aria-label="Example optional task reminder"><option>No reminder</option><option selected>At task time</option><option>15 minutes before</option></select></label></details></div></section>
+ <section class="todo-demo-card todo-demo-google" ${target('google')}><h3>Synchronise your tasks</h3><button class="primary" ${action}>Connect Google Calendar, Tasks &amp; Drive</button><small>Google Tasks ⇄ Ringbound</small></section>
+ <section class="todo-demo-card todo-demo-ritual" ${target('ritual')}><div class="todo-demo-entry"><span class="todo-demo-symbol" aria-hidden="true">🌱</span><label>New habit<input value="Go to the gym" readonly data-no-writing-tools></label><button class="primary todo-demo-plus" ${action} aria-label="Example add habit">+</button></div><div class="todo-demo-calendar-row">🌱 Drink enough water</div><div class="todo-demo-expanded" data-todo-demo-ritual ${target('frequency')} hidden><strong>Frequency · Daily</strong><div class="todo-demo-ticks" aria-label="Four example repetition ticks"><span>☑ 1</span><span>☐ 2</span><span>☐ 3</span><span>☐ 4</span></div></div></section>`;
  root.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-todo-demo-action]'))e.preventDefault();});
  for(const type of ['input','change','submit','keydown'])root.addEventListener(type,e=>{if(type==='submit')e.preventDefault();if(type==='keydown'&&e.key==='Escape')return;e.stopPropagation();});
  real.hidden=true;real.inert=true;real.setAttribute('data-todo-demo-hidden','');real.after(root);
  return {root,scroll,advance(k){
   header.update();
-  root.querySelector('[data-todo-demo-task-calendar]').hidden=k!=='task-calendar';
-  root.querySelector('[data-todo-demo-composer]').hidden=!['task-input','task-date','task-time','reminder','details','task-save'].includes(k);
   root.querySelector('[data-todo-demo-reminder]').open=k==='reminder';
-  root.querySelector('[data-todo-demo-details]').open=k==='details';
-  root.querySelector('[data-todo-demo-ritual]').hidden=!['frequency','repetitions','preferred-time','ritual-add'].includes(k);
-  root.querySelector('[data-todo-demo-more]').open=['preferred-time','ritual-add'].includes(k);
-  root.querySelector('[data-todo-demo-final-calendar]').hidden=!['calendar','finish'].includes(k);
-  root.querySelector('[data-ritual-guide-target="finish"]').hidden=k!=='finish';
+  root.querySelector('[data-todo-demo-ritual]').hidden=k!=='frequency';
  },dispose(){root.remove();real.removeAttribute('data-todo-demo-hidden');real.hidden=old.hidden;real.inert=old.inert;header.dispose();if(scroll?.isConnected)scroll.scrollTop=scrollTop;}};
 }
 // Planning Tools already has a real visual library. Highlight its existing
@@ -574,24 +564,43 @@ export function pageGuideHeaderPosition(sheet,scroll){
 export function installFeatureHelp(doc=document,win=window) {
   let anchor=null,panel=null,overlay=null,pinned=false,closeTimer=0,ignoreFocus=false,mobile=false,inlineSlot=null,inlineSheet=null,inlineModal=null;
   const narrator=createHelpNarrator(win,updateAudio);
-  let guideTimer=0,guideTarget=null,guideMarker=null,guideCue=null,manualScrollUntil=0,headerStop=null,demo=null;
+  let guideTimer=0,guideTarget=null,guideMarker=null,guideCue=null,manualScrollUntil=0,headerStop=null,headerResume=null,demo=null;
+  let wakeLock=null,wakePending=false,wakeWanted=false;
+  // A long narrated walkthrough can outlive the device's normal screen
+  // timeout. Use the optional screen lock only while its audio is playing.
+  function keepScreenAwake(wanted){
+    wakeWanted=wanted;
+    if(!wanted){const old=wakeLock;wakeLock=null;old?.release().catch(()=>{});return;}
+    if(doc.hidden||wakeLock||wakePending||!win.navigator?.wakeLock?.request)return;
+    wakePending=true;
+    Promise.resolve().then(()=>win.navigator.wakeLock.request('screen')).then(lock=>{
+      if(!wakeWanted||doc.hidden){lock.release().catch(()=>{});return;}
+      wakeLock=lock;lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;},{once:true});
+    }).catch(()=>{}).finally(()=>{wakePending=false;});
+  }
   const clearGuide=()=>{
     win.clearInterval(guideTimer);guideTimer=0;
     guideTarget?.classList.remove('ritual-guide-current');guideMarker?.remove();
     guideTarget=guideMarker=guideCue=null;
     demo?.dispose();demo=null;
   };
-  function updateHeaderStop(playing){
-    if(!playing){headerStop?.remove();headerStop=null;return;}
+  function updateHeaderStop(playing,paused=false){
+    if(!playing){headerStop?.remove();headerResume?.remove();headerStop=headerResume=null;return;}
+    if(paused&&!headerResume){
+      headerResume=doc.createElement('button');headerResume.type='button';headerResume.className='ritual-header-stop ritual-header-resume';
+      headerResume.setAttribute('aria-label','Resume narration');headerResume.title='Resume narration';headerResume.textContent='Resume';
+      headerResume.addEventListener('click',()=>narrator.resume());
+      headerStop?.before(headerResume);
+    }else if(!paused){headerResume?.remove();headerResume=null;}
     if(headerStop?.isConnected)return;
     const pageGuide=PAGE_GUIDES[anchor?.dataset.featureHelp];
-    const head=pageGuide?inlineSheet?.querySelector(pageGuide.heading):inlineModal?.querySelector('.modal-head'),close=pageGuide?head?.querySelector('[data-inline-feature-help]'):head?.querySelector('[data-action="close-modal"]');
-    if(!head||!close)return;
+    const head=pageGuide?inlineSheet?.querySelector(pageGuide.heading):inlineModal?.querySelector('.modal-head'),closeButton=pageGuide?head?.querySelector('[data-inline-feature-help]'):head?.querySelector('[data-action="close-modal"]');
+    if(!head||!closeButton)return;
     headerStop=doc.createElement('button');headerStop.type='button';headerStop.className='ritual-header-stop';
     headerStop.setAttribute('aria-label','Stop narration');headerStop.title='Stop narration';
     headerStop.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Stop demo</span>';
     headerStop.addEventListener('click',()=>close(true));
-    close.before(headerStop);
+    closeButton.before(headerStop);if(headerResume)headerStop.before(headerResume);
   }
   function followGuide(){
     if(!inlineSheet||!inlineModal||narrator.state!=='playing')return;
@@ -640,14 +649,17 @@ export function installFeatureHelp(doc=document,win=window) {
     const status=panel.querySelector('[data-help-status]'), listen=panel.querySelector('[data-help-listen]'), pause=panel.querySelector('[data-help-pause]'),stop=panel.querySelector('[data-help-stop]');
     const item=inlineHelpItem(helpContent[anchor?.dataset.featureHelp],anchor?.dataset.featureHelp,inlineSlot),unavailable=state==='unavailable'||!narrator.supports(item?.audio);
     if(inlineSlot){
-      const playing=['loading','playing'].includes(state);
-      updateHeaderStop(playing&&!unavailable);
+      const playing=['loading','playing'].includes(state),paused=state==='paused';
+      keepScreenAwake(playing&&!unavailable);
+      updateHeaderStop((playing||paused)&&!unavailable,paused);
       // One tap plays the narration; there is no extra Listen button.
       // Keep the sheet clear during the guide and remove it at natural end.
       inlineSlot.hidden=playing&&!unavailable;
       if(playing&&!unavailable)panel.querySelector('.ritual-inline-written').open=false;
-      if(status)status.textContent=unavailable?'Audio unavailable. Read the explanation or tap Guide & narration again to retry.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':'';
-      if(state==='playing'){if(!guideTimer){demo=PAGE_GUIDES[anchor?.dataset.featureHelp]?PAGE_GUIDES[anchor.dataset.featureHelp].create(inlineSheet):anchor?.dataset.featureHelp==='meal-guide'?createMealDemonstration(inlineSheet,inlineModal):createRitualDemonstration(inlineSheet,anchor?.dataset.featureHelp,inlineModal);followGuide();guideTimer=win.setInterval(followGuide,180);}}
+      if(status)status.textContent=unavailable?'Audio unavailable. Read the explanation or tap Guide & narration again to retry.':state==='loading'?'Loading narration…':state==='playing'?'Follow the arrow':paused?'Narration paused. Continue when ready.':'';
+      const resume=panel.querySelector('[data-help-resume]');if(resume)resume.hidden=!paused;
+      if(state==='playing'){if(!guideTimer){if(!demo)demo=PAGE_GUIDES[anchor?.dataset.featureHelp]?PAGE_GUIDES[anchor.dataset.featureHelp].create(inlineSheet):anchor?.dataset.featureHelp==='meal-guide'?createMealDemonstration(inlineSheet,inlineModal):createRitualDemonstration(inlineSheet,anchor?.dataset.featureHelp,inlineModal);followGuide();guideTimer=win.setInterval(followGuide,180);}}
+      else if(paused||state==='loading'){win.clearInterval(guideTimer);guideTimer=0;}
       else clearGuide();
       if(state==='ended'){const endedPanel=panel;win.setTimeout(()=>{if(panel===endedPanel&&narrator.state==='ended')close();},0);}
       return;
@@ -667,7 +679,7 @@ export function installFeatureHelp(doc=document,win=window) {
   }
   function close(restore=false){
     win.clearTimeout(closeTimer);closeTimer=0;
-    const old=anchor;anchor=null;clearGuide();manualScrollUntil=0;updateHeaderStop(false);narrator.stop();panel?.remove();overlay?.remove();panel=overlay=null;pinned=false;
+    const old=anchor;anchor=null;keepScreenAwake(false);clearGuide();manualScrollUntil=0;updateHeaderStop(false);narrator.stop();panel?.remove();overlay?.remove();panel=overlay=null;pinned=false;
     if(inlineSlot){inlineSlot.hidden=true;inlineSheet?.classList.remove('ritual-help-open');inlineModal?.classList.remove('ritual-help-open');}
     inlineSlot=inlineSheet=inlineModal=null;
     if(old){old.setAttribute('aria-expanded','false');old.removeAttribute('aria-controls');}
@@ -693,7 +705,7 @@ export function installFeatureHelp(doc=document,win=window) {
     const container=inlineSlot||button.closest('dialog[open]')||doc.body;
     if(mobile){panel.setAttribute('aria-modal','true');overlay=doc.createElement('div');overlay.className='feature-help-scrim';overlay.addEventListener('click',()=>close(true));container.append(overlay);}
     if(inlineSlot){
-      panel.innerHTML=`<span class="sr-only" id="feature-help-title">${escapeText(item.title)} narration</span><div class="ritual-inline-controls"><span data-help-status role="status" aria-live="polite"></span><button type="button" data-help-close aria-label="Close explanation">×</button></div><details class="ritual-inline-written"><summary>Read explanation</summary><div><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}${item.transcript?helpTranscriptMarkup(item.transcript):''}</div></details>`;
+      panel.innerHTML=`<span class="sr-only" id="feature-help-title">${escapeText(item.title)} narration</span><div class="ritual-inline-controls"><span data-help-status role="status" aria-live="polite"></span><button type="button" data-help-resume hidden>Resume</button><button type="button" data-help-close aria-label="Close explanation">×</button></div><details class="ritual-inline-written"><summary>Read explanation</summary><div><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}${item.transcript?helpTranscriptMarkup(item.transcript):''}</div></details>`;
     }else panel.innerHTML=`<div class="feature-help-head"><span class="feature-help-kicker">Your Ringbound guide</span><button type="button" data-help-close aria-label="Close explanation">×</button></div><h2 id="feature-help-title">${escapeText(item.title)}</h2><p id="feature-help-description">${escapeText(item.text)}</p>${item.bullets?helpCompactSummaryMarkup(item):''}<div class="feature-help-audio">${item.compactAudio?narrationToggleMarkup('data-help-listen',item.title):'<button type="button" data-help-listen>Listen</button><button type="button" data-help-pause hidden>Pause</button><button type="button" data-help-stop hidden>Stop</button>'}</div><div class="feature-help-status" data-help-status role="status" aria-live="polite"></div>${item.transcript?helpTranscriptMarkup(item.transcript):''}`;
     container.append(panel);
     if(inlineSlot){
@@ -706,6 +718,7 @@ export function installFeatureHelp(doc=document,win=window) {
     }
     anchor.setAttribute('aria-controls',panel.id);anchor.setAttribute('aria-expanded','true');
     panel.querySelector('[data-help-close]').addEventListener('click',()=>close(true));
+    panel.querySelector('[data-help-resume]')?.addEventListener('click',()=>narrator.resume());
     panel.querySelector('[data-help-listen]')?.addEventListener('click',()=>{pinned=true;if((inlineSlot||item.compactAudio)&&narrator.isPlaying)narrator.stop();else narrator.play(item.narration||item.text,item.audio);});
     panel.querySelector('[data-help-pause]')?.addEventListener('click',()=>narrator.state==='paused'?narrator.resume():narrator.pause());
     panel.querySelector('[data-help-stop]')?.addEventListener('click',()=>narrator.stop());
@@ -717,20 +730,20 @@ export function installFeatureHelp(doc=document,win=window) {
     if(mobile)panel.querySelector('[data-help-close]').focus({preventScroll:true});
   }
   function scheduleClose(){win.clearTimeout(closeTimer);if(!pinned)closeTimer=win.setTimeout(()=>{if(!within(panel,doc.activeElement)&&doc.activeElement!==anchor)close();},260);}
-  doc.addEventListener('pointerover',e=>{const button=e.target.closest?.(selector);if(button&&!button.hasAttribute('data-inline-feature-help')&&e.pointerType==='mouse'&&hover()&&!narrow()){win.clearTimeout(closeTimer);if(!within(button,e.relatedTarget))show(button);}});
+  doc.addEventListener('pointerover',e=>{const button=e.target.closest?.(selector);if(button&&!pinned&&!button.hasAttribute('data-inline-feature-help')&&e.pointerType==='mouse'&&hover()&&!narrow()){win.clearTimeout(closeTimer);if(!within(button,e.relatedTarget))show(button);}});
   doc.addEventListener('pointerout',e=>{const button=e.target.closest?.(selector);if(button===anchor&&!within(button,e.relatedTarget)&&!within(panel,e.relatedTarget))scheduleClose();});
-  doc.addEventListener('focusin',e=>{const button=e.target.closest?.(selector);if(button&&!button.hasAttribute('data-inline-feature-help')&&!ignoreFocus&&!narrow())show(button);else if(panel&&!within(panel,e.target)&&button!==anchor&&!pinned)close();});
+  doc.addEventListener('focusin',e=>{const button=e.target.closest?.(selector);if(button&&!pinned&&!button.hasAttribute('data-inline-feature-help')&&!ignoreFocus&&!narrow())show(button);else if(panel&&!within(panel,e.target)&&button!==anchor&&!pinned)close();});
   doc.addEventListener('click',e=>{
     if(headerStop&&headerStop.contains(e.target)){e.preventDefault();e.stopPropagation();close(true);return;}
     const button=e.target.closest?.(selector);
     if(button){e.preventDefault();e.stopPropagation();
       if(anchor===button&&pinned){
-        if(inlineSlot&&!narrator.isPlaying){const item=inlineHelpItem(helpContent[button.dataset.featureHelp],button.dataset.featureHelp,inlineSlot);narrator.play(item.narration||item.text,item.audio);headerStop?.focus({preventScroll:true});return;}
+        if(inlineSlot&&!narrator.isPlaying){const item=inlineHelpItem(helpContent[button.dataset.featureHelp],button.dataset.featureHelp,inlineSlot);if(narrator.state==='paused')narrator.resume();else narrator.play(item.narration||item.text,item.audio,{recover:true});headerStop?.focus({preventScroll:true});return;}
         close(true);return;
       }
       show(button,{pin:true,auto:narrow()});if(inlineSlot){
         const item=inlineHelpItem(helpContent[button.dataset.featureHelp],button.dataset.featureHelp,inlineSlot);
-        narrator.play(item.narration||item.text,item.audio);
+        narrator.play(item.narration||item.text,item.audio,{recover:true});
         headerStop?.focus({preventScroll:true});
       }else if(!mobile)panel?.querySelector('[data-help-listen]:not([hidden]),[data-help-close]')?.focus({preventScroll:true});return;}
     if(panel&&!inlineSlot&&!within(panel,e.target)&&!within(overlay,e.target))close();
@@ -747,7 +760,14 @@ export function installFeatureHelp(doc=document,win=window) {
   win.addEventListener('resize',()=>{if(inlineSlot)return;if(panel&&mobile!==narrow())close();else position();});
   win.addEventListener('scroll',position,true);
   win.addEventListener('pagehide',()=>close());
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)close();});
+  doc.addEventListener('visibilitychange',()=>{
+    if(doc.hidden){
+      // Preserve a deliberate inline guide and its exact position across an
+      // OS interruption. Do not automatically start sound in another app.
+      if(inlineSlot&&narrator.isPlaying)narrator.pause();
+      else if(!inlineSlot)close();
+    }
+  });
   const observer=new win.MutationObserver(()=>{if(anchor&&(!anchor.isConnected||anchor.closest('dialog:not([open])')))close();});
   observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
   return {close,closePage(){if(!anchor?.closest('dialog[open]'))close();}};

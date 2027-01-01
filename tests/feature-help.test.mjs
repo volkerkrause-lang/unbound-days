@@ -190,7 +190,7 @@ test('Detailed Meal Planner guide has the approved recording, exact script and t
 test('To-Do, Planning Tools and Notes use distinct verified static recordings and timed steps',async()=>{
  const m=await import('../feature-help.js'),{readFile}=await import('node:fs/promises'),{createHash}=await import('node:crypto');
  for(const [id,url,hash,cues] of [
- ['todo-guide',m.TODO_GUIDE_AUDIO,'1af9ed8c40838e6d8b415c892dd87e2a9d29250b27868d0a179d501079c10aca',m.TODO_GUIDE_CUES],
+ ['todo-guide',m.TODO_GUIDE_AUDIO,'4be9ba96c2fed6082d2db6473878d16ccb3ce14e9f2e011f9c2f3d7a3ee634ef',m.TODO_GUIDE_CUES],
  ['planning-guide',m.PLANNING_GUIDE_AUDIO,'80a2d319cc3f5889d2662dcb5d558fd8318afa6a9b2c2e453b08a7260af74363',m.PLANNING_GUIDE_CUES],
  ['notes-guide',m.NOTES_GUIDE_AUDIO,'e5b203ebb7abf0a60735ef5170eb0bc1145353fd30e4773801c7acbbea9ba3f1',m.NOTES_GUIDE_CUES]
  ]){

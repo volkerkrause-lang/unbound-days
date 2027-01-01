@@ -19,7 +19,7 @@ try{
   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('unbound-days-recovery',1);r.onupgradeneeded=()=>r.result.createObjectStore('copies');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
   await new Promise((resolve,reject)=>{const t=db.transaction('copies','readwrite');t.objectStore('copies').put(next,'latest');t.oncomplete=resolve;t.onerror=()=>reject(t.error)});db.close();
  },newer);
- await p.locator('#task-form').getByRole('button',{name:'Save task',exact:true}).click();
+ await p.locator('#task-form').getByRole('button',{name:'Add task',exact:true}).click();
  await p.waitForTimeout(1000);
  const mirrored=await other.evaluate(async()=>{
   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('unbound-days-recovery',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});

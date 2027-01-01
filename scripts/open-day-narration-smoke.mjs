@@ -15,6 +15,15 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
   await page.addInitScript(()=>{
    window.recordings=[];window.syntheses=[];
+   window.testHidden=false;window.wakeRequests=0;window.wakeReleases=0;
+   Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.testHidden});
+   Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async type=>{
+     if(type!=='screen')throw new Error('Unexpected lock type');
+     window.wakeRequests++;
+     const lock=new EventTarget();
+     lock.release=async()=>{window.wakeReleases++;lock.dispatchEvent(new Event('release'));};
+     return lock;
+   }}});
    const NativeAudio=window.Audio;window.Audio=function(...args){const a=new NativeAudio(...args);window.recordings.push(a);return a;};
    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.syntheses.push(u.text);u.onstart?.();},cancel(){},pause(){},resume(){}}});
    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
@@ -73,6 +82,39 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.match(await demo.innerText(),/Lunch with a friend/);assert.doesNotMatch(await demo.innerText(),/Family lunch|Old task/);
   await assertRitualGuideTarget(page,sheet,'open',7.5,'lookahead');
   assert.ok(await demo.locator('.appointment-lookahead').evaluate(el=>el.open),'Look Ahead opens at its narration cue');
+  await page.waitForFunction(()=>window.wakeRequests===1);
+  // Simulate screen lock/app switch, and ensure the original Audio object,
+  // pointer and example data survive. Returning never plays sound itself.
+  await page.evaluate(()=>{window.testHidden=true;document.dispatchEvent(new Event('visibilitychange'));});
+  const resume=page.getByRole('button',{name:'Resume narration',exact:true});
+  await resume.waitFor();assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused));
+  const pausedTime=await page.evaluate(()=>window.recordings.at(-1).currentTime);
+  assert.ok(pausedTime>=7.5);assert.ok(await demo.isVisible());
+  await page.waitForFunction(()=>window.wakeReleases===1);
+  await page.evaluate(()=>{window.testHidden=false;document.dispatchEvent(new Event('visibilitychange'));});
+  await page.waitForTimeout(250);
+  assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused));
+  assert.equal(await page.evaluate(()=>window.recordings.at(-1).currentTime),pausedTime);
+  await resume.click();await page.waitForFunction(time=>window.recordings.at(-1).currentTime>time+.05,pausedTime);
+  assert.equal(await count(),2,'resume uses original recording, not a new one');
+  await page.waitForFunction(()=>window.wakeRequests===2);
+  // Native media pause may occur without a visibility change (audio focus).
+  await page.evaluate(()=>window.recordings.at(-1).pause());await resume.waitFor();
+  await page.waitForFunction(()=>window.wakeReleases===2);
+  const interruptedTime=await page.evaluate(()=>window.recordings.at(-1).currentTime);
+  await resume.click();await page.waitForFunction(time=>window.recordings.at(-1).currentTime>time+.05,interruptedTime);
+  await page.waitForFunction(()=>window.wakeRequests===3);
+  assert.equal(await count(),2);assert.ok(await demo.isVisible());
+  // An incidental hover/focus on another explainer must not dismiss a
+  // running pinned walkthrough.
+  if(!touch){
+    await page.evaluate(()=>{
+      const trigger=document.createElement('button');trigger.dataset.featureHelp='agenda';document.querySelector('[data-day-ritual-sheet]').append(trigger);
+      trigger.dispatchEvent(new PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}));
+      trigger.focus();trigger.remove();
+    });
+    assert.ok(await page.evaluate(()=>!window.recordings.at(-1).paused));assert.equal(await count(),2);
+  }
   assert.equal(await demo.locator('[data-demo-range]').count(),3);
   await demo.locator('[data-demo-range=month]').click();assert.match(await demo.locator('[data-demo-lookahead-results]').innerText(),/Holiday begins/);
   await demo.locator('[data-demo-range=custom]').click();assert.ok(await demo.locator('[data-demo-from]').isVisible());
@@ -89,7 +131,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await page.evaluate(()=>localStorage.getItem('unbound-days-v1')),snapshot,'sample actions never write notebook data');
   const stickyStop=page.locator('#modal .modal-head').getByRole('button',{name:'Stop narration',exact:true});
   assert.equal(await page.getByRole('button',{name:'Stop narration',exact:true}).filter({visible:true}).count(),1);
-  await stickyStop.click();
+  await stickyStop.click();await page.waitForFunction(()=>window.wakeReleases===3);
   assert.equal(await sheet.locator('.ritual-guide-pointer,.ritual-guide-current').count(),0);
   await assertRitualHelpClosed(sheet);
   assert.equal(await demo.count(),0);assert.match(await today.innerText(),/Family lunch/);assert.doesNotMatch(await today.innerText(),/Return library books/);
@@ -98,7 +140,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.waitForFunction(()=>window.recordings.at(-1)?.currentTime>.1);
   await assertRitualHelpGeometry(sheet,width,height,true);
   await page.evaluate(()=>{window.recordings.at(-1).currentTime=window.recordings.at(-1).duration-.12;});
-  await demo.waitFor({state:'detached'});await assertRitualHelpClosed(sheet);
+  await demo.waitFor({state:'detached'});await assertRitualHelpClosed(sheet);await page.waitForFunction(()=>window.wakeReleases===4);
   assert.ok(await page.evaluate(()=>window.recordings.at(-1).paused));
   await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await page.locator('.app-bar [data-action=settings]').click();await page.locator('#modal [data-action=how-to-use]').click();
