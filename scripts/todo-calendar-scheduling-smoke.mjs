@@ -45,7 +45,7 @@ try {
   await clock.locator('[name=clock-hour]').fill('11');await clock.locator('[name=clock-minute]').fill('00');
   await clock.getByRole('button',{name:'Done',exact:true}).click();
   assert.equal(await reminder.locator('[name=time]').inputValue(),'11:00');
-  await reminder.locator('details').first().locator('summary').click();await reminder.locator('[name=taskReminderChoice]').selectOption('0');await reminder.locator('[type=submit]').click();await reminder.waitFor({state:'hidden'});
+  await reminder.locator('[data-unified-reminder-toggle]').click();await reminder.locator('[data-unified-reminder-choice="0"]').click();await reminder.locator('[type=submit]').click();await reminder.waitFor({state:'hidden'});
   assert.equal((await read()).tasks.find(t=>t.title==='Sunday reminder').taskReminder.minutes,0);assert.equal((await read()).events.filter(e=>e.title==='Sunday reminder').length,0);
   await page.getByRole('textbox',{name:'New habit name'}).fill('Weekday reading');
   await page.getByRole('button',{name:'Add Habit',exact:true}).click();

@@ -35,8 +35,10 @@ try{
   assert.equal(await time.inputValue(),'14:00');assert.equal(await title.inputValue(),'Send insurance form');
   assert.match(await form.locator('[data-unified-when-summary]').innerText(),/Tue 5 Jan · 14:00/);
   await form.locator('[data-unified-task-date=today]').click();assert.equal(await date.inputValue(),day);
-  await form.locator('details').first().locator('summary > span').first().click();
-  await form.locator('[name=taskReminderChoice]').selectOption('15');
+  const bell=form.locator('[data-unified-reminder-toggle]'),panel=form.locator('#unified-task-reminder-panel');
+  assert.equal(await panel.isVisible(),false);assert.equal(await bell.getAttribute('aria-label'),'Set reminder');
+  await bell.click();await panel.waitFor({state:'visible'});assert.equal(await panel.locator('[data-unified-reminder-choice="1440"]').innerText(),'1 day before');assert.equal(await panel.locator('[data-unified-reminder-choice="10080"]').innerText(),'1 week before');
+  await panel.locator('[data-unified-reminder-choice="15"]').click();assert.equal(await panel.isVisible(),false);assert.equal(await bell.getAttribute('data-active'),'true');
   await form.locator('details').last().locator('summary').click();
   await form.locator('[name=notes]').fill('Attach the signed form.');
   await form.locator('[name=newSubtasks]').fill('Find policy number\nAttach document');
@@ -49,7 +51,9 @@ try{
   assert.equal(await row.locator('.task-bell-mark').count(),1);
   await row.locator('[data-task-check]').check();assert.equal((await read()).tasks.find(t=>t.id===task.id).done,true);
   await row.locator('[data-task-check]').uncheck();
-  await row.locator('[data-edit-task]').click();await form.waitFor();await form.locator('details').first().locator('summary > span').first().click();await form.locator('[name=taskReminderChoice]').selectOption('');
+  await row.locator('[data-edit-task]').click();await form.waitFor();await bell.click();await panel.locator('[data-unified-reminder-choice="10080"]').click();await form.locator('[type=submit]').click();await form.waitFor({state:'hidden'});assert.equal((await read()).tasks.find(t=>t.id===task.id).taskReminder.minutes,10080);
+  await row.locator('[data-edit-task]').click();await form.waitFor();assert.equal(await bell.getAttribute('aria-label'),'Edit reminder: 1 week before');await bell.click();await panel.locator('[data-unified-reminder-choice="1440"]').click();await form.locator('[type=submit]').click();await form.waitFor({state:'hidden'});assert.equal((await read()).tasks.find(t=>t.id===task.id).taskReminder.minutes,1440);
+  await row.locator('[data-edit-task]').click();await form.waitFor();await bell.click();await panel.locator('[data-unified-reminder-choice="custom"]').click();await form.locator('[name=taskReminderCustom]').fill('75');await panel.locator('[data-unified-reminder-done]').click();assert.equal(await bell.getAttribute('aria-label'),'Edit reminder: 75 minutes before');await bell.click();await panel.locator('[data-unified-reminder-choice=""]').click();
   await form.locator('[type=submit]').click();await form.waitFor({state:'hidden'});assert.equal((await read()).tasks.find(t=>t.id===task.id).taskReminder,null);
   await page.locator('[data-edit-task=old]').click();await title.fill('Existing task edited');await form.locator('[type=submit]').click();await form.waitFor({state:'hidden'});const old=(await read()).tasks.find(t=>t.id==='old');assert.equal(old.priority,'urgent');assert.equal(old.goal,'Original goal');assert.equal(old.notes,'Keep writing');
   await page.reload();await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();await row.waitFor();assert.equal(await row.locator('.task-bell-mark').count(),0);

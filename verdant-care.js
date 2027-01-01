@@ -1,4 +1,4 @@
-import {reminderInstant} from './calendar.js?v=0.4.535';
+import {reminderInstant} from './calendar.js?v=0.4.536';
 // A date-only, local-first planner. These are prompts to inspect a plant, not
 // prescriptions to water/fertilise: plant condition always takes priority.
 const DAY_MS = 86400000;

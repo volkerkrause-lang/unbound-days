@@ -1,6 +1,6 @@
-import {addDays,monday,reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.535';
+import {addDays,monday,reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.536';
 
-export const taskReminderChoices=Object.freeze([['','No reminder'],['0','At task time'],['5','5 minutes before'],['15','15 minutes before'],['30','30 minutes before'],['60','1 hour before'],['custom','Custom']]);
+export const taskReminderChoices=Object.freeze([['','No reminder'],['0','At task time'],['5','5 minutes before'],['15','15 minutes before'],['30','30 minutes before'],['60','1 hour before'],['120','2 hours before'],['1440','1 day before'],['10080','1 week before'],['custom','Custom']]);
 export function taskQuickDate(choice,today){
  switch(choice){
   case 'today':return today;
@@ -51,7 +51,10 @@ export async function projectTaskReminders(tasks,defaultZone=Intl.DateTimeFormat
   if(task.deleted||task.archived||task.done||minutes===null||!task.date||!task.time)return null;
   const start=reminderInstant(task.date,task.time,zone);
   if(start===null)return null;
-  const at=start-minutes*60000;
+  // Day/week presets mean the same local clock time on the earlier
+  // calendar date, even when the intervening day changes DST.
+  const calendarLead=minutes===1440||minutes===10080?reminderInstant(addDays(task.date,-minutes/1440),task.time,zone):null;
+  const at=calendarLead??start-minutes*60000;
   let due=reminderLocalParts(at,zone),deliveryZone=zone;
   // If the lead falls in the second occurrence of a repeated DST minute,
   // carry the exact one-time instant in UTC rather than firing an hour early.

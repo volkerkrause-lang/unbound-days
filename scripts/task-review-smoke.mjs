@@ -7,7 +7,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 try{
  for(const [name,width,height] of [['desktop',1366,1024],['iPad landscape',1180,820],['iPad portrait',820,1180],['phone',390,844]]){
   if(process.env.UNBOUND_TEST_LAYOUT&&name!==process.env.UNBOUND_TEST_LAYOUT)continue;
-  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
+  const page=await browser.newPage({viewport:{width,height},locale:'en-GB',timezoneId:'Europe/London',reducedMotion:'reduce',hasTouch:name!=='desktop',serviceWorkers:'block',ignoreHTTPSErrors:!!proxy});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const origin=new URL(url).origin;
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
@@ -23,6 +23,7 @@ try{
    ];
    localStorage.setItem('unbound-days-v1',JSON.stringify({version:1,tasks,events:[],notes:[],habits:[],entries:{},ink:{},settings:{cover:0,favorites:[],taskLists:[{id:'spare',title:'Spare list'},{id:'weekend',title:'Weekend list'}],taskView:{list:'all',filter:'today',opening:'today'}},trash:[],bookmarks:[]}));
   });
+  await page.clock.setFixedTime(new Date('2040-05-31T12:00:00Z'));
   await page.goto(url);
   const cover=page.locator('[data-action="open"]');if(await cover.isVisible())await cover.click();
   await page.locator('[data-section="tasks"]').click();
@@ -47,9 +48,10 @@ try{
   await composer.getByRole('button',{name:'Cancel',exact:true}).click();
   assert.equal(await quickInput.inputValue(),'Check the front door','cancelling preserves the draft');
   await page.locator('#task-quick [type=submit]').click();
-  await composer.locator('[name=date]').fill('2040-06-02');await composer.locator('[name=time]').fill('16:30');
-  await composer.locator('details').first().locator('summary').click();
-  await composer.locator('[name=taskReminderChoice]').selectOption('0');
+  await composer.locator('[data-unified-calendar]').click();const calendar=page.locator('dialog.rb-task-calendar');await calendar.locator('[data-calendar-next]').click();await calendar.locator('[data-calendar-day="2040-06-02"]').click();
+  await composer.locator('[data-unified-clock]').click();const clock=page.locator('dialog.rb-task-clock');await clock.getByRole('button',{name:'Enter time with keyboard'}).click();await clock.locator('[name=clock-hour]').fill('16');await clock.locator('[name=clock-minute]').fill('30');await clock.getByRole('button',{name:'Done',exact:true}).click();
+  await composer.locator('[data-unified-reminder-toggle]').click();
+  await composer.locator('[data-unified-reminder-choice="0"]').click();
   await composer.locator('[type=submit]').click();await composer.waitFor({state:'hidden'});
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));
   assert.equal(saved.tasks.filter(t=>t.title==='Check the front door'&&t.date==='2040-06-02'&&t.time==='16:30'&&t.taskReminder?.minutes===0).length,1);
