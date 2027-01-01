@@ -34,7 +34,7 @@ try{
   const buttons=await page.evaluate(()=>['.day-add-ritual','.day-add-reminder','.day-task-heading>.text-action','.day-agenda-mode button[aria-pressed=true]'].map(sel=>{const e=document.querySelector(sel),c=getComputedStyle(e);return{background:c.backgroundImage,shadow:c.boxShadow,color:c.color,right:e.getBoundingClientRect().right}}));
   assert.equal(new Set(buttons.map(b=>b.background)).size,4,'Distinct green, lilac, blue steel and silver finishes');
   const dimensions=await page.evaluate(()=>['.day-add-ritual','.day-add-reminder','.day-task-heading>.text-action'].map(sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{width:r.width,height:r.height}}));
-  assert.deepEqual(dimensions[0],dimensions[1],'Ritual and Reminder buttons have identical dimensions');assert.deepEqual(dimensions[1],dimensions[2],'Reminder and Task buttons have identical dimensions');assert.equal(await page.locator('.ritual-insights-button').getAttribute('aria-label'),'View ritual progress');
+  assert.deepEqual(dimensions[0],dimensions[1],'Ritual and Reminder buttons have identical dimensions');assert.deepEqual(dimensions[1],dimensions[2],'Reminder and Task buttons have identical dimensions');assert.equal(await page.locator('.ritual-insights-button').getAttribute('aria-label'),'View habit progress');
 
   assert.ok(buttons.every(b=>b.background.includes('linear-gradient')&&b.shadow!=='none'&&b.right<=width+1),'Raised, visible controls');
   await page.locator('.day-agenda-header').scrollIntoViewIfNeeded();
@@ -52,7 +52,7 @@ try{
    await page.waitForFunction(action=>document.querySelector('[data-action="'+action+'"]')?.getAttribute('aria-expanded')==='true',action);
   };
   await disclosure('.day-writing-head',"Today's three priorities",'toggle-day-priorities');
-  await disclosure('.daily-rituals header','Daily Rituals','toggle-rituals');
+  await disclosure('.daily-rituals header','Daily Habits','toggle-rituals');
   await disclosure('.day-task-heading','Things to do','toggle-day-tasks');
   await disclosure('.day-agenda-header','On the agenda','toggle-day-agenda');
   await disclosure('.day-ink-section>.day-heading-help','Notes','toggle-day-notes');

@@ -47,7 +47,7 @@ for(const [name,width,height,touch] of [['phone',390,844,true],['ipad-portrait',
   assert.equal(await ritual.evaluate(el=>el.open),true);
   await page.waitForFunction(()=>localStorage.getItem('unbound-days-v1-calendar-display-week-rituals:2026-12-21')==='1');
   await page.locator('[data-view="month"]:visible,[data-mobile-view="month"]:visible').first().click();
-  const toggle=page.getByLabel('Show rituals');
+  const toggle=page.getByLabel('Show habits');
   assert.equal(await toggle.isChecked(),false);
   assert.equal(await page.locator('.calendar-ritual-chip').count(),0);
   await toggle.check();assert.ok(await page.locator('.calendar-ritual-chip').count()>0);

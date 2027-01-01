@@ -33,7 +33,7 @@ try{
   const form=page.locator('#ritual-form');
   await form.getByLabel('Times per scheduled day').fill('6');
   await page.screenshot({path:'/tmp/ritual-form-'+name+'.png'});
-  await form.getByRole('button',{name:'Save Ritual'}).click();
+  await form.getByRole('button',{name:'Save Habit'}).click();
   await form.waitFor({state:'hidden'});
   const ticks=daily.locator('[data-ritual-complete="water"]');
   assert.equal(await ticks.count(),6);
@@ -42,11 +42,11 @@ try{
   assert.equal(await ticks.nth(1).getAttribute('aria-pressed'),'true');
   assert.equal(await ticks.nth(0).getAttribute('aria-pressed'),'false');
   await page.screenshot({path:'/tmp/ritual-day-'+name+'.png'});
-  await daily.getByRole('button',{name:'Add a Ritual'}).click();
+  await daily.getByRole('button',{name:'Add a Habit'}).click();
   await form.locator('[name=title]').fill('Water plants');
   await form.getByText('Every…',{exact:true}).click();
-  await form.getByLabel('Days between rituals').fill('3');
-  await form.getByRole('button',{name:'Add Ritual',exact:true}).click();
+  await form.getByLabel('Days between habit occurrences').fill('3');
+  await form.getByRole('button',{name:'Add Habit',exact:true}).click();
   await daily.getByText('Water plants',{exact:true}).waitFor();
   const added=(await stored()).habits.find(h=>h.title==='Water plants');
   assert.equal(added.intervalDays,3);

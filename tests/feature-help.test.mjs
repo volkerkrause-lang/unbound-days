@@ -164,15 +164,15 @@ test('Plan a Meal has a dedicated Day page recording without replacing the plann
  assert.match(MEAL_SUMMARY_TEXT,/open the feature with the Meal icon/);
 });
 
-test('Day page Daily Rituals uses the exact approved compact audio without altering To-Do guidance',async()=>{
+test('Day page Daily Habits uses its revised compact recording',async()=>{
  const {RITUALS_SUMMARY_AUDIO,RITUALS_SUMMARY_TEXT}=await import('../feature-help.js');
  const {readFile}=await import('node:fs/promises');
  const {createHash}=await import('node:crypto');
- assert.equal(RITUALS_SUMMARY_TEXT,'Rituals help you build meaningful routines, track your progress and stay consistent with the habits that matter to you.');
+ assert.equal(RITUALS_SUMMARY_TEXT,'Habits help you build meaningful routines, track your progress and stay consistent with what matters to you.');
  assert.equal(calendarDayHelp.rituals.audio,RITUALS_SUMMARY_AUDIO);
  assert.equal(calendarDayHelp.rituals.text,RITUALS_SUMMARY_TEXT);
  assert.equal(calendarDayHelp.rituals.compactAudio,true);
- assert.equal(createHash('sha256').update(await readFile(new URL(RITUALS_SUMMARY_AUDIO))).digest('hex'),'ad89ea17b9c28bf0fbdb2244cd78d34b2a38422556e625355fe41ee17b9d93d1');
+ assert.equal(createHash('sha256').update(await readFile(new URL(RITUALS_SUMMARY_AUDIO))).digest('hex'),'410737aa665bae294e771c83ce663e4a078ec9a35462fa9c330e7ac5793268d0');
  assert.equal(plannerFeatureHelp['todo-ritual'].audio,undefined);
 });
 
@@ -190,7 +190,7 @@ test('Detailed Meal Planner guide has the approved recording, exact script and t
 test('To-Do, Planning Tools and Notes use distinct verified static recordings and timed steps',async()=>{
  const m=await import('../feature-help.js'),{readFile}=await import('node:fs/promises'),{createHash}=await import('node:crypto');
  for(const [id,url,hash,cues] of [
- ['todo-guide',m.TODO_GUIDE_AUDIO,'ee1bd3bc15df67f323380aa25da6035f77993ba0a13ec4a7d13157db9a5cd864',m.TODO_GUIDE_CUES],
+ ['todo-guide',m.TODO_GUIDE_AUDIO,'1af9ed8c40838e6d8b415c892dd87e2a9d29250b27868d0a179d501079c10aca',m.TODO_GUIDE_CUES],
  ['planning-guide',m.PLANNING_GUIDE_AUDIO,'80a2d319cc3f5889d2662dcb5d558fd8318afa6a9b2c2e453b08a7260af74363',m.PLANNING_GUIDE_CUES],
  ['notes-guide',m.NOTES_GUIDE_AUDIO,'e5b203ebb7abf0a60735ef5170eb0bc1145353fd30e4773801c7acbbea9ba3f1',m.NOTES_GUIDE_CUES]
  ]){
@@ -205,8 +205,8 @@ test('five new Day help recordings are exact approved text, distinct and content
  const {readFile}=await import('node:fs/promises');const {createHash}=await import('node:crypto');
  const fixtures=[
  ['countdowns','Countdowns are set in Open the Day under Look Ahead and show how much time remains until important dates or events.','1c2f5b082d49479492f12182dbb873781d8075e0fd71efa9c122c3c7d3a6c8f3'],
- ['plant-care','Plant Care appears when you use the Plant app under Planning Tools and shows which plants need attention today.','a8bab26ca24fadcafd136286c39c93ac9810d01719b20a1c29ffdbdfa71d68eb'],
- ['tasks','Things to do brings together the tasks you want to complete today. These can also be connected to your Google Tasks.','48cd4f792ec3da119e1edda78f1e994057a09c1461e9855839141cc68e70ce0a'],
+ ['plant-care','Plant Care sits within Things to do and shows which plants need attention today. Tap its heading to expand the list, tick individual checks as you complete them, or open Plant by Plant for details.','eb31a61cce6ac6db4fab83ff8a826cd0d00214c0b2e3edac40bc68f4a7658bac'],
+ ['tasks','Things to do brings together today\'s tasks and can synchronise with Google Tasks. Tap plus Task to add one. Choose a date, a time and an optional reminder. Expand Plant Care to see and tick off your plant checks.','ecd504db5dc7eb4f5da8835aa48207f1e09b2d24ce03e87a052f4ab19483a910'],
  ['reminders','Reminders highlight the things you do not want to forget today, including important actions, appointments or personal notes.','e462199c9b35bc574da4c7ebf4c178843b52d4f9df6c25ec672b8c03ef5976af'],
  ['agenda','On the agenda shows what is scheduled in your calendar today. It can be synchronised with Google Calendar.','1eb1c6ca43d81f45e63310e48e81eb91690500755ca37b958602a339858ebd71']];
  const urls=new Set();for(const [key,expected,hash] of fixtures){const item=calendarDayHelp[key],asset=new URL(item.audio);assert.equal(item.text,expected);assert.equal(item.compactAudio,true);assert.equal(asset.search,'?v='+hash.slice(0,8));assert.equal(createHash('sha256').update(await readFile(asset)).digest('hex'),hash);urls.add(item.audio);}

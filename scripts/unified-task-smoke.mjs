@@ -14,9 +14,9 @@ try{
   const form=page.locator('#task-form'),title=form.locator('[name=title]'),date=form.locator('[name=date]'),time=form.locator('[name=time]');
   await page.locator('.day-task-heading>[data-action=add-task]').click();await form.waitFor();
   assert.equal(await date.inputValue(),day);assert.equal(await form.locator('[name=priority],[name=goal]').count(),0);
-  assert.equal(await form.locator('details[open]').count(),0);
+  assert.equal(await form.locator('details[open]').count(),0);assert.equal(await form.locator('[data-unified-task-date=week]').count(),0);assert.equal(await form.locator('[data-unified-task-date=next]').getAttribute('title'),'Monday, 4 January');
   await title.fill('Send insurance form');await title.focus();assert.ok(await page.locator('.shared-write-tools:visible').count()>0);
-  for(const [choice,expected] of [['tomorrow','2027-01-02'],['week','2027-01-03'],['next','2027-01-04'],['someday',''],['today',day]]){
+  for(const [choice,expected] of [['tomorrow','2027-01-02'],['next','2027-01-04'],['someday',''],['today',day]]){
    await form.locator('[data-unified-task-date='+choice+']').click();assert.equal(await date.inputValue(),expected);
   }
   await form.locator('[data-unified-clock]').click();const clock=page.locator('.rb-task-clock');await clock.waitFor();

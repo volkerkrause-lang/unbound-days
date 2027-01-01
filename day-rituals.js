@@ -1,5 +1,5 @@
-import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.529';
-import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS, priorityTaskFor} from './tasks.js?v=0.4.529';
+import { addDays, isoWeek, eventOnDate } from './calendar.js?v=0.4.530';
+import {prioritySlotCount, priorityCountKey, MAX_PRIORITY_SLOTS, priorityTaskFor} from './tasks.js?v=0.4.530';
 
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T12:00:00Z'))
@@ -156,7 +156,7 @@ export function ritualPriorityMovePatch(key,day,target,tasks,entries={}){
 }
 
 // Decorative seasonal artwork is independent of all planner data.
-import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.529';
+import { ritualScenes, weeklyScene, renderWeeklyArt } from './ritual-landscapes.js?v=0.4.530';
 export { ritualScenes };
 export function ritualSceneFor(day){
  if(!validDate(day))return null;
@@ -192,7 +192,7 @@ export function ritualWeekGlance(day,eventsOn){
  }}
  return {count:items.length,highlights:items.slice(0,3)};
 }
-const choices={open:{meal:'Meal tonight',habits:'Daily Rituals',weekly:'Look ahead (appointments)'},close:{meal:'Meal tonight',habits:'Habits',tomorrow:'Tomorrow peek',reflection:'Reflection line'}};
+const choices={open:{meal:'Meal tonight',habits:'Daily Habits',weekly:'Look ahead (appointments)'},close:{meal:'Meal tonight',habits:'Habits',tomorrow:'Tomorrow peek',reflection:'Reflection line'}};
 export function ritualStripChoices(mode){return choices[mode]||{};}
 export function ritualStripPrefs(mode,value){return Object.fromEntries(Object.keys(ritualStripChoices(mode)).map(key=>[key,value?.[mode]?.[key]!==false]));}
 

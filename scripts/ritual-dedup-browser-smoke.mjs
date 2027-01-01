@@ -29,7 +29,7 @@ try{
   assert.equal(await daily.locator('[data-edit-ritual=gym-alias]').count(),1,'explicit selection reflected on page');
   assert.ok((await data()).habits.filter(r=>['gym-one','gym-alias'].includes(r.id)).every(r=>r.activityChoice.preferredId==='gym-alias'));
   assert.equal(await daily.locator('[data-edit-ritual=retired]').count(),0,'old receipt prevents resurrection');
-  await daily.locator('[data-edit-ritual^=water]').click();let form=page.locator('#ritual-form');await form.getByLabel('Times per scheduled day').fill('6');await form.getByRole('button',{name:'Save Ritual'}).click();await form.waitFor({state:'hidden'});
+  await daily.locator('[data-edit-ritual^=water]').click();let form=page.locator('#ritual-form');await form.getByLabel('Times per scheduled day').fill('6');await form.getByRole('button',{name:'Save Habit'}).click();await form.waitFor({state:'hidden'});
   const waterids=['water','water-older','water-third'];let stored=(await data()).habits;
   assert.deepEqual(waterids.map(id=>stored.find(x=>x.id===id).startDate),['2026-12-10','2026-12-01','2026-12-22']);
   assert.ok(stored.find(x=>x.id==='water-older').checks.includes('2026-12-19'));

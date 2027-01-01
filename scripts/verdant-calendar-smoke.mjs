@@ -12,10 +12,19 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());
   await page.addInitScript(seed=>{const key='unbound-days-v1';localStorage.setItem(key+'-backup-onboarding','deferred');if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(seed));},seed);
   await page.goto(origin);await page.locator('.cover-book').waitFor();await page.locator('.ribbon').click();
-  const card=page.locator('#day-task-list'),rows=card.locator('[data-verdant-task-row]');
-  await rows.first().waitFor();
+  const card=page.locator('#day-task-list'),group=card.locator('[data-verdant-task-group]'),rows=group.locator('[data-verdant-task-row]');
+  await group.waitFor();
   assert.equal(await card.isVisible(),true,'care-only Things to do opens automatically');
   assert.equal(await page.locator('.calendar-verdant-day').count(),0,'no competing plant-care section');
+  assert.equal(await group.evaluate(e=>e.open),false,'care starts folded');
+  assert.equal(await rows.filter({visible:true}).count(),0,'no individual care rows visible by default');
+  const foldHeight=await group.evaluate(e=>e.getBoundingClientRect().height);
+  assert.ok(foldHeight<50,'a whole garden occupies one compact row');
+  const count=await rows.count();
+  assert.ok(count>10,'fixture represents a busy garden');
+  assert.match(await group.locator('summary').first().innerText(),new RegExp(count+' due'));
+  await group.locator(':scope > summary').click();
+  await rows.first().waitFor();
   assert.match(await card.innerText(),/Test aloe/);assert.doesNotMatch(await card.innerText(),/Example only|Disabled/);
   assert.ok(await rows.count()>3,'all projected checks present');
   assert.equal(await card.locator('.calendar-verdant-actions:visible').count(),0,'no repeated buttons in the compact overview');
@@ -30,6 +39,8 @@ try{
   await water.locator('[data-verdant-care-action=snooze]').click();
   await page.waitForFunction(today=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['verdant:plant:calendar-test']).dueOverrides?.water>today,today);
   assert.equal(await water.count(),0,'snoozed check leaves today');
+  assert.equal(await group.evaluate(e=>e.open),true,'snoozing retains deliberate expansion');
+  assert.match(await group.locator('summary').first().innerText(),new RegExp((count-1)+' due'));
   const feed=rows.filter({has:page.locator('[data-verdant-plant=calendar-test][data-verdant-kind=feed][data-verdant-care-action=checked]')});
   await feed.locator('button[role=checkbox]').click();
   await page.waitForFunction(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['verdant:plant:calendar-test']).lastCare?.feed);
@@ -46,7 +57,9 @@ try{
   const todayButton=page.locator('.bookmark-today');if(await todayButton.isVisible())await todayButton.click();
   await card.waitFor();
   assert.equal(await card.locator('[data-verdant-task-row][data-verdant-plant=calendar-test][data-verdant-kind=water]').count(),0);
+  assert.equal(await group.evaluate(e=>e.open),false,'reload restores compact default');
+  await group.locator(':scope > summary').click();
   await card.locator('[data-verdant-open=calendar-test]').first().click();await page.locator('.vd-plant-profile').waitFor();
-  assert.deepEqual(errors,[]);console.log(width+'x'+overviewHeight+'px compact inline plant row; projection, snooze, completion, plant navigation, week/month, persistence passed');await page.close();
+  assert.deepEqual(errors,[]);console.log(width+'x'+foldHeight+'px folded garden, '+overviewHeight+'px inline row; projection, snooze, completion, plant navigation, week/month, persistence passed');await page.close();
  }
 }finally{await browser.close()}

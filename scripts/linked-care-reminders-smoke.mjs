@@ -36,6 +36,7 @@ try{
   await form.locator('[data-ritual-reminder-off]').click();await form.locator('button[type=submit]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).habits.find(h=>h.id==='synthetic-ritual').reminderTime==='');
   const water=page.locator('[data-verdant-task-row][data-verdant-plant="synthetic-care"][data-verdant-kind="water"]');
+  const careGroup=page.locator('[data-verdant-task-group]');await careGroup.locator('summary').first().click();
   await water.waitFor();await water.locator('summary').click();
   await water.locator('[data-verdant-open="synthetic-care"]').click();
   await page.locator('.vd-plant-profile').waitFor();

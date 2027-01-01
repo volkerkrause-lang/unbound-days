@@ -1,11 +1,10 @@
-import {addDays,monday,reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.529';
+import {addDays,monday,reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.530';
 
 export const taskReminderChoices=Object.freeze([['','No reminder'],['0','At task time'],['5','5 minutes before'],['15','15 minutes before'],['30','30 minutes before'],['60','1 hour before'],['custom','Custom']]);
 export function taskQuickDate(choice,today){
  switch(choice){
   case 'today':return today;
   case 'tomorrow':return addDays(today,1);
-  case 'week':return addDays(monday(today),6);
   case 'next':return addDays(monday(today),7);
   case 'someday':return '';
   default:return null;

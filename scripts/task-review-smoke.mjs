@@ -55,7 +55,7 @@ try{
   assert.equal(saved.tasks.filter(t=>t.title==='Check the front door'&&t.date==='2040-06-02'&&t.time==='16:30'&&t.taskReminder?.minutes===0).length,1);
   assert.equal(saved.events.filter(e=>e.title==='Check the front door').length,0);
   const taskPanel=page.locator('[data-task-panel="task"]'),ritualPanel=page.locator('[data-task-panel="ritual"]');
-  const taskInput=page.getByRole('textbox',{name:'New task title'}),ritualInput=page.getByRole('textbox',{name:'New ritual name'}),listStrip=page.locator('.task-list-strip');
+  const taskInput=page.getByRole('textbox',{name:'New task title'}),ritualInput=page.getByRole('textbox',{name:'New habit name'}),listStrip=page.locator('.task-list-strip');
   assert.equal(await page.locator('[data-task-panel="menu"],.task-mobile-panels').count(),0);
   assert.equal(await taskInput.isVisible(),true);assert.equal(await ritualInput.isVisible(),true);assert.equal(await listStrip.isVisible(),true);
   if(width<=650){

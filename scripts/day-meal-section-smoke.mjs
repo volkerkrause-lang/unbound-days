@@ -19,7 +19,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.goto(base,{waitUntil:'domcontentloaded'});await enter();
   const meal=page.locator('.day-meal-section'),body=meal.locator('#day-meal-content'),header=meal.locator('.day-meal-heading'),toggle=header.locator('[data-day-section-toggle]');
   await meal.waitFor();assert.equal(await page.locator('#day-agenda-content [data-action=add-calendar-meal]').count(),0);
-  assert.deepEqual(await page.locator('.day-spread').evaluate(el=>[...el.querySelectorAll('.priorities,.daily-rituals,.day-task-section,.day-agenda-section,.day-reminder-section,.day-meal-section,.day-ink-section')].map(x=>['priorities','day-agenda-section','day-task-section','day-reminder-section','daily-rituals','day-meal-section','day-ink-section'].find(c=>x.classList.contains(c)))),['priorities','day-agenda-section','day-task-section','day-reminder-section','daily-rituals','day-meal-section','day-ink-section']);
+  assert.deepEqual(await page.locator('.day-spread').evaluate(el=>[...el.querySelectorAll('.priorities,.daily-rituals,.day-task-section,.day-agenda-section,.day-reminder-section,.day-meal-section,.day-ink-section')].map(x=>['priorities','day-agenda-section','day-task-section','daily-rituals','day-meal-section','day-ink-section'].find(c=>x.classList.contains(c)))),['priorities','day-agenda-section','day-task-section','daily-rituals','day-meal-section','day-ink-section']);
   const help=meal.locator('[data-feature-help=meal-summary]');assert.equal(await help.count(),1);assert.ok(await body.isVisible());
   if(touch)await help.tap();else await help.click();
   const panel=page.locator('.feature-help-panel');await panel.waitFor();assert.match(await panel.innerText(),/Plan a Meal helps you choose what to cook, organise the ingredients and add the meal to your day/);
@@ -31,9 +31,9 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.ok(await body.isVisible(),'info does not collapse the meal section');
   const ritual=page.locator('.daily-rituals'),ritualHelp=ritual.locator('[data-feature-help=rituals]'),ritualState=await ritual.getAttribute('class');
   assert.equal(await ritualHelp.count(),1);
-  await ritualHelp.click();await panel.waitFor();assert.match(await panel.innerText(),/Rituals help you build meaningful routines, track your progress and stay consistent with the habits that matter to you\./);
-  await panel.getByRole('button',{name:'Listen: Daily Rituals'}).click();await page.waitForFunction(()=>window.mealAudio.at(-1)?.currentTime>.1);
-  assert.equal(await page.evaluate(()=>window.mealAudio.at(-1).src),new URL('assets/narration/daily-rituals-summary.mp3?v=ad89ea17',base).href);
+  await ritualHelp.click();await panel.waitFor();assert.match(await panel.innerText(),/Habits help you build meaningful routines, track your progress and stay consistent with what matters to you\./);
+  await panel.getByRole('button',{name:'Listen: Daily Habits'}).click();await page.waitForFunction(()=>window.mealAudio.at(-1)?.currentTime>.1);
+  assert.equal(await page.evaluate(()=>window.mealAudio.at(-1).src),new URL('assets/day-page-guidance/habits-summary.mp3?v=410737aa',base).href);
   assert.ok(await page.evaluate(()=>window.mealAudio.at(-1).duration<10));
   await panel.getByRole('button',{name:'Stop narration'}).click();assert.ok(await page.evaluate(()=>window.mealAudio.at(-1).paused&&!window.mealAudio.at(-1).getAttribute('src')));
   await panel.getByRole('button',{name:'Close explanation'}).click();assert.equal(await ritual.getAttribute('class'),ritualState);

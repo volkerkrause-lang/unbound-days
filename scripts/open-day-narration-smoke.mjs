@@ -59,9 +59,9 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await page.context().setOffline(false);
   await page.locator('[data-action=open-day-ritual]').click();
   const sheet=page.locator('[data-day-ritual-sheet]'),today=sheet.locator('.ritual-step-1');
-  assert.match(await today.innerText(),/Family lunch/);assert.match(await today.innerText(),/Call family/);
-  assert.match(await today.innerText(),/Pack a bag/);assert.match(await today.innerText(),/Wrap gifts/);assert.match(await today.innerText(),/2 to do · 1 complete · 1 in priorities/);
-  assert.doesNotMatch(await today.innerText(),/Prepare the table|Old task/);assert.match(await today.innerText(),/Daily Rituals/);assert.match(await today.locator('.ritual-today-habits').innerText(),/Drink water\s+0\/1/);
+  assert.match(await today.innerText(),/Family lunch/);assert.match(await today.locator('.ritual-today-tasks').first().innerText(),/Call family/);assert.equal(await today.locator('.ritual-agenda-line').filter({hasText:'Call family'}).count(),0);
+  assert.match(await today.innerText(),/Pack a bag/);assert.match(await today.innerText(),/Wrap gifts/);assert.match(await today.innerText(),/3 to do · 1 complete · 1 in priorities/);
+  assert.doesNotMatch(await today.innerText(),/Prepare the table|Old task/);assert.match(await today.innerText(),/Daily Habits/);assert.match(await today.locator('.ritual-today-habits').innerText(),/Drink water\s+0\/1/);
   const snapshot=await page.evaluate(()=>localStorage.getItem('unbound-days-v1'));
   if(touch)await sheet.locator('[data-feature-help=open]').tap();else await sheet.locator('[data-feature-help=open]').click();
   await page.waitForFunction(()=>window.recordings.at(-1)?.currentTime>.1);assert.equal(await count(),2);

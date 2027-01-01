@@ -1,5 +1,5 @@
-import {preserveRitualPresence,ritualActivityTitle} from './rituals.js?v=0.4.529';
-import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.529';
+import {preserveRitualPresence,ritualActivityTitle} from './rituals.js?v=0.4.530';
+import {mergeRepeatingTableAppends} from './form-tables.js?v=0.4.530';
 
 // Three-way merging preserves unrelated edits and exposes same-field conflicts.
 // Database JSON objects can return their keys in a different order. Compare
@@ -135,7 +135,7 @@ export function createBackupReviewState(storage){
 
 export function backupConflictLabel(conflict,local,remote){
  const [group,id,...fields]=conflict.path;
- const names={tasks:'Task',events:'Appointment',notes:'Note',collections:'Collection',habits:'Ritual',bookmarks:'Bookmark',settings:'Setting',entries:'Notebook entry',ink:'Handwriting',travel:'Travel',trash:'Recently deleted'};
+ const names={tasks:'Task',events:'Appointment',notes:'Note',collections:'Collection',habits:'Habit',bookmarks:'Bookmark',settings:'Setting',entries:'Notebook entry',ink:'Handwriting',travel:'Travel',trash:'Recently deleted'};
  const name=names[group]||'Notebook change';
  const item=[conflict.local,conflict.remote,Array.isArray(local?.[group])&&local[group].find(x=>x?.id===id),Array.isArray(remote?.[group])&&remote[group].find(x=>x?.id===id)].find(x=>x&&typeof x==='object'&&typeof (x.title||x.name)==='string');
  const title=item&&(item.title||item.name);

@@ -48,20 +48,20 @@ try{
   assert.ok(Math.max(...aligned)-Math.min(...aligned)<=2,`unaligned titles ${aligned}`);
 
 
-  assert.ok(await ritual.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-task-section'))&Node.DOCUMENT_POSITION_FOLLOWING)));
-  assert.ok(await task.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-agenda-header'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  assert.ok(await task.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.daily-rituals'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  assert.ok(await agenda.evaluate((r)=>Boolean(r.compareDocumentPosition(document.querySelector('.day-task-section'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   assert.equal(await task.locator('[data-action=calendar-task-sync-check]').count(),0);
   assert.equal(await page.locator('[data-action=calendar-task-sync-check]').count(),0);
-  assert.deepEqual(await page.locator('[data-feature-help]:visible').evaluateAll(els=>els.map(el=>el.dataset.featureHelp).sort()),['agenda','close-summary','meal-summary','open-summary','reminders','rituals','tasks']);
+  assert.deepEqual(await page.locator('[data-feature-help]:visible').evaluateAll(els=>els.map(el=>el.dataset.featureHelp).sort()),['agenda','close-summary','meal-summary','open-summary','rituals','tasks']);
   const help=page.locator('[data-feature-help=rituals]');
   if(!touch){await help.hover();await page.locator('.feature-help-panel').waitFor();assert.equal(await page.evaluate(()=>window.helpAudio.speaks),0);}
   await help.click();await page.locator('.feature-help-panel').waitFor();
-  const panel=page.locator('.feature-help-panel');assert.match(await panel.innerText(),/Rituals help you build meaningful routines/);
-  await panel.getByRole('button',{name:'Listen: Daily Rituals'}).click();
+  const panel=page.locator('.feature-help-panel');assert.match(await panel.innerText(),/Habits help you build meaningful routines/);
+  await panel.getByRole('button',{name:'Listen: Daily Habits'}).click();
   await page.waitForFunction(()=>window.helpAudio.recordings.at(-1)?.currentTime>.1);
   assert.equal(await page.evaluate(()=>window.helpAudio.speaks),0);
   await panel.getByRole('button',{name:'Stop narration'}).click();
-  await panel.getByRole('button',{name:'Listen: Daily Rituals'}).click();
+  await panel.getByRole('button',{name:'Listen: Daily Habits'}).click();
   await page.keyboard.press('Escape');await panel.waitFor({state:'detached'});
   await page.locator('[data-action=toggle-day-tasks]').click();await page.locator('#day-task-list').waitFor({state:'hidden'});
   await page.locator('[data-action=toggle-day-priorities]').click();await page.locator('#day-priority-list').waitFor({state:'hidden'});

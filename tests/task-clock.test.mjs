@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseClockTime,clockUsesHour12,clockPosition,clockHour,clockTime} from '../task-clock.js';
+import {parseClockTime,clockUsesHour12,clockPosition,clockMinutePosition,clockHour,clockTime} from '../task-clock.js';
 
 test('a notebook clock preserves precise existing times and refuses invalid input',()=>{
   assert.deepEqual(parseClockTime('00:00'),{hour:0,minute:0});
@@ -23,4 +23,16 @@ test('clock convention follows locale unless the caller explicitly selects it',(
   assert.equal(clockUsesHour12('en-US'),true);
   assert.equal(clockUsesHour12('en-GB',true),true);
   assert.equal(clockUsesHour12('en-US',false),false);
+});
+
+test('minute taps use five-minute steps while deliberate drags cover every exact minute',()=>{
+  for(let i=0;i<60;i++){
+    const theta=i*Math.PI/30,x=Math.sin(theta),y=-Math.cos(theta);
+    assert.equal(clockMinutePosition(x,y,true),i,'drag '+i);
+    assert.equal(clockMinutePosition(x,y),Math.round(i/5)%12*5,'tap '+i);
+  }
+  const aroundMidnight=t=>clockMinutePosition(Math.sin(t*Math.PI/30),-Math.cos(t*Math.PI/30),true);
+  assert.equal(aroundMidnight(59.6),0);
+  assert.equal(aroundMidnight(59.4),59);
+  assert.equal(aroundMidnight(.6),1);
 });

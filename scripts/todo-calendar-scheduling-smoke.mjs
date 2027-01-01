@@ -39,12 +39,12 @@ try {
   await reminder.locator('[name=time]').fill('11:00');
   await reminder.locator('details').first().locator('summary').click();await reminder.locator('[name=taskReminderChoice]').selectOption('0');await reminder.locator('[type=submit]').click();await reminder.waitFor({state:'hidden'});
   assert.equal((await read()).tasks.find(t=>t.title==='Sunday reminder').taskReminder.minutes,0);assert.equal((await read()).events.filter(e=>e.title==='Sunday reminder').length,0);
-  await page.getByRole('textbox',{name:'New ritual name'}).fill('Weekday reading');
-  await page.getByRole('button',{name:'Add Ritual',exact:true}).click();
+  await page.getByRole('textbox',{name:'New habit name'}).fill('Weekday reading');
+  await page.getByRole('button',{name:'Add Habit',exact:true}).click();
   const ritual=page.locator('#ritual-form');
   await ritual.getByRole('radio',{name:'Weekdays',exact:true}).check();
   await ritual.getByLabel('Start date').fill('2026-12-21');
-  await ritual.getByRole('button',{name:'Add Ritual',exact:true}).click();
+  await ritual.getByRole('button',{name:'Add Habit',exact:true}).click();
   await ritual.waitFor({state:'hidden'});
 
   await page.getByRole('button',{name:'View Today fixture in Calendar',exact:true}).click();
@@ -70,7 +70,7 @@ try {
   assert.match(await sunday.locator('.more-count').innerText(),/\+1 more/);
   await sunday.locator('[data-edit-task]').filter({hasText:'Tomorrow fixture'}).waitFor();
   await page.locator('[data-month-rituals]').check();
-  await page.getByRole('button',{name:'1 ritual on 21 December',exact:true}).click();
+  await page.getByRole('button',{name:'1 habit on 21 December',exact:true}).click();
   await day.getByRole('button',{name:'Uncheck Weekday reading for 2026-12-21',exact:true}).waitFor();
   const saved=await read();
   assert.equal(saved.events.length,0,'no separate calendar copies of tasks, linked reminders or rituals');

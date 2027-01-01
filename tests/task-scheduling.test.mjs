@@ -4,8 +4,8 @@ import {taskQuickDate,taskReminderFromInput,projectTaskReminders} from '../task-
 test('quick dates are real local dates or unscheduled',()=>{
  assert.equal(taskQuickDate('today','2027-01-01'),'2027-01-01');
  assert.equal(taskQuickDate('tomorrow','2027-01-01'),'2027-01-02');
- assert.equal(taskQuickDate('week','2027-01-01'),'2027-01-03');
- assert.equal(taskQuickDate('next','2027-01-01'),'2027-01-04');
+ assert.equal(taskQuickDate('week','2027-01-01'),null);
+ assert.equal(taskQuickDate('next','2027-01-01'),'2027-01-04');assert.equal(taskQuickDate('next','2027-01-04'),'2027-01-11');assert.equal(taskQuickDate('next','2027-01-03'),'2027-01-04');
  assert.equal(taskQuickDate('someday','2027-01-01'),'');
 });
 test('task reminder is validated and retains its IANA zone',()=>{

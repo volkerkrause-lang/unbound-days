@@ -1,25 +1,25 @@
-/* A compact brass-and-sage notebook clock; no external artwork or assets. */
+/* A compact blue-green notebook clock; no external artwork or assets. */
 dialog.rb-task-clock {
-  --rb-clock-green: #465e4c;
-  --rb-clock-sage: #e3ebdf;
-  --rb-clock-brass: #aa9369;
-  --rb-clock-rim: #d9d4c7;
+  --rb-clock-green: #315d60;
+  --rb-clock-sage: #dceeea;
+  --rb-clock-hand-accent: #679b9b;
+  --rb-clock-rim: #c7dcd9;
   width: min(372px, calc(100vw - 18px));
   max-width: calc(100vw - 18px);
   max-height: calc(100dvh - 18px);
   margin: auto;
   overflow-y:auto;
   overscroll-behavior: contain;
-  border:1px solid #d9d0be;
+  border:1px solid #c1d7d7;
   border-radius:20px;
   padding:0;
-  background:var(--paper,#fffdf6);
+  background:#f8fcfa;
   color:var(--ink,#313a41);
-  box-shadow:0 14px 48px #252c273b;
+  box-shadow:0 14px 48px #1836383b;
 }
 dialog.rb-task-clock::backdrop {
   backdrop-filter: none;
-  background: #302e263d;
+  background: #1d373940;
 }
 .rb-clock-main { padding:16px 20px 14px; display:grid; gap:12px; }
 .rb-clock-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -39,45 +39,65 @@ dialog.rb-task-clock::backdrop {
   border:1px solid transparent; font:inherit;
 }
 .rb-clock-part[aria-pressed="true"] {
-  background:var(--rb-clock-sage); border-color:#c5d3c3;
+  background:var(--rb-clock-sage); border-color:#b6d5d0;
 }
 .rb-clock-meridiem {font-size:14px; align-self:center; margin-left:5px;}
 .rb-clock-meridiem:empty {display:none;}
 .rb-clock-period {
   justify-self:center; display:flex; overflow:hidden; padding:3px; gap:2px;
-  border:1px solid var(--rb-clock-rim); border-radius:999px; background:#f4f1e8;
+  border:1px solid var(--rb-clock-rim); border-radius:999px; background:#eaf2f0;
 }
 .rb-clock-period button {
   min-width:68px; min-height:34px; padding:5px 13px; border-radius:999px;
   font-size:13px; font-weight:600; color:var(--muted,#626961);
 }
-.rb-clock-period button[aria-pressed="true"] { background:#fff; color:var(--rb-clock-green); box-shadow:0 1px 3px #333b2c24; }
+.rb-clock-period button[aria-pressed="true"] { background:#fff; color:var(--rb-clock-green); box-shadow:0 1px 3px #315d6024; }
 .rb-clock-dial {
   position:relative; width: min(100%,310px); aspect-ratio:1;
   justify-self:center; isolation:isolate; touch-action:none; user-select:none;
   -webkit-user-select:none;
-  border-radius:50%; background:radial-gradient(circle, #fffdf7 0 33%, #f5f2e8 34% 100%);
-  box-shadow: inset 0 0 0 1px #d9d0be48;
+  border-radius:50%; background:radial-gradient(circle, #f5fbfa 0 33%, #e6f0ef 34% 100%);
+  box-shadow: inset 0 0 0 1px #8cb7b655;
 }
 .rb-clock-orbit,.rb-clock-ring { position:absolute; inset:0; border-radius:50%; pointer-events:none; }
-.rb-clock-orbit { inset:8%; border:1px solid #d8d0bc; }
-.rb-clock-orbit-inner { inset:23%; border-color:#ddd8c9; }
+.rb-clock-orbit { inset:8%; border:1px solid #abc8c6; }
+.rb-clock-orbit-inner { inset:23%; border-color:#bfd6d2; }
+/* Sixty fine ticks sit inside the minute numbers, giving the precise hand a
+   visual scale without reducing the tap targets around the two rings. */
+.rb-clock-ticks {
+  position:absolute; inset:32%; pointer-events:none; border-radius:50%;
+  opacity:.62;
+}
+@supports (mask-image:radial-gradient(circle, transparent,#000)){
+  .rb-clock-ticks {
+    background:repeating-conic-gradient(from -.5deg,#7daaa8 0deg 1deg,transparent 1deg 6deg);
+    mask-image:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
+  }
+}
+.rb-clock-dial[data-phase="minute"] .rb-clock-ticks { opacity:1; }
+
 .rb-clock-hand {
   position:absolute; left:calc(50% - 1px); bottom:50%; width:2px;
-  background:var(--rb-clock-brass); height:42%; transform-origin:50% 100%;
+  background:var(--rb-clock-hand-accent); height:42%; transform-origin:50% 100%;
   transform:rotate(var(--rb-clock-angle,0deg)); border-radius:2px; pointer-events:none;
 }
 .rb-clock-dial[data-phase="minute"] .rb-clock-hand { height:27%; background:var(--rb-clock-green); }
-.rb-clock-centre { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:9px;height:9px; border-radius:50%; background:#a28a62; box-shadow:0 0 0 4px #fffdf5; pointer-events:none; }
+.rb-clock-dial[data-phase="minute"][data-minute-precision="true"] .rb-clock-hand::after {
+  content:""; position:absolute; left:50%; bottom:65%; transform:translate(-50%,50%);
+  width:7px; height:7px; border-radius:50%; background:var(--rb-clock-green);
+  box-shadow:0 0 0 2px #f5fbfa;
+}
+
+.rb-clock-centre { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:9px;height:9px; border-radius:50%; background:#5c9294; box-shadow:0 0 0 4px #f7fcfa; pointer-events:none; }
 .rb-clock-number {
   position:absolute; transform:translate(-50%,-50%); pointer-events:auto;
   width:14%; height:14%; padding:0; min-width:0; min-height:0;
-  display:grid; place-items:center; background:var(--paper,#fffdf6);
+  display:grid; place-items:center; background:#f8fcfa;
   border:1px solid transparent; border-radius:50%; color:var(--rb-clock-green);
   line-height:1; font-weight:550; font-variant-numeric:tabular-nums; font-size:17px;
 }
-.rb-clock-minutes .rb-clock-number { width:12.6%; height:12.6%; font-size:13px; background:#fdfaf1; color:#687063; }
-.rb-clock-number[aria-pressed="true"] { background:var(--rb-clock-sage); border-color:#8eaa91; color:#324e39; }
+.rb-clock-minutes .rb-clock-number { width:12.6%; height:12.6%; font-size:13px; background:#f1f8f6; color:#557475; }
+.rb-clock-number[aria-pressed="true"] { background:var(--rb-clock-sage); border-color:#89b5b0; color:#234e50; }
 .rb-clock-dial[data-phase="hour"] .rb-clock-hours .rb-clock-number[aria-pressed="true"],
 .rb-clock-dial[data-phase="minute"] .rb-clock-minutes .rb-clock-number[aria-pressed="true"] {
   background:var(--rb-clock-green); border-color:var(--rb-clock-green); color:white;
@@ -93,9 +113,9 @@ dialog.rb-task-clock::backdrop {
   font-size:22px; color:var(--rb-clock-green); text-align:center; font-variant-numeric:tabular-nums;
 }
 .rb-clock-manual > span { padding-bottom:14px; font-size:21px; }
-.rb-clock-footer { display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e9e2d3; padding-top:12px; }
+.rb-clock-footer { display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #d2e3e0; padding-top:12px; }
 .rb-clock-footer button{ min-height:44px; padding:9px 22px; border-radius:10px; font-weight:600; font-size:15px; }
-.rb-clock-cancel { color:var(--rb-clock-green); background:#f3f0e7; }
+.rb-clock-cancel { color:var(--rb-clock-green); background:#e8f2f0; }
 .rb-clock-set { color:#fff; background:var(--rb-clock-green); }
 @media(max-width:355px){
   .rb-clock-main{padding:12px 14px;gap:9px}

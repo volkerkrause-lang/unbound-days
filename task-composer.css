@@ -31,3 +31,6 @@
 .task-structure-mark{font-size:.75em;color:#657b72;white-space:nowrap}
 @media(max-width:420px){.unified-task-form{gap:11px}.unified-task-when{padding:9px}.unified-task-quick-dates{gap:4px}.unified-task-quick-dates button{font-size:.72rem;padding:6px 8px}.unified-task-when-fields{gap:6px}.unified-task-time button{min-width:30px;padding:6px}.unified-task-details{padding-inline:9px}}
 @media(min-width:651px){#app .todo-view .task-entry-split{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.legacy-reminder-task .legacy-reminder-check{appearance:none;border:1.5px solid #7b8e80;border-radius:4px;display:grid;place-items:center;width:20px;height:20px;min-width:20px;flex:none;padding:0;background:#fff;color:#396653;font-weight:700;line-height:1}
+.legacy-reminder-task .legacy-reminder-check[aria-pressed=true]{background:#e0eee3}
+.legacy-reminder-task .task-bell-mark{flex:none}

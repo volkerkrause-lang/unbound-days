@@ -40,6 +40,7 @@ jobs:
           export UNBOUND_TEST_URL=http://127.0.0.1:4405/
           node scripts/day-actions-smoke.mjs
           node scripts/unified-task-smoke.mjs
+          node scripts/task-clock-browser-smoke.mjs
           node scripts/linked-care-reminders-smoke.mjs
           node scripts/day-actions-populated-smoke.mjs
           node scripts/todo-calendar-scheduling-smoke.mjs
