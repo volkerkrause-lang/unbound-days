@@ -43,7 +43,9 @@ try{
   await page.locator('#task-form [name=title]').fill('Newly scheduled fixture');
   await page.locator('#task-form [type=submit]').click();
   await page.waitForFunction(()=>document.querySelector('[data-action=toggle-day-tasks]')?.getAttribute('aria-expanded')==='true');
-  await page.getByText('Newly scheduled fixture',{exact:true}).waitFor();
+  await page.locator('#task-form').waitFor({state:'hidden'});
+  const addedTask=page.locator('#day-task-list').getByRole('button',{name:'Newly scheduled fixture',exact:true});
+  await addedTask.waitFor();assert.equal(await addedTask.count(),1);
   assert.deepEqual(errors,[]);console.log(w,h,'content-aware defaults, per-day manual toggles, reload, automatic opening on add passed');await page.close();
  }
 }finally{await browser.close();}
