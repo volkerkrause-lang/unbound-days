@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {taskRepeatFromInput,nextTaskOccurrence,projectTaskReminders} from '../task-scheduling.js';
+import {taskRepeatFromInput,nextTaskOccurrence,projectTaskReminders,taskScheduleZone,taskReminderFromInput} from '../task-scheduling.js';
 import {setTaskDone,duplicateTask,taskCompletionSnapshot,restoreTaskCompletion} from '../tasks.js';
-import {dueCalendarReminders} from '../calendar.js';
+import {dueCalendarReminders,reminderInstant} from '../calendar.js';
+import {parseTaskWhen} from '../task-voice-parser.js';
 const zone='Europe/London';
 const create=(date,time,rule)=>({id:'repeat-task',title:'Example',date,time,done:false,taskRepeat:taskRepeatFromInput(JSON.stringify(rule),date,time,zone)});
 test('repeat validation is strict, independent of reminders, and requires a date and hourly time',()=>{
@@ -50,4 +51,25 @@ test('reminder remains independent, next occurrence uses same delivery identity,
  assert.equal(dueCalendarReminders(next,new Date('2027-01-01T10:00:20Z'),seen).length,0);
  t.taskRepeat=null;assert.equal((await projectTaskReminders([t])).length,1);
  t.taskReminder=null;assert.deepEqual(await projectTaskReminders([t]),[]);
+});
+
+test('travelling edits resolve date, relative voice and reminder in one explicitly selected zone',async()=>{
+ const device='Europe/Berlin',now=new Date('2027-01-14T22:30:00Z');
+ const old={id:'travel-fixture',title:'Synthetic',date:'2027-01-14',time:'23:30',taskReminder:{minutes:0,zone},taskRepeat:{unit:'day',interval:1,zone}};
+ assert.equal(taskScheduleZone(old,device),zone);
+ assert.equal(taskScheduleZone({taskRepeat:old.taskRepeat},device),zone);
+ assert.equal(taskScheduleZone({taskTimeZone:zone},device),zone);
+ assert.equal(taskScheduleZone({},device),device);
+ for(const chosen of [zone,device]){
+  const parsed=parseTaskWhen('in two hours',{now,zone:chosen});
+  assert.deepEqual(parsed,{ok:true,date:'2027-01-15',time:chosen===zone?'00:30':'01:30'});
+  const task={...old,date:parsed.date,time:parsed.time,taskReminder:taskReminderFromInput('0','',parsed.date,parsed.time,chosen),taskRepeat:taskRepeatFromInput(old.taskRepeat,parsed.date,parsed.time,chosen,old),taskTimeZone:chosen};
+  const [due]=await projectTaskReminders([task],device);
+  assert.equal(reminderInstant(due.date,due.time,due.reminderTimeZone),+now+7200000);
+  assert.equal(task.taskRepeat.zone,chosen);
+  assert.equal(due.id,'task_travel-fixture');
+ }
+ assert.deepEqual(old.taskReminder,{minutes:0,zone});
+ assert.equal(parseTaskWhen('today',{now:new Date('2027-01-14T23:30Z'),zone}).date,'2027-01-14');
+ assert.equal(parseTaskWhen('today',{now:new Date('2027-01-14T23:30Z'),zone:device}).date,'2027-01-15');
 });
