@@ -1,3 +1,4 @@
+import {reminderInstant,addDays} from './calendar.js?v=0.4.529';
 const DAY_KEYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'');
 const limit=(value,max)=>Math.max(1,Math.min(max,Math.trunc(Number(value)||1)));
@@ -105,7 +106,7 @@ export function ritualActivityTitle(title){
 }
 const activityFamily=h=>['gym','drink water'].includes(ritualActivityTitle(h.title))?ritualActivityTitle(h.title):'';
 function ritualSignature(h,today){
- const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,activityChoice,scheduleUpdatedAt,scheduleDeviceId,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,startDate,...config}=h;
+ const {id,title,checks,completionChanges,occurrenceChanges,presenceChange,activityChoice,scheduleUpdatedAt,scheduleDeviceId,deleted,frequency,intervalDays,days,preferredTime,weeklyGoal,dailyTargets,startDate,reminderTime,reminderTimeZone,...config}=h;
  const kind=frequency||'daily',interval=kind==='interval'?ritualInterval(h):1;
  // Past start dates do not change overlapping daily/weekly recurrence.
  // A future start is still meaningful; interval phase is always meaningful.
@@ -148,7 +149,8 @@ function equivalentRituals(habits=[],today=localToday()){
   if(rows.length===1)return rows[0];
   const main=[...rows].sort((a,b)=>String(a.id).localeCompare(String(b.id)))[0];
   const oldest=[...rows].sort((a,b)=>String(a.startDate||'').localeCompare(String(b.startDate||'')))[0];
-  const merged={...main,startDate:oldest.startDate,dailyTargets:{},checks:[...new Set(rows.flatMap(r=>r.checks||[]))].sort(),completionChanges:mergeChangeMaps(rows,'completionChanges'),occurrenceChanges:mergeChangeMaps(rows,'occurrenceChanges')};
+  const reminder=[...rows].sort((a,b)=>compareChange(scheduleStamp(b),scheduleStamp(a))||String(a.id).localeCompare(String(b.id)))[0];
+  const merged={...main,...(rows.some(r=>Object.hasOwn(r,'reminderTime'))?{reminderTime:reminder.reminderTime||'',reminderTimeZone:reminder.reminderTimeZone||''}:{}),startDate:oldest.startDate,dailyTargets:{},checks:[...new Set(rows.flatMap(r=>r.checks||[]))].sort(),completionChanges:mergeChangeMaps(rows,'completionChanges'),occurrenceChanges:mergeChangeMaps(rows,'occurrenceChanges')};
   // Equivalent histories have the same baseline target and later changes;
   // the oldest row supplies the original baseline and retains early progress.
   merged.dailyTargets={...oldest.dailyTargets};
@@ -165,7 +167,7 @@ export function ritualActivityGroup(habits,id,today=localToday()){
 // A tracked schedule edit is atomic: old whole-record merges must not mix
 // fields from different versions of the same recurring schedule.
 const scheduleStamp=r=>({updatedAt:r.scheduleUpdatedAt,deviceId:r.scheduleDeviceId});
-const scheduleKeys=['title','frequency','intervalDays','days','startDate','preferredTime','weeklyGoal','scheduleUpdatedAt','scheduleDeviceId'];
+const scheduleKeys=['title','frequency','intervalDays','days','startDate','preferredTime','weeklyGoal','reminderTime','reminderTimeZone','scheduleUpdatedAt','scheduleDeviceId'];
 function latestChoice(rows,family){
  return rows.map(r=>r.activityChoice).filter(c=>c?.family===family&&c.preferredId).sort((a,b)=>compareChange(b,a)||String(b.preferredId).localeCompare(String(a.preferredId)))[0];
 }
@@ -260,6 +262,52 @@ export function preserveRitualPresence(merged,base,local,remote){
  for(const family of ['gym','drink water']){
   const choice=latestChoice([...result,...lists.flat()],family);
   if(choice)for(let i=0;i<result.length;i++)if(activityFamily(result[i])===family)result[i]={...result[i],activityChoice:structuredClone(choice)};
+ }
+ return result;
+}
+
+// Delivery records are derived, never stored as another calendar entry. Stable
+// series IDs retain dismissal/completion semantics and can be cancelled by the
+// existing delivery controller on edits, completion or deletion.
+export function projectRitualReminders(habits=[],today=localToday()){
+ const result=[];
+ if(!validDate(today))return result;
+ for(const ritual of activeRituals(habits,today)){
+  const time=ritual.reminderTime,zone=ritual.reminderTimeZone;
+  if(!/^[A-Za-z0-9_-]{1,90}$/.test(ritual.id||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time||'')||typeof zone!=='string'||!zone)continue;
+  const validDay=d=>validDate(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+  const start=validDay(ritual.startDate)?ritual.startDate:'1970-01-01';
+  let checkZone;
+  try{checkZone=new Intl.DateTimeFormat('en',{timeZone:zone}).resolvedOptions().timeZone;}catch{continue;}
+  if(!checkZone)continue;
+  const evidence=new Set([...(ritual.checks||[]),...Object.keys(ritual.completionChanges||{}),...Object.keys(ritual.occurrenceChanges||{}).map(k=>k.slice(0,10))]);
+  const exdates=[...evidence].filter(day=>validDay(day)&&day>=addDays(today,-3)&&isComplete(ritual,day)).sort().slice(-600);
+  const title=String(ritual.title||'').trim().slice(0,200);
+  if(!title)continue;
+  const push=(suffix,date,repeat='none')=>{
+   if(reminderInstant(date,time,zone)===null)return;
+   result.push({id:'ritual_'+ritual.id+'_'+suffix,title,date,lastDate:date,time,repeat,source:'notebook-reminder',reminder:'0',reminderTimeZone:zone,reminderEnabled:true,exdates});
+  };
+  const daily=!['weekdays','weekends','custom','interval'].includes(ritual.frequency)||ritual.frequency==='interval'&&ritualInterval(ritual)===1;
+  const weekly=ritual.frequency==='interval'&&ritualInterval(ritual)===7;
+  if(daily){let day=start;for(let n=0;n<2&&reminderInstant(day,time,zone)===null;n++)day=addDays(day,1);push('daily',day,'daily');continue;}
+  if(weekly||['weekdays','weekends','custom'].includes(ritual.frequency)){
+   for(let weekday=0;weekday<7;weekday++){
+    let day=addDays(start,weekday);
+    if(!isScheduled(ritual,day))continue;
+    if(reminderInstant(day,time,zone)===null)day=addDays(day,7);
+    push('weekly_'+new Date(day+'T12:00:00').getDay(),day,'weekly');
+   }
+   continue;
+  }
+  // The existing provider supports daily/weekly recurrence, but not an
+  // arbitrary N-day period. Project thirty-one days from today without
+  // inventing care/task records or requesting a new server schema.
+  const limitDay=addDays(today,31),interval=ritualInterval(ritual);
+  // Keep at least the first future occurrence even for a long interval or
+  // future start date. Further days are replenished during normal app use.
+  let occurrence=start>today?start:addDays(today,(interval-((Date.parse(today+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000)%interval)%interval);
+  for(let n=0;n<32&&(occurrence<=limitDay||n===0);n++,occurrence=addDays(occurrence,interval))if(isScheduled(ritual,occurrence)&&!isComplete(ritual,occurrence))push(occurrence,occurrence);
  }
  return result;
 }

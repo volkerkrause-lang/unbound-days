@@ -21,9 +21,9 @@ try{
    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(t){this.text=t}}});
   },{key,seed});
   await page.goto(origin);await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();await page.locator('.day-spread').waitFor();
-  const state=()=>page.evaluate(()=>({countdowns:document.querySelector('.day-countdown-strip')?.open,plant:document.querySelector('.calendar-verdant-day')?.open,plantPref:localStorage.getItem('unbound-days-v1-plant-care-day-expanded'),tasks:document.querySelector('#day-task-list')?.hidden,reminders:document.querySelector('#day-reminder-list')?.hidden,agenda:document.querySelector('#day-agenda-content')?.hidden}));
+  const state=()=>page.evaluate(()=>({countdowns:document.querySelector('.day-countdown-strip')?.open,plants:document.querySelectorAll('#day-task-list [data-verdant-task-row]').length,tasks:document.querySelector('#day-task-list')?.hidden,reminders:document.querySelector('#day-reminder-list')?.hidden,agenda:document.querySelector('#day-agenda-content')?.hidden}));
   const before=await state();
-  assert.ok(await page.evaluate(()=>{const q=s=>document.querySelector(s),before=(a,b)=>Boolean(q(a).compareDocumentPosition(q(b))&Node.DOCUMENT_POSITION_FOLLOWING);return before(".day-countdown-strip",".priorities")&&before(".day-meal-section",".calendar-verdant-day")&&before(".calendar-verdant-day",".day-ink-section");}));assert.equal(before.plant,false);assert.equal(before.countdowns,false);
+  assert.ok(await page.evaluate(()=>{const q=s=>document.querySelector(s),before=(a,b)=>Boolean(q(a).compareDocumentPosition(q(b))&Node.DOCUMENT_POSITION_FOLLOWING);return before(".day-countdown-strip",".priorities")&&Boolean(q('#day-task-list [data-verdant-task-row]'))&&before(".day-task-section",".day-meal-section")&&!q('.calendar-verdant-day');}));assert.ok(before.plants>0);assert.equal(before.tasks,false);assert.equal(before.countdowns,false);
   const panel=page.locator('.feature-help-panel');
   for(const [id,title,exact] of cases){
    const icon=page.locator('[data-feature-help="'+id+'"]');assert.equal(await icon.count(),1,id);
@@ -37,7 +37,7 @@ try{
   }
   // All three primary Add controls stay aligned and do not overflow.
   const buttonRects=await page.locator('.day-action-heading>.day-add-action:visible').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,right:r.right,width:r.width,height:r.height,viewport:innerWidth};}));
-  assert.ok(buttonRects.length>=3);assert.ok(Math.max(...buttonRects.map(r=>r.right))-Math.min(...buttonRects.map(r=>r.right))<=2,JSON.stringify(buttonRects));
+  assert.ok(buttonRects.length>=2);assert.ok(Math.max(...buttonRects.map(r=>r.right))-Math.min(...buttonRects.map(r=>r.right))<=2,JSON.stringify(buttonRects));
   assert.ok(buttonRects.every(r=>r.right<=r.viewport+1));
   assert.deepEqual(errors,[]);console.log(w,h,'five exact explanations, real recorded playback, closure and unchanged section state passed');await page.close();
  }

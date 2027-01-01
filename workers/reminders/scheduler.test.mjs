@@ -186,3 +186,13 @@ test('scheduler maintenance uses additive partial time indexes, bounds stale cla
  for(let i=100;i<103;i++)assert.equal(status('expired-'+i),undefined);
  assert.equal(sql.prepare("SELECT count(*) AS n FROM push_deliveries WHERE reminder_id LIKE 'fresh-%'").get().n,1000);
 });
+
+test('linked task push carries only a safe local target even when lock-screen text is hidden',async()=>{
+ const e=fixture();
+ await api(e,{action:'register',deviceId:'device',preferences:{...preferences,details:false},subscription:sub(1)});
+ await api(e,{action:'schedule',baseRevision:0,reminder:{...record,id:'task_test-id',repeat:'none'}});
+ const messages=[];
+ await runScheduler(e,{now,send:async(_sub,message)=>{messages.push(message);return 201}});
+ assert.equal(messages.length,1);assert.equal(messages[0].task,'test-id');
+ assert.equal(messages[0].body,'Something to remember.');
+});

@@ -691,3 +691,7 @@
 .verdant .vd-task-line{width:100%;min-width:0}
 .verdant .vd-task-text{flex:1;overflow-wrap:break-word;word-break:normal}
 .verdant .vd-task-actions{justify-content:flex-start}
+
+.verdant .vd-care-setting .vd-care-reminder{display:flex;grid-column:1/-1;justify-content:flex-end;color:#52694c;gap:.35rem;flex-wrap:wrap}.verdant .vd-care-reminder input[type=time]{width:auto;min-width:7rem;max-width:100%;padding:.3rem;font-size:.82rem}
+
+.verdant .vd-care-reminder .vd-btn{font-size:.78rem;min-height:30px;padding:.25rem .5rem}

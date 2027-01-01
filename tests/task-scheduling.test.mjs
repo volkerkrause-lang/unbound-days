@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {taskQuickDate,taskReminderFromInput,projectTaskReminders} from '../task-scheduling.js';
+test('quick dates are real local dates or unscheduled',()=>{
+ assert.equal(taskQuickDate('today','2027-01-01'),'2027-01-01');
+ assert.equal(taskQuickDate('tomorrow','2027-01-01'),'2027-01-02');
+ assert.equal(taskQuickDate('week','2027-01-01'),'2027-01-03');
+ assert.equal(taskQuickDate('next','2027-01-01'),'2027-01-04');
+ assert.equal(taskQuickDate('someday','2027-01-01'),'');
+});
+test('task reminder is validated and retains its IANA zone',()=>{
+ assert.equal(taskReminderFromInput('','', '', '', 'Europe/London'),null);
+ assert.throws(()=>taskReminderFromInput('5','', '2027-01-01','', 'Europe/London'));
+ assert.throws(()=>taskReminderFromInput('custom','-1','2027-01-01','10:00','Europe/London'));
+ assert.throws(()=>taskReminderFromInput('0','','2027-03-28','01:30','Europe/London'));
+ assert.deepEqual(taskReminderFromInput('custom','75','2027-01-01','10:00','Europe/London'),{minutes:75,zone:'Europe/London'});
+});
+test('projection uses stable ID and handles midnight, edits, completion/deletion and DST',()=>{
+ const task={id:'abc',title:'Example',date:'2027-01-02',time:'00:15',taskReminder:{minutes:30,zone:'Europe/London'}};
+ const [r]=projectTaskReminders([task]);assert.equal(r.id,'task_abc');assert.equal(r.date,'2027-01-01');assert.equal(r.time,'23:45');
+ assert.equal(projectTaskReminders([{...task,time:'01:00'}])[0].id,r.id);
+ for(const patch of [{done:true},{archived:true},{deleted:true},{taskReminder:null},{date:''}])assert.deepEqual(projectTaskReminders([{...task,...patch}]),[]);
+ const [spring]=projectTaskReminders([{...task,date:'2027-03-28',time:'02:15'}]);assert.equal(spring.time,'00:45');
+ const [autumn]=projectTaskReminders([{...task,date:'2027-10-31',time:'02:15'}]);assert.equal(autumn.reminderTimeZone,'UTC');assert.equal(autumn.time,'01:45');
+ assert.equal(task.time,'00:15');
+});

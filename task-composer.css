@@ -1,0 +1,33 @@
+.unified-task-form{display:grid;gap:14px;max-width:520px;margin:auto;color:var(--ink,#313a41)}
+.unified-task-form label{display:grid;gap:5px;font-size:.8rem;font-weight:600;min-width:0}
+.unified-task-title input{font-size:1.16rem;font-weight:600;padding:13px 12px;min-height:48px;width:100%;box-sizing:border-box}
+.unified-task-section-label{display:block;font-weight:650;font-size:.82rem;margin-bottom:8px}
+.unified-task-when{border:1px solid #d5ded7;background:#f6faf7;border-radius:13px;padding:12px}
+.unified-task-quick-dates{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.unified-task-quick-dates button{flex:1 1 auto;border:1px solid #dae3dc;border-radius:20px;background:white;color:#375347;padding:7px 10px;white-space:nowrap;font-size:.77rem;min-height:34px}
+.unified-task-quick-dates button[aria-pressed=true]{background:#315e4d;color:white;border-color:#315e4d}
+.unified-task-when-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.unified-task-when-fields input{min-width:0;width:100%;box-sizing:border-box}
+.unified-task-when-fields label>span{display:flex;align-items:center;gap:4px}
+.unified-task-form svg,.task-clock-meta svg,.task-bell-mark svg{width:18px;height:18px;flex:none;vertical-align:middle}
+.unified-task-time{display:flex;align-items:center;gap:5px;min-width:0}
+.unified-task-time button{display:grid;place-items:center;padding:8px;min-width:36px;min-height:38px;border:1px solid #adcbba;border-radius:9px;background:#e2efe8;color:#356450}
+.unified-task-details{border:1px solid #dddcd2;border-radius:12px;padding:0 12px;background:#fffefa}
+.unified-task-details summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;padding:11px 0;font-weight:650;list-style:none}
+.unified-task-details summary::-webkit-details-marker{display:none}
+.unified-task-details summary:after{content:'+';font-weight:500;color:#69756c;font-size:1.1rem}
+.unified-task-details[open] summary:after{content:'−'}
+.unified-task-details summary span{display:flex;gap:6px;align-items:center}
+.unified-task-details summary small{margin-left:auto;font-size:.74rem;color:#69756c;font-weight:500}
+.unified-task-details[open]{padding-bottom:12px}
+.unified-task-details label+label{margin-top:10px}
+.unified-task-details label[hidden]{display:none!important}
+.unified-task-children{display:grid;gap:4px;margin:8px 0;font-size:.8rem}
+.unified-task-footer{margin-top:0;gap:8px;flex-wrap:wrap}
+.unified-day-task-row .task-name{min-width:0;overflow-wrap:anywhere}
+.unified-day-task-row .task-clock-meta{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:.75rem}
+.unified-day-task-row .task-clock-meta svg,.task-bell-mark svg{width:14px;height:14px}
+.task-bell-mark{color:#916a24;display:inline-flex;align-items:center}
+.task-structure-mark{font-size:.75em;color:#657b72;white-space:nowrap}
+@media(max-width:420px){.unified-task-form{gap:11px}.unified-task-when{padding:9px}.unified-task-quick-dates{gap:4px}.unified-task-quick-dates button{font-size:.72rem;padding:6px 8px}.unified-task-when-fields{gap:6px}.unified-task-time button{min-width:30px;padding:6px}.unified-task-details{padding-inline:9px}}
+@media(min-width:651px){#app .todo-view .task-entry-split{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -19,34 +19,15 @@ try{
   });
   await page.goto(url);await page.locator('[data-action="open"]').click();
   await page.locator('.section-tabs [data-section="tasks"]').click();
-  const form=page.locator('#task-quick'),date=form.locator('[name="date"]'),schedule=form.getByLabel('Schedule task');
-  assert.match(await schedule.evaluate(el=>getComputedStyle(el).fontFamily),/^Caveat/);
-  const titleSize=await form.getByLabel('New task title').evaluate(el=>getComputedStyle(el).fontSize);
-  for(const selector of ['.task-quick-schedule label','[name="schedule"]','[name="date"]']){
-   assert.equal(await form.locator(selector).first().evaluate(el=>getComputedStyle(el).fontSize),titleSize);
-  }
-  if(width<=650)assert.ok(await schedule.evaluate(el=>el.getBoundingClientRect().height>=44));
+  const form=page.locator('#task-quick'),composer=page.locator('#task-form');
   const list=id=>page.locator(`.task-ribbon[data-tlist="${id}"]`).click();
-  const cases=[
-   ['local','No calendar date','',''],
-   ['local','Task for today','today','2026-12-31'],
-   ['this-week','Task for tomorrow','tomorrow','2027-01-01'],
-   ['gt:shop','Task on chosen date','custom','2027-01-02']
-  ];
+  const cases=[['local','No calendar date','someday',''],['local','Task for today','today','2026-12-31'],['this-week','Task for tomorrow','tomorrow','2027-01-01'],['gt:shop','Task on chosen date','custom','2027-01-02']];
   for(const [id,title,mode,day] of cases){
-   await list(id);assert.equal(await schedule.inputValue(),'');
-   assert.equal(await date.isVisible(),false);
-   await form.getByLabel('New task title').fill(title);
-   if(mode)await schedule.selectOption(mode);
-   if(mode==='custom'){
-    assert.equal(await date.isVisible(),true);
-    assert.match(await date.evaluate(el=>getComputedStyle(el).fontFamily),/^Caveat/);
-    await form.getByRole('button',{name:'Add task'}).click();
-    assert.equal(await date.evaluate(input=>input.validity.valueMissing),true);
-    assert.equal(await page.getByRole('button',{name:'Edit '+title,exact:true}).count(),0);
-    await date.fill(day);
-   }
-   await form.getByRole('button',{name:'Add task'}).click();
+   await list(id);await form.getByLabel('New task title').fill(title);
+   await form.getByRole('button',{name:'Add task'}).click();await composer.waitFor();
+   if(mode==='custom')await composer.locator('[name=date]').fill(day);else await composer.locator('[data-unified-task-date="'+mode+'"]').click();
+   assert.equal(await composer.locator('[name=date]').inputValue(),day);
+   await composer.locator('[type=submit]').click();await composer.waitFor({state:'hidden'});
    await page.getByRole('button',{name:'Edit '+title,exact:true}).waitFor();
   }
   const rows=await page.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks);

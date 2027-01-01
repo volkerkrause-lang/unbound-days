@@ -24,22 +24,21 @@ try {
   const quick=page.locator('#task-quick');
   for(const [title,schedule,day] of [['Today fixture','today','2026-12-19'],['Tomorrow fixture','tomorrow','2026-12-20'],['Custom fixture','custom','2026-12-21'],['No-date fixture','','']]){
    await quick.getByRole('textbox',{name:'New task title'}).fill(title);
-   await quick.getByLabel('Schedule task').selectOption(schedule);
-   if(schedule==='custom')await quick.locator('[name="date"]').fill(day);
    await quick.getByRole('button',{name:'Add task',exact:true}).click();
+   const composer=page.locator('#task-form');await composer.waitFor();
+   if(schedule==='custom')await composer.locator('[name=date]').fill(day);else await composer.locator('[data-unified-task-date="'+(schedule||'someday')+'"]').click();
+   await composer.locator('[type=submit]').click();await composer.waitFor({state:'hidden'});
    const matches=(await read()).tasks.filter(t=>t.title===title);
    assert.equal(matches.length,1);
    assert.equal(matches[0].date,day);
    assert.equal(matches[0].listId,'projects');
   }
-  await page.getByRole('textbox',{name:'Reminder title'}).fill('Sunday reminder');
-  await page.getByRole('button',{name:'Add reminder',exact:true}).click();
-  const reminder=page.locator('#task-reminder-form');
-  await reminder.getByRole('button',{name:'Tomorrow',exact:true}).click();
+  await quick.getByRole('textbox',{name:'New task title'}).fill('Sunday reminder');await quick.getByRole('button',{name:'Add task',exact:true}).click();
+  const reminder=page.locator('#task-form');await reminder.locator('[data-unified-task-date=tomorrow]').click();
   assert.equal(await reminder.locator('[name=date]').inputValue(),'2026-12-20');
   await reminder.locator('[name=time]').fill('11:00');
-  await reminder.getByRole('button',{name:'Set reminder',exact:true}).click();
-  await reminder.waitFor({state:'hidden'});
+  await reminder.locator('details').first().locator('summary').click();await reminder.locator('[name=taskReminderChoice]').selectOption('0');await reminder.locator('[type=submit]').click();await reminder.waitFor({state:'hidden'});
+  assert.equal((await read()).tasks.find(t=>t.title==='Sunday reminder').taskReminder.minutes,0);assert.equal((await read()).events.filter(e=>e.title==='Sunday reminder').length,0);
   await page.getByRole('textbox',{name:'New ritual name'}).fill('Weekday reading');
   await page.getByRole('button',{name:'Add Ritual',exact:true}).click();
   const ritual=page.locator('#ritual-form');
@@ -56,7 +55,7 @@ try {
   assert.equal((await read()).tasks.find(t=>t.title==='Today fixture').done,true);
   await page.locator('[data-action=next]:visible').first().click();
   await day.getByRole('button',{name:'Tomorrow fixture',exact:true}).waitFor();
-  await day.locator('.calendar-reminder-row').getByRole('button',{name:'Sunday reminder',exact:true}).waitFor();
+  await day.locator('.task-row').getByRole('button',{name:'Sunday reminder',exact:true}).waitFor();
   assert.equal(await day.getByRole('button',{name:'Weekday reading',exact:true}).count(),0);
   await page.locator('[data-action=next]:visible').first().click();
   await day.getByRole('button',{name:'Custom fixture',exact:true}).waitFor();
@@ -68,14 +67,14 @@ try {
   assert.equal(await page.getByRole('button',{name:'Complete Weekday reading for 2026-12-22',exact:true}).getAttribute('aria-pressed'),'false');
   await view('month').click();
   const sunday=page.locator('[data-day-cell="2026-12-20"]');
-  await sunday.locator('[data-edit-event]').filter({hasText:'Sunday reminder'}).waitFor();
+  assert.match(await sunday.locator('.more-count').innerText(),/\+1 more/);
   await sunday.locator('[data-edit-task]').filter({hasText:'Tomorrow fixture'}).waitFor();
   await page.locator('[data-month-rituals]').check();
   await page.getByRole('button',{name:'1 ritual on 21 December',exact:true}).click();
   await day.getByRole('button',{name:'Uncheck Weekday reading for 2026-12-21',exact:true}).waitFor();
   const saved=await read();
-  assert.equal(saved.events.length,1,'only the reminder is a calendar entry; no task or ritual copies');
-  assert.equal(saved.events[0].date,'2026-12-20');
+  assert.equal(saved.events.length,0,'no separate calendar copies of tasks, linked reminders or rituals');
+  assert.equal(saved.tasks.find(t=>t.title==='Sunday reminder').date,'2026-12-20');
   assert.equal(saved.habits.length,1);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('[data-action="open"]').click();

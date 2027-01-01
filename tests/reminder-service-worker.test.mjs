@@ -14,4 +14,9 @@ test('actual service worker receives push and opens only a validated Ringbound d
  let closed=false;handlers.notificationclick({notification:{data:notifications[0].options.data,close:()=>{closed=true}},waitUntil:p=>event.promise=p});await event.promise;
  assert.equal(closed,true);assert.deepEqual(opened,[scope+'?reminderDay=2027-01-02']);
  handlers.push(event({kind:'ringbound-reminder',tag:'bad',day:'2027-02-30',body:'Ignore'}));assert.equal(notifications.length,1);
+ handlers.push(event({kind:'ringbound-reminder',tag:'task123',day:'2027-01-02',task:'task-id',body:'Synthetic task'}));await event.promise;
+ handlers.notificationclick({notification:{data:notifications[1].options.data,close(){}},waitUntil:p=>event.promise=p});await event.promise;
+ assert.equal(opened.at(-1),scope+'?reminderDay=2027-01-02#ringboundTask=task-id');
+ handlers.push(event({kind:'ringbound-reminder',tag:'task124',day:'2027-01-02',task:'https://evil.test'}));await event.promise;
+ assert.equal(notifications[2].options.data.task,undefined);
 });

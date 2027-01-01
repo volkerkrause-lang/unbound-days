@@ -47,10 +47,10 @@ try{
   if(width<=650){assert.equal(info.heading,'none','No Quick add heading');const gap=await page.evaluate(()=>document.querySelector('.task-entry-panel').getBoundingClientRect().top-document.querySelector('.task-list-strip').getBoundingClientRect().bottom);assert.ok(gap>=-1&&gap<=10,'No unused writing toolbar gap: '+gap);for(const f of info.forms){assert.ok(f.button.bottom<=height-12&&f.field.bottom<=height-12,JSON.stringify(info));assert.ok(f.button.x>=0&&f.button.right<=width);}}
   assert.ok(info.scrollWidth<=width+1);
   if(width<=650){
-   const field=page.locator('#reminder-quick input[name=title]');
-   await field.tap();await page.locator('#reminder-quick .shared-write-tools:visible').waitFor();
+   const field=page.locator('#task-quick input[name=title]');
+   await field.tap();await page.locator('#task-quick .shared-write-tools:visible').waitFor();
    assert.ok(await field.evaluate(el=>document.activeElement===el),'First touch keeps the intended input focused');
-   assert.equal(await page.locator('#task-reminder-form').count(),0,'Opening the writing row does not submit any form');
+   assert.equal(await page.locator('#task-form').count(),0,'Opening the writing row does not submit any form');
    await field.fill('Synthetic touch input');
    await page.getByRole('heading',{name:'To-Do List',exact:true}).tap();
    assert.equal(await page.locator('.shared-write-tools:visible').count(),0);
@@ -59,7 +59,7 @@ try{
    assert.ok(gap<=10,'Empty slot collapses again: '+gap);
   }
 
-  console.log(width+'x'+height+' three add controls visible '+JSON.stringify(info.forms.map(f=>[f.id,Math.round(f.form.bottom)])));
+  console.log(width+'x'+height+' two creation controls visible '+JSON.stringify(info.forms.map(f=>[f.id,Math.round(f.form.bottom)])));
   await page.locator('.section-tabs [data-section=calendar]').click();
   for(const mode of ['open','close']){
    await page.locator('[data-action='+mode+'-day-ritual]').click();

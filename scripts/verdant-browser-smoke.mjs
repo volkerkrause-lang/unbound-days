@@ -123,11 +123,12 @@ try{
   await vd.locator(`.vd-plant-link[data-vd-action=open-plant][data-vd-id="${planted.id}"]`).click();assert.notEqual(await vd.locator(`[data-vd-fold="plant-${planted.id}-journal"]`).getAttribute('open'),null,'journal preference restored');await vd.getByText('New leaf today',{exact:true}).waitFor();assert.equal((await read(page)).entries.sentinel,'keep me');
   await page.locator('.section-tabs [data-section=calendar]').click();
   const daySwitch=page.locator('.view-switch [data-view=day]');if(await daySwitch.isVisible())await daySwitch.click();
-  const calendar=page.locator('[data-garden-calendar-panel]');await calendar.waitFor();
-  assert.equal(await calendar.getAttribute('open'),null,'care defaults collapsed');
-  await calendar.locator(':scope > summary').click();assert.notEqual(await calendar.getAttribute('open'),null);
-  await calendar.locator(':scope > summary').click();assert.equal(await calendar.getAttribute('open'),null);
-  await calendar.locator(':scope > summary').click();await calendar.locator('[data-verdant-plant-review] > summary').first().click();await calendar.locator('[data-verdant-open]').first().click();await vd.locator('.vd-plant-profile').waitFor();
+  const calendar=page.locator('#day-task-list');await calendar.locator('[data-verdant-task-row]').first().waitFor();
+  assert.equal(await calendar.isVisible(),true,'plant checks make Things to do visible');
+  assert.equal(await page.locator('[data-garden-calendar-panel]').count(),0,'plant care is not a separate section');
+  await page.locator('[data-action=toggle-day-tasks]').click();assert.equal(await calendar.isVisible(),false);
+  await page.locator('[data-action=toggle-day-tasks]').click();assert.equal(await calendar.isVisible(),true);
+  await calendar.locator('[data-verdant-open]').first().click();await vd.locator('.vd-plant-profile').waitFor();
   assert.deepEqual(errors,[]);console.log(width+'px Plant by Plant photo, sample, AI import, care, snooze, journal, reload and existing data passed');await page.close();
  }
 }finally{await browser.close()}

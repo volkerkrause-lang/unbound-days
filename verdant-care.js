@@ -1,3 +1,4 @@
+import {reminderInstant} from './calendar.js?v=0.4.529';
 // A date-only, local-first planner. These are prompts to inspect a plant, not
 // prescriptions to water/fertilise: plant condition always takes priority.
 const DAY_MS = 86400000;
@@ -71,11 +72,19 @@ export function carePlan(plant = {}) {
   return plan.filter(t=>plant.careSettings?.[t.kind]?.enabled!==false&&!(t.kind==='mist'&&Number(plant.careSettings?.mist?.interval)===0));
 }
 
+export function plantCareReminder(plant,kind){
+  const pref=plant.careSettings?.[kind],time=pref?.reminderTime,zone=pref?.reminderTimeZone;
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time||'')||typeof zone!=='string'||!zone)return {};
+  try{new Intl.DateTimeFormat('en',{timeZone:zone});}catch{return {};}
+  return {reminderTime:time,reminderTimeZone:zone};
+}
+
 export function plantTasks(plant, today = new Date()) {
   const current = dateKey(today);
   const created = plant.createdDate || current;
   return carePlan(plant).map(task => ({
     ...task,
+    ...plantCareReminder(plant,task.kind),
     due: plant.dueOverrides?.[task.kind] ||
       (plant.lastCare?.[task.kind] ? plusDays(plant.lastCare[task.kind],task.interval) : plant.staggerInitialCare&&task.kind!=='water'?plusDays(created,task.interval):dateKey(created)),
   })).sort((a,b)=>a.due.localeCompare(b.due));
@@ -133,4 +142,25 @@ export function projectVerdantCalendar(entries, today = new Date()) {
     }
   }
   return byDay;
+}
+
+// Each enabled plant care check contributes only its currently pending date.
+// A completion/snooze changes that date in the plant history; no ordinary
+// task or appointment is generated and no future cycle is assumed.
+export function projectVerdantReminders(entries,today=new Date()){
+ const result=[];
+ for(const [key,value] of Object.entries(entries||{})){
+  if(!key.startsWith('verdant:plant:'))continue;
+  try{
+   const plant=JSON.parse(value);
+   if(!plant||plant.sample||plant.isSample||plant.archived||!plant.name||!plant.profile||
+      !/^[A-Za-z0-9_-]{1,90}$/.test(plant.id||'')||plant.id.startsWith('verdant-sample-')||key!=='verdant:plant:'+plant.id)continue;
+   for(const task of plantTasks(plant,today)){
+    const id='plant_'+plant.id+'_'+task.kind;
+    if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)||!task.reminderTime||reminderInstant(task.due,task.reminderTime,task.reminderTimeZone)===null)continue;
+    result.push({id,title:(task.label+' · '+plant.name).slice(0,200),date:task.due,lastDate:task.due,time:task.reminderTime,repeat:'none',source:'notebook-reminder',reminder:'0',reminderTimeZone:task.reminderTimeZone,reminderEnabled:true});
+   }
+  }catch{}
+ }
+ return result;
 }

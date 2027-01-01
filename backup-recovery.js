@@ -1,5 +1,5 @@
-import {sameNotebookValue} from './sync.js?v=0.4.528';
-import {cloudContent,storedContent} from './account-sync.js?v=0.4.528';
+import {sameNotebookValue} from './sync.js?v=0.4.529';
+import {cloudContent,storedContent} from './account-sync.js?v=0.4.529';
 
 export const RECOVERY_FORMAT='unbound-days-recovery-v3';
 export const AUTO_IDLE_MS=20_000,AUTO_INTERVAL_MS=300_000;

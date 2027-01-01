@@ -14,13 +14,13 @@ try{
   await page.goto(url);await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();
   const check=async()=>{const m=await page.evaluate(()=>{
     const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
-    const buttons=['.day-add-ritual','.day-task-heading>.text-action','.day-add-reminder'].map(s=>{const e=document.querySelector(s);return{...rect(e),background:getComputedStyle(e).backgroundImage,card:getComputedStyle(e.closest('section')).backgroundColor};});
+    const buttons=['.day-add-ritual','.day-task-heading>.text-action'].map(s=>{const e=document.querySelector(s);return{...rect(e),background:getComputedStyle(e).backgroundImage,card:getComputedStyle(e.closest('section')).backgroundColor};});
     const first=document.querySelector('.daily-rituals header.day-action-heading'),progress=first.querySelector('.ritual-insights-button'),count=first.querySelector('.ritual-count'),label=first.querySelector('strong');
     const bell=document.querySelector('.day-reminder-heading .day-heading-icon'),bellSvg=bell.querySelector('svg'),reminderHeading=bell.closest('h2'),reminderCount=document.querySelector('.day-reminder-heading .day-task-count');
     return{buttons,progress:rect(progress),count:rect(count),label:rect(label),header:rect(first),innerWidth,scrollWidth:document.documentElement.scrollWidth,reminderBorder:getComputedStyle(reminderHeading).borderBottomWidth,bell:rect(bell),bellSvg:rect(bellSvg),bellHidden:bell.getAttribute('aria-hidden'),reminderHeading:rect(reminderHeading),reminderCount:rect(reminderCount)};
    });
    assert.equal(new Set(m.buttons.map(v=>v.w+'x'+v.h)).size,1,JSON.stringify(m));
-   assert.equal(new Set(m.buttons.map(v=>v.background)).size,3);assert.equal(new Set(m.buttons.map(v=>v.card)).size,1);
+   assert.equal(new Set(m.buttons.map(v=>v.background)).size,2);assert.equal(new Set(m.buttons.map(v=>v.card)).size,1);
    assert.ok(Math.max(...m.buttons.map(x=>x.right))-Math.min(...m.buttons.map(x=>x.right))<=1,JSON.stringify(m));
    assert.ok(m.buttons.every(x=>x.x>=0&&x.right<=m.innerWidth+1),JSON.stringify(m));
    assert.ok(m.progress.w>=24&&m.progress.w<=30,JSON.stringify(m));
@@ -28,7 +28,7 @@ try{
    assert.ok(m.progress.right<=m.buttons[0].x,JSON.stringify(m));
    assert.ok(m.scrollWidth<=m.innerWidth+1,JSON.stringify(m));assert.equal(m.reminderBorder,'0px');
    assert.ok(m.bell.w>=20&&m.bell.w<=22&&m.bell.h===m.bell.w&&m.bellSvg.w>=14,JSON.stringify(m));assert.equal(m.bellHidden,'true');
-   assert.ok(m.bell.x>=m.reminderHeading.x&&m.bell.right<m.reminderHeading.right&&m.reminderHeading.right<=m.buttons[2].x+1,JSON.stringify(m));
+   assert.ok(m.bell.x>=m.reminderHeading.x&&m.bell.right<m.reminderHeading.right&&m.reminderHeading.right<=m.innerWidth+1,JSON.stringify(m));
    if(width>=360&&width<=600)assert.ok(Math.abs((m.label.y+m.label.h/2)-(m.progress.y+m.progress.h/2))<=2,JSON.stringify(m));
    console.log(width,height,'geometry:',m.buttons.map(x=>[x.w,x.h,x.right]),'progress',m.progress.w,'header',m.header.h);
   };

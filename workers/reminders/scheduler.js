@@ -55,7 +55,7 @@ export async function runScheduler(env,{now=Date.now(),send=sendPush}={}){
    const subscription=await unseal(current.subscription_cipher,secret,job.user_id+'/'+job.device_id);
    const title=pref.details?await unseal(current.title_cipher,secret,job.user_id+'/'+job.reminder_id):'';
    const tag=(await hash(JSON.stringify(ids))).slice(0,32);
-   const message={kind:'ringbound-reminder',title:'Ringbound reminder',body:isTest?'Your Ringbound test reminder':title||'Something to remember.',day:job.occurrence_day,tag};
+   const message={kind:'ringbound-reminder',title:'Ringbound reminder',body:isTest?'Your Ringbound test reminder':title||'Something to remember.',day:job.occurrence_day,tag,...(/^task_[A-Za-z0-9_-]{1,123}$/.test(job.reminder_id)?{task:job.reminder_id.slice(5)}:{})};
    // The async crypto above leaves a window for account purge, edits and
    // device removal. Re-read the exact claim and its current projection before
    // submitting a push. Once the push provider receives it, it cannot be recalled.

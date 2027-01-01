@@ -21,7 +21,7 @@ try{
  await page.locator('.shared-write-tools:visible [data-action="dictate"]').click();assert.match(await field.inputValue(),/Dictated test/);
  await field.blur();assert.equal(await page.locator('.shared-write-tools:visible').count(),1);await page.locator('.book-head').click();assert.equal(await page.locator('.shared-write-tools:visible').count(),0);
  await page.locator('[data-section="tasks"]').first().click();
- for(const type of ['task','reminder','ritual']){
+ for(const type of ['task','ritual']){
   const toggle=page.locator(`[data-task-panel="${type}"][aria-expanded="false"]`);if(await toggle.isVisible())await toggle.click();
  }
  // The empty mobile toolbar slot is collapsed. Opening it once must not
@@ -29,7 +29,7 @@ try{
  const cards=page.locator('.task-entry-split');
  const cardGeometry=()=>cards.evaluate(el=>{const base=el.getBoundingClientRect();return [...el.querySelectorAll('form')].map(f=>{const r=f.getBoundingClientRect(),i=f.querySelector('input[name=title]').getBoundingClientRect();return [f.id,r.x-base.x,r.y-base.y,r.width,r.height,i.x-r.x,i.y-r.y,i.width].map(v=>typeof v==='number'?Math.round(v*10)/10:v);});});
  const baseline=await cardGeometry();let activeGeometry=null;
- for(const type of ['reminder','task','ritual','reminder']){
+ for(const type of ['task','ritual','task']){
   const card=page.locator(`#${type}-quick`),input=card.locator('input[name=title]');await input.click();
   const toolbar=card.locator('.shared-write-tools:visible');await toolbar.waitFor();
   const currentGeometry=await cardGeometry();
@@ -37,7 +37,7 @@ try{
    if(!activeGeometry){activeGeometry=currentGeometry;assert.deepEqual(currentGeometry.map(r=>[r[0],r[1],r[2]-52,...r.slice(3)]),baseline,'Shared slot opens only for active writing');}
    else assert.deepEqual(currentGeometry,activeGeometry,'Switching active fields preserves card positions');
   }else assert.deepEqual(currentGeometry,baseline,`${type} focus preserves all three card and title positions`);
-  assert.equal(await cards.locator(':scope > *').count(),3);
+  assert.equal(await cards.locator(':scope > *').count(),2);
   const box=await toolbar.boundingBox(),field=await input.boundingBox(),panel=await card.boundingBox();
   assert.ok(box.x>=panel.x-1&&box.x+box.width<=panel.x+panel.width+1,`${type} controls stay within card width`);
   assert.ok(box.y+box.height<=field.y+1,`${type} controls stay above the field`);
@@ -49,13 +49,13 @@ try{
   }
   assert.equal(await page.locator('.shared-write-tools:visible').count(),1);
  }
- const reminder=page.locator('#reminder-quick input[name=title]');await reminder.fill('Synthetic reminder');await page.locator('#reminder-quick button[type=submit]').click();
- await page.locator('#task-reminder-form').waitFor();assert.equal(await page.locator('#task-reminder-form input[name=title]').inputValue(),'Synthetic reminder');
- await page.locator('#task-reminder-form [data-action=close-modal]').click();await page.locator('#task-reminder-form').waitFor({state:'hidden'});
+ const reminder=page.locator('#task-quick input[name=title]');await reminder.fill('Synthetic reminder');await page.locator('#task-quick button[type=submit]').click();
+ await page.locator('#task-form').waitFor();assert.equal(await page.locator('#task-form input[name=title]').inputValue(),'Synthetic reminder');
+ await page.locator('#task-form [data-action=close-modal]').click();await page.locator('#task-form').waitFor({state:'hidden'});
  assert.deepEqual(await cardGeometry(),baseline,'closing reminder editor preserves the cards');
  await page.locator('.task-ribbon-scroll').evaluate(el=>{el.scrollLeft=400;el.dispatchEvent(new Event('scroll'));});
  const left=await page.locator('.task-ribbon-scroll').evaluate(el=>el.scrollLeft);
- await page.locator('#task-quick input[name="title"]').fill('Tab persistence check');await page.locator('#task-quick button[type=submit]').click();
+ await page.locator('#task-quick input[name="title"]').fill('Tab persistence check');await page.locator('#task-quick button[type=submit]').click();await page.locator('#task-form [type=submit]').click();await page.locator('#task-form').waitFor({state:'hidden'});
  assert.ok(Math.abs(await page.locator('.task-ribbon-scroll').evaluate(el=>el.scrollLeft)-left)<2);
  await page.screenshot({path:`test-results/refinements-${name}-tasks.png`,fullPage:true});
  await page.locator('[data-section="goals"]').first().click();await page.locator('#planner-catalogue').waitFor();await page.locator('[data-planner-manage]').click();

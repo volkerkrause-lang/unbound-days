@@ -1,0 +1,118 @@
+/* A compact brass-and-sage notebook clock; no external artwork or assets. */
+dialog.rb-task-clock {
+  --rb-clock-green: #465e4c;
+  --rb-clock-sage: #e3ebdf;
+  --rb-clock-brass: #aa9369;
+  --rb-clock-rim: #d9d4c7;
+  width: min(372px, calc(100vw - 18px));
+  max-width: calc(100vw - 18px);
+  max-height: calc(100dvh - 18px);
+  margin: auto;
+  overflow-y:auto;
+  overscroll-behavior: contain;
+  border:1px solid #d9d0be;
+  border-radius:20px;
+  padding:0;
+  background:var(--paper,#fffdf6);
+  color:var(--ink,#313a41);
+  box-shadow:0 14px 48px #252c273b;
+}
+dialog.rb-task-clock::backdrop {
+  backdrop-filter: none;
+  background: #302e263d;
+}
+.rb-clock-main { padding:16px 20px 14px; display:grid; gap:12px; }
+.rb-clock-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.rb-clock-head h2 { margin:0; font:400 21px/1.25 var(--serif,Georgia,serif); }
+.rb-clock-mode {
+  display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--rb-clock-rim);
+  border-radius:50%; background:#ffffff90; color:var(--rb-clock-green);
+}
+.rb-clock-mode svg { width:22px;height:22px; }
+.rb-clock-display {
+  display:flex; align-items:center; justify-content:center; gap:5px; min-height:64px;
+  font:500 43px/1 var(--ui,system-ui,sans-serif); font-variant-numeric:tabular-nums; color:var(--rb-clock-green);
+}
+.rb-clock-part {
+  padding:6px 10px;
+  min-width:62px; min-height:58px; border-radius:13px; color:inherit;
+  border:1px solid transparent; font:inherit;
+}
+.rb-clock-part[aria-pressed="true"] {
+  background:var(--rb-clock-sage); border-color:#c5d3c3;
+}
+.rb-clock-meridiem {font-size:14px; align-self:center; margin-left:5px;}
+.rb-clock-meridiem:empty {display:none;}
+.rb-clock-period {
+  justify-self:center; display:flex; overflow:hidden; padding:3px; gap:2px;
+  border:1px solid var(--rb-clock-rim); border-radius:999px; background:#f4f1e8;
+}
+.rb-clock-period button {
+  min-width:68px; min-height:34px; padding:5px 13px; border-radius:999px;
+  font-size:13px; font-weight:600; color:var(--muted,#626961);
+}
+.rb-clock-period button[aria-pressed="true"] { background:#fff; color:var(--rb-clock-green); box-shadow:0 1px 3px #333b2c24; }
+.rb-clock-dial {
+  position:relative; width: min(100%,310px); aspect-ratio:1;
+  justify-self:center; isolation:isolate; touch-action:none; user-select:none;
+  -webkit-user-select:none;
+  border-radius:50%; background:radial-gradient(circle, #fffdf7 0 33%, #f5f2e8 34% 100%);
+  box-shadow: inset 0 0 0 1px #d9d0be48;
+}
+.rb-clock-orbit,.rb-clock-ring { position:absolute; inset:0; border-radius:50%; pointer-events:none; }
+.rb-clock-orbit { inset:8%; border:1px solid #d8d0bc; }
+.rb-clock-orbit-inner { inset:23%; border-color:#ddd8c9; }
+.rb-clock-hand {
+  position:absolute; left:calc(50% - 1px); bottom:50%; width:2px;
+  background:var(--rb-clock-brass); height:42%; transform-origin:50% 100%;
+  transform:rotate(var(--rb-clock-angle,0deg)); border-radius:2px; pointer-events:none;
+}
+.rb-clock-dial[data-phase="minute"] .rb-clock-hand { height:27%; background:var(--rb-clock-green); }
+.rb-clock-centre { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:9px;height:9px; border-radius:50%; background:#a28a62; box-shadow:0 0 0 4px #fffdf5; pointer-events:none; }
+.rb-clock-number {
+  position:absolute; transform:translate(-50%,-50%); pointer-events:auto;
+  width:14%; height:14%; padding:0; min-width:0; min-height:0;
+  display:grid; place-items:center; background:var(--paper,#fffdf6);
+  border:1px solid transparent; border-radius:50%; color:var(--rb-clock-green);
+  line-height:1; font-weight:550; font-variant-numeric:tabular-nums; font-size:17px;
+}
+.rb-clock-minutes .rb-clock-number { width:12.6%; height:12.6%; font-size:13px; background:#fdfaf1; color:#687063; }
+.rb-clock-number[aria-pressed="true"] { background:var(--rb-clock-sage); border-color:#8eaa91; color:#324e39; }
+.rb-clock-dial[data-phase="hour"] .rb-clock-hours .rb-clock-number[aria-pressed="true"],
+.rb-clock-dial[data-phase="minute"] .rb-clock-minutes .rb-clock-number[aria-pressed="true"] {
+  background:var(--rb-clock-green); border-color:var(--rb-clock-green); color:white;
+}
+.rb-clock-manual[hidden],.rb-clock-dial[hidden]{display:none!important;}
+.rb-clock-manual {
+  display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items:end; gap:11px; margin:14px 0 10px;
+}
+.rb-clock-manual label {display:grid; gap:6px; font-size:13px; color:var(--muted,#626961);}
+.rb-clock-manual input {
+  width:100%; min-width:0; padding:12px; border:1px solid var(--rb-clock-rim); border-radius:10px; background:white;
+  font-size:22px; color:var(--rb-clock-green); text-align:center; font-variant-numeric:tabular-nums;
+}
+.rb-clock-manual > span { padding-bottom:14px; font-size:21px; }
+.rb-clock-footer { display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e9e2d3; padding-top:12px; }
+.rb-clock-footer button{ min-height:44px; padding:9px 22px; border-radius:10px; font-weight:600; font-size:15px; }
+.rb-clock-cancel { color:var(--rb-clock-green); background:#f3f0e7; }
+.rb-clock-set { color:#fff; background:var(--rb-clock-green); }
+@media(max-width:355px){
+  .rb-clock-main{padding:12px 14px;gap:9px}
+  .rb-clock-display{min-height:58px;font-size:36px}
+  .rb-clock-part{min-height:52px;}
+  .rb-clock-number{font-size:15px}
+  .rb-clock-minutes .rb-clock-number{font-size:12px;}
+}
+@media(max-height:530px) and (min-width:570px){
+  dialog.rb-task-clock{width:min(560px,calc(100vw - 18px))}
+  .rb-clock-main:has(.rb-clock-dial:not([hidden])){
+    grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); grid-template-rows:auto auto 1fr auto; align-items:center;
+    column-gap:24px;
+  }
+  .rb-clock-main:has(.rb-clock-dial:not([hidden])) .rb-clock-head {grid-column:1;grid-row:1}
+  .rb-clock-main:has(.rb-clock-dial:not([hidden])) .rb-clock-display {grid-column:1;grid-row:2}
+  .rb-clock-main:has(.rb-clock-dial:not([hidden])) .rb-clock-period {grid-column:1;grid-row:3;align-self:start}
+  .rb-clock-main:has(.rb-clock-dial:not([hidden])) .rb-clock-dial {grid-column:2;grid-row:1/5;max-height:calc(100dvh - 58px)}
+  .rb-clock-main:has(.rb-clock-dial:not([hidden])) .rb-clock-footer {grid-column:1;grid-row:4;flex-wrap:wrap;}
+}

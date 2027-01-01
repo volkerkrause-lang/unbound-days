@@ -1,15 +1,15 @@
-import {writingSelector,isWritingField,isProofreadableField,openWritingReview,prepareOfflineCorrection} from './writing-assistance.js?v=0.4.528';
-import {READING_PROVIDERS,readingLink,validReadingEvent,cleanReadingEvent,makeReadingEvent,sharedReadingDraft} from './reading-room-data.js?v=0.4.528';
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.528';
-import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.528';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.528';
-import { createDayDisclosurePreferences, dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.528';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.528';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.528';
-import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe,recoverableCookbookRecipes} from './cookbook-cloud.js?v=0.4.528';
-import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.528';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.528';
-import {renderBackgroundReminderSettings,createBackgroundReminderController,liveBackgroundReminderMarkup,reminderProjection} from './background-reminders.js?v=0.4.528';
+import {writingSelector,isWritingField,isProofreadableField,openWritingReview,prepareOfflineCorrection} from './writing-assistance.js?v=0.4.529';
+import {READING_PROVIDERS,readingLink,validReadingEvent,cleanReadingEvent,makeReadingEvent,sharedReadingDraft} from './reading-room-data.js?v=0.4.529';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.529';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.529';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.529';
+import { createDayDisclosurePreferences, dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.529';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.529';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.529';
+import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe,recoverableCookbookRecipes} from './cookbook-cloud.js?v=0.4.529';
+import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.529';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.529';
+import {renderBackgroundReminderSettings,createBackgroundReminderController,liveBackgroundReminderMarkup,reminderProjection} from './background-reminders.js?v=0.4.529';
 import {
   plannerTemplates,
   plannerCategories,
@@ -19,17 +19,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.528';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.528';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.528';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.528';
+} from './templates.js?v=0.4.529';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.529';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.529';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.529';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.528';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.528';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.528';
+} from './shared-notes.js?v=0.4.529';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.529';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.529';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -41,7 +41,7 @@ import {
   weatherMatchesCity,
   searchWeatherCity,
   metCalendarForecast,
-} from './calendar-weather.js?v=0.4.528';
+} from './calendar-weather.js?v=0.4.529';
 import {
   newCovers,
   coverById,
@@ -49,22 +49,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.528';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.528';
+} from './cover-library.js?v=0.4.529';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.529';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.528';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.528';
+} from './note-media.js?v=0.4.529';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.529';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.528';
-import { createTaskSync } from './google-tasks.js?v=0.4.528';
+} from './event-colours.js?v=0.4.529';
+import { createTaskSync } from './google-tasks.js?v=0.4.529';
 import {
   lists as taskLists,
   setTaskDone,
@@ -82,18 +82,22 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.528';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.528';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.528';
-import { createTaskView } from './task-view.js?v=0.4.528';
-import { createTaskWidget } from './task-widget.js?v=0.4.528';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.528';
-import * as Accounts from './accounts.js?v=0.4.528';
-import { mountAccounts } from './account-ui.js?v=0.4.528';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.528';
-import * as Gym from './gym.js?v=0.4.528';
-import * as PackGo from './pack-go.js?v=0.4.528';
-import { createMatrix } from './matrix.js?v=0.4.528';
+} from './tasks.js?v=0.4.529';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.529';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.529';
+import {projectRitualReminders} from './rituals.js?v=0.4.529';
+import {projectVerdantReminders} from './verdant-care.js?v=0.4.529';
+import {pickTaskTime} from './task-clock.js?v=0.4.529';
+import {taskQuickDate,taskReminderChoices,taskReminderValue,taskReminderFromInput,projectTaskReminders} from './task-scheduling.js?v=0.4.529';
+import { createTaskView } from './task-view.js?v=0.4.529';
+import { createTaskWidget } from './task-widget.js?v=0.4.529';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.529';
+import * as Accounts from './accounts.js?v=0.4.529';
+import { mountAccounts } from './account-ui.js?v=0.4.529';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.529';
+import * as Gym from './gym.js?v=0.4.529';
+import * as PackGo from './pack-go.js?v=0.4.529';
+import { createMatrix } from './matrix.js?v=0.4.529';
 import {
   dateKey,
   parseDate,
@@ -124,9 +128,9 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.528';
-import * as Google from './google.js?v=0.4.528';
-import {createOwnerProgressView,ownerProgressIcon,ownerProgressOrigin} from './owner-progress.js?v=0.4.528';
+} from './calendar.js?v=0.4.529';
+import * as Google from './google.js?v=0.4.529';
+import {createOwnerProgressView,ownerProgressIcon,ownerProgressOrigin} from './owner-progress.js?v=0.4.529';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -136,21 +140,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.528';
+} from './backup-recovery.js?v=0.4.529';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.528';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.528';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.528';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.528';
-import * as OneDrive from './onedrive.js?v=0.4.528';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.528';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.528';
-import * as Dropbox from './dropbox.js?v=0.4.528';
-import * as Box from './box.js?v=0.4.528';
-import { cloudConfig } from './cloud-config.js?v=0.4.528';
+} from './backup-reminder.js?v=0.4.529';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.529';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.529';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.529';
+import * as OneDrive from './onedrive.js?v=0.4.529';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.529';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.529';
+import * as Dropbox from './dropbox.js?v=0.4.529';
+import * as Box from './box.js?v=0.4.529';
+import { cloudConfig } from './cloud-config.js?v=0.4.529';
 import {
   notebookContent,
   sameNotebookValue,
@@ -161,8 +165,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.528';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.528';
+} from './sync.js?v=0.4.529';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.529';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -184,7 +188,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.528';
+} from './planning-builder.js?v=0.4.529';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -198,7 +202,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.528';
+} from './idea-workspace.js?v=0.4.529';
 import {
   isScheduled,
   isComplete,
@@ -207,7 +211,7 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates, activeRituals, ritualGroup, ritualActivityGroup, chooseRitualSchedule, restoreRitualActivity, relatedRitualSchedules, toggleRitualGroup, setRitualPresence, ritualsWithDeletionReceipts,
-} from './rituals.js?v=0.4.528';
+} from './rituals.js?v=0.4.529';
 import {
   mountQuickCapture,
   captureItems,
@@ -215,16 +219,16 @@ import {
   localShareParameters,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.528';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.528';
-import * as TravelPlanner from './travel-planner.js?v=0.4.528';
-import * as MealPlanner from './meal-planner.js?v=0.4.528';
+} from './quick-capture.js?v=0.4.529';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.529';
+import * as TravelPlanner from './travel-planner.js?v=0.4.529';
+import * as MealPlanner from './meal-planner.js?v=0.4.529';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.528';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.528';
+} from './budget-planner.js?v=0.4.529';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.529';
 
 const KEY = scopeKey(Accounts.user?.id), HISTORY=KEY+'-history';
 let reminderPush=null;
@@ -3128,7 +3132,7 @@ function diaryMarker(day){
 }
 function loadDiaryMarkers(){
  const owner=KEY;if(diaryMarkerScope===owner)return;diaryMarkerScope=owner;diaryMarkerDays=new Set();
- void import('./diary-vault.js?v=0.4.528').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
+ void import('./diary-vault.js?v=0.4.529').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
   if(KEY!==owner||diaryMarkerScope!==owner||!Array.isArray(days))return;
   diaryMarkerDays=new Set(days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)));
   if(!closed&&section==='calendar'&&diaryMarkerDays.size&&!document.activeElement?.matches?.('textarea,input,select'))render();
@@ -3747,6 +3751,25 @@ function verdantCalendarChip(day) {
   const label=groups.length+' plant'+(groups.length===1?'':'s')+' to check';
   return `<button type="button" class="entry-chip calendar-verdant-chip" data-date="${day}" aria-label="${esc(label+' on '+formatDate(day,{day:'numeric',month:'long'}))}" title="${esc(groups.map(g=>g[0].plantName+' · '+g.map(t=>t.label).join(', ')).join('; '))}"><span aria-hidden="true">🌿</span> ${label}</button>`;
 }
+// Render today's projected care checks as native-looking task rows without
+// creating task records. Completion and history stay in Plant by Plant.
+function verdantTaskRows(day){
+  const checks=verdantCalendarDays.get(day)||[];
+  const actionable=day===dateKey(new Date()),allowed=!accountLocked&&!externalChange&&!storageCorrupt;
+  return checks.map((t,i)=>{
+    const attrs=`data-verdant-plant="${esc(t.plantId)}" data-verdant-kind="${esc(t.kind)}" data-verdant-due="${esc(t.due)}"`;
+    const label=t.label+' · '+t.plantName;
+    const when=t.overdue?'Overdue':actionable?'Today':formatDate(day,{day:'numeric',month:'short'});
+    return `<article class="calendar-plant-task" data-verdant-task-row ${attrs}>
+      <div class="calendar-plant-task-main">
+        <button type="button" class="calendar-plant-task-check" role="checkbox" aria-checked="false" aria-label="Complete care check: ${esc(label)}" title="Mark check completed; no care action recorded" data-verdant-care-action="checked" ${attrs} ${allowed&&actionable?'':'disabled'}></button>
+        <button type="button" class="calendar-plant-task-open" data-planner-choice="verdant" data-verdant-open="${esc(t.plantId)}" aria-label="Open plant details: ${esc(label)}"><span aria-hidden="true" class="calendar-plant-task-leaf">🌿</span><span class="calendar-plant-task-title">${esc(label)}</span></button>
+        <small class="calendar-plant-task-date">${esc(when)}${t.reminderTime?` <span title="Reminder: ${esc(t.reminderTime)}" aria-label="Reminder: ${esc(t.reminderTime)}">${esc(t.reminderTime)} ${eventIcons('bell')}</span>`:''}</small>${i===0?featureHelpIcon('plant-care'):''}
+      </div>
+      <details class="calendar-plant-task-menu"><summary aria-label="Care options: ${esc(label)}" title="Care options">···</summary><div class="calendar-plant-task-options"><p>${esc(t.tip||'Review this care check.')}</p>${allowed?`<div class="calendar-verdant-actions">${actionable?`<button type="button" data-verdant-care-action="${t.kind==='water'?'watered':'done'}" ${attrs}>${t.kind==='water'?'Watered':'Completed'}</button><button type="button" data-verdant-care-action="checked" ${attrs}>Checked · no action</button><button type="button" data-verdant-care-action="snooze" ${attrs}>Later · 2 days</button><button type="button" data-verdant-care-action="skip" ${attrs}>Skip</button>`:''}<button type="button" data-verdant-care-action="reschedule" ${attrs}>Change date</button></div>`:''}</div></details>
+    </article>`;
+  }).join('');
+}
 function verdantCalendarDay(day){
   const groups=verdantCalendarGroups(day);
   if(!groups.length)return '';
@@ -3919,7 +3942,8 @@ async function showCalendarTaskSyncCheck() {
   };
 }
 function taskRow(t) {
-  return `<div class="task-row ${t.done ? 'done' : ''}"><input type="checkbox" data-task-check="${t.id}" aria-label="Complete ${esc(t.title)}" ${t.done ? 'checked' : ''}><button class="task-name" data-edit-task="${t.id}">${esc(t.title)}</button>${t.date ? `<span class="task-meta">${formatDate(t.date, { day: 'numeric', month: 'short' })}</span>` : ''}<button class="move-task" data-move-task="${t.id}" aria-label="Reschedule ${esc(t.title)}" title="Move to another date">↗</button></div>`;
+ const children=state.tasks.filter(c=>!c.deleted&&(c.parentId===t.id||t.googleTask?.id&&c.parentId===t.googleTask.id)&&(c.listId||'local')===(t.listId||'local'));
+ return `<div class="task-row unified-day-task-row ${t.done?'done':''}"><input type="checkbox" data-task-check="${esc(t.id)}" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''}><button class="task-name" data-edit-task="${esc(t.id)}">${t.parentId?'<span class="task-structure-mark" aria-label="Subtask">↳</span> ':''}${esc(t.title)}</button>${t.time?`<span class="task-meta task-clock-meta" title="Task time">${eventIcons('clock')} ${esc(t.time)}</span>`:''}${children.length?`<span class="task-structure-mark" title="${children.length} subtasks">↳${children.length}</span>`:''}${taskReminderValue(t)!==null&&!t.done&&t.date&&t.time?`<span class="task-bell-mark" title="Reminder set" aria-label="Reminder set">${eventIcons('bell')}</span>`:''}<button class="move-task" data-move-task="${esc(t.id)}" aria-label="Reschedule ${esc(t.title)}" title="Move to another date">↗</button></div>`;
 }
 function miniMonth(y, m) {
   return `<section class="mini-month month-tone-${m + 1}" aria-label="${months[m]} ${y}"><h2><button data-month="${m}" aria-label="Open ${months[m]} ${y}">${months[m]}</button></h2><table><thead><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => `<th class="${i > 4 ? 'weekend' : ''}">${d}</th>`).join('')}</tr></thead><tbody>${Array.from(
@@ -4203,7 +4227,7 @@ function ritualSectionMarkup() {
                 weekStart = monday(date),
                 week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
                 prog = ritualProgress(r, week[0], week[6]);
-              return `<article class="ritual-row ${multiple?'multi-ritual':''}">${multiple?'':ritualTick(r,date)}<button class="ritual-title" data-edit-ritual="${esc(r.id)}">${esc(r.title)}${relatedRitualSchedules(state.habits,r.id).length&&ritualActivityGroup(state.habits,r.id).length>ritualGroup(state.habits,r.id).length?' <span title="Choose the schedule in Edit Ritual" aria-label="Multiple saved schedules">⚙</span>':''}</button><div class="ritual-week" aria-label="This week ${prog.completed} of ${prog.scheduled} scheduled completions">${week
+              return `<article class="ritual-row ${multiple?'multi-ritual':''}">${multiple?'':ritualTick(r,date)}<button class="ritual-title" data-edit-ritual="${esc(r.id)}">${esc(r.title)}${r.reminderTime&&!isComplete(r,date)&&!preserveDayInkDisclosure()?` <span class="ritual-reminder-mark" title="Reminder at ${esc(r.reminderTime)}" aria-label="Reminder at ${esc(r.reminderTime)}">🔔</span>`:''}${relatedRitualSchedules(state.habits,r.id).length&&ritualActivityGroup(state.habits,r.id).length>ritualGroup(state.habits,r.id).length?' <span title="Choose the schedule in Edit Ritual" aria-label="Multiple saved schedules">⚙</span>':''}</button><div class="ritual-week" aria-label="This week ${prog.completed} of ${prog.scheduled} scheduled completions">${week
                 .map((d, i) => {
                   const active = isScheduled(r, d),
                     complete = active && isComplete(r, d);
@@ -4443,7 +4467,7 @@ function autoDaySectionCollapsed(name,hasItems,legacyCollapsed=false){
 function dayAutoHasItems(name){
  switch(name){
   case 'day-priorities':return dayRitualKeys(date,state.entries).priorities.some(key=>String(priorityValue(key)||'').trim());
-  case 'day-tasks':return tasksFor(date).some(t=>!priorityTaskSlot(t,state.entries));
+  case 'day-tasks':return tasksFor(date).some(t=>!priorityTaskSlot(t,state.entries))||(!preserveDayInkDisclosure()&&(verdantCalendarDays.get(date)||[]).length>0);
   case 'rituals':return ritualsFor(date).length>0;
   case 'day-reminders':return eventsFor(date).some(isNotebookReminder);
   case 'day-agenda':return eventsFor(date).some(e=>state.settings.dayScheduleMode==='timeline'||!isNotebookReminder(e));
@@ -4765,7 +4789,8 @@ function renderDay() {
   const heading = (title, name, color, path) =>
     `<h2 class="small-heading day-section-heading">${sectionIcon(name, color, path)}${title}</h2>`;
   const tasks=tasksFor(date).filter(t=>!priorityTaskSlot(t,state.entries));
-  const tasksCollapsed=autoDaySectionCollapsed('day-tasks',tasks.length,state.settings.dayTasksCollapsed===true);
+  const projectedCareCount=preserveDayInkDisclosure()?0:(verdantCalendarDays.get(date)||[]).length;
+  const tasksCollapsed=autoDaySectionCollapsed('day-tasks',tasks.length+projectedCareCount,state.settings.dayTasksCollapsed===true);
   const reminders=events.filter(isNotebookReminder),remindersCollapsed=autoDaySectionCollapsed('day-reminders',reminders.length,daySectionCollapsed('day-reminders'));
   const agendaEvents=events.filter(e=>!isNotebookReminder(e));
   const priorityKeys=dayRitualKeys(date,state.entries).priorities,prioritiesCollapsed=autoDaySectionCollapsed('day-priorities',priorityKeys.some(key=>String(priorityValue(key)||'').trim()),state.settings.dayPrioritiesCollapsed===true);
@@ -4779,8 +4804,8 @@ function renderDay() {
   const mealCollapsed=daySectionCollapsed('day-meals'),mealSlotOrder=['Breakfast','Lunch','Dinner','Snack','Other'],mealSlotRank=e=>{const rank=mealSlotOrder.indexOf(e.mealPlannerSlot);return rank<0?mealSlotOrder.length:rank;},plannedMeals=events.filter(e=>e.mealPlannerRecipeId).sort((a,b)=>mealSlotRank(a)-mealSlotRank(b)||(a.time||'').localeCompare(b.time||''));
   const mealSection=`<section class="side-section day-meal-section${mealCollapsed?' is-collapsed':''}" aria-label="Plan a meal"><div class="day-meal-heading" data-day-section-header><div class="day-heading-help">${dayCollapseButton('toggle-day-meals','Plan a meal',mealCollapsed,'day-meal-content')}${heading('Plan a meal','meal','terracotta','M5 3v5a3 3 0 0 0 6 0V3M8 3v18m11 0V3c-3 0-4 4-4 7v3h4')}${featureHelpIcon('meal-summary')}</div>${mealCollapsed?`<span class="day-task-count">${plannedMeals.length} planned</span>`:''}<button type="button" class="day-meal-plan-button" data-action="add-calendar-meal" aria-label="Plan a meal">+ Meal</button></div><div id="day-meal-content" ${mealCollapsed?'hidden':''}>${plannedMeals.length?plannedMeals.map(e=>`<button type="button" class="day-planned-meal" ${calendarEventAction(e,date)} data-quick-delete-attached="true" aria-label="Open planned meal: ${esc(e.title)}"><span class="day-planned-meal-slot">${esc(e.mealPlannerSlot||'Meal')}${e.time?' · '+esc(e.time):''}</span><strong>${esc(e.title)}</strong><span aria-hidden="true">›</span></button>`).join(''):'<p class="empty-note">Choose a saved recipe or create a meal.</p>'}${mealShoppingScheduleShortcut(date,events)}</div></section>`;
   const legacyMealLaunch=`<div class="event-meal-actions"><button type="button" class="event-meal-launch" data-action="add-calendar-meal">${mealPlanner.calendarIcon()}<span>Plan a meal</span></button> ${featureHelpIcon('meal-summary')}</div>`;
-  const taskSection=`<section class="side-section day-task-section${tasksCollapsed?' is-collapsed':''}"><div class="day-task-heading day-action-heading" data-day-section-header><div class="day-action-heading-main"><button type="button" class="day-task-collapse" data-day-section-toggle data-action="toggle-day-tasks" aria-expanded="${!tasksCollapsed}" aria-controls="day-task-list" aria-label="${tasksCollapsed?'Expand':'Collapse'} Things to do">${tasksCollapsed?'›':'⌄'}</button>${heading('Things to do','tasks','blue','M5 4h14v16H5zM8 9l1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3')}${featureHelpIcon('tasks')}<span class="day-task-count">${tasks.filter(t=>t.done).length}/${tasks.length}</span></div><button class="text-action day-add-action" data-action="add-task">+ Task</button></div><div id="day-task-list" ${tasksCollapsed?'hidden':''}>${tasks.map(taskRow).join('')||'<div class="empty-note">What would you like to get done?</div>'}</div></section>`;
-  const reminderSection=`<section class="side-section day-reminder-section${remindersCollapsed?' is-collapsed':''}" aria-label="Reminders"><div class="day-reminder-heading day-action-heading" data-day-section-header><div class="day-action-heading-main">${dayCollapseButton('toggle-day-reminders','Reminders',remindersCollapsed,'day-reminder-list')}${heading('Reminders','reminders','ochre','M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20h4')}${featureHelpIcon('reminders')}<span class="day-task-count">${reminders.length}</span></div><button type="button" class="day-add-action day-add-reminder" data-action="add-day-reminder">+ Reminder</button></div><div id="day-reminder-list" ${remindersCollapsed?'hidden':''}>${reminders.map(e=>`<div class="agenda-item calendar-reminder-row" style="${eventColourStyle(e)}"><span class="agenda-time">${esc(e.time||'All day')}</span><div><button ${calendarEventAction(e,date)} title="${esc(e.title)}">${esc(e.title)}</button>${entry(reminderOccurrenceKey(e.id,date))?`<small class="reminder-occurrence-status">${entry(reminderOccurrenceKey(e.id,date))==='completed'?'Done':'Dismissed'}</small>`:e.reminderEnabled===false?'<small class="reminder-occurrence-status">Notifications off</small>':''}</div></div>`).join('')||'<p class="empty-note">Anything you need to remember?</p>'}</div></section>`;
+  const taskSection=`<section class="side-section day-task-section${tasksCollapsed?' is-collapsed':''}"><div class="day-task-heading day-action-heading" data-day-section-header><div class="day-action-heading-main"><button type="button" class="day-task-collapse" data-day-section-toggle data-action="toggle-day-tasks" aria-expanded="${!tasksCollapsed}" aria-controls="day-task-list" aria-label="${tasksCollapsed?'Expand':'Collapse'} Things to do">${tasksCollapsed?'›':'⌄'}</button>${heading('Things to do','tasks','blue','M5 4h14v16H5zM8 9l1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3')}${featureHelpIcon('tasks')}<span class="day-task-count">${tasks.filter(t=>t.done).length}/${tasks.length+projectedCareCount}</span></div><button class="text-action day-add-action" data-action="add-task">+ Task</button></div><div id="day-task-list" ${tasksCollapsed?'hidden':''}>${(tasks.map(taskRow).join('')+(projectedCareCount?verdantTaskRows(date):''))||'<div class="empty-note">What would you like to get done?</div>'}</div></section>`;
+  const reminderSection=`<section class="side-section day-reminder-section${remindersCollapsed?' is-collapsed':''}" aria-label="Reminders"><div class="day-reminder-heading day-action-heading" data-day-section-header><div class="day-action-heading-main">${dayCollapseButton('toggle-day-reminders','Reminders',remindersCollapsed,'day-reminder-list')}${heading('Reminders','reminders','ochre','M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20h4')}${featureHelpIcon('reminders')}<span class="day-task-count">${reminders.length}</span></div>${preserveMealInkGeometry?'<button type="button" class="day-add-action day-add-reminder" data-action="add-day-reminder">+ Reminder</button>':''}</div><div id="day-reminder-list" ${remindersCollapsed?'hidden':''}>${reminders.map(e=>`<div class="agenda-item calendar-reminder-row" style="${eventColourStyle(e)}"><span class="agenda-time">${esc(e.time||'All day')}</span><div><button ${calendarEventAction(e,date)} title="${esc(e.title)}">${esc(e.title)}</button>${entry(reminderOccurrenceKey(e.id,date))?`<small class="reminder-occurrence-status">${entry(reminderOccurrenceKey(e.id,date))==='completed'?'Done':'Dismissed'}</small>`:e.reminderEnabled===false?'<small class="reminder-occurrence-status">Notifications off</small>':''}</div></div>`).join('')||'<p class="empty-note">Anything you need to remember?</p>'}</div></section>`;
   const prioritySection=`<section class="priorities${prioritiesCollapsed?' is-collapsed':''}"><div class="day-writing-head" data-day-section-header><h2 class="small-heading day-section-heading"><button type="button" class="day-task-collapse" data-day-section-toggle data-action="toggle-day-priorities" aria-expanded="${!prioritiesCollapsed}" aria-controls="day-priority-list" aria-label="${prioritiesCollapsed?'Expand':'Collapse'} ${esc(priorityHeading)}">${prioritiesCollapsed?'›':'⌄'}</button>${sectionIcon('target', 'terracotta', 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11v2l4 2')}${priorityHeading}</h2><div class="day-tool-help" ${prioritiesCollapsed?'hidden':''}>${tools()}</div></div><div id="day-priority-list" ${prioritiesCollapsed?'hidden':''}>${priorityKeys
     .map((key,i) => {
       const n=i+1,
@@ -4800,7 +4825,7 @@ function renderDay() {
   // order on phone, tablet and desktop (including keyboard and screen readers).
   const spread=preserveMealInkGeometry?
     `${shopping}${shared}<div class="day-spread"><div>${prioritySection}${legacyDayHighlightLayout()?'':ritualSectionMarkup()}${legacyDayTasksLayout()?'':taskSection}${agendaSection}${legacyRitualGeometry()}</div><div>${legacyDayTasksLayout()?taskSection:''}${notesSection}${reminderSection}</div></div>`:
-    `<div class="day-spread"><div>${prioritySection}${agendaSection}${taskSection}${reminderSection}${ritualSectionMarkup()}${mealSection}${verdantCalendarDay(date)}</div><div>${notesSection}</div></div>${shopping}${shared}`;
+    `<div class="day-spread"><div>${prioritySection}${agendaSection}${taskSection}${reminderSection}${ritualSectionMarkup()}${mealSection}</div><div>${notesSection}</div></div>${shopping}${shared}`;
   return `<section class="calendar-period day-period month-tone-${month() + 1}">${spread}</section>`;
 }
 
@@ -5104,6 +5129,7 @@ function renderNotes() {
 }
 
 const appointmentIcons = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   date: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   pin: '<path d="M20 10c0 6-8 10-8 10S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   bell: '<path d="M5 16h14l-2-3v-3a5 5 0 0 0-10 0v3l-2 3Zm5 3a2 2 0 0 0 4 0Z"/>',
@@ -5535,53 +5561,40 @@ function recoverEventAfterGoogleReconnect() {
   try { sessionStorage.removeItem(eventReconnectDraftKey); } catch {}
 }
 
-function taskForm(taskId = null, prefill = '', { localByDefault = false, calendarDate = '' } = {}) {
-  const t = state.tasks.find((t) => t.id === taskId) || {
-    title: prefill,
-    date: calendarDate,
-    priority: 'important',
-    notes: '',
-    goal: '',
-    listId: localByDefault ? 'local' : taskView.selectedList(),
+function taskForm(taskId = null, prefill = '', {localByDefault=false, calendarDate='', listId='', initialDate, reminderByDefault=false}={}) {
+  const t=state.tasks.find(t=>t.id===taskId&&!t.deleted)||{
+    title:prefill,date:initialDate??(calendarDate||dateKey(new Date())),notes:'',listId:listId||(localByDefault?'local':taskView.selectedList()),
   };
-  openModal(
-    taskId ? 'Edit task' : 'New task',
-    `<form id="task-form" autocomplete="off" data-id="${taskId || ''}"${calendarDate ? ' data-calendar-task' : ''}><div class="form-grid"><label class="wide">Task<input type="text" id="ringbound-calendar-task-title" name="title" autocomplete="off" value="${esc(t.title)}" required maxlength="200" autofocus></label><label>Date${calendarDate ? '' : ' · optional'}<input type="date" name="date" value="${esc(t.date || '')}"${calendarDate ? ' required' : ''}></label><label>List<select name="listId">${taskLists(
-      state,
-    )
-      .map(
-        (l) =>
-          `<option value="${esc(l.id)}" ${(t.listId || 'local') === l.id ? 'selected' : ''}>${esc(l.title)}</option>`,
-      )
-      .join(
-        '',
-      )}</select></label><label>Parent task · optional<select name="parentId"><option value="">No parent</option>${state.tasks
-      .filter(
-        (p) =>
-          !p.deleted &&
-          !p.parentId &&
-          p.id !== taskId &&
-          (p.listId || 'local') === (t.listId || 'local'),
-      )
-      .map(
-        (p) =>
-          `<option value="${esc(p.googleTask?.id || p.id)}" ${(t.parentId || '') === (p.googleTask?.id || p.id) ? 'selected' : ''}>${esc(p.title)}</option>`,
-      )
-      .join(
-        '',
-      )}</select></label><label>Time · Ringbound only<input type="time" name="time" value="${esc(t.time || '')}"></label><label>Priority<select name="priority">${[
-      ['urgent', 'Most important'],
-      ['important', 'Important'],
-      ['time', 'If I have time'],
-    ]
-      .map(
-        ([v, l]) =>
-          `<option value="${v}" ${(t.priority === 'later' ? 'time' : t.priority) === v ? 'selected' : ''}>${l}</option>`,
-      )
-      .join(
-        '',
-      )}</select></label><label class="wide">Linked goal<input type="text" name="goal" value="${esc(t.goal)}" placeholder="Optional monthly milestone"></label><label class="wide">Notes<textarea name="notes">${esc(t.notes)}</textarea></label></div><div class="modal-footer">${taskId ? `<button type="button" class="secondary danger" data-delete-task="${taskId}">Delete</button>` : ''}${tools()}<button class="primary" type="submit">Save task</button></div></form>${t.ideaId && state.notes.some((note) => note.id === t.ideaId && note.quickCapture) ? `<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(t.ideaId)}">View original Quick Note</button>` : ''}`,
-  );
+  const scope=KEY,notebook=state,today=dateKey(new Date()),minutes=taskReminderValue(t);
+  const currentReminder=minutes===null?(reminderByDefault?'0':''):taskReminderChoices.some(([v])=>v===String(minutes))?String(minutes):'custom';
+  const lists=taskLists(state);
+  const parents=(list)=>'<option value="">No parent</option>'+state.tasks.filter(p=>!p.deleted&&!p.archived&&!p.parentId&&p.id!==taskId&&(p.listId||'local')===list).map(p=>'<option value="'+esc(p.googleTask?.id||p.id)+'" '+((t.parentId||'')===(p.googleTask?.id||p.id)?'selected':'')+'>'+esc(p.title)+'</option>').join('');
+  const children=taskId?state.tasks.filter(p=>!p.deleted&&(p.parentId===t.id||t.googleTask?.id&&p.parentId===t.googleTask.id)&&(p.listId||'local')===(t.listId||'local')):[];
+  openModal(taskId?'Edit task':'New task',`<form id="task-form" class="unified-task-form" autocomplete="off" data-id="${esc(taskId||'')}" ${calendarDate?'data-calendar-task':''}>
+    <label class="unified-task-title">Task<input id="ringbound-calendar-task-title" name="title" autocomplete="off" required maxlength="200" autofocus placeholder="What would you like to do?" value="${esc(t.title||'')}"></label>
+    <section class="unified-task-when"><span class="unified-task-section-label">When</span><div class="unified-task-quick-dates">${[['today','Today'],['tomorrow','Tomorrow'],['week','This week'],['next','Next week'],['someday','Someday']].map(([key,label])=>`<button type="button" data-unified-task-date="${key}" aria-pressed="false">${label}</button>`).join('')}</div>
+      <div class="unified-task-when-fields"><label><span>${eventIcons('date')} Date</span><input type="date" name="date" data-no-writing-tools value="${esc(t.date||'')}"></label><label><span>Time · optional</span><div class="unified-task-time"><input type="time" name="time" data-no-writing-tools value="${esc(t.time||'')}"><button type="button" data-unified-clock aria-label="Choose task time" title="Choose task time">${eventIcons('clock')}</button></div></label></div>
+    </section>
+    <details class="unified-task-details" ${reminderByDefault?'open':''}><summary><span>${eventIcons('bell')} Reminder</span>${featureHelpIcon('todo-reminder')}<small data-unified-reminder-label></small></summary>
+      <label>Notify me<select name="taskReminderChoice">${taskReminderChoices.map(([value,label])=>`<option value="${value}" ${currentReminder===value?'selected':''}>${label}</option>`).join('')}</select></label>
+      <label data-unified-custom-reminder ${currentReminder==='custom'?'':'hidden'}>Minutes before task<input name="taskReminderCustom" type="number" data-no-writing-tools min="0" max="10080" step="1" value="${minutes??15}"></label>
+    </details>
+    <details class="unified-task-details"><summary><span>≡ Details</span><small>Optional</small></summary>
+      <label>Notes<textarea name="notes" rows="3">${esc(t.notes||'')}</textarea></label>
+      <label>List<select name="listId">${lists.map(l=>`<option value="${esc(l.id)}" ${(t.listId||'local')===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</select></label>
+      <label>Parent task<select name="parentId">${parents(t.listId||'local')}</select></label>
+      ${children.length?`<div class="unified-task-children"><span>Existing subtasks</span>${children.map(child=>`<button type="button" class="quiet-button" data-edit-task="${esc(child.id)}">${child.done?'✓':'↳'} ${esc(child.title)}</button>`).join('')}</div>`:''}
+      <label>New subtasks<textarea name="newSubtasks" rows="2" placeholder="One subtask per line"></textarea></label>
+    </details>
+    <div id="form-error" class="error-text" role="alert"></div><div class="modal-footer unified-task-footer">${taskId?`<button type="button" class="secondary danger" data-delete-task="${esc(taskId)}">Delete</button>`:''}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">${taskId?'Save task':'Add task'}</button></div></form>${t.ideaId&&state.notes.some(note=>note.id===t.ideaId&&note.quickCapture)?`<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(t.ideaId)}">View original Quick Note</button>`:''}`);
+  const form=modal.querySelector('#task-form'),when=form.elements.date,clock=form.elements.time,choice=form.elements.taskReminderChoice;
+  const paintDate=()=>{const buttons=[...form.querySelectorAll('[data-unified-task-date]')],matching=buttons.filter(b=>taskQuickDate(b.dataset.unifiedTaskDate,today)===when.value);buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===matching[0])));};
+  const paintReminder=()=>{form.querySelector('[data-unified-custom-reminder]').hidden=choice.value!=='custom';form.querySelector('[data-unified-reminder-label]').textContent=choice.options[choice.selectedIndex]?.text||'No reminder';};
+  form.querySelectorAll('[data-unified-task-date]').forEach(b=>b.addEventListener('click',()=>{when.value=taskQuickDate(b.dataset.unifiedTaskDate,today);when.dispatchEvent(new Event('change',{bubbles:true}));paintDate();}));
+  when.addEventListener('change',paintDate);choice.addEventListener('change',paintReminder);
+  form.elements.listId.addEventListener('change',()=>{form.elements.parentId.innerHTML=parents(form.elements.listId.value);});
+  form.querySelector('[data-unified-clock]').addEventListener('click',async()=>{const value=await pickTaskTime({value:clock.value});if(value!==null&&form.isConnected&&KEY===scope&&state===notebook&&!accountLocked){clock.value=value;clock.dispatchEvent(new Event('change',{bubbles:true}));}});
+  paintDate();paintReminder();
 }
 const coverGallery = createCoverGallery({
   getState: () => state,
@@ -7391,7 +7404,7 @@ document.addEventListener('click', async (e) => {
     if (data.goalTask !== undefined) {
       const i = Number(data.goalTask);
       taskForm(null, entry(`goals:${year()}:${i}`).split('\n')[0]);
-      document.querySelector('[name=goal]').value = `${months[i]} ${year()}`;
+      document.querySelector('#task-form').dataset.linkedGoal = `${months[i]} ${year()}`;
       document.querySelector('#task-form [name=date]').value = `${year()}-${pad(i + 1)}-01`;
       return;
     }
@@ -8099,7 +8112,7 @@ document.addEventListener('click', async (e) => {
         settings();
         break;
       case 'add-day-reminder':
-        reminderQuickForm('',date);
+        taskForm(null,'',{calendarDate:date,reminderByDefault:true});
         break;
       case 'add-task':
         taskForm(null, '', { calendarDate: date });
@@ -8525,12 +8538,13 @@ function ritualForm(h = null, prefill = '') {
       )
       .join(
         '',
-      )}</div><div class="ritual-days" ${frequency === 'custom' ? '' : 'hidden'}>${days.map((d, i) => `<label><input type="checkbox" name="day-${i}" ${h?.days?.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><label class="ritual-interval" ${frequency==='interval'?'':'hidden'}>Every <input name="intervalDays" aria-label="Days between rituals" type="number" inputmode="numeric" min="1" max="365" step="1" value="${ritualInterval(h)}" ${frequency==='interval'?'required':'disabled'}> days</label></fieldset><label class="ritual-target">Times per scheduled day <input name="dailyTarget" aria-label="Times per scheduled day" type="number" inputmode="numeric" min="1" max="99" step="1" required value="${ritualDailyTarget(h,dateKey(new Date())>start?dateKey(new Date()):start)}"><small>One tick box for each repetition.</small></label><label>Start date<input name="startDate" type="date" value="${esc(start)}" required></label><p class="scratch-note ritual-calendar-hint">Shows in Calendar on its scheduled days.</p><details class="ritual-more"><summary>More options</summary><div><label>Preferred time<select name="preferredTime"><option value="anytime" ${!h?.preferredTime || h.preferredTime === 'anytime' ? 'selected' : ''}>Anytime</option><option value="morning" ${h?.preferredTime === 'morning' ? 'selected' : ''}>Morning</option><option value="afternoon" ${h?.preferredTime === 'afternoon' ? 'selected' : ''}>Afternoon</option><option value="evening" ${h?.preferredTime === 'evening' ? 'selected' : ''}>Evening</option></select></label><label>Weekly repetition goal (optional)<input name="weeklyGoal" type="number" min="1" max="693" value="${h?.weeklyGoal || ''}" placeholder="For example, 4"></label></div></details><div class="modal-footer">${h ? `<button type="button" class="secondary danger" data-delete-ritual="${esc(h.id)}">Delete</button>` : ''}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">${h ? 'Save Ritual' : 'Add Ritual'}</button></div></form>`,
+      )}</div><div class="ritual-days" ${frequency === 'custom' ? '' : 'hidden'}>${days.map((d, i) => `<label><input type="checkbox" name="day-${i}" ${h?.days?.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><label class="ritual-interval" ${frequency==='interval'?'':'hidden'}>Every <input name="intervalDays" aria-label="Days between rituals" type="number" inputmode="numeric" min="1" max="365" step="1" value="${ritualInterval(h)}" ${frequency==='interval'?'required':'disabled'}> days</label></fieldset><label class="ritual-target">Times per scheduled day <input name="dailyTarget" aria-label="Times per scheduled day" type="number" inputmode="numeric" min="1" max="99" step="1" required value="${ritualDailyTarget(h,dateKey(new Date())>start?dateKey(new Date()):start)}"><small>One tick box for each repetition.</small></label><label>Start date<input name="startDate" type="date" value="${esc(start)}" required></label><p class="scratch-note ritual-calendar-hint">Shows in Calendar on its scheduled days.</p><details class="ritual-more"><summary>More options</summary><div><label>Preferred time<select name="preferredTime"><option value="anytime" ${!h?.preferredTime || h.preferredTime === 'anytime' ? 'selected' : ''}>Anytime</option><option value="morning" ${h?.preferredTime === 'morning' ? 'selected' : ''}>Morning</option><option value="afternoon" ${h?.preferredTime === 'afternoon' ? 'selected' : ''}>Afternoon</option><option value="evening" ${h?.preferredTime === 'evening' ? 'selected' : ''}>Evening</option></select></label><label class="ritual-reminder-field"><span aria-hidden="true">🔔</span> Reminder time (optional)<input name="reminderTime" type="time" value="${esc(h?.reminderTime||'')}"></label><button type="button" class="text-action" data-ritual-reminder-off>No reminder</button><label>Weekly repetition goal (optional)<input name="weeklyGoal" type="number" min="1" max="693" value="${h?.weeklyGoal || ''}" placeholder="For example, 4"></label></div></details><div class="modal-footer">${h ? `<button type="button" class="secondary danger" data-delete-ritual="${esc(h.id)}">Delete</button>` : ''}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">${h ? 'Save Ritual' : 'Add Ritual'}</button></div></form>`,
   );
   const modalBody = document.querySelector('#modal-content');
   modalBody.querySelector('.modal-head')?.remove();
   document.querySelector('#modal-title')?.remove();
   modal.classList.add('ritual-modal');
+  modalBody.querySelector('[data-ritual-reminder-off]')?.addEventListener('click',()=>{modalBody.querySelector('[name=reminderTime]').value='';});
   modalBody.querySelectorAll('[name="frequency"]').forEach((el) =>
     el.addEventListener('change', () => {
       const custom = modalBody.querySelector('.ritual-days');
@@ -8934,8 +8948,12 @@ document.addEventListener('submit', async (e) => {
       if (frequency === 'custom' && !days.length) throw Error('Choose at least one day.');
       const existing = state.habits.find((h) => h.id === itemId&&!h.deleted);
       if(itemId&&!existing)throw Error("This ritual is no longer available.");
+      const reminderTime=data.reminderTime||'';
+      if(reminderTime&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime))throw Error('Choose a valid reminder time.');
+      const reminderTimeZone=reminderTime?(existing?.reminderTime===reminderTime&&existing.reminderTimeZone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'):'';
       const ritual = {
         ...existing,
+        ...(reminderTime||Object.hasOwn(existing||{},'reminderTime')?{reminderTime,reminderTimeZone}:{}),
         id: itemId || id(),
         title,
         checks: existing?.checks || [],
@@ -9322,20 +9340,35 @@ document.addEventListener('submit', async (e) => {
         )
       )
         throw Error('Choose a top-level parent from the same list.');
+      if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before saving a task.');
+      if(itemId&&(!original||original.deleted))throw Error('This task is no longer available.');
+      if(!taskLists(state).some(l=>l.id===data.listId))throw Error('Choose an available task list.');
+      const zone=original?.taskReminder?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+      const taskReminder=taskReminderFromInput(data.taskReminderChoice??'',data.taskReminderCustom,data.date,data.time,zone);
+      const subtasks=String(data.newSubtasks||'').split(/\r?\n/u).map(x=>x.trim()).filter(Boolean);
+      if(subtasks.length>30||subtasks.some(x=>x.length>200))throw Error('Add up to 30 subtasks of at most 200 characters each.');
+      if(data.parentId&&subtasks.length)throw Error('Subtasks must belong to a top-level task.');
+      if(original&&data.parentId&&state.tasks.some(c=>!c.deleted&&(c.parentId===original.id||original.googleTask?.id&&c.parentId===original.googleTask.id)))throw Error('A task with subtasks must remain a top-level task.');
+      if(data.parentId&&(data.parentId===original?.id||data.parentId===original?.googleTask?.id))throw Error('A task cannot be its own parent.');
       const t = {
         ...original,
-        ...data,
+        title,date:data.date||'',time:data.time||'',notes:data.notes||'',listId:data.listId,parentId:data.parentId||'',
+        priority:original?.priority||'important',taskReminder,
+        ...(form.dataset.linkedGoal?{goal:form.dataset.linkedGoal}:{}),
         taskOriginDevice: original?.taskOriginDevice || deviceId,
         id: itemId || original?.id || id(),
-        title,
         done: state.tasks.find((t) => t.id === itemId)?.done || false,
       };
+      const previous=state.tasks.slice();
+      const sourceKey=form.dataset.planningSource?form.dataset.planningSource+':task':'',oldLink=sourceKey?state.entries[sourceKey]:undefined;
       const i = state.tasks.findIndex((t) => t.id === itemId);
       if (i < 0) state.tasks.push(t);
       else state.tasks[i] = t;
-      if (form.dataset.planningSource) state.entries[form.dataset.planningSource + ':task'] = t.id;
-      save();
-      if (form.hasAttribute('data-calendar-task') && section === 'calendar' && view === 'day')
+      for(const child of subtasks)state.tasks.push({id:id(),title:child,date:t.date,time:'',notes:'',listId:t.listId,parentId:t.googleTask?.id||t.id,priority:'important',done:false,taskOriginDevice:deviceId});
+      if(sourceKey)state.entries[sourceKey]=t.id;
+      const oldView=state.settings.taskView;if(section==='tasks'&&oldView?.list==='all'&&oldView.filter==='today'&&t.date!==dateKey(new Date()))state.settings.taskView={...oldView,filter:'all'};
+      if(save()===false){state.tasks=previous;state.settings.taskView=oldView;if(sourceKey){if(oldLink===undefined)delete state.entries[sourceKey];else state.entries[sourceKey]=oldLink;}throw Error('Task not saved; keep the draft open and recover the notebook.');}
+      if (form.hasAttribute('data-calendar-task') && section === 'calendar' && view === 'day' && t.date)
         date = t.date;
       render();
       closeModal();
@@ -9565,18 +9598,19 @@ function checkReminders() {
     today = dateKey(now),
     messages = [];
   for (const { event, date: occurrence } of dueCalendarReminders(
-    state.events,
+    [...state.events,...projectTaskReminders(state.tasks),...projectRitualReminders(state.habits),...projectVerdantReminders(state.entries)],
     now,
     reminded,
     KEY,
     (event,day)=>!isNotebookReminder(event)||!entry(reminderOccurrenceKey(event.id,day)),
   )) {
+    const linkedDay=event.taskDate||occurrence;
     const when =
-      occurrence === today
+      linkedDay === today
         ? 'today'
-        : formatDate(occurrence, { weekday: 'short', day: 'numeric', month: 'short' });
+        : formatDate(linkedDay, { weekday: 'short', day: 'numeric', month: 'short' });
     messages.push(
-      `Reminder: ${birthdayNotificationLabel(event, occurrence, state.entries)} · ${when} at ${event.time}`,
+      `Reminder: ${birthdayNotificationLabel(event, occurrence, state.entries)} · ${when} at ${event.taskTime||event.time}`,
     );
   }
   // All-day birthdays (including imported Google birthdays) have no start time.
@@ -12320,7 +12354,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.528')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.529')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -12599,7 +12633,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.528').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.529').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
@@ -12631,7 +12665,7 @@ async function ensureDiary(){
   const active=()=>KEY===owner&&!accountLocked;
   const cloudActive=()=>active()&&!externalChange&&!storageCorrupt;
   const diaryMedia={connected:()=>cloudActive()&&Google.backupConnected(),store:file=>Google.uploadPrivateNoteAttachment(file,cloudActive),read:ref=>Google.downloadPrivateNoteAttachment(ref,cloudActive)};
-  diaryLoading=import('./diary-book.js?v=0.4.528').then(book=>{
+  diaryLoading=import('./diary-book.js?v=0.4.529').then(book=>{
     if(!active()||diaryOwner!==owner)throw Error('Notebook changed. Open your diary again.');
     diaryInstance=book.createBookDiary({scope:owner,active,remote:()=>active()?state.entries:{},savePatch:patch=>cloudActive()?saveNotebookPatch(patch,{},{mirrorFirst:true}):false,
       render,toast,openCalendar:openDiaryCalendar,media:diaryMedia,
@@ -12697,7 +12731,7 @@ function readingPendingAction(){
 function renderReadingRoom(){
  if(readingRoomInstance)return '<section class="reading-room" data-reading-room aria-label="Reading Room"></section>';
  if(!readingRoomLoading&&!readingRoomError){
-  const owner=KEY;readingRoomLoading=import('./reading-room.js?v=0.4.528').then(({createReadingRoom})=>{
+  const owner=KEY;readingRoomLoading=import('./reading-room.js?v=0.4.529').then(({createReadingRoom})=>{
    readingRoomInstance=createReadingRoom({scope:owner,events:()=>state.events,
     saveEvent:(event,old)=>saveReadingEvent(event,old),saveEvents:changes=>saveReadingEvents(changes),applyEvent:(event,old)=>saveReadingEvent(event,old,{localOnly:true}),
     openCalendar:day=>{date=day;section='calendar';view='day';closed=false;render();},
@@ -12751,7 +12785,7 @@ function renderMeditation(){
     return '<section class="meditation" data-meditation aria-label="Meditation"></section>';
   }
   if(!meditationLoading&&!meditationError){
-    meditationLoading=import('./meditation.js?v=0.4.528').then(({createMeditation})=>{
+    meditationLoading=import('./meditation.js?v=0.4.529').then(({createMeditation})=>{
       meditationInstance=createMeditation({scope:KEY,entries:()=>state.entries,
         saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
         events:()=>state.events,toast,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,makeId:id,
@@ -12780,7 +12814,7 @@ function loadNightfall(){
   if(nightfallInstance)return Promise.resolve(nightfallInstance);
   if(nightfallLoading)return nightfallLoading;
   const owner=KEY;
-  nightfallLoading=import('./nightfall.js?v=0.4.528').then(({createNightfall})=>{
+  nightfallLoading=import('./nightfall.js?v=0.4.529').then(({createNightfall})=>{
     nightfallInstance=createNightfall({openTool:openNightfall,toast,scope:owner,
       canSync:()=>!!Accounts.user&&!accountLocked&&!externalChange&&!storageCorrupt,
       readRemote:()=>state.entries['note:nightfall:preferences']||null,
@@ -13682,7 +13716,7 @@ if(location.origin==='https://unbound-development.pages.dev'&&Accounts.user?.id&
  reminderPush=createBackgroundReminderController({
   scope:KEY,
   getToken:async()=>{if(accountLocked||Accounts.user?.id!==owner||Accounts.localOnlyAuth)return null;const {data,error}=await Accounts.client.auth.getSession();return !error&&data.session?.user?.id===owner?data.session.access_token:null;},
-  getRecords:()=>accountLocked||storageCorrupt||externalChange||storageError?null:reminderProjection(state.events,state.entries,Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),
+  getRecords:()=>accountLocked||storageCorrupt||externalChange||storageError?null:reminderProjection([...state.events,...projectTaskReminders(state.tasks),...projectRitualReminders(state.habits),...projectVerdantReminders(state.entries)],state.entries,Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),
   onChange:s=>{const panel=document.querySelector('[aria-label="Background notifications"]');if(panel&&modal.open){const opened=panel.querySelector('details')?.open;panel.outerHTML=liveBackgroundReminderMarkup(s,esc).replace('<section class="settings-section"','<section class="hub-card hub-slate"').replace('<h3>Background notifications</h3>',settingsHeading('settings-notifications','Notifications','bell'));if(opened){const detail=document.querySelector('[aria-label="Background notifications"] details');if(detail)detail.open=true;}}}
  });
  if(reminderPush.optedIn)void reminderPush.check();
@@ -13693,9 +13727,11 @@ if (captureQuery.has('shopping') && !launchQuickCapture && !accountLocked) {
   history.replaceState(null, '', location.pathname + location.hash);
   openShoppingList();
 } else if(captureQuery.has('reminderDay')&&!launchQuickCapture&&!accountLocked){
- const target=captureQuery.get('reminderDay');const valid=/^\d{4}-\d{2}-\d{2}$/.test(target||'')&&Number.isFinite(Date.parse(target+'T00:00:00Z'))&&new Date(target+'T00:00:00Z').toISOString().slice(0,10)===target;
- history.replaceState(null,'',location.pathname+location.hash);
- if(valid){date=target;section='calendar';view='day';closed=false;if(preserveDayInkDisclosure())rememberDaySectionCollapsed('day-reminders',false);else rememberAutoDayCollapsed('day-reminders',false);}
+ const taskMatch=/^#ringboundTask=([A-Za-z0-9_-]{1,123})$/.exec(location.hash);
+ const linkedTask=taskMatch&&state.tasks.find(t=>t.id===taskMatch[1]&&!t.deleted&&!t.archived);
+ const target=linkedTask?.date||captureQuery.get('reminderDay');const valid=/^\d{4}-\d{2}-\d{2}$/.test(target||'')&&Number.isFinite(Date.parse(target+'T00:00:00Z'))&&new Date(target+'T00:00:00Z').toISOString().slice(0,10)===target;
+ history.replaceState(null,'',location.pathname+(taskMatch?'':location.hash));
+ if(valid){date=target;section='calendar';view='day';closed=false;const disclosure=linkedTask?'day-tasks':'day-reminders';if(preserveDayInkDisclosure())rememberDaySectionCollapsed(disclosure,false);else rememberAutoDayCollapsed(disclosure,false);}
  render();
 } else if (captureQuery.has('quickNotes') && !launchQuickCapture && !accountLocked)
   openQuickNotes();
