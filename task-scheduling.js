@@ -1,4 +1,4 @@
-import {addDays,monday,reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.531';
+import {addDays,monday,reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.532';
 
 export const taskReminderChoices=Object.freeze([['','No reminder'],['0','At task time'],['5','5 minutes before'],['15','15 minutes before'],['30','30 minutes before'],['60','1 hour before'],['custom','Custom']]);
 export function taskQuickDate(choice,today){
@@ -22,19 +22,43 @@ export function taskReminderFromInput(choice,custom,date,time,zone){
  if(reminderInstant(date,time,zone)===null)throw Error('Choose a valid task time in your time zone.');
  return {minutes:Number(raw),zone};
 }
+// Imported Google IDs contain account/list/task identifiers and colons. Keep
+// the notebook identity untouched; only the delivery target is opaque and
+// scheduler-safe. Existing valid local IDs retain their exact delivery IDs.
+const safeTarget=/^[A-Za-z0-9_-]{1,123}$/;
+export async function taskReminderTarget(id){
+ if(typeof id!=='string')return null;
+ if(safeTarget.test(id))return id;
+ if(!id.startsWith('gt:')||id.length>4096)return null;
+ const data=new TextEncoder().encode('ringbound-google-task-reminder-v1:'+id);
+ const digest=await globalThis.crypto.subtle.digest('SHA-256',data);
+ return 'g_v1_'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+export async function findTaskForReminderTarget(tasks,target){
+ if(typeof target!=='string'||!safeTarget.test(target))return null;
+ const active=(tasks||[]).filter(t=>!t.deleted&&!t.archived);
+ const direct=active.find(t=>t.id===target);if(direct)return direct;
+ if(!/^g_v1_[a-f0-9]{64}$/.test(target))return null;
+ const imported=active.filter(t=>typeof t.id==='string'&&t.id.startsWith('gt:'));
+ const matches=await Promise.all(imported.map(async t=>await taskReminderTarget(t.id)===target?t:null));
+ return matches.find(Boolean)||null;
+}
 // Derived notification records are never saved as calendar entries. Completion,
 // deletion, archiving, and schedule edits change/remove the same delivery ID.
-export function projectTaskReminders(tasks,defaultZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'){
- return (tasks||[]).flatMap(task=>{
+export async function projectTaskReminders(tasks,defaultZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'){
+ const records=await Promise.all((tasks||[]).map(async task=>{
   const minutes=taskReminderValue(task),zone=task.taskReminder?.zone||defaultZone;
-  if(task.deleted||task.archived||task.done||minutes===null||!task.date||!task.time||!task.id||!/^[A-Za-z0-9_-]{1,123}$/.test(task.id))return [];
+  if(task.deleted||task.archived||task.done||minutes===null||!task.date||!task.time)return null;
   const start=reminderInstant(task.date,task.time,zone);
-  if(start===null)return [];
+  if(start===null)return null;
   const at=start-minutes*60000;
   let due=reminderLocalParts(at,zone),deliveryZone=zone;
   // If the lead falls in the second occurrence of a repeated DST minute,
   // carry the exact one-time instant in UTC rather than firing an hour early.
   if(reminderInstant(due.date,due.time,zone)!==at){deliveryZone='UTC';due=reminderLocalParts(at,deliveryZone);}
-  return [{id:'task_'+task.id,title:task.title,date:due.date,time:due.time,lastDate:due.date,repeat:'none',source:'notebook-reminder',reminder:'0',reminderTimeZone:deliveryZone,reminderEnabled:true,taskDate:task.date,taskTime:task.time}];
- });
+  const {id,title,date:taskDate,time:taskTime}=task,target=await taskReminderTarget(id);
+  if(!target)return null;
+  return {id:'task_'+target,title,date:due.date,time:due.time,lastDate:due.date,repeat:'none',source:'notebook-reminder',reminder:'0',reminderTimeZone:deliveryZone,reminderEnabled:true,taskDate,taskTime};
+ }));
+ return records.filter(Boolean);
 }

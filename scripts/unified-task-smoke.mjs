@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {taskReminderTarget} from '../task-scheduling.js';
+const importedId='gt:synthetic-account:synthetic-list:synthetic-item';
 const origin=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/',key='unbound-days-v1',day='2027-01-01';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
@@ -8,7 +10,7 @@ try{
   page.setDefaultTimeout(20000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(origin).origin?r.continue():r.abort());
   await page.clock.setFixedTime(new Date(day+'T08:00:00Z'));
-  await page.addInitScript(({key,day})=>{localStorage.setItem(key+'-backup-onboarding','deferred');if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,tasks:[{id:'old',title:'Existing task',date:day,priority:'urgent',goal:'Original goal',notes:'Keep writing',done:false}],events:[],habits:[],notes:[],entries:{},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{key,day});
+  await page.addInitScript(({key,day,importedId})=>{localStorage.setItem(key+'-backup-onboarding','deferred');if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,tasks:[{id:'old',title:'Existing task',date:day,priority:'urgent',goal:'Original goal',notes:'Keep writing',done:false},{id:importedId,title:'Imported synthetic task',date:'2027-01-02',time:'00:15',taskReminder:{minutes:30,zone:'Europe/London'},done:false,listId:'gt:synthetic-account:synthetic-list',googleTask:{account:'synthetic-account',list:'synthetic-list',id:'synthetic-item'}}],events:[],habits:[],notes:[],entries:{},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{key,day,importedId});
   const read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   await page.goto(origin);await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();
   const form=page.locator('#task-form'),title=form.locator('[name=title]'),date=form.locator('[name=date]'),time=form.locator('[name=time]');
@@ -45,6 +47,8 @@ try{
   const notificationUrl=new URL(origin);notificationUrl.searchParams.set('reminderDay','2026-12-31');notificationUrl.hash='ringboundTask='+task.id;
   await page.goto(notificationUrl.href);await page.locator('.day-period').waitFor();await row.waitFor();
   assert.equal(await page.evaluate(()=>location.hash),'','private navigation fragment is removed after use');
+  const importedUrl=new URL(origin);importedUrl.searchParams.set('reminderDay','2027-01-01');importedUrl.hash='ringboundTask='+await taskReminderTarget(importedId);
+  await page.goto(importedUrl.href);const imported=page.locator('.unified-day-task-row').filter({hasText:'Imported synthetic task'});await imported.waitFor();assert.equal(await imported.locator('.task-bell-mark').count(),1);assert.equal(await page.evaluate(()=>location.hash),'');assert.equal((await read()).tasks.find(t=>t.id===importedId).time,'00:15');
   assert.equal((await read()).events.length,0);assert.deepEqual(errors,[]);
   console.log(w,h,'unified task/clock/notes/subtasks/reminder/legacy data and reload passed');await page.close();
  }

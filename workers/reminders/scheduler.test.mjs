@@ -196,3 +196,21 @@ test('linked task push carries only a safe local target even when lock-screen te
  assert.equal(messages.length,1);assert.equal(messages[0].task,'test-id');
  assert.equal(messages[0].body,'Something to remember.');
 });
+
+test('opaque imported Google task target is accepted, delivered once, and rescheduled or cancelled by the same ID',async()=>{
+ const {projectTaskReminders}=await import('../../task-scheduling.js');
+ const {reminderProjection}=await import('../../background-reminders.js');
+ const task={id:'gt:synthetic-account:synthetic-list:synthetic-item',title:'A task',date:'2027-01-02',time:'10:15',taskReminder:{minutes:15,zone:'Europe/London'}};
+ const e=fixture(),at=now-60000,messages=[],send=async(_sub,m)=>{messages.push(m);return 201};
+ const project=async()=>reminderProjection(await projectTaskReminders([task]),{},'Europe/London')[0];
+ await api(e,{action:'register',deviceId:'phone',preferences:{...preferences,details:false},subscription:sub(1)},'owner-a',at);
+ const before=await project();assert.match(before.id,/^task_g_v1_[a-f0-9]{64}$/);assert.equal(before.time,'10:00');
+ const added=await api(e,{action:'schedule',baseRevision:0,reminder:before},'owner-a',at);assert.equal(added.status,200);
+ task.time='10:30';const after=await project();assert.equal(after.id,before.id);assert.equal(after.time,'10:15');
+ const moved=await api(e,{action:'schedule',baseRevision:added.revision,reminder:after},'owner-a',at);assert.equal(moved.status,200);
+ await runScheduler(e,{now,send});assert.equal(messages.length,0);
+ await runScheduler(e,{now:now+15*60000,send});await runScheduler(e,{now:now+15*60000+1000,send});assert.equal(messages.length,1);assert.equal(messages[0].task,after.id.slice(5));assert.equal(messages[0].body,'Something to remember.');assert.doesNotMatch(JSON.stringify(messages),/synthetic-account|synthetic-list|synthetic-item/);
+ task.time='11:15';const future=await project();const changed=await api(e,{action:'schedule',baseRevision:moved.revision,reminder:future},'owner-a',now+15*60000);assert.equal(changed.status,200);task.taskReminder=null;assert.equal(await project(),undefined);
+ assert.equal((await api(e,{action:'cancel',baseRevision:changed.revision,reminderId:future.id},'owner-a',now+15*60000)).status,200);
+ await runScheduler(e,{now:now+60*60000,send});assert.equal(messages.length,1);
+});

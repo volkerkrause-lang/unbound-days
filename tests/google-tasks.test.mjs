@@ -110,3 +110,21 @@ test('Google reopening clears local completion date and preserves locally stampe
  const g=fixture({tasks:[linked(remote(),{done:true,completedOn:'2026-12-18'})],records:[remote()]});
  await g.sync.sync();assert.equal(g.state.tasks[0].completedOn,'2026-12-18');
 });
+
+test('imported Google task keeps its local reminder across sync, reschedule and cancellation without leaking identity',async()=>{
+ const {projectTaskReminders,findTaskForReminderTarget,taskReminderTarget}=await import('../task-scheduling.js');
+ const {reminderProjection}=await import('../background-reminders.js');
+ const {dueCalendarReminders}=await import('../calendar.js');
+ const records=[remote({due:'2027-01-02T00:00:00Z'})],f=fixture({records});
+ await f.sync.sync();const task=f.state.tasks[0],id=task.id;
+ assert.match(id,/^gt:/);Object.assign(task,{time:'14:00',taskReminder:{minutes:15,zone:'Europe/London'}});
+ await f.sync.sync();assert.equal(f.state.tasks.length,1);assert.equal(task.id,id);assert.equal(task.time,'14:00');assert.equal(task.taskReminder.minutes,15);assert.equal(f.calls.filter(c=>c.method).length,0);
+ const first=await projectTaskReminders(f.state.tasks);assert.equal(first.length,1);assert.equal(first[0].time,'13:45');assert.match(first[0].id,/^task_g_v1_[a-f0-9]{64}$/);
+ const delivery=reminderProjection(first,{},'Europe/London');assert.equal(delivery.length,1);assert.doesNotMatch(JSON.stringify(delivery),/test-account|gt:|work:remote/);
+ const seen=new Map();assert.equal(dueCalendarReminders(first,new Date('2027-01-02T13:45:05Z'),seen,'fixture').length,1);assert.equal(dueCalendarReminders(first,new Date('2027-01-02T13:45:25Z'),seen,'fixture').length,0);
+ const target=first[0].id.slice(5);assert.equal(await findTaskForReminderTarget(f.state.tasks,target),task);assert.notEqual(await taskReminderTarget('gt:other:work:remote'),target);assert.equal(await taskReminderTarget('local-task'),'local-task');
+ task.time='15:00';await f.sync.sync();const rescheduled=await projectTaskReminders(f.state.tasks);assert.equal(rescheduled[0].id,first[0].id);assert.equal(rescheduled[0].time,'14:45');assert.equal(dueCalendarReminders(rescheduled,new Date('2027-01-02T13:45:05Z')).length,0);
+ task.taskReminder=null;assert.deepEqual(await projectTaskReminders(f.state.tasks),[]);assert.equal(task.id,id);
+ task.taskReminder={minutes:15,zone:'Europe/London'};task.done=true;assert.deepEqual(await projectTaskReminders(f.state.tasks),[]);
+ task.deleted=true;assert.equal(await findTaskForReminderTarget(f.state.tasks,target),null);
+});

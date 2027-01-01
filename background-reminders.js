@@ -124,7 +124,7 @@ export function createBackgroundReminderController({scope,getToken,getRecords,st
   if(!available||!local.enabled||busy||nav.onLine===false)return;
   busy=true;dirty=false;
   try{
-   const items=getRecords();if(!Array.isArray(items))return;
+   const items=await getRecords();if(!Array.isArray(items))return;
    const anyDetails=devices.some(d=>d.preferences?.enabled&&d.preferences?.details);
    const desired=new Set();
    for(const record of items){

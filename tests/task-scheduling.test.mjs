@@ -15,12 +15,12 @@ test('task reminder is validated and retains its IANA zone',()=>{
  assert.throws(()=>taskReminderFromInput('0','','2027-03-28','01:30','Europe/London'));
  assert.deepEqual(taskReminderFromInput('custom','75','2027-01-01','10:00','Europe/London'),{minutes:75,zone:'Europe/London'});
 });
-test('projection uses stable ID and handles midnight, edits, completion/deletion and DST',()=>{
+test('projection uses stable ID and handles midnight, edits, completion/deletion and DST',async()=>{
  const task={id:'abc',title:'Example',date:'2027-01-02',time:'00:15',taskReminder:{minutes:30,zone:'Europe/London'}};
- const [r]=projectTaskReminders([task]);assert.equal(r.id,'task_abc');assert.equal(r.date,'2027-01-01');assert.equal(r.time,'23:45');
- assert.equal(projectTaskReminders([{...task,time:'01:00'}])[0].id,r.id);
- for(const patch of [{done:true},{archived:true},{deleted:true},{taskReminder:null},{date:''}])assert.deepEqual(projectTaskReminders([{...task,...patch}]),[]);
- const [spring]=projectTaskReminders([{...task,date:'2027-03-28',time:'02:15'}]);assert.equal(spring.time,'00:45');
- const [autumn]=projectTaskReminders([{...task,date:'2027-10-31',time:'02:15'}]);assert.equal(autumn.reminderTimeZone,'UTC');assert.equal(autumn.time,'01:45');
+ const [r]=await projectTaskReminders([task]);assert.equal(r.id,'task_abc');assert.equal(r.date,'2027-01-01');assert.equal(r.time,'23:45');
+ assert.equal((await projectTaskReminders([{...task,time:'01:00'}]))[0].id,r.id);
+ for(const patch of [{done:true},{archived:true},{deleted:true},{taskReminder:null},{date:''}])assert.deepEqual(await projectTaskReminders([{...task,...patch}]),[]);
+ const [spring]=await projectTaskReminders([{...task,date:'2027-03-28',time:'02:15'}]);assert.equal(spring.time,'00:45');
+ const [autumn]=await projectTaskReminders([{...task,date:'2027-10-31',time:'02:15'}]);assert.equal(autumn.reminderTimeZone,'UTC');assert.equal(autumn.time,'01:45');
  assert.equal(task.time,'00:15');
 });
