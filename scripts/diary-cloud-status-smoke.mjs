@@ -8,7 +8,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 try{
  for(const [width,height] of [[320,720],[390,844],[834,1194],[1194,834],[1440,1000]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:width<1200,serviceWorkers:'block',reducedMotion:'reduce'});
-  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
   await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==base.origin)return r.abort();if(u.pathname==='/diary-status-fixture')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Isolated fixture</title>'});return r.continue();});
   try{
    await page.goto(new URL('diary-status-fixture',base).href);

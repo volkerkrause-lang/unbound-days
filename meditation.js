@@ -1,9 +1,9 @@
-import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.526';
-import {foundationStages,foundationLessons,practiceOptions,clampPractice} from './meditation-foundation.js?v=0.4.526';
-import {createGuidedAudio,recordedGuide} from './meditation-guided-audio.js?v=0.4.526';
-import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.526';
+import {meditationLessons,meditationSessions,sessionById,meditationDuration,meditationElapsed,meditationCue,meditationLogs,meditationStats,meditationDateKey,meditationEvent} from './meditation-data.js?v=0.4.527';
+import {foundationStages,foundationLessons,practiceOptions,clampPractice} from './meditation-foundation.js?v=0.4.527';
+import {createGuidedAudio,recordedGuide} from './meditation-guided-audio.js?v=0.4.527';
+import {meditationMediaStore,verifyMediaPlayback} from './meditation-media.js?v=0.4.527';
 const artURL=new URL('./assets/meditation/quiet-garden.svg',import.meta.url).href;
-const styleURL=new URL('./meditation.css?v=0.4.526',import.meta.url).href;
+const styleURL=new URL('./meditation.css?v=0.4.527',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;'}[c]));
 const clock=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const minutes=s=>s>=60?Math.round(s/60*10)/10+' min':Math.round(s)+' sec';

@@ -1,8 +1,8 @@
-import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.526';
-import {diaryDate,diaryToday} from './diary.js?v=0.4.526';
-import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.526';
-import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.526';
-import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.526';
+import {createVault,unlockVault,registerDeviceUnlock,unlockWithDevice,validVault,createUnprotectedVault,validProtection,protectionModes,makeProtection,openProtection,openProtectionMaterial,unlockVaultMaterial,importDiaryMaterial,sealLocalRecovery,revealLocalRecovery,encryptRecord,decryptRecord,encryptMedia,decryptMedia,createVaultStorage,reconciliation,parseEnvelope,vaultConfigKey,vaultPrefix,vaultRecordKey,b64,unb64,validId,canRestartUnlinkedDiary,archiveDiaryMirror} from './diary-vault.js?v=0.4.527';
+import {diaryDate,diaryToday} from './diary.js?v=0.4.527';
+import {heritageDiaryCovers,diaryCoverById,diaryCoverOrnament} from './diary-covers.js?v=0.4.527';
+import {drawInkStroke,eventToInkPoint,appendDistinctPoint} from './idea-workspace.js?v=0.4.527';
+import {optimiseImage,imageProfiles} from './image-optimisation.js?v=0.4.527';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=>crypto.randomUUID();
 const clone=v=>structuredClone(v);
@@ -172,11 +172,11 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   if(loaded&&!initializationFailed)return;if(loading)return loading;
   loading=(async()=>{initializationFailed=false;const local=await storage.get('config'),cloud=remoteConfig();if(validVault(local))config=local;else if(validVault(cloud)){config=cloud;await storage.put('config',cloud);}
    deviceUnlock=await storage.get('device-unlock');protection=await storage.get('local-protection');replacement=await storage.get('pending-diary-replacement');restartAvailable=canRestartUnlinkedDiary(config,protection,deviceUnlock);
-   if(config&&validProtection(protection,config)&&protection.mode==='none'){try{const direct=!!pendingCopy||requestedDate;await activate(await openProtection(config,protection));if(!direct)view='cover';}catch{status('Your device key is unavailable. Use your recovery code.');}}
+   if(config&&validProtection(protection,config)&&protection.mode==='none'){try{await activate(await openProtection(config,protection),config,requestedDate?'day':'cover');}catch{status('Your device key is unavailable. Use your recovery code.');}}
    else if(!config&&pendingCopy)await setupNoLock();loaded=true;})().catch(()=>{initializationFailed=true;loaded=true;status('Could not open secure local diary storage. Tap the cover to try again. Existing data was kept.');}).finally(()=>{loading=null;});
   return loading;
  }
- async function activate(unlocked,selectedConfig=config){
+ async function activate(unlocked,selectedConfig=config,destination='resume'){
   const g=++generation;key=unlocked;config=selectedConfig;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];
   const localRows=await storage.list(),local=new Map(localRows.filter(r=>r.id.startsWith('record:')&&r.value?.envelope?.vault===config.id).map(r=>[r.id.slice(7),r.value]));
   if(!isCurrent(g))return;const cloud=remoteConfig(),canCloud=!cloud||cloud.id===config.id,ids=new Set(local.keys());
@@ -197,10 +197,11 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
   if(!canCloud&&replacement?.previousId===cloud?.id)status('New diary is ready. Earlier encrypted entries are preserved.');
   else if(canCloud&&conflicts.length)status('Conflicting copies were preserved. Review them under Diary settings.');
   if(!currentId||!records.has(currentId))currentId=records.has(prefs.lastId)?prefs.lastId:orderedDiaryEntries(records.values()).at(-1)?.id||'';
-  if(requestedDate){const chosen=orderedDiaryEntries(records.values()).find(d=>d.date===selectionDate);if(chosen)currentId=chosen.id;requestedDate=false;}
   pageIndex=Math.max(0,(current()?.pages||[]).findIndex(p=>p.id===prefs.lastPage));
   if(current()&&pageIndex>=current().pages.length)pageIndex=0;
-  view=pendingCopy?'copy':currentId?'write':'cover';setTimer();scheduleSync();void updateDateMarkers();refresh();
+  view=pendingCopy?'copy':destination==='cover'?'cover':currentId?'write':'cover';setTimer();scheduleSync();void updateDateMarkers();
+  if(!pendingCopy&&destination==='day')return openSelectedDay();
+  refresh();
  }
  async function setupNoLock(){
   if(config)return;if(creating)return creating;const cloud=remoteConfig();if(validVault(cloud)){config=cloud;await storage.put('config',cloud);status('Open your existing diary using its recovery credential.');refresh();return;}
@@ -231,13 +232,13 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    const nextReplacement={previousId:prior.id,previousConfig:prior};
    await storage.putMany({...changes,['retired-setup:'+prior.id]:{config:prior,stored,remoteRecords:oldMirror},'config':made.config,'local-protection':made.protection,'local-recovery':made.recoverySeal,'device-unlock':null,'calendar-days':[],'pending-diary-replacement':nextReplacement});
    replacement=nextReplacement;config=made.config;protection=made.protection;deviceUnlock=null;restartAvailable=false;
-   await activate(made.key);if(!pendingCopy)await create(selectionDate);
+   await activate(made.key);if(!pendingCopy)await openSelectedDay();
    void storage.requestPersistence();
   })().finally(()=>{finishCoverAnimation();creating=null;});return creating;
  }
  async function unlock(credential,recovery=false){
   await initialize();if(!config)throw Error('Open the diary first.');
-  if(validProtection(protection,config)&&!recovery){const unlocked=await openProtection(config,protection,credential);try{if(!await animateCover())return;await activate(unlocked);}finally{finishCoverAnimation();}return;}
+  if(validProtection(protection,config)&&!recovery){const unlocked=await openProtection(config,protection,credential);try{if(!await animateCover())return;await activate(unlocked,config,'day');}finally{finishCoverAnimation();}return;}
   const raw=await unlockVaultMaterial(config,credential,{recovery});try{const unlocked=await importDiaryMaterial(raw);
    // An automatic local key is never copied to the cloud. A new browser can
    // trust this device using the original recovery code, without a daily password.
@@ -246,7 +247,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
     if(recovery)values['local-recovery']=await sealLocalRecovery(unlocked,config,credential.trim());
     await storage.putMany(values);protection=p;restartAvailable=false;
    }
-   if(!await animateCover())return;await activate(unlocked);
+   if(!await animateCover())return;await activate(unlocked,config,'day');
   }finally{finishCoverAnimation();raw.fill(0);}
  }
  async function changeProtection(f){
@@ -395,13 +396,26 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
  }
  function leave(){finishCoverAnimation();dictationDismiss();if(voice&&(!protectedDiary()||!prefs.lockOnLeave))void stopVoice();if(key&&protectedDiary()&&prefs.lockOnLeave)void lock();else if(key){void flush().catch(()=>{});cleanupUrls();}}
  function dispose(){finishCoverAnimation();lifecycle.abort();generation++;clearTimeout(saveTimer);clearTimeout(letteringTimer);pendingLettering=false;clearTimeout(syncTimer);clearTimeout(idleTimer);dictationDismiss();key=null;records.clear();envelopes.clear();dirty.clear();localAncestors.clear();conflicts=[];pendingCopy=null;pendingWrite=null;recoveryCode='';binding?.abort();cleanupUrls();if(voice){try{voice.stream.getTracks().forEach(t=>t.stop());voice.recorder.stop();}catch{}voice=null;}return op;}
- function open(day=diaryToday()){setTimer();disclosures.set('navigation',false);selectionDate=diaryDate(day)?day:diaryToday();view='cover';message='';void initialize().then(()=>{if(rootNow?.isConnected)refresh();});return true;}
- function requestCopy({date,sections,sourceId,strokes=[]}){pendingCopy={date,sections:sections.map(s=>({...s,selected:true})),sourceId,strokes};selectionDate=date;view=key?'copy':'cover';if(loaded&&!config)void setupNoLock().catch(e=>status(e.message));return true;}
- function openDate(day){selectionDate=day;requestedDate=true;const e=orderedDiaryEntries(records.values()).find(x=>x.date===day);if(key&&e){currentId=e.id;pageIndex=0;view='write';requestedDate=false;}else view='cover';return true;}
+ function open(day=diaryToday()){setTimer();disclosures.set('navigation',false);selectionDate=diaryDate(day)?day:diaryToday();requestedDate=false;view='cover';message='';void initialize().then(()=>{if(rootNow?.isConnected)refresh();});return true;}
+ function requestCopy({date,sections,sourceId,strokes=[]}){pendingCopy={date,sections:sections.map(s=>({...s,selected:true})),sourceId,strokes};selectionDate=date;requestedDate=false;view=key?'copy':'cover';if(loaded&&!config)void setupNoLock().catch(e=>status(e.message));return true;}
+ function openDate(day){selectionDate=diaryDate(day)?day:diaryToday();requestedDate=true;const e=orderedDiaryEntries(records.values()).filter(x=>x.date===selectionDate).at(-1);if(key&&e){currentId=e.id;pageIndex=0;view='write';requestedDate=false;}else view='cover';return true;}
+ // A normal cover opening targets the local calendar day, not the last
+ // edited entry. An explicit calendar link instead preserves its requested date.
+ // A blank page stays a draft until it has content, just like a new entry.
+ async function openSelectedDay(){
+  if(!key||!active())return;
+  const explicit=requestedDate,day=explicit?selectionDate:diaryToday();
+  selectionDate=day;requestedDate=false;
+  const here=current(),dated=orderedDiaryEntries(records.values()).filter(e=>e.date===day).at(-1);
+  const chosen=here&&!here.deleted&&here.date===day&&(diaryHasContent(here)||!dated)?here:dated;
+  if(chosen===here&&chosen&&!explicit){view='write';refresh();return;}
+  if(chosen)return goEntry(chosen.id,0);
+  return create(day);
+ }
  async function goEntry(id,index=0){await flush();const e=records.get(id);if(!e||e.deleted)return;currentId=id;pageIndex=Math.max(0,Math.min(index,e.pages.length-1));view='write';prefs.lastId=id;prefs.lastPage=e.pages[pageIndex].id;void savePrefs().catch(()=>{});refresh();}
  async function create(day=diaryToday(),text=''){await flush();const e=newDiaryEntry(day,prefs);e.pages[0].text=text;records.set(e.id,e);currentId=e.id;pageIndex=0;view='write';prefs.lastId=e.id;prefs.lastPage=e.pages[0].id;if(diaryHasContent(e))await updateEntry(e);void savePrefs().catch(()=>{});refresh();}
  async function turn(delta){const e=current();if(!e)return;const next=pageIndex+delta;if(next>=0&&next<e.pages.length){await goEntry(e.id,next);return;}
-  const timeline=orderedDiaryEntries(records.values()),i=timeline.findIndex(x=>x.id===e.id),other=timeline[i+delta];if(other)await goEntry(other.id,delta<0?other.pages.length-1:0);}
+  const timeline=orderedDiaryEntries(records.values()),i=timeline.findIndex(x=>x.id===e.id),other=i>=0?timeline[i+delta]:delta<0?timeline.filter(x=>x.date<=e.date).at(-1):timeline.find(x=>x.date>e.date);if(other)await goEntry(other.id,delta<0?other.pages.length-1:0);}
  function coverSurface(c,title,{thumbnail=false,photo=false}={}){
   const name=thumbnail?'My Diary':title,lettering=thumbnail?'':' ink-'+prefs.coverInk+' lettering-'+prefs.coverFont;
   return '<span class="rb-cover-surface material-'+esc(c.material||'leather')+' theme-'+esc(c.theme||'classic')+' tone-'+esc(c.tone||'dark')+lettering+'"><img class="rb-book-cover-art" src="'+esc(c.file)+'" alt="" '+(thumbnail?'loading="lazy"':'')+'>'+(!thumbnail&&photo?'<img data-book-cover-photo alt="" hidden>':'')+'<span class="rb-book-cover-border"></span>'+diaryCoverOrnament(c)+'<span class="rb-book-lettering">'+esc(name)+'</span>'+(thumbnail?'':'<small>'+esc(key?prefs.coverName||'PRIVATE JOURNAL':'PRIVATE JOURNAL')+'</small>')+'</span>';
@@ -466,8 +480,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    if(!key&&!config)await setupNoLock();
    if(!key)return;
    if(pendingCopy){view='copy';refresh();return;}
-   if(current()){view='write';refresh();return;}
-   return await create(diaryToday());
+   return await openSelectedDay();
   }finally{finishCoverAnimation();openingCover=false;}
  }
  const inkOptions=()=>Object.fromEntries(inkColours.map((c,i)=>[c,['Ink black','Blue','Burgundy','Forest','Gold','Ivory'][i]]));
@@ -535,8 +548,8 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    const quickPageControls='<div class="rb-diary-quick-actions" role="group" aria-label="Page and entry controls"><button type="button" data-book="undo" title="Undo last writing or page change" aria-label="Undo">'+controlIcon('undo')+'</button><button type="button" data-book="redo" title="Redo last writing or page change" aria-label="Redo">'+controlIcon('redo')+'</button><button type="button" class="rb-add-page" data-book-page-picker aria-controls="rb-new-page-options" aria-expanded="false" title="Add a blank page after this page" aria-label="Add page">'+controlIcon('add')+'</button><button type="button" class="rb-delete-entry" data-book="remove-entry" title="Delete this diary entry" aria-label="Delete entry">'+controlIcon('remove')+'</button></div><div class="rb-new-page-options" id="rb-new-page-options" hidden><strong>Choose the new page</strong><div class="rb-new-page-format"><label>Paper<select data-book-new-paper>'+selectOptions(papers,p.paper)+'</select></label><label>Guidelines<select data-book-new-rule>'+selectOptions(rules,p.rule)+'</select></label></div><div class="rb-new-page-buttons"><button type="button" data-book="add-page" title="Add a page with this paper and guidelines">Add page</button><button type="button" data-book-page-cancel>Cancel</button></div></div>';
    const moreButton=(action,icon,short,label,disabled=false)=>'<button type="button" data-book="'+action+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(disabled?'disabled':'')+'>'+controlIcon(icon)+'<small aria-hidden="true">'+short+'</small></button>';
    const moreActions='<div class="rb-more-icon-row" role="group" aria-label="Diary navigation and export">'+[
-    moreButton('prev','prev','Prev','Previous page or entry',pageIndex===0&&idx<=0),
-    moreButton('next','next','Next','Next page or entry',pageIndex===e.pages.length-1&&idx===entries.length-1),
+    moreButton('prev','prev','Prev','Previous page or entry',pageIndex===0&&(idx===0||(idx<0&&!entries.some(x=>x.date<=e.date)))),
+    moreButton('next','next','Next','Next page or entry',pageIndex===e.pages.length-1&&(idx===entries.length-1||(idx<0&&!entries.some(x=>x.date>e.date)))),
     moreButton('new','add','New','New dated entry — start a separate entry today'),
     moreButton('timeline','find','Find','Find entries'),
     moreButton('latest','latest','Latest','Latest entry'),
@@ -762,7 +775,7 @@ export function createBookDiary({scope,remote,savePatch,render:refresh,toast,ope
    case 'illumination':if(key){illuminationReturn=view==='settings'?'settings':'write';resetIlluminationDraft('diary');view='illumination';}break;
    case 'cancel-illumination':view=illuminationReturn;break;
    case 'retry-personalisation':return saveLettering();
-   case 'device-unlock':case 'device-unlock-settings':{if(validProtection(protection,config)&&protection.mode==='biometric')await activate(await openProtection(config,protection));else{if(!config||!deviceUnlock)throw Error('Use your recovery code.');await activate(await unlockWithDevice(config,deviceUnlock));}if(name==='device-unlock-settings'&&key){settingsReturn='cover';view='settings';refresh();}return;}
+   case 'device-unlock':case 'device-unlock-settings':{if(validProtection(protection,config)&&protection.mode==='biometric')await activate(await openProtection(config,protection),config,name==='device-unlock-settings'?'cover':'day');else{if(!config||!deviceUnlock)throw Error('Use your recovery code.');await activate(await unlockWithDevice(config,deviceUnlock),config,name==='device-unlock-settings'?'cover':'day');}if(name==='device-unlock-settings'&&key){settingsReturn='cover';view='settings';refresh();}return;}
    case 'forget-device':await storage.put('device-unlock',null);deviceUnlock=null;status('Device unlock disabled. Your encrypted entries and passphrase are unchanged.');break;
    case 'timeline':view='timeline';search='';month='';favourites=false;break;
    case 'trash':view='trash';search='';month='';favourites=false;break;

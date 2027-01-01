@@ -99,6 +99,7 @@ if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-por
  const envelope=await encryptRecord(made.key,made.config.id,e.id,e);
  const browser=await launch();try{
  const page=await browser.newPage({viewport:{width:834,height:1194},hasTouch:true,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
+ await page.clock.setFixedTime(new Date(day+'T12:00:00Z'));
  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());await page.addInitScript(({config,record,scope,configKey,recordKey})=>{localStorage.setItem(scope+'-backup-onboarding','deferred');if(!localStorage.getItem(scope))localStorage.setItem(scope,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{[configKey]:JSON.stringify(config),[recordKey]:JSON.stringify(record)},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{config:made.config,record:envelope,scope,configKey:vaultConfigKey,recordKey:vaultRecordKey(e.id)});
  const book=await openDiary(page);await book.getByText('Open an existing encrypted diary instead',{exact:true}).click();await book.getByText('Link existing diary once',{exact:true}).waitFor();assert.equal(await book.locator('textarea[name=text]').count(),0);
  await book.locator('[data-book-unlock] [name=credential]').fill(made.recoveryCode);await book.getByRole('button',{name:'Link this device',exact:true}).click();await book.locator('textarea[name=text]').waitFor();assert.equal(await book.locator('textarea[name=text]').inputValue(),'Existing encrypted memory');
@@ -115,6 +116,7 @@ if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-por
  const envelope=await encryptRecord(made.key,made.config.id,e.id,e);
  const browser=await launch();try{
  const page=await browser.newPage({viewport:{width:834,height:1194},hasTouch:true,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
+ await page.clock.setFixedTime(new Date(day+'T12:00:00Z'));
  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());await page.addInitScript(({config,record,scope,configKey,recordKey})=>{localStorage.setItem(scope+'-backup-onboarding','deferred');if(!localStorage.getItem(scope))localStorage.setItem(scope,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{[configKey]:JSON.stringify(config),[recordKey]:JSON.stringify(record)},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{config:made.config,record:envelope,scope,configKey:vaultConfigKey,recordKey:vaultRecordKey(e.id)});
  const book=await openDiary(page),restart=book.locator('[data-book=restart-unlinked]');await restart.waitFor();
  assert.equal(await book.locator('[data-book-unlock]').isVisible(),false,'no forced recovery form');
@@ -144,6 +146,7 @@ if(!process.env.UNBOUND_TEST_LAYOUT||process.env.UNBOUND_TEST_LAYOUT==='ipad-por
  const envelope=await encryptRecord(made.key,made.config.id,e.id,e),browser=await launch();
  try{
  const page=await browser.newPage({viewport:{width:834,height:1194},hasTouch:true,timezoneId:'Europe/London',reducedMotion:'reduce',serviceWorkers:'block'});
+ await page.clock.setFixedTime(new Date(day+'T12:00:00Z'));
  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
  await page.addInitScript(({scope,config,record})=>{localStorage.setItem(scope+'-backup-onboarding','deferred');if(!localStorage.getItem(scope))localStorage.setItem(scope,JSON.stringify({version:1,events:[],tasks:[],notes:[],habits:[],entries:{'note:diary:vault:config':JSON.stringify(config),'note:diary:vault:record:older-generation':JSON.stringify(record),'note:diary:2026-12-25':'{"text":"Old legacy entry"}'},ink:{},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));},{scope,config:made.config,record:envelope});
  await page.goto(base,{waitUntil:'domcontentloaded'});
