@@ -1,13 +1,13 @@
-import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.524';
-import {createReadingPlayer} from './reading-room-player.js?v=0.4.524';
-import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.524';
-import {sameNotebookValue as same} from './sync.js?v=0.4.524';
-import {optimiseImage} from './image-optimisation.js?v=0.4.524';
-import {dateKey,addDays} from './calendar.js?v=0.4.524';
-import {stopHelpNarration} from './feature-help.js?v=0.4.524';
-import {nightfallStories} from './nightfall-catalogue.js?v=0.4.524';
-import {guidedRecordings} from './meditation-recordings.js?v=0.4.524';
-const styleURL=new URL('./reading-room.css?v=0.4.524',import.meta.url).href;
+import {READING_PROVIDERS,RR_COLOURS,RR_PROVIDER_GUIDES,providerForLink,providerBookURL,readingDisplayTitle,sharedReadingDraft,pastedReadingURL,cleanBook,emptyReadingRoom,cleanReadingRoom,mergeReadingRoom,rebaseReadingRoom,progressPercent,progressLabel,clockLabel,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,validReadingEvent,cleanReadingEvent,validReadingDay,readingLink} from './reading-room-data.js?v=0.4.525';
+import {createReadingPlayer} from './reading-room-player.js?v=0.4.525';
+import {privateReadingCache,openReadingDrive,syncReadingRoom,libraryRecords} from './reading-room-cloud.js?v=0.4.525';
+import {sameNotebookValue as same} from './sync.js?v=0.4.525';
+import {optimiseImage} from './image-optimisation.js?v=0.4.525';
+import {dateKey,addDays} from './calendar.js?v=0.4.525';
+import {stopHelpNarration} from './feature-help.js?v=0.4.525';
+import {nightfallStories} from './nightfall-catalogue.js?v=0.4.525';
+import {guidedRecordings} from './meditation-recordings.js?v=0.4.525';
+const styleURL=new URL('./reading-room.css?v=0.4.525',import.meta.url).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const builtIns=[...nightfallStories.filter(x=>x.ready).map(x=>({id:'nightfall-'+x.id,title:x.title,narrator:x.narrator||'Ringbound',duration:x.duration,src:x.src,cover:x.cover})),
  ...Object.entries(guidedRecordings).filter(([,x])=>x.approved===true).map(([id,x])=>({id:'meditation-'+id,title:'Meditation · '+id,narrator:x.voice||'Ringbound',duration:x.duration,src:x.file}))];
@@ -33,7 +33,7 @@ export function createReadingRoom({scope:initialScope,events=()=>[],saveEvent=as
  const id=()=>crypto.randomUUID();
  let data=read(),media=readingMediaStore(owner);
  function read(){try{const raw=localStorage.getItem(keyFor(owner));if(!raw)return emptyReadingRoom();const clean=cleanReadingRoom(JSON.parse(raw));if(!clean){storageError=true;return emptyReadingRoom();}storageError=false;return clean;}catch{storageError=true;return emptyReadingRoom();}}
- function commit(next,{quiet=false}={}){if(!editable||!canEdit()||storageError)throw Error('Reading Room storage is not ready. Your saved data has not changed.');const cleaned=cleanReadingRoom(next);if(!cleaned)throw Error('Reading record is invalid.');try{localStorage.setItem(keyFor(owner),JSON.stringify(cleaned));}catch{throw Error('This device could not save your reading library. Free some storage or export a copy.');}data=cleaned;if(!quiet)queueSync(true);return true;}
+ function commit(next,{quiet=false}={}){if(!editable||!canEdit()||storageError)throw Error('Reading Room storage is not ready. Your saved data has not changed.');const cleaned=cleanReadingRoom(next);if(!cleaned)throw Error('Reading record is invalid.');let latestRaw,latest;try{latestRaw=localStorage.getItem(keyFor(owner));latest=latestRaw===null?emptyReadingRoom():cleanReadingRoom(JSON.parse(latestRaw));}catch{throw Error('The existing library could not be read. It has not been overwritten.');}if(!latest)throw Error('The existing library could not be read. It has not been overwritten.');const merged=rebaseReadingRoom(data,cleaned,latest);if(!merged)throw Error('This book or reading history changed in another tab. Your saved library is safe. Copy any draft text before reloading Ringbound.');try{if(localStorage.getItem(keyFor(owner))!==latestRaw)throw Error('changed');localStorage.setItem(keyFor(owner),JSON.stringify(merged));}catch{throw Error('Could not save your reading library. Another tab may have changed it, or device storage may be full.');}data=merged;if(!quiet)queueSync(true);return true;}
  const bookById=k=>data.books.find(x=>x.id===k&&!x.deleted);
  const allBooks=()=>data.books.filter(x=>!x.deleted);
  const activeSchedule=()=>events().filter(e=>e.source==='reading-room'&&!e.deleted);
@@ -203,6 +203,7 @@ export function createReadingRoom({scope:initialScope,events=()=>[],saveEvent=as
  function showBook(bookId,opts={}){const b=bookById(bookId);if(!b)return false;selected=b.id;view='detail';editor=scheduleDraft=logDraft=null;if(opts.play)void startBook(b,{autoplay:true,externalAlreadyOpened:opts.externalAlreadyOpened});else paint();return true;}
  function fromEvent(event,day,{externalAlreadyOpened=false,showOnly=false}={}){
   const b=bookById(event.readingBookId);if(b){showBook(b.id,{play:!showOnly,externalAlreadyOpened});return;}
+  if(data.books.some(x=>x.id===event.readingBookId&&x.deleted)){notice='This book was removed from your shelf. Add it again if you wish to continue.';paint();return;}
   // A calendar appointment remains usable if this device has not yet synced
   // its library. Recover the minimal record from the stable event reference.
   const recovered=cleanBook({id:event.readingBookId,title:event.readingTitle||event.title,provider:event.readingProvider,kind:event.readingKind,url:event.readingURL,ringboundId:event.readingRingboundId,colour:'navy'});

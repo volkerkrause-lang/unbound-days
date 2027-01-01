@@ -1,7 +1,7 @@
-import {createGardenCache,openGardenDrive,mergeGardenRecord} from './verdant-storage.js?v=0.4.524';
-import {sha256} from './private-media.js?v=0.4.524';
-import {sameNotebookValue as same} from './sync.js?v=0.4.524';
-import {cleanBook,cleanReadingRoom,validReadingEvent,cleanReadingEvent} from './reading-room-data.js?v=0.4.524';
+import {createGardenCache,openGardenDrive,mergeGardenRecord} from './verdant-storage.js?v=0.4.525';
+import {sha256} from './private-media.js?v=0.4.525';
+import {sameNotebookValue as same} from './sync.js?v=0.4.525';
+import {cleanBook,cleanReadingRoom,validReadingEvent,cleanReadingEvent} from './reading-room-data.js?v=0.4.525';
 export const readingRecordKey=k=>typeof k==='string'&&/^reading-room:(book|log|schedule|settings):[A-Za-z0-9_-]{1,100}$/.test(k);
 export function readingRecord(key,raw){try{
  const p=JSON.parse(raw);if(!readingRecordKey(key)||!p||key!==('reading-room:'+p.type+':'+p.id))return null;
@@ -24,13 +24,13 @@ export function libraryRecords(data,events){
 }
 function chooseRecord(base,local,remote){
  if(!local)return {data:remote};
- if(same(local,remote)||same(base,remote))return {data:local};
- if(same(base,local))return {data:remote};
- // A deletion is explicit, never inferred from absence. Old copies cannot
- // revive deleted books, history or calendar series.
+ // Explicit deletions outrank stale edits, even when the tombstone was
+ // the shared baseline. Re-adding a book creates a fresh record.
  if(local.type==='book'||local.type==='log'||local.type==='schedule'){
   if(local.data?.deleted||remote.data?.deleted)return {data:local.data?.deleted?local:remote};
  }
+ if(same(local,remote)||same(base,remote))return {data:local};
+ if(same(base,local))return {data:remote};
  if(!base&&local.type==='settings'&&local.data===120)return {data:remote};
  if(!base)return {conflict:true};
  if(local.type==='book'&&remote.type==='book'){

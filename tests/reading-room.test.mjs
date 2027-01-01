@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {READING_PROVIDERS,providerForLink,providerBookURL,readingLink,readingDisplayTitle,sharedReadingDraft,cleanBook,cleanReadingRoom,emptyReadingRoom,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,mergeReadingRoom,validReadingEvent} from '../reading-room-data.js';
+import {READING_PROVIDERS,providerForLink,providerBookURL,readingLink,readingDisplayTitle,sharedReadingDraft,cleanBook,cleanReadingRoom,emptyReadingRoom,searchReadingBooks,makeReadingEvent,readingUpcoming,readingStats,mergeReadingRoom,rebaseReadingRoom,validReadingEvent} from '../reading-room-data.js';
 import {createReadingPlayer} from '../reading-room-player.js';
 import {libraryRecords,syncReadingRoom,readingRecord} from '../reading-room-cloud.js';
 const book=(extra={})=>cleanBook({id:'book-1',title:'A quiet journey',author:'Sample Author',provider:'audible',url:'https://www.audible.co.uk/pd/B012345678',createdAt:1,updatedAt:2,...extra});
@@ -80,4 +80,36 @@ test('provider share text and official short links import locally without fetchi
  assert.equal(sharedReadingDraft('https://share.libbyapp.com/title/123','Library title').provider,'libby');
  assert.equal(sharedReadingDraft('https://open.spotify.com/track/fixture','Song'),null);
  assert.equal(sharedReadingDraft('https://example.test/a','Unknown'),null);
+});
+
+test('local stale shelf edits preserve unrelated books and logs; conflicting drafts never overwrite',()=>{
+ const a=book(),b=book({id:'book-2'}),c=book({id:'book-3'}),base={...emptyReadingRoom(),books:[a]};
+ const latest={...base,books:[a,b],logs:[{id:'log-one',bookId:b.id,day:'2027-01-01',minutes:3,pages:0,kind:'listen',createdAt:3,deleted:false}]};
+ const edited={...base,books:[{...a,title:'Revised title'},c],goal:90};
+ const result=rebaseReadingRoom(base,edited,latest);
+ assert.deepEqual(result.books.map(x=>x.id),['book-1','book-2','book-3']);
+ assert.equal(result.books[0].title,'Revised title');assert.equal(result.logs.length,1);assert.equal(result.goal,90);
+ assert.equal(rebaseReadingRoom(base,edited,{...latest,books:[{...a,title:'Other title'},b]}),null);
+ assert.equal(rebaseReadingRoom(base,edited,{...latest,books:[{...a,deleted:true},b]}),null);
+ assert.equal(rebaseReadingRoom(base,edited,{...latest,goal:60}),null);
+ assert.equal(rebaseReadingRoom(base,edited,emptyReadingRoom()),null);
+ assert.equal(rebaseReadingRoom(base,emptyReadingRoom(),latest),null);
+ const retired={...base,books:[{...a,deleted:true}]};
+ assert.equal(rebaseReadingRoom(retired,base,retired),null);
+ assert.equal(mergeReadingRoom(retired,{...base,books:[{...a,updatedAt:100}]}).books[0].deleted,true);
+ assert.equal(mergeReadingRoom(base,retired).books[0].deleted,true);
+});
+test('private revision sync cannot revive an explicitly removed book from a stale baseline',async()=>{
+ const deleted=book({deleted:true,updatedAt:3}),stale=book({updatedAt:4});
+ const key='reading-room:book:book-1',tombstone={type:'book',id:deleted.id,data:deleted},old={type:'book',id:stale.id,data:stale};
+ let data={...emptyReadingRoom(),books:[stale]};
+ const records=()=>libraryRecords(data,[]);
+ const file={kind:'record',hash:'deleted-head',key,parents:[]};
+ const memory=new Map([['base:private:'+key,{hash:file.hash,data:tombstone}]]);
+ const cache={get:async k=>memory.get(k),put:async(k,v)=>memory.set(k,v)};
+ const writes=[];const drive={namespace:'private',list:async()=>[file],read:async()=>tombstone,create:async(kind,hash,record,key,parents)=>{writes.push({key,record});return {kind,hash,key,parents};}};
+ const apply=async(k,expected,value)=>{assert.deepEqual(expected,old);data={...data,books:[value.data]};return true;};
+ const result=await syncReadingRoom({drive,cache,records,apply});
+ assert.equal(result.conflicts,0);assert.equal(data.books[0].deleted,true);
+ assert.ok(!writes.some(w=>w.key===key&&!w.record.data.deleted));
 });

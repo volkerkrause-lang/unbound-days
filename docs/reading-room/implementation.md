@@ -109,3 +109,7 @@ Official guidance for sharing: [Audible](https://www.audible.co.uk/help/article/
 [Spotify](https://support.spotify.com/authors/article/finding-audiobook-url/),
 [Libby](https://help.libbyapp.com/en-us/6210.htm),
 [Apple Books](https://support.apple.com/guide/books/share-book-or-audiobook-information-ibks3b8c08a0/mac).
+
+## Concurrent local edits
+
+Local shelf saves now rebase changed records against the latest stored library. Disjoint edits from two tabs preserve both records and history; when the same record has changed, a conflicting draft remains visible and the saved library is left intact. Explicit deleted records cannot return through an older import, a stale calendar reference or a conflicting private revision. Browser localStorage is not a transactional multi-tab database: simultaneous cross-process writes remain a limitation, and physical-device/personal-cloud testing is pending. The synthetic browser regression tests sequential interleaved saves and conflicting drafts.

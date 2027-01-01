@@ -1,6 +1,6 @@
 // A small, local-first reading catalogue; no provider credentials or audio
 // bytes belong in these records. External links are opened only on user tap.
-import {dateKey,addDays,eventOnDate} from './calendar.js?v=0.4.524';
+import {dateKey,addDays,eventOnDate} from './calendar.js?v=0.4.525';
 export const RR_COLOURS=['forest','indigo','ruby','ochre','teal','violet','copper','navy'];
 const adapter=(label,home,kind,hosts=[],inside=false)=>Object.freeze({label,home,kind,hosts,canSearch:false,canImportLibrary:false,canReadProgress:inside,canControlPlayback:inside,canOpenBook:true,canSchedule:true,canUseSleepTimer:inside,canPlayInsideRingbound:inside});
 export const READING_PROVIDERS=Object.freeze({
@@ -156,7 +156,31 @@ export function readingStats(data,from=dateKey(new Date()),days=7){
  const start=addDays(from,1-days),entries=data.logs.filter(x=>!x.deleted&&x.day>=start&&x.day<=from);
  return {minutes:entries.reduce((s,x)=>s+x.minutes,0),pages:entries.reduce((s,x)=>s+x.pages,0),sessions:entries.length,days:Array.from({length:days},(_,i)=>{const day=addDays(start,i);return {day,minutes:entries.filter(x=>x.day===day).reduce((s,x)=>s+x.minutes,0)};})};
 }
+// Rebase a local edit over the last saved library. Do not replace the
+// entire shelf from a stale tab or silently choose between conflicting edits.
+export function rebaseReadingRoom(base,edited,latest){
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ base=cleanReadingRoom(base);edited=cleanReadingRoom(edited);latest=cleanReadingRoom(latest);
+ if(!base||!edited||!latest)return null;
+ const merged={version:1,books:[],logs:[],goal:latest.goal};
+ for(const type of ['books','logs']){
+  const old=new Map(base[type].map(r=>[r.id,r])),ours=new Map(edited[type].map(r=>[r.id,r])),theirs=new Map(latest[type].map(r=>[r.id,r]));
+  for(const id of new Set([...theirs.keys(),...ours.keys(),...old.keys()])){
+   const a=old.get(id),b=ours.get(id),c=theirs.get(id);
+   // Absence of a known record is not an explicit deletion.
+   if(a&&(!b||!c))return null;
+   let value;
+   if(equal(a,b)||equal(b,c))value=c;
+   else if(c?.deleted&&!b?.deleted)return null;
+   else if(equal(a,c))value=b;
+   else return null;
+   if(value)merged[type].push(value);
+  }
+ }
+ if(base.goal!==edited.goal){if(base.goal!==latest.goal&&edited.goal!==latest.goal)return null;merged.goal=edited.goal;}
+ return cleanReadingRoom(merged);
+}
 export function mergeReadingRoom(current,imported){
- const merge=(a,b,key,clock)=>{const m=new Map(a.map(x=>[x[key],x]));for(const r of b){const prior=m.get(r[key]);if(!prior||clock(r)>clock(prior))m.set(r[key],r);}return [...m.values()];};
+ const merge=(a,b,key,clock)=>{const m=new Map(a.map(x=>[x[key],x]));for(const r of b){const prior=m.get(r[key]);if(!prior||(!prior.deleted&&r.deleted)||prior.deleted===r.deleted&&clock(r)>clock(prior))m.set(r[key],r);}return [...m.values()];};
  return {version:1,books:merge(current.books,imported.books,'id',x=>x.updatedAt),logs:merge(current.logs,imported.logs,'id',x=>x.createdAt),goal:current.goal};
 }

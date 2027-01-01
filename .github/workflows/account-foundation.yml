@@ -79,6 +79,7 @@ jobs:
           run_check "Planning Tools artwork cache and offline recovery" node scripts/planning-art-offline-smoke.mjs
           run_check "Reading Room schedule, player and responsive layouts" node scripts/reading-room-browser-smoke.mjs
           run_check "Reading Room guided adding and native share handoff" node scripts/reading-room-simple-smoke.mjs
+          run_check "Reading Room concurrent local edits" node scripts/reading-room-concurrent-smoke.mjs
           run_check "Reading Room offline resume" env READING_OFFLINE=1 READING_TEST_WIDTHS=390 node scripts/reading-room-browser-smoke.mjs
           run_check "Budget privacy and old-cache upgrade" node scripts/budget-privacy-upgrade-smoke.mjs
           run_check "Account privacy information" node scripts/account-privacy-browser-smoke.mjs
