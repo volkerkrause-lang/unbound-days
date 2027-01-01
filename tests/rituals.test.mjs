@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion} from '../rituals.js';
+import {isScheduled,isComplete,ritualProgress,currentStreak,toggleCompletion,projectRitualReminders,ritualGroup} from '../rituals.js';
 
 test('daily, weekday, weekend and custom schedules use local calendar weekdays',()=>{
  assert.equal(isScheduled({frequency:'daily'},'2026-11-04'),true); // Wednesday
@@ -113,4 +113,27 @@ test('concurrent same repetition uses latest explicit tick or untick',()=>{
  const merged=mergeNotebook(base,local,remote);
  assert.deepEqual(merged.conflicts,[]);
  assert.equal(ritualCompletedCount(merged.data.habits[0],d),0);
+});
+
+test('weekly and monthly habits follow their chosen date and clamp short months',()=>{
+ const weekly={frequency:'weekly',startDate:'2027-01-05'};
+ assert.equal(isScheduled(weekly,'2027-01-04'),false);
+ assert.equal(isScheduled(weekly,'2027-01-05'),true);
+ assert.equal(isScheduled(weekly,'2027-01-12'),true);
+ assert.equal(isScheduled(weekly,'2027-01-13'),false);
+ const monthly={frequency:'monthly',startDate:'2027-01-31'};
+ for(const d of ['2027-01-31','2027-02-28','2027-03-31','2027-04-30','2028-02-29'])assert.equal(isScheduled(monthly,d),true);
+ for(const d of ['2027-01-30','2027-02-27','2027-03-28','2027-04-29'])assert.equal(isScheduled(monthly,d),false);
+ assert.equal(ritualProgress(monthly,'2027-01-01','2027-04-30').scheduled,4);
+});
+
+
+test('monthly reminder projection uses stable dated deliveries and weekly reminders use their own weekday',()=>{
+ const base={title:'Synthetic habit',reminderTime:'09:00',reminderTimeZone:'Europe/London',checks:[]};
+ const monthly={...base,id:'monthly-example',frequency:'monthly',startDate:'2027-01-31'};
+ const weekly={...base,id:'weekly-example',frequency:'weekly',startDate:'2027-01-05'};
+ const reminders=projectRitualReminders([monthly,weekly],'2027-02-01');
+ assert.ok(reminders.some(r=>r.id==='ritual_monthly-example_2027-02-28'&&r.date==='2027-02-28'));
+ assert.ok(reminders.some(r=>r.id==='ritual_weekly-example_weekly_2'&&r.repeat==='weekly'));
+ assert.equal(ritualGroup([monthly,{...monthly,id:'other',startDate:'2027-01-28'}],monthly.id,'2027-02-01').length,1);
 });

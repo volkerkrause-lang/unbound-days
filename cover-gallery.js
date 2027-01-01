@@ -1,5 +1,5 @@
-import {aiPhotoButton} from './personal-ai-photo-source.js?v=0.4.533';
-import {categories,newCovers,readCoverOptions,defaultOptions,optionChoices,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.533';
+import {aiPhotoButton} from './personal-ai-photo-source.js?v=0.4.534';
+import {categories,newCovers,readCoverOptions,defaultOptions,optionChoices,coverAttributes,ornaments,coverInscription} from './cover-library.js?v=0.4.534';
 export function createCoverGallery({getState,names,style,material,openModal,save,render,year,escape:esc}){
  let letteringOpen=null;
  const rememberLettering=()=>{const panel=document.querySelector('.cover-library .library-options');if(panel)letteringOpen=panel.open;};

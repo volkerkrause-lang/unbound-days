@@ -40,7 +40,7 @@ for(const [width,height,mobile] of [[320,568,true],[390,844,true],[844,390,true]
   await tap(dialog.locator('[data-ring=minute][data-position="9"]'));
   assert.equal(await minute.textContent(),'45');
   const box=await dial.boundingBox();
-  const point=n=>({x:box.x+box.width*(242-165*Math.sin(n/55*Math.PI))/280,y:box.y+box.height*(200-165*Math.cos(n/55*Math.PI))/400});
+  const point=n=>({x:box.x+box.width*(242-165*Math.sin(n/59*Math.PI))/280,y:box.y+box.height*(200-165*Math.cos(n/59*Math.PI))/400});
   const cdp=mobile?await page.context().newCDPSession(page):null;
   const start=async p=>{
     if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...p,id:1}]});
@@ -53,9 +53,14 @@ for(const [width,height,mobile] of [[320,568,true],[390,844,true],[844,390,true]
   const end=async ()=>cdp?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.mouse.up();
   const p=point(15); await start(p); await move({x:p.x+1,y:p.y+1}); await end();
   assert.equal(await minute.textContent(),'15','jitter remains a tap');
-  // A quick swipe does not activate fine mode. A held drag adjusts vertically, exactly one minute per 5px.
-  await start(point(15)); await move(point(25)); await end();
-  assert.equal(await minute.textContent(),'15');
+  // Sliding around the arc adjusts individual minutes immediately, including its end.
+  await start(point(15));
+  for(const n of [17,23,37,59,0,1]){
+    await move(point(n));
+    await page.waitForFunction(n=>document.querySelector('.rb-task-clock [data-clock-phase=minute]').textContent===String(n).padStart(2,'0'),n,{timeout:1000});
+  }
+  await end();assert.equal(await minute.textContent(),'01');
+  assert.equal(await dialog.locator('.rb-clock-fine').isVisible(),false);
   const base=point(25);await start(base);
   await page.waitForFunction(()=>!document.querySelector('.rb-clock-fine').hidden);
   for(const n of [26,29,24,21,25,27]){

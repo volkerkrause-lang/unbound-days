@@ -50,8 +50,9 @@ try {
   await page.getByRole('textbox',{name:'New habit name'}).fill('Weekday reading');
   await page.getByRole('button',{name:'Add Habit',exact:true}).click();
   const ritual=page.locator('#ritual-form');
-  await ritual.getByRole('radio',{name:'Weekdays',exact:true}).check();
-  await ritual.getByLabel('Start date').fill('2026-12-21');
+  await ritual.getByText('Custom',{exact:true}).click();
+  for(const day of ['Mon','Tue','Wed','Thu','Fri'])await ritual.locator('.ritual-days').getByText(day,{exact:true}).click();
+  await ritual.locator('[data-habit-date]').click();await page.locator('dialog.rb-task-calendar [data-calendar-day="2026-12-21"]').click();
   await ritual.getByRole('button',{name:'Add Habit',exact:true}).click();
   await ritual.waitFor({state:'hidden'});
 

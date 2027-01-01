@@ -23168,3 +23168,30 @@ button.narration-icon-button[hidden]{display:none!important}
 .calendar-plant-task-group:not([open])>.calendar-plant-task-rows{display:none}
 .calendar-plant-task-rows{padding:0 4px 3px;min-width:0}
 .section-calendar.view-day .calendar-plant-task-group .calendar-plant-task{background:#f4f8f1;margin:3px 0;border-color:#dce7d6}
+
+/* Habit composer: compact frequency chips and deliberate thumb targets. */
+#modal.ritual-modal .modal-body{padding:14px 17px}
+#modal.ritual-modal .ritual-dialog-heading{margin-bottom:9px;gap:8px}
+#modal.ritual-modal .ritual-dialog-heading h2{font-size:22px}
+#modal.ritual-modal .ritual-dialog-heading p{font-size:11px}
+#ritual-form .ritual-frequency{margin:10px 0}
+#ritual-form .ritual-frequency legend{margin-bottom:5px}
+#ritual-form .ritual-frequency-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#ritual-form .ritual-frequency-options label,#ritual-form .ritual-days label{position:relative;justify-content:center;min-height:36px;padding:5px 4px;cursor:pointer;box-sizing:border-box;text-align:center}
+#ritual-form .ritual-frequency-options label:has(input:checked),#ritual-form .ritual-days label:has(input:checked){background:#315e4d;color:#fff;border-color:#315e4d}
+#ritual-form .ritual-frequency-options input,#ritual-form .ritual-days input{position:absolute;opacity:0;width:1px;height:1px}
+#ritual-form label:has(input:focus-visible){outline:2px solid #987543;outline-offset:2px}
+#ritual-form .ritual-days:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
+#ritual-form .ritual-days label{font-size:11px;min-height:34px;padding:3px 0}
+#ritual-form .habit-row,#ritual-form .ritual-interval:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;font-size:13px}
+#ritual-form .habit-stepper{display:flex;align-items:center;gap:3px}
+#ritual-form .habit-stepper button{width:38px;height:38px;min-width:38px;border:1px solid #cbd8cc;border-radius:8px;background:#e7efe6;color:#315e4d;font-size:20px;padding:0}
+#ritual-form .habit-stepper input{width:3.2rem;min-width:0;height:38px;padding:3px;text-align:center}
+#ritual-form .habit-row input[type=date]{width:auto;max-width:54%;min-width:0;height:39px;padding:5px}
+#ritual-form .habit-reminder-row [data-habit-reminder-pick]{flex:1;min-height:40px;background:#f2ead9;border:1px solid #cbb68c;color:#705a34;text-align:left}
+#ritual-form .habit-reminder-row [data-ritual-reminder-off]{min-width:38px;min-height:38px}
+#ritual-form [hidden]{display:none!important}
+#ritual-form .ritual-more{margin:6px 0;padding-top:6px}
+#ritual-form .modal-footer{margin-top:8px}
+#ritual-form .habit-date-button{min-height:39px;font-size:13px;padding:5px 9px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+#ritual-form .habit-date-button svg{width:16px;height:16px}

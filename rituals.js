@@ -1,4 +1,4 @@
-import {reminderInstant,addDays} from './calendar.js?v=0.4.533';
+import {reminderInstant,addDays} from './calendar.js?v=0.4.534';
 const DAY_KEYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'');
 const limit=(value,max)=>Math.max(1,Math.min(max,Math.trunc(Number(value)||1)));
@@ -23,6 +23,12 @@ export function isScheduled(ritual,date){
   const elapsed=(Date.parse(date+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000;
   return elapsed>=0&&elapsed%ritualInterval(ritual)===0;
  }
+ if(ritual.frequency==='weekly')return validDate(ritual.startDate)&&day===(new Date(ritual.startDate+'T12:00:00').getDay()+6)%7;
+ if(ritual.frequency==='monthly'){
+  if(!validDate(ritual.startDate))return false;
+  const [year,month,dayOfMonth]=date.split('-').map(Number),last=new Date(year,month,0).getDate();
+  return dayOfMonth===Math.min(Number(ritual.startDate.slice(-2)),last);
+ }
  if(ritual.frequency==='weekdays')return day<5;
  if(ritual.frequency==='weekends')return day>=5;
  if(ritual.frequency==='custom')return Array.isArray(ritual.days)&&ritual.days.includes(day);
@@ -38,7 +44,7 @@ export function currentStreak(ritual,today){
  const previous=day=>{const d=new Date(`${day}T12:00:00`);d.setDate(d.getDate()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
  let end=isComplete(ritual,today)?today:previous(today);
  let streak=0;
- if(ritual.frequency==='custom'&&!ritual.days?.length||ritual.frequency==='interval'&&!validDate(ritual.startDate))return 0;
+ if(ritual.frequency==='custom'&&!ritual.days?.length||['interval','weekly','monthly'].includes(ritual.frequency)&&!validDate(ritual.startDate))return 0;
  for(let d=end;validDate(d);d=previous(d)){
   if(validDate(ritual.startDate)&&d<ritual.startDate)break;
   if(!isScheduled(ritual,d))continue;
@@ -112,7 +118,7 @@ function ritualSignature(h,today){
  // A future start is still meaningful; interval phase is always meaningful.
  const start=validDate(startDate)?startDate:'';
  const futureStart=start&&start>today?start:'';
- const phase=kind==='interval'?(start?((Date.parse(start+'T00:00:00Z')/86400000)%interval+interval)%interval:'missing'):'';
+ const phase=kind==='interval'?(start?((Date.parse(start+'T00:00:00Z')/86400000)%interval+interval)%interval:'missing'):kind==='weekly'?(start?new Date(start+'T12:00:00').getDay():'missing'):kind==='monthly'?(start?Number(start.slice(-2)):'missing'):'';
  const targets={};
  const initial=start?ritualDailyTarget(h,start):1;
  if(initial!==1)targets.initial=initial;
@@ -288,8 +294,8 @@ export function projectRitualReminders(habits=[],today=localToday()){
    if(reminderInstant(date,time,zone)===null)return;
    result.push({id:'ritual_'+ritual.id+'_'+suffix,title,date,lastDate:date,time,repeat,source:'notebook-reminder',reminder:'0',reminderTimeZone:zone,reminderEnabled:true,exdates});
   };
-  const daily=!['weekdays','weekends','custom','interval'].includes(ritual.frequency)||ritual.frequency==='interval'&&ritualInterval(ritual)===1;
-  const weekly=ritual.frequency==='interval'&&ritualInterval(ritual)===7;
+  const daily=!['weekdays','weekends','custom','interval','weekly','monthly'].includes(ritual.frequency)||ritual.frequency==='interval'&&ritualInterval(ritual)===1;
+  const weekly=ritual.frequency==='weekly'||ritual.frequency==='interval'&&ritualInterval(ritual)===7;
   if(daily){let day=start;for(let n=0;n<2&&reminderInstant(day,time,zone)===null;n++)day=addDays(day,1);push('daily',day,'daily');continue;}
   if(weekly||['weekdays','weekends','custom'].includes(ritual.frequency)){
    for(let weekday=0;weekday<7;weekday++){
@@ -304,6 +310,14 @@ export function projectRitualReminders(habits=[],today=localToday()){
   // arbitrary N-day period. Project thirty-one days from today without
   // inventing care/task records or requesting a new server schema.
   const limitDay=addDays(today,31),interval=ritualInterval(ritual);
+  if(ritual.frequency==='monthly'){
+   // A clamped last-day occurrence cannot be represented by a provider's
+   // recurring monthly rule. Use stable dated deliveries and replenish normally.
+   const first=start>today?start:today;
+   const days=rangeDates(first,addDays(first,62)).filter(day=>isScheduled(ritual,day));
+   for(const [i,occurrence] of days.entries())if((occurrence<=limitDay||i===0)&&!isComplete(ritual,occurrence))push(occurrence,occurrence);
+   continue;
+  }
   // Keep at least the first future occurrence even for a long interval or
   // future start date. Further days are replenished during normal app use.
   let occurrence=start>today?start:addDays(today,(interval-((Date.parse(today+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000)%interval)%interval);

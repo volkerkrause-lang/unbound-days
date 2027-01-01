@@ -26,13 +26,13 @@ try{
   await page.goto(origin);await page.locator('.cover-book').waitFor();await page.locator('.ribbon').click();
   const habit=page.locator('[data-edit-ritual="synthetic-ritual"]');
   await habit.waitFor();await habit.click();
-  const form=page.locator('#ritual-form');await form.waitFor();await form.locator('.ritual-more summary').last().click();
-  await form.locator('[name=reminderTime]').fill('09:20');
+  const form=page.locator('#ritual-form');await form.waitFor();await form.locator('[data-habit-reminder-pick]').click();
+  const clock=page.locator('.rb-task-clock');await clock.getByRole('button',{name:'Enter time with keyboard'}).click();await clock.locator('[name=clock-hour]').fill('9');await clock.locator('[name=clock-minute]').fill('20');await clock.locator('[data-clock-period="0"]').click();await clock.getByRole('button',{name:'Done',exact:true}).click();
   assert.equal(await form.evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
   await form.locator('button[type=submit]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).habits.find(h=>h.id==='synthetic-ritual').reminderTime==='09:20');
   await habit.locator('.ritual-reminder-mark').waitFor();
-  await habit.click();await form.locator('.ritual-more summary').last().click();
+  await habit.click();
   await form.locator('[data-ritual-reminder-off]').click();await form.locator('button[type=submit]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).habits.find(h=>h.id==='synthetic-ritual').reminderTime==='');
   const water=page.locator('[data-verdant-task-row][data-verdant-plant="synthetic-care"][data-verdant-kind="water"]');

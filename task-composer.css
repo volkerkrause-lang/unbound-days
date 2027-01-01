@@ -54,3 +54,13 @@
 .rb-task-calendar button:focus-visible{outline:2px solid #a16f2d;outline-offset:2px}
 .rb-task-calendar footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 @media(max-height:460px){.rb-task-calendar{padding:9px}.rb-calendar-grid button{min-height:28px}.rb-calendar-head{margin-bottom:4px}.rb-task-calendar footer{margin-top:5px}}
+
+/* Title-first mobile task and habit composer. Keep values mounted but hide
+   later controls until text is ready; desktop and edits use the full form. */
+#modal.composer-title-stage{position:fixed;inset:auto 0 max(0px,env(safe-area-inset-bottom)) 0;margin:auto;width:min(100%,520px);max-width:100%;border-radius:20px 20px 0 0}
+#modal.composer-title-stage form[data-composer-stage="title"]>:not([data-composer-title]):not(.shared-write-tools):not([data-composer-continue]){display:none!important}
+#modal.composer-title-stage form[data-composer-stage="title"]{display:grid;gap:10px}
+#modal.composer-title-stage [data-composer-title]{position:relative}
+#modal.composer-title-stage [data-composer-title] input{border:1.5px solid #708d76;box-shadow:0 0 0 2px #dde7dc;min-height:48px}
+#modal.composer-title-stage [data-composer-continue]{justify-self:end;min-width:110px;min-height:42px}
+#modal.composer-title-stage .shared-write-tools{justify-content:flex-end}
