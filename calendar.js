@@ -53,7 +53,7 @@ export function dueCalendarReminders(events,now=new Date(),previouslyShown=new M
    if((!event.repeat||event.repeat==='none')&&date!==event.date)continue;
    if(!eventOnDate(event,date)||!shouldNotify(event,date))continue;
    const due=zoned?reminderInstant(date,event.time,event.reminderTimeZone):daysBefore?new Date(`${addDays(date,-daysBefore)}T${event.time}`).getTime():new Date(`${date}T${event.time}`).getTime()-lead;
-   const key=JSON.stringify([scope,event.id,date]);
+   const key=JSON.stringify(event.taskRepeatOccurrence?[scope,event.id,date,event.time]:[scope,event.id,date]);
    if(!Number.isFinite(due)||at<due||at-due>=windowMs||previouslyShown.has(key))continue;
    previouslyShown.set(key,due);
    found.push({event,date,due});

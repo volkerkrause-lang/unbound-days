@@ -1,15 +1,15 @@
-import {writingSelector,isWritingField,isProofreadableField,openWritingReview,prepareOfflineCorrection} from './writing-assistance.js?v=0.4.536';
-import {READING_PROVIDERS,readingLink,validReadingEvent,cleanReadingEvent,makeReadingEvent,sharedReadingDraft} from './reading-room-data.js?v=0.4.536';
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.536';
-import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.536';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.536';
-import { createDayDisclosurePreferences, dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.536';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.536';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.536';
-import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe,recoverableCookbookRecipes} from './cookbook-cloud.js?v=0.4.536';
-import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.536';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.536';
-import {renderBackgroundReminderSettings,createBackgroundReminderController,liveBackgroundReminderMarkup,reminderProjection} from './background-reminders.js?v=0.4.536';
+import {writingSelector,isWritingField,isProofreadableField,openWritingReview,prepareOfflineCorrection} from './writing-assistance.js?v=0.4.537';
+import {READING_PROVIDERS,readingLink,validReadingEvent,cleanReadingEvent,makeReadingEvent,sharedReadingDraft} from './reading-room-data.js?v=0.4.537';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.537';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.537';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.537';
+import { createDayDisclosurePreferences, dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.537';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.537';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.537';
+import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe,recoverableCookbookRecipes} from './cookbook-cloud.js?v=0.4.537';
+import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.537';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.537';
+import {renderBackgroundReminderSettings,createBackgroundReminderController,liveBackgroundReminderMarkup,reminderProjection} from './background-reminders.js?v=0.4.537';
 import {
   plannerTemplates,
   plannerCategories,
@@ -19,17 +19,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.536';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.536';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.536';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.536';
+} from './templates.js?v=0.4.537';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.537';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.537';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.537';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.536';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.536';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.536';
+} from './shared-notes.js?v=0.4.537';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.537';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.537';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -41,7 +41,7 @@ import {
   weatherMatchesCity,
   searchWeatherCity,
   metCalendarForecast,
-} from './calendar-weather.js?v=0.4.536';
+} from './calendar-weather.js?v=0.4.537';
 import {
   newCovers,
   coverById,
@@ -49,22 +49,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.536';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.536';
+} from './cover-library.js?v=0.4.537';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.537';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.536';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.536';
+} from './note-media.js?v=0.4.537';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.537';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.536';
-import { createTaskSync } from './google-tasks.js?v=0.4.536';
+} from './event-colours.js?v=0.4.537';
+import { createTaskSync } from './google-tasks.js?v=0.4.537';
 import {
   lists as taskLists,
   setTaskDone,
@@ -82,23 +82,25 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.536';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.536';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.536';
-import {projectRitualReminders} from './rituals.js?v=0.4.536';
-import {projectVerdantReminders} from './verdant-care.js?v=0.4.536';
-import {pickTaskTime} from './task-clock.js?v=0.4.536';
-import {pickTaskDate} from './task-date-picker.js?v=0.4.536';
-import {taskQuickDate,taskReminderChoices,taskReminderValue,taskReminderFromInput,projectTaskReminders,findTaskForReminderTarget} from './task-scheduling.js?v=0.4.536';
-import { createTaskView } from './task-view.js?v=0.4.536';
-import { createTaskWidget } from './task-widget.js?v=0.4.536';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.536';
-import * as Accounts from './accounts.js?v=0.4.536';
-import { mountAccounts } from './account-ui.js?v=0.4.536';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.536';
-import * as Gym from './gym.js?v=0.4.536';
-import * as PackGo from './pack-go.js?v=0.4.536';
-import { createMatrix } from './matrix.js?v=0.4.536';
+} from './tasks.js?v=0.4.537';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.537';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.537';
+import {projectRitualReminders} from './rituals.js?v=0.4.537';
+import {projectVerdantReminders} from './verdant-care.js?v=0.4.537';
+import {pickTaskTime} from './task-clock.js?v=0.4.537';
+import {pickTaskDate} from './task-date-picker.js?v=0.4.537';
+import {parseTaskWhen,parseTaskReminder,parseTaskRepeat} from './task-voice-parser.js?v=0.4.537';
+import {openTaskVoiceDialog,repeatLabel,reminderLabel} from './task-voice-dialog.js?v=0.4.537';
+import {taskQuickDate,taskReminderChoices,taskReminderValue,taskReminderFromInput,taskRepeatFromInput,projectTaskReminders,findTaskForReminderTarget} from './task-scheduling.js?v=0.4.537';
+import { createTaskView } from './task-view.js?v=0.4.537';
+import { createTaskWidget } from './task-widget.js?v=0.4.537';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.537';
+import * as Accounts from './accounts.js?v=0.4.537';
+import { mountAccounts } from './account-ui.js?v=0.4.537';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.537';
+import * as Gym from './gym.js?v=0.4.537';
+import * as PackGo from './pack-go.js?v=0.4.537';
+import { createMatrix } from './matrix.js?v=0.4.537';
 import {
   dateKey,
   parseDate,
@@ -129,9 +131,9 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.536';
-import * as Google from './google.js?v=0.4.536';
-import {createOwnerProgressView,ownerProgressIcon,ownerProgressOrigin} from './owner-progress.js?v=0.4.536';
+} from './calendar.js?v=0.4.537';
+import * as Google from './google.js?v=0.4.537';
+import {createOwnerProgressView,ownerProgressIcon,ownerProgressOrigin} from './owner-progress.js?v=0.4.537';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -141,21 +143,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.536';
+} from './backup-recovery.js?v=0.4.537';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.536';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.536';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.536';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.536';
-import * as OneDrive from './onedrive.js?v=0.4.536';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.536';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.536';
-import * as Dropbox from './dropbox.js?v=0.4.536';
-import * as Box from './box.js?v=0.4.536';
-import { cloudConfig } from './cloud-config.js?v=0.4.536';
+} from './backup-reminder.js?v=0.4.537';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.537';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.537';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.537';
+import * as OneDrive from './onedrive.js?v=0.4.537';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.537';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.537';
+import * as Dropbox from './dropbox.js?v=0.4.537';
+import * as Box from './box.js?v=0.4.537';
+import { cloudConfig } from './cloud-config.js?v=0.4.537';
 import {
   notebookContent,
   sameNotebookValue,
@@ -166,8 +168,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.536';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.536';
+} from './sync.js?v=0.4.537';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.537';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -189,7 +191,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.536';
+} from './planning-builder.js?v=0.4.537';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -203,7 +205,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.536';
+} from './idea-workspace.js?v=0.4.537';
 import {
   isScheduled,
   isComplete,
@@ -212,7 +214,7 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates, activeRituals, ritualGroup, ritualActivityGroup, chooseRitualSchedule, restoreRitualActivity, relatedRitualSchedules, toggleRitualGroup, setRitualPresence, ritualsWithDeletionReceipts,
-} from './rituals.js?v=0.4.536';
+} from './rituals.js?v=0.4.537';
 import {
   mountQuickCapture,
   captureItems,
@@ -220,16 +222,16 @@ import {
   localShareParameters,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.536';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.536';
-import * as TravelPlanner from './travel-planner.js?v=0.4.536';
-import * as MealPlanner from './meal-planner.js?v=0.4.536';
+} from './quick-capture.js?v=0.4.537';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.537';
+import * as TravelPlanner from './travel-planner.js?v=0.4.537';
+import * as MealPlanner from './meal-planner.js?v=0.4.537';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.536';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.536';
+} from './budget-planner.js?v=0.4.537';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.537';
 
 const KEY = scopeKey(Accounts.user?.id), HISTORY=KEY+'-history';
 let reminderPush=null;
@@ -1725,6 +1727,7 @@ function stageMobileComposer(title) {
   // mounted and show only the title within it until the user enters text.
   for(let ancestor=titleLabel?.parentElement;ancestor&&ancestor!==form;ancestor=ancestor.parentElement)ancestor.setAttribute('data-composer-title-container','');
   modal.classList.add('composer-title-stage');
+  modal.classList.toggle('composer-phone-stage',!!mobileNewComposerTitle(form.closest('#modal-content')));
   const next=document.createElement('button');
   next.type='button';next.className='primary';next.dataset.composerContinue='';next.textContent='Continue';next.disabled=true;
   form.append(next);
@@ -1733,7 +1736,7 @@ function stageMobileComposer(title) {
     clearTimeout(timer);
     if(!form.isConnected||form.dataset.composerStage!=='title'||!title.value.trim())return;
     delete form.dataset.composerStage;
-    next.remove();modal.classList.remove('composer-title-stage');
+    next.remove();modal.classList.remove('composer-title-stage','composer-phone-stage');
     if(blur){title.blur();(form.querySelector('.unified-task-quick-dates button,.ritual-frequency input,.event-all-day')||form.querySelector('[type=submit]'))?.focus({preventScroll:true});}
   };
   title.addEventListener('input',()=>{
@@ -1755,15 +1758,15 @@ function openModal(title, body) {
   howToUse.stop?.();
   dayFeatureHelp.close();
   stopShoppingVoice();
-  modal.classList.remove('ritual-modal', 'ritual-progress-modal','day-ritual-modal','composer-title-stage');
+  modal.classList.remove('ritual-modal', 'ritual-progress-modal','day-ritual-modal','composer-title-stage','composer-phone-stage');
   formDirty = false;
   dictation.dismissWithin(document.querySelector('#modal-content'));
   document.querySelector('#modal-content').innerHTML =
     `<div class="modal-head"><h2 id="modal-title" tabindex="-1">${title}</h2><button class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><div class="modal-body">${body}</div>`;
-  const content=document.querySelector('#modal-content'),mobileTitle=mobileNewComposerTitle(content);
+  const content=document.querySelector('#modal-content'),mobileTitle=mobileNewComposerTitle(content),entryTitle=content.querySelector('#task-form[data-id=""] input[name=title]')||mobileTitle;
   // Keep a real caret in the title while suppressing the software keyboard.
   // Merely opening a form never requests the microphone.
-  if(mobileTitle){prepareCursorField(mobileTitle);stageMobileComposer(mobileTitle);}
+  if(entryTitle){prepareCursorField(entryTitle);stageMobileComposer(entryTitle);}
   attachWritingTools(content);
   if (!modal.open) modal.showModal();
   else if(replacing && !modal.contains(document.activeElement)){
@@ -1772,7 +1775,7 @@ function openModal(title, body) {
     const target=modal.querySelector('[autofocus]')||modal.querySelector('#modal-title');
     target?.focus({preventScroll:true});
   }
-  if(mobileTitle){mobileTitle.focus({preventScroll:true});mobileTitle.setSelectionRange(mobileTitle.value.length,mobileTitle.value.length);}
+  if(entryTitle){entryTitle.focus({preventScroll:true});entryTitle.setSelectionRange(entryTitle.value.length,entryTitle.value.length);}
   fitPriorityFields(document.querySelector('#modal-content'));
 }
 function closeModal() {
@@ -1784,7 +1787,7 @@ function closeModal() {
   document.body.classList.remove('quick-capture-launch');
   dictation.dismiss();
   formDirty = false;
-  modal.classList.remove('ritual-modal', 'ritual-progress-modal','day-ritual-modal','composer-title-stage');
+  modal.classList.remove('ritual-modal', 'ritual-progress-modal','day-ritual-modal','composer-title-stage','composer-phone-stage');
   modal.close();
   updateSaveStatus();
   if(wasDayRitual){dayRitualSession=null;if(startupReady)render();}
@@ -3182,7 +3185,7 @@ function diaryMarker(day){
 }
 function loadDiaryMarkers(){
  const owner=KEY;if(diaryMarkerScope===owner)return;diaryMarkerScope=owner;diaryMarkerDays=new Set();
- void import('./diary-vault.js?v=0.4.536').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
+ void import('./diary-vault.js?v=0.4.537').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
   if(KEY!==owner||diaryMarkerScope!==owner||!Array.isArray(days))return;
   diaryMarkerDays=new Set(days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)));
   if(!closed&&section==='calendar'&&diaryMarkerDays.size&&!document.activeElement?.matches?.('textarea,input,select'))render();
@@ -4001,7 +4004,7 @@ async function showCalendarTaskSyncCheck() {
 }
 function taskRow(t) {
  const children=state.tasks.filter(c=>!c.deleted&&(c.parentId===t.id||t.googleTask?.id&&c.parentId===t.googleTask.id)&&(c.listId||'local')===(t.listId||'local'));
- return `<div class="task-row unified-day-task-row ${t.done?'done':''}"><input type="checkbox" data-task-check="${esc(t.id)}" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''}><button class="task-name" data-edit-task="${esc(t.id)}">${t.parentId?'<span class="task-structure-mark" aria-label="Subtask">↳</span> ':''}${esc(t.title)}</button>${t.time?`<span class="task-meta task-clock-meta" title="Task time">${eventIcons('clock')} ${esc(t.time)}</span>`:''}${children.length?`<span class="task-structure-mark" title="${children.length} subtasks">↳${children.length}</span>`:''}${taskReminderValue(t)!==null&&!t.done&&t.date&&t.time?`<span class="task-bell-mark" title="Reminder set" aria-label="Reminder set">${eventIcons('bell')}</span>`:''}<button class="move-task" data-move-task="${esc(t.id)}" aria-label="Reschedule ${esc(t.title)}" title="Move to another date">↗</button></div>`;
+ return `<div class="task-row unified-day-task-row ${t.done?'done':''}"><input type="checkbox" data-task-check="${esc(t.id)}" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''}><button class="task-name" data-edit-task="${esc(t.id)}">${t.parentId?'<span class="task-structure-mark" aria-label="Subtask">↳</span> ':''}${esc(t.title)}</button>${t.time?`<span class="task-meta task-clock-meta" title="Task time">${eventIcons('clock')} ${esc(t.time)}</span>`:''}${children.length?`<span class="task-structure-mark" title="${children.length} subtasks">↳${children.length}</span>`:''}${t.taskRepeat&&!t.done?`<span class="task-structure-mark" title="Repeating task" aria-label="Repeating task">↻</span>`:''}${taskReminderValue(t)!==null&&!t.done&&t.date&&t.time?`<span class="task-bell-mark" title="Reminder set" aria-label="Reminder set">${eventIcons('bell')}</span>`:''}<button class="move-task" data-move-task="${esc(t.id)}" aria-label="Reschedule ${esc(t.title)}" title="Move to another date">↗</button></div>`;
 }
 function legacyReminderTaskRow(e,day){
  const status=entry(reminderOccurrenceKey(e.id,day)),completed=status==='completed',handled=completed||status==='dismissed';
@@ -5637,14 +5640,23 @@ function taskForm(taskId = null, prefill = '', {localByDefault=false, calendarDa
   const children=taskId?state.tasks.filter(p=>!p.deleted&&(p.parentId===t.id||t.googleTask?.id&&p.parentId===t.googleTask.id)&&(p.listId||'local')===(t.listId||'local')):[];
   openModal(taskId?'Edit task':'New task',`<form id="task-form" class="unified-task-form" autocomplete="off" data-id="${esc(taskId||'')}" ${calendarDate?'data-calendar-task':''}>
     <label class="unified-task-title">Task<input id="ringbound-calendar-task-title" name="title" autocomplete="off" required maxlength="200" autofocus placeholder="What would you like to do?" value="${esc(t.title||'')}"></label>
-    <section class="unified-task-when"><div class="unified-task-when-head"><span class="unified-task-section-label">When</span><button type="button" class="unified-reminder-bell" data-unified-reminder-toggle aria-label="Set reminder" aria-expanded="${!!reminderByDefault}" aria-controls="unified-task-reminder-panel" title="Set reminder">${eventIcons('bell')}</button></div><div class="unified-task-quick-dates">${[['today','Today'],['tomorrow','Tomorrow'],['next','Next week'],['someday','Someday']].map(([key,label])=>`<button type="button" data-unified-task-date="${key}" aria-pressed="false" ${key==='next'?`title="Monday, ${esc(formatDate(taskQuickDate('next',today),{day:'numeric',month:'long'}))}"`:''}>${label}</button>`).join('')}</div>
+    <section class="unified-task-when"><div class="unified-task-when-head"><span class="unified-task-section-label">When</span><button type="button" class="task-voice-trigger" data-task-voice="when" aria-label="Dictate date and time">🎙 Dictate</button></div><div class="unified-task-quick-dates">${[['today','Today'],['tomorrow','Tomorrow'],['next','Next week'],['someday','Someday']].map(([key,label])=>`<button type="button" data-unified-task-date="${key}" aria-pressed="false" ${key==='next'?`title="Monday, ${esc(formatDate(taskQuickDate('next',today),{day:'numeric',month:'long'}))}"`:''}>${label}</button>`).join('')}</div>
       <div class="unified-task-when-fields"><input type="date" name="date" hidden data-no-writing-tools value="${esc(t.date||'')}"><input type="time" name="time" hidden data-no-writing-tools value="${esc(t.time||'')}"><button type="button" data-unified-calendar aria-label="Choose task date" title="Choose task date">${eventIcons('date')}</button><span data-unified-when-summary aria-live="polite"></span><button type="button" data-unified-clock aria-label="Choose task time" title="Choose task time">${eventIcons('clock')}</button><button type="button" data-unified-clear-time aria-label="Remove task time" title="Remove task time" hidden>×</button></div>
+    </section>
+    <section class="unified-task-when unified-reminder-repeat"><div class="unified-task-when-head"><span class="unified-task-section-label">Reminder &amp; repeat</span><div class="unified-task-icon-row"><button type="button" class="unified-reminder-bell" data-unified-reminder-toggle aria-label="Set reminder" aria-expanded="${!!reminderByDefault}" aria-controls="unified-task-reminder-panel" title="Set reminder">${eventIcons('bell')}</button><button type="button" class="unified-reminder-bell" data-task-repeat-toggle aria-label="Set repeat" aria-expanded="false" aria-controls="unified-task-repeat-panel" title="Set repeat">↻</button></div></div>
       <div id="unified-task-reminder-panel" class="unified-reminder-panel" ${reminderByDefault?'':'hidden'}>
-        <div class="unified-reminder-panel-head"><strong>Remind me</strong>${featureHelpIcon('todo-reminder')}</div>
+        <div class="unified-reminder-panel-head"><strong>Remind me</strong><button type="button" class="task-voice-trigger" data-task-voice="reminder" aria-label="Dictate reminder">🎙 Dictate</button>${featureHelpIcon('todo-reminder')}</div>
         <select name="taskReminderChoice" hidden data-no-writing-tools>${taskReminderChoices.map(([value,label])=>`<option value="${value}" ${currentReminder===value?'selected':''}>${label}</option>`).join('')}</select>
         <div class="unified-reminder-choices" role="group" aria-label="Reminder timing">${taskReminderChoices.map(([value,label])=>`<button type="button" data-unified-reminder-choice="${value}" aria-pressed="${currentReminder===value}">${label}</button>`).join('')}</div>
         <div data-unified-custom-reminder ${currentReminder==='custom'?'':'hidden'}><label>Minutes before task<input name="taskReminderCustom" type="number" data-no-writing-tools min="0" max="10080" step="1" value="${minutes??15}"></label><button type="button" class="quiet-button" data-unified-reminder-done>Done</button></div>
         <small data-unified-reminder-hint hidden>Choose a task date and time for your reminder.</small>
+      </div>
+      <input type="hidden" name="taskRepeatRule" value="${esc(t.taskRepeat?JSON.stringify(t.taskRepeat):'')}">
+      <div class="unified-reminder-panel" id="unified-task-repeat-panel" hidden>
+        <div class="unified-reminder-panel-head"><strong>Repeat</strong><button type="button" class="task-voice-trigger" data-task-voice="repeat" aria-label="Dictate repeat">🎙 Dictate</button></div>
+        <div class="unified-reminder-choices" role="group" aria-label="Repeat timing">${['none','hour','day','week','month','year','custom'].map(unit=>`<button type="button" data-task-repeat-choice="${unit}" aria-pressed="false">${unit==='none'?'None':unit==='custom'?'Custom':'Every '+unit}</button>`).join('')}</div>
+        <div class="task-repeat-custom" data-task-repeat-custom hidden><label>Every <input type="number" data-no-writing-tools data-repeat-interval min="1" max="365" value="1" disabled></label><label>Unit<select data-repeat-unit disabled><option value="hour">Hour(s)</option><option value="day">Day(s)</option><option value="week">Week(s)</option><option value="month">Month(s)</option><option value="year">Year(s)</option></select></label><label data-repeat-weekday-wrap hidden>Weekday<select data-repeat-weekday disabled><option value="">Task day</option>${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((day,i)=>`<option value="${i}">${day}</option>`).join('')}</select></label><label data-repeat-monthday-wrap hidden>Day of month<input type="number" min="1" max="31" data-no-writing-tools data-repeat-monthday placeholder="Task day" disabled></label><button type="button" data-repeat-done>Done</button></div>
+        <small>Next occurrence appears when you complete this one.</small>
       </div>
     </section>
     <details class="unified-task-details"><summary><span>≡ Details</span><small>Optional</small></summary>
@@ -5654,7 +5666,8 @@ function taskForm(taskId = null, prefill = '', {localByDefault=false, calendarDa
       ${children.length?`<div class="unified-task-children"><span>Existing subtasks</span>${children.map(child=>`<button type="button" class="quiet-button" data-edit-task="${esc(child.id)}">${child.done?'✓':'↳'} ${esc(child.title)}</button>`).join('')}</div>`:''}
       <label>New subtasks<textarea name="newSubtasks" rows="2" placeholder="One subtask per line"></textarea></label>
     </details>
-    <div id="form-error" class="error-text" role="alert"></div><div class="modal-footer unified-task-footer">${taskId?`<button type="button" class="secondary danger" data-delete-task="${esc(taskId)}">Delete</button>`:''}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">${taskId?'Save task':'Add task'}</button></div></form>${t.ideaId&&state.notes.some(note=>note.id===t.ideaId&&note.quickCapture)?`<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(t.ideaId)}">View original Quick Note</button>`:''}`);
+    <div class="task-final-summary" aria-label="Task summary" aria-live="polite"><strong data-task-summary-title></strong><span data-task-summary-when></span><span data-task-summary-reminder></span><span data-task-summary-repeat></span><button type="button" class="quiet-button" data-task-summary-edit>Edit</button></div>
+    <div id="form-error" class="error-text" role="alert"></div><div class="modal-footer unified-task-footer">${taskId?`<button type="button" class="secondary danger" data-delete-task="${esc(taskId)}">Delete</button>`:''}<button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Save task</button></div></form>${t.ideaId&&state.notes.some(note=>note.id===t.ideaId&&note.quickCapture)?`<button type="button" class="quiet-button" data-result-type="note" data-result-id="${esc(t.ideaId)}">View original Quick Note</button>`:''}`);
   const form=modal.querySelector('#task-form'),when=form.elements.date,clock=form.elements.time,choice=form.elements.taskReminderChoice;
   const paintDate=()=>{const buttons=[...form.querySelectorAll('[data-unified-task-date]')],matching=buttons.filter(b=>taskQuickDate(b.dataset.unifiedTaskDate,today)===when.value);buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===matching[0])));form.querySelector('[data-unified-when-summary]').textContent=(when.value?formatDate(when.value,{weekday:'short',day:'numeric',month:'short'}):'Someday')+(clock.value?' · '+clock.value:'');form.querySelector('[data-unified-clear-time]').hidden=!clock.value;};
   const reminderToggle=form.querySelector('[data-unified-reminder-toggle]'),reminderPanel=form.querySelector('#unified-task-reminder-panel'),customReminder=form.elements.taskReminderCustom;
@@ -5668,7 +5681,7 @@ function taskForm(taskId = null, prefill = '', {localByDefault=false, calendarDa
     form.querySelectorAll('[data-unified-reminder-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.unifiedReminderChoice===choice.value)));
     form.querySelector('[data-unified-reminder-hint]').hidden=!choice.value||!!(when.value&&clock.value);
   };
-  reminderToggle.addEventListener('click',()=>{if(!reminderPanel.hidden&&choice.value==='custom'&&!customReminder.reportValidity())return;showReminder(reminderPanel.hidden);});
+  reminderToggle.addEventListener('click',()=>{if(!reminderPanel.hidden&&choice.value==='custom'&&!customReminder.reportValidity())return;if(reminderPanel.hidden)showRepeat(false);showReminder(reminderPanel.hidden);});
   reminderPanel.querySelectorAll('[data-unified-reminder-choice]').forEach(b=>b.addEventListener('click',()=>{
     choice.value=b.dataset.unifiedReminderChoice;choice.dispatchEvent(new Event('change',{bubbles:true}));
     if(choice.value!=='custom'){showReminder(false);reminderToggle.focus({preventScroll:true});}
@@ -5681,7 +5694,41 @@ function taskForm(taskId = null, prefill = '', {localByDefault=false, calendarDa
   form.querySelector('[data-unified-clear-time]').addEventListener('click',()=>{clock.value='';clock.dispatchEvent(new Event('change',{bubbles:true}));});
   form.elements.listId.addEventListener('change',()=>{form.elements.parentId.innerHTML=parents(form.elements.listId.value);});
   form.querySelector('[data-unified-clock]').addEventListener('click',async()=>{const value=await pickTaskTime({value:clock.value});if(value!==null&&form.isConnected&&KEY===scope&&state===notebook&&!accountLocked){clock.value=value;clock.dispatchEvent(new Event('change',{bubbles:true}));}});
-  paintDate();paintReminder();
+  const repeatField=form.elements.taskRepeatRule,repeatToggle=form.querySelector('[data-task-repeat-toggle]'),repeatPanel=form.querySelector('#unified-task-repeat-panel'),repeatCustom=form.querySelector('[data-task-repeat-custom]');
+  let rule=t.taskRepeat||null;
+  const current=()=>form.isConnected&&KEY===scope&&state===notebook&&!accountLocked;
+  const paintSummary=()=>{
+    form.querySelector('[data-task-summary-title]').textContent=form.elements.title.value.trim();
+    form.querySelector('[data-task-summary-when]').textContent=form.querySelector('[data-unified-when-summary]').textContent;
+    form.querySelector('[data-task-summary-reminder]').textContent='Reminder: '+reminderLabel(choice.value==='custom'?Number(customReminder.value):choice.value===''?null:Number(choice.value));
+    form.querySelector('[data-task-summary-repeat]').textContent='Repeat: '+repeatLabel(rule);
+  };
+  const showRepeatCustom=open=>{repeatCustom.hidden=!open;repeatCustom.querySelectorAll('input,select').forEach(el=>el.disabled=!open);if(open)showRepeatAnchors();};
+  const showRepeat=open=>{repeatPanel.hidden=!open;repeatToggle.setAttribute('aria-expanded',String(open));if(!open)showRepeatCustom(false);};
+  const paintRepeat=()=>{
+    repeatField.value=rule?JSON.stringify(rule):'';
+    const active=rule?(rule.interval===1&&rule.weekday===undefined&&rule.dayOfMonth===undefined?rule.unit:'custom'):'none';
+    repeatToggle.dataset.active=String(!!rule);repeatToggle.title=rule?repeatLabel(rule):'Set repeat';repeatToggle.setAttribute('aria-label',rule?'Edit repeat: '+repeatLabel(rule):'Set repeat');
+    repeatPanel.querySelectorAll('[data-task-repeat-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.taskRepeatChoice===active)));
+    paintSummary();
+  };
+  repeatToggle.addEventListener('click',()=>{if(repeatPanel.hidden){if(!reminderPanel.hidden&&choice.value==='custom'&&!customReminder.reportValidity())return;showReminder(false);}showRepeat(repeatPanel.hidden);if(!repeatPanel.hidden)showRepeatCustom(false);});
+  repeatPanel.querySelectorAll('[data-task-repeat-choice]').forEach(b=>b.addEventListener('click',()=>{
+    const unit=b.dataset.taskRepeatChoice;if(unit==='custom'){showRepeatCustom(true);repeatCustom.querySelector('[data-repeat-interval]').value=rule?.interval||1;repeatCustom.querySelector('[data-repeat-unit]').value=rule?.unit||'day';repeatCustom.querySelector('[data-repeat-weekday]').value=rule?.weekday??'';repeatCustom.querySelector('[data-repeat-monthday]').value=rule?.dayOfMonth??'';showRepeatAnchors();return;}
+    rule=unit==='none'?null:{unit,interval:1};paintRepeat();showRepeat(false);
+  }));
+  const showRepeatAnchors=()=>{const unit=repeatCustom.querySelector('[data-repeat-unit]').value;repeatCustom.querySelector('[data-repeat-weekday-wrap]').hidden=unit!=='week';repeatCustom.querySelector('[data-repeat-monthday-wrap]').hidden=unit!=='month';repeatCustom.querySelector('[data-repeat-weekday]').disabled=repeatCustom.hidden||unit!=='week';repeatCustom.querySelector('[data-repeat-monthday]').disabled=repeatCustom.hidden||unit!=='month';};
+  repeatCustom.querySelector('[data-repeat-unit]').addEventListener('change',showRepeatAnchors);
+  repeatCustom.querySelector('[data-repeat-done]').addEventListener('click',()=>{const interval=repeatCustom.querySelector('[data-repeat-interval]');if(!interval.value||!interval.reportValidity())return;const unit=repeatCustom.querySelector('[data-repeat-unit]').value,weekday=repeatCustom.querySelector('[data-repeat-weekday]').value,monthday=repeatCustom.querySelector('[data-repeat-monthday]');if(unit==='month'&&monthday.value&&!monthday.reportValidity())return;rule={unit,interval:Number(interval.value),...(unit==='week'&&weekday!==''?{weekday:Number(weekday)}:{}),...(unit==='month'&&monthday.value?{dayOfMonth:Number(monthday.value)}:{})};paintRepeat();showRepeat(false);});
+  const voiceConfig={
+    when:{title:'Dictate date and time',example:'For example: Tomorrow at 3 pm',parse:text=>parseTaskWhen(text,{now:new Date()}),describe:r=>(r.date?formatDate(r.date,{weekday:'long',day:'numeric',month:'short'}):'Someday')+(r.time?' · '+r.time:''),onConfirm:r=>{when.value=r.date;clock.value=r.time;when.dispatchEvent(new Event('change',{bubbles:true}));clock.dispatchEvent(new Event('change',{bubbles:true}));},onManual:()=>form.querySelector('[data-unified-calendar]').focus()},
+    reminder:{title:'Dictate reminder',example:'For example: Remind me two days before',parse:parseTaskReminder,describe:r=>reminderLabel(r.minutes),onConfirm:r=>{choice.value=r.minutes===null?'':taskReminderChoices.some(([v])=>v===String(r.minutes))?String(r.minutes):'custom';if(choice.value==='custom')customReminder.value=String(r.minutes);choice.dispatchEvent(new Event('change',{bubbles:true}));showReminder(false);},onManual:()=>showReminder(true)},
+    repeat:{title:'Dictate repeat',example:'For example: Repeat every Monday',parse:parseTaskRepeat,describe:r=>repeatLabel(r.rule),onConfirm:r=>{rule=r.rule;paintRepeat();showRepeat(false);},onManual:()=>showRepeat(true)}
+  };
+  form.querySelectorAll('[data-task-voice]').forEach(b=>b.addEventListener('click',()=>openTaskVoiceDialog({...voiceConfig[b.dataset.taskVoice],dictation,isCurrent:current})));
+  form.addEventListener('input',paintSummary);form.addEventListener('change',paintSummary);
+  form.querySelector('[data-task-summary-edit]').addEventListener('click',()=>{form.elements.title.focus({preventScroll:true});});
+  paintDate();paintReminder();paintRepeat();
 }
 const coverGallery = createCoverGallery({
   getState: () => state,
@@ -7204,8 +7251,8 @@ document.addEventListener('click', async (e) => {
       const key=data.priorityDone.replace(/:done$/,'');
       const linked=linkedPriority(key);
       if(linked){
-        const restore=setTaskDone(linked,!linked.done,dateKey(new Date()));
-        const old=state.entries[data.priorityDone];state.entries[data.priorityDone]=String(linked.done);
+        const originalDate=linked.date,restore=setTaskDone(linked,!linked.done,dateKey(new Date()));
+        const old=state.entries[data.priorityDone];state.entries[data.priorityDone]=String(linked.done||linked.date!==originalDate);
         if(save({acceptRecoveryMirror:true})===false){restore();if(old===undefined)delete state.entries[data.priorityDone];else state.entries[data.priorityDone]=old;toast('Could not save the task completion.');}
       } else setEntry(data.priorityDone, entry(data.priorityDone) === 'true' ? 'false' : 'true');
       render();
@@ -9439,8 +9486,9 @@ document.addEventListener('submit', async (e) => {
       if(accountLocked||storageCorrupt||externalChange)throw Error('Reload or recover the notebook before saving a task.');
       if(itemId&&(!original||original.deleted))throw Error('This task is no longer available.');
       if(!taskLists(state).some(l=>l.id===data.listId))throw Error('Choose an available task list.');
-      const zone=original?.taskReminder?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+      const zone=original?.taskReminder?.zone||original?.taskRepeat?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
       const taskReminder=taskReminderFromInput(data.taskReminderChoice??'',data.taskReminderCustom,data.date,data.time,zone);
+      const taskRepeat=taskRepeatFromInput(data.taskRepeatRule??original?.taskRepeat??'',data.date,data.time,zone,original);
       const subtasks=String(data.newSubtasks||'').split(/\r?\n/u).map(x=>x.trim()).filter(Boolean);
       if(subtasks.length>30||subtasks.some(x=>x.length>200))throw Error('Add up to 30 subtasks of at most 200 characters each.');
       if(data.parentId&&subtasks.length)throw Error('Subtasks must belong to a top-level task.');
@@ -9449,7 +9497,7 @@ document.addEventListener('submit', async (e) => {
       const t = {
         ...original,
         title,date:data.date||'',time:data.time||'',notes:data.notes||'',listId:data.listId,parentId:data.parentId||'',
-        priority:original?.priority||'important',taskReminder,
+        priority:original?.priority||'important',taskReminder,taskRepeat,
         ...(form.dataset.linkedGoal?{goal:form.dataset.linkedGoal}:{}),
         taskOriginDevice: original?.taskOriginDevice || deviceId,
         id: itemId || original?.id || id(),
@@ -9935,7 +9983,7 @@ function attachWritingTools(root) {
   const insideDiary=element=>!!diaryView?.contains(element);
   (diaryHost||root).append(holder);
   let placement=null, interacting=false, interactionTimer=null, diaryGestureField=null,layoutTimer=null,heldLayout=null;
-  let openingComposer=!!mobileNewComposerTitle(root);
+  let openingComposer=!!(root.querySelector('#task-form[data-id=""] input[name=title]')||mobileNewComposerTitle(root));
   if(openingComposer)setTimeout(()=>openingComposer=false,0);
   const releaseLayout=()=>{clearTimeout(layoutTimer);layoutTimer=null;if(heldLayout){holder.style.minHeight=heldLayout.minHeight;holder.style.boxSizing=heldLayout.boxSizing;heldLayout=null;}};
   const holdLayout=()=>{const r=holder.getBoundingClientRect();if(!r.height||heldLayout)return;heldLayout={minHeight:holder.style.minHeight,boxSizing:holder.style.boxSizing};holder.style.boxSizing='border-box';holder.style.minHeight=r.height+'px';layoutTimer=setTimeout(releaseLayout,900);};
@@ -10053,14 +10101,28 @@ function attachWritingTools(root) {
   let quickEntryPointer=null;
   root.addEventListener('pointerdown',e=>{
     const field=target(e);if(field)prepareCursorField(field);
-    quickEntryPointer=holder.hidden&&field?.closest('.task-entry-panel')&&matchMedia('(max-width:650px)').matches?field:null;
+    const dayField=fieldMatches(field)&&field.closest('.day-period')&&field.closest('.priority-input,.day-ink-surface');
+    // Opening/moving this in-flow toolbar during focusin can change the
+    // target of the same tap. Wait for click on Day priorities and Notes
+    // (including switching directly between them), then reveal and focus.
+    quickEntryPointer=(dayField&&(holder.hidden||writingTargets.get(holder)!==field))||(holder.hidden&&field?.closest('.task-entry-panel')&&matchMedia('(max-width:650px)').matches)?field:null;
   },{capture:true,signal});
   root.addEventListener('pointercancel',()=>{quickEntryPointer=null;},{signal});
   root.addEventListener('pointerup',()=>{setTimeout(()=>quickEntryPointer=null,350);},{signal});
   root.addEventListener('focusin',e=>{const field=target(e);if(field){prepareCursorField(field);if(field!==quickEntryPointer)activate(field);}},{signal});
   root.addEventListener('input',e=>{const field=target(e);if(field&&writingTargets.get(holder)===field){if(field.value)writingClearHistory.delete(field);const undo=writingQuickHistory.get(field);if(undo&&field.value!==undo.corrected)writingQuickHistory.delete(field);updateClearWritingButton(holder,field);}},{signal});
 
-  root.addEventListener('click',e=>{const field=target(e);quickEntryPointer=null;if(field)activate(field);},{signal});
+  root.addEventListener('click',e=>{
+    const field=target(e),pressed=quickEntryPointer;quickEntryPointer=null;
+    if(field){
+      if(field===pressed&&fieldMatches(field)&&field.closest('.day-period')&&field.closest('.priority-input,.day-ink-surface')&&document.activeElement!==field){
+        // Touch browsers can suppress native focus on inputmode=none.
+        // Restore a real caret without opting into software keyboard/mic.
+        prepareCursorField(field);field.focus({preventScroll:true});
+      }
+      activate(field);
+    }
+  },{signal});
   const beginControl=e=>{
     if(!e.target.closest('button'))return;
     interacting=true;clearTimeout(interactionTimer);interactionTimer=setTimeout(()=>interacting=false,700);
@@ -12489,7 +12551,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.536')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.537')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -12768,7 +12830,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.536').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.537').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
@@ -12800,7 +12862,7 @@ async function ensureDiary(){
   const active=()=>KEY===owner&&!accountLocked;
   const cloudActive=()=>active()&&!externalChange&&!storageCorrupt;
   const diaryMedia={connected:()=>cloudActive()&&Google.backupConnected(),store:file=>Google.uploadPrivateNoteAttachment(file,cloudActive),read:ref=>Google.downloadPrivateNoteAttachment(ref,cloudActive)};
-  diaryLoading=import('./diary-book.js?v=0.4.536').then(book=>{
+  diaryLoading=import('./diary-book.js?v=0.4.537').then(book=>{
     if(!active()||diaryOwner!==owner)throw Error('Notebook changed. Open your diary again.');
     diaryInstance=book.createBookDiary({scope:owner,active,remote:()=>active()?state.entries:{},savePatch:patch=>cloudActive()?saveNotebookPatch(patch,{},{mirrorFirst:true}):false,
       render,toast,openCalendar:openDiaryCalendar,media:diaryMedia,
@@ -12866,7 +12928,7 @@ function readingPendingAction(){
 function renderReadingRoom(){
  if(readingRoomInstance)return '<section class="reading-room" data-reading-room aria-label="Reading Room"></section>';
  if(!readingRoomLoading&&!readingRoomError){
-  const owner=KEY;readingRoomLoading=import('./reading-room.js?v=0.4.536').then(({createReadingRoom})=>{
+  const owner=KEY;readingRoomLoading=import('./reading-room.js?v=0.4.537').then(({createReadingRoom})=>{
    readingRoomInstance=createReadingRoom({scope:owner,events:()=>state.events,
     saveEvent:(event,old)=>saveReadingEvent(event,old),saveEvents:changes=>saveReadingEvents(changes),applyEvent:(event,old)=>saveReadingEvent(event,old,{localOnly:true}),
     openCalendar:day=>{date=day;section='calendar';view='day';closed=false;render();},
@@ -12920,7 +12982,7 @@ function renderMeditation(){
     return '<section class="meditation" data-meditation aria-label="Meditation"></section>';
   }
   if(!meditationLoading&&!meditationError){
-    meditationLoading=import('./meditation.js?v=0.4.536').then(({createMeditation})=>{
+    meditationLoading=import('./meditation.js?v=0.4.537').then(({createMeditation})=>{
       meditationInstance=createMeditation({scope:KEY,entries:()=>state.entries,
         saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
         events:()=>state.events,toast,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,makeId:id,
@@ -12949,7 +13011,7 @@ function loadNightfall(){
   if(nightfallInstance)return Promise.resolve(nightfallInstance);
   if(nightfallLoading)return nightfallLoading;
   const owner=KEY;
-  nightfallLoading=import('./nightfall.js?v=0.4.536').then(({createNightfall})=>{
+  nightfallLoading=import('./nightfall.js?v=0.4.537').then(({createNightfall})=>{
     nightfallInstance=createNightfall({openTool:openNightfall,toast,scope:owner,
       canSync:()=>!!Accounts.user&&!accountLocked&&!externalChange&&!storageCorrupt,
       readRemote:()=>state.entries['note:nightfall:preferences']||null,

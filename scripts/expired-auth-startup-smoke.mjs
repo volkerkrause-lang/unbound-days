@@ -38,7 +38,7 @@ try{
    await page.getByRole('textbox',{name:'New task title'}).fill('Synthetic offline task');
    await page.getByRole('button',{name:'Add task',exact:true}).click();
    assert.equal(await page.locator('#task-form [name=title]').inputValue(),'Synthetic offline task');
-   await page.locator('#task-form').getByRole('button',{name:'Add task',exact:true}).click();
+   await page.locator('#task-form').getByRole('button',{name:'Save task',exact:true}).click();
    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).tasks.some(t=>t.title==='Synthetic offline task'),storageKey);
    const draft=page.getByRole('textbox',{name:'New task title'});
    if(merge)await draft.fill('Unsubmitted second task');

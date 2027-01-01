@@ -128,3 +128,22 @@ test('imported Google task keeps its local reminder across sync, reschedule and 
  task.taskReminder={minutes:15,zone:'Europe/London'};task.done=true;assert.deepEqual(await projectTaskReminders(f.state.tasks),[]);
  task.deleted=true;assert.equal(await findTaskForReminderTarget(f.state.tasks,target),null);
 });
+
+test('Ringbound repeat metadata rolls the existing imported Google task and syncs only its supported due date',async()=>{
+ const {setTaskDone}=await import('../tasks.js');
+ const row=remote({due:'2027-01-01T00:00:00Z'});
+ const f=fixture({records:[row]});await f.sync.sync();
+ const task=f.state.tasks[0],id=task.id;
+ task.time='09:00';task.taskRepeat={unit:'day',interval:3,zone:'Europe/London'};task.taskReminder={minutes:60,zone:'Europe/London'};
+ await f.sync.sync();assert.equal(f.calls.filter(c=>c.method).length,0);
+ setTaskDone(task,true,'2027-01-01',new Date('2027-01-01T09:01Z'));assert.equal(task.date,'2027-01-04');
+ await f.sync.sync();const patch=f.calls.find(c=>c.method==='PATCH');assert.ok(patch);
+ const payload=JSON.parse(patch.body);assert.equal(payload.due,'2027-01-04T00:00:00.000Z');assert.equal(payload.status,'needsAction');assert.equal(payload.taskRepeat,undefined);assert.equal(payload.time,undefined);assert.equal(payload.taskReminder,undefined);
+ assert.equal(f.state.tasks.length,1);assert.equal(task.id,id);assert.equal(task.taskRepeat.interval,3);assert.equal(task.taskReminder.minutes,60);
+ assert.equal(f.calls.filter(c=>c.method==='POST').length,0);
+});
+test('remote Google completion does not automatically reopen or multiply a Ringbound repeat',async()=>{
+ const row=remote({due:'2027-01-01T00:00:00Z'}),task=linked(row,{taskRepeat:{unit:'day',interval:1,zone:'Europe/London'}});
+ const f=fixture({tasks:[task],records:[{...row,status:'completed',completed:'2027-01-01T09:00:00Z'}]});
+ await f.sync.sync();assert.equal(task.done,true);assert.equal(task.taskRepeat.interval,1);assert.equal(f.calls.filter(c=>c.method).length,0);
+});

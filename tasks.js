@@ -1,3 +1,4 @@
+import {nextTaskOccurrence} from './task-scheduling.js?v=0.4.537';
 // Unbound extras stay in notebook settings; legacy task records remain unchanged.
 export const colours=['#bc6150','#2f7778','#b58127','#667e4c','#527b9c','#856a96'];
 export const defaultList={id:'local',title:'My Tasks',colour:'#2f7778'};
@@ -13,7 +14,7 @@ export function taskInNotebookList(task,list,googleDefaultId){
  return list==='all'||key===list||list==='local'&&key===googleDefaultId;
 }
 export function filterTasks(tasks,{list='all',filter='all',today}){return tasks.filter(t=>!t.deleted&&(list==='all'||(t.listId||'local')===list)&&(filter==='completed'?t.done:!t.done)&&(filter==='today'?t.date===today:filter==='upcoming'?t.date>today:filter==='overdue'?t.date&&t.date<today:true));}
-export function duplicateTask(task,newId){const {id,google,googleTask,sync,syncHistory,completed,completedAt,completedOn,deleted,updated,updatedAt,taskSyncUncertain,taskSyncError,taskConflict,taskOriginDevice,...copy}=structuredClone(task);return {...copy,id:newId,done:false,steps:copy.steps?.map(s=>({...s,id:crypto.randomUUID(),done:false}))};}
+export function duplicateTask(task,newId){const {id,google,googleTask,sync,syncHistory,completed,completedAt,completedOn,taskRepeatLastCompletion,deleted,updated,updatedAt,taskSyncUncertain,taskSyncError,taskConflict,taskOriginDevice,...copy}=structuredClone(task);return {...copy,id:newId,done:false,steps:copy.steps?.map(s=>({...s,id:crypto.randomUUID(),done:false}))};}
 export function moveList(order,list,direction){const next=[...order],i=next.indexOf(list),j=i+direction;if(i>=0&&j>=0&&j<next.length)[next[i],next[j]]=[next[j],next[i]];return next;}
 export function reschedule(tasks,ids,date){return tasks.map(t=>ids.includes(t.id)?{...t,date}:t);}
 
@@ -184,12 +185,23 @@ export function restoreShoppingList(state,snapshot,makeId=()=>crypto.randomUUID(
 
 // Day of the actual tick, independent of the planned due date. Undo restores
 // exactly the prior fields, including their absence in a legacy notebook.
-export function setTaskDone(task,done,day){
- const hadDone=Object.hasOwn(task,'done'),beforeDone=task.done,hadDay=Object.hasOwn(task,'completedOn'),beforeDay=task.completedOn;
+const completionKeys=['done','completedOn','date','time','taskRepeatLastCompletion'];
+export function taskCompletionSnapshot(task){return Object.fromEntries(completionKeys.filter(key=>Object.hasOwn(task,key)).map(key=>[key,structuredClone(task[key])]));}
+export function restoreTaskCompletion(task,snapshot){for(const key of completionKeys){if(Object.hasOwn(snapshot,key))task[key]=structuredClone(snapshot[key]);else delete task[key];}}
+export function setTaskDone(task,done,day,completedAt=new Date()){
+ const before=taskCompletionSnapshot(task),beforeDone=task.done;
+ if(done&&!beforeDone&&!task.deleted&&!task.archived){
+  const next=nextTaskOccurrence(task,completedAt);
+  if(next){
+   task.taskRepeatLastCompletion={date:task.date,time:task.time||'',completedOn:day||''};
+   task.date=next.date;task.time=next.time;task.done=false;delete task.completedOn;
+   return ()=>restoreTaskCompletion(task,before);
+  }
+ }
  task.done=!!done;
  if(!task.done)delete task.completedOn;
  else if(!beforeDone&&/^\d{4}-\d{2}-\d{2}$/.test(day||''))task.completedOn=day;
- return ()=>{if(hadDone)task.done=beforeDone;else delete task.done;if(hadDay)task.completedOn=beforeDay;else delete task.completedOn;};
+ return ()=>restoreTaskCompletion(task,before);
 }
 
 // A focus slot is a view of the original task, never another task or a

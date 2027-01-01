@@ -57,7 +57,7 @@
 
 /* Title-first mobile task and habit composer. Keep values mounted but hide
    later controls until text is ready; desktop and edits use the full form. */
-#modal.composer-title-stage{position:fixed;inset:auto 0 max(0px,env(safe-area-inset-bottom)) 0;margin:auto;width:min(100%,520px);max-width:100%;border-radius:20px 20px 0 0}
+#modal.composer-title-stage.composer-phone-stage{position:fixed;inset:auto 0 max(0px,env(safe-area-inset-bottom)) 0;margin:auto;width:min(100%,520px);max-width:100%;border-radius:20px 20px 0 0}
 #modal.composer-title-stage form[data-composer-stage="title"]>:not([data-composer-title]):not([data-composer-title-container]):not(.shared-write-tools):not([data-composer-continue]):not(.modal-footer),
 #modal.composer-title-stage [data-composer-title-container]>:not([data-composer-title]):not([data-composer-title-container]):not(.shared-write-tools),
 #modal.composer-title-stage form[data-composer-stage="title"]>.modal-footer>:not([data-action=close-modal]){display:none!important}
@@ -84,3 +84,28 @@
 .unified-reminder-panel [data-unified-custom-reminder] label{flex:1}
 .unified-reminder-panel [data-unified-reminder-done]{min-height:40px}
 .unified-reminder-panel small{color:#69756c;font-size:.76rem}
+
+.unified-task-icon-row{display:flex;gap:8px}
+.task-voice-trigger{display:inline-flex;align-items:center;gap:5px;min-height:40px;border:1px solid #c4d7c9;border-radius:9px;background:#e8f1eb;color:#356450;padding:6px 10px;font-size:.8rem;font-weight:600}
+.unified-reminder-repeat [data-task-repeat-toggle]{font-size:1.35rem;font-weight:bold}
+.task-repeat-custom{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.task-repeat-custom[hidden]{display:none!important}
+.task-repeat-custom label{display:grid;gap:3px;flex:1;min-width:90px}
+.task-repeat-custom input,.task-repeat-custom select{min-width:0;width:100%}
+.task-final-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;background:#f6f4eb;border:1px solid #d9c4a1;border-radius:10px;padding:9px 12px;color:#37443b;font-size:.8rem}
+.task-final-summary [data-task-summary-title]{overflow-wrap:anywhere;grid-column:1;font-size:.95rem}
+.task-final-summary span{grid-column:1}
+.task-final-summary button{grid-column:2;grid-row:1/3;align-self:center}
+.rb-task-voice{box-sizing:border-box;width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:15px;margin:auto;border:1px solid #d9c4a1;border-radius:18px;background:#fffdf5;color:#37443b;box-shadow:0 12px 36px #1b251c44;overflow:auto}
+.rb-task-voice::backdrop{background:#17292380}
+.rb-task-voice header,.rb-task-voice footer,.rb-task-voice-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.rb-task-voice h2{font-size:1.05rem;margin:0}
+.rb-task-voice label{display:grid;gap:4px;font-size:.8rem}
+.rb-task-voice textarea{width:100%;resize:vertical;box-sizing:border-box;padding:9px;border:1px solid #c4d7c9;border-radius:7px}
+.rb-task-voice p{margin:7px 0;font-size:.8rem}
+.rb-task-voice button{min-height:40px;padding:6px 10px;border:1px solid #c4d7c9;border-radius:8px;font-size:.8rem}
+.rb-task-voice output{display:block;border:1px solid #d9c4a1;border-radius:8px;background:#f6f4eb;padding:10px;margin:9px 0;font-weight:600;font-size:.9rem}
+.rb-task-voice output[data-valid=true]{background:#e8f1eb;border-color:#83a994;color:#315e4d}
+@media(max-width:650px){.rb-task-voice{margin:auto auto max(12px,env(safe-area-inset-bottom))}}
+
+.rb-task-voice .dictation-tools{position:static!important;inset:auto!important;transform:none!important;display:flex;margin-top:6px;justify-content:center}

@@ -34,7 +34,7 @@ jobs:
         run: node scripts/owner-progress-browser-smoke.mjs
       - name: Verify Day page actions and reminder lifecycle
         if: startsWith(github.ref, 'refs/heads/development/')
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           PORT=4405 node server.mjs &
           export UNBOUND_TEST_URL=http://127.0.0.1:4405/
@@ -44,6 +44,9 @@ jobs:
           node scripts/task-date-picker-browser-smoke.mjs
           node scripts/mobile-composer-input-smoke.mjs
           node scripts/habit-composer-smoke.mjs
+          node scripts/task-voice-workflow-smoke.mjs
+          node scripts/task-repeat-browser-smoke.mjs
+          node scripts/day-writing-first-tap-smoke.mjs
           node scripts/linked-care-reminders-smoke.mjs
           node scripts/day-actions-populated-smoke.mjs
           node scripts/todo-calendar-scheduling-smoke.mjs

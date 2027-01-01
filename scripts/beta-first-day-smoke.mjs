@@ -60,7 +60,7 @@ try{
   assert.equal(loginCalls,2);
   await page.locator('[data-action="open"]').click();await page.locator('.bookmark-today').click();
   await page.locator('.day-spread [data-action="add-task"]').click();
-  await page.locator('#task-form [name=title]').fill(taskTitle);await page.locator('#task-form').getByRole('button',{name:'Add task'}).click();
+  await page.locator('#task-form [name=title]').fill(taskTitle);await page.locator('#task-form').getByRole('button',{name:'Save task'}).click();
   const row=page.locator('.day-spread .task-row').filter({hasText:taskTitle});await row.waitFor();
   const tasks=()=>page.evaluate(({key,taskTitle})=>JSON.parse(localStorage.getItem(key)||'{}').tasks?.filter(t=>t.title===taskTitle)||[],{key,taskTitle});
   assert.equal((await tasks()).length,1);

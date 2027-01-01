@@ -28,19 +28,20 @@ try{
   for(const [opener,selector,title] of [['.day-task-heading>[data-action=add-task]','#task-form','Synthetic test task'],['.day-add-ritual','#ritual-form','Synthetic test habit'],['.day-spread [data-action=add-event]','#event-form','Synthetic appointment']]){
    await p.locator(opener).click();const form=p.locator(selector);await form.waitFor();
    const field=form.locator('[name=title]'),tool=p.locator('#modal-content .shared-write-tools');
-   if(mobile){
+   const staged=mobile||selector==='#task-form';
+   if(staged){
     await tool.waitFor({state:'visible'});
     assert.equal(await form.getAttribute('data-composer-stage'),'title');
     assert.equal(await form.locator('[type=submit]').isVisible(),false);
-    assert.equal(await form.locator(selector==='#task-form'?'.unified-task-when':selector==='#event-form'?'.event-editor-when':'.ritual-frequency').isVisible(),false);
-    assert.ok(await p.locator('#modal').evaluate(e=>e.getBoundingClientRect().bottom>=innerHeight-30),'title stage docks low');
-    assert.equal(await tool.locator('[data-action=dictate]').getAttribute('aria-pressed'),'true');
+    assert.equal(await form.locator(selector==='#task-form'?'.unified-task-when:not(.unified-reminder-repeat)':selector==='#event-form'?'.event-editor-when':'.ritual-frequency').isVisible(),false);
+    if(mobile)assert.ok(await p.locator('#modal').evaluate(e=>e.getBoundingClientRect().bottom>=innerHeight-30),'phone title stage docks low');
+    assert.notEqual(await tool.locator('[data-action=keyboard]').getAttribute('aria-pressed'),'true');
     assert.equal(await field.evaluate(e=>e===document.activeElement),true,'mobile title caret is focused');
     assert.equal(await field.getAttribute('inputmode'),'none','suppress the virtual keyboard before explicit Type');
     assert.equal(await p.evaluate(()=>window.testMicCalls),0,'opening composer never starts microphone');
     await tool.locator('[data-action=keyboard]').click();assert.equal(await field.evaluate(e=>e===document.activeElement),true,'explicit Type focuses field');assert.equal(await field.getAttribute('inputmode'),'text');
    }else {assert.equal(await form.getAttribute('data-composer-stage'),null,'tablet/desktop must retain full form');assert.equal(await field.getAttribute('inputmode'),'none');assert.equal(await field.evaluate(e=>e===document.activeElement),true,'tablet/desktop retains caret');await tool.waitFor({state:'visible'});assert.notEqual(await tool.locator('[data-action=keyboard]').getAttribute('aria-pressed'),'true');await tool.locator('[data-action=keyboard]').click();assert.equal(await field.getAttribute('inputmode'),'text');}
-   await field.fill(title);if(mobile){await form.locator('[type=submit]').waitFor({state:'visible'});assert.equal(await form.getAttribute('data-composer-stage'),null);}
+   await field.fill(title);if(staged){await form.locator('[type=submit]').waitFor({state:'visible'});assert.equal(await form.getAttribute('data-composer-stage'),null);}
    await form.locator('[type=submit]').click();await form.waitFor({state:'hidden'});
   }
   assert.equal(await p.evaluate(()=>window.testMicCalls),0);assert.deepEqual(errors,[]);
