@@ -25,19 +25,22 @@ for(const [width,height,mobile] of [[320,568,true],[390,844,true],[844,390,true]
     const r=el.getBoundingClientRect(),d=el.querySelector('.rb-clock-dial').getBoundingClientRect();
     return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:innerWidth,h:innerHeight,dw:d.width,dh:d.height};
   });
-  assert.ok(g.x>=0&&g.y>=0&&g.right<=width&&g.bottom<=height&&Math.abs(g.dw-g.dh)<1,JSON.stringify(g));
+  assert.ok(g.x>=0&&g.y>=0&&g.right<=width&&g.bottom<=height&&Math.abs(g.dw/g.dh-.7)<.02,JSON.stringify(g));
   assert.equal(await minute.textContent(),'37');
   await dialog.locator('.rb-clock-set').click();
   assert.equal(await page.evaluate(()=>window.timeResult),'14:37');
   assert.equal(await page.locator('#opener').evaluate(e=>e===document.activeElement),true);
   await page.evaluate(()=>{window.timeResult=window.pick({value:'14:37'});});
   const tap=async b=>mobile?b.tap():b.click();
+  assert.equal(await dialog.locator('.rb-clock-minutes').isVisible(),false);
   await tap(dialog.locator('[data-ring=hour][data-position="5"]'));
+  assert.equal(await dialog.locator('.rb-clock-hours').isVisible(),false);
+  assert.equal(await minute.textContent(),'00');
   assert.equal(await dial.getAttribute('data-phase'),'minute'); assert.equal(await hour.textContent(),'17');
   await tap(dialog.locator('[data-ring=minute][data-position="9"]'));
   assert.equal(await minute.textContent(),'45');
   const box=await dial.boundingBox();
-  const point=n=>({x:box.x+box.width*(.5+.27*Math.sin(n*Math.PI/30)),y:box.y+box.height*(.5-.27*Math.cos(n*Math.PI/30))});
+  const point=n=>({x:box.x+box.width*(242-165*Math.sin(n/55*Math.PI))/280,y:box.y+box.height*(200-165*Math.cos(n/55*Math.PI))/400});
   const cdp=mobile?await page.context().newCDPSession(page):null;
   const start=async p=>{
     if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...p,id:1}]});
@@ -50,17 +53,22 @@ for(const [width,height,mobile] of [[320,568,true],[390,844,true],[844,390,true]
   const end=async ()=>cdp?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.mouse.up();
   const p=point(15); await start(p); await move({x:p.x+1,y:p.y+1}); await end();
   assert.equal(await minute.textContent(),'15','jitter remains a tap');
-  await start(point(15));
-  for(const n of [17,23,37,59,0,1]){
-    await move(point(n));
+  // A quick swipe does not activate fine mode. A held drag adjusts vertically, exactly one minute per 5px.
+  await start(point(15)); await move(point(25)); await end();
+  assert.equal(await minute.textContent(),'15');
+  const base=point(25);await start(base);
+  await page.waitForFunction(()=>!document.querySelector('.rb-clock-fine').hidden);
+  for(const n of [26,29,24,21,25,27]){
+    await move({x:base.x,y:base.y+(25-n)*5});
     await page.waitForFunction(n=>document.querySelector('.rb-task-clock [data-clock-phase=minute]').textContent===String(n).padStart(2,'0'),n,{timeout:1000});
-    assert.equal(await minute.textContent(),String(n).padStart(2,'0'),'precise drag '+n);
+    assert.equal(await minute.textContent(),String(n).padStart(2,'0'),'fine adjustment '+n);
   }
-  await end(); assert.equal(await minute.textContent(),'01');
+  await end(); assert.equal(await minute.textContent(),'27');
+  assert.equal(await dialog.locator('.rb-clock-fine').isVisible(),false);
   assert.equal(await dial.getAttribute('data-minute-precision'),'true');
   await minute.click(); await page.keyboard.press('Shift+ArrowRight');
-  assert.equal(await minute.textContent(),'02');
-  await page.keyboard.press('Shift+ArrowLeft'); assert.equal(await minute.textContent(),'01');
+  assert.equal(await minute.textContent(),'28');
+  await page.keyboard.press('Shift+ArrowLeft'); assert.equal(await minute.textContent(),'27');
   await tap(dialog.locator('[data-ring=minute][data-position="4"]'));
   assert.equal(await minute.textContent(),'20');
   await dialog.locator('.rb-clock-set').click();

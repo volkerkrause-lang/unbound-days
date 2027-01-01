@@ -21,11 +21,20 @@ try{
   for(const [choice,expected] of [['tomorrow','2027-01-02'],['next','2027-01-04'],['someday',''],['today',day]]){
    await form.locator('[data-unified-task-date='+choice+']').click();assert.equal(await date.inputValue(),expected);
   }
+  const picker=page.locator('dialog.rb-task-calendar');
+  await form.locator('[data-unified-calendar]').click();await picker.waitFor();
+  assert.equal(await picker.locator('[data-calendar-day="2027-01-01"]').getAttribute('aria-pressed'),'true');
+  await picker.locator('[data-calendar-next]').click();await picker.locator('[data-calendar-day="2027-02-28"]').waitFor();
+  await picker.locator('[data-calendar-prev]').click();await picker.locator('[data-calendar-day="2027-01-05"]').click();await picker.waitFor({state:'detached'});
+  assert.equal(await date.inputValue(),'2027-01-05');
+  assert.match(await form.locator('[data-unified-when-summary]').innerText(),/Tue 5 Jan/);
   await form.locator('[data-unified-clock]').click();const clock=page.locator('.rb-task-clock');await clock.waitFor();
   await clock.getByRole('button',{name:'Enter time with keyboard'}).click();
   await clock.locator('[name=clock-hour]').fill('14');await clock.locator('[name=clock-minute]').fill('00');
-  await clock.getByRole('button',{name:'Set',exact:true}).click();await clock.waitFor({state:'detached'});
+  await clock.getByRole('button',{name:'Done',exact:true}).click();await clock.waitFor({state:'detached'});
   assert.equal(await time.inputValue(),'14:00');assert.equal(await title.inputValue(),'Send insurance form');
+  assert.match(await form.locator('[data-unified-when-summary]').innerText(),/Tue 5 Jan · 14:00/);
+  await form.locator('[data-unified-task-date=today]').click();assert.equal(await date.inputValue(),day);
   await form.locator('details').first().locator('summary > span').first().click();
   await form.locator('[name=taskReminderChoice]').selectOption('15');
   await form.locator('details').last().locator('summary').click();

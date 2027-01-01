@@ -62,17 +62,15 @@ export function pickTaskTime({value='', hour12, locale, title='Set time'}={}) {
         <span class="rb-clock-meridiem"></span>
       </div>
       <div class="rb-clock-period" role="group" aria-label="Time of day">
-        <button type="button" data-clock-period="0">${use12?'AM':'00–11'}</button>
-        <button type="button" data-clock-period="1">${use12?'PM':'12–23'}</button>
+        <button type="button" data-clock-period="0">${use12?'AM':'AM · 00–11'}</button>
+        <button type="button" data-clock-period="1">${use12?'PM':'PM · 12–23'}</button>
       </div>
       <div class="rb-clock-dial" aria-label="Clock face">
-        <div class="rb-clock-orbit rb-clock-orbit-outer" aria-hidden="true"></div>
-        <div class="rb-clock-orbit rb-clock-orbit-inner" aria-hidden="true"></div>
-        <div class="rb-clock-ticks" aria-hidden="true"></div>
-        <div class="rb-clock-hand" aria-hidden="true"></div>
-        <div class="rb-clock-centre" aria-hidden="true"></div>
+        <svg class="rb-clock-engraving" viewBox="0 0 280 400" aria-hidden="true"><path d="M242 35 A165 165 0 0 0 242 365" fill="none" stroke="currentColor" stroke-width="1.8"/><g class="rb-clock-ticks"></g></svg>
+        <span class="rb-clock-instruction">Choose hour</span>
+        <span class="rb-clock-fine" hidden>Fine adjustment</span>
         <div class="rb-clock-ring rb-clock-hours" role="group" aria-label="Hours"></div>
-        <div class="rb-clock-ring rb-clock-minutes" role="group" aria-label="Minutes" aria-description="Tap for five-minute steps or drag for exact minutes. Use keyboard entry or Shift and arrow keys for precise input."></div>
+        <div class="rb-clock-ring rb-clock-minutes" role="group" aria-label="Minutes" aria-description="Tap for five-minute steps. Hold then slide up or down to adjust exact minutes. Use keyboard entry or Shift and arrow keys for precise input."></div>
       </div>
       <div class="rb-clock-manual" hidden>
         <label>Hour<input type="number" name="clock-hour" inputmode="numeric" min="${use12?1:0}" max="${use12?12:23}" step="1" required data-no-writing-tools></label>
@@ -81,7 +79,7 @@ export function pickTaskTime({value='', hour12, locale, title='Set time'}={}) {
       </div>
       <div class="rb-clock-footer">
         <button type="button" class="rb-clock-cancel">Cancel</button>
-        <button type="button" class="rb-clock-set">Set</button>
+        <button type="button" class="rb-clock-set">Done</button>
       </div>
     </div>`;
   dialog.querySelector('h2').textContent = title;
@@ -100,7 +98,7 @@ export function pickTaskTime({value='', hour12, locale, title='Set time'}={}) {
 
   const keyboardIcon = mode.innerHTML;
   const clockIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-  for (const [ring, radius] of [['hour', 42], ['minute', 27]]) {
+  for (const ring of ['hour','minute']) {
     const target = ring === 'hour' ? q('.rb-clock-hours') : q('.rb-clock-minutes');
     for (let n = 0; n < 12; n++) {
       const b = document.createElement('button');
@@ -108,12 +106,22 @@ export function pickTaskTime({value='', hour12, locale, title='Set time'}={}) {
       b.className = 'rb-clock-number';
       b.dataset.ring = ring;
       b.dataset.position = n;
-      b.style.left = (50 + radius * Math.sin(n * Math.PI/6)) + '%';
-      b.style.top = (50 - radius * Math.cos(n * Math.PI/6)) + '%';
+      const slot=ring==='hour'?(n+11)%12:n;
+      const {x,y}=arcPoint(slot/11);
+      b.style.left = (x/280*100)+'%';
+      b.style.top = (y/400*100)+'%';
       b.textContent = ring === 'hour' ? String(n || 12) : pad(n * 5);
       b.setAttribute('aria-label', ring === 'hour' ? String(n || 12) + ' hours' : (n*5) + ' minutes');
       target.append(b);
     }
+  }
+  function arcPoint(f,r=165){return {x:242-r*Math.sin(Math.PI*f),y:200-r*Math.cos(Math.PI*f)};}
+  const ticks=q('.rb-clock-ticks');
+  for(let i=0;i<=55;i++){
+    const a=arcPoint(i/55,144),b=arcPoint(i/55,i%5===0?153:149);
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    for(const [key,value] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))line.setAttribute(key,value);
+    ticks.append(line);
   }
   function syncFields() {
     manualHour.value = use12 ? hour % 12 || 12 : hour;
@@ -137,21 +145,23 @@ export function pickTaskTime({value='', hour12, locale, title='Set time'}={}) {
     period.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.clockPeriod === +(hour >= 12))));
     dial.dataset.phase = phase;
     dial.dataset.minutePrecision = String(minute%5!==0);
-    const position = phase==='hour' ? hour % 12 : minute/5;
-    q('.rb-clock-hand').style.setProperty('--rb-clock-angle',position*30+'deg');
+    q('.rb-clock-hours').hidden=phase!=='hour';
+    q('.rb-clock-minutes').hidden=phase!=='minute';
+    q('.rb-clock-instruction').textContent=phase==='hour'?'Choose hour':'Choose minutes';
+    q('.rb-clock-fine').hidden=!activePointer?.fine;
     dial.querySelectorAll('.rb-clock-number').forEach(b=>{
       const n=+b.dataset.position;
       const selected = b.dataset.ring==='hour' ? n===hour%12 : n*5===minute;
       b.setAttribute('aria-pressed',String(selected));
       // One useful tab stop per ring, including precision times not on the dial.
-      b.tabIndex=(b.dataset.ring==='hour'? n===hour%12 : n===Math.round(minute/5)%12) ? 0 : -1;
+      b.tabIndex=(b.dataset.ring===phase && (phase==='hour'? n===hour%12 : n===Math.min(11,Math.round(minute/5)))) ? 0 : -1;
     });
     set.disabled = manualMode && (!manualHour.value || !manualMinute.value || !manualHour.validity.valid || !manualMinute.validity.valid);
   }
   function choose(ring, n, finish=false, focus=false, precise=false) {
     const count=ring==='minute'&&precise?60:12;
     n=((n%count)+count)%count;
-    if(ring==='hour')hour=clockHour(n,hour>=12);
+    if(ring==='hour'){hour=clockHour(n,hour>=12);if(finish)minute=0;}
     else minute=precise?n:n*5;
     phase=finish && ring==='hour'?'minute':ring;
     update();
@@ -178,59 +188,62 @@ export function pickTaskTime({value='', hour12, locale, title='Set time'}={}) {
   function finish(result) {
     if(settled)return;
     settled=true;
+    clearPointer();
     dialog.close();
     dialog.remove();
     if(previous?.isConnected && typeof previous.focus==='function')previous.focus({preventScroll:true});
     resume(result);
   }
-  function pointerChoice(e, finish=false) {
+  function arcSlot(e) {
+    const r=dial.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*280,y=(e.clientY-r.top)/r.height*400;
+    const theta=Math.atan2(Math.max(0,242-x),200-y);
+    return Math.max(0,Math.min(11,Math.round(theta/Math.PI*11)));
+  }
+  function clearPointer(){if(activePointer)clearTimeout(activePointer.timer);activePointer=null;}
+  function pointerChoice(e,finish=false) {
     const pointer=activePointer;
     if(!pointer)return;
-    const rect=dial.getBoundingClientRect();
-    const x=(e.clientX-rect.left-rect.width/2)/rect.width;
-    const y=(e.clientY-rect.top-rect.height/2)/rect.height;
-    // Touch jitter should still count as a tap. Even on a narrow clock the
-    // distance between adjacent exact minute positions is around seven pixels.
-    if(Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY)>=4)pointer.dragged=true;
-    if(!pointer.dragged) {
-      if(finish)choose(pointer.ring,pointer.startPosition,true);
-      return;
+    if(pointer.ring==='hour'){
+      const n=Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY)<4?pointer.startPosition:(arcSlot(e)+1)%12;
+      choose('hour',n,finish);
+    }else if(pointer.fine){
+      const next=Math.max(0,Math.min(59,pointer.baseMinute+Math.round((pointer.baseY-e.clientY)/5)));
+      if(next!==minute && next%5===0)try{navigator.vibrate?.(8);}catch{}
+      choose('minute',next,false,false,true);
     }
-    if(Math.hypot(x,y)<.10)return;
-    if(pointer.ring==='minute')choose('minute',clockMinutePosition(x,y,true),finish,false,true);
-    else choose('hour',clockPosition(x,y),finish);
   }
   dial.addEventListener('pointerdown',e=>{
     if(activePointer || !e.isPrimary || e.button!==0)return;
-    const rect=dial.getBoundingClientRect();
-    const x=(e.clientX-rect.left-rect.width/2)/rect.width;
-    const y=(e.clientY-rect.top-rect.height/2)/rect.height;
-    const r=Math.hypot(x,y);
     const target=e.target.closest('[data-ring]');
-    if(!target && (r<.10 || r>.53))return;
-    const ring=target?.dataset.ring || (r>.345?'hour':'minute');
-    const startPosition=target?+target.dataset.position:clockPosition(x,y);
-    activePointer={id:e.pointerId,ring,startX:e.clientX,startY:e.clientY,startPosition,dragged:false,before:{hour,minute,phase}};
+    if(!target)return;
+    const ring=target.dataset.ring,startPosition=+target.dataset.position;
+    if(ring!==phase)return;
+    activePointer={id:e.pointerId,ring,startX:e.clientX,startY:e.clientY,startPosition,before:{hour,minute,phase}};
     dial.setPointerCapture(e.pointerId);
     choose(ring,startPosition);
+    if(ring==='minute'){
+      const pointer=activePointer;
+      pointer.timer=setTimeout(()=>{
+        if(activePointer!==pointer)return;
+        pointer.fine=true;pointer.baseMinute=minute;pointer.baseY=pointer.startY;update();
+      },350);
+    }
     e.preventDefault();
   });
   dial.addEventListener('pointermove',e=>{
-    if(activePointer?.id===e.pointerId)pointerChoice(e);
+    if(activePointer?.id!==e.pointerId)return;
+    if(!activePointer.fine && activePointer.ring==='minute' && Math.hypot(e.clientX-activePointer.startX,e.clientY-activePointer.startY)>9)clearTimeout(activePointer.timer);
+    pointerChoice(e);
   });
   dial.addEventListener('pointerup',e=>{
     if(activePointer?.id!==e.pointerId)return;
-    // An hour advances to minute selection after the tap or drag finishes.
-    const ring=activePointer.ring;
     pointerChoice(e,true);
-    if(ring==='hour'&&phase!=='minute'){phase='minute';update();}
-    activePointer=null;
+    clearPointer();update();
   });
   const cancelPointer=e=>{
     if(activePointer?.id!==e.pointerId)return;
     ({hour,minute,phase}=activePointer.before);
-    activePointer=null;
-    update();
+    clearPointer();update();
   };
   dial.addEventListener('pointercancel',cancelPointer);
   dial.addEventListener('lostpointercapture',cancelPointer);

@@ -41,6 +41,7 @@ jobs:
           node scripts/day-actions-smoke.mjs
           node scripts/unified-task-smoke.mjs
           node scripts/task-clock-browser-smoke.mjs
+          node scripts/task-date-picker-browser-smoke.mjs
           node scripts/linked-care-reminders-smoke.mjs
           node scripts/day-actions-populated-smoke.mjs
           node scripts/todo-calendar-scheduling-smoke.mjs

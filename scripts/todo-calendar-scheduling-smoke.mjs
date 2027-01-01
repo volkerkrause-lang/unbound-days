@@ -26,7 +26,10 @@ try {
    await quick.getByRole('textbox',{name:'New task title'}).fill(title);
    await quick.getByRole('button',{name:'Add task',exact:true}).click();
    const composer=page.locator('#task-form');await composer.waitFor();
-   if(schedule==='custom')await composer.locator('[name=date]').fill(day);else await composer.locator('[data-unified-task-date="'+(schedule||'someday')+'"]').click();
+   if(schedule==='custom'){
+    await composer.locator('[data-unified-calendar]').click();
+    await page.locator('dialog.rb-task-calendar [data-calendar-day="'+day+'"]').click();
+   }else await composer.locator('[data-unified-task-date="'+(schedule||'someday')+'"]').click();
    await composer.locator('[type=submit]').click();await composer.waitFor({state:'hidden'});
    const matches=(await read()).tasks.filter(t=>t.title===title);
    assert.equal(matches.length,1);
@@ -36,7 +39,12 @@ try {
   await quick.getByRole('textbox',{name:'New task title'}).fill('Sunday reminder');await quick.getByRole('button',{name:'Add task',exact:true}).click();
   const reminder=page.locator('#task-form');await reminder.locator('[data-unified-task-date=tomorrow]').click();
   assert.equal(await reminder.locator('[name=date]').inputValue(),'2026-12-20');
-  await reminder.locator('[name=time]').fill('11:00');
+  await reminder.locator('[data-unified-clock]').click();
+  const clock=page.locator('.rb-task-clock');
+  await clock.getByRole('button',{name:'Enter time with keyboard'}).click();
+  await clock.locator('[name=clock-hour]').fill('11');await clock.locator('[name=clock-minute]').fill('00');
+  await clock.getByRole('button',{name:'Done',exact:true}).click();
+  assert.equal(await reminder.locator('[name=time]').inputValue(),'11:00');
   await reminder.locator('details').first().locator('summary').click();await reminder.locator('[name=taskReminderChoice]').selectOption('0');await reminder.locator('[type=submit]').click();await reminder.waitFor({state:'hidden'});
   assert.equal((await read()).tasks.find(t=>t.title==='Sunday reminder').taskReminder.minutes,0);assert.equal((await read()).events.filter(e=>e.title==='Sunday reminder').length,0);
   await page.getByRole('textbox',{name:'New habit name'}).fill('Weekday reading');
