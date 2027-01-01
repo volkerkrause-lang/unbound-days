@@ -14,7 +14,8 @@ try{
  await page.locator('#modal[open] .quick-capture').waitFor();
  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('quick-capture-launch')),true);
  assert.equal(await page.locator('#app').isVisible(),false);
- assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-qc-text]')||false),false,'Quick Notes opens without focusing the text field');
+ assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-qc-text]')||false),true,'Quick Notes opens on the text caret without a keyboard');
+ assert.equal(await page.locator('[data-qc-text]').getAttribute('inputmode'),'none');
  assert.deepEqual(await page.locator('.quick-capture-controls button:not([data-qc-action=ai-photo])').evaluateAll(items=>items.map(item=>item.querySelector('small')?.textContent)),['Type','Camera','Dictate']);
  await page.getByRole('button',{name:'Create image with AI',exact:true}).waitFor();
  assert.ok(await page.locator('[data-qc-text]').evaluate(el=>el.compareDocumentPosition(document.querySelector('.quick-capture-controls'))&Node.DOCUMENT_POSITION_FOLLOWING));

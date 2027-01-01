@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 const url=process.env.UNBOUND_TEST_URL||'http://127.0.0.1:4173/';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const [width,height,mobile] of [[320,720,true],[390,844,true],[844,390,true],[834,1194,false],[1440,900,false]]){
-  const p=await b.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile,timezoneId:'Europe/London',serviceWorkers:'block'});
+ for(const [width,height,mobile,device] of [[320,720,true,'phone'],[390,844,true,'phone'],[844,390,true,'phone'],[834,1194,false,'tablet'],[600,900,false,'ipad-split'],[500,900,false,'desktop-narrow'],[1440,900,false,'desktop']]){
+  const p=await b.newPage({viewport:{width,height},hasTouch:mobile||device==='tablet'||device==='ipad-split'||device==='desktop-narrow',isMobile:mobile,timezoneId:'Europe/London',serviceWorkers:'block',...(device==='ipad-split'?{userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'}:{}),...(device==='desktop-narrow'?{screen:{width:1440,height:900}}:{})});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(20000);
   await p.route('**/*',r=>{
    const target=new URL(r.request().url());
@@ -24,25 +24,26 @@ try{
    if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:()=>{window.testMicCalls++;return Promise.reject(new Error('Synthetic test: permission not granted'));}});
   });
   await p.goto(url);await p.locator('[data-action=open]').click();await p.locator('.bookmark-today').click();
-  for(const [opener,selector,title] of [['.day-task-heading>[data-action=add-task]','#task-form','Synthetic test task'],['.day-add-ritual','#ritual-form','Synthetic test habit']]){
+  if(await p.locator('[data-action=toggle-day-agenda]').getAttribute('aria-expanded')==='false')await p.locator('[data-action=toggle-day-agenda]').click();
+  for(const [opener,selector,title] of [['.day-task-heading>[data-action=add-task]','#task-form','Synthetic test task'],['.day-add-ritual','#ritual-form','Synthetic test habit'],['.day-spread [data-action=add-event]','#event-form','Synthetic appointment']]){
    await p.locator(opener).click();const form=p.locator(selector);await form.waitFor();
    const field=form.locator('[name=title]'),tool=p.locator('#modal-content .shared-write-tools');
    if(mobile){
     await tool.waitFor({state:'visible'});
     assert.equal(await form.getAttribute('data-composer-stage'),'title');
     assert.equal(await form.locator('[type=submit]').isVisible(),false);
-    assert.equal(await form.locator(selector==='#task-form'?'.unified-task-when':'.ritual-frequency').isVisible(),false);
+    assert.equal(await form.locator(selector==='#task-form'?'.unified-task-when':selector==='#event-form'?'.event-editor-when':'.ritual-frequency').isVisible(),false);
     assert.ok(await p.locator('#modal').evaluate(e=>e.getBoundingClientRect().bottom>=innerHeight-30),'title stage docks low');
     assert.equal(await tool.locator('[data-action=dictate]').getAttribute('aria-pressed'),'true');
     assert.equal(await field.evaluate(e=>e===document.activeElement),true,'mobile title caret is focused');
     assert.equal(await field.getAttribute('inputmode'),'none','suppress the virtual keyboard before explicit Type');
     assert.equal(await p.evaluate(()=>window.testMicCalls),0,'opening composer never starts microphone');
     await tool.locator('[data-action=keyboard]').click();assert.equal(await field.evaluate(e=>e===document.activeElement),true,'explicit Type focuses field');assert.equal(await field.getAttribute('inputmode'),'text');
-   }else assert.equal(await field.evaluate(e=>e===document.activeElement),true,'desktop retains autofocus');
+   }else {assert.equal(await form.getAttribute('data-composer-stage'),null,'tablet/desktop must retain full form');assert.equal(await field.getAttribute('inputmode'),'none');assert.equal(await field.evaluate(e=>e===document.activeElement),true,'tablet/desktop retains caret');await tool.waitFor({state:'visible'});assert.notEqual(await tool.locator('[data-action=keyboard]').getAttribute('aria-pressed'),'true');await tool.locator('[data-action=keyboard]').click();assert.equal(await field.getAttribute('inputmode'),'text');}
    await field.fill(title);if(mobile){await form.locator('[type=submit]').waitFor({state:'visible'});assert.equal(await form.getAttribute('data-composer-stage'),null);}
    await form.locator('[type=submit]').click();await form.waitFor({state:'hidden'});
   }
   assert.equal(await p.evaluate(()=>window.testMicCalls),0);assert.deepEqual(errors,[]);
-  console.log(width,height,'task and habit composer default input and explicit Type passed');await p.close();
+  console.log(width,height,device,'task, habit and appointment input and explicit Type passed');await p.close();
  }
 }finally{await b.close();}

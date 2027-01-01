@@ -1,4 +1,4 @@
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.534';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.535';
 const DRAFT_DB = 'unbound-quick-capture';
 const DRAFT_STORE = 'drafts';
 
@@ -291,6 +291,9 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
   </section>`;
 
   const field = root.querySelector('[data-qc-text]');
+  // Quick Notes has its own capture methods: use the same cursor-first
+  // behaviour without replacing its photo, link or destination workflow.
+  field.setAttribute('inputmode','none');
   const status = root.querySelector('[data-qc-status]');
   const saveButton = root.querySelector('[data-qc-action="save"]');
   const saveLabel = saveButton.querySelector('[data-qc-save-label]') || saveButton;
@@ -504,7 +507,7 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
       onClose();
       return;
     }
-    if (action === 'type') { dictation?.dismiss(); value.mode = 'type'; update(); field.focus({ preventScroll: true }); return; }
+    if (action === 'type') { dictation?.dismiss(); value.mode = 'type'; update(); if(field.getAttribute('inputmode')==='none'&&document.activeElement===field)field.blur();field.setAttribute('inputmode','text');field.focus({ preventScroll: true });try{navigator.virtualKeyboard?.show?.();}catch{}return; }
     if (action === 'camera' || action === 'choose') { value.mode = 'camera'; fileInput.setAttribute('capture', action === 'camera' ? 'environment' : 'user'); update(); fileInput.click(); return; }
     if(action==='ai-photo'){
       dictation?.dismiss();
@@ -519,7 +522,7 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
       // Do not focus the textarea here: on Android that opens the IME and
       // obscures the capture controls. Speech recognition can update its value
       // without moving input focus.
-      field.blur();
+      field.blur();field.setAttribute('inputmode','none');
       dictation.start(field, button, { focusField: false, continuous: true, onStateChange: setDictationState });
       return;
     }
@@ -589,5 +592,6 @@ export function mountQuickCapture({ root, shared = null, scope, standalone = fal
   fileInput.addEventListener('change',()=>{const file=fileInput.files?.[0];fileInput.value='';void addPhoto(file);});
   fitTextArea();
   update();
+  if(!value.fromShare&&!field.value.trim()){field.focus({preventScroll:true});field.setSelectionRange(0,0);}
   return { destroy({discard=false}={}) { destroyed = true; clearTimeout(successCloseTimer); if (!discard && !busy && !discarding) flushDraft(); else clearTimeout(saveTimer); document.removeEventListener('visibilitychange', flushWhenHidden); window.removeEventListener('pagehide', flushDraft); window.visualViewport?.removeEventListener('resize', fitOnViewportChange); dictation?.dismiss(); if (imageUrl) URL.revokeObjectURL(imageUrl); return draftWrites; } };
 }

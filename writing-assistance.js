@@ -1,4 +1,4 @@
-import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.534';
+import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.535';
 
 export const writingSelector='textarea,input:not([type]),input[type="text"],input[type="search"],[contenteditable="true"][data-formatted-note-input]';
 const sensitive=/(password|passcode|passphrase|credential|secret|token|recovery|api.?key|client.?id|invite.?code|(?:^|[-_ ])pin(?:$|[-_ ])|(?:^|[-_ ])otp(?:$|[-_ ])|^code$)/i;
@@ -7,7 +7,7 @@ export function isWritingField(field){
     !field.closest('[inert],[data-no-writing-tools]') &&
     !sensitive.test([field.name,field.id,field.getAttribute('autocomplete')].join(' ')) &&
     !sensitive.test(field.name||'') &&
-    (!/^(numeric|decimal|tel|email|url|none)$/i.test(field.getAttribute('inputmode')||'') || (field.getAttribute('inputmode')==='none'&&field.name==='title'&&field.matches('#task-form[data-id=""] input[data-composer-keyboard-suppressed],#ritual-form[data-id=""] input[data-composer-keyboard-suppressed]'))) &&
+    (!/^(numeric|decimal|tel|email|url|none)$/i.test(field.getAttribute('inputmode')||'') || (field.getAttribute('inputmode')==='none'&&field.hasAttribute('data-rb-cursor-first'))) &&
     !/^(current-password|new-password|one-time-code)$/i.test(field.autocomplete||'') &&
     !/^(url|link|email|phone|tel|number|date|time)$/i.test(field.name||'');
 }
@@ -33,7 +33,7 @@ export function reviewOffline(text,{signal,timeout=15000}={}){
   const finish=(result,error)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);worker?.terminate();error?reject(Error(error)):resolve(result);};
   const abort=()=>finish(null,'Cancelled');
   try{
-   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.534',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.535',import.meta.url),{type:'module'});
    worker.onmessage=event=>event.data?.ok&&typeof event.data.result?.text==='string'?finish(event.data.result):finish(null,'Local dictionary unavailable');
    worker.onerror=()=>finish(null,'Local dictionary unavailable');
    signal?.addEventListener('abort',abort,{once:true});

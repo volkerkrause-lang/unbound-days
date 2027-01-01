@@ -23,6 +23,11 @@ try{
   await page.goto(origin);if(offline){await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await page.context().setOffline(true);}
   await page.locator('[data-action=open]').first().click();await page.locator('.bookmark-today').click();
   const note=page.locator('textarea[data-entry="day:'+day+':notes"]');
+  await controls(note);assert.equal(await note.getAttribute('inputmode'),'none','default caret suppresses soft keyboard');
+  assert.equal(await toolbar.locator('[data-action=keyboard]').getAttribute('aria-pressed'),'false');
+  await toolbar.locator('[data-action=keyboard]').click();assert.equal(await note.getAttribute('inputmode'),'text');
+  await page.locator('.day-heading-help').first().click();await note.click();assert.equal(await note.getAttribute('inputmode'),'none','returning to a field starts with a caret');
+
   await note.fill('This is teh original note');await openReview(note);
   // Opening Review itself automatically starts private offline correction.
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
@@ -102,6 +107,7 @@ try{
   // Login security fields never get the contextual writing or review toolbar.
   await page.locator('#account-open').click();const password=page.locator('#account-form [name=password]');await password.click();
   assert.equal(await page.locator('#account-form .shared-write-tools:visible').count(),0);
+  assert.equal(await password.getAttribute('data-rb-cursor-first'),null,'security field excluded');
   assert.deepEqual(errors,[]);console.log(width,height,'writing buttons, note/diary review, explicit copy, rich text preservation, credential exclusion passed');await page.close();
  }
 }finally{await browser.close();}

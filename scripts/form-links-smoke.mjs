@@ -42,7 +42,7 @@ try{
   assert.equal(await task.locator('[name="listId"]').inputValue(),'local');
   assert.equal(await task.locator('[name="date"]').inputValue(),'2040-05-04');
   await task.locator('[name="title"]').fill('Test task');
-  await task.getByRole('button',{name:'Save task',exact:true}).click();
+  await task.getByRole('button',{name:'Add task',exact:true}).click();
   saved=await notebook();assert.equal(saved.tasks.length,1);
   const taskId=saved.tasks[0].id;
   const originalForm=Object.keys(saved.entries).find(key=>key.endsWith(':calendar-event')).split(':')[1];

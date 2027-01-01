@@ -21,12 +21,14 @@ try{
   const modal=page.getByRole('dialog');
   const form=modal.locator('#event-form');
   const fields=form.locator('.event-meal-fields');
+  const agenda=page.locator('[data-action=toggle-day-agenda]');if(await agenda.getAttribute('aria-expanded')==='false')await agenda.click();
   await ordinary.click();
   assert.equal(await fields.count(),0,'standard appointment has no meal fields');
+  await form.locator('[name=title]').fill('Ordinary appointment');
+  await form.getByLabel('Location',{exact:true}).waitFor({state:'visible'});
   assert.ok(await form.getByLabel('Location',{exact:true}).isVisible());
   assert.ok(await form.getByLabel('Description',{exact:true}).isVisible());
   assert.equal(await form.locator('[name="mealRecipeId"]').count(),0);
-  await form.locator('[name="title"]').fill('Ordinary appointment');
   await form.getByRole('button',{name:'Save appointment',exact:true}).click();
   await form.waitFor({state:'hidden'});
   await page.locator('[data-action="next"]').click();
