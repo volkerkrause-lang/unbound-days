@@ -120,3 +120,11 @@ dialog.cg-screen[open]{display:flex;flex-direction:column}
 .cg-edit-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .cg-full .cg-edit-save{background:#395a43;color:#fff;border-color:#395a43}
 .cg-edit-status:empty{display:none}
+/* A timer follows the cook between recipes, without permanent chrome. */
+.cg-running-timers[hidden]{display:none!important}
+.cg-running-timers{display:grid;gap:5px;max-height:min(24dvh,160px);overflow-y:auto}
+.cg-running-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-width:0}
+.cg-running-label{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.cg-running-row output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cg-running-row button{min-height:34px;padding:4px 9px;border:1px solid #bda57d;border-radius:7px;background:#fffaf0;color:#694924;font:600 .77rem var(--ui,system-ui);cursor:pointer}
+.cg-running-row button:focus-visible{outline:2px solid #765332;outline-offset:2px}

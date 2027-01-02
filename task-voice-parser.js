@@ -1,6 +1,6 @@
 // Deterministic local parser for the three separate task speech stages.
 // It never changes a draft itself: the caller presents the result for confirmation.
-import {reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.541';
+import {reminderInstant,reminderLocalParts} from './calendar.js?v=0.4.542';
 const bad=error=>({ok:false,error});
 const clean=value=>String(value??'').toLowerCase().trim()
  .replace(/\b([ap])\s*\.?\s*m\.?\b\.?/g,'$1m')

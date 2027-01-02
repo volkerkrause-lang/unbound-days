@@ -96,6 +96,7 @@ export function renderCookGuide(recipe,{esc=safeText,portions=recipe?.yield,ingr
   const editIcon='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16ZM14 6l4 4"/></svg>';
   const sectionHead=(index,title,caption)=>`<div class="cg-section-head"><span class="cg-section-number">${String(index).padStart(2,'0')}</span><div><h3 tabindex="-1">${title}</h3><p>${caption}</p></div>${editable?`<button type="button" class="cg-edit" data-cg-edit="${sections[index-1][0]}" aria-label="Edit ${sections[index-1][1]}" title="Edit ${sections[index-1][1]}">${editIcon}</button>`:''}</div>`;
   return `<div class="cg-launch-wrap"><button type="button" class="cg-launch" data-cg-launch>${potIcon}<span><strong>Cook this recipe step by step</strong><small>Ingredients, equipment, preparation and cooking</small></span><span class="cg-launch-arrow" aria-hidden="true">›</span></button>
+  <div class="cg-running-timers" data-cg-running hidden></div><div class="cg-alarm" data-cg-preview-alarm role="status" aria-live="polite"></div>
   <template data-cg-template><article class="cg-guide cg-full" data-cg-guide="${key}" data-cg-recipe-id="${esc(recipe.id||'')}" data-cg-portions="${esc(portions||'')}">
   <header class="cg-screen-hero">${image?`<img src="${esc(image)}" alt="" referrerpolicy="no-referrer">`:''}<div class="cg-hero-copy"><span class="cg-kicker">RINGBOUND • IN THE KITCHEN</span><h2>${esc(recipe.title||'Your recipe')}</h2><div class="cg-overview">${portions?`<span>Serves <strong>${esc(portions)}</strong></span>`:''}${guide.prepTime?`<span>Prep <strong>${guide.prepTime} min</strong></span>`:''}${guide.cookTime?`<span>Cook <strong>${guide.cookTime} min</strong></span>`:''}</div></div></header>
   <nav class="cg-stage-nav" aria-label="Cooking stages">${sections.map(([id,label,icon],i)=>`<button type="button" data-cg-jump="${id}"><span aria-hidden="true">${icon}</span><span>${i+1}. ${label}</span></button>`).join('')}</nav>
@@ -115,7 +116,7 @@ const installs=new WeakSet();
 export function installCookGuide(doc=globalThis.document,{getScope=()=>doc,getEditContext=()=>null}={}){
   if(!doc||installs.has(doc))return;installs.add(doc);
   const states=new Map(),timers=new Map();let audio,interval,activeDialog=null,openedFrom=null,watch=null,scope=getScope(),editContext=null;
-  const syncScope=()=>{const current=getScope();if(current===scope)return;scope=current;states.clear();timers.clear();clearInterval(interval);interval=null;if(activeDialog?.open)activeDialog.close();};
+  const syncScope=()=>{const current=getScope();if(current===scope)return;scope=current;states.clear();timers.clear();clearInterval(interval);interval=null;for(const strip of doc.querySelectorAll('[data-cg-running]')){strip.replaceChildren();strip.hidden=true;}for(const alarm of doc.querySelectorAll('[data-cg-preview-alarm],[data-cg-alarm]'))alarm.textContent='';if(activeDialog?.open)activeDialog.close();};
   const keyOf=guide=>guide.dataset.cgGuide;
   function state(guide){const key=keyOf(guide);if(!states.has(key))states.set(key,{step:0,mode:'steps',checked:new Set()});return states.get(key);}
   function guides(){return [...doc.querySelectorAll('[data-cg-guide]')];}
@@ -136,19 +137,40 @@ export function installCookGuide(doc=globalThis.document,{getScope=()=>doc,getEd
   }
   function timerKey(g,id){return JSON.stringify([keyOf(g),id]);}
   function beep(){try{if(!audio||audio.state!=='running')return;const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.frequency.value=740;gain.gain.setValueAtTime(.08,now);gain.gain.exponentialRampToValueAtTime(.001,now+.4);osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+.45);}catch{}}
-  function timerPaint(){
-    syncScope();const now=Date.now();for(const [key,t] of timers){if(!t.done&&t.deadline<=now){t.done=true;beep();}}
-    for(const g of guides()){
-      const running=g.closest('dialog')?.querySelector('[data-cg-running]')||g.querySelector('[data-cg-running]');
-      if(running){
-        const activeTimers=[...g.querySelectorAll('[data-cg-timer]')].map(b=>({id:b.dataset.cgTimer,label:b.dataset.cgPhase,t:timers.get(timerKey(g,b.dataset.cgTimer))})).filter(({t})=>t&&!t.done);
-        running.hidden=!activeTimers.length;
-        running.textContent=activeTimers.length?'Running timers · '+activeTimers.map(({label,t})=>`${label}: ${clockLabel(remainingTimerSeconds(t.deadline,now))}`).join(' · '):'';
+  const recipeOwner=g=>g.dataset.cgRecipeId||keyOf(g);
+  const hasRecipeTimer=g=>[...timers.values()].some(t=>!t.done&&t.owner===recipeOwner(g));
+  function paintTimerStrip(strip,active,now){
+    strip.hidden=!active.length;
+    const fresh=new Set(active.map(([key])=>key));
+    for(const row of [...strip.children])if(!fresh.has(row.dataset.cgRunningKey))row.remove();
+    for(const [key,t] of active){
+      let row=[...strip.children].find(el=>el.dataset.cgRunningKey===key);
+      if(!row){
+        row=doc.createElement('div');row.className='cg-running-row';row.dataset.cgRunningKey=key;
+        const label=doc.createElement('span'),clock=doc.createElement('output'),stop=doc.createElement('button');
+        label.className='cg-running-label';label.textContent=t.title+' · '+t.phase;
+        clock.setAttribute('role','timer');stop.type='button';stop.dataset.cgStop=key;stop.textContent='Stop';
+        stop.setAttribute('aria-label','Stop '+t.title+' '+t.phase+' timer');
+        row.append(label,clock,stop);strip.append(row);
       }
+      const clock=row.querySelector('output'),value=clockLabel(remainingTimerSeconds(t.deadline,now));
+      if(clock.textContent!==value)clock.textContent=value;
+    }
+  }
+  function timerPaint(){
+    syncScope();const now=Date.now();for(const t of timers.values()){if(!t.done&&t.deadline<=now){t.done=true;beep();}}
+    const active=[...timers].filter(([,t])=>!t.done);
+    for(const strip of doc.querySelectorAll('[data-cg-running]'))paintTimerStrip(strip,active,now);
+    // Only announce each completed timer once in the foreground recipe view.
+    const alarm=activeDialog?.open?activeDialog.querySelector('[data-cg-alarm]'):[...doc.querySelectorAll('[data-cg-preview-alarm]')].find(el=>el.parentElement?.getClientRects().length);
+    const finished=[...timers.values()].filter(t=>t.done&&!t.notified);
+    if(activeDialog?.open&&alarm?.textContent==='Stop this recipe’s running timers before editing it.'&&!hasRecipeTimer(activeDialog.querySelector('[data-cg-guide]')))alarm.textContent='';
+    if(alarm&&finished.length){alarm.textContent='Timer finished: '+finished.map(t=>t.title+' · '+t.phase).join('; ')+'. Check your food.';for(const t of finished)t.notified=true;}
+    for(const g of guides()){
       for(const b of g.querySelectorAll('[data-cg-timer]')){
       const id=b.dataset.cgTimer,t=timers.get(timerKey(g,id)),out=g.querySelector(`[data-cg-clock="${id}"]`);if(!out)continue;
       b.setAttribute('aria-pressed',String(!!t&&!t.done));
-      if(t?.done){if(out.textContent!=='Check now'){out.textContent='Check now';const alarm=g.closest('dialog')?.querySelector('[data-cg-alarm]')||g.querySelector('[data-cg-alarm]');if(alarm)alarm.textContent=`Timer finished: ${b.dataset.cgPhase}. Check your food.`;}}
+      if(t?.done){out.textContent='Check now';}
       else out.textContent=t?clockLabel(remainingTimerSeconds(t.deadline,now)):'';
       const running=!!t&&!t.done,label=b.querySelector('span');
       const caption=running?'Stop timer':(b.dataset.cgRange==='true'?'Check after ':'Timer: ')+b.dataset.cgLabel;
@@ -175,14 +197,14 @@ export function installCookGuide(doc=globalThis.document,{getScope=()=>doc,getEd
     // underlying editor changes.
     watch=new MutationObserver(()=>{syncScope();if(dialog.open&&(parent&&!parent.open||sourceForm&&!sourceForm.isConnected))dialog.close();});
     watch.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
-    dialog.addEventListener('close',()=>{watch?.disconnect();watch=null;dialog.remove();activeDialog=null;editContext=null;const prior=openedFrom;openedFrom=null;if(prior?.isConnected&&(!parent||parent.open))prior.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener('close',()=>{watch?.disconnect();watch=null;dialog.remove();activeDialog=null;editContext=null;timerPaint();const prior=openedFrom;openedFrom=null;if(prior?.isConnected&&(!parent||parent.open))prior.focus({preventScroll:true});},{once:true});
   }
   function editSection(guide,kind){
     syncScope();
     const context=editContext,dialog=activeDialog;
     if(!context||!dialog?.open||!context.active())return;
     if(dialog.querySelector('.cg-edit-form'))return;
-    if([...timers.values()].some(t=>!t.done)){const alarm=dialog.querySelector('[data-cg-alarm]');if(alarm)alarm.textContent='Stop running cooking timers before editing the recipe.';return;}
+    if(hasRecipeTimer(guide)){const alarm=dialog.querySelector('[data-cg-alarm]');if(alarm)alarm.textContent='Stop this recipe’s running timers before editing it.';return;}
     const section=guide.querySelector('[data-cg-section="'+kind+'"]');
     const draft=context.rows(kind);if(!section||!draft)return;
     const form=doc.createElement('form');form.className='cg-edit-form';
@@ -197,11 +219,11 @@ export function installCookGuide(doc=globalThis.document,{getScope=()=>doc,getEd
     input.focus();form.addEventListener('submit',async e=>{
       e.preventDefault();
       if(!context.active()||activeDialog!==dialog)return;
-      if([...timers.values()].some(t=>!t.done)){form.querySelector('.cg-edit-status').textContent='Stop running timers before saving changes.';return;}
+      if(hasRecipeTimer(guide)){form.querySelector('.cg-edit-status').textContent='Stop this recipe’s running timers before saving changes.';return;}
       const rows=input.value.split(/\r?\n/u).map(x=>x.trim()).filter(Boolean),status=form.querySelector('.cg-edit-status');
       if(rows.length>draft.max||rows.some(x=>x.length>draft.maxLength)){status.textContent='Use up to '+draft.max+' lines of '+draft.maxLength+' characters each.';return;}
       if(JSON.stringify(rows)===JSON.stringify(draft.rows)){close();return;}
-      for(const b of form.querySelectorAll('button'))b.disabled=true;
+      form.dataset.cgSaving='true';for(const b of form.querySelectorAll('button'))b.disabled=true;
       try{
         const result=await context.save(kind,rows);
         if(!dialog.open||activeDialog!==dialog||!context.active())return;
@@ -211,22 +233,24 @@ export function installCookGuide(doc=globalThis.document,{getScope=()=>doc,getEd
         const scroller=dialog.querySelector('.cg-screen-scroll');scroller.replaceChildren(fresh);
         const updated=scroller.querySelector('[data-cg-guide]');paint(updated);timerPaint();
         const newSection=updated.querySelector('[data-cg-section="'+kind+'"]');newSection.scrollIntoView({block:'start'});newSection.querySelector('[data-cg-edit]')?.focus({preventScroll:true});
-        dialog.querySelector('[data-cg-alarm]').textContent='Recipe saved. Checklists reflect the updated recipe.';
+        const alarm=dialog.querySelector('[data-cg-alarm]');
+        alarm.textContent=(alarm.textContent.startsWith('Timer finished:')?alarm.textContent+' ':'')+'Recipe saved. Checklists reflect the updated recipe.';
       }catch(error){status.textContent=error?.message||'Could not save the recipe. Your changes remain here.';}
-      finally{if(form.isConnected)for(const b of form.querySelectorAll('button'))b.disabled=false;}
+      finally{delete form.dataset.cgSaving;if(form.isConnected)for(const b of form.querySelectorAll('button'))b.disabled=false;}
     });
   }
   doc.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b)return;
     if(b.hasAttribute('data-cg-launch')){e.preventDefault();openScreen(b);return;}
     if(b.hasAttribute('data-cg-back')){b.closest('dialog')?.close();return;}
-    const g=b.closest('[data-cg-guide]');if(!g)return;const s=state(g);
+    if(b.hasAttribute('data-cg-stop')){syncScope();const t=timers.get(b.dataset.cgStop);if(t&&!t.done)timers.delete(b.dataset.cgStop);timerPaint();return;}
+    const g=b.closest('[data-cg-guide]');if(!g)return;syncScope();if(g.closest('dialog.cg-screen')&&!activeDialog?.open)return;const s=state(g);
     if(b.dataset.cgEdit){editSection(g,b.dataset.cgEdit);return;}
     if(b.dataset.cgJump){const section=g.querySelector('[data-cg-section="'+b.dataset.cgJump+'"]');section?.scrollIntoView({block:'start',behavior:doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});section?.querySelector('h3')?.focus({preventScroll:true});return;}
 
     if(b.dataset.cgMode){s.mode=b.dataset.cgMode;paint(g);}
     else if(b.hasAttribute('data-cg-prev')||b.hasAttribute('data-cg-next')){s.step+=b.hasAttribute('data-cg-next')?1:-1;paint(g);}
     else if(b.dataset.cgTimer){const id=b.dataset.cgTimer,key=timerKey(g,id),current=timers.get(key);
-      if(current&&!current.done)timers.delete(key);else{const seconds=Number(b.dataset.cgSeconds);if(!Number.isFinite(seconds)||seconds<=0)return;try{const Audio=doc.defaultView?.AudioContext||doc.defaultView?.webkitAudioContext;if(Audio){audio??=new Audio();audio.resume().catch(()=>{});}}catch{}timers.set(key,{deadline:Date.now()+seconds*1000,done:false});}
+      if(current&&!current.done)timers.delete(key);else{if(g.querySelector('.cg-edit-form[data-cg-saving]'))return;const seconds=Number(b.dataset.cgSeconds);if(!Number.isFinite(seconds)||seconds<=0)return;try{const Audio=doc.defaultView?.AudioContext||doc.defaultView?.webkitAudioContext;if(Audio){audio??=new Audio();audio.resume().catch(()=>{});}}catch{}timers.set(key,{deadline:Date.now()+seconds*1000,done:false,owner:recipeOwner(g),title:g.querySelector('.cg-hero-copy h2')?.textContent||'Recipe',phase:b.dataset.cgPhase});}
       timerPaint();if(!interval&&[...timers.values()].some(t=>!t.done))interval=setInterval(timerPaint,250);
     }
   });
