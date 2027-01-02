@@ -64,6 +64,7 @@ test('Google round-trip keeps a private meal recipe link without recipe contents
  assert.deepEqual(body.extendedProperties.private,{unboundMealRecipeId:'r1',unboundMealId:'m1',unboundMealSlot:'Dinner',unboundMealPortions:'3'});
  const read=fromGoogle({...body,id:'g1'},'primary');
  for(const field of ['mealPlannerId','mealPlannerRecipeId','mealPlannerSlot','mealPlannerPortions'])assert.equal(read[field],meal[field]);
+ const dessert=fromGoogle({...toGoogle({...meal,mealPlannerSlot:'Dessert'}),id:'g2'},'primary');assert.equal(dessert.mealPlannerSlot,'Dessert');
 });
 
 test('Google PATCH conversions explicitly remove incompatible boundary fields, leaving reminders and metadata alone',()=>{

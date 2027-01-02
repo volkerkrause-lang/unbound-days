@@ -422,3 +422,11 @@
 .meal-event-form .mp-calendar-recipe .cg-launch-wrap{margin:2px 0}
 @media(min-width:720px){.meal-event-form .mp-calendar-recipe:has(>.mp-calendar-photo){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.meal-event-form .mp-calendar-recipe:has(>.mp-calendar-photo)>:not(.mp-calendar-photo):not(.mp-calendar-recipe-title){grid-column:1/-1}}
 @media(max-width:420px){#modal:has(#event-form.meal-event-form) .modal-head{padding-block:calc(8px + env(safe-area-inset-top)) 8px}#modal:has(#event-form.meal-event-form) .modal-head h2{font-size:23px}.meal-event-form>.event-editor-grid{gap:8px}.meal-event-form .mp-meal-preview-fold[open]{padding:9px}.meal-event-form .mp-calendar-photo{max-height:220px}}
+.mp-calendar-photo-fold{margin:0 0 8px;color:#70624e}
+.mp-calendar-photo-fold>summary{display:flex;align-items:center;gap:6px;min-height:32px;font:600 .8rem var(--ui,system-ui);cursor:pointer;list-style:none}
+.mp-calendar-photo-fold>summary::-webkit-details-marker{display:none}
+.mp-calendar-photo-fold>summary::after{content:'›';margin-left:auto;font-size:1.1rem}
+.mp-calendar-photo-fold[open]>summary::after{transform:rotate(90deg)}
+.mp-calendar-photo-fold .mp-calendar-photo-actions{margin:4px 0 8px}
+
+.mp-week-panel .mp-slot[data-slot=dessert]{--meal-bg:#eedfee}

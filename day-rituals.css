@@ -271,7 +271,7 @@
 @media(prefers-reduced-motion:reduce){
   .ritual-landscape *{animation:none!important}
 }
-.day-ritual-sheet:has([data-ritual-motion]:not(:checked)) .ritual-landscape * {animation-play-state:paused!important}
+.day-ritual-sheet[data-ritual-motion-enabled="false"] .ritual-landscape * {animation-play-state:paused!important}
 .ritual-motion-option{color:inherit}
 
 /* Each week's tiny illustrated world has its own terrain, seasonal details
@@ -365,7 +365,7 @@
 .evening-sheet .ritual-paper-cover:has([data-season=summer])::before{background:linear-gradient(90deg,#20304a 0%,#20304af0 36%,#344969d1 58%,transparent 96%)}
 .evening-sheet .ritual-paper-cover:has([data-season=autumn])::before{background:linear-gradient(90deg,#382b3f 0%,#382b3ff0 36%,#55435ad1 58%,transparent 96%)}
 @media(prefers-reduced-motion:reduce){.ritual-weekly-world .ritual-scene-motion{animation:none!important}}
-.day-ritual-sheet:has([data-ritual-motion]:not(:checked)) .ritual-weekly-world *{animation-play-state:paused!important}
+.day-ritual-sheet[data-ritual-motion-enabled="false"] .ritual-weekly-world *{animation-play-state:paused!important}
 .ritual-motion-beam{transform-origin:left center!important;animation:ritual-beam-sweep 7s ease-in-out infinite alternate}
 @keyframes ritual-beam-sweep{0%{opacity:.35;transform:scaleY(.48)}100%{opacity:.8;transform:scaleY(1)}}
 
@@ -577,3 +577,5 @@
 #modal .ritual-guide-link .feature-help-trigger:hover,#modal .ritual-guide-link .feature-help-trigger[aria-expanded=true]{background:#ede9de;color:#344d40}
 #modal .evening-sheet .ritual-guide-link .feature-help-trigger{background:#f6f0e6;color:#344763;border-color:#c3c4d0;box-shadow:none}
 #modal .evening-sheet .ritual-guide-link .feature-help-trigger:hover,#modal .evening-sheet .ritual-guide-link .feature-help-trigger[aria-expanded=true]{background:#e4e8f0;color:#263a57}
+
+.daily-page-options{border:0;border-top:1px solid #d3ddcf;padding:8px 0 0;margin:8px 0;min-width:0}.daily-page-options legend{font-weight:650;font-size:.82rem;color:#405f49}.daily-page-options .check-label{display:flex;align-items:center;gap:6px;min-height:32px;font-size:.78rem}

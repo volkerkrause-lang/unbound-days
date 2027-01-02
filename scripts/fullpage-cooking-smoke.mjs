@@ -16,6 +16,8 @@ try{
   const full=async(dialog)=>{const g=await dialog.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,innerW:innerWidth,innerH:innerHeight,scroll:e.scrollWidth,client:e.clientWidth}});assert.ok(Math.abs(g.x)<=1&&Math.abs(g.y)<=1&&Math.abs(g.w-g.innerW)<=2&&Math.abs(g.h-g.innerH)<=2&&g.scroll<=g.client+1,JSON.stringify(g));};
   await full(meal);
   await form.locator('[data-meal-pick-recipe=fixture]').click();assert.equal(await form.locator('[data-meal-preview-fold]').evaluate(e=>e.open),true);
+  assert.equal(await form.locator('.mp-calendar-photo-fold').evaluate(e=>e.open),false);
+  await form.locator('.mp-calendar-photo-fold summary').click();assert.ok(await form.locator('[data-meal-calendar-photo-ai]').isVisible());await form.locator('.mp-calendar-photo-fold summary').click();
   await form.locator('[name=mealPortions]').fill('4');await form.locator('[name=mealSlot]').selectOption('Lunch');await form.locator('[name=time]').fill('12:30');
   await form.locator('[data-cg-launch]').click();await guide.waitFor();await full(guide);assert.equal(await meal.evaluate(e=>e.open),true);
   assert.equal(await guide.locator('h2').textContent(),'Garden vegetable supper');
@@ -42,8 +44,32 @@ try{
   await p.waitForTimeout(50);assert.ok(await guide.isVisible(),'same-account preview refresh leaves cooking guide open');
   await guide.getByRole('button',{name:'Back to recipe'}).click();await guide.waitFor({state:'detached'});
 
+  await form.locator('[data-cg-launch]').click();await guide.waitFor();
+  // Existing timer from the previous session must finish before altering steps.
+  await p.waitForFunction(()=>!document.querySelector('.cg-screen [data-cg-running]:not([hidden])'));
+  const change=async(kind,value)=>{
+    await guide.locator('[data-cg-edit='+kind+']').click();const editor=guide.locator('.cg-edit-form');await editor.waitFor();
+    assert.ok(await editor.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await editor.locator('textarea').fill(value);await editor.getByRole('button',{name:'Save to recipe'}).click();
+    await editor.waitFor({state:'detached'});
+  };
+  await change('ingredients','250 g potatoes\n2 carrots, sliced\n1 onion');
+  assert.match(await guide.locator('[data-cg-section=ingredients]').innerText(),/500 g potatoes/);
+  await change('equipment','Saucepan\nWooden spoon');assert.match(await guide.locator('[data-cg-section=equipment]').innerText(),/Wooden spoon/);assert.equal(await guide.locator('[data-cg-section=equipment]').getByText('Oven',{exact:true}).count(),0);
+  await change('prep','Wash the vegetables.\nParboil potatoes for 4 minutes.');
+  assert.match(await guide.locator('[data-cg-section=prep]').innerText(),/Parboil potatoes for 4 minutes/);
+  await change('process','Simmer gently for 10 minutes.\nServe.');
+  assert.match(await guide.locator('[data-cg-step]:visible').innerText(),/Simmer gently for 10 minutes/);
+  await guide.locator('[data-cg-edit=ingredients]').click();await guide.locator('.cg-edit-form textarea').fill('This edit is cancelled');await guide.locator('[data-cg-edit-cancel]').click();
+  await guide.getByRole('button',{name:'Back to recipe'}).click();await guide.waitFor({state:'detached'});
+  assert.equal(await form.locator('[name=mealPortions]').inputValue(),'4');assert.equal(await form.locator('[name=time]').inputValue(),'12:30');
+  const updated=await p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('unbound-days-v1')).entries['meal-planner:data']).recipes[0]);
+  assert.deepEqual(updated.ingredients.map(x=>x.raw),['250 g potatoes','2 carrots, sliced','1 onion']);
+  assert.deepEqual(updated.guideLayout.equipment,['Saucepan','Wooden spoon']);
+  assert.deepEqual(updated.instructions,['Wash the vegetables.','Parboil potatoes for 4 minutes.','Simmer gently for 10 minutes.','Serve.']);
+  await form.locator('[data-cg-launch]').click();await guide.waitFor();assert.match(await guide.locator('[data-cg-section=equipment]').innerText(),/Wooden spoon/);await guide.getByRole('button',{name:'Back to recipe'}).click();await guide.waitFor({state:'detached'});
   await form.getByRole('button',{name:'Save meal',exact:true}).click();await meal.waitFor({state:'hidden'});
-  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));assert.equal(saved.events.filter(e=>e.mealPlannerRecipeId==='fixture').length,1);assert.equal(saved.events[0].mealPlannerPortions,4);
+  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('unbound-days-v1')));assert.equal(saved.events.filter(e=>e.mealPlannerRecipeId==='fixture').length,1);assert.equal(saved.events[0].mealPlannerPortions,4);assert.equal(await p.locator('#day-agenda-content [data-edit-event]').filter({hasText:'Garden vegetable supper'}).count(),0);assert.match(await p.locator('.day-planned-meal').innerText(),/Lunch/);
   assert.deepEqual(errors,[]);console.log(width,height,'full-page recipe, four stages, timers, back & save passed');await p.close();
  }
  const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});

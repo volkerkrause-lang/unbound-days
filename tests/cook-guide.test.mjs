@@ -56,3 +56,13 @@ test('full guide separates leading prep, including parboiling, while preserving 
  for(const section of ['ingredients','equipment','prep','process'])assert.match(html,new RegExp('data-cg-section="'+section+'"'));
  assert.match(html,/400 g potatoes/);assert.match(html,/Recipe &lt;safe&gt;/);assert.match(html,/data-cg-phase="Preparation 2"/);assert.match(html,/data-cg-seconds="300"/);
 });
+
+test('edited equipment and preparation boundary are explicit, including empty equipment',()=>{
+ const guide=buildCookGuide({ingredients:['2 carrots, sliced'],instructions:['Parboil for 4 minutes.','Chop onions.','Roast for 20 minutes.'],guideLayout:{equipment:[],preparationCount:1,preparationNotes:['Rinse carrots.']}});
+ assert.deepEqual(guide.equipment,[]);
+ assert.deepEqual(guide.preparation,['Rinse carrots.']);
+ assert.deepEqual(guide.preparationSteps.map(x=>x.text),['Parboil for 4 minutes.']);
+ assert.deepEqual(guide.cookingSteps.map(x=>x.text),['Chop onions.','Roast for 20 minutes.']);
+ const html=renderCookGuide({id:'fixture',instructions:['Simmer.']},{editable:true});
+ for(const section of ['ingredients','equipment','prep','process'])assert.match(html,new RegExp('data-cg-edit="'+section+'"'));
+});

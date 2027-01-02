@@ -51,10 +51,21 @@ try{
   assert.ok(await sheet.locator('.ritual-motion-snow').count()>0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   assert.notEqual(await sheet.locator('.ritual-motion-snow').first().evaluate(el=>getComputedStyle(el).animationName),'none');
-  await sheet.locator('.ritual-customise summary').click();
-  await sheet.locator('[data-ritual-motion]').uncheck();
+  const prefPage=page;
+  const changePagePref=async(mode,key,value)=>{
+   const sheet=prefPage.locator('[data-day-ritual-sheet]');assert.equal(await sheet.locator('.ritual-customise').count(),0);
+   await sheet.locator('[data-action=close-modal]').click();await sheet.waitFor({state:'hidden'});
+   await prefPage.locator('.app-bar [data-action=settings]').click();
+   const prefs=prefPage.locator('[data-daily-page-settings]');await prefs.locator('summary').click();
+   const checkbox=prefs.locator('[data-day-page-mode="'+mode+'"][data-day-page-key="'+key+'"]');
+   await checkbox.setChecked(value);
+   await prefPage.waitForFunction(({mode,key,value})=>JSON.parse(localStorage.getItem('unbound-days-v1')).settings.dayRitualStrips?.[mode]?.[key]===value,{mode,key,value});
+   await checkbox.waitFor();await prefPage.locator('#modal .modal-head [data-action=close-modal]').click();
+   await prefPage.locator('.day-ritual-centrepiece [data-action="'+mode+'-day-ritual"]').click();await sheet.waitFor();
+  };
+  await changePagePref('open','motion',false);
   assert.equal(await sheet.locator('.ritual-motion-snow').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
-  await sheet.locator('[data-ritual-motion]').check();
+  await changePagePref('open','motion',true);
   await page.emulateMedia({reducedMotion:'reduce'});
   await sheet.locator('[data-action=close-modal]').click();
   await page.reload({waitUntil:'domcontentloaded'});

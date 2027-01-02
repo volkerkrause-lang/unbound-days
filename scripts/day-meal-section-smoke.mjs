@@ -49,11 +49,11 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   await form.getByRole('button',{name:'Save meal',exact:true}).click();await form.waitFor({state:'hidden'});
   await header.getByText('Plan a meal',{exact:true}).click();await body.waitFor();
   const row=meal.getByRole('button',{name:'Open planned meal: Lentil stew'});await row.waitFor();assert.match(await row.innerText(),/Dinner/);
-  assert.equal(await page.locator('#day-agenda-content [data-edit-event]').filter({hasText:'Lentil stew'}).count(),1,'the meal still appears on the schedule');
+  assert.equal(await page.locator('#day-agenda-content [data-edit-event]').filter({hasText:'Lentil stew'}).count(),0,'the meal appears only in Plan a meal on the Day page');
   const after=await read();assert.equal(after.events.filter(e=>e.mealPlannerRecipeId==='lentils').length,1);assert.equal(after.events.find(e=>e.mealPlannerRecipeId==='lentils').mealPlannerPortions,3);
   await row.click();await form.waitFor();assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');await page.locator('#modal .modal-head [data-action=close-modal]').click();await form.waitFor({state:'hidden'});
   await page.locator('.day-agenda-header').getByText('On the agenda',{exact:true}).click();assert.equal(await page.locator('#day-agenda-content').isVisible(),false);assert.ok(await meal.isVisible());
-  await page.locator('.day-agenda-header').getByText('On the agenda',{exact:true}).click();await page.locator('[data-day-schedule-mode=timeline]').click();await page.locator('.day-timeline').waitFor();assert.ok(await meal.isVisible());
+  await page.locator('.day-agenda-header').getByText('On the agenda',{exact:true}).click();await page.locator('[data-day-schedule-mode=timeline]').click();await page.locator('.day-timeline').waitFor();assert.ok(await meal.isVisible());assert.equal(await page.locator('#day-agenda-content').getByText('Lentil stew',{exact:true}).count(),0);
   await page.locator('[data-day-schedule-mode=list]').click();await page.locator('[data-action=next]').click();
   assert.equal(await meal.count(),0,'old annotated page keeps the original geometry');assert.equal(await page.locator('#day-agenda-content [data-action=add-calendar-meal]').count(),1);assert.equal(await page.locator('#day-agenda-content [data-feature-help=meal-summary]').count(),1);
   assert.deepEqual((await read()).ink,before.ink);assert.equal((await read()).entries['day:2026-12-25:notes'],'My note');

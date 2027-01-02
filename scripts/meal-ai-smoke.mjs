@@ -65,7 +65,7 @@ try{
   assert.equal((await getPlanner()).meals[0].recipeId,saved.id);
   assert.equal((await read()).events[0].date,date);
   await page.reload({waitUntil:'domcontentloaded'});await day();
-  await page.getByRole('button',{name:draft.title,exact:true}).click();
+  await page.getByRole('button',{name:'Open planned meal: '+draft.title,exact:true}).click();
   await form.getByRole('heading',{name:draft.title,exact:true}).waitFor();
   await form.locator('.mp-calendar-photo').waitFor();
   await form.getByText('250 g rice',{exact:true}).waitFor();
@@ -112,7 +112,7 @@ try{
   assert.equal((await getPlanner()).recipes[0].removedFromCookbook,true);
   assert.equal((await read()).events[0].mealPlannerRecipeId,saved.id);
   await page.reload({waitUntil:'domcontentloaded'});await day();
-  await page.getByRole('button',{name:draft.title,exact:true}).click();
+  await page.getByRole('button',{name:'Open planned meal: '+draft.title,exact:true}).click();
   await form.locator('.mp-recipe-method > summary').click();
   await form.getByText('Cook the rice.',{exact:true}).waitFor();
   await form.locator('.mp-calendar-photo').waitFor();

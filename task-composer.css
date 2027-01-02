@@ -122,3 +122,68 @@
 #modal.composer-keyboard-open #task-form .unified-task-title input{min-height:42px;padding:6px 9px}
 #modal.composer-keyboard-open .shared-write-tools{margin-block:0 2px!important}
 #modal.composer-keyboard-open [data-composer-continue]{min-height:40px}
+
+/* Shared stage-two scheduling cards. No changes to the initial title-only
+   sheet, the native keyboard positioning, or the stored task/habit model. */
+#modal:not(.composer-title-stage):has(#task-form),#modal:not(.composer-title-stage):has(#ritual-form){--compose-blue:#356684;--compose-green:#38624a;--compose-gold:#8b602b;--compose-plum:#685675;--compose-blue-bg:#eaf2f7;--compose-green-bg:#eaf2e7;--compose-gold-bg:#f8eed8;--compose-plum-bg:#f2edf4}
+#modal:not(.composer-title-stage):has(#task-form) .modal-body,#modal.ritual-modal:not(.composer-title-stage) .modal-body{padding:10px 14px 12px}
+#modal:not(.composer-title-stage) #task-form,#modal:not(.composer-title-stage) #ritual-form{display:grid;gap:7px;min-width:0}
+#modal:not(.composer-title-stage) #task-form .unified-task-title input,#modal:not(.composer-title-stage) #ritual-form>label input[name=title]{background:#fffdf8;border:1px solid #d2c9b7;border-radius:10px;padding:8px 10px;min-height:44px;font-size:1.03rem;font-weight:650;box-sizing:border-box}
+#modal:not(.composer-title-stage) #task-form label,#modal:not(.composer-title-stage) #ritual-form>label{gap:3px}
+#modal:not(.composer-title-stage) #task-form .unified-task-when{padding:8px;background:var(--compose-blue-bg);border:1px solid #c3d7e6;border-radius:12px;color:var(--compose-blue)}
+#modal:not(.composer-title-stage) #task-form .unified-task-when-head{margin-bottom:6px}
+#modal:not(.composer-title-stage) #task-form .unified-task-section-label{display:inline-flex;gap:5px;align-items:center;font-size:.83rem}
+#modal:not(.composer-title-stage) #task-form .task-voice-trigger{color:var(--compose-blue);background:#fff;border:1px solid #bdd1e1;min-height:36px;padding:4px 8px;border-radius:9px}
+#modal:not(.composer-title-stage) #task-form .unified-task-quick-dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+#modal:not(.composer-title-stage) #task-form .unified-task-quick-dates button{font-size:clamp(.67rem,2.5vw,.8rem);padding:4px 3px;min-height:38px;white-space:normal;border-radius:8px;color:var(--compose-blue);border-color:#bfd3e2}
+#modal:not(.composer-title-stage) #task-form .unified-task-quick-dates button[aria-pressed=true]{background:var(--compose-blue);color:#fff;border-color:var(--compose-blue)}
+#modal:not(.composer-title-stage) #task-form .unified-task-when-fields{gap:5px}
+#modal:not(.composer-title-stage) #task-form .unified-task-when-fields button:not([data-unified-clear-time]){background:#fff;border-color:#bdd1e0;color:var(--compose-blue);min-height:40px;flex-basis:40px}
+#modal:not(.composer-title-stage) #task-form .unified-task-when-fields [data-unified-when-summary]{font-size:.83rem}
+#modal:not(.composer-title-stage) #task-form .unified-reminder-repeat{background:#fbf8ef;border-color:#ddd3bd;color:#645c4c}
+#modal:not(.composer-title-stage) #task-form .unified-reminder-repeat>.unified-task-when-head{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+#modal:not(.composer-title-stage) #task-form .unified-task-icon-row{gap:4px}
+#modal:not(.composer-title-stage) #task-form .unified-reminder-bell{display:flex;gap:4px;align-items:center;justify-content:center;width:auto;min-height:40px;height:auto;padding:5px 7px;font-size:.72rem;font-weight:650;background:var(--compose-gold-bg);color:var(--compose-gold);border-color:#dbc69e}
+#modal:not(.composer-title-stage) #task-form .unified-reminder-bell[data-active=true]{background:#a16f30;border-color:#a16f30;color:#fff}
+#modal:not(.composer-title-stage) #task-form [data-task-repeat-toggle]{color:var(--compose-green);background:var(--compose-green-bg);border-color:#c3d9c3}
+#modal:not(.composer-title-stage) #task-form [data-task-repeat-toggle][data-active=true]{background:var(--compose-green);color:white;border-color:var(--compose-green)}
+#modal:not(.composer-title-stage) #task-form .unified-reminder-panel{margin-top:6px;padding-top:6px;gap:5px}
+#modal:not(.composer-title-stage) #task-form .unified-reminder-choices button{min-height:39px}
+#modal:not(.composer-title-stage) #task-form .unified-task-details,#modal:not(.composer-title-stage) #ritual-form .ritual-more{background:var(--compose-plum-bg);color:var(--compose-plum);border:1px solid #dacde0;border-radius:10px;padding:0 9px;margin:0}
+#modal:not(.composer-title-stage) #task-form .unified-task-details summary,#modal:not(.composer-title-stage) #ritual-form .ritual-more summary{min-height:40px;padding:6px 0;box-sizing:border-box;color:var(--compose-plum);display:flex;align-items:center;gap:6px;font-size:.83rem;font-weight:650;list-style:none}
+#modal:not(.composer-title-stage) #ritual-form .ritual-more summary::-webkit-details-marker{display:none}
+#modal:not(.composer-title-stage) #ritual-form .ritual-more summary::after{content:'+';margin-left:auto}
+#modal:not(.composer-title-stage) #ritual-form .ritual-more[open] summary::after{content:'−'}
+#modal:not(.composer-title-stage) #task-form .unified-task-details[open],#modal:not(.composer-title-stage) #ritual-form .ritual-more[open]{padding-bottom:9px}
+#modal:not(.composer-title-stage) #task-form .task-final-summary{grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;padding:7px 9px;border-radius:10px;background:#f8f4ea;font-size:.74rem}
+#modal:not(.composer-title-stage) #task-form .task-final-summary [data-task-summary-title]{font-size:.88rem;grid-column:1;line-height:1.2}
+#modal:not(.composer-title-stage) #task-form .task-final-summary [data-task-summary-when]{grid-column:1;line-height:1.25;color:var(--compose-blue)}
+#modal:not(.composer-title-stage) #task-form .task-final-summary [data-task-summary-reminder]{grid-column:1;grid-row:3;color:var(--compose-gold);overflow-wrap:anywhere}
+#modal:not(.composer-title-stage) #task-form .task-final-summary [data-task-summary-repeat]{grid-column:2;grid-row:3;color:var(--compose-green);text-align:right;overflow-wrap:anywhere}
+#modal:not(.composer-title-stage) #task-form .task-final-summary button{min-height:32px;padding:4px 10px}
+#modal:not(.composer-title-stage) #task-form #form-error:empty{display:none}
+#modal:not(.composer-title-stage) #task-form .modal-footer,#modal:not(.composer-title-stage) #ritual-form .modal-footer{margin:0;padding:2px 0 0;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
+#modal:not(.composer-title-stage) #task-form .modal-footer button,#modal:not(.composer-title-stage) #ritual-form .modal-footer button{min-height:44px;font-size:.84rem;padding:7px 12px}
+#modal:not(.composer-title-stage) #task-form .modal-footer .primary,#modal:not(.composer-title-stage) #ritual-form .modal-footer .primary{background:#365946;color:#fff;flex:1}
+#modal.ritual-modal:not(.composer-title-stage) .ritual-dialog-heading{margin-bottom:6px;gap:6px}
+#modal.ritual-modal:not(.composer-title-stage) .ritual-dialog-heading h2{font-size:21px}
+#modal.ritual-modal:not(.composer-title-stage) .ritual-dialog-heading p{display:none}
+#modal:not(.composer-title-stage) #ritual-form svg{width:18px;height:18px;flex:none;vertical-align:middle}
+#modal:not(.composer-title-stage) #ritual-form .ritual-frequency{border:1px solid #c3d9c3;background:var(--compose-green-bg);border-radius:12px;padding:7px 8px 8px;margin:0;color:var(--compose-green);min-width:0}
+#modal:not(.composer-title-stage) #ritual-form .ritual-frequency legend{display:flex;align-items:center;gap:4px;font-size:.82rem;font-weight:650;padding:0 4px;margin:0}
+#modal:not(.composer-title-stage) #ritual-form .ritual-frequency-options{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#modal:not(.composer-title-stage) #ritual-form .ritual-frequency-options label,#modal:not(.composer-title-stage) #ritual-form .ritual-days label{min-height:39px;padding:3px 1px;font-size:clamp(.64rem,2.4vw,.79rem);border-radius:8px;line-height:1.15;border-color:#c1d4c1;color:var(--compose-green);min-width:0}
+#modal:not(.composer-title-stage) #ritual-form .ritual-frequency-options label:has(input:checked),#modal:not(.composer-title-stage) #ritual-form .ritual-days label:has(input:checked){background:var(--compose-green);color:#fff;border-color:var(--compose-green)}
+#modal:not(.composer-title-stage) #ritual-form .habit-row{margin:0;padding:5px 8px;min-height:46px;border:1px solid #c3d7e6;background:var(--compose-blue-bg);border-radius:10px;color:var(--compose-blue);gap:5px}
+#modal:not(.composer-title-stage) #ritual-form .habit-row label{display:flex;align-items:center;gap:5px;font-size:.82rem;font-weight:650;min-width:0}
+#modal:not(.composer-title-stage) #ritual-form .habit-stepper{flex:none}
+#modal:not(.composer-title-stage) #ritual-form .habit-stepper button{background:#fff;color:var(--compose-blue);border-color:#bdd1e0}
+#modal:not(.composer-title-stage) #ritual-form .habit-stepper input{width:2.65rem;padding:3px}
+#modal:not(.composer-title-stage) #ritual-form .habit-date-button{background:#fff;color:var(--compose-blue);border-color:#bdd1e0}
+#modal:not(.composer-title-stage) #ritual-form .habit-reminder-row{background:var(--compose-gold-bg);border-color:#dbc69e;padding:3px 6px}
+#modal:not(.composer-title-stage) #ritual-form .habit-reminder-row [data-habit-reminder-pick]{display:flex;align-items:center;gap:6px;background:transparent;border:0;color:var(--compose-gold);font-weight:650;font-size:.84rem}
+#modal:not(.composer-title-stage) #ritual-form .habit-reminder-row [data-habit-reminder-pick][data-active=true]{background:#a16f30;color:#fff;border-radius:8px}
+@media(max-width:360px){#modal:not(.composer-title-stage):has(#task-form) .modal-body,#modal.ritual-modal:not(.composer-title-stage) .modal-body{padding-inline:9px}#modal:not(.composer-title-stage) #task-form .unified-reminder-repeat>.unified-task-when-head{grid-template-columns:1fr}#modal:not(.composer-title-stage) #task-form .unified-task-icon-row>*{flex:1}#modal:not(.composer-title-stage) #ritual-form .habit-row label{font-size:.76rem}}
+@media(max-height:440px){#modal:not(.composer-title-stage) #task-form,#modal:not(.composer-title-stage) #ritual-form{gap:5px}}
+#modal:not(.composer-title-stage):has(#task-form) .modal-head{padding:10px 14px;min-height:0}
+#modal:not(.composer-title-stage):has(#task-form) .modal-head h2{font-size:21px;line-height:1.2}

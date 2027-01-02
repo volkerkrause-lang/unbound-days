@@ -44,6 +44,7 @@ jobs:
           node scripts/task-date-picker-browser-smoke.mjs
           node scripts/mobile-composer-input-smoke.mjs
           node scripts/habit-composer-smoke.mjs
+          node scripts/compact-composers-smoke.mjs
           node scripts/task-voice-workflow-smoke.mjs
           node scripts/task-travel-zone-smoke.mjs
           node scripts/task-continue-keyboard-smoke.mjs

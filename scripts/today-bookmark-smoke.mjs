@@ -27,12 +27,13 @@ try{
   await page.locator('[data-action=prev]').click();
   await page.getByRole('button',{name:'Home — show notebook cover'}).click();
   await tap(.85);
+  await page.waitForFunction(()=>/Sunday,? 20 December/.test(document.querySelector('.book-head h1')?.textContent||''));
   assert.match(await page.locator('.book-head h1').textContent(),/Sunday,? 20 December/);
   await page.getByRole('button',{name:'Home — show notebook cover'}).click();
   await page.clock.setFixedTime(new Date('2026-12-21T00:01:00Z'));
   await tap();
   assert.match(await page.locator('.book-head h1').textContent(),/Monday,? 21 December/);
-  for(const [action,animated] of [['open-day-ritual','.ritual-sun-rays'],['close-day-ritual','.ritual-stars > *']]){
+  for(const [action,animated] of [['open-day-ritual','.ritual-landscape .ritual-scene-motion'],['close-day-ritual','.ritual-landscape .ritual-scene-motion']]){
    await page.locator('[data-action="'+action+'"]').click();
    const sheet=page.locator('[data-day-ritual-sheet]'),art=sheet.locator(animated).first();
    await sheet.waitFor();
@@ -40,36 +41,29 @@ try{
    assert.ok(sizes.a>=sizes.h-3&&!sizes.overflow);
    assert.notEqual(await art.evaluate(e=>getComputedStyle(e).animationName),'none');
    const transition=await sheet.evaluate(el=>{
-    const sample=(selector,start,end,property)=>{
-      const node=el.querySelector(selector),animation=node.getAnimations()[0];
-      animation.pause();animation.currentTime=start;const before=getComputedStyle(node)[property];
-      animation.currentTime=end;const after=getComputedStyle(node)[property];
-      animation.currentTime=0;animation.play();return {before,after};
-    };
-    if(el.classList.contains('morning-sheet'))return {
-      near:sample('.ritual-cloud-near',0,3000,'transform'),
-      far:sample('.ritual-cloud-far',0,3000,'transform')
-    };
-    return {
-      cloud:sample('.ritual-night-cloud',0,10000,'transform'),
-      first:sample('.ritual-window-first',0,5000,'opacity'),
-      second:sample('.ritual-window-second',0,9000,'opacity'),
-      third:sample('.ritual-window-third',0,13000,'opacity')
-    };
+     const nodes=[...el.querySelectorAll('.ritual-landscape .ritual-scene-motion')];
+     return nodes.some(node=>{const anim=node.getAnimations()[0];if(!anim)return false;const duration=anim.effect.getComputedTiming().duration,delay=anim.effect.getTiming().delay||0; if(typeof duration!=='number'||!duration)return false;
+       anim.pause();const samples=[.1,.35,.6,.85].map(f=>{anim.currentTime=delay+duration*f;const s=getComputedStyle(node);return s.transform+'|'+s.opacity;});anim.currentTime=0;anim.play();return new Set(samples).size>1;});
    });
-   for(const [key,value] of Object.entries(transition)){
-    assert.notEqual(value.before,value.after,key+' visibly changes');
-    if(['first','second','third'].includes(key))assert.equal(value.after,'0',key+' window goes dark');
-   }
-
-   await sheet.locator('.ritual-customise summary').click();
-   await sheet.locator('[data-ritual-motion]').uncheck();
+   assert.ok(transition,'The seasonal illustration visibly changes over its actual animation cycle.');
+  const prefPage=page;
+  const changePagePref=async(mode,key,value)=>{
+   const sheet=prefPage.locator('[data-day-ritual-sheet]');assert.equal(await sheet.locator('.ritual-customise').count(),0);
+   await sheet.locator('[data-action=close-modal]').click();await sheet.waitFor({state:'hidden'});
+   await prefPage.locator('.app-bar [data-action=settings]').click();
+   const prefs=prefPage.locator('[data-daily-page-settings]');await prefs.locator('summary').click();
+   const checkbox=prefs.locator('[data-day-page-mode="'+mode+'"][data-day-page-key="'+key+'"]');
+   await checkbox.setChecked(value);
+   await prefPage.waitForFunction(({mode,key,value})=>JSON.parse(localStorage.getItem('unbound-days-v1')).settings.dayRitualStrips?.[mode]?.[key]===value,{mode,key,value});
+   await checkbox.waitFor();await prefPage.locator('#modal .modal-head [data-action=close-modal]').click();
+   await prefPage.locator('.day-ritual-centrepiece [data-action="'+mode+'-day-ritual"]').click();await sheet.waitFor();
+  };
+   await changePagePref(action.startsWith('open')?'open':'close','motion',false);
    assert.equal(await art.evaluate(e=>getComputedStyle(e).animationPlayState),'paused');
-   await sheet.locator('[data-ritual-motion]').check();
+   await changePagePref(action.startsWith('open')?'open':'close','motion',true);
    await page.emulateMedia({reducedMotion:'reduce'});
    assert.equal(await art.evaluate(e=>getComputedStyle(e).animationName),'none');
    await page.emulateMedia({reducedMotion:'no-preference'});
-   await sheet.locator('.ritual-customise summary').click();
    if(name==='mobile'||name==='desktop')await page.screenshot({path:'/tmp/today-'+action+'-'+name+'.png'});
    await sheet.locator('[data-action=close-modal]').click();
   }

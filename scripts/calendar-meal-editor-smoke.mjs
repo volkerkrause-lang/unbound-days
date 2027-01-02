@@ -76,8 +76,9 @@ try{
    const help=page.locator('.feature-help-panel');await help.waitFor();assert.match(await help.innerText(),copy);
    await help.getByRole('button',{name:'Close explanation'}).click();await help.waitFor({state:'detached'});
   }
+  assert.equal(await form.locator('.mp-calendar-photo-fold').evaluate(e=>e.open),true,'missing photo options automatically open');
   await form.locator('[data-meal-calendar-photo-file]').setInputFiles({name:'recipe.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJJ0AAAAASUVORK5CYII=','base64')});
-  await form.locator('.mp-calendar-photo').waitFor();
+  await form.locator('.mp-calendar-photo').waitFor();assert.equal(await form.locator('.mp-calendar-photo-fold').evaluate(e=>e.open),false,'saved photo options are collapsed');
   await fields.getByLabel('Meal type').selectOption('Lunch');
   await fields.getByLabel('Meal portions').fill('4');
   if(name==='desktop'){
@@ -141,10 +142,10 @@ try{
   await page.locator('[data-action="next"]').click();
   assert.equal(await shop.count(),0,'no list on a date without meals');
   await page.locator('[data-action="prev"]').click();
-  await page.getByRole('button',{name:'Lentil stew',exact:true}).click();
+  await page.getByRole('button',{name:'Open planned meal: Lentil stew',exact:true}).click();
   assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
   await form.getByRole('heading',{name:'Lentil stew',exact:true}).waitFor();
-  await form.locator('.mp-calendar-photo').waitFor();
+  await form.locator('.mp-calendar-photo').waitFor();assert.equal(await form.locator('.mp-calendar-photo-fold').evaluate(e=>e.open),false,'saved photo options are collapsed');
   await form.locator('.mp-change-recipe > summary').click();
   await form.locator('[data-meal-picker-disclosure] summary').click();
   await form.locator('[data-meal-pick-recipe=lentils] img').waitFor();
@@ -200,6 +201,9 @@ try{
   assert.equal(await shop.count(),0);await page.locator('[data-action=next]').click();assert.equal(await shop.count(),1);assert.equal(await page.locator('.day-planned-meal').count(),3);
   const moved=await data();assert.deepEqual(moved.events.filter(x=>x.mealPlannerRecipeId),meals);assert.equal(moved.entries['meal-shopping-date:'+tomorrow],tomorrow);
 
+  await meal.click();await form.locator('[data-meal-pick-recipe=lentils]').click();await fields.getByLabel('Meal type').selectOption('Dessert');await form.getByRole('button',{name:'Save meal',exact:true}).click();await form.waitFor({state:'hidden'});
+  assert.equal(await page.locator('.day-planned-meal-slot').getByText('Dessert',{exact:true}).count(),1);
+  assert.equal((await data()).events.filter(x=>x.mealPlannerSlot==='Dessert').length,1);
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(name+': ordinary event stays intact; meal scheduling, portions and persistent day-specific checklists pass.');

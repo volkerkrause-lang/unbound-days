@@ -1,8 +1,8 @@
-import {googleInsertId} from './google-event-drafts.js?v=0.4.540';
-import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.540';
-import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.540';
-import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.540';
-import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.540';
+import {googleInsertId} from './google-event-drafts.js?v=0.4.541';
+import {birthdayPersonKey,birthdayYearKey,eventBirthYear,isBirthdayEvent,birthdayYearChanges} from './calendar.js?v=0.4.541';
+import {uploadPrivateMedia,downloadPrivateMedia} from './private-media.js?v=0.4.541';
+import {createCalendarWindows} from './google-calendar-cache.js?v=0.4.541';
+import {createGoogleSession,birthdayContactsScope} from './google-session.js?v=0.4.541';
 let persistent=null,independent=null,independentSelected=()=>false,persistentEnabled=false,calendarScope=()=>'',directMode=false,connectAttempt=0,restoreGeneration=0;
 const eventWindows=createCalendarWindows();
 export function configureAccountConnection(options){persistentEnabled=true;calendarScope=options.cacheScope||(()=>'');persistent=createGoogleSession(options);}
@@ -130,7 +130,7 @@ export async function listEvents(calendar,year,{force=false}={}){
 export function fromGoogle(e,calendar){const start=e.start.dateTime,end=e.end.dateTime;const local=s=>{const d=new Date(s);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};const time=s=>new Date(s).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});const endExclusive=e.end.date;let lastDate;if(endExclusive){const d=new Date(endExclusive+'T12:00:00');d.setDate(d.getDate()-1);lastDate=local(d);}else if(end){const d=new Date(end);d.setMilliseconds(d.getMilliseconds()-1);lastDate=local(d);}return {id:`google:${calendar}:${e.id}`,title:e.summary||'Untitled event',date:e.start.date||local(start),lastDate,time:start?time(start):'',endTime:end?time(end):'',endDate:end?local(end):lastDate,location:e.location||'',notes:e.description||'',category:'personal',repeat:'none',google:{id:e.id,calendar,etag:e.etag,recurring:!!e.recurringEventId,series:e.recurringEventId||null},...(e.reminders?{googleReminders:e.reminders}:{}),...(e.eventType==='birthday'?{eventType:'birthday',...(e.birthdayProperties?.type?{birthdayType:e.birthdayProperties.type}:{}),...(/^people\/c[0-9]+$/.test(e.birthdayProperties?.contact||'')?{birthdayContact:e.birthdayProperties.contact}:{})}:{}),...(e.extendedProperties?.private?.unboundBirthYear?{birthYear:e.extendedProperties.private.unboundBirthYear}:{}),...readMealLink(e.extendedProperties?.private),reminder:''};}
 function readMealLink(props){
  if(!props?.unboundMealRecipeId)return {};
- return {mealPlannerRecipeId:props.unboundMealRecipeId,mealPlannerId:props.unboundMealId||'',mealPlannerSlot:['Breakfast','Lunch','Dinner','Snack'].includes(props.unboundMealSlot)?props.unboundMealSlot:'Dinner',mealPlannerPortions:Math.min(100,Math.max(1,Number(props.unboundMealPortions)||2))};
+ return {mealPlannerRecipeId:props.unboundMealRecipeId,mealPlannerId:props.unboundMealId||'',mealPlannerSlot:['Breakfast','Lunch','Dinner','Snack','Dessert'].includes(props.unboundMealSlot)?props.unboundMealSlot:'Dinner',mealPlannerPortions:Math.min(100,Math.max(1,Number(props.unboundMealPortions)||2))};
 }
 // Leaving reminders out of PATCH preserves the user's existing methods, lead
 // times and defaults, including combinations this editor cannot represent.

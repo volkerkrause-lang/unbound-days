@@ -54,7 +54,7 @@ test('the dedicated calendar meal editor preserves recipe, slot and portion choi
     assert.match(blank,/<select name="mealRecipeId" required class="mp-native-recipe"/u);
     const saved=planner.calendarFields({mealPlannerRecipeId:'stew',mealPlannerSlot:'Lunch',mealPlannerPortions:4});
     assert.match(saved,/<option value="stew" selected>Lentil stew/u);
-    assert.match(saved,/<option selected>Lunch/u);
+    assert.match(saved,/<option selected>Lunch/u);assert.match(planner.calendarFields({mealPlannerRecipeId:'stew',mealPlannerSlot:'Dessert'}),/<option selected>Dessert/u);
     assert.match(saved,/name="mealPortions" type="number" min="1" max="100" value="4"/u);
   }finally{globalThis.document=originalDocument;}
 });

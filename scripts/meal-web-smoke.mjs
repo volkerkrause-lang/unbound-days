@@ -48,7 +48,7 @@ try{
   assert.equal((await recipes()).length,1);
   assert.equal((await recipes())[0].sourceUrl,link);
   assert.equal((await read()).events[0].mealPlannerRecipeId,(await recipes())[0].id);
-  await page.getByRole('button',{name:sample.title,exact:true}).click();
+  await page.getByRole('button',{name:'Open planned meal: '+sample.title,exact:true}).click();
   await form.locator('.mp-recipe-method > summary').click();
   await form.getByText('Boil the pasta.',{exact:true}).waitFor();
   await form.getByRole('button',{name:'Close',exact:true}).click();

@@ -43,7 +43,7 @@ try {
     await page.locator('.bookmark-today').click();
     await page.locator('.day-spread').waitFor();
   };
-  const clickAction=action=>page.locator('[data-action="'+action+'"]').click();
+  const clickAction=action=>page.locator((['open-day-ritual','close-day-ritual'].includes(action)?'.day-ritual-centrepiece ':'')+'[data-action="'+action+'"]').click();
   const sheet=page.locator('[data-day-ritual-sheet]');
   const mode=name=>page.locator('[data-day-schedule-mode="'+name+'"]');
   const listKey='calendar-highlight:day:'+today,timelineKey=listKey+':timeline';
@@ -63,9 +63,19 @@ try {
   await clickAction('open-day-ritual');await sheet.waitFor();
   await sheet.getByText('Yesterday unfinished',{exact:true}).waitFor();
   await sheet.locator('.ritual-landscape').waitFor();
-  await sheet.locator('.ritual-customise summary').click();
-  assert.equal(await sheet.locator('[data-ritual-strip-toggle="weather"],[data-ritual-weather],.ritual-weather-location').count(),0);
-  await sheet.locator('.ritual-customise summary').click();
+  const prefPage=page;
+  const changePagePref=async(mode,key,value)=>{
+   const sheet=prefPage.locator('[data-day-ritual-sheet]');assert.equal(await sheet.locator('.ritual-customise').count(),0);
+   await sheet.locator('[data-action=close-modal]').click();await sheet.waitFor({state:'hidden'});
+   await prefPage.locator('.app-bar [data-action=settings]').click();
+   const prefs=prefPage.locator('[data-daily-page-settings]');await prefs.locator('summary').click();
+   const checkbox=prefs.locator('[data-day-page-mode="'+mode+'"][data-day-page-key="'+key+'"]');
+   await checkbox.setChecked(value);
+   await prefPage.waitForFunction(({mode,key,value})=>JSON.parse(localStorage.getItem('unbound-days-v1')).settings.dayRitualStrips?.[mode]?.[key]===value,{mode,key,value});
+   await checkbox.waitFor();await prefPage.locator('#modal .modal-head [data-action=close-modal]').click();
+   await prefPage.locator('.day-ritual-centrepiece [data-action="'+mode+'-day-ritual"]').click();await sheet.waitFor();
+  };
+  assert.equal(await sheet.locator('.ritual-customise,[data-ritual-weather],.ritual-weather-location').count(),0);
   const morningColours=await sheet.evaluate(el=>({hero:getComputedStyle(el.querySelector('.ritual-paper-cover')).backgroundImage,steps:Array.from(el.querySelectorAll('.ritual-step-head'),x=>getComputedStyle(x).backgroundImage),width:el.clientWidth,scrollWidth:el.scrollWidth}));
   assert.equal(new Set(morningColours.steps).size,3);assert.ok(morningColours.scrollWidth<=morningColours.width+2);
   await page.screenshot({path:'/tmp/ritual-colour-morning-'+name+'.png'});
@@ -109,15 +119,12 @@ try {
   await row.getByRole('button',{name:'Move to tomorrow'}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='next')?.date==='2026-12-21');
   await sheet.getByLabel('What went well? What will you take from today?').fill('The meeting went well');
-  await sheet.locator('.ritual-customise summary').click();
-  const reflectionToggle=sheet.locator('[data-ritual-strip-toggle="reflection"]');
-  await reflectionToggle.uncheck();
+  await changePagePref('close','reflection',false);
   await sheet.locator('[data-ritual-strip="reflection"]').waitFor({state:'hidden'});
   assert.equal((await saved()).entries['day:'+today+':evening-note'],'The meeting went well');
-  await reflectionToggle.check();
+  await changePagePref('close','reflection',true);
   await sheet.locator('[data-ritual-strip="reflection"]').waitFor();
   assert.equal(await sheet.getByLabel('What went well? What will you take from today?').inputValue(),'The meeting went well');
-  await sheet.locator('.ritual-customise summary').click();
   await sheet.getByRole('button',{name:'Finish my day'}).click();
   await sheet.waitFor({state:'hidden'});
   assert.equal((await saved()).entries['day:'+today+':ritual-closed'],'true');
@@ -164,29 +171,22 @@ try {
   assert.equal(await page.locator('.agenda-item').count(),4);
   assert.deepEqual((await saved()).ink[listKey],stroke);
   assert.deepEqual((await saved()).ink[timelineKey],ink[timelineKey]);
-  // The separate evening action saves and returns to the same leather cover.
+  // Finish my day saves the review, and the normal Home control returns
+  // to the cover. The separate animated bedtime handoff is covered by
+  // nightfall-browser-smoke (the old Close the book button was removed).
   await clickAction('close-day-ritual');await sheet.waitFor();
-  const animated=['desktop','mobile'].includes(name);if(animated)await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.evaluate(()=>{
-    window.coverCloseAnimations=0;
-    const animate=Element.prototype.animate;
-    Element.prototype.animate=function(...args){if(this.classList.contains('ritual-closing-cover'))window.coverCloseAnimations++;return animate.apply(this,args);};
-  });
-  await sheet.getByRole('button',{name:/Close the book/}).click();
-  const cover=page.locator('.cover-book');
-  await cover.waitFor();
-  assert.equal(await page.locator('#modal').evaluate(el=>el.open),false);
+  await sheet.getByRole('button',{name:'Finish my day',exact:true}).click();
+  await sheet.waitFor({state:'hidden'});
   assert.equal((await saved()).entries['day:'+today+':ritual-closed'],'true');
   assert.equal((await saved()).entries['day:'+today+':evening-note'],'The meeting went well');
-  assert.equal(await page.evaluate(()=>window.coverCloseAnimations),animated?1:0);
-  await page.waitForFunction(()=>!document.querySelector('.ritual-closing-paper'));
-  assert.ok(await cover.isVisible());
-  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.getByRole('button',{name:'Home — show notebook cover'}).click();
+  await page.locator('.cover-book').waitFor();
+  assert.equal(await page.locator('#modal').evaluate(el=>el.open),false);
   await enterDay();
   await clickAction('prev');await clickAction('prev');
   await clickAction('close-day-ritual');await sheet.waitFor();
   await sheet.getByText(/Park work for Monday/).waitFor();
-  await sheet.getByRole('button',{name:'Move Friday work report to Monday'}).click();
+  const fridayRow=sheet.locator('.ritual-task-line',{hasText:'Friday work report'});await fridayRow.getByText('Another day',{exact:true}).click();await fridayRow.getByRole('button',{name:'Move to Monday',exact:true}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.find(t=>t.id==='friday')?.date==='2026-12-21');
   assert.equal((await saved()).tasks.length,fixtures.length);
   await sheet.getByRole('button',{name:'Back to calendar'}).click();
@@ -197,9 +197,7 @@ try {
   await sheet.locator('.ritual-week-glance li').getByText('Midweek review',{exact:false}).waitFor();
   await sheet.locator('[data-ritual-strip="meal"]').getByText('Synthetic pasta').waitFor();
   await sheet.locator('[data-ritual-strip="habits"]').getByText('0 of 1 complete').waitFor();
-  await sheet.locator('.ritual-customise summary').click();
-  const mealToggle=sheet.locator('[data-ritual-strip-toggle="meal"]');
-  await mealToggle.uncheck();await sheet.locator('[data-ritual-strip="meal"]').waitFor({state:'hidden'});
+  await changePagePref('open','meal',false);await sheet.locator('[data-ritual-strip="meal"]').waitFor({state:'hidden'});
   assert.ok((await saved()).events.some(e=>e.id==='dinner'));
   await sheet.getByRole('button',{name:'Back to calendar'}).click();
   await clickAction('open-day-ritual');await sheet.waitFor();
