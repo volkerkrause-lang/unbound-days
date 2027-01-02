@@ -134,6 +134,9 @@ jobs:
           run_check "Expanded priorities" npm run test:browser:priority-expansion
           run_check "Close the Day unfinished priorities" node scripts/close-day-priorities-smoke.mjs
           run_check "Day meal section" npm run test:browser:day-meals
+          run_check "Shopping aisle grouping and manual overrides" node scripts/quick-shopping-smoke.mjs
+          run_check "Shopping voice tick-off and saved shop aisle order" node scripts/shopping-trip-smoke.mjs
+          run_check "Meal Planner aisle grouping and sharing" node scripts/meal-shared-shopping-smoke.mjs
           run_check "Full-page recipe and cooking guide" node scripts/fullpage-cooking-smoke.mjs
           run_check "Private cookbook sync" node scripts/cookbook-cloud-smoke.mjs
           run_check "Private cookbook recovery during account outage" node scripts/cookbook-account-outage-smoke.mjs

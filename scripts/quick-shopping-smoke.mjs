@@ -26,7 +26,9 @@ try{
  assert.equal(await page.locator('.shopping-add').isVisible(),false,'add panel stays collapsed until needed');
  if(mobile){
   const space=await shop.evaluate(el=>el.querySelector('.shopping-item').getBoundingClientRect().top-el.getBoundingClientRect().top);
-  assert.ok(space<=150,`first item should be within 150 px of the heading, got ${space}`);
+  // The previous ungrouped layout measures 163px; one compact aisle heading adds 24px.
+  assert.ok(await shop.locator('.shopping-aisle h3').first().evaluate(el=>el.getBoundingClientRect().height)<=24,'aisle heading stays compact');
+  assert.ok(space<=190,`first grouped item should be within 190 px of the heading, got ${space}`);
  }
  if(process.env.SHOPPING_SCREENSHOT){await page.waitForTimeout(450);await page.screenshot({path:process.env.SHOPPING_SCREENSHOT});}
  await page.goto(new URL('?shopping=1',url).href);
@@ -58,7 +60,10 @@ try{
  if(!await shop.locator('.shopping-add').isVisible())await shop.locator('.shopping-add-panel summary').click();
  await shop.getByLabel('What do you need?').fill('Bread');
  await shop.locator('.shopping-options summary').click();
- await shop.getByRole('checkbox',{name:'Group by aisle'}).click();
+ assert.ok(await shop.getByRole('checkbox',{name:'Group by aisle'}).isChecked(),'grouping starts enabled');
+ await shop.getByRole('checkbox',{name:'Group by aisle'}).uncheck();
+ assert.equal(await shop.locator('[data-shopping-aisle]').count(),0);
+ await shop.getByRole('checkbox',{name:'Group by aisle'}).check();
  assert.equal(await shop.locator('[data-shopping-aisle=produce]').getByText('Bananas',{exact:true}).count(),1);
  assert.equal(await shop.getByLabel('What do you need?').inputValue(),'Bread','grouping preserves text still being entered');
  await shop.getByRole('button',{name:'Copy items to buy'}).click();
@@ -97,5 +102,12 @@ try{
  await shop.locator('.shopping-bought summary').click();
  assert.equal(await shop.getByRole('checkbox',{name:'Milk',exact:true}).isChecked(),true);
  assert.equal(await shop.locator('[data-shopping-aisle=produce]').getByText('Bananas',{exact:true}).count(),1,'grouping and aisle survive reload');
+ if(!await shop.locator('.shopping-add').isVisible())await shop.locator('.shopping-add-panel summary').click();
+ await shop.getByLabel('What do you need?').fill('Haribo, USB-C cable, Greek yoghurt, apples');
+ await shop.getByRole('button',{name:'Add to list',exact:true}).click();
+ for(const [key,title] of [['confectionery','Haribo'],['electronics','USB-C cable'],['chilled','Greek yoghurt'],['produce','Apples']]){
+  assert.ok(await shop.locator('[data-shopping-aisle='+key+']').getByRole('checkbox',{name:new RegExp('^'+title+'$','i')}).count()>0,title);
+ }
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  console.log(`${width}×${height}: compact checklist, grouping, copy, Home, Today and both capture paths`);
 }finally{await browser.close();}

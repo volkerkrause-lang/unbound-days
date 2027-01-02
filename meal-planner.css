@@ -205,13 +205,13 @@
 .mp-share-main{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap;background:#426b51;border-color:#426b51;color:#fff;min-height:44px}
 .mp-shopping-panel .mp-calendar-photo{margin:0 0 14px}
 .mp-shopping-panel .mp-shop-group{--shop-tint:#ece9df;--shop-colour:#655f4c;border:1px solid color-mix(in srgb,var(--shop-colour) 24%,#e8dfd1);border-radius:11px;overflow:hidden;padding:0;background:#fffdf8;margin:10px 0}
-.mp-shopping-panel .mp-shop-group[data-shop-category="Produce"]{--shop-tint:#e3efdc;--shop-colour:#4a714e}
-.mp-shopping-panel .mp-shop-group[data-shop-category="Dairy & eggs"]{--shop-tint:#fff0ce;--shop-colour:#866318}
-.mp-shopping-panel .mp-shop-group[data-shop-category="Meat & fish"]{--shop-tint:#f6e1db;--shop-colour:#924f43}
-.mp-shopping-panel .mp-shop-group[data-shop-category="Bakery"]{--shop-tint:#f6e5d2;--shop-colour:#97643c}
-.mp-shopping-panel .mp-shop-group[data-shop-category="Cupboard"]{--shop-tint:#e4e8f3;--shop-colour:#51648b}
-.mp-shopping-panel .mp-shop-group[data-shop-category="Frozen"]{--shop-tint:#deedf2;--shop-colour:#427387}
-.mp-shopping-panel .mp-shop-group[data-shop-category="Added by you"]{--shop-tint:#f1e4ed;--shop-colour:#835b78}
+.mp-shopping-panel .mp-shop-group[data-aisle=produce]{--shop-tint:#e3efdc;--shop-colour:#4a714e}
+.mp-shopping-panel .mp-shop-group[data-aisle=chilled]{--shop-tint:#fff0ce;--shop-colour:#866318}
+.mp-shopping-panel .mp-shop-group[data-aisle=protein]{--shop-tint:#f6e1db;--shop-colour:#924f43}
+.mp-shopping-panel .mp-shop-group[data-aisle=bakery]{--shop-tint:#f6e5d2;--shop-colour:#97643c}
+.mp-shopping-panel .mp-shop-group[data-aisle=pantry]{--shop-tint:#e4e8f3;--shop-colour:#51648b}
+.mp-shopping-panel .mp-shop-group[data-aisle=frozen]{--shop-tint:#deedf2;--shop-colour:#427387}
+.mp-shopping-panel .mp-shop-group[data-aisle=household]{--shop-tint:#f1e4ed;--shop-colour:#835b78}
 .mp-shopping-panel .mp-shop-group h3{display:flex;align-items:center;gap:7px;margin:0;padding:9px 12px;background:var(--shop-tint);color:var(--shop-colour);font-size:.98rem;line-height:1.25}
 .mp-shop-group-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--shop-colour)}
 .mp-shopping-panel .mp-shop-item{padding:7px 12px;gap:9px;min-height:38px;cursor:pointer}
@@ -430,3 +430,12 @@
 .mp-calendar-photo-fold .mp-calendar-photo-actions{margin:4px 0 8px}
 
 .mp-week-panel .mp-slot[data-slot=dessert]{--meal-bg:#eedfee}
+
+/* Common aisle colours in meal and day shopping views. */
+.mp-shopping-panel .mp-shop-group[data-aisle=confectionery]{--shop-tint:#f7e5ec;--shop-colour:#925575}
+.mp-shopping-panel .mp-shop-group[data-aisle=drinks]{--shop-tint:#e1edf6;--shop-colour:#426985}
+.mp-shopping-panel .mp-shop-group:is([data-aisle=electronics],[data-aisle=home],[data-aisle=stationery]){--shop-tint:#e5e8f1;--shop-colour:#526380}
+.mp-shopping-panel .mp-shop-group:is([data-aisle=personal],[data-aisle=clothing],[data-aisle=pets]){--shop-tint:#f1e4ed;--shop-colour:#835b78}
+.mp-day-shopping-group[data-aisle=confectionery]{--day-shop-tint:#f7e5ec;--day-shop-ink:#925575}
+.mp-day-shopping-group:is([data-aisle=electronics],[data-aisle=home],[data-aisle=stationery]){--day-shop-tint:#e5e8f1;--day-shop-ink:#526380}
+.mp-day-shopping-group:is([data-aisle=personal],[data-aisle=clothing],[data-aisle=pets]){--day-shop-tint:#f1e4ed;--day-shop-ink:#835b78}

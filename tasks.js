@@ -1,4 +1,4 @@
-import {nextTaskOccurrence} from './task-scheduling.js?v=0.4.542';
+import {nextTaskOccurrence} from './task-scheduling.js?v=0.4.543';
 // Unbound extras stay in notebook settings; legacy task records remain unchanged.
 export const colours=['#bc6150','#2f7778','#b58127','#667e4c','#527b9c','#856a96'];
 export const defaultList={id:'local',title:'My Tasks',colour:'#2f7778'};
@@ -78,28 +78,41 @@ export function addShoppingItems(state,titles,makeId=()=>crypto.randomUUID(),ide
 
 export const shoppingAisles=Object.freeze({
  produce:'Fruit & veg',bakery:'Bakery',protein:'Meat & fish',chilled:'Dairy & chilled',
- pantry:'Cupboard',frozen:'Frozen',drinks:'Drinks',household:'Household',other:'Other'
+ pantry:'Cupboard',confectionery:'Confectionery & snacks',frozen:'Frozen',drinks:'Drinks',
+ household:'Household',personal:'Health & personal care',pets:'Pet supplies',
+ electronics:'Electronics',clothing:'Clothing & accessories',home:'Home & DIY',stationery:'Stationery & books',other:'Other'
 });
 // Sections are suggestions, not store inventory. A branch layout only
 // contains numbers explicitly supplied by the shopper for that branch.
 const shoppingSectionRules=[
  ['frozen',/\b(?:frozen|ice cream|ice cubes|ice loll(?:y|ies)|sorbet)\b/u],
- ['household',/\b(?:toilet rolls?|kitchen rolls?|washing up liquid|dishwasher tablets?|laundry detergent|fabric softener|bin (?:bags?|liners?)|bleach|cleaning spray|sponges?|toothpaste|shampoo|tissues|nappies)\b/u],
- ['pantry',/\b(?:tinned|canned|dried|dehydrated|powdered|long life|uht|shelf stable|meal kits?)\b/u],
- ['drinks',/\b(?:juice|squash|lemonade|cola|sparkling water|mineral water|tonic water|beer|lager|cider|wine|prosecco|coffee beans|instant coffee|tea bags)\b/u],
- ['bakery',/\b(?:bread(?: rolls?)?|sourdough|baguettes?|bagels?|croissants?|naan|pitta|brioche|crumpets?|muffins?|buns?)\b/u],
- ['chilled',/\b(?:milk|cheese|cheddar|mozzarella|butter|yogh?urt|cream|kefir|hummus|houmous|tofu)\b/u],
- ['pantry',/\b(?:rice|pasta|spaghetti|couscous|lentils|flour|sugar|salt|cereal|muesli|granola|porridge oats|oats|biscuits|crackers|noodles|olive oil|vegetable oil|vinegar|soy sauce|stock cubes|peanut butter|jam|honey|tahini|passata|ketchup|mayonnaise|crisps|eggs)\b/u],
- ['protein',/\b(?:chicken|turkey|pork|beef|lamb|bacon|mince|steaks?|sausages?|salmon|cod|haddock|trout|prawns|mackerel)\b/u],
- ['produce',/\b(?:apples?|oranges?|bananas?|pears?|plums?|peaches|nectarines|kiwis?|grapes|mango(?:es|s)?|strawberr(?:y|ies)|blueberr(?:y|ies)|raspberr(?:y|ies)|blackberr(?:y|ies)|lemons?|limes?|avocados?|melons?|carrots?|potato(?:es)?|tomato(?:es)?|lettuce|cucumbers?|courgettes?|aubergines?|onions?|shallots?|garlic|broccoli|cauliflower|cabbage|kale|spinach|peppers?|mushrooms?|leeks?|celery|salad|ginger)\b/u],
+ ['electronics',/\b(?:batter(?:y|ies)|chargers?|usb(?: c| a)? cables?|charging cables?|power banks?|headphones?|earbuds?|earphones?|memory cards?|flash drives?|usb sticks?|computer mice|computer mouse|keyboards?|laptops?|televisions?|hdmi|extension leads?|adapters?|adaptors?|remote controls?|smartphones?|mobile phones?|electronics)\b/u],
+ ['pets',/\b(?:dog food|cat food|pet food|pet treats?|dog treats?|cat treats?|cat litter|bird seed|fish food|pet shampoo|dog leads?)\b/u],
+ ['personal',/\b(?:toothpaste|toothbrush(?:es)?|mouthwash|shampoo|conditioner|deodorant|soap|body wash|shower gel|razors?|shaving (?:cream|foam)|sunscreen|sun cream|moisturi[sz]er|nappies|baby wipes|sanitary pads?|tampons?|plasters?|vitamins?|painkillers?|paracetamol)\b/u],
+ ['clothing',/\b(?:socks?|shirts?|t shirts?|trousers?|jeans|jumpers?|sweaters?|jackets?|coats?|underwear|shoes?|trainers?|slippers?|gloves?|scarves?|handbags?|belts?|clothing)\b/u],
+ ['home',/\b(?:light bulbs?|led bulbs?|screws?|nails|paint brushes?|wall paint|wood glue|screwdrivers?|hammers?|measuring tapes?|plant pots?|garden tools?|bedding|bed sheets?|pillowcases?|towels?|cushions?|frying pans?|saucepans?|cutlery|plates?|mugs?|storage boxes?|diy)\b/u],
+ ['stationery',/\b(?:notebooks?|pens?|pencils?|erasers?|envelopes?|greeting cards?|printer paper|printer ink|staplers?|sticky notes?|stationery|books?|magazines?)\b/u],
+ ['household',/\b(?:toilet rolls?|kitchen rolls?|washing up liquid|dishwasher tablets?|laundry detergent|fabric softener|bin (?:bags?|liners?)|bleach|cleaning spray|sponges?|tissues|toilet paper|paper towels?|cling film|baking paper|foil|washing powder|laundry pods?)\b/u],
+ ['pantry',/\b(?:tinned|canned|tins?|cans?|dried|dehydrated|powdered|long life|uht|shelf stable|meal kits?)\b/u],
+ ['drinks',/\b(?:juice|squash|lemonade|cola|sparkling water|mineral water|tonic water|beer|lager|cider|wine|prosecco|coffee(?: beans)?|instant coffee|ground coffee|tea(?: bags| leaves)?|bottled water|smoothies?)\b/u],
+ ['bakery',/\b(?:bread(?: rolls?)?|sourdough|baguettes?|bagels?|croissants?|naan|pitta|brioche|crumpets?|muffins?|buns?|cakes?|doughnuts?|donuts?|pastr(?:y|ies))\b/u],
+ ['chilled',/\b(?:milk|cheese|cheddar|mozzarella|butter|yogh?urt|cream|kefir|hummus|houmous|tofu|parmesan|feta|ricotta|mascarpone|quark|custard|crème fraîche|creme fraiche)\b/u],
+ ['confectionery',/\b(?:sweets|confectionery|chocolates?|candy|candies|gumm(?:y|ies)|jelly beans|toffees?|fudge|marshmallows?|haribo|crisps?|popcorn|pretzels?|snack bars?|biscuits?|cookies?)\b/u],
+ ['pantry',/\b(?:rice|pasta|spaghetti|couscous|lentils|flour|sugar|salt|cereal|muesli|granola|porridge oats|oats|biscuits|crackers|noodles|olive oil|vegetable oil|sunflower oil|sesame oil|rapeseed oil|vinegar|soy sauce|stock cubes|peanut butter|jam|honey|tahini|passata|ketchup|mayonnaise|crisps|eggs|spices?|cumin|paprika|turmeric|cinnamon|coriander seeds?|sesame seeds?|baking powder|bicarbonate of soda|nuts?|almonds?|cashews?|walnuts?|raisins?|sultanas?|beans?|chickpeas?|coconut milk|tomato paste)\b/u],
+ ['protein',/\b(?:chicken|turkey|pork|beef|lamb|bacon|mince|steaks?|sausages?|salmon|cod|haddock|trout|prawns|mackerel|duck|ham|tuna|sea bass|seabass|fish|scallops?|mussels?|sardines?)\b/u],
+ ['produce',/\b(?:apples?|oranges?|bananas?|pears?|plums?|peaches|nectarines|kiwis?|grapes|mango(?:es|s)?|strawberr(?:y|ies)|blueberr(?:y|ies)|raspberr(?:y|ies)|blackberr(?:y|ies)|lemons?|limes?|avocados?|melons?|carrots?|potato(?:es)?|tomato(?:es)?|lettuce|cucumbers?|courgettes?|aubergines?|onions?|shallots?|garlic|broccoli|cauliflower|cabbage|kale|spinach|peppers?|mushrooms?|leeks?|celery|salad|ginger|asparagus|peas|pineapples?|passion fruits?|figs?|berries|parsley|basil|dill|mint|coriander|chives|rosemary|thyme)\b/u],
 ];
 export function suggestedShoppingAisle(title) {
  const text=String(title??'').normalize('NFKC').toLowerCase().replace(/[-‐‑–—]/gu,' ');
  if(!text.trim())return '';
+ if(/\b(?:frozen|ice cream|ice cubes|ice loll(?:y|ies)|sorbet)\b/u.test(text))return 'frozen';
+ if(/\b(?:sweet potato(?:es)?|sweet peppers?|green beans|runner beans|sugar snap peas|butternut squash)\b/u.test(text)&&!/\b(?:tinned|canned|tins?|cans?|dried|powdered)\b/u.test(text))return 'produce';
+ if(/\b(?:coconut milk|coconut cream|cocoa powder|chocolate chips|cake mix|bread mix|bread flour|breadcrumbs|peanut butter|almond butter|cashew butter|nut butter|tomato paste)\b/u.test(text))return 'pantry';
+ if(/\b(?:dishwasher tablets?|laundry pods?|fabric softener|paper towels?|kitchen rolls?)\b/u.test(text))return 'household';
  // Prepared or mixed products are often shelved beyond their ingredients.
  if(!/\b(?:frozen|tinned|canned|dried|dehydrated|powdered|long life|shelf stable)\b/u.test(text)&&/\b(?:sandwich(?:es)?|ready meals?|ready to eat)\b/u.test(text))return 'chilled';
  if(/\b(?:soup|sauce|stock cubes|peanut butter|(?:baking|onion|garlic|cocoa|chilli) powder)\b/u.test(text) && !/\b(?:frozen|fresh|chilled)\b/u.test(text))return 'pantry';
- if(/\b(?:cake mix|bread mix|bread flour|breadcrumbs)\b/u.test(text))return 'pantry';
+ if(/\b(?:ground pepper|black pepper|white pepper|peppercorns?|cider vinegar|wine vinegar|cake mix|bread mix|bread flour|breadcrumbs|olive oil|sesame oil|sunflower oil|vegetable oil)\b/u.test(text))return 'pantry';
  return shoppingSectionRules.find(([,pattern])=>pattern.test(text))?.[0]||'';
 }
 
@@ -131,7 +144,7 @@ export function normaliseShoppingStores(value) {
 export function groupShoppingItems(items,profile) {
  const groups=new Map(), aisles=normaliseShoppingAisles(profile?.aisles);
  for(const item of items){
-  const key=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:profile?suggestedShoppingAisle(item.title):'';
+  const key=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:suggestedShoppingAisle(item.title);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(item);
  }

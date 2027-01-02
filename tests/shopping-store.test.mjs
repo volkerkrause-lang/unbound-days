@@ -21,11 +21,24 @@ test('store layouts retain only shopper-supplied numbers and group in aisle orde
   ['Other',undefined,['Banana bread']],['Unsorted',undefined,['Mystery item']],
  ]);
  assert.equal(groupShoppingItems(items,{}).find(g=>g.key==='produce').aisleNumber,undefined);
- assert.deepEqual(groupShoppingItems(items),[{key:'other',label:'Other',items:[items[4]]},{key:'',label:'Unsorted',items:items.slice(0,4)}]);
+ assert.deepEqual(groupShoppingItems(items).map(g=>[g.key,g.items.map(x=>x.title)]),[['produce',['Apples']],['bakery',['Bread']],['chilled',['Milk']],['other',['Banana bread']],['',['Mystery item']]]);
 });
 
 test('malformed and duplicate branch records cannot supply numbers',()=>{
  assert.deepEqual(normaliseShoppingStores([null,{id:'<b>',name:'Branch'},{id:'id1',name:' '},{id:'id1',name:'First',aisles:[]},{id:'id1',name:'Duplicate'}]),[
   {id:'id1',name:'First',aisles:{}},
  ]);
+});
+
+
+test('all shopping views recognise grocery, general retail and packaged items without a shop profile',()=>{
+ const cases={'500 g strawberries':'produce','sweet potato':'produce','green beans':'produce','butternut squash':'produce','milk':'chilled','Greek yoghurt':'chilled','cream cheese':'chilled','chocolate milk':'chilled','Haribo sweets':'confectionery','dark chocolate':'confectionery','crisps':'confectionery','2 cans tomatoes':'pantry','1 tin green beans':'pantry','apple cider vinegar':'pantry','sweet and spicy chicken':'protein','coffee':'drinks','ham':'protein','coconut milk':'pantry','black pepper':'pantry','frozen strawberries':'frozen','orange juice':'drinks','fresh salmon':'protein','USB-C charging cable':'electronics','AA batteries':'electronics','headphones':'electronics','cat food':'pets','toothpaste':'personal','kitchen roll':'household','socks':'clothing','light bulbs':'home','notebook':'stationery','mystery purchase':''};
+ const items=Object.keys(cases).map((title,index)=>({title,index,done:index%2===0}));
+ const original=structuredClone(items);
+ for(const [title,key] of Object.entries(cases))assert.equal(suggestedShoppingAisle(title),key,title);
+ const groups=groupShoppingItems(items);
+ assert.equal(groups.flatMap(g=>g.items).length,items.length);
+ for(const group of groups)for(const item of group.items)assert.equal(group.key,cases[item.title]);
+ assert.deepEqual(items,original);
+ assert.equal(groupShoppingItems([{title:'milk',shoppingAisle:'electronics'}])[0].key,'electronics','explicit aisle still overrides suggestion');
 });

@@ -35,7 +35,7 @@ test('aisles keep unassigned items and copy excludes purchases while retaining q
  const {groupShoppingItems,copyShoppingText}=await import('../tasks.js');
  const items=[{title:'Sugar'},{title:'Milk',shoppingAisle:'chilled',done:true},{title:'Apples',shoppingAisle:'produce',shoppingQuantity:'2 bags'},{title:'Sponges',shoppingAisle:'unknown'}];
  const original=structuredClone(items);
- assert.deepEqual(groupShoppingItems(items).map(({key,items})=>[key,items.map(item=>item.title)]),[['produce',['Apples']],['chilled',['Milk']],['',['Sugar','Sponges']]]);
+ assert.deepEqual(groupShoppingItems(items).map(({key,items})=>[key,items.map(item=>item.title)]),[['produce',['Apples']],['chilled',['Milk']],['pantry',['Sugar']],['household',['Sponges']]]);
  assert.equal(copyShoppingText(items),'Sugar\nApples · 2 bags\nSponges');
  assert.deepEqual(items,original);
 });

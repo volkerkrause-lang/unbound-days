@@ -41,15 +41,15 @@ try{
  assert.ok(bounds.height>=48,'mic is a comfortable touch target');
  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
  assert.ok(Math.abs((await mic.boundingBox()).y-bounds.y)<=1,'mic stays put during scroll');
+ const initialOrder=await shop.locator('.shopping-to-buy [data-shopping-check]').evaluateAll(nodes=>nodes.map(node=>node.dataset.shoppingCheck));
  await mic.click();await emit('tick off milk and bread',false,false);
  assert.equal((await state()).tasks.find(t=>t.id==='milk').done,false,'interim speech never ticks anything');
  await emit('tick off milk and bread');
  assert.deepEqual((await state()).tasks.filter(t=>t.done).map(t=>t.id),['milk','bread']);
  assert.equal((await state()).tasks.find(t=>t.id==='goog').done,false);
  const checks=shop.locator('.shopping-to-buy [data-shopping-check]');
- assert.deepEqual(await checks.evaluateAll(nodes=>nodes.slice(0,2).map(node=>node.dataset.shoppingCheck)),['milk','bread'],'voice checks stay in the original order');
- assert.equal(await checks.first().isChecked(),true);
- assert.equal(await checks.first().evaluate(node=>getComputedStyle(node.nextElementSibling).textDecorationLine),'line-through');
+ assert.deepEqual(await checks.evaluateAll(nodes=>nodes.map(node=>node.dataset.shoppingCheck)),initialOrder,'voice checks stay in their aisle and original visual order');
+ for(const id of ['milk','bread']){const check=shop.locator('[data-shopping-check='+id+']');assert.equal(await check.isChecked(),true);assert.equal(await check.evaluate(node=>getComputedStyle(node.nextElementSibling).textDecorationLine),'line-through');}
  assert.equal(await shop.locator('.shopping-bought [data-shopping-check]').count(),0,'voice checks aren’t duplicated under Bought');
  await page.waitForFunction(()=>window.shoppingRecognition.starts===2);
  await by('Stop listening').waitFor();

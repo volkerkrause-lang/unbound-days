@@ -112,3 +112,21 @@
 .mp-day-shopping-head .shopping-day-action{margin-left:auto;flex:none}
 .day-meal-shopping-schedule{display:inline-flex;align-items:center;gap:7px;margin-top:5px;font-size:.8rem}
 .day-meal-shopping-schedule svg{width:17px;height:17px;flex:none}
+
+/* Compact aisle markers, matching the meal checklist. */
+.shopping-aisle {--aisle-colour:#6b533c}
+.shopping-aisle[data-shopping-aisle=produce]{--aisle-colour:#4a714e}
+.shopping-aisle[data-shopping-aisle=bakery]{--aisle-colour:#97643c}
+.shopping-aisle[data-shopping-aisle=protein]{--aisle-colour:#924f43}
+.shopping-aisle[data-shopping-aisle=chilled]{--aisle-colour:#866318}
+.shopping-aisle:is([data-shopping-aisle=pantry],[data-shopping-aisle=electronics],[data-shopping-aisle=home],[data-shopping-aisle=stationery]){--aisle-colour:#51648b}
+.shopping-aisle:is([data-shopping-aisle=frozen],[data-shopping-aisle=drinks]){--aisle-colour:#427387}
+.shopping-aisle:is([data-shopping-aisle=confectionery],[data-shopping-aisle=household],[data-shopping-aisle=personal],[data-shopping-aisle=clothing],[data-shopping-aisle=pets]){--aisle-colour:#835b78}
+.shopping-aisle h3{margin:6px 0 2px;color:var(--aisle-colour);border-left:3px solid var(--aisle-colour);padding-left:6px}
+
+/* The notebook perspective creates a fixed-position containing block.
+   Shopping is a flat working page; release it on compact touch screens so
+   the existing voice control remains in the viewport on long grouped lists. */
+@media(max-width:760px),(hover:none) and (max-height:480px){
+ .book.planner-mode-shopping{perspective:none}
+}

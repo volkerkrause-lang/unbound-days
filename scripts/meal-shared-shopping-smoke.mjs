@@ -30,7 +30,7 @@ const shared=createSharedNotes({accounts,modal,openModal(title,body){modal.inner
 window.fixture.openDefault=()=>shared.openChecklist('Shopping List',['Rice'],{day:'2026-12-21'});
 const canvas=document.createElement('canvas');canvas.width=240;canvas.height=120;const ctx=canvas.getContext('2d');ctx.fillStyle='#d6ac52';ctx.fillRect(0,0,240,120);
 const recipe={id:'curry',title:'Thai red curry',image:canvas.toDataURL('image/jpeg'),yield:2,ingredients:['400 g chicken','1 tbsp oil','2 tomatoes'].map(parseRecipeIngredient),instructions:['Cook'],prepTime:10};
-const state={entries:{'meal-planner:data':JSON.stringify({recipes:[recipe],pantry:[],meals:[{recipeId:'curry',portions:4}],shoppingChecked:{'oil|tbsp':true},manualShopping:['Milk'],view:'cookbook',selectedRecipe:'curry'})}};
+const state={entries:{'meal-planner:data':JSON.stringify({recipes:[recipe],pantry:[],meals:[{recipeId:'curry',portions:4}],shoppingChecked:{'oil|tbsp':true},manualShopping:['Milk','Cheddar','Haribo','USB-C cable','Apples'],view:'cookbook',selectedRecipe:'curry'})}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const planner=createMealPlanner({getState:()=>state,save(){},render(){document.querySelector('#app').innerHTML=planner.render()},esc,makeId:()=>crypto.randomUUID(),toast(){},onShoppingIngredients:()=>new Promise(resolve=>setTimeout(()=>resolve(3),800)),onShareIngredients:(title,items,options)=>shared.openChecklist(title,items,{...options,day:"2026-12-21"})});
 document.querySelector('#app').innerHTML=planner.render();
@@ -91,6 +91,13 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  await page.getByRole('button',{name:'Shopping list',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'Copy list text'}).count(),0);
  const groups=page.locator('.mp-shop-group[data-shop-category]');assert.ok(await groups.count()>0);
+ assert.deepEqual(await page.locator('.mp-shop-group[data-aisle=produce] .mp-shop-item span').allTextContents(),['4 tomatoes','Apples']);
+ assert.deepEqual(await page.locator('.mp-shop-group[data-aisle=chilled] .mp-shop-item span').allTextContents(),['Milk','Cheddar']);
+ assert.equal(await page.locator('.mp-shop-group[data-aisle=confectionery]').getByText('Haribo').count(),1);
+ assert.equal(await page.locator('.mp-shop-group[data-aisle=electronics]').getByText('USB-C cable').count(),1);
+ for(const title of ['Cheddar','Haribo','USB-C cable','Apples'])await page.locator('.mp-shop-item').filter({hasText:title}).locator('input').check();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+
  await page.screenshot({path:'/tmp/meal331-shopping-'+width+'.png'});
  await page.getByRole('img',{name:'Meal shopping list cover',exact:true}).waitFor();
  await page.getByRole('button',{name:'Share list',exact:true}).click();

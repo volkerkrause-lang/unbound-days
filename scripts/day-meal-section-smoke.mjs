@@ -13,7 +13,7 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
    window.mealAudio=[];const NativeAudio=window.Audio;window.Audio=function(...args){const a=new NativeAudio(...args);window.mealAudio.push(a);return a;};
    const k='unbound-days-v1';localStorage.setItem(k+'-backup-onboarding','deferred');if(localStorage.getItem(k))return;
    const stroke={color:'#91a58f',points:[{x:.15,y:.1,p:.5},{x:.35,y:.1,p:.5}]};
-   localStorage.setItem(k,JSON.stringify({version:1,events:[{id:'event',title:'Family lunch',date:'2026-12-25',time:'12:00',category:'personal'}],tasks:[],notes:[],habits:withRitual?[{id:'exercise',title:'Gym',start:'2026-12-25',schedule:{type:'daily'}}]:[],entries:{'day:2026-12-25:notes':'My note','meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'}],instructions:['Simmer.']}],meals:[],pantry:[]})},ink:{'calendar-highlight:day:2026-12-26':[stroke]},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
+   localStorage.setItem(k,JSON.stringify({version:1,events:[{id:'event',title:'Family lunch',date:'2026-12-25',time:'12:00',category:'personal'}],tasks:[],notes:[],habits:withRitual?[{id:'exercise',title:'Gym',start:'2026-12-25',schedule:{type:'daily'}}]:[],entries:{'day:2026-12-25:notes':'My note','meal-planner:data':JSON.stringify({recipes:[{id:'lentils',title:'Lentil stew',yield:2,ingredients:[{raw:'200 g lentils'},{raw:'2 tomatoes'},{raw:'1 apple'},{raw:'200 ml milk'},{raw:'100 g cheddar'},{raw:'50 g dark chocolate'},{raw:'1 tin chickpeas'}],instructions:['Simmer.']}],meals:[],pantry:[]})},ink:{'calendar-highlight:day:2026-12-26':[stroke]},settings:{cover:0,favorites:[]},trash:[],bookmarks:[]}));
   },name==='desktop'||name==='ipad-portrait');
   const enter=async()=>{await page.locator('[data-action=open]').click();await page.locator('.bookmark-today').click();};
   await page.goto(base,{waitUntil:'domcontentloaded'});await enter();
@@ -51,6 +51,18 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   const row=meal.getByRole('button',{name:'Open planned meal: Lentil stew'});await row.waitFor();assert.match(await row.innerText(),/Dinner/);
   assert.equal(await page.locator('#day-agenda-content [data-edit-event]').filter({hasText:'Lentil stew'}).count(),0,'the meal appears only in Plan a meal on the Day page');
   const after=await read();assert.equal(after.events.filter(e=>e.mealPlannerRecipeId==='lentils').length,1);assert.equal(after.events.find(e=>e.mealPlannerRecipeId==='lentils').mealPlannerPortions,3);
+  await page.getByRole('button',{name:'Meal shopping list',exact:true}).click();
+  const list=page.locator('.mp-day-shopping');
+  await list.waitFor();
+  for(const [key,label,count] of [['produce','Fruit & veg',2],['chilled','Dairy & chilled',2],['confectionery','Confectionery & snacks',1],['pantry','Cupboard',2]]){
+    const group=list.locator('[data-aisle='+key+']');assert.equal(await group.locator('h3').textContent(),label);assert.equal(await group.locator('input').count(),count);
+  }
+  await list.locator('[data-aisle=chilled] input').first().check();
+  await page.waitForFunction(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(([k,v])=>k.startsWith('meal-shopping:')&&v==='true'));
+  await page.locator('#modal .modal-head [data-action=close-modal]').click();
+  await page.getByRole('button',{name:'Meal shopping list',exact:true}).click();
+  assert.ok(await list.locator('[data-aisle=chilled] input').first().isChecked(),'day checklist keeps ticks across reopening');
+  await page.locator('#modal .modal-head [data-action=close-modal]').click();
   await row.click();await form.waitFor();assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');await page.locator('#modal .modal-head [data-action=close-modal]').click();await form.waitFor({state:'hidden'});
   await page.locator('.day-agenda-header').getByText('On the agenda',{exact:true}).click();assert.equal(await page.locator('#day-agenda-content').isVisible(),false);assert.ok(await meal.isVisible());
   await page.locator('.day-agenda-header').getByText('On the agenda',{exact:true}).click();await page.locator('[data-day-schedule-mode=timeline]').click();await page.locator('.day-timeline').waitFor();assert.ok(await meal.isVisible());assert.equal(await page.locator('#day-agenda-content').getByText('Lentil stew',{exact:true}).count(),0);
