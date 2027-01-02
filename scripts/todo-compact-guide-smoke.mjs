@@ -63,9 +63,18 @@ try{
   await page.locator('.section-tabs [data-section=calendar]').click();
   for(const mode of ['open','close']){
    await page.locator('[data-action='+mode+'-day-ritual]').click();
-   const hero=page.locator('.ritual-paper-cover'),guide=page.locator('.ritual-guide-link [data-feature-help='+mode+']');
-   const h=await hero.boundingBox(),g=await guide.boundingBox();assert.ok(g.y>=h.y+h.height-1,'Guide must not obscure hero artwork');
-   assert.ok(g.x>=0&&g.x+g.width<=width+1);assert.ok(await guide.isVisible());
+   const guide=page.locator('.ritual-guide-link [data-feature-help='+mode+']');
+   // Measure both elements in the same settled layout. Separate boundingBox calls
+   // can straddle web-font loading or a dialog reflow on the hosted runner.
+   await guide.waitFor({state:'visible'});
+   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+   const geometry=await page.evaluate(mode=>{
+    const h=document.querySelector('.ritual-paper-cover').getBoundingClientRect();
+    const g=document.querySelector('.ritual-guide-link [data-feature-help="'+mode+'"]').getBoundingClientRect();
+    return {heroBottom:h.bottom,guideTop:g.top,guideLeft:g.left,guideRight:g.right};
+   },mode);
+   assert.ok(geometry.guideTop>=geometry.heroBottom-1,'Guide must not obscure hero artwork: '+JSON.stringify(geometry));
+   assert.ok(geometry.guideLeft>=0&&geometry.guideRight<=width+1);assert.ok(await guide.isVisible());
    await page.locator('#modal').evaluate(d=>d.close());
   }
   await page.locator('.section-tabs [data-section=goals]').click();
