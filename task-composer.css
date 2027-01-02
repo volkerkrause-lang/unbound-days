@@ -60,8 +60,8 @@
 #modal.composer-title-stage.composer-phone-stage{position:fixed;inset:auto 0 max(0px,env(safe-area-inset-bottom)) 0;margin:auto;width:min(100%,520px);max-width:100%;border-radius:20px 20px 0 0}
 #modal.composer-title-stage form[data-composer-stage="title"]>:not([data-composer-title]):not([data-composer-title-container]):not(.shared-write-tools):not([data-composer-continue]):not(.modal-footer),
 #modal.composer-title-stage [data-composer-title-container]>:not([data-composer-title]):not([data-composer-title-container]):not(.shared-write-tools),
-#modal.composer-title-stage form[data-composer-stage="title"]>.modal-footer>:not([data-action=close-modal]){display:none!important}
-#modal.composer-title-stage form[data-composer-stage="title"]>.modal-footer{margin:0;padding:0;justify-content:flex-start}
+#modal.composer-title-stage form[data-composer-stage="title"]>.modal-footer>:not([data-action=close-modal]):not([data-composer-continue]){display:none!important}
+#modal.composer-title-stage form[data-composer-stage="title"]>.modal-footer{margin:0;padding:0;justify-content:space-between;align-items:center;flex-wrap:nowrap}
 #modal.composer-title-stage form[data-composer-stage="title"] [data-composer-title-container]{grid-template-columns:minmax(0,1fr);gap:6px}
 #modal.composer-title-stage form[data-composer-stage="title"]{display:grid;gap:10px}
 #modal.composer-title-stage [data-composer-title]{position:relative}
@@ -111,3 +111,14 @@
 .rb-task-voice .dictation-tools{position:static!important;inset:auto!important;transform:none!important;display:flex;margin-top:6px;justify-content:center}
 
 .task-zone-choice{display:grid;gap:4px;margin-top:9px;color:#56695e}.task-zone-choice label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.76rem}.task-zone-choice select{flex:1;min-width:0;max-width:100%;font-size:.78rem;padding:5px;min-height:34px}.task-zone-choice small{font-size:.72rem;line-height:1.3}
+
+/* Use the actual keyboard viewport rather than the layout viewport. */
+#modal.composer-keyboard-open,#modal.composer-title-stage.composer-phone-stage.composer-keyboard-open{position:fixed;inset:auto 0 var(--rb-composer-keyboard-bottom,0px) 0;margin:auto;max-height:calc(var(--rb-composer-visible-height,100dvh) - 4px);width:min(100%,520px);max-width:100%;border-radius:16px 16px 0 0;overflow:hidden}
+#modal.composer-keyboard-open>#modal-content{display:flex;flex-direction:column;max-height:calc(var(--rb-composer-visible-height,100dvh) - 6px);min-height:0;overflow:hidden}
+#modal.composer-keyboard-open .modal-head{position:static;flex:none;padding:8px 14px}
+#modal.composer-keyboard-open .modal-head h2{font-size:19px}
+#modal.composer-keyboard-open .modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 14px 10px}
+#modal.composer-keyboard-open form{gap:8px}
+#modal.composer-keyboard-open #task-form .unified-task-title input{min-height:42px;padding:6px 9px}
+#modal.composer-keyboard-open .shared-write-tools{margin-block:0 2px!important}
+#modal.composer-keyboard-open [data-composer-continue]{min-height:40px}

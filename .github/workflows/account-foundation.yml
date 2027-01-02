@@ -46,6 +46,7 @@ jobs:
           node scripts/habit-composer-smoke.mjs
           node scripts/task-voice-workflow-smoke.mjs
           node scripts/task-travel-zone-smoke.mjs
+          node scripts/task-continue-keyboard-smoke.mjs
           node scripts/task-repeat-browser-smoke.mjs
           node scripts/day-writing-first-tap-smoke.mjs
           node scripts/linked-care-reminders-smoke.mjs
