@@ -20,9 +20,9 @@ try{
  await page.locator('.task-ribbon[data-tlist="my-shopping"]').click();
  await page.getByRole('button',{name:'Open the full Shopping List'}).click();
  const shop=page.locator('.shopping-sheet');
- await shop.getByRole('heading',{name:'Shopping List'}).waitFor();
+ await shop.getByRole('heading',{name:'Shopping Lists'}).waitFor();
  await shop.getByRole('checkbox',{name:'Milk',exact:true}).waitFor();
- assert.equal(await page.getByRole('heading',{name:'Shopping List',exact:true}).count(),1,'only one visible heading');
+ assert.equal(await page.getByRole('heading',{name:'Shopping Lists',exact:true}).count(),1,'only one visible heading');
  assert.equal(await page.locator('.shopping-add').isVisible(),false,'add panel stays collapsed until needed');
  if(mobile){
   const space=await shop.evaluate(el=>el.querySelector('.shopping-item').getBoundingClientRect().top-el.getBoundingClientRect().top);
@@ -47,7 +47,7 @@ try{
  await shop.getByRole('checkbox',{name:'Milk',exact:true}).click();
  assert.equal((await state()).tasks.find(t=>t.id==='milk').done,true);
  assert.equal(await shop.locator('.shopping-bought').getAttribute('open'),null,'bought items are collapsed');
- assert.equal(await shop.getByRole('checkbox',{name:'Milk',exact:true}).isVisible(),false);
+ assert.equal(await shop.getByRole('checkbox',{name:'Milk',exact:true}).isVisible(),true);
  let data=await state();
  assert.equal(data.tasks.find(t=>t.id==='milk').listId,'legacy-shopping');
  assert.equal(data.settings.taskLists.length,2);

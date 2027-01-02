@@ -1,5 +1,5 @@
-import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.543';
-import {shoppingListName} from './tasks.js?v=0.4.543';
+import {notebookContent,mergeNotebook,sameNotebookValue} from './sync.js?v=0.4.544';
+import {shoppingListName} from './tasks.js?v=0.4.544';
 export const scopeKey=(id)=>id?`unbound-days-v1-account-${id}`:'unbound-days-v1';
 // Keep the on-disk meal JSON string unchanged; decode validated records only for a three-way merge.
 const mealKey='meal-planner:data';
@@ -57,7 +57,7 @@ export function independentDatedTasks(state,remote){
  const seen=new Set([...prior.base.tasks,...(prior.partialTaskBase||[]),...remote.data.tasks].map(t=>t?.id));
  for(const item of [...(prior.base.trash||[]),...(remote.data.trash||[]),...(state.trash||[])])if(item?.collection==='tasks')seen.add(item.item?.id);
  const lists=new Set(['local',...(remote.data.settings?.taskLists||[]).filter(l=>!l.googleList&&!l.unavailable&&!String(l.id).startsWith('gt:')).map(l=>l.id)]);
- const shoppingIds=notebook=>new Set((notebook.settings?.taskLists||[]).filter(l=>l.id&&!l.googleList&&!l.unavailable&&!String(l.id).startsWith('gt:')&&shoppingListName(l.title)).map(l=>l.id));
+ const shoppingIds=notebook=>new Set((notebook.settings?.taskLists||[]).filter(l=>l.id&&!l.googleList&&!l.unavailable&&!String(l.id).startsWith('gt:')&&(shoppingListName(l.title)||l.shoppingSource)).map(l=>l.id));
  const sourceShopping=shoppingIds(state),destinationShopping=shoppingIds(remote.data);
  const counts=new Map();
  for(const task of state.tasks)counts.set(task.id,(counts.get(task.id)||0)+1);

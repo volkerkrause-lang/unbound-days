@@ -17,11 +17,11 @@ test('store layouts retain only shopper-supplied numbers and group in aisle orde
  assert.deepEqual(profile,{id:'my-shop',name:'Branch name',aisles:{produce:8,bakery:1}});
  const items=[{title:'Apples'},{title:'Milk'},{title:'Bread'},{title:'Mystery item'},{title:'Banana bread',shoppingAisle:'other'}];
  assert.deepEqual(groupShoppingItems(items,profile).map(g=>[g.label,g.aisleNumber,g.items.map(item=>item.title)]),[
-  ['Bakery',1,['Bread']],['Fruit & veg',8,['Apples']],['Dairy & chilled',undefined,['Milk']],
-  ['Other',undefined,['Banana bread']],['Unsorted',undefined,['Mystery item']],
+  ['Bakery',1,['Bread']],['Fruit & vegetables',8,['Apples']],['Dairy & eggs',undefined,['Milk']],
+  ['Other',undefined,['Mystery item','Banana bread']],
  ]);
  assert.equal(groupShoppingItems(items,{}).find(g=>g.key==='produce').aisleNumber,undefined);
- assert.deepEqual(groupShoppingItems(items).map(g=>[g.key,g.items.map(x=>x.title)]),[['produce',['Apples']],['bakery',['Bread']],['chilled',['Milk']],['other',['Banana bread']],['',['Mystery item']]]);
+ assert.deepEqual(groupShoppingItems(items).map(g=>[g.key,g.items.map(x=>x.title)]),[['produce',['Apples']],['bakery',['Bread']],['chilled',['Milk']],['other',['Mystery item','Banana bread']]]);
 });
 
 test('malformed and duplicate branch records cannot supply numbers',()=>{
@@ -38,7 +38,7 @@ test('all shopping views recognise grocery, general retail and packaged items wi
  for(const [title,key] of Object.entries(cases))assert.equal(suggestedShoppingAisle(title),key,title);
  const groups=groupShoppingItems(items);
  assert.equal(groups.flatMap(g=>g.items).length,items.length);
- for(const group of groups)for(const item of group.items)assert.equal(group.key,cases[item.title]);
+ for(const group of groups)for(const item of group.items)assert.equal(group.key,cases[item.title]||'other');
  assert.deepEqual(items,original);
  assert.equal(groupShoppingItems([{title:'milk',shoppingAisle:'electronics'}])[0].key,'electronics','explicit aisle still overrides suggestion');
 });

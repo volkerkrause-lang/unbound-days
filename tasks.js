@@ -1,8 +1,8 @@
-import {nextTaskOccurrence} from './task-scheduling.js?v=0.4.543';
+import {nextTaskOccurrence} from './task-scheduling.js?v=0.4.544';
 // Unbound extras stay in notebook settings; legacy task records remain unchanged.
 export const colours=['#bc6150','#2f7778','#b58127','#667e4c','#527b9c','#856a96'];
 export const defaultList={id:'local',title:'My Tasks',colour:'#2f7778'};
-export function lists(state){const source=Array.isArray(state.settings.taskLists)?state.settings.taskLists:[];const all=[defaultList,...source.filter(x=>x?.id&&x.id!=='local'&&typeof x.title==='string')];const order=state.settings.taskListOrder||[];const pins=state.settings.taskListPins||[];return all.sort((a,b)=>Number(pins.includes(b.id))-Number(pins.includes(a.id))||(order.indexOf(a.id)<0?9999:order.indexOf(a.id))-(order.indexOf(b.id)<0?9999:order.indexOf(b.id)));}
+export function lists(state){const source=Array.isArray(state.settings.taskLists)?state.settings.taskLists:[];const all=[defaultList,...source.filter(x=>x?.id&&x.id!=='local'&&!x.shoppingSource&&typeof x.title==='string')];const order=state.settings.taskListOrder||[];const pins=state.settings.taskListPins||[];return all.sort((a,b)=>Number(pins.includes(b.id))-Number(pins.includes(a.id))||(order.indexOf(a.id)<0?9999:order.indexOf(a.id))-(order.indexOf(b.id)<0?9999:order.indexOf(b.id)));}
 // My Tasks is a combined view only. Each task retains its original list
 // and Google identity, so browsing cannot move or upload notebook-only tasks.
 export function defaultGoogleListId(state,account=''){
@@ -38,11 +38,12 @@ export function notebookTaskRecovery(task){
 
 // A Quick Capture destination must be notebook-only. Never write to Google
 // simply because a connected list happens to have a similar name.
+export function isCentralShoppingTask(state,task){return !!state.settings?.taskLists?.some(l=>l.id===task.listId&&l.shoppingSource&&!l.googleList);}
 export function shoppingListName(title) {
  return /^shopping(?:\s+list)?$/iu.test(String(title||'').trim());
 }
 export function localShoppingLists(state) {
- return lists(state).filter(list=>list.id!=='local'&&!list.googleList&&!String(list.id).startsWith('gt:')&&shoppingListName(list.title));
+ return lists(state).filter(list=>list.id!=='local'&&!list.googleList&&!list.shoppingSource&&!String(list.id).startsWith('gt:')&&shoppingListName(list.title));
 }
 export function shoppingDestination(state) {
  const shopping=localShoppingLists(state);
@@ -61,13 +62,15 @@ export function capturedShoppingLists(state) {
 
 // The dedicated planner is a view of notebook shopping tasks, not a second
 // copy. Include items already filed under either spelling without moving them.
-export function shoppingItems(state) {
- const listIds=new Set(localShoppingLists(state).map(list=>list.id));
+export function shoppingItems(state,listId="") {
+ const named=listId&&(state.settings.taskLists||[]).find(l=>l.id===listId&&l.shoppingSource&&!l.googleList);
+ const listIds=new Set(named?[listId]:listId?[]:localShoppingLists(state).map(list=>list.id));
  return state.tasks.filter(task=>listIds.has(task.listId)&&!task.googleTask&&!task.deleted&&!task.archived);
 }
-export function addShoppingItems(state,titles,makeId=()=>crypto.randomUUID(),ideaId='') {
+export function addShoppingItems(state,titles,makeId=()=>crypto.randomUUID(),ideaId='',listId='') {
  if(!titles.length)return null;
- let list=shoppingDestination(state);
+ let list=listId?(state.settings.taskLists||[]).find(l=>l.id===listId&&l.shoppingSource&&!l.googleList):shoppingDestination(state);
+ if(listId&&!list)return null;
  if(!list){
   list={id:makeId(),title:'Shopping List',colour:'#985239'};
   (state.settings.taskLists ||= []).push(list);
@@ -77,9 +80,9 @@ export function addShoppingItems(state,titles,makeId=()=>crypto.randomUUID(),ide
 }
 
 export const shoppingAisles=Object.freeze({
- produce:'Fruit & veg',bakery:'Bakery',protein:'Meat & fish',chilled:'Dairy & chilled',
- pantry:'Cupboard',confectionery:'Confectionery & snacks',frozen:'Frozen',drinks:'Drinks',
- household:'Household',personal:'Health & personal care',pets:'Pet supplies',
+ produce:'Fruit & vegetables',bakery:'Bakery',protein:'Meat & fish',chilled:'Dairy & eggs',
+ pantry:'Cupboard',confectionery:'Confectionery & sweets',frozen:'Frozen',drinks:'Drinks',
+ household:'Household',personal:'Toiletries & health',pets:'Pet supplies',
  electronics:'Electronics',clothing:'Clothing & accessories',home:'Home & DIY',stationery:'Stationery & books',other:'Other'
 });
 // Sections are suggestions, not store inventory. A branch layout only
@@ -96,7 +99,7 @@ const shoppingSectionRules=[
  ['pantry',/\b(?:tinned|canned|tins?|cans?|dried|dehydrated|powdered|long life|uht|shelf stable|meal kits?)\b/u],
  ['drinks',/\b(?:juice|squash|lemonade|cola|sparkling water|mineral water|tonic water|beer|lager|cider|wine|prosecco|coffee(?: beans)?|instant coffee|ground coffee|tea(?: bags| leaves)?|bottled water|smoothies?)\b/u],
  ['bakery',/\b(?:bread(?: rolls?)?|sourdough|baguettes?|bagels?|croissants?|naan|pitta|brioche|crumpets?|muffins?|buns?|cakes?|doughnuts?|donuts?|pastr(?:y|ies))\b/u],
- ['chilled',/\b(?:milk|cheese|cheddar|mozzarella|butter|yogh?urt|cream|kefir|hummus|houmous|tofu|parmesan|feta|ricotta|mascarpone|quark|custard|crème fraîche|creme fraiche)\b/u],
+ ['chilled',/\b(?:milk|cheese|cheddar|mozzarella|butter|yogh?urt|cream|kefir|hummus|houmous|tofu|parmesan|feta|ricotta|mascarpone|quark|custard|crème fraîche|creme fraiche|eggs)\b/u],
  ['confectionery',/\b(?:sweets|confectionery|chocolates?|candy|candies|gumm(?:y|ies)|jelly beans|toffees?|fudge|marshmallows?|haribo|crisps?|popcorn|pretzels?|snack bars?|biscuits?|cookies?)\b/u],
  ['pantry',/\b(?:rice|pasta|spaghetti|couscous|lentils|flour|sugar|salt|cereal|muesli|granola|porridge oats|oats|biscuits|crackers|noodles|olive oil|vegetable oil|sunflower oil|sesame oil|rapeseed oil|vinegar|soy sauce|stock cubes|peanut butter|jam|honey|tahini|passata|ketchup|mayonnaise|crisps|eggs|spices?|cumin|paprika|turmeric|cinnamon|coriander seeds?|sesame seeds?|baking powder|bicarbonate of soda|nuts?|almonds?|cashews?|walnuts?|raisins?|sultanas?|beans?|chickpeas?|coconut milk|tomato paste)\b/u],
  ['protein',/\b(?:chicken|turkey|pork|beef|lamb|bacon|mince|steaks?|sausages?|salmon|cod|haddock|trout|prawns|mackerel|duck|ham|tuna|sea bass|seabass|fish|scallops?|mussels?|sardines?)\b/u],
@@ -144,7 +147,7 @@ export function normaliseShoppingStores(value) {
 export function groupShoppingItems(items,profile) {
  const groups=new Map(), aisles=normaliseShoppingAisles(profile?.aisles);
  for(const item of items){
-  const key=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:suggestedShoppingAisle(item.title);
+  const key=Object.hasOwn(shoppingAisles,item.shoppingAisle)?item.shoppingAisle:suggestedShoppingAisle(item.title)||'other';
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(item);
  }
@@ -178,9 +181,9 @@ export function savedShoppingLists(entries){
   }catch{return [];}
  }).sort((a,b)=>a.name.localeCompare(b.name,'en-GB')||a.id.localeCompare(b.id));
 }
-export function restoreShoppingList(state,snapshot,makeId=()=>crypto.randomUUID()){
+export function restoreShoppingList(state,snapshot,makeId=()=>crypto.randomUUID(),listId=""){
  const canonical=text=>String(text).normalize('NFKC').replace(/\s+/gu,' ').trim().toLocaleLowerCase('en-GB');
- const pending=new Set(shoppingItems(state).filter(item=>!item.done).map(item=>canonical(item.title)));
+ const pending=new Set(shoppingItems(state,listId).filter(item=>!item.done).map(item=>canonical(item.title)));
  const items=shoppingSnapshotItems(snapshot?.items).filter(item=>{
   const key=canonical(item.title);
   if(pending.has(key))return false;
@@ -188,7 +191,7 @@ export function restoreShoppingList(state,snapshot,makeId=()=>crypto.randomUUID(
  });
  if(!items.length)return 0;
  const first=state.tasks.length;
- addShoppingItems(state,items.map(item=>item.title),makeId);
+ if(!addShoppingItems(state,items.map(item=>item.title),makeId,"",listId))return 0;
  items.forEach((item,i)=>{
   if(item.shoppingQuantity)state.tasks[first+i].shoppingQuantity=item.shoppingQuantity;
   if(item.shoppingAisle)state.tasks[first+i].shoppingAisle=item.shoppingAisle;

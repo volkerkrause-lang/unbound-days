@@ -1,15 +1,15 @@
-import {writingSelector,isWritingField,isProofreadableField,openWritingReview,prepareOfflineCorrection} from './writing-assistance.js?v=0.4.543';
-import {READING_PROVIDERS,readingLink,validReadingEvent,cleanReadingEvent,makeReadingEvent,sharedReadingDraft} from './reading-room-data.js?v=0.4.543';
-import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.543';
-import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.543';
-import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.543';
-import { createDayDisclosurePreferences, dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.543';
-import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.543';
-import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.543';
-import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe,recoverableCookbookRecipes} from './cookbook-cloud.js?v=0.4.543';
-import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.543';
-import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.543';
-import {renderBackgroundReminderSettings,createBackgroundReminderController,liveBackgroundReminderMarkup,reminderProjection} from './background-reminders.js?v=0.4.543';
+import {writingSelector,isWritingField,isProofreadableField,openWritingReview,prepareOfflineCorrection} from './writing-assistance.js?v=0.4.544';
+import {READING_PROVIDERS,readingLink,validReadingEvent,cleanReadingEvent,makeReadingEvent,sharedReadingDraft} from './reading-room-data.js?v=0.4.544';
+import {createMicrosoftCalendar} from './microsoft-calendar.js?v=0.4.544';
+import {featureHelpIcon,installFeatureHelp,settingsHeading,createHelpNarrator,calendarDayHelp,helpTranscriptMarkup,helpCompactSummaryMarkup,narrationToggleMarkup,updateNarrationToggle} from './feature-help.js?v=0.4.544';
+import {imageProfiles,optimiseImage,readImageData} from './image-optimisation.js?v=0.4.544';
+import { createDayDisclosurePreferences, dayRitualTasks, ritualTaskDate, dayRitualKeys, unfinishedRitualPriorities, ritualPriorityMovePatch, dailyDiarySections, dailyDiaryText, dayRitualLine, ritualPriorityPatch, dayRitualArt, dayRitualStepIcon, ritualWeekday, ritualWeekGlance, ritualStripChoices, ritualStripPrefs, appointmentLookahead, appointmentLookaheadItems, countdownPinKey, countdownPins, resolveCountdownPin, countdownDays } from './day-rituals.js?v=0.4.544';
+import { renderDayTimeline, updateDayTimelineNow } from './day-timeline.js?v=0.4.544';
+import { projectTripCalendarEvents } from './travel-hub.js?v=0.4.544';
+import {cookbookKey,cookbookCache,openCookbookDrive,syncCookbook,applyCookbookRecipe,recoverableCookbookRecipes} from './cookbook-cloud.js?v=0.4.544';
+import {gardenPhotoMarkup,createGardenCache,separateGardenMedia,gardenKey,gardenRecord,openGardenDrive,syncGarden,hydrateGardenImages} from './verdant-storage.js?v=0.4.544';
+import { projectVerdantCalendar,applyCareAction as applyVerdantCareAction } from './verdant-care.js?v=0.4.544';
+import {renderBackgroundReminderSettings,createBackgroundReminderController,liveBackgroundReminderMarkup,reminderProjection} from './background-reminders.js?v=0.4.544';
 import {
   plannerTemplates,
   plannerCategories,
@@ -19,17 +19,17 @@ import {
   libraryCategory,
   legacyPlanningForms,
   plannerFlows,
-} from './templates.js?v=0.4.543';
-import { createSavingsFinder } from './savings-finder.js?v=0.4.543';
-import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.543';
-import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.543';
+} from './templates.js?v=0.4.544';
+import { createSavingsFinder } from './savings-finder.js?v=0.4.544';
+import { openPersonalAISettings } from './personal-ai-image.js?v=0.4.544';
+import { aiPhotoButton, openAIPhotoSource } from './personal-ai-photo-source.js?v=0.4.544';
 import {
   createSharedNotes,
   sharedNotesDay,
   hasSharedInvite,
-} from './shared-notes.js?v=0.4.543';
-import { createDiyWorkshop } from './diy-workshop.js?v=0.4.543';
-import { createLearningTrainer } from './learning-trainer.js?v=0.4.543';
+} from './shared-notes.js?v=0.4.544';
+import { createDiyWorkshop } from './diy-workshop.js?v=0.4.544';
+import { createLearningTrainer } from './learning-trainer.js?v=0.4.544';
 import {
   weatherLocationName,
   weatherWeekDays,
@@ -41,7 +41,7 @@ import {
   weatherMatchesCity,
   searchWeatherCity,
   metCalendarForecast,
-} from './calendar-weather.js?v=0.4.543';
+} from './calendar-weather.js?v=0.4.544';
 import {
   newCovers,
   coverById,
@@ -49,22 +49,22 @@ import {
   coverAttributes,
   ornaments,
   coverInscription,
-} from './cover-library.js?v=0.4.543';
-import { createCoverGallery } from './cover-gallery.js?v=0.4.543';
+} from './cover-library.js?v=0.4.544';
+import { createCoverGallery } from './cover-gallery.js?v=0.4.544';
 import {
   createNoteMedia,
   noteFormAttachmentAccept,
   prepareFormNoteAttachment,
   stageFormNoteAttachment,
-} from './note-media.js?v=0.4.543';
-import { createTemplateLibrary } from './form-templates.js?v=0.4.543';
+} from './note-media.js?v=0.4.544';
+import { createTemplateLibrary } from './form-templates.js?v=0.4.544';
 import {
   EVENT_PALETTE,
   eventColour,
   setEventColour,
   colourKey as colourKeyForEditor,
-} from './event-colours.js?v=0.4.543';
-import { createTaskSync } from './google-tasks.js?v=0.4.543';
+} from './event-colours.js?v=0.4.544';
+import { createTaskSync } from './google-tasks.js?v=0.4.544';
 import {
   lists as taskLists,
   setTaskDone,
@@ -81,25 +81,26 @@ import {
   shoppingSnapshotItems,
   savedShoppingLists,
   restoreShoppingList,
-} from './tasks.js?v=0.4.543';
-import { matchShoppingVoice } from './shopping-voice.js?v=0.4.543';
-import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.543';
-import {projectRitualReminders} from './rituals.js?v=0.4.543';
-import {projectVerdantReminders} from './verdant-care.js?v=0.4.543';
-import {pickTaskTime} from './task-clock.js?v=0.4.543';
-import {pickTaskDate} from './task-date-picker.js?v=0.4.543';
-import {parseTaskWhen,parseTaskReminder,parseTaskRepeat} from './task-voice-parser.js?v=0.4.543';
-import {openTaskVoiceDialog,repeatLabel,reminderLabel} from './task-voice-dialog.js?v=0.4.543';
-import {taskQuickDate,taskReminderChoices,taskReminderValue,taskReminderFromInput,taskRepeatFromInput,taskScheduleZone,projectTaskReminders,findTaskForReminderTarget} from './task-scheduling.js?v=0.4.543';
-import { createTaskView } from './task-view.js?v=0.4.543';
-import { createTaskWidget } from './task-widget.js?v=0.4.543';
-import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.543';
-import * as Accounts from './accounts.js?v=0.4.543';
-import { mountAccounts } from './account-ui.js?v=0.4.543';
-import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.543';
-import * as Gym from './gym.js?v=0.4.543';
-import * as PackGo from './pack-go.js?v=0.4.543';
-import { createMatrix } from './matrix.js?v=0.4.543';
+} from './tasks.js?v=0.4.544';
+import {mealListId,shoppingRecord,listItems,privateLists,createPrivateList,pantryItems,inPantry,materializeMealList,migrateManualShopping,addUniqueShopping,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.544';
+import { matchShoppingVoice } from './shopping-voice.js?v=0.4.544';
+import { compactSharedPhoto, coverDisplayMarkup, existingCoverJpeg } from './shared-page-photos.js?v=0.4.544';
+import {projectRitualReminders} from './rituals.js?v=0.4.544';
+import {projectVerdantReminders} from './verdant-care.js?v=0.4.544';
+import {pickTaskTime} from './task-clock.js?v=0.4.544';
+import {pickTaskDate} from './task-date-picker.js?v=0.4.544';
+import {parseTaskWhen,parseTaskReminder,parseTaskRepeat} from './task-voice-parser.js?v=0.4.544';
+import {openTaskVoiceDialog,repeatLabel,reminderLabel} from './task-voice-dialog.js?v=0.4.544';
+import {taskQuickDate,taskReminderChoices,taskReminderValue,taskReminderFromInput,taskRepeatFromInput,taskScheduleZone,projectTaskReminders,findTaskForReminderTarget} from './task-scheduling.js?v=0.4.544';
+import { createTaskView } from './task-view.js?v=0.4.544';
+import { createTaskWidget } from './task-widget.js?v=0.4.544';
+import { createDictation, prefersKeyboardDictation, keyboardDictationHint } from './dictation.js?v=0.4.544';
+import * as Accounts from './accounts.js?v=0.4.544';
+import { mountAccounts } from './account-ui.js?v=0.4.544';
+import { scopeKey, notebookEntries, validNotebookEntry } from './account-sync.js?v=0.4.544';
+import * as Gym from './gym.js?v=0.4.544';
+import * as PackGo from './pack-go.js?v=0.4.544';
+import { createMatrix } from './matrix.js?v=0.4.544';
 import {
   dateKey,
   parseDate,
@@ -130,9 +131,9 @@ import {
   birthdayPersonKey,
   birthdayYearChanges,
   importBirthdayYears,
-} from './calendar.js?v=0.4.543';
-import * as Google from './google.js?v=0.4.543';
-import {createOwnerProgressView,ownerProgressIcon,ownerProgressOrigin} from './owner-progress.js?v=0.4.543';
+} from './calendar.js?v=0.4.544';
+import * as Google from './google.js?v=0.4.544';
+import {createOwnerProgressView,ownerProgressIcon,ownerProgressOrigin} from './owner-progress.js?v=0.4.544';
 import {
   RECOVERY_FORMAT,
   AUTO_INTERVAL_MS,
@@ -142,21 +143,21 @@ import {
   backupData,
   readBackupValue,
   digestText,
-} from './backup-recovery.js?v=0.4.543';
+} from './backup-recovery.js?v=0.4.544';
 import {
   backupReminderKey,
   refreshBackupReminder,
   recordManualBackup,
-} from './backup-reminder.js?v=0.4.543';
-import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.543';
-import {createIndependentGoogle} from './google-broker-client.js?v=0.4.543';
-import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.543';
-import * as OneDrive from './onedrive.js?v=0.4.543';
-import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.543';
-import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.543';
-import * as Dropbox from './dropbox.js?v=0.4.543';
-import * as Box from './box.js?v=0.4.543';
-import { cloudConfig } from './cloud-config.js?v=0.4.543';
+} from './backup-reminder.js?v=0.4.544';
+import {createGoogleEventDrafts} from './google-event-drafts.js?v=0.4.544';
+import {createIndependentGoogle} from './google-broker-client.js?v=0.4.544';
+import {shouldOfferConnections,rememberConnections,connectionSetupMarkup} from './connection-setup.js?v=0.4.544';
+import * as OneDrive from './onedrive.js?v=0.4.544';
+import {createOneDriveBackupAdapter} from './onedrive-backup.js?v=0.4.544';
+import {createPersonalBackupWriter,createDriveBackupAdapter,createDropboxBackupAdapter} from './personal-backup.js?v=0.4.544';
+import * as Dropbox from './dropbox.js?v=0.4.544';
+import * as Box from './box.js?v=0.4.544';
+import { cloudConfig } from './cloud-config.js?v=0.4.544';
 import {
   notebookContent,
   sameNotebookValue,
@@ -167,8 +168,8 @@ import {
   recordLegacyEdits,
   preserveLegacyAlternatives,
   legacyAlternativesPrefix,
-} from './sync.js?v=0.4.543';
-import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.543';
+} from './sync.js?v=0.4.544';
+import { loadNotebookCopies, readMirror, writeMirror, validNotebook, createNotebookHistory, listMirrorKeys } from './storage.js?v=0.4.544';
 import {
   createPlanningBuilder,
   renderBuilder,
@@ -190,7 +191,7 @@ import {
   resolveFormNoteLink,
   readFormMediaAssets,
   resolveFormMediaLink,
-} from './planning-builder.js?v=0.4.543';
+} from './planning-builder.js?v=0.4.544';
 import {
   drawInkStroke,
   eventToInkPoint,
@@ -204,7 +205,7 @@ import {
   scaleStrokes,
   eraseWholeStrokes,
   paperEntry,
-} from './idea-workspace.js?v=0.4.543';
+} from './idea-workspace.js?v=0.4.544';
 import {
   isScheduled,
   isComplete,
@@ -213,7 +214,7 @@ import {
   ritualDailyTarget, ritualCompletedCount, isOccurrenceComplete, ritualInterval, setRitualDailyTarget,
   weekdayLabels,
   rangeDates, activeRituals, ritualGroup, ritualActivityGroup, chooseRitualSchedule, restoreRitualActivity, relatedRitualSchedules, toggleRitualGroup, setRitualPresence, ritualsWithDeletionReceipts,
-} from './rituals.js?v=0.4.543';
+} from './rituals.js?v=0.4.544';
 import {
   mountQuickCapture,
   captureItems,
@@ -221,16 +222,16 @@ import {
   localShareParameters,
   normaliseShareUrl,
   shareSource,
-} from './quick-capture.js?v=0.4.543';
-import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.543';
-import * as TravelPlanner from './travel-planner.js?v=0.4.543';
-import * as MealPlanner from './meal-planner.js?v=0.4.543';
+} from './quick-capture.js?v=0.4.544';
+import { saveCaptureIdea, fetchLinkPreview } from './link-preview.js?v=0.4.544';
+import * as TravelPlanner from './travel-planner.js?v=0.4.544';
+import * as MealPlanner from './meal-planner.js?v=0.4.544';
 import {
   createBudgetPlanner,
   savedBudgetRows,
   plannedBudgetReview,
-} from './budget-planner.js?v=0.4.543';
-import { createMovingPlanner } from './moving-planner.js?v=0.4.543';
+} from './budget-planner.js?v=0.4.544';
+import { createMovingPlanner } from './moving-planner.js?v=0.4.544';
 
 const KEY = scopeKey(Accounts.user?.id), HISTORY=KEY+'-history';
 let reminderPush=null;
@@ -281,7 +282,7 @@ const microsoftCalendar=createMicrosoftCalendar({
 
 let sharedNotesInstance;
 function getSharedNotes() {
-  return (sharedNotesInstance ??= createSharedNotes({ openModal, modal, accounts: Accounts }));
+  return (sharedNotesInstance ??= createSharedNotes({ openModal, modal, accounts: Accounts, getPantry:()=>pantryItems(state),getFavourites:()=>savedShoppingLists(state.entries),getShoppingPreference:note=>{try{return JSON.parse(state.entries['shopping:shared-prefs:'+note]||'{}');}catch{return {}; }},saveShoppingPreference:(note,prefs)=>{if(accountLocked||storageCorrupt||externalChange)return false;state.entries['shopping:shared-prefs:'+note]=JSON.stringify(prefs);return save({skipGoogleTaskSync:true});} }));
 }
 const TODAY = dateKey(new Date()),
   months = Array.from({ length: 12 }, (_, i) =>
@@ -1831,6 +1832,12 @@ function openQuickNotes(note = null) {
   list?.scrollIntoView({ block: 'nearest' });
   list?.querySelector('[data-idea-filter="inbox"]')?.focus({ preventScroll: true });
 }
+let shoppingSelection={key:'',id:'',fromMeal:false};
+const currentShoppingId=()=>shoppingSelection.key===KEY?shoppingSelection.id:'';
+const currentShoppingItems=()=>listItems(state,currentShoppingId());
+const currentShoppingRecord=()=>shoppingRecord(state,currentShoppingId());
+const currentShoppingName=()=>currentShoppingRecord()?.title||'Shopping Lists';
+const currentShoppingCoverKey=()=>currentShoppingId()?shoppingCoverKey+':'+currentShoppingId():shoppingCoverKey;
 let shoppingFromCalendar = '',
   shoppingUndo = null,
   shoppingClearOffer = null;
@@ -1849,7 +1856,8 @@ const shoppingPhotoGlyph = () => shoppingGlyph('M4 5h16v14H4zM4 15l4-4 5 5 3-3 4
 const shoppingResetGlyph = () => shoppingGlyph('M4 11a8 8 0 1 1 1.7 5M4 5v6h6');
 const shoppingTrashGlyph = () => shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7');
 function shoppingCoverPhoto() {
-  const value = state.entries[shoppingCoverKey];
+  const value = state.entries[currentShoppingCoverKey()];
+  if(value===undefined&&currentShoppingRecord()?.shoppingMealDay){const record=currentShoppingRecord();return mealPlanner.recipeCover(record.shoppingCoverRecipeId)||mealPlanner.dayShoppingCover(eventsFor(record.shoppingMealDay));}
   return typeof value === 'string' &&
     value.length <= 245760 &&
     /^\/9j\/[A-Za-z0-9+/=]+$/u.test(value)
@@ -1876,7 +1884,7 @@ async function saveShoppingCover(root, file, jpeg) {
   if (!root?.isConnected || root.dataset.busy || accountLocked || storageCorrupt || externalChange)
     return;
   const status = root.querySelector('.shopping-cover-status'),
-    key = KEY;
+    key = KEY,coverKey=currentShoppingCoverKey();
   root.dataset.busy = '1';
   root.querySelectorAll('input,button').forEach((el) => {
     el.disabled = true;
@@ -1885,7 +1893,7 @@ async function saveShoppingCover(root, file, jpeg) {
   try {
     const data = jpeg || (file ? await compactSharedPhoto(file) : '');
     if (!root.isConnected || !modal.open || key !== KEY || accountLocked) return;
-    if (!(await saveNotebookPatch({ [shoppingCoverKey]: data })))
+    if (!(await saveNotebookPatch({ [coverKey]: data })))
       throw Error('The cover photo wasn’t saved. Your list is unchanged.');
     if (key !== KEY || !root.isConnected) return;
     closeModal();
@@ -1903,10 +1911,10 @@ async function saveShoppingCover(root, file, jpeg) {
   }
 }
 function recordShoppingEdit(action, items) {
-  shoppingUndo = { key: KEY, action, items, direction: 'undo' };
+  shoppingUndo = { key: KEY, listId:currentShoppingId(), action, items, direction: 'undo' };
 }
 function changeShoppingChecklist(action, approvedIds) {
-  const records = shoppingItems(state).filter(
+  const records = currentShoppingItems().filter(
     (item) => (!approvedIds || approvedIds.has(item.id)) && (action === 'clear' || item.done),
   );
   if (!records.length) return;
@@ -1928,7 +1936,7 @@ function changeShoppingChecklist(action, approvedIds) {
   document.querySelector('[data-shopping-undo]')?.focus({ preventScroll: true });
 }
 function replayShoppingChecklist(direction) {
-  if (shoppingUndo?.key !== KEY || shoppingUndo.direction !== direction) return;
+  if (shoppingUndo?.key !== KEY || shoppingUndo.listId!==currentShoppingId() || shoppingUndo.direction !== direction) return;
   stopShoppingVoice();
   shoppingVoiceResult = null;
   const { items, action } = shoppingUndo,
@@ -1941,7 +1949,7 @@ function replayShoppingChecklist(direction) {
     kept.push(receipt);
   }
   shoppingUndo = kept.length
-    ? { key: KEY, items: kept, action, direction: direction === 'undo' ? 'redo' : 'undo' }
+    ? { key: KEY,listId:currentShoppingId(), items: kept, action, direction: direction === 'undo' ? 'redo' : 'undo' }
     : null;
   if (kept.length) {
     shoppingFolds.bought = direction === 'undo' && (action === 'bought' || action === 'untick');
@@ -1954,8 +1962,11 @@ function replayShoppingChecklist(direction) {
   if (kept.length !== items.length)
     toast(kept.length ? 'Only unchanged items were updated.' : 'No unchanged items to update.');
 }
-function openShoppingList(fromCalendar = false) {
-  stopShoppingVoice();
+function openShoppingList(fromCalendar = false,listId='',fromMeal=false) {
+  stopShoppingVoice();shoppingUndo=null;shoppingVoiceResult=null;shoppingClearOffer=null;
+  shoppingSelection={key:KEY,id:shoppingRecord(state,listId)?listId:'',fromMeal};
+  shoppingDraft={key:KEY,text:''};
+  if(!accountLocked&&!storageCorrupt&&!externalChange&&migrateManualShopping(state,mealPlanner.shoppingLegacy()))save({skipGoogleTaskSync:true});
   shoppingFromCalendar = fromCalendar;
   closed = false;
   section = 'goals';
@@ -1976,14 +1987,17 @@ function validShoppingDate(value) {
     dateKey(parseDate(value)) === value
   );
 }
-function shoppingDate() {
+function shoppingDate(listId=currentShoppingId()) {
+  const record=shoppingRecord(state,listId);
+  if(record?.shoppingSource==="meal")return mealShoppingDate(record.shoppingMealDay);
+  if(record)return validShoppingDate(record.shoppingDate)?record.shoppingDate:dateKey(new Date());
   return validShoppingDate(state.settings.shoppingCalendarDate)
     ? state.settings.shoppingCalendarDate
     : dateKey(new Date());
 }
 const shoppingDateGlyph = () => shoppingGlyph('M4 6h16v14H4zM7 3v6m10-6v6M4 10h16');
 function shoppingTodayLink(d = date, compact = false, inHub = false) {
-  if (state.settings.shoppingCalendarHidden === true || d !== shoppingDate()) return '';
+  if (state.settings.shoppingCalendarHidden === true || d !== shoppingDate('')) return '';
   const items = shoppingItems(state),
     remaining = items.filter((item) => !item.done).length;
   // Only an unfinished list follows today. An explicitly planned trip never rolls forward.
@@ -1992,6 +2006,12 @@ function shoppingTodayLink(d = date, compact = false, inHub = false) {
   if (compact)
     return `<button type="button" class="entry-chip shopping-calendar-chip" data-shopping-open="${d}">${shoppingIcon()}Shopping List</button>`;
   return `<div class="shopping-day-entry"><button type="button" class="shopping-today-link" data-shopping-open="${d}">${shoppingIcon()}<span class="shopping-day-label"><strong class="small-heading">${inHub?'My groceries':'Shopping List'}</strong><small>${remaining ? `${remaining} to buy` : 'All items ticked off'}</small></span><span aria-hidden="true">›</span></button><button type="button" class="shopping-day-action" data-shopping-move aria-label="Move Shopping List to another date" title="Move to another date">${shoppingDateGlyph()}</button><button type="button" class="shopping-day-action" data-shopping-calendar-remove aria-label="Remove Shopping List from Calendar" title="Remove from Calendar">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></div>`;
+}
+function shoppingCalendarChips(day){
+ const general=shoppingTodayLink(day,true);
+ const lists=privateLists(state),hasMeal=lists.some(l=>l.shoppingMealDay&&shoppingDate(l.id)===day&&entry(mealShoppingHiddenKey(l.shoppingMealDay))!=='true'),hasNamed=lists.some(l=>l.shoppingSource!=='meal'&&!l.shoppingHidden&&shoppingDate(l.id)===day&&listItems(state,l.id).length);
+ if(general)return general;
+ return hasMeal||hasNamed?'<button type="button" class="entry-chip shopping-calendar-chip" data-date="'+esc(day)+'">'+shoppingIcon()+'Shopping List</button>':'';
 }
 const shoppingBookGlyph = () => shoppingGlyph('M5 4h14v16H5zM9 4v8l3-2 3 2V4');
 const shoppingShareGlyph = () => shoppingGlyph('M12 15V3m-4 4 4-4 4 4M7 11H4v9h16v-9h-3');
@@ -2023,7 +2043,7 @@ const shoppingRetailers = Object.freeze({
   },
 });
 function shoppingSaveForLater() {
-  const items = shoppingItems(state);
+  const items = currentShoppingItems();
   if (!items.length || savedShoppingLists(state.entries).length >= 30) {
     toast(
       items.length ? 'You can keep up to 30 saved lists.' : 'Add some items before saving a list.',
@@ -2038,12 +2058,12 @@ function shoppingSaveForLater() {
 function shoppingSavedLists() {
   const lists = savedShoppingLists(state.entries);
   openModal(
-    'Saved shopping lists',
-    `<p>Add items from a saved list without replacing what’s already on your checklist. Items already waiting to be bought won’t be duplicated.</p>${lists.length ? `<ul class="shopping-saved-lists">${lists.map((list) => `<li><span><strong>${esc(list.name)}</strong><small>${list.items.length} ${list.items.length === 1 ? 'item' : 'items'}</small></span><button class="secondary" type="button" data-shopping-reuse="${esc(list.id)}" aria-label="Use ${esc(list.name)}">Use list</button><button type="button" class="shopping-day-action" data-shopping-forget="${esc(list.id)}" aria-label="Delete saved list ${esc(list.name)}" data-tooltip="Delete saved list">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></li>`).join('')}</ul>` : '<p>No saved lists yet. Choose <strong>Save for next time</strong> in List options first.</p>'}`,
+    'Favourite Shopping Lists',
+    `<p>Add items from a saved list without replacing what’s already on your checklist. Items already waiting to be bought won’t be duplicated.</p>${lists.length ? `<ul class="shopping-saved-lists">${lists.map((list) => `<li><span><strong>${esc(list.name)}</strong><small>${list.items.length} ${list.items.length === 1 ? 'item' : 'items'}</small></span><button class="secondary" type="button" data-shopping-reuse="${esc(list.id)}" aria-label="Use ${esc(list.name)}">Use list</button><button type="button" class="quiet-button" data-shopping-pick-favourite="${esc(list.id)}">Choose items</button><button type="button" class="shopping-day-action" data-shopping-forget="${esc(list.id)}" aria-label="Delete saved list ${esc(list.name)}" data-tooltip="Delete saved list">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7')}</button></li>`).join('')}</ul>` : '<p>No saved lists yet. Choose <strong>Save for next time</strong> in List options first.</p>'}`,
   );
 }
 function shoppingRetailerPicker(key = '') {
-  const pending = shoppingItems(state).filter((item) => !item.done);
+  const pending = currentShoppingItems().filter((item) => !item.done);
   const retailer = Object.hasOwn(shoppingRetailers, key) ? shoppingRetailers[key] : null;
   if (!pending.length) return;
   if (!retailer) {
@@ -2079,20 +2099,27 @@ async function shoppingRetailerCopy(button) {
     status.textContent = 'Text selected. Use your device’s Copy command.';
   }
 }
-function shoppingMove() {
-  const scheduled = shoppingDate();
+function shoppingMove(listId=currentShoppingId()) {
+  const scheduled = shoppingDate(listId);
   openModal(
     'Schedule Shopping List',
-    `<form id="shopping-date-form"><p>Choose the exact day it should appear on your calendar. Your items and ticks stay as they are.</p><label>Shopping day<input name="date" type="date" required value="${scheduled}"></label><div class="modal-footer"><button type="button" class="secondary" data-shopping-follow-today>Follow Today instead</button><button class="primary" type="submit">Save shopping day</button></div></form>`,
+    `<form id="shopping-date-form" data-id="${esc(listId)}"><p>Choose the exact day it should appear on your calendar. Your items and ticks stay as they are.</p><label>Shopping day<input name="date" type="date" required value="${scheduled}"></label><div class="modal-footer"><button type="button" class="secondary" data-shopping-follow-today>Follow Today instead</button><button class="primary" type="submit">Save shopping day</button></div></form>`,
   );
 }
-function saveShoppingDate(next) {
+function saveShoppingDate(next,listId=currentShoppingId()) {
   if (next && !validShoppingDate(next)) throw Error('Choose a valid shopping day.');
+  const record=shoppingRecord(state,listId);
+  if(record?.shoppingSource==='meal'){
+    state.entries[mealShoppingDateKey(record.shoppingMealDay)]=next||dateKey(new Date());
+    delete state.entries[mealShoppingHiddenKey(record.shoppingMealDay)];
+  }else if(record){record.shoppingDate=next;record.shoppingHidden=false;}
+  else{
   if (next) state.settings.shoppingCalendarDate = next;
   else delete state.settings.shoppingCalendarDate;
   state.settings.shoppingCalendarHidden = false;
   delete state.settings.shoppingCalendarHiddenDay;
-  if (shoppingFromCalendar) shoppingFromCalendar = shoppingDate();
+  }
+  if (shoppingFromCalendar) shoppingFromCalendar = shoppingDate(listId);
   shoppingFolds.options = false;
   save();
   closeModal();
@@ -2103,14 +2130,14 @@ function saveShoppingDate(next) {
       : 'Unfinished shopping will show on Today.',
   );
 }
-function addToShoppingList(titles, ideaId) {
+function addToShoppingList(titles, ideaId,listId='') {
   const current = state.settings.shoppingCalendarDate;
   const finishedPastTrip =
     validShoppingDate(current) &&
     current < dateKey(new Date()) &&
     !shoppingItems(state).some((item) => !item.done);
-  if (!addShoppingItems(state, titles, id, ideaId)) return;
-  if (finishedPastTrip && state.settings.shoppingCalendarHidden !== true) {
+  if (!addUniqueShopping(state,listId,titles,id,ideaId)) return;
+  if (!listId&&finishedPastTrip && state.settings.shoppingCalendarHidden !== true) {
     state.settings.shoppingCalendarHidden = false;
     delete state.settings.shoppingCalendarDate;
   }
@@ -2160,7 +2187,7 @@ function paintShoppingVoice() {
     button.setAttribute('aria-pressed', String(!!session));
     button.setAttribute('aria-label', label);
     button.querySelector('span').textContent = label;
-    button.disabled = !session && !shoppingItems(state).some((item) => !item.done);
+    button.disabled = !session && !currentShoppingItems().some((item) => !item.done);
   }
   if (live) live.textContent = session?.status || '';
 }
@@ -2256,8 +2283,8 @@ function shoppingVoice(button) {
       }
       session.idleSince = Date.now();
       watch(60000);
-      const pending = shoppingItems(state).filter((item) => !item.done);
-      const { ids, titles, unmatched, ambiguous } = matchShoppingVoice(phrase, pending);
+      const pending = currentShoppingItems().filter((item) => !item.done);
+      const { ids, titles, unmatched, ambiguous } = matchShoppingVoice(phrase, shoppingVoiceCandidates(pending));
       const wanted = new Set(ids),
         checked = pending.filter((item) => wanted.has(item.id));
       if (!checked.length) {
@@ -2326,24 +2353,26 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => stopShoppingVoice());
 function renderShoppingList() {
-  const entries = shoppingItems(state),
+  const entries = currentShoppingItems(),
     pending = entries.filter((item) => !item.done),
     bought = entries.filter((item) => item.done);
   // Keep voice checks in the original list order, even after reopening.
-  const checklist = entries.filter((item) => !item.done || item.shoppingVoiceChecked === true);
-  const foldedBought = bought.filter((item) => item.shoppingVoiceChecked !== true);
+  const hideBought=state.settings.shoppingHideBought===true;
+  const checklist = entries.filter(item=>!item.done||!hideBought);
+  const foldedBought = hideBought?bought:[];
+  const pantry=pantryItems(state),pantryCount=entries.filter(item=>inPantry(item.title,pantry)).length;
   const grouped = state.settings.shoppingByAisle !== false;
   const stores = getShoppingStores(),
     store = stores.find((store) => store.id === state.settings.shoppingStoreId),
     planned = shoppingDate(),
     isToday = planned === dateKey(new Date()),
-    showPlanned = state.settings.shoppingCalendarHidden !== true && !isToday;
+    showPlanned = !isToday && (currentShoppingRecord()?.shoppingSource==='meal'?entry(mealShoppingHiddenKey(currentShoppingRecord().shoppingMealDay))!=='true':currentShoppingRecord()?!currentShoppingRecord().shoppingHidden:state.settings.shoppingCalendarHidden!==true);
   const voice = shoppingVoiceResult?.key === KEY ? shoppingVoiceResult : null;
   const photo = shoppingCoverPhoto(),
-    undo = shoppingUndo?.key === KEY ? shoppingUndo : null;
+    undo = shoppingUndo?.key === KEY&&shoppingUndo.listId===currentShoppingId() ? shoppingUndo : null;
   const progress = entries.length ? Math.round((100 * bought.length) / entries.length) : 0;
   const row = (item) =>
-    `<li class="shopping-item ${item.done ? 'shopping-item-done' : ''}"><label><input type="checkbox" ${item.done ? 'checked' : ''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title + (item.shoppingQuantity ? ' · ' + item.shoppingQuantity : ''))}"><span>${esc(item.title)}</span>${item.shoppingQuantity ? `<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>` : ''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
+    `<li class="shopping-item ${item.done ? 'shopping-item-done' : ''}"><label><input type="checkbox" ${item.done ? 'checked' : ''} data-shopping-check="${esc(item.id)}" aria-label="${esc(item.title + (item.shoppingQuantity ? ' · ' + item.shoppingQuantity : ''))}"><span>${esc(item.title)}${inPantry(item.title,pantry)?'<small class="shopping-pantry-tag">In Pantry</small>':''}</span>${item.shoppingQuantity ? `<small class="shopping-qty">${esc(item.shoppingQuantity)}</small>` : ''}</label><button type="button" class="shopping-item-more" data-shopping-edit="${esc(item.id)}" aria-label="Edit ${esc(item.title)}" title="Edit ${esc(item.title)}">${shoppingDots()}</button></li>`;
   const rows = (items) => `<ul class="shopping-items">${items.map(row).join('')}</ul>`;
   const checklistRows = grouped
     ? groupShoppingItems(checklist, store || {})
@@ -2358,24 +2387,25 @@ function renderShoppingList() {
     : `<p class="shopping-empty">${bought.length ? 'Everything’s ticked off.' : 'Nothing to buy yet. Add items here or from Quick Notes.'}</p>`;
   const addOpen = shoppingFolds.add === true;
   return `<section class="shopping-sheet" aria-labelledby="shopping-list-title">
- <header class="shopping-sheet-head"><div class="shopping-heading"><span class="shopping-medallion">${shoppingIcon()}</span><h1 id="shopping-list-title" tabindex="-1">Shopping List</h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar ? (isToday ? 'Back to Today' : 'Back to Calendar') : 'Back to Planning Tools'}"><span>${shoppingFromCalendar ? (isToday ? 'Today' : 'Calendar') : 'Back to Planning Tools'}</span></button></div>
+ <header class="shopping-sheet-head"><div class="shopping-heading"><button type="button" class="shopping-medallion" data-shopping-directory aria-label="Choose shopping list" title="All shopping lists">${shoppingIcon()}</button><h1 id="shopping-list-title" tabindex="-1"><button type="button" class="shopping-list-switch-title" data-shopping-directory aria-label="Shopping Lists" title="Choose shopping list">${esc(currentShoppingName())}<span aria-hidden="true">⌄</span></button></h1><button type="button" class="shopping-back notebook-back" data-shopping-back aria-label="${shoppingFromCalendar ? (isToday ? 'Back to Today' : 'Back to Calendar') : 'Back to Planning Tools'}"><span>${shoppingFromCalendar ? (isToday ? 'Today' : 'Calendar') : 'Back to Planning Tools'}</span></button></div>
  ${photo ? coverDisplayMarkup(`<img class="shopping-cover-image" src="${esc(photo)}" alt="Shopping list cover">`) : ''}
  <div class="shopping-header-controls"><div class="shopping-progress-line"><span class="shopping-progress" aria-hidden="true"><i style="--shopping-progress:${progress}%"></i></span><span class="shopping-count" role="status">${pending.length} to buy <span aria-hidden="true">·</span> ${bought.length} bought</span></div>
  <div class="shopping-quick-options"><button type="button" data-shopping-cover>${shoppingPhotoGlyph()}${photo ? 'Change cover photo' : 'Add cover photo'}</button>
   <div class="shopping-list-actions" role="group" aria-label="Checklist controls"><button type="button" data-shopping-clear-list class="shopping-clear-list" aria-label="Clear list" title="Delete all items in this list" ${entries.length ? '' : 'disabled'}>${shoppingTrashGlyph()}</button>
   <button type="button" data-shopping-untick aria-label="Untick all" title="Untick all" ${bought.length ? '' : 'disabled'}>${shoppingResetGlyph()}</button>
   <button type="button" data-shopping-undo aria-label="Undo" title="Undo last checklist change" ${undo?.direction === 'undo' ? '' : 'disabled'}>${shoppingGlyph('M9 6 4 11l5 5m-5-5h10a5 5 0 0 1 0 10')}</button>
-  <button type="button" data-shopping-redo aria-label="Redo" title="Redo last checklist change" ${undo?.direction === 'redo' ? '' : 'disabled'}>${shoppingGlyph('m15 6 5 5-5 5m5-5H10a5 5 0 0 0 0 10')}</button></div></div></div>${showPlanned || (grouped && store) ? `<p class="shopping-context">${showPlanned ? esc(formatDate(planned, { weekday: 'short', day: 'numeric', month: 'short' })) : ''}${showPlanned && grouped && store ? ' · ' : ''}${grouped && store ? esc(store.name) : ''}</p>` : ''}</header>
+  <button type="button" data-shopping-redo aria-label="Redo" title="Redo last checklist change" ${undo?.direction === 'redo' ? '' : 'disabled'}>${shoppingGlyph('m15 6 5 5-5 5m5-5H10a5 5 0 0 0 0 10')}</button></div></div></div>${showPlanned || (grouped && store) || currentShoppingRecord() ? `<p class="shopping-context">${currentShoppingRecord()?.shoppingSource==='meal'?'From planned meals · ':''}${showPlanned ? esc(formatDate(planned, { weekday: 'short', day: 'numeric', month: 'short' })) : ''}${showPlanned && grouped && store ? ' · ' : ''}${grouped && store ? esc(store.name) : ''}</p>` : ''}</header>
  <div class="shopping-toolbar">
   <details class="shopping-add-panel" data-shopping-fold="add" ${addOpen ? 'open' : ''}><summary>${shoppingGlyph('M12 5v14M5 12h14')}<span>Add items</span></summary>
    <form id="shopping-add" class="shopping-add"><div class="shopping-write-methods" role="group" aria-label="How to add items"><button type="button" class="quiet-button" data-shopping-write="type">${shoppingGlyph('M3 6h18v12H3zm4 4h1m3 0h1m3 0h1m-8 4h8')} Type</button><button type="button" class="quiet-button" data-shopping-write="dictate" aria-pressed="false">${shoppingMic()} Dictate</button><button type="button" class="quiet-button" data-shopping-write="handwrite">${shoppingGlyph('m4 20 4-1 12-12-3-3L5 16zM14 7l3 3')} Handwrite</button><span role="status" data-shopping-add-status></span></div><label><span>What do you need?</span><textarea name="items" required rows="2" maxlength="8000" data-no-writing-tools placeholder="Apples, pasta, milk">${shoppingDraft.key === KEY ? esc(shoppingDraft.text) : ''}</textarea><small>Type or dictate several items. Try “buy strawberries and get chicken”.</small></label><button type="submit" class="primary">Add to list</button></form></details>
-  <button type="button" class="shopping-share-button" data-shopping-share-note ${pending.length ? '' : 'disabled'}>${shoppingShareGlyph()}<span>Share list</span></button>
+  <button type="button" class="shopping-share-button" data-shopping-share-note ${pending.length||state.entries['shopping:share-link:'+(currentShoppingId()||'main')] ? '' : 'disabled'}>${shoppingShareGlyph()}<span>Share list</span></button>
   <div class="shopping-voice-dock"><p class="shopping-voice-status" role="status" data-shopping-voice-status></p><button type="button" class="shopping-voice-button" data-shopping-voice aria-label="Voice tick-off" aria-pressed="false" ${pending.length ? '' : 'disabled'}>${shoppingMic()}<span>Voice tick-off</span></button></div>
   <details class="shopping-options" data-shopping-fold="options" ${shoppingFolds.options ? 'open' : ''}><summary>${shoppingDots()}<span>List options</span></summary>
-   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped ? 'checked' : ''}> Group by aisle</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length ? '' : 'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Saved lists</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map((option) => `<option value="${esc(option.id)}" ${option.id === store?.id ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store ? `<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>` : ''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length ? '' : 'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button><hr></div></details>
+   <div class="shopping-options-body"><label><input type="checkbox" data-shopping-group ${grouped ? 'checked' : ''}> Group by aisle</label><label><input type="checkbox" data-shopping-hide-bought ${hideBought?'checked':''}> Hide completed items</label><button type="button" class="shopping-option-copy" data-shopping-move>${shoppingDateGlyph()} Schedule a day</button><button type="button" class="shopping-option-copy" data-shopping-save-later ${entries.length ? '' : 'disabled'}>${shoppingBookGlyph()} Save for next time</button><button type="button" class="shopping-option-copy" data-shopping-saved>${shoppingBookGlyph()} Shop from favourites</button><label class="shopping-store-picker">Shop<select data-shopping-store aria-label="Shop"><option value="">No saved shop</option>${stores.map((option) => `<option value="${esc(option.id)}" ${option.id === store?.id ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select></label><div class="shopping-store-actions"><button type="button" class="quiet-button" data-shopping-store-edit="">Add shop</button>${store ? `<button type="button" class="quiet-button" data-shopping-store-edit="${esc(store.id)}">Edit aisles</button>` : ''}</div><button type="button" class="shopping-option-copy" data-shopping-copy ${pending.length ? '' : 'disabled'}>${shoppingGlyph('M9 9h11v12H9zM16 9V3H4v13h5')} Copy items to buy</button><hr></div></details>
  </div>
  ${voice ? `<p class="shopping-feedback" role="status">${esc(voice.message)} ${voice.ids.length ? '<button type="button" class="text-action" data-shopping-voice-undo>Undo voice tick-off</button>' : ''}</p>` : ''}
 
+ ${pantryCount?`<button type="button" class="shopping-pantry-remove" data-shopping-remove-pantry>Remove Pantry items <small>${pantryCount}</small></button>`:''}
  <section class="shopping-to-buy" aria-label="Shopping checklist">${empty}${checklist.length ? checklistRows : ''}</section>
  ${
    bought.length
@@ -2385,7 +2415,7 @@ function renderShoppingList() {
  }</section>`;
 }
 function shoppingEdit(id) {
-  const item = shoppingItems(state).find((item) => item.id === id);
+  const item = currentShoppingItems().find((item) => item.id === id);
   if (!item) return;
   const proposed = captureItems(item.title, 'shopping');
   const canClean = proposed.length > 0 && (proposed.length > 1 || proposed[0] !== item.title);
@@ -2401,7 +2431,7 @@ function shoppingEdit(id) {
   );
 }
 function shoppingClean(id) {
-  const item = shoppingItems(state).find((item) => item.id === id);
+  const item = currentShoppingItems().find((item) => item.id === id);
   if (!item) return;
   const preview = captureItems(item.title, 'shopping').join('\n');
   openModal(
@@ -2410,7 +2440,7 @@ function shoppingClean(id) {
   );
 }
 async function copyShoppingList() {
-  const text = copyShoppingText(shoppingItems(state));
+  const text = copyShoppingText(currentShoppingItems());
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
@@ -2425,26 +2455,49 @@ async function copyShoppingList() {
 }
 function shoppingClick(d, button) {
   if (d.shoppingOpen) {
-    openShoppingList(d.shoppingOpen);
+    openShoppingList(d.shoppingOpen,d.shoppingListId||'');
     return true;
   }
   if ('shoppingMove' in d) {
-    if (!accountLocked && !storageCorrupt && !externalChange) shoppingMove();
+    if (!accountLocked && !storageCorrupt && !externalChange) shoppingMove(Object.hasOwn(d,'shoppingListId')?d.shoppingListId:section==='calendar'?'':currentShoppingId());
     return true;
+  }
+  if(d.shoppingListHide){
+    const record=shoppingRecord(state,d.shoppingListHide);if(!record||record.shoppingSource==='meal'||accountLocked||storageCorrupt||externalChange)return true;
+    record.shoppingHidden=true;save({skipGoogleTaskSync:true});render();toast('Removed from Calendar. Your shopping list is still saved.');return true;
   }
   if ('shoppingCalendarRemove' in d) {
     if (accountLocked || storageCorrupt || externalChange) return true;
     if(button)button.disabled=true;
     const notebook=state,scope=KEY;
-    void saveNotebookPatch({[mealShoppingHiddenKey(date)]:'true'}, {shoppingCalendarHidden:true,shoppingCalendarHiddenDay:date}).then(saved=>{
+    void saveNotebookPatch({}, {shoppingCalendarHidden:true,shoppingCalendarHiddenDay:date}).then(saved=>{
       if(KEY!==scope||state!==notebook)return;
       if(saved){render();toast('Removed from Calendar. Your Shopping List is still in Cooking & Food.');}
       else{if(button?.isConnected)button.disabled=false;toast('Calendar removal could not be saved.');}
     });
     return true;
   }
+  if ('shoppingDirectory' in d){shoppingDirectory();return true;}
+  if('sharedShoppingDirectory' in d){getSharedNotes().openShoppingDirectory();return true;}
+  if('shoppingOpenPantry' in d){closeModal();plannerMode='meals';section='goals';void mealPlanner.handle({mpView:'kitchen'});return true;}
+  if(d.shoppingSelect!==undefined){openCentralList(d.shoppingSelect);return true;}
+  if('shoppingNewList' in d){openModal('New shopping list','<form id="shopping-new-list"><label>List name<input name="name" maxlength="80" required></label><button type="submit" class="primary">Create list</button></form>');return true;}
+  if('shoppingRemovePantry' in d){
+    if(accountLocked||storageCorrupt||externalChange)return true;
+    const pantry=pantryItems(state),matches=currentShoppingItems().filter(item=>inPantry(item.title,pantry));
+    if(!matches.length)return true;
+    shoppingClearOffer={key:KEY,listId:currentShoppingId(),ids:new Set(matches.map(item=>item.id)),pantry:true};
+    openModal('Remove Pantry items?', '<p>Remove '+matches.length+' '+(matches.length===1?'item':'items')+' already in your Pantry?</p><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="button" class="primary" data-shopping-confirm-pantry>Remove Pantry items</button></div>');
+    return true;
+  }
+  if('shoppingConfirmPantry' in d){
+    const offer=shoppingClearOffer;shoppingClearOffer=null;
+    if(accountLocked||storageCorrupt||externalChange||!modal.open||offer?.key!==KEY||offer.listId!==currentShoppingId()||!offer.pantry)return true;
+    const pantry=pantryItems(state),ids=new Set(currentShoppingItems().filter(item=>offer.ids.has(item.id)&&inPantry(item.title,pantry)).map(item=>item.id));
+    closeModal();changeShoppingChecklist('clear',ids);return true;
+  }
   if ('shoppingFollowToday' in d) {
-    if (!accountLocked && !storageCorrupt && !externalChange) saveShoppingDate('');
+    if (!accountLocked && !storageCorrupt && !externalChange) saveShoppingDate('',modal.querySelector('#shopping-date-form')?.dataset.id??currentShoppingId());
     return true;
   }
   if ('shoppingStoreEdit' in d) {
@@ -2498,7 +2551,7 @@ function shoppingClick(d, button) {
   if ('shoppingVoiceUndo' in d) {
     if (accountLocked || storageCorrupt || externalChange) return true;
     const undone = new Set(shoppingVoiceResult?.key === KEY ? shoppingVoiceResult.ids : []);
-    for (const item of shoppingItems(state))
+    for (const item of currentShoppingItems())
       if (undone.has(item.id)) {
         item.done = false;
         delete item.shoppingVoiceChecked;
@@ -2514,7 +2567,8 @@ function shoppingClick(d, button) {
       view = 'day';
       date = shoppingFromCalendar;
       plannerMode = null;
-    } else {
+    } else if(shoppingSelection.fromMeal){plannerMode='meals';section='goals';}
+    else {
       plannerMode = 'forms';
       plannerCategory = null;
       plannerSearch = '';
@@ -2546,6 +2600,10 @@ function shoppingClick(d, button) {
     void shoppingRetailerCopy(button);
     return true;
   }
+  if(d.shoppingPickFavourite){
+    const list=savedShoppingLists(state.entries).find(x=>x.id===d.shoppingPickFavourite);if(!list)return true;
+    openModal('Shop from '+esc(list.name),'<form id="shopping-favourite-select" data-id="'+esc(list.id)+'"><div class="shopping-favourite-items">'+list.items.map((x,i)=>'<label><input type="checkbox" name="item-'+i+'" checked><span>'+esc(x.title)+(x.shoppingQuantity?' · '+esc(x.shoppingQuantity):'')+'</span></label>').join('')+'</div><button type="submit" class="primary">Add selected items</button></form>');return true;
+  }
   if (d.shoppingReuse || d.shoppingForget || d.shoppingConfirmForget) {
     if (accountLocked || storageCorrupt || externalChange) return true;
     const list = savedShoppingLists(state.entries).find(
@@ -2569,9 +2627,9 @@ function shoppingClick(d, button) {
     const finishedPastTrip =
       validShoppingDate(old) &&
       old < dateKey(new Date()) &&
-      !shoppingItems(state).some((item) => !item.done);
-    const added = restoreShoppingList(state, list, id);
-    if (added && finishedPastTrip && state.settings.shoppingCalendarHidden !== true) {
+      !currentShoppingItems().some((item) => !item.done);
+    const added = restoreShoppingList(state, list, id,currentShoppingId());
+    if (!currentShoppingId()&&added && finishedPastTrip && state.settings.shoppingCalendarHidden !== true) {
       state.settings.shoppingCalendarHidden = false;
       delete state.settings.shoppingCalendarDate;
     }
@@ -2587,7 +2645,11 @@ function shoppingClick(d, button) {
     return true;
   }
   if ('shoppingShareNote' in d) {
-    if(!accountLocked&&!storageCorrupt&&!externalChange)getSharedNotes().openChecklist('Shopping List',shoppingItems(state).filter(item=>!item.done).map(item=>item.shoppingQuantity?item.title+' · '+item.shoppingQuantity:item.title),{coverPhoto:shoppingCoverPhoto(),day:shoppingDate()});
+    if(!accountLocked&&!storageCorrupt&&!externalChange){
+      const scope=KEY,listId=currentShoppingId(),key='shopping:share-link:'+(listId||'main'),linked=state.entries[key];
+      if(linked){getSharedNotes().openShoppingShare(linked);return true;}
+      getSharedNotes().openChecklist(currentShoppingName(),currentShoppingItems().filter(item=>!item.done).map(item=>item.shoppingQuantity?item.title+' · '+item.shoppingQuantity:item.title),{coverPhoto:shoppingCoverPhoto(),day:shoppingDate(),recipes:currentShoppingRecord()?.shoppingSource==='meal'?mealPlanner.dayShoppingRecipes(eventsFor(currentShoppingRecord().shoppingMealDay)):[],onCreated:noteId=>{if(scope===KEY&&!accountLocked){state.entries[key]=noteId;save({skipGoogleTaskSync:true});}}});
+    }
     return true;
   }
   if ('shoppingCopy' in d) {
@@ -2633,9 +2695,9 @@ function shoppingClick(d, button) {
     return true;
   }
   if ('shoppingClearList' in d) {
-    const ids = new Set(shoppingItems(state).map((item) => item.id)),
+    const ids = new Set(currentShoppingItems().map((item) => item.id)),
       count = ids.size;
-    shoppingClearOffer = count ? { key: KEY, ids } : null;
+    shoppingClearOffer = count ? { key: KEY,listId:currentShoppingId(), ids } : null;
     if (count)
       openModal(
         'Clear shopping list?',
@@ -2646,16 +2708,16 @@ function shoppingClick(d, button) {
   if ('shoppingClearConfirm' in d) {
     const offer = shoppingClearOffer;
     shoppingClearOffer = null;
-    if (button.closest('dialog') !== modal || !modal.open || offer?.key !== KEY) return true;
+    if (button.closest('dialog') !== modal || !modal.open || offer?.key !== KEY||offer.listId!==currentShoppingId()) return true;
     closeModal();
     changeShoppingChecklist('clear', offer.ids);
     return true;
   }
   if (d.shoppingRemove) {
-    const item = shoppingItems(state).find((item) => item.id === d.shoppingRemove);
+    const item = currentShoppingItems().find((item) => item.id === d.shoppingRemove);
     if (item) {
       closeModal();
-      removeItem('tasks', item);
+      if(item.shoppingOriginKey){changeShoppingChecklist('clear',new Set([item.id]));}else removeItem('tasks', item);
     }
     return true;
   }
@@ -2664,6 +2726,10 @@ function shoppingClick(d, button) {
   else if ('shoppingRedo' in d) replayShoppingChecklist('redo');
   return true;
 }
+document.addEventListener('click',event=>{
+  const add=event.target.closest?.('.shopping-add-panel summary');
+  if(add&&!add.parentElement.open){const options=document.querySelector('.shopping-options');if(options?.open){options.open=false;shoppingFolds.options=false;}}
+});
 document.addEventListener('input', (event) => {
   if (event.target.matches('#shopping-add textarea'))
     shoppingDraft = { key: KEY, text: event.target.value };
@@ -2673,8 +2739,7 @@ document.addEventListener(
   (event) => {
     const details = event.target,
       key = details.dataset?.shoppingFold;
-    if (key && details.isConnected && Object.hasOwn(shoppingFolds, key))
-      shoppingFolds[key] = details.open;
+    if (key && details.isConnected && Object.hasOwn(shoppingFolds, key))shoppingFolds[key] = details.open;
   },
   true,
 );
@@ -2687,12 +2752,13 @@ document.addEventListener('change', (event) => {
     return;
   }
   if (
-    !el.matches('[data-shopping-check],[data-shopping-group],[data-shopping-store]') ||
+    !el.matches('[data-shopping-check],[data-shopping-group],[data-shopping-store],[data-shopping-hide-bought]') ||
     accountLocked ||
     storageCorrupt ||
     externalChange
   )
     return;
+  if(el.matches('[data-shopping-hide-bought]')){state.settings.shoppingHideBought=el.checked;shoppingFolds.options=true;save();render();return;}
   if (el.matches('[data-shopping-store]')) {
     const selected = getShoppingStores().find((store) => store.id === el.value);
     state.settings.shoppingStoreId = selected?.id || '';
@@ -2711,7 +2777,7 @@ document.addEventListener('change', (event) => {
     document.querySelector('[data-shopping-group]')?.focus({ preventScroll: true });
     return;
   }
-  const item = shoppingItems(state).find((item) => item.id === el.dataset.shoppingCheck);
+  const item = currentShoppingItems().find((item) => item.id === el.dataset.shoppingCheck);
   if (!item) return;
   const wasInList = !item.done;
   const order = [...document.querySelectorAll('.shopping-to-buy [data-shopping-check]')].map(
@@ -3213,7 +3279,7 @@ function diaryMarker(day){
 }
 function loadDiaryMarkers(){
  const owner=KEY;if(diaryMarkerScope===owner)return;diaryMarkerScope=owner;diaryMarkerDays=new Set();
- void import('./diary-vault.js?v=0.4.543').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
+ void import('./diary-vault.js?v=0.4.544').then(({createVaultStorage})=>createVaultStorage(owner).get('calendar-days')).then(days=>{
   if(KEY!==owner||diaryMarkerScope!==owner||!Array.isArray(days))return;
   diaryMarkerDays=new Set(days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)));
   if(!closed&&section==='calendar'&&diaryMarkerDays.size&&!document.activeElement?.matches?.('textarea,input,select'))render();
@@ -3273,7 +3339,7 @@ function render() {
     shoppingVoiceSession &&
     (!shoppingVoiceAvailable() ||
       shoppingVoiceSession.key !== KEY ||
-      !shoppingItems(state).some((item) => !item.done))
+      !currentShoppingItems().some((item) => !item.done))
   )
     stopShoppingVoice();
   // The notebook can repaint in the background without replacing the open
@@ -4246,7 +4312,7 @@ function renderMonth() {
             t = tasksFor(d).filter((t) => !t.done),
             r = showRituals?ritualsFor(d):[],
             outside = parseDate(d).getMonth() !== month();
-          return `<td><div class="day-cell ${outside ? 'outside' : ''} ${d === TODAY ? 'is-today' : ''}" data-day-cell="${d}" role="button" tabindex="0" aria-label="Open ${formatDate(d, { day: 'numeric', month: 'long' })}"><span class="day-number"><span>${parseDate(d).getDate()}</span>${diaryMarker(d)}</span>${shoppingTodayLink(d, true)}${e
+          return `<td><div class="day-cell ${outside ? 'outside' : ''} ${d === TODAY ? 'is-today' : ''}" data-day-cell="${d}" role="button" tabindex="0" aria-label="Open ${formatDate(d, { day: 'numeric', month: 'long' })}"><span class="day-number"><span>${parseDate(d).getDate()}</span>${diaryMarker(d)}</span>${shoppingCalendarChips(d)}${e
             .slice(0, 2)
             .map((e) => calendarChip(e, d))
             .join('')}${t
@@ -4288,7 +4354,7 @@ function renderWeek() {
     .map((i) => {
       const d = days[i],
         events = eventsFor(d);
-      return `<section class="week-day ${d === TODAY ? 'is-current-day' : ''}"><div class="week-day-title ${d === TODAY ? 'is-today' : ''}"><button data-date="${d}">${formatDate(d, { weekday: 'long' })}</button><span class="day-count">${parseDate(d).getDate()} ${parseDate(d).getMonth() !== month() ? months[parseDate(d).getMonth()].slice(0, 3) : ''}${diaryMarker(d)}</span></div>${shoppingTodayLink(d, true)}${events.map((e) => legacyWeekHighlightLayout(start) ? calendarChip(e,d,' · ') : '<div class="week-event-row">'+calendarChip(e,d,' · ')+'</div>').join('')}${calendarWeekTasks(d,original)}${calendarWeekRituals(d,originalColumnOrder)}${verdantCalendarChip(d)}${ruled(`day:${d}:notes`, `Notes for ${formatDate(d, { weekday: 'long', day: 'numeric', month: 'short' })}`)}</section>`;
+      return `<section class="week-day ${d === TODAY ? 'is-current-day' : ''}"><div class="week-day-title ${d === TODAY ? 'is-today' : ''}"><button data-date="${d}">${formatDate(d, { weekday: 'long' })}</button><span class="day-count">${parseDate(d).getDate()} ${parseDate(d).getMonth() !== month() ? months[parseDate(d).getMonth()].slice(0, 3) : ''}${diaryMarker(d)}</span></div>${shoppingCalendarChips(d)}${events.map((e) => legacyWeekHighlightLayout(start) ? calendarChip(e,d,' · ') : '<div class="week-event-row">'+calendarChip(e,d,' · ')+'</div>').join('')}${calendarWeekTasks(d,original)}${calendarWeekRituals(d,originalColumnOrder)}${verdantCalendarChip(d)}${ruled(`day:${d}:notes`, `Notes for ${formatDate(d, { weekday: 'long', day: 'numeric', month: 'short' })}`)}</section>`;
     })
     .join(
       '',
@@ -4344,6 +4410,7 @@ function mealShoppingDate(day){
 }
 function mealShoppingSources(day,events=eventsFor(day)){
   const sources=new Set([day]);
+  for(const l of privateLists(state))if(l.shoppingMealDay&&mealShoppingDate(l.shoppingMealDay)===day)sources.add(l.shoppingMealDay);
   for(const [key,target] of Object.entries(state.entries)){
     if(target===day&&key.startsWith(mealShoppingDatePrefix)){
       const source=key.slice(mealShoppingDatePrefix.length);
@@ -4352,74 +4419,63 @@ function mealShoppingSources(day,events=eventsFor(day)){
   }
   return [...sources].sort().map(source=>({source,events:source===day?events:eventsFor(source)})).filter(({source,events})=>{
     if(mealShoppingDate(source)!==day||entry(mealShoppingHiddenKey(source))==='true')return false;
-    if(!validShoppingDate(entry(mealShoppingDateKey(source)))&&state.settings.shoppingCalendarHidden===true&&(state.settings.shoppingCalendarHiddenDay||shoppingDate())===day)return false;
-    return mealPlanner.dayShoppingRows(events).length>0;
+
+    return mealPlanner.dayShoppingRows(events,source).length>0||!!shoppingRecord(state,mealListId(source));
   });
 }
 function dailyShoppingHub(day,events){
   const planned=mealShoppingSources(day,events),personal=shoppingTodayLink(day,false,planned.length>0);
-  const local=!!(personal||planned.length);
+  const extra=privateLists(state).filter(l=>l.shoppingSource!=='meal'&&!l.shoppingHidden&&shoppingDate(l.id)===day&&listItems(state,l.id).length);
+  const local=!!(personal||planned.length||extra.length);
   return `<section class="daily-shopping-hub" aria-label="Shopping lists" data-shopping-day-hub="${esc(day)}" data-local-shopping="${local}" ${local?'':'hidden'}>
   ${personal}
+  ${extra.map(l=>`<div class="shopping-day-entry"><button type="button" class="shopping-today-link" data-shopping-open="${day}" data-shopping-list-id="${esc(l.id)}">${shoppingIcon()}<span class="shopping-day-label"><strong class="small-heading">${esc(l.title)}</strong></span><span aria-hidden="true">›</span></button><button type="button" class="shopping-day-action" data-shopping-move data-shopping-list-id="${esc(l.id)}" aria-label="Move shopping list">${shoppingDateGlyph()}</button><button type="button" class="shopping-day-action" data-shopping-list-hide="${esc(l.id)}" aria-label="Remove shopping list from Calendar">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button></div>`).join('')}
   ${planned.map(({source,events})=>`<div class="daily-meal-shopping-row">${mealShoppingButton(source,events,day)}<button type="button" class="shopping-day-action" data-meal-shopping-move="${esc(source)}" aria-label="Move meal shopping to another date" title="Move shopping day">${shoppingDateGlyph()}</button><button type="button" class="shopping-day-action" data-meal-shopping-hide="${esc(source)}" aria-label="Remove planned meal shopping from Calendar" title="Remove from Calendar">${shoppingGlyph('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button></div>`).join('')}
   <div data-shared-shopping-day="${esc(day)}" hidden></div></section>`;
 }
 function mealShoppingButton(source, events, shopDay) {
-  if (!mealPlanner.dayShoppingRows(events).length) return '';
+  if (!mealPlanner.dayShoppingRows(events,source).length&&!shoppingRecord(state,mealListId(source))) return '';
   return `<button type="button" class="daily-meal-shopping-open" data-meal-day-shopping="${esc(source)}" aria-label="Meal shopping list" title="Meal shopping list">${shoppingIcon()}<span class="shopping-day-label"><strong class="small-heading">Shopping List</strong>${source!==shopDay?`<small class="shopping-source-date" title="Meals on ${esc(formatDate(source,{weekday:'short',day:'numeric',month:'short'}))}">${esc(formatDate(source,{day:'numeric',month:'short'}))}</small>`:''}</span><span aria-hidden="true">›</span></button>`;
 }
 function scheduleMealShopping(source){
-  if(!validShoppingDate(source)||section!=='calendar'||accountLocked||storageCorrupt||externalChange||!mealPlanner.dayShoppingRows(eventsFor(source)).length)return;
+  if(!validShoppingDate(source)||section!=='calendar'||accountLocked||storageCorrupt||externalChange||(!mealPlanner.dayShoppingRows(eventsFor(source),source).length&&!shoppingRecord(state,mealListId(source))))return;
   if(source!==date&&mealShoppingDate(source)!==date)return;
   openModal('Shopping day',`<form id="meal-shopping-date-form" data-id="${esc(source)}"><p>Choose when to shop for your meals on <strong>${esc(formatDate(source,{weekday:'long',day:'numeric',month:'long'}))}</strong>. The meals and your checklist stay unchanged.</p><label>Shopping day<input name="date" type="date" required value="${esc(mealShoppingDate(source))}"></label><div class="modal-footer"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save shopping day</button></div></form>`);
 }
 function mealShoppingScheduleShortcut(source,events){
-  if(!mealPlanner.dayShoppingRows(events).length||mealShoppingSources(source,events).some(x=>x.source===source))return '';
+  if(!mealPlanner.dayShoppingRows(events,source).length||mealShoppingSources(source,events).some(x=>x.source===source))return '';
   const target=mealShoppingDate(source),hidden=entry(mealShoppingHiddenKey(source))==='true';
   return `<button type="button" class="day-meal-shopping-schedule text-action" data-meal-shopping-move="${esc(source)}">${shoppingDateGlyph()}<span>${target!==source&&!hidden?'Shopping: '+esc(formatDate(target,{weekday:'short',day:'numeric',month:'short'})):'Add shopping list'}</span></button>`;
 }
+function materializeShoppingDay(day){
+  if(accountLocked||storageCorrupt||externalChange||!validShoppingDate(day))return '';
+  const result=materializeMealList(state,day,mealPlanner.shoppingDataForDay(day,eventsFor(day)),mealPlanner.shoppingLegacy().shoppingChecked||{},'Meals · '+formatDate(day,{weekday:'short',day:'numeric',month:'short'}));
+  if(result.changed)save({skipGoogleTaskSync:true});
+  return result.listId;
+}
 function openMealShopping(day) {
   if (!validShoppingDate(day) || section !== 'calendar' || !mealShoppingSources(date).some(x=>x.source===day)) return;
-  const shopDay=date,events=eventsFor(day),rows = mealPlanner.dayShoppingRows(events),coverPhoto=mealPlanner.dayShoppingCover(events),recipes=mealPlanner.dayShoppingRecipes(events);
-  if (!rows.length) return;
-  openModal(
-    'Meal shopping list',
-    `<section class="mp-day-shopping-sheet"><header class="mp-day-shopping-head">${shoppingIcon()}<div><strong>${esc(formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</strong><small>${day===shopDay?'From your planned meals':'Shopping on '+esc(formatDate(shopDay,{weekday:'short',day:'numeric',month:'short'}))}</small></div><button class="shopping-day-action" type="button" data-meal-shopping-move="${esc(day)}" aria-label="Move meal shopping to another date" title="Move shopping day">${shoppingDateGlyph()}</button></header>
- ${coverPhoto?`<img class="mp-calendar-photo mp-day-shopping-cover" src="${esc(coverPhoto)}" alt="Meal shopping list cover" referrerpolicy="no-referrer">`:''}
- <div class="daily-shopping-recipes">${recipes.map(r=>`<details class="daily-shopping-recipe"><summary>${esc(r.title)} <small>${esc(r.portions)} portions</small></summary>${r.image?`<img class="daily-shopping-recipe-photo" src="${esc(r.image)}" alt="Recipe photo" referrerpolicy="no-referrer">`:''}<h4>Ingredients</h4><ul>${r.ingredients.map(i=>`<li>${esc(i)}</li>`).join('')}</ul><h4>Method</h4><ol>${r.instructions.map(i=>`<li>${esc(i)}</li>`).join('')}</ol>${r.notes?`<p>${esc(r.notes)}</p>`:''}</details>`).join('')}</div>
- <div class="mp-day-shopping">${groupShoppingItems(rows.map(title=>({title}))).map(({key,label:title,items})=>`<section class="mp-day-shopping-group" data-aisle="${esc(key)}"><h3>${esc(title)}</h3>${items.map(({title:row})=>`<label><input type="checkbox" value="${esc(row)}" ${entry(mealShoppingTickKey(day,row))==='true'?'checked':''}><span>${esc(row)}</span></label>`).join('')}</section>`).join('')}</div>
- <button type="button" class="mp-button mp-day-share" data-meal-day-share>${shoppingShareGlyph()} Share shopping list</button></section>`,
-  );
-  const checklist = modal.querySelector('.mp-day-shopping');
-  const share = modal.querySelector('[data-meal-day-share]');
-  const scope=KEY;
-  let pending=0;
-  share.addEventListener('click', () => {
-    if(KEY!==scope||accountLocked||!modal.open||!share.isConnected||pending)return;
-    const remaining=[...checklist.querySelectorAll('input[type="checkbox"]:not(:checked)')].map(box=>box.value);
-    if(!remaining.length){toast('There are no remaining shopping items.');return;}
-    getSharedNotes().openChecklist('Meal shopping · '+formatDate(day,{day:'numeric',month:'short',year:'numeric'}),remaining,{coverPhoto,day:shopDay,recipes});
-  });
-  checklist.addEventListener('change', async (event) => {
-    const box = event.target;
-    if (!box.matches('input[type="checkbox"]')) return;
-    const checked = box.checked;
-    box.disabled = true;
-    pending++;share.disabled=true;
-    try {
-      if (
-        !(await saveNotebookPatch({
-          [mealShoppingTickKey(day, box.value)]: checked ? 'true' : undefined,
-        }))
-      ) {
-        box.checked = !checked;
-        toast('Could not save this tick. Try again.');
-      }
-    } finally {
-      box.disabled = false;
-      if(--pending===0)share.disabled=false;
-    }
-  });
+  const shopDay=date,listId=materializeShoppingDay(day);
+  if(listId)openShoppingList(shopDay,listId);
+}
+function openCentralList(listId){
+ const fromMeal=shoppingSelection.fromMeal,calendar=shoppingFromCalendar;
+ if(listId.startsWith('meal:'))listId=materializeShoppingDay(listId.slice(5));
+ else if(shoppingRecord(state,listId)?.shoppingMealDay)listId=materializeShoppingDay(shoppingRecord(state,listId).shoppingMealDay);
+ closeModal();openShoppingList(calendar,listId,fromMeal);
+}
+function shoppingDirectory(){
+ const days=new Set([...mealPlanner.shoppingDays(),...state.events.filter(e=>!e.deleted&&e.mealPlannerRecipeId).map(e=>e.date)]);
+ const choices=[{id:'',title:'My Shopping List',source:'From Planning Tools',count:shoppingItems(state).length,completed:shoppingItems(state).length>0&&shoppingItems(state).every(x=>x.done)}];
+ for(const record of privateLists(state)) {
+   choices.push({id:record.id,title:record.title,source:record.shoppingSource==='meal'?'From planned meals':'From Planning Tools',count:listItems(state,record.id).length,completed:listItems(state,record.id).length>0&&listItems(state,record.id).every(x=>x.done)});
+   if(record.shoppingMealDay)days.delete(record.shoppingMealDay);
+ }
+ for(const day of [...days].filter(validShoppingDate).sort()){
+   const rows=mealPlanner.shoppingDataForDay(day,eventsFor(day));
+   if(rows.length)choices.push({id:'meal:'+day,title:'Meals · '+formatDate(day,{weekday:'short',day:'numeric',month:'short'}),source:'From planned meals',count:rows.length});
+ }
+ openModal('Shopping Lists',`<div class="shopping-directory">${choices.map(c=>`<button type="button" data-shopping-select="${esc(c.id)}"><span><strong>${esc(c.title)}</strong><small>${esc(c.source)} · ${c.count} items${c.completed?' · Completed':''}</small></span><span aria-hidden="true">›</span></button>`).join('')}<button type="button" data-shopping-new-list>+ New shopping list</button><button type="button" data-shopping-saved>Shop from favourites</button><button type="button" data-shopping-open-pantry>Pantry</button><button type="button" data-shared-shopping-directory>Shared shopping lists</button></div>`);
 }
 const mealShoppingTickKey = (day, row) =>
   `meal-shopping:${day}:${row.toLowerCase().replace(/\s+/gu, ' ')}`;
@@ -8892,6 +8948,20 @@ document.addEventListener('submit', async (e) => {
     data = Object.fromEntries(new FormData(form)),
     itemId = form.dataset.id;
   try {
+    if(form.id==='shopping-favourite-select'){
+      if(accountLocked||storageCorrupt||externalChange)throw Error('Notebook is unavailable.');
+      const list=savedShoppingLists(state.entries).find(x=>x.id===itemId);
+      if(!list)throw Error('Favourite list no longer exists.');
+      const count=restoreShoppingList(state,{items:list.items.filter((x,i)=>data['item-'+i])},id,currentShoppingId());
+      if(count)save({skipGoogleTaskSync:true});shoppingFolds.options=false;closeModal();render();toast(count?'Added '+count+' favourite items.':'No new items selected.');return;
+    }
+    if(form.id==='shopping-new-list'){
+      if(accountLocked||storageCorrupt||externalChange)throw Error('Notebook is unavailable.');
+      const name=data.name.trim();if(!name)throw Error('Enter a list name.');
+      const list=createPrivateList(state,'shopping-list-'+id(),name,'planning');
+      if(!list)throw Error('Could not create list.');
+      save({skipGoogleTaskSync:true});closeModal();openShoppingList(false,list.id,shoppingSelection.fromMeal);return;
+    }
     if (form.id === 'shopping-save-list-form') {
       if (accountLocked || storageCorrupt || externalChange)
         throw Error('Reload or recover the notebook before saving a list.');
@@ -8899,7 +8969,7 @@ document.addEventListener('submit', async (e) => {
       if (!name || name.length > 80) throw Error('Enter a list name of up to 80 characters.');
       if (savedShoppingLists(state.entries).length >= 30)
         throw Error('You can keep up to 30 saved lists.');
-      const entries = shoppingItems(state).filter((item) => data.includeBought || !item.done);
+      const entries = currentShoppingItems().filter((item) => data.includeBought || !item.done);
       if (entries.length > 250) throw Error('A saved list can contain up to 250 items.');
       const items = shoppingSnapshotItems(entries);
       if (!items.length) throw Error('Add some items or include ticked-off items before saving.');
@@ -8919,7 +8989,7 @@ document.addEventListener('submit', async (e) => {
     }
     if(form.id==='meal-shopping-date-form'){
       const source=itemId,shopDay=data.date;
-      if(!validShoppingDate(source)||!validShoppingDate(shopDay)||section!=='calendar'||(source!==date&&mealShoppingDate(source)!==date)||!mealPlanner.dayShoppingRows(eventsFor(source)).length)throw Error('Choose a valid shopping day.');
+      if(!validShoppingDate(source)||!validShoppingDate(shopDay)||section!=='calendar'||(source!==date&&mealShoppingDate(source)!==date)||(!mealPlanner.dayShoppingRows(eventsFor(source),source).length&&!shoppingRecord(state,mealListId(source))))throw Error('Choose a valid shopping day.');
       const scope=KEY,submit=form.querySelector('[type=submit]');submit.disabled=true;
       if(!await saveNotebookPatch({[mealShoppingDateKey(source)]:shopDay,[mealShoppingHiddenKey(source)]:undefined})){
         if(submit.isConnected)submit.disabled=false;throw Error('Could not save the shopping day. Try again.');
@@ -8932,7 +9002,7 @@ document.addEventListener('submit', async (e) => {
       if (accountLocked || storageCorrupt || externalChange)
         throw Error('Reload or recover the notebook before editing Shopping List.');
       if (form.id === 'shopping-date-form') {
-        saveShoppingDate(data.date);
+        saveShoppingDate(data.date,itemId??currentShoppingId());
         return;
       }
       const stores = getShoppingStores();
@@ -8963,7 +9033,7 @@ document.addEventListener('submit', async (e) => {
     if (form.id === 'shopping-split-form') {
       if (accountLocked || storageCorrupt || externalChange)
         throw Error('Reload or recover the notebook before editing Shopping List.');
-      const item = shoppingItems(state).find((item) => item.id === itemId);
+      const item = currentShoppingItems().find((item) => item.id === itemId);
       if (!item || item.title !== form.dataset.original)
         throw Error('This item changed. Open it again to review the new wording.');
       const titles = data.items
@@ -9002,15 +9072,16 @@ document.addEventListener('submit', async (e) => {
           throw Error('Enter 1–50 items, up to 200 characters each.');
         shoppingFolds.add = true;
         shoppingDraft = { key: KEY, text: '' };
-        addToShoppingList(titles);
+        addToShoppingList(titles,"",currentShoppingId());
         save();
         render();
         document.querySelector('#shopping-add textarea')?.focus({ preventScroll: true });
       } else {
-        const item = shoppingItems(state).find((item) => item.id === itemId),
+        const item = currentShoppingItems().find((item) => item.id === itemId),
           title = data.title.trim();
         if (!item || !title) throw Error('Choose an item and enter a name.');
         item.title = title;
+        item.shoppingEdited=true;
         item.shoppingQuantity = data.quantity.trim();
         item.shoppingAisle = Object.hasOwn(shoppingAisles, data.aisle) ? data.aisle : '';
         save();
@@ -12479,6 +12550,7 @@ const mealPlanner = MealPlanner.createMealPlanner({
   esc,
   makeId: id,
   toast,
+  onOpenShoppingLists:()=>{openShoppingList(false,'',true);shoppingDirectory();},
   onShareIngredients: (title, items, options) => {
     const form=modal.open?modal.querySelector('#event-form'):null;
     if(form&&formDirty){
@@ -12498,10 +12570,46 @@ const mealPlanner = MealPlanner.createMealPlanner({
         formDirty=true;updateSaveStatus();
       },{once:true});
     }
-    getSharedNotes().openChecklist(title, items, {...options,day:form?.elements?.date?.value||options?.day||(section==='calendar'?date:shoppingDate())});
+    const sourceDay=form?.elements?.date?.value||options?.day;
+    if(validShoppingDate(sourceDay)&&options?.recipeId){
+      const original=eventsFor(sourceDay),events=original.filter(e=>!form?.dataset.id||e.id!==form.dataset.id);
+      if(form)events.push({id:form.dataset.id||'shopping-share-draft',mealPlannerRecipeId:options.recipeId,mealPlannerPortions:options.recipe?.portions});
+      const result=materializeMealList(state,sourceDay,mealPlanner.shoppingDataForDay(sourceDay,events),mealPlanner.shoppingLegacy().shoppingChecked||{},'Meals · '+formatDate(sourceDay,{weekday:'short',day:'numeric',month:'short'}));
+      if(!result.listId){toast('No ingredients available for this meal.');return;}
+      if(result.changed&&save({skipGoogleTaskSync:true})===false){toast('Could not confirm the shopping list save. Please reopen it.');return;}
+      const linkKey='shopping:share-link:'+result.listId,existing=state.entries[linkKey],scope=KEY;
+      if(existing){getSharedNotes().openShoppingShare(existing);return;}
+      const pending=listItems(state,result.listId).filter(x=>!x.done).map(x=>x.title+(x.shoppingQuantity?' · '+x.shoppingQuantity:''));
+      getSharedNotes().openChecklist(shoppingRecord(state,result.listId).title,pending,{coverPhoto:options.coverPhoto,day:shoppingDate(result.listId),recipes:form?[options.recipe]:mealPlanner.dayShoppingRecipes(original),onCreated:noteId=>{if(KEY===scope&&!accountLocked){state.entries[linkKey]=noteId;save({skipGoogleTaskSync:true});}}});
+      return;
+    }
+    getSharedNotes().openChecklist(title,items,{...options,day:sourceDay||(section==='calendar'?date:shoppingDate(''))});
   },
-  onShoppingIngredients: (titles, {coverPhoto=''}={}) => {
+  onShoppingIngredients: (titles, {coverPhoto='',day:sourceDay='',recipeId='',portions=0}={}) => {
     if(accountLocked||storageCorrupt||externalChange)return -1;
+    if(validShoppingDate(sourceDay)&&recipeId){
+      const before=state.tasks.length,form=modal.querySelector('#event-form'),sourceEvents=eventsFor(sourceDay).filter(e=>!form?.dataset.id||e.id!==form.dataset.id);
+      if(form||!sourceEvents.some(e=>e.mealPlannerRecipeId===recipeId)&&!mealPlanner.shoppingDays().includes(sourceDay)){
+        sourceEvents.push({id:form?.dataset.id||'shopping-draft-'+recipeId,mealPlannerRecipeId:recipeId,mealPlannerPortions:portions});
+      }
+      const result=materializeMealList(state,sourceDay,mealPlanner.shoppingDataForDay(sourceDay,sourceEvents),mealPlanner.shoppingLegacy().shoppingChecked||{},'Meals · '+formatDate(sourceDay,{weekday:'short',day:'numeric',month:'short'}));
+      if(!result.listId)return 0;
+      const coverKey=shoppingCoverKey+':'+result.listId,record=shoppingRecord(state,result.listId),addedCover=!!coverPhoto&&!Object.hasOwn(state.entries,coverKey)&&!record.shoppingCoverRecipeId;
+      if(addedCover)record.shoppingCoverRecipeId=recipeId;
+      const count=state.tasks.length-before;
+      if(result.changed||addedCover){
+        const expected=state.tasks.filter(t=>t.listId===result.listId&&!t.deleted&&!t.archived).map(t=>({id:t.id,quantity:t.shoppingQuantity})),scope=KEY,beforeGeneration=saveGeneration;
+        if(save({skipGoogleTaskSync:true})===false){
+          if(saveGeneration===beforeGeneration)return -1;
+          return mirrorQueue.then(async()=>{
+            if(KEY!==scope)return -1;
+            try{const committed=await readMirror(scope);return KEY===scope&&expected.every(x=>committed?.tasks?.some(t=>t.id===x.id&&t.shoppingQuantity===x.quantity&&!t.deleted&&!t.archived))&&(!addedCover||committed.settings?.taskLists?.some(l=>l.id===result.listId&&l.shoppingCoverRecipeId===recipeId))?Math.max(count,1):-1;}catch{return -1;}
+          });
+        }
+      }
+      return count;
+
+    }
     const key = (text) => text.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('en-GB');
     const seen = new Set(
       shoppingItems(state)
@@ -12520,7 +12628,7 @@ const mealPlanner = MealPlanner.createMealPlanner({
       const freshIds=state.tasks.filter(t=>!priorIds.has(t.id)).map(t=>t.id);
       // Do not replace an existing personal cover on the combined shopping list.
       const jpeg=existingCoverJpeg(coverPhoto);
-      if(jpeg&&!shoppingCoverPhoto())state.entries[shoppingCoverKey]=jpeg;
+      if(jpeg&&!state.entries[shoppingCoverKey])state.entries[shoppingCoverKey]=jpeg;
       const beforeGeneration=saveGeneration;
       if(save()===false){
         const key=KEY,generation=saveGeneration;
@@ -12593,7 +12701,7 @@ function getTravelPlanner() {
       google: Google,
       cloud: { Google, Dropbox, Box },
       // Load the PDF/OCR engine only when a booking document is selected.
-      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.543')).extractBookingDocument(...args),
+      extractor: async (...args) => (await import('./travel-extractor.js?v=0.4.544')).extractBookingDocument(...args),
       jumpToCalendar:target=>{date=target;section='calendar';view='day';closed=false;render();},
       openPacking:(formKey,packingView)=>{
         const record=plannerRecords().find(r=>r.key===formKey&&r.template.id==='pack-go'&&!r.archived);
@@ -12872,7 +12980,7 @@ const verdantOpen=()=>!closed && section==='goals' && plannerMode==='verdant';
 function loadVerdant(){
   if(verdantInstance||verdantLoading)return;
   verdantError='';
-  verdantLoading=import('./verdant.js?v=0.4.543').then(({createVerdant})=>{
+  verdantLoading=import('./verdant.js?v=0.4.544').then(({createVerdant})=>{
     verdantInstance=createVerdant({
       entries:()=>state.entries,
       saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
@@ -12904,7 +13012,7 @@ async function ensureDiary(){
   const active=()=>KEY===owner&&!accountLocked;
   const cloudActive=()=>active()&&!externalChange&&!storageCorrupt;
   const diaryMedia={connected:()=>cloudActive()&&Google.backupConnected(),store:file=>Google.uploadPrivateNoteAttachment(file,cloudActive),read:ref=>Google.downloadPrivateNoteAttachment(ref,cloudActive)};
-  diaryLoading=import('./diary-book.js?v=0.4.543').then(book=>{
+  diaryLoading=import('./diary-book.js?v=0.4.544').then(book=>{
     if(!active()||diaryOwner!==owner)throw Error('Notebook changed. Open your diary again.');
     diaryInstance=book.createBookDiary({scope:owner,active,remote:()=>active()?state.entries:{},savePatch:patch=>cloudActive()?saveNotebookPatch(patch,{},{mirrorFirst:true}):false,
       render,toast,openCalendar:openDiaryCalendar,media:diaryMedia,
@@ -12970,7 +13078,7 @@ function readingPendingAction(){
 function renderReadingRoom(){
  if(readingRoomInstance)return '<section class="reading-room" data-reading-room aria-label="Reading Room"></section>';
  if(!readingRoomLoading&&!readingRoomError){
-  const owner=KEY;readingRoomLoading=import('./reading-room.js?v=0.4.543').then(({createReadingRoom})=>{
+  const owner=KEY;readingRoomLoading=import('./reading-room.js?v=0.4.544').then(({createReadingRoom})=>{
    readingRoomInstance=createReadingRoom({scope:owner,events:()=>state.events,
     saveEvent:(event,old)=>saveReadingEvent(event,old),saveEvents:changes=>saveReadingEvents(changes),applyEvent:(event,old)=>saveReadingEvent(event,old,{localOnly:true}),
     openCalendar:day=>{date=day;section='calendar';view='day';closed=false;render();},
@@ -13024,7 +13132,7 @@ function renderMeditation(){
     return '<section class="meditation" data-meditation aria-label="Meditation"></section>';
   }
   if(!meditationLoading&&!meditationError){
-    meditationLoading=import('./meditation.js?v=0.4.543').then(({createMeditation})=>{
+    meditationLoading=import('./meditation.js?v=0.4.544').then(({createMeditation})=>{
       meditationInstance=createMeditation({scope:KEY,entries:()=>state.entries,
         saveEntries:changes=>saveNotebookPatch(changes,{},{mirrorFirst:true}),
         events:()=>state.events,toast,canEdit:()=>!accountLocked&&!externalChange&&!storageCorrupt,makeId:id,
@@ -13053,7 +13161,7 @@ function loadNightfall(){
   if(nightfallInstance)return Promise.resolve(nightfallInstance);
   if(nightfallLoading)return nightfallLoading;
   const owner=KEY;
-  nightfallLoading=import('./nightfall.js?v=0.4.543').then(({createNightfall})=>{
+  nightfallLoading=import('./nightfall.js?v=0.4.544').then(({createNightfall})=>{
     nightfallInstance=createNightfall({openTool:openNightfall,toast,scope:owner,
       canSync:()=>!!Accounts.user&&!accountLocked&&!externalChange&&!storageCorrupt,
       readRemote:()=>state.entries['note:nightfall:preferences']||null,

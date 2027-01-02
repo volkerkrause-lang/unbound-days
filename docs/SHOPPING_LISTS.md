@@ -1,0 +1,17 @@
+# Central Shopping Lists
+
+The private Shopping Lists screen uses existing notebook-only shopping tasks. The general Planning Tools list keeps its existing records. Named shopping lists and dated meal lists are identified by shoppingSource metadata and are not exposed as ordinary tasks or Google Tasks destinations. The Meal Planner tab and Calendar meal shopping shortcut open the same screen. A meal day's materialised list has a deterministic ID and ingredients are identified by normalised names and compatible units. Multiple meals on the same date combine quantities; unknown units or quantities are not guessed. User edits, archived/removal receipts, and completion marks survive reopening. Recipe changes can add new ingredients or adjust unedited quantities without resetting the completed state.
+
+## Migration and privacy
+- Old general lists, saved favourites, pantry records, recipe images, meal dates, and tick entries are retained.
+- Legacy Meal Planner manual items are imported once into the general list with their checked state. Legacy per-day ingredient ticks and aggregate checks initialise a materialised day list; if only part of a combined ingredient was ticked, it remains pending. The original legacy entries remain for recovery and never become a second live checklist.
+- Pantry matching is local and advisory: a match means the name appears in Pantry, not that enough stock is available. Exact normalised names, common plural variants and quantities are recognised. No automatic deletion. The explicit Remove Pantry items action confirms before archiving items and supports undo.
+- The same shopping screen handles categories, manual category corrections, saved shop aisle notes, checked/struck-through by default, hide completed, favourites, manual item entry, voice tick-off, share and calendar rescheduling. Each list's source and schedule are preserved. Recipe cover references avoid copying the same recipe image into every list.
+- Existing Shared Notes collaboration remains server-authoritative under existing participant permissions and version checks. A private list is not silently uploaded or disclosed: its explicitly shared collaborative version is linked from its Share action and available through the central Shared shopping lists directory and Day pin. Private Pantry or category preferences are not included in a shared note or guest link. Signed-in shared lists use common category, Pantry, voice, hide-completed and favourite helpers; guests can group, hide completed, and (with edit permission) tick by voice. Guests cannot access a private account's Pantry or favourites.
+- No schema migration or paid API is required. Live collaborative verification remains pending until the development authentication service is restored; do not infer it from a mock.
+
+## Checks
+- tests/shopping-lists.test.mjs: migration receipts, idempotence, compatible quantities, existing ticks, per-date isolation, manual edits, Pantry and favourites.
+- scripts/central-shopping-smoke.mjs: mobile, iPad and desktop; both actual entry points, Pantry editing, confirmed removal, named lists, favourite selection, schedule, persistent ticks, category override.
+- scripts/calendar-meal-editor-smoke.mjs: existing meal scheduling, IndexedDB fallback, photo reference, day list and rescheduling.
+- scripts/meal-shared-shopping-smoke.mjs and scripts/shared-shopping-guest-smoke.mjs: synthetic RPC model only; signed-in sharing, versioned checks, guest edit/view permissions, private Pantry removal, favourite selection and no guest pantry exposure.

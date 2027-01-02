@@ -52,17 +52,17 @@ for(const [name,width,height,touch] of [['desktop',1440,1000,false],['ipad-portr
   assert.equal(await page.locator('#day-agenda-content [data-edit-event]').filter({hasText:'Lentil stew'}).count(),0,'the meal appears only in Plan a meal on the Day page');
   const after=await read();assert.equal(after.events.filter(e=>e.mealPlannerRecipeId==='lentils').length,1);assert.equal(after.events.find(e=>e.mealPlannerRecipeId==='lentils').mealPlannerPortions,3);
   await page.getByRole('button',{name:'Meal shopping list',exact:true}).click();
-  const list=page.locator('.mp-day-shopping');
+  const list=page.locator('.shopping-sheet');
   await list.waitFor();
-  for(const [key,label,count] of [['produce','Fruit & veg',2],['chilled','Dairy & chilled',2],['confectionery','Confectionery & snacks',1],['pantry','Cupboard',2]]){
-    const group=list.locator('[data-aisle='+key+']');assert.equal(await group.locator('h3').textContent(),label);assert.equal(await group.locator('input').count(),count);
+  for(const [key,label,count] of [['produce','Fruit & vegetables',2],['chilled','Dairy & eggs',2],['confectionery','Confectionery & sweets',1],['pantry','Cupboard',2]]){
+    const group=list.locator('[data-shopping-aisle='+key+']');assert.match(await group.locator('h3').innerText(),new RegExp(label));assert.equal(await group.locator('input').count(),count);
   }
-  await list.locator('[data-aisle=chilled] input').first().check();
-  await page.waitForFunction(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(([k,v])=>k.startsWith('meal-shopping:')&&v==='true'));
-  await page.locator('#modal .modal-head [data-action=close-modal]').click();
+  await list.locator('[data-shopping-aisle=chilled] input').first().check();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.some(t=>t.listId==='shopping-meal-2026-12-25'&&t.done));
+  await list.getByRole('button',{name:'Back to Today'}).click();
   await page.getByRole('button',{name:'Meal shopping list',exact:true}).click();
-  assert.ok(await list.locator('[data-aisle=chilled] input').first().isChecked(),'day checklist keeps ticks across reopening');
-  await page.locator('#modal .modal-head [data-action=close-modal]').click();
+  assert.ok(await list.locator('[data-shopping-aisle=chilled] input').first().isChecked(),'day checklist keeps ticks across reopening');
+  await list.getByRole('button',{name:'Back to Today'}).click();
   await row.click();await form.waitFor();assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');await page.locator('#modal .modal-head [data-action=close-modal]').click();await form.waitFor({state:'hidden'});
   await page.locator('.day-agenda-header').getByText('On the agenda',{exact:true}).click();assert.equal(await page.locator('#day-agenda-content').isVisible(),false);assert.ok(await meal.isVisible());
   await page.locator('.day-agenda-header').getByText('On the agenda',{exact:true}).click();await page.locator('[data-day-schedule-mode=timeline]').click();await page.locator('.day-timeline').waitFor();assert.ok(await meal.isVisible());assert.equal(await page.locator('#day-agenda-content').getByText('Lentil stew',{exact:true}).count(),0);

@@ -1,4 +1,4 @@
-import {reminderInstant,addDays} from './calendar.js?v=0.4.543';
+import {reminderInstant,addDays} from './calendar.js?v=0.4.544';
 const DAY_KEYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'');
 const limit=(value,max)=>Math.max(1,Math.min(max,Math.trunc(Number(value)||1)));

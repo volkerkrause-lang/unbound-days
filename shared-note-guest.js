@@ -1,8 +1,11 @@
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.543';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.543';
-import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.543';
-import {accountConfig} from './account-config.js?v=0.4.543';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.543';
+import {groupShoppingItems,shoppingAisles} from './tasks.js?v=0.4.544';
+import {isShoppingListTitle,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.544';
+import {matchShoppingVoice} from './shopping-voice.js?v=0.4.544';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.544';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.544';
+import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.544';
+import {accountConfig} from './account-config.js?v=0.4.544';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.544';
 
 const token=location.hash.slice(1);
 const by=id=>document.getElementById(id);
@@ -15,7 +18,7 @@ let signature='', busy=false, loading=false, halted=false, coverRevision=null, l
 const originalCover=by('guest-cover');
 originalCover.outerHTML=coverDisplayMarkup(originalCover.outerHTML);
 const cover=by('guest-cover');
-let current=null,history=null,historyTimer;
+let current=null,history=null,historyTimer,guestHideDone=false,guestAisles={},guestMic=null;
 const historyHost=by('guest-history');historyHost.innerHTML=historyButtons('data-guest-history');
 function refreshHistory(){
  clearTimeout(historyTimer);
@@ -29,7 +32,7 @@ page.addEventListener('click',e=>{
  void write(...history.action,b,null,direction);
 });
 const msg=(value,quiet=false)=>{status.toggleAttribute('data-history-status',quiet);status.textContent=value;refreshHistory();};
-const denied=()=>{halted=true;clearSharedPhotoCache();page.hidden=true;cover.hidden=true;cover.removeAttribute('src');list.replaceChildren();form.reset();by('guest-title').textContent='';by('guest-subtitle').textContent='';msg('This link is no longer available. Ask the person who shared the note for a new link.');};
+const denied=()=>{stopGuestMic();halted=true;clearSharedPhotoCache();page.hidden=true;cover.hidden=true;cover.removeAttribute('src');list.replaceChildren();form.reset();by('guest-title').textContent='';by('guest-subtitle').textContent='';msg('This link is no longer available. Ask the person who shared the note for a new link.');};
 async function api(a,p={}){
  const isCover=a==='cover';
  const r=await fetch(new URL('/rest/v1/rpc/'+(isCover?'unbound_shared_cover':'unbound_shared_guest_items'),accountConfig.supabaseUrl), {
@@ -107,6 +110,26 @@ function makeChecklistTools(n,parent='',title=''){
  }
  return tools;
 }
+function stopGuestMic(){const m=guestMic;guestMic=null;if(m)try{m.abort();}catch{}const b=page.querySelector('[data-guest-shopping-voice]');if(b)b.textContent='Voice tick-off';}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopGuestMic();});
+function guestVoice(control){
+ if(guestMic){stopGuestMic();return;}
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){msg('Voice tick-off is unavailable. Use the checkboxes.');return;}
+ const m=new R();guestMic=m;m.lang='en-GB';m.continuous=true;m.interimResults=false;const seen=new Set();control.textContent='Stop listening';
+ m.onresult=e=>{if(guestMic!==m||halted||current?.access!=='edit'){stopGuestMic();return;}if(busy||loading)return;
+  for(let i=e.resultIndex||0;i<e.results.length;i++){
+   if(!e.results[i].isFinal||seen.has(i))continue;seen.add(i);
+   const phrase=e.results[i][0]?.transcript||'';if(/^stop listening[.!]?$/iu.test(phrase.trim())){stopGuestMic();return;}
+   const pending=current.entries.filter(x=>x.kind==='check'&&!current.parents?.[x.id]&&!x.done),matched=matchShoppingVoice(phrase,shoppingVoiceCandidates(pending));
+   if(!matched.ids.length){msg('No exact match. Try again.');continue;}
+   const ids=new Set(matched.ids),changes=pending.filter(x=>ids.has(x.id)).map(x=>({entry:x.id,version:x.version,done:true}));
+   void write('tick_batch',{parent:'',changes});break;
+  }
+ };
+ m.onerror=()=>{stopGuestMic();msg('Microphone unavailable. Use the checkboxes.');};m.onend=()=>{if(guestMic===m)stopGuestMic();};
+ try{m.start();}catch{stopGuestMic();msg('Could not start microphone.');}
+}
 function render(n){
  const key=JSON.stringify(n);
  if(key===signature&&!page.hidden)return;
@@ -117,11 +140,14 @@ function render(n){
  by('guest-access').textContent=n.access==='edit'?'Changes save to this note':'View only';
  refreshHistory();
  const progress=by('guest-checklist');progress.replaceChildren(makeChecklistTools(n));
+ const shopping=isShoppingListTitle(n.title);
+ if(shopping){const tools=el('div',null,'shared-shopping-tools'),label=el('label','Hide completed items'),hide=el('input');hide.type='checkbox';hide.checked=guestHideDone;label.prepend(hide);hide.onchange=()=>{guestHideDone=hide.checked;signature='';render(n);};tools.append(label);if(n.access==='edit'){const b=button(guestMic?'Stop listening':'Voice tick-off',()=>guestVoice(b));b.dataset.guestShoppingVoice='';tools.append(b);}progress.append(tools);}
+
  form.hidden=n.access!=='edit';
  by('guest-add').hidden=n.access!=='edit';
  if(!n.entries.length)by('guest-add').open=true;
  list.classList.toggle('shared-wish-grid',n.mode==='wish');
- const previous=new Map([...list.children].filter(row=>row.dataset.key).map(row=>[row.dataset.key,row]));
+ const previous=new Map([...list.querySelectorAll('[data-key]')].filter(row=>row.dataset.key).map(row=>[row.dataset.key,row]));
  function renderItem(item,child=false){
   const kids=child?[]:n.entries.filter(e=>n.parents?.[e.id]===item.id);
   const key=JSON.stringify([item,n.access,kids]);
@@ -173,7 +199,19 @@ function render(n){
   }
   return row;
  }
- list.replaceChildren(...n.entries.filter(e=>!n.parents?.[e.id]).map(x=>renderItem(x)));
+ if(shopping){
+   const roots=n.entries.filter(e=>!n.parents?.[e.id]),checks=roots.filter(e=>e.kind==='check'&&!e.block),other=roots.filter(e=>!checks.includes(e));
+   const grouped=groupShoppingItems(checks.filter(e=>!guestHideDone||!e.done).map(e=>({...e,title:e.body,shoppingAisle:guestAisles[e.id]})));
+   list.replaceChildren(...grouped.map(g=>{
+    const group=el('li',null,'shared-shopping-aisle'),rows=el('ul');group.append(el('h3',g.label),rows);
+    for(const entry of g.items){const row=renderItem(checks.find(x=>x.id===entry.id));if(n.access==='edit'&&!row.querySelector('[data-guest-category]')){
+      const fold=el('details',null,'shared-shopping-category'),select=el('select');select.dataset.guestCategory='';const auto=el('option','Suggest automatically');auto.value='';select.append(auto);
+      for(const [key,label] of Object.entries(shoppingAisles)){const option=el('option',label);option.value=key;select.append(option);}
+      select.value=guestAisles[entry.id]||'';select.onchange=()=>{guestAisles[entry.id]=select.value;signature='';render(n);};fold.append(el('summary','Category'),select);row.append(fold);
+    }rows.append(row);}return group;
+   }),...other.map(x=>renderItem(x)));
+ }else list.replaceChildren(...n.entries.filter(e=>!n.parents?.[e.id]).map(x=>renderItem(x)));
+
  if(!n.entries.length)list.append(el('li','Nothing has been added yet.','shared-empty'));
  page.hidden=false;
  bindSharedPhotoPreviews(list,entry=>api('photo',{entry}));
@@ -212,7 +250,7 @@ async function write(a,p,b,done,replay=''){
    return;
   }
   if(a==='tick_batch'){
-   const result=await applyChecklistBatch(p.changes,change=>api('tick',change),()=>!halted);
+   const result=await applyChecklistBatch(p.changes,change=>api('tick',change),()=>!halted&&current?.access==='edit');
    if(result.restore.length)history=historyRecord(['tick_batch',{changes:result.restore,parent:p.parent}],replay,listScope);
    await refresh();
    if(!halted)msg(checklistBatchMessage(result,replay),Boolean(replay)&&!result.failed);

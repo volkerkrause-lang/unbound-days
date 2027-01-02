@@ -72,10 +72,10 @@ try{
  await options.click();
  await by('Add shop').click();
  await page.getByLabel('Shop or branch name').fill('My test branch');
- await page.getByLabel('Dairy & chilled',{exact:true}).fill('2');
+ await page.getByLabel('Dairy & eggs',{exact:true}).fill('2');
  await page.getByLabel('Bakery',{exact:true}).fill('6');
  await by('Save shop layout').click();
- assert.deepEqual(await shop.locator('[data-shopping-aisle] h3').allTextContents(),['Aisle 2 Dairy & chilled 1','Aisle 6 Bakery 1','Fruit & veg 0','Meat & fish 1']);
+ assert.deepEqual(await shop.locator('[data-shopping-aisle] h3').allTextContents(),['Aisle 2 Dairy & eggs 1','Aisle 6 Bakery 1','Fruit & vegetables 0','Meat & fish 1']);
  await options.click();
  await by('Schedule a day').click();
  const target=addDays(dateKey(new Date()),2);
@@ -155,10 +155,10 @@ try{
  const savedKey=Object.keys((await state()).entries).find(key=>key.startsWith('shopping:saved:'));
  assert.ok(savedKey);
  await page.goto(new URL('?shopping=1',url).href);await shop.waitFor();
- await options.click();await by('Saved lists').click();
+ await options.click();await by('Shop from favourites').click();
  await by('Use Weekend groceries').click();
  assert.equal((await state()).tasks.filter(t=>t.title==='Milk'&&!t.done).length,1);
- await options.click();await by('Saved lists').click();await by('Use Weekend groceries').click();
+ await options.click();await by('Shop from favourites').click();await by('Use Weekend groceries').click();
  assert.equal((await state()).tasks.filter(t=>t.title==='Milk'&&!t.done).length,1,'reuse avoids a second unchecked entry');
  await options.click();await by('Schedule a day').click();
  await page.getByLabel('Shopping day',{exact:true}).fill(target);
@@ -170,7 +170,7 @@ try{
  await by('Copy items to buy').click();
  assert.match(await page.evaluate(()=>window.fixtureCopiedList),/Milk/u);
  if(!await page.locator('.shopping-options').evaluate(el=>el.open))await options.click();
- await by('Saved lists').click();
+ await by('Shop from favourites').click();
  const beforeRemoveSaved=(await state()).tasks;
  await by('Delete saved list Weekend groceries').click();
  await by('Delete saved list').click();

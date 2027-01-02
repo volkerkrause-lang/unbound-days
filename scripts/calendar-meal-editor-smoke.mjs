@@ -71,7 +71,7 @@ try{
   assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
   assert.equal(await form.locator('[data-meal-picker-title]').textContent(),'Lentil stew');
   assert.ok(await form.locator('[data-meal-preview-fold]').evaluate(el=>el.open),'selected recipe opens automatically');
-  for(const [helpId,copy] of [['recipe-shopping-add',/main Shopping List/],['recipe-shopping-share',/this meal only/]]){
+  for(const [helpId,copy] of [['recipe-shopping-add',/Shopping Lists/],['recipe-shopping-share',/tickable shopping list/]]){
    await form.locator('[data-feature-help='+helpId+']').click();
    const help=page.locator('.feature-help-panel');await help.waitFor();assert.match(await help.innerText(),copy);
    await help.getByRole('button',{name:'Close explanation'}).click();await help.waitFor({state:'detached'});
@@ -87,12 +87,12 @@ try{
    await page.evaluate(()=>{window.originalStorageSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(this===localStorage&&key==='unbound-days-v1')throw new DOMException('fixture quota','QuotaExceededError');return window.originalStorageSet.call(this,key,value)};});
    await form.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
    await form.getByRole('button',{name:'✓ Saved to Shopping List',exact:true}).waitFor();
-   const durable=await page.evaluate(async()=>{const {readMirror}=await import('./storage.js');const s=await readMirror('unbound-days-v1');return {tasks:s.tasks.map(t=>t.title),photo:s.entries['shopping:cover-photo:v1']};});
-   assert.ok(durable.tasks.includes('400 g lentils'));assert.match(durable.photo,/^\/9j\//);
+   const durable=await page.evaluate(async()=>{const {readMirror}=await import('./storage.js');const s=await readMirror('unbound-days-v1');return {tasks:s.tasks.map(t=>[t.title,t.shoppingQuantity,t.listId]),photo:JSON.parse(s.entries['meal-planner:data']).recipes.find(r=>r.id==='lentils').image,reference:s.settings.taskLists.find(l=>l.shoppingSource==='meal')?.shoppingCoverRecipeId};});
+   assert.ok(durable.tasks.some(([title,quantity,listId])=>title==='lentils'&&quantity==='400 g'&&listId.startsWith('shopping-meal-')));assert.match(durable.photo,/^data:image\/jpeg;base64,\/9j\//);assert.equal(durable.reference,'lentils');
    await page.evaluate(()=>{Storage.prototype.setItem=window.originalStorageSet;});
   }else{
    await form.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).entries['shopping:cover-photo:v1']?.startsWith('/9j/'));
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).settings.taskLists.some(l=>l.shoppingSource==='meal'&&l.shoppingCoverRecipeId==='lentils'));
   }
   await form.getByRole('button',{name:'Save meal',exact:true}).click();
   await form.waitFor({state:'hidden'});
@@ -124,21 +124,24 @@ try{
   assert.ok(shoppingGeometry.actionWidths.every(w=>w>=44),JSON.stringify(shoppingGeometry));
 
   await shop.click();
-  await modal.getByRole('img',{name:'Meal shopping list cover',exact:true}).waitFor();
-  const lentils=modal.getByRole('checkbox',{name:'400 g lentils',exact:true});
-  assert.equal(await modal.getByRole('checkbox').count(),2,'pantry salt is excluded');
+  const list=page.locator('.shopping-sheet');
+  await list.getByRole('img',{name:'Shopping list cover',exact:true}).waitFor();
+  const lentils=list.getByRole('checkbox',{name:'lentils · 400 g',exact:true});
+  assert.equal(await list.locator('.shopping-to-buy input[type=checkbox]').count(),3,'Pantry salt stays on the list');
+  assert.ok(await list.locator('.shopping-item').filter({hasText:'salt'}).getByText('In Pantry').isVisible());
   await lentils.check();
-  await page.waitForFunction(()=>Object.entries(JSON.parse(localStorage.getItem('unbound-days-v1')).entries).some(([k,v])=>k.startsWith('meal-shopping:')&&v==='true'));
-  await modal.getByRole('button',{name:'Close',exact:true}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('unbound-days-v1')).tasks.some(t=>t.shoppingOriginKey&&t.done));
+  await list.getByRole('button',{name:'Back to Calendar'}).click();
   assert.ok(linked.mealPlannerId);
   assert.equal(JSON.parse(before.entries['meal-planner:data']).meals.length,1);
   assert.match(JSON.parse(before.entries['meal-planner:data']).recipes.find(r=>r.id==='lentils').image,/^data:image\/jpeg;base64,/);
   await page.reload();await openDay();await page.locator('[data-action="next"]').click();
   await shop.click();
   assert.ok(await lentils.isChecked(),'the shopping tick persists after reload');
-  await modal.getByRole('button',{name:'Share shopping list',exact:true}).click();
+  await list.getByRole('button',{name:'Share list',exact:true}).click();
   await modal.getByText('Sign in to Ringbound first to create a shared checklist.').waitFor();
   await modal.getByRole('button',{name:'Close',exact:true}).click();
+  await list.getByRole('button',{name:'Back to Calendar'}).click();
   await page.locator('[data-action="next"]').click();
   assert.equal(await shop.count(),0,'no list on a date without meals');
   await page.locator('[data-action="prev"]').click();
@@ -167,8 +170,8 @@ try{
   assert.equal(storedMeal.portions,3);
   assert.equal(storedMeal.eventId,linked.mealPlannerId);
   await shop.click();
-  assert.ok(await modal.getByRole('checkbox',{name:'300 g lentils',exact:true}).isVisible(),'edited portions update the shopping list');
-  await modal.getByRole('button',{name:'Close',exact:true}).click();
+  assert.ok(await list.getByRole('checkbox',{name:'lentils · 300 g',exact:true}).isVisible(),'edited portions update the shopping list');
+  await list.getByRole('button',{name:'Back to Calendar'}).click();
   await meal.click();
   await form.locator('[data-meal-pick-recipe=lentils]').click();
   await fields.getByLabel('Meal type').selectOption('Breakfast');
@@ -186,19 +189,21 @@ try{
   assert.ok(meals.every(x=>x.date===tomorrow));
   assert.equal(await page.locator('.day-planned-meal').count(),3);
   assert.deepEqual(await page.locator('.day-planned-meal-slot').allTextContents(),['Breakfast','Lunch · 12:30','Dinner']);
-  await shop.click();const boxes=modal.locator('.mp-day-shopping input[type=checkbox]');
-  assert.ok(await boxes.count()>0);const tickedValue=await boxes.first().getAttribute('value');await boxes.first().check();
-  await page.waitForFunction(()=>!document.querySelector('.mp-day-shopping input:disabled'));
-  await modal.getByRole('button',{name:'Move meal shopping to another date'}).click();
-  const move=modal.locator('#meal-shopping-date-form');await move.waitFor();
+  await shop.click();const boxes=list.locator('.shopping-to-buy input[type=checkbox]');
+  assert.ok(await boxes.count()>0);const tickedValue=await boxes.first().getAttribute('data-shopping-check');await boxes.first().check();
+  await list.locator('.shopping-options summary').click();await list.getByRole('button',{name:'Schedule a day'}).click();
+  const move=modal.locator('#shopping-date-form');await move.waitFor();
   const today=await page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
   await move.locator('[name=date]').fill(today);await move.getByRole('button',{name:'Save shopping day'}).click();await move.waitFor({state:'hidden'});
-  assert.equal(await shop.count(),0);assert.equal(await page.locator('.day-planned-meal').count(),3);assert.equal(await page.locator('.day-meal-shopping-schedule').count(),1);
-  await page.locator('[data-action=prev]').click();assert.equal(await shop.count(),1);assert.equal(await page.locator('.day-planned-meal').count(),0);
-  await shop.click();assert.ok(await modal.locator('.mp-day-shopping input[type=checkbox]').evaluateAll((els,v)=>els.some(x=>x.value===v&&x.checked),tickedValue));
-  await modal.getByRole('button',{name:'Move meal shopping to another date'}).click();await move.waitFor();
+  await list.getByRole('button',{name:'Back to Today'}).click();
+  assert.equal(await shop.count(),1);assert.equal(await page.locator('.day-planned-meal').count(),0);
+  await page.locator('[data-action=next]').click();assert.equal(await shop.count(),0);assert.equal(await page.locator('.day-planned-meal').count(),3);assert.equal(await page.locator('.day-meal-shopping-schedule').count(),1);
+  await page.locator('[data-action=prev]').click();await shop.click();
+  assert.ok(await list.locator('.shopping-to-buy input[type=checkbox]').evaluateAll((els,v)=>els.some(x=>x.dataset.shoppingCheck===v&&x.checked),tickedValue));
+  await list.locator('.shopping-options summary').click();await list.getByRole('button',{name:'Schedule a day'}).click();await move.waitFor();
   await move.locator('[name=date]').fill(tomorrow);await move.getByRole('button',{name:'Save shopping day'}).click();await move.waitFor({state:'hidden'});
-  assert.equal(await shop.count(),0);await page.locator('[data-action=next]').click();assert.equal(await shop.count(),1);assert.equal(await page.locator('.day-planned-meal').count(),3);
+  await list.getByRole('button',{name:'Back to Calendar'}).click();
+  assert.equal(await shop.count(),1);assert.equal(await page.locator('.day-planned-meal').count(),3);
   const moved=await data();assert.deepEqual(moved.events.filter(x=>x.mealPlannerRecipeId),meals);assert.equal(moved.entries['meal-shopping-date:'+tomorrow],tomorrow);
 
   await meal.click();await form.locator('[data-meal-pick-recipe=lentils]').click();await fields.getByLabel('Meal type').selectOption('Dessert');await form.getByRole('button',{name:'Save meal',exact:true}).click();await form.waitFor({state:'hidden'});

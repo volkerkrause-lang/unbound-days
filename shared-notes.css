@@ -377,3 +377,15 @@
 .shared-include-recipe input{accent-color:#456e48;width:18px;height:18px;flex:none}
 
 .shared-guest-brand{display:flex;align-items:center;gap:.25em}.shared-guest-brand svg{flex:none;color:#193b35}
+.shared-shopping-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:6px 0 10px}
+.shared-shopping-tools>small{flex-basis:100%;color:#737b6d}
+.shared-shopping-tools button{min-height:38px;border:1px solid #ccd9c5;background:#eef4e9;color:#375540;border-radius:7px;padding:6px 10px}
+.shared-shopping-tools details{flex-basis:100%}
+.shared-shopping-tools label{display:flex;align-items:center;gap:6px}
+.shared-shopping-tools input[type=checkbox]{width:18px}
+.shared-shopping-aisle{list-style:none;margin:6px 0;min-width:0}
+.shared-shopping-aisle>h3{font-size:.85rem;color:#47664e;margin:0 0 4px;border-left:3px solid #6f8b64;padding-left:7px}
+.shared-shopping-aisle>ul{margin:0;padding:0;list-style:none}
+.shared-shopping-category{font-size:.72rem;padding:2px 8px;color:#657560}
+.shared-shopping-category select{max-width:100%}
+.shared-shopping-aisle .shopping-pantry-tag{margin:0 8px 3px}

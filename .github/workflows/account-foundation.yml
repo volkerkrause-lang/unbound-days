@@ -136,7 +136,9 @@ jobs:
           run_check "Day meal section" npm run test:browser:day-meals
           run_check "Shopping aisle grouping and manual overrides" node scripts/quick-shopping-smoke.mjs
           run_check "Shopping voice tick-off and saved shop aisle order" node scripts/shopping-trip-smoke.mjs
-          run_check "Meal Planner aisle grouping and sharing" node scripts/meal-shared-shopping-smoke.mjs
+          run_check "Meal Planner and shared shopping list features" node scripts/meal-shared-shopping-smoke.mjs
+          run_check "Central Shopping Lists and Pantry" node scripts/central-shopping-smoke.mjs
+          run_check "Shared guest shopping permissions" node scripts/shared-shopping-guest-smoke.mjs
           run_check "Full-page recipe and cooking guide" node scripts/fullpage-cooking-smoke.mjs
           run_check "Private cookbook sync" node scripts/cookbook-cloud-smoke.mjs
           run_check "Private cookbook recovery during account outage" node scripts/cookbook-account-outage-smoke.mjs
