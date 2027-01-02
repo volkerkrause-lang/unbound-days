@@ -1,8 +1,8 @@
-import {isCentralShoppingTask} from './tasks.js?v=0.4.544';
-import {featureHelpIcon} from './feature-help.js?v=0.4.544';
-import {lists,colours,filterTasks,moveList,duplicateTask,notebookTaskRecovery,shoppingListName,capturedShoppingLists,defaultGoogleListId,taskInNotebookList,setTaskDone,taskCompletionSnapshot,restoreTaskCompletion,taskHiddenByPriority} from './tasks.js?v=0.4.544';
-import {needsHiddenTaskReview,listKey} from './google-tasks.js?v=0.4.544';
-import {sameNotebookValue} from './sync.js?v=0.4.544';
+import {isCentralShoppingTask} from './tasks.js?v=0.4.545';
+import {featureHelpIcon} from './feature-help.js?v=0.4.545';
+import {lists,colours,filterTasks,moveList,duplicateTask,notebookTaskRecovery,shoppingListName,capturedShoppingLists,defaultGoogleListId,taskInNotebookList,setTaskDone,taskCompletionSnapshot,restoreTaskCompletion,taskHiddenByPriority} from './tasks.js?v=0.4.545';
+import {needsHiddenTaskReview,listKey} from './google-tasks.js?v=0.4.545';
+import {sameNotebookValue} from './sync.js?v=0.4.545';
 export function createTaskView({getState,save,render,esc,today,addDays,openModal,closeModal,taskForm,tools,toast,connection=()=>'Reconnect Google in Settings',syncTasks,recheckHidden=undefined,identity=()=>'',device=()=>'',notebookIdentity=()=>getState(),blocked=()=>false}){
  let selected=new Set(),selectionMode=false,reorder=false,showArchived=false,undo=null,listDeleteUndo=null,listDeleteTimer=null,mobileActionsOpen=false,individualReview=null,press,dragId,dragX,scrollTimer,touchTarget,stripScroll=0,swipe=null,swipeOpenId=null,archivedUndo=null,completionUndo=null,completionBusy=new Set(),completionTimer=null,completionPulse=null,completionPulseTimer=null;
  const reviewBatch=20;let reviewLimit=reviewBatch,reviewQuery='',reviewChecking=false,reviewReport='';

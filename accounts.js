@@ -1,7 +1,7 @@
-import {accountConfig} from './account-config.js?v=0.4.544';
-import {createBoundNotebookFetch} from './notebook-transport.js?v=0.4.544';
-import {deviceAccountDeleted} from './account-device-cleanup.js?v=0.4.544';
-import {authStorage,googleLoginOptions,googleIdentityLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage,initialNotebookSession} from './google-session.js?v=0.4.544';
+import {accountConfig} from './account-config.js?v=0.4.545';
+import {createBoundNotebookFetch} from './notebook-transport.js?v=0.4.545';
+import {deviceAccountDeleted} from './account-device-cleanup.js?v=0.4.545';
+import {authStorage,googleLoginOptions,googleIdentityLoginOptions,createQuotaSafeAuthFetch,localUserAfterAuthOutage,initialNotebookSession} from './google-session.js?v=0.4.545';
 let providerCredentials=null,providerAccount='';
 const identityOnlyKey='ringbound-google-identity-signup-v1';
 function clearIdentityOnly(){try{sessionStorage.removeItem(identityOnlyKey);}catch{}}
@@ -19,7 +19,7 @@ let sdkError='';
 export let localOnlyAuth=false;
 if(configured){
  try{
- const {createClient}=await import('./supabase-client.js?v=0.4.544');
+ const {createClient}=await import('./supabase-client.js?v=0.4.545');
  const key='sb-'+new URL(accountConfig.supabaseUrl).hostname.split('.')[0]+'-auth-token';
  const readExisting=()=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
  const before=readExisting();

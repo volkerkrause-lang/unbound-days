@@ -6,7 +6,7 @@ const source=`<!doctype html><meta name="viewport" content="width=device-width,i
 <script type="module">
 import {createMealPlanner,parseRecipeIngredient} from '/meal-planner.js';
 import {createSharedNotes} from '/shared-notes.js';
-const modal=document.querySelector('#modal'),notes=new Map(),calls=[];
+const modal=document.querySelector('#modal'),notes=new Map(),calls=[];let nextItem=0;
 window.fixture={notes,calls,prefs:{}};
 window.SpeechRecognition=class{constructor(){window.fixture.mic=this;}start(){}abort(){this.aborted=true;}};
 Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
@@ -21,7 +21,7 @@ const accounts={user:{id:'fixture'},client:{async rpc(name,{a,p}){
  if(a==='read')return {data:structuredClone(n)};
  if(a==='pin'){n.mode=p.mode;n.day=p.day;return {data:{id:p.id}};}
  if(a==='details')return {data:{mode:'note',blocks:{},parents:{}}};
- if(a==='add'){n.entries.push({id:'item'+(n.entries.length+1),kind:p.kind,body:p.body,done:false,version:1});return {data:{id:p.id}};}
+ if(a==='add'){n.entries.push({id:'item'+(++nextItem),kind:p.kind,body:p.body,done:false,version:1});return {data:{id:p.id}};}
  if(a==='delete_entry'){const idx=n.entries.findIndex(x=>x.id===p.entry&&x.version===p.version);if(idx<0)return {error:{message:'conflict'}};n.entries.splice(idx,1);return {data:{id:p.id,receipt:'receipt1'}};}
  if(a==='tick'){const e=n.entries.find(x=>x.id===p.entry);if(e.version!==p.version)return {error:{message:'conflict'}};e.done=p.done;e.version++;return {data:{id:p.id}};}
  if(a==='status')return {data:{}};
@@ -110,6 +110,14 @@ try{for(const [width,height] of [[320,690],[390,844],[820,1180],[1180,820],[1366
  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Add selected to shared list'}).click();
  await page.waitForFunction(()=>window.fixture.notes.get('note1').entries.some(x=>x.body==='Rice'));
  assert.ok(await page.evaluate(()=>!window.fixture.notes.get('note1').entries.some(x=>x.body==='Milk')));
+ await page.locator('.shared-check-card').getByText('Rice',{exact:true}).waitFor();
+ await page.waitForFunction(()=>!document.querySelector('[data-shared-add-favourite] button[type=submit]')?.disabled);
+ const clear=page.locator('[data-s-note=clearList][data-parent=""]');
+ page.once('dialog',async dialog=>{assert.match(dialog.message(),/Clear the whole shopping list/);await dialog.dismiss();});
+ await clear.click();assert.equal(await page.evaluate(()=>window.fixture.notes.get('note1').entries.filter(x=>x.kind==='check').length),3);
+ page.once('dialog',async dialog=>{assert.match(dialog.message(),/Everyone with access/);await dialog.accept();});
+ await clear.click();await page.waitForFunction(()=>window.fixture.notes.get('note1').entries.every(x=>x.kind!=='check'));
+
  await page.evaluate(()=>document.querySelector('#modal').close());
  await page.locator('[data-mp-recipe-category]').selectOption('Dinner');
  await page.getByRole('button',{name:'Back to Meal Planner'}).click();

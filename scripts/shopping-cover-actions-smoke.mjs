@@ -31,6 +31,7 @@ try{
   assert.equal(await camera.getAttribute('capture'),'environment');
   await modal.getByLabel('Choose photo or file',{exact:true}).setInputFiles({name:'cover.png',mimeType:'image/png',buffer:photo});
   await cover.waitFor();
+  const [binRect,coverRect]=await Promise.all([shop.locator('.shopping-heading [data-shopping-clear-list]').boundingBox(),cover.boundingBox()]);assert.ok(binRect.y+binRect.height<=coverRect.y+1&&binRect.width>=44&&binRect.height>=44,'clear bin is above cover, reachable on small screen');
   assert.match(await cover.getAttribute('src'),/^data:image\/jpeg;base64,/);
   await page.goto(url.href,{waitUntil:'domcontentloaded'});await cover.waitFor();
   assert.equal(await shop.locator('.shopping-add').isVisible(),false);

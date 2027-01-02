@@ -54,6 +54,16 @@ try{for(const [width,height] of [[390,844],[834,1194],[1440,1000]]){
  await page.getByRole('button',{name:'Shopping Lists',exact:true}).click();await page.locator('[data-shopping-select="shopping-meal-2027-01-02"]').click();
  assert.ok(await list.getByRole('checkbox',{name:'Tea',exact:true}).isVisible());
  assert.equal(await flour.count(),0);assert.equal((await state()).settings.taskLists.filter(x=>x.id==='shopping-meal-2027-01-02').length,1);
+ const bin=list.locator('.shopping-heading').getByRole('button',{name:'Clear list',exact:true});
+ await bin.click();await page.getByText('Clear the whole shopping list?',{exact:true}).waitFor();await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.ok(await list.getByRole('checkbox',{name:'Tea',exact:true}).isVisible());
+ await bin.click();await page.locator('[data-shopping-clear-confirm]').click();assert.equal(await list.getByRole('checkbox').count(),0);
+ assert.equal(await bin.isDisabled(),true);
+ await list.getByRole('button',{name:'Undo',exact:true}).click();assert.ok(await list.getByRole('checkbox',{name:'lemon · 1',exact:true}).isChecked());
+ await bin.click();await page.locator('[data-shopping-clear-confirm]').click();
+ await list.getByRole('button',{name:'Shopping Lists',exact:true}).click();await page.locator('[data-shopping-select=""]').click();assert.ok(await list.getByRole('checkbox',{name:'Milk',exact:true}).isVisible());
+ await list.getByRole('button',{name:'Shopping Lists',exact:true}).click();await page.locator('[data-shopping-select="shopping-meal-2027-01-02"]').click();assert.equal(await list.getByRole('checkbox').count(),0,'cleared meal items do not reappear');
+
  await list.getByRole('button',{name:'Shopping Lists',exact:true}).click();await page.getByRole('button',{name:'Pantry',exact:true}).click();
  const pantry=page.locator('.mp-kitchen-panel');
  await pantry.getByRole('heading',{name:'Pantry',exact:true}).waitFor();

@@ -1,11 +1,11 @@
-import {groupShoppingItems,shoppingAisles} from './tasks.js?v=0.4.544';
-import {isShoppingListTitle,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.544';
-import {matchShoppingVoice} from './shopping-voice.js?v=0.4.544';
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.544';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.544';
-import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.544';
-import {accountConfig} from './account-config.js?v=0.4.544';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.544';
+import {groupShoppingItems,shoppingAisles} from './tasks.js?v=0.4.545';
+import {isShoppingListTitle,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.545';
+import {matchShoppingVoice} from './shopping-voice.js?v=0.4.545';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.545';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.545';
+import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.545';
+import {accountConfig} from './account-config.js?v=0.4.545';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.545';
 
 const token=location.hash.slice(1);
 const by=id=>document.getElementById(id);
@@ -99,7 +99,8 @@ function makeChecklistTools(n,parent='',title=''){
    const changes=checklistRemoval(current,scope);
    if(!changes.length)return;
    const count=changes.length;
-   if(!confirm('Remove '+count+' checklist '+(count===1?'item':'items')+'? Notes and photos stay.'+(count>8?' Undo can restore up to the last 8 items removed.':'')))return;
+   if(!confirm((isShoppingListTitle(current.title)?'Clear the whole shopping list? Everyone with access will see the change. ':'')+'Remove '+count+' checklist '+(count===1?'item':'items')+'? Notes and photos stay.'+(count>8?' Undo can restore up to the last 8 items removed.':'')))return;
+   if(isShoppingListTitle(current.title))stopGuestMic();
    void write('remove_check_batch',{parent:scope,changes},e.currentTarget);
   },scope===null?'shared-quiet shared-check-clear-all':'shared-quiet shared-check-clear');
   const clearList=clear(parent,'Clear list');clearList.setAttribute('aria-label',title?'Clear list in '+title:'Clear list');clearList.title='Delete all items in this list';clearList.disabled=!label;tools.append(clearList);

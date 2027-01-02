@@ -1,6 +1,6 @@
 // Central private shopping lists use existing notebook-only tasks. Meal sources
 // are stable per calendar day; legacy entries are left intact for recovery.
-import {shoppingItems,addShoppingItems,localShoppingLists} from './tasks.js?v=0.4.544';
+import {shoppingItems,addShoppingItems,localShoppingLists} from './tasks.js?v=0.4.545';
 const canonical=x=>String(x??'').normalize('NFKC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('en-GB');
 const validDay=x=>/^\d{4}-\d{2}-\d{2}$/u.test(x||'')&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
 const stableKey=value=>{let h=14695981039346656037n;for(const c of value){h=BigInt.asUintN(64,(h^BigInt(c.codePointAt(0)))*1099511628211n);}return h.toString(16).padStart(16,'0');};

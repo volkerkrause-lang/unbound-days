@@ -15,6 +15,7 @@ try{for(const access of ['edit','view']){
    const {a,p}=route.request().postDataJSON();
    if(a==='read')return route.fulfill({json:model});
    if(a==='tick'){assert.equal(access,'edit');const item=model.entries.find(x=>x.id===p.entry);assert.equal(item.version,p.version);item.done=p.done;item.version++;writes++;return route.fulfill({json:{entry:item.id}});}
+   if(a==='delete_entry'){assert.equal(access,'edit');const index=model.entries.findIndex(x=>x.id===p.entry&&x.version===p.version);assert.ok(index>=0);model.entries.splice(index,1);writes++;return route.fulfill({json:{receipt:'test-receipt'}});}
   }
   return route.abort();
  });
@@ -30,7 +31,13 @@ try{for(const access of ['edit','view']){
   await page.evaluate(()=>window.fixtureMic.onresult({resultIndex:0,results:[Object.assign([{transcript:'apples'}],{isFinal:true})]}));
   await page.waitForFunction(()=>document.querySelector('[aria-label="Tick 2 apples"]')?.getAttribute('aria-pressed')==='true');
   assert.equal(writes,1);
- }else{assert.equal(await page.getByRole('button',{name:'Voice tick-off'}).count(),0);assert.equal(writes,0);}
+  const clear=page.getByRole('button',{name:'Clear list',exact:true});
+  page.once('dialog',async dialog=>{assert.match(dialog.message(),/Clear the whole shopping list/);await dialog.dismiss();});
+  await clear.click();assert.equal(model.entries.length,3);
+  page.once('dialog',async dialog=>{assert.match(dialog.message(),/Everyone with access/);await dialog.accept();});
+  await clear.click();await page.waitForFunction(()=>document.querySelectorAll('.shared-shopping-aisle').length===0);
+  assert.equal(model.entries.length,0);assert.equal(writes,4);
+ }else{assert.equal(await page.getByRole('button',{name:'Voice tick-off'}).count(),0);assert.equal(await page.getByRole('button',{name:'Clear list',exact:true}).count(),0);assert.equal(writes,0);}
  assert.equal(await page.getByText('In Pantry',{exact:true}).count(),0,'guest link cannot reveal private pantry');
  assert.deepEqual(errors,[]);await page.close();console.log(access+' guest shopping grouping, hide and permissions passed');
 }}finally{await browser.close();}

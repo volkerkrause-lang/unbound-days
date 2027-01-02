@@ -35,10 +35,14 @@
 .shopping-sheet .shopping-quick-options button:is([data-shopping-untick],[data-shopping-undo],[data-shopping-redo]) svg{width:17px;height:17px}
 /* Preserve access to the options while the floating voice control is docked. */
 .shopping-sheet:has(.shopping-options[open]) .shopping-voice-dock{visibility:hidden;pointer-events:none}
-.shopping-sheet .shopping-quick-options [data-shopping-clear-list]{
- min-width:36px;min-height:44px;justify-content:center;color:#814e43;border-radius:6px
+.shopping-sheet .shopping-heading [data-shopping-clear-list]{
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid #e6cfc2;background:#f9eee6;color:#814e43;border-radius:9px
 }
-.shopping-sheet .shopping-quick-options [data-shopping-clear-list] svg{width:17px;height:17px}
+.shopping-sheet .shopping-heading [data-shopping-clear-list]:disabled{opacity:.35;cursor:default}
+.shopping-sheet .shopping-heading [data-shopping-clear-list] svg{width:20px;height:20px}
+.shopping-sheet .shopping-heading h1{min-width:0;overflow-wrap:anywhere}
+.shopping-sheet .shopping-heading .shopping-back{flex:none}
+@media(max-width:440px){.shopping-sheet .shopping-heading{gap:4px;flex-wrap:wrap}.shopping-sheet .shopping-heading h1{flex:1 1 90px}.shopping-sheet .shopping-heading .shopping-back{max-width:100%;white-space:normal}}
 .shopping-sheet .shopping-list-actions{display:inline-flex;align-items:center;gap:1px;flex:none}
 
 /* Add and share sit together in one equal-height, equal-width action row.
