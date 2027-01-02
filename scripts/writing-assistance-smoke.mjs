@@ -28,38 +28,11 @@ try{
   await toolbar.locator('[data-action=keyboard]').click();assert.equal(await note.getAttribute('inputmode'),'text');
   await page.locator('.day-heading-help').first().click();await note.click();assert.equal(await note.getAttribute('inputmode'),'none','returning to a field starts with a caret');
 
-  await note.fill('This is teh original note');await openReview(note);
-  // Opening Review itself automatically starts private offline correction.
-  await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
+  await note.fill('This is teh original note');await controls(note);
+  assert.equal(await toolbar.locator('[data-action=quick-proofread]').isVisible(),false);
+  assert.equal(await toolbar.locator('[data-action=polish-writing]').isVisible(),false);
+  assert.equal(await review.count(),0);
   assert.equal(await note.inputValue(),'This is teh original note');
-  await review.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await note.inputValue(),'This is teh original note');
-  await openReview(note);await review.getByRole('button',{name:'Device AI proofreader'}).click();
-  await review.getByRole('button',{name:'Apply reviewed text'}).waitFor();
-  await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='This is the original note.');
-  assert.equal(await note.inputValue(),'This is teh original note');
-  await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await note.inputValue(),'This is the original note.');
-  // Reproduce the types of errors in dictation, with synthetic unrelated text.
-  await note.fill("we were late i'll call tomorrow it's it's a useful plan");await openReview(note);
-  await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==="We were late. I'll call tomorrow. It's a useful plan.");
-  assert.equal(await note.inputValue(),"We were late i'll call tomorrow it's it's a useful plan");await review.getByRole('button',{name:'Cancel',exact:true}).click();
-  await note.fill('This is the original note.');
-
-  // A mixed paragraph exercises real grammar and spelling in the cached worker.
-  const mixed="We were celbrating with a freind we had a lovely time\nthey was waiting at the station. I could of called earlier. however we decided to stay another night";
-  const correctedMixed="We were celebrating with a friend. We had a lovely time.\nThey were waiting at the station. I could have called earlier. However, we decided to stay another night.";
-  await note.fill(mixed);await openReview(note);
-  await page.waitForFunction(expected=>document.querySelector('[data-review=suggested]')?.value===expected,correctedMixed);
-  assert.equal(await note.inputValue(),mixed);assert.match(await review.locator('[data-review=status]').textContent(),/2 basic grammar corrections/);
-  await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await note.inputValue(),correctedMixed);
-  await note.fill('This is the original note.');
-
-  // Direct offline proofreading applies without opening Review, then
-  // restores the exact previous text on the same field.
-  await note.fill('They was celbrating a birthday');await controls(note);
-  await toolbar.getByRole('button',{name:'Correct writing offline'}).click();
-  await page.waitForFunction(()=>document.querySelector('textarea[data-entry$=":notes"]')?.value==='They were celebrating a birthday.');
-  assert.equal(await review.count(),0);await toolbar.getByRole('button',{name:'Undo proofreading'}).click();
-  assert.equal(await note.inputValue(),'They was celbrating a birthday');
   await note.fill('This is the original note.');
   // Clearing text is explicit, scoped to one writing area, and undoable.
   await controls(note);page.once('dialog',d=>d.dismiss());await toolbar.getByRole('button',{name:'Clear text',exact:true}).click();assert.equal(await note.inputValue(),'This is the original note.');
@@ -76,6 +49,11 @@ try{
   await review.getByRole('button',{name:'Device AI proofreader'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-review=suggested]')?.value==='The diary entry has words.');
   await review.getByRole('button',{name:'Apply reviewed text'}).click();assert.equal(await body.inputValue(),'The diary entry has words.');
+  const mixed="We were celbrating with a freind we had a lovely time\nthey was waiting at the station. I could of called earlier. however we decided to stay another night";
+  const correctedMixed="We were celebrating with a friend. We had a lovely time.\nThey were waiting at the station. I could have called earlier. However, we decided to stay another night.";
+  await body.fill(mixed);await openReview(body);
+  await page.waitForFunction(expected=>document.querySelector('[data-review=suggested]')?.value===expected,correctedMixed);
+  assert.equal(await body.inputValue(),mixed);await review.getByRole('button',{name:'Cancel',exact:true}).click();
   await body.fill('She have finished the painting');await controls(body);
   await toolbar.getByRole('button',{name:'Correct writing offline'}).click();
   await page.waitForFunction(()=>document.querySelector('.rb-personal-diary textarea[name=text]')?.value==='She has finished the painting.');
@@ -108,6 +86,6 @@ try{
   await page.locator('#account-open').click();const password=page.locator('#account-form [name=password]');await password.click();
   assert.equal(await page.locator('#account-form .shared-write-tools:visible').count(),0);
   assert.equal(await password.getAttribute('data-rb-cursor-first'),null,'security field excluded');
-  assert.deepEqual(errors,[]);console.log(width,height,'writing buttons, note/diary review, explicit copy, rich text preservation, credential exclusion passed');await page.close();
+  assert.deepEqual(errors,[]);console.log(width,height,'writing buttons, Notes review removed, diary review retained, explicit copy, rich text preservation, credential exclusion passed');await page.close();
  }
 }finally{await browser.close();}

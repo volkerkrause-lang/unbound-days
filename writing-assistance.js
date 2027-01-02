@@ -1,4 +1,4 @@
-import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.546';
+import {personalAIProviders,getPersonalAIProvider} from './personal-ai.js?v=0.4.547';
 
 export const writingSelector='textarea,input:not([type]),input[type="text"],input[type="search"],[contenteditable="true"][data-formatted-note-input]';
 const sensitive=/(password|passcode|passphrase|credential|secret|token|recovery|api.?key|client.?id|invite.?code|(?:^|[-_ ])pin(?:$|[-_ ])|(?:^|[-_ ])otp(?:$|[-_ ])|^code$)/i;
@@ -18,6 +18,15 @@ export function isProofreadableField(field){
     /note|reflection|intention|journal/i.test([field.name,field.id,field.placeholder].join(' '))
   );
 }
+// Notes retain the normal writing modes, private dictation and clear-text
+// control. Only optional proofreading is withheld from note editors.
+export function isReviewableField(field){
+  if(!isProofreadableField(field))return false;
+  if(field.closest('[data-diary]'))return true;
+  return !field.closest('[data-task-note-writing],#idea-convert-form,.idea-converted-wrap,.quick-capture-writing,[data-shared-root]') &&
+    !field.matches('[name=notes],[name=note],[data-task-notes],[data-qc-text],.idea-converted-editor,[data-entry^="note:"],[data-entry$=":notes"],[data-entry*="note"],[data-note-text]') &&
+    !/\bnotes?\b/i.test([field.name,field.id,field.placeholder,field.getAttribute('aria-label')].join(' '));
+}
 export function basicTidyText(text){
   return String(text).split('\n').map(line=>line
     .replace(/([^\s.!?:;,]) +([,.;!?])/g,'$1$2')
@@ -33,7 +42,7 @@ export function reviewOffline(text,{signal,timeout=15000}={}){
   const finish=(result,error)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);worker?.terminate();error?reject(Error(error)):resolve(result);};
   const abort=()=>finish(null,'Cancelled');
   try{
-   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.546',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./writing-proofreader-runtime.js?v=0.4.547',import.meta.url),{type:'module'});
    worker.onmessage=event=>event.data?.ok&&typeof event.data.result?.text==='string'?finish(event.data.result):finish(null,'Local dictionary unavailable');
    worker.onerror=()=>finish(null,'Local dictionary unavailable');
    signal?.addEventListener('abort',abort,{once:true});
@@ -46,7 +55,7 @@ export function reviewOffline(text,{signal,timeout=15000}={}){
 // snapshot; stale work must never apply to another field or account.
 export async function prepareOfflineCorrection(field,{isCurrent=()=>true,review=reviewOffline}={}){
  const original=field?.value;
- const valid=()=>isProofreadableField(field)&&field.isConnected&&isCurrent()&&field.value===original;
+ const valid=()=>isReviewableField(field)&&field.isConnected&&isCurrent()&&field.value===original;
  if(!valid()||!original?.trim())return {status:'stale'};
  let result;
  try{result=await review(original);}catch{return {status:valid()?'unavailable':'stale'};}
@@ -66,7 +75,7 @@ export async function proofreadOnDevice(text,api=globalThis.Proofreader){
   finally{session.destroy?.();}
 }
 export function openWritingReview(field,{isCurrent=()=>true}={}){
-  if(!isProofreadableField(field)||!field.value.trim()||!isCurrent())return null;
+  if(!isReviewableField(field)||!field.value.trim()||!isCurrent())return null;
   const document=field.ownerDocument;
   if(document.querySelector('[data-writing-review-dialog]'))return null;
   const original=field.value,dialog=document.createElement('dialog');
@@ -85,7 +94,7 @@ export function openWritingReview(field,{isCurrent=()=>true}={}){
     const option=document.createElement('option');option.value=id;option.textContent=p.name;provider.append(option);
   }
   provider.value=getPersonalAIProvider()||'other';
-  const valid=()=>field.isConnected&&isProofreadableField(field)&&isCurrent()&&field.value===original;
+  const valid=()=>field.isConnected&&isReviewableField(field)&&isCurrent()&&field.value===original;
   const update=()=>{get('apply').disabled=suggested.value===original||!valid()||(field.maxLength>=0&&suggested.value.length>field.maxLength);};
   let closed=false,request=0,offlineController=null;
   const cleanup=()=>{if(closed)return;closed=true;request++;offlineController?.abort();observer.disconnect();get('original').value='';suggested.value='';dialog.remove();};
