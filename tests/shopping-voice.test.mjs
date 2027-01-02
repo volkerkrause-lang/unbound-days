@@ -36,3 +36,16 @@ test('plain speech and a repeated command can match several groceries',()=>{
   assert.deepEqual(matchShoppingVoice('milk red onions eggs',groceries).ids,['m','r','e']);
   assert.deepEqual(matchShoppingVoice('milk red onions eggs',[...groceries,{id:'mr',title:'Milk red onions'}]).ids,[]);
 });
+
+test('recognition alternatives recover a unique exact item without guessing',async()=>{
+ const {matchShoppingRecognition,configureShoppingRecognition}=await import('../shopping-voice.js');
+ const spoken=(...transcripts)=>transcripts.map(transcript=>({transcript}));
+ assert.deepEqual(matchShoppingRecognition(spoken('red union','red onions','red onions'),list).ids,['r']);
+ assert.deepEqual(matchShoppingRecognition(spoken('something','milk','eggs'),list).ids,[]);
+ assert.deepEqual(matchShoppingRecognition(spoken('do not tick milk','milk'),list).ids,[]);
+ assert.deepEqual(matchShoppingRecognition(spoken('milk','eggs'),list).ids,['m']);
+ const recognizer={};configureShoppingRecognition(recognizer,list);assert.equal(recognizer.maxAlternatives,5);
+ const {shoppingVoiceCandidates}=await import('../shopping-lists.js');
+ assert.deepEqual(matchShoppingVoice('tomato',shoppingVoiceCandidates([{id:'a',title:'Tomatoes, finely chopped'}])).ids,['a']);
+ assert.deepEqual(matchShoppingVoice('tomato',shoppingVoiceCandidates([{id:'a',title:'Tomatoes, finely chopped'},{id:'b',title:'Tomato'}])).ids,[]);
+});

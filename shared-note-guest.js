@@ -1,11 +1,11 @@
-import {groupShoppingItems,shoppingAisles} from './tasks.js?v=0.4.545';
-import {isShoppingListTitle,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.545';
-import {matchShoppingVoice} from './shopping-voice.js?v=0.4.545';
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.545';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.545';
-import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.545';
-import {accountConfig} from './account-config.js?v=0.4.545';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.545';
+import {groupShoppingItems,shoppingAisles} from './tasks.js?v=0.4.546';
+import {isShoppingListTitle,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.546';
+import {matchShoppingRecognition,configureShoppingRecognition} from './shopping-voice.js?v=0.4.546';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.546';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.546';
+import {sharedPhotoInputs,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.546';
+import {accountConfig} from './account-config.js?v=0.4.546';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup} from './shared-page-photos.js?v=0.4.546';
 
 const token=location.hash.slice(1);
 const by=id=>document.getElementById(id);
@@ -117,12 +117,12 @@ function guestVoice(control){
  if(guestMic){stopGuestMic();return;}
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){msg('Voice tick-off is unavailable. Use the checkboxes.');return;}
- const m=new R();guestMic=m;m.lang='en-GB';m.continuous=true;m.interimResults=false;const seen=new Set();control.textContent='Stop listening';
+ const m=new R();guestMic=m;configureShoppingRecognition(m,shoppingVoiceCandidates(current.entries.filter(x=>x.kind==='check'&&!current.parents?.[x.id]&&!x.done)),navigator.language||'en-GB');const seen=new Set();control.textContent='Stop listening';
  m.onresult=e=>{if(guestMic!==m||halted||current?.access!=='edit'){stopGuestMic();return;}if(busy||loading)return;
   for(let i=e.resultIndex||0;i<e.results.length;i++){
    if(!e.results[i].isFinal||seen.has(i))continue;seen.add(i);
    const phrase=e.results[i][0]?.transcript||'';if(/^stop listening[.!]?$/iu.test(phrase.trim())){stopGuestMic();return;}
-   const pending=current.entries.filter(x=>x.kind==='check'&&!current.parents?.[x.id]&&!x.done),matched=matchShoppingVoice(phrase,shoppingVoiceCandidates(pending));
+   const pending=current.entries.filter(x=>x.kind==='check'&&!current.parents?.[x.id]&&!x.done),matched=matchShoppingRecognition(e.results[i],shoppingVoiceCandidates(pending));
    if(!matched.ids.length){msg('No exact match. Try again.');continue;}
    const ids=new Set(matched.ids),changes=pending.filter(x=>ids.has(x.id)).map(x=>({entry:x.id,version:x.version,done:true}));
    void write('tick_batch',{parent:'',changes});break;

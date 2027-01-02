@@ -138,6 +138,7 @@ jobs:
           run_check "Shopping voice tick-off and saved shop aisle order" node scripts/shopping-trip-smoke.mjs
           run_check "Meal Planner and shared shopping list features" node scripts/meal-shared-shopping-smoke.mjs
           run_check "Central Shopping Lists and Pantry" node scripts/central-shopping-smoke.mjs
+          run_check "Unscheduled recipe shopping and combined covers" node scripts/shopping-recipe-intake-smoke.mjs
           run_check "Shared guest shopping permissions" node scripts/shared-shopping-guest-smoke.mjs
           run_check "Full-page recipe and cooking guide" node scripts/fullpage-cooking-smoke.mjs
           run_check "Private cookbook sync" node scripts/cookbook-cloud-smoke.mjs

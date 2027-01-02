@@ -1,10 +1,10 @@
-import {groupShoppingItems,shoppingAisles} from './tasks.js?v=0.4.545';
-import {inPantry,isShoppingListTitle,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.545';
-import {matchShoppingVoice} from './shopping-voice.js?v=0.4.545';
-import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.545';
-import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.545';
-import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.545';
-import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.545';
+import {groupShoppingItems,shoppingAisles} from './tasks.js?v=0.4.546';
+import {inPantry,isShoppingListTitle,shoppingVoiceCandidates} from './shopping-lists.js?v=0.4.546';
+import {matchShoppingRecognition,configureShoppingRecognition} from './shopping-voice.js?v=0.4.546';
+import {bindSharedPhotoPreviews,clearSharedPhotoCache} from './shared-note-gallery.js?v=0.4.546';
+import {reverseSharedChange,checklistState,checklistReset,applyChecklistBatch,checklistBatchMessage,checklistItems,checklistRemoval,applyChecklistRemovalBatch,checklistRemovalMessage,historyRecord,historyButtons,paintHistory,historyScope,liveHistory,checklistHistoryScope} from './shared-note-undo.js?v=0.4.546';
+import {sharedPhotoInputs,sharedPhotoSources,photoFile,photoWebUrl,photoJpeg,sharedPhotoAI,selectSharedPhoto,photoStatus,sharedPhotoSearch} from './shared-note-file-controls.js?v=0.4.546';
+import {compactSharedPhoto,compactSharedWebPhoto,coverDisplayMarkup,checklistCoverJpeg,defaultShoppingCoverURL} from './shared-page-photos.js?v=0.4.546';
 export const pinsForDate=(notes, day)=>notes.filter(n=>n.mode==='daily'||n.mode==='date'&&n.day===day);
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const backToNotes=()=>`<button type="button" class="notebook-back" data-shared-open="">Back to Notes</button>`;
@@ -261,12 +261,12 @@ export function createSharedNotes({openModal,modal,accounts:Accounts,now=Date.no
    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
    if(!Recognition){notice('Voice tick-off is unavailable here. Use the checkboxes instead.');return;}
    const id=current?.id,uid=scope(),turn=request,active=()=>uid===Accounts.user?.id&&turn===request&&current?.id===id&&modal.open&&!!root();
-   const mic=new Recognition();sharedMic=mic;mic.lang='en-GB';mic.continuous=true;mic.interimResults=false;const seen=new Set();
+   const mic=new Recognition();sharedMic=mic;configureShoppingRecognition(mic,shoppingVoiceCandidates(checklistItems(current,'').filter(x=>!x.done)),navigator.language||'en-GB');const seen=new Set();
    button.textContent='Stop listening';
    mic.onresult=e=>{if(!active()||sharedMic!==mic){stopSharedMic();return;}if(busy)return;for(let i=e.resultIndex||0;i<e.results.length;i++){
      if(!e.results[i].isFinal||seen.has(i))continue;seen.add(i);
      const phrase=e.results[i][0]?.transcript||'';if(/^(?:please\s+)?stop listening[.!]?$/iu.test(phrase.trim())){stopSharedMic();return;}
-     const pending=checklistItems(current,'').filter(x=>!x.done),match=matchShoppingVoice(phrase,shoppingVoiceCandidates(pending));
+     const pending=checklistItems(current,'').filter(x=>!x.done),match=matchShoppingRecognition(e.results[i],shoppingVoiceCandidates(pending));
      if(!match.ids.length){notice('No exact match. Try again.');continue;}
      const wanted=new Set(match.ids),changes=pending.filter(x=>wanted.has(x.id)).map(x=>({entry:x.id,version:x.version,done:true}));
      void mutate('tick_batch',{id,parent:'',changes},null).then(()=>{if(active())notice('Check the updated list.');});break;

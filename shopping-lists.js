@@ -1,6 +1,6 @@
 // Central private shopping lists use existing notebook-only tasks. Meal sources
 // are stable per calendar day; legacy entries are left intact for recovery.
-import {shoppingItems,addShoppingItems,localShoppingLists} from './tasks.js?v=0.4.545';
+import {shoppingItems,addShoppingItems,localShoppingLists} from './tasks.js?v=0.4.546';
 const canonical=x=>String(x??'').normalize('NFKC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('en-GB');
 const validDay=x=>/^\d{4}-\d{2}-\d{2}$/u.test(x||'')&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
 const stableKey=value=>{let h=14695981039346656037n;for(const c of value){h=BigInt.asUintN(64,(h^BigInt(c.codePointAt(0)))*1099511628211n);}return h.toString(16).padStart(16,'0');};
@@ -25,7 +25,12 @@ const pantryName=x=>canonical(x).replace(/^\d+(?:[.,/]\d+)?\s*(?:kg|g|ml|l|tsp|t
 export function shoppingVoiceCandidates(items){
  return items.flatMap(item=>{
   const title=String(item.title??item.body??'').trim(),short=title.replace(/^\d+(?:[.,/]\d+)?\s*(?:kg|g|ml|l|tsp|tbsp|cups?|tins?|cans?|packs?|pieces?|cloves?)?\s+(?:of\s+)?/iu,'').replace(/\s*·\s*\d.*$/u,'').trim();
-  return short&&canonical(short)!==canonical(title)?[{...item,title},{...item,title:short}]:[{...item,title}];
+  const clean=short.replace(/[,;(]\s*(?:finely|roughly|thinly|thickly|chopped|diced|sliced|peeled|grated|minced|crushed|divided|to taste|optional|for garnish|at room temperature)\b.*$/iu,'').trim();
+  const plurals={tomato:'tomatoes',potato:'potatoes',onion:'onions',egg:'eggs',apple:'apples',banana:'bananas',carrot:'carrots',lemon:'lemons',lime:'limes',pepper:'peppers',mushroom:'mushrooms',cucumber:'cucumbers',courgette:'courgettes',shallot:'shallots',strawberry:'strawberries',blueberry:'blueberries'};
+  const last=clean.match(/\b[\p{L}]+$/u)?.[0]?.toLowerCase();
+  const variant=plurals[last]||Object.keys(plurals).find(k=>plurals[k]===last);
+  const alias=variant?clean.slice(0,-last.length)+variant:'';
+  return [...new Set([title,short,clean,alias].filter(Boolean))].map(name=>({...item,title:name}));
  });
 }
 export const inPantry=(title,pantry)=>{const key=pantryName(title);return !!key&&pantry.some(p=>pantryName(p)===key);};
@@ -35,6 +40,7 @@ export function shoppingLine(row){
 // Combine exact ingredient names and compatible units without guessing
 // conversions between volume, weight, packs or unspecified quantities.
 const units={kg:['g',1000],g:['g',1],gram:['g',1],grams:['g',1],l:['ml',1000],litre:['ml',1000],litres:['ml',1000],ml:['ml',1],millilitre:['ml',1],millilitres:['ml',1],tablespoon:['tbsp',1],tablespoons:['tbsp',1],tbsp:['tbsp',1],teaspoon:['tsp',1],teaspoons:['tsp',1],tsp:['tsp',1],cup:['cups',1],cups:['cups',1],clove:['cloves',1],cloves:['cloves',1],tin:['tins',1],tins:['tins',1],can:['tins',1],cans:['tins',1]};
+export const shoppingOriginKey=row=>canonical(row.food)+'|'+canonical(row.unit);
 export function combineShoppingRows(rows){
  const groups=new Map();
  for(const row of rows){
@@ -47,20 +53,21 @@ export function combineShoppingRows(rows){
  }
  return [...groups.values()];
 }
-export function materializeMealList(state,day,rows,legacyChecks={},title=''){
+export function materializeMealList(state,day,rows,legacyChecks={},title='',readdRows=[]){
  const listId=mealListId(day);if(!listId)return {listId:'',changed:false};
  let list=shoppingRecord(state,listId),changed=false;
  if(!list&&rows.length){list=createPrivateList(state,listId,title||'Meals · '+day,'meal',day);changed=true;}
  if(!list)return {listId:'',changed:false};
  const prior=new Map(state.tasks.filter(t=>t.listId===listId&&t.shoppingOriginKey).map(t=>[t.shoppingOriginKey,t]));
+ const readd=new Set(combineShoppingRows(readdRows).map(shoppingOriginKey));
  // Materialisation is idempotent, keeps tombstones and manual edits, and
  // updates quantities for the same planned ingredient without resetting ticks.
  for(const row of combineShoppingRows(rows)){
-  const key=canonical(row.food)+'|'+canonical(row.unit);
+  const key=shoppingOriginKey(row);
   if(!canonical(row.food))continue;
   const line=shoppingLine(row),quantity=row.known&&row.amount?String(Number(row.amount.toFixed(2)))+(row.unit?' '+row.unit:''):'';
   const old=prior.get(key);
-  if(old){if(!old.deleted&&!old.archived&&!old.shoppingEdited&&old.shoppingQuantity!==quantity){old.shoppingQuantity=quantity;changed=true;}continue;}
+  if(old){if(old.archived&&!old.deleted&&readd.has(key)){old.archived=false;old.done=false;old.title=row.food;old.shoppingQuantity=quantity;delete old.shoppingEdited;delete old.shoppingVoiceChecked;changed=true;}else if(!old.deleted&&!old.archived&&!old.shoppingEdited&&old.shoppingQuantity!==quantity){old.shoppingQuantity=quantity;changed=true;}continue;}
   const done=row.originals.every(original=>{
     const tickKey='meal-shopping:'+day+':'+shoppingLine(original).toLowerCase().replace(/\s+/gu,' ');
     return state.entries[tickKey]==='true'||(!Object.hasOwn(state.entries,tickKey)&&legacyChecks[canonical(original.food)+'|'+canonical(original.unit)]===true);

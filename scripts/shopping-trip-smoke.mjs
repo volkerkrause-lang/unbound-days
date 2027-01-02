@@ -15,7 +15,7 @@ try{
  const emit=(transcript,finish=true,final=true)=>page.evaluate(({transcript,finish,final})=>{
   const recognizer=window.shoppingRecognition;
   const tail=recognizer.results.at(-1), i=tail&&!tail.isFinal?recognizer.results.length-1:recognizer.results.length;
-  recognizer.results[i]=Object.assign([{transcript}],{isFinal:final});
+  recognizer.results[i]=Object.assign((Array.isArray(transcript)?transcript:[transcript]).map(text=>({transcript:text})),{isFinal:final});
   recognizer.onresult?.({resultIndex:i,results:recognizer.results});
   if(finish)recognizer.onend?.();
  },{transcript,finish,final});
@@ -53,7 +53,7 @@ try{
  assert.equal(await shop.locator('.shopping-bought [data-shopping-check]').count(),0,'voice checks aren’t duplicated under Bought');
  await page.waitForFunction(()=>window.shoppingRecognition.starts===2);
  await by('Stop listening').waitFor();
- await emit('strawberries',false);
+ await emit(['straw berries','strawberries'],false);
  assert.equal((await state()).tasks.find(t=>t.title==='strawberries').done,true,'a later command works without another tap');
  await by('Undo voice tick-off').click();
  assert.deepEqual((await state()).tasks.filter(t=>t.done).map(t=>t.id),['milk','bread'],'undo is scoped to the last batch');

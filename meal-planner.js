@@ -1,13 +1,13 @@
-import {inPantry,shoppingLine} from './shopping-lists.js?v=0.4.545';
-import {shoppingCaptureItems} from './quick-capture.js?v=0.4.545';
-import {pageDictation} from './dictation.js?v=0.4.545';
-import {renderCookGuide,installCookGuide,buildCookGuide} from './cook-guide.js?v=0.4.545';
-import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.545';
-import {featureHelpIcon} from './feature-help.js?v=0.4.545';
-import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.545';
-import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.545';
-import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.545';
-import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.545';
+import {inPantry,shoppingLine} from './shopping-lists.js?v=0.4.546';
+import {shoppingCaptureItems} from './quick-capture.js?v=0.4.546';
+import {pageDictation} from './dictation.js?v=0.4.546';
+import {renderCookGuide,installCookGuide,buildCookGuide} from './cook-guide.js?v=0.4.546';
+import {readAIClipboardImage} from './personal-ai-image.js?v=0.4.546';
+import {featureHelpIcon} from './feature-help.js?v=0.4.546';
+import {aiPhotoButton,openAIPhotoSource} from './personal-ai-photo-source.js?v=0.4.546';
+import {getPersonalAIProvider,personalAIOptions,setPersonalAIProvider} from './personal-ai.js?v=0.4.546';
+import {mealAIPrompt,mealAILaunch,parseAIRecipe,pantryMealPrompt} from './meal-ai.js?v=0.4.546';
+import {compactSharedPhoto} from './shared-page-photos.js?v=0.4.546';
 const DATA_KEY = 'meal-planner:data';
 const SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert'];
 export const recipeCategories=['Breakfast','Lunch','Dinner','Snacks','Desserts','Sides','Sauces','Drinks','Uncategorised'];
@@ -280,7 +280,7 @@ export function createMealPlanner({getState,getCookScope=getState,save,saveEntri
     }};
   }
   const shoppingLines=(recipe,portions,pantry=[],batchId='')=>buildShoppingRows([{recipeId:recipe.id,portions,baseYield:recipe.yield,batchId}],[recipe],pantry).map(row=>row.known&&row.amount?`${Number(row.amount.toFixed(2))} ${row.unit?row.unit+' ':''}${row.food}`:row.raw);
-  const shoppingDataForDay=(day,events=[])=>{
+  const shoppingMealsForDay=(day,events=[],selections=[])=>{
     const d=data(),byEvent=new Map(d.meals.filter(m=>m.calendarEventId).map(m=>[m.calendarEventId,m])),byId=new Map(d.meals.map(m=>[m.id,m]));
     const linked=new Set(),meals=events.filter(e=>e.mealPlannerRecipeId).map(e=>{
       const match=byEvent.get(e.id)||byId.get(e.mealPlannerId)||d.meals.find(m=>m.eventId===e.id);
@@ -288,18 +288,23 @@ export function createMealPlanner({getState,getCookScope=getState,save,saveEntri
       return {recipeId:e.mealPlannerRecipeId,portions:e.mealPlannerPortions,batchId:match?.batchId};
     });
     if(day)for(const meal of d.meals)if(meal.date===day&&!linked.has(meal.id)&&!meal.calendarEventId&&!meal.eventId)meals.push(meal);
-    return buildShoppingRows(meals,d.recipes,[]);
+    for(const selected of selections||[])if(selected?.recipeId&&!meals.some(m=>m.recipeId===selected.recipeId))meals.push({recipeId:selected.recipeId,portions:selected.portions});
+    return meals;
   };
+  const shoppingDataForDay=(day,events=[],selections=[])=>buildShoppingRows(shoppingMealsForDay(day,events,selections),data().recipes,[]);
+  const shoppingDataForRecipe=(recipeId,portions)=>buildShoppingRows([{recipeId,portions}],data().recipes,[]);
   const dayShoppingRows=(events,day='')=>shoppingDataForDay(day,events).map(shoppingLine);
   function recipeShareInfo(recipe,portions){
     return {title:recipe.title,portions,ingredients:shoppingLines(recipe,portions),instructions:[...(recipe.instructions||[])],notes:recipe.notes||'',image:recipeImage(recipe)};
   }
-  const dayShoppingRecipes=events=>{
-    const d=data();
-    return events.filter(e=>e.mealPlannerRecipeId).map(e=>{
-      const recipe=d.recipes.find(r=>r.id===e.mealPlannerRecipeId);
-      return recipe?recipeShareInfo(recipe,Math.max(1,Number(e.mealPlannerPortions)||recipe.yield||1)):null;
-    }).filter(Boolean);
+  const dayShoppingRecipes=(events,day='',selections=[])=>{
+    const d=data(),unique=new Map();
+    for(const meal of shoppingMealsForDay(day,events,selections)){
+      if(meal.batchId)continue;
+      const recipe=d.recipes.find(r=>r.id===meal.recipeId);
+      if(recipe)unique.set(recipe.id,{...recipeShareInfo(recipe,Math.max(1,Number(meal.portions)||recipe.yield||1)),id:recipe.id});
+    }
+    return [...unique.values()];
   };
   const listCover=(meals,recipes)=>recipeImage(recipes.find(r=>recipeImage(r)&&meals.some(m=>!m.batchId&&m.recipeId===r.id)));
   const dayShoppingCover=events=>{const d=data();return listCover(events.map(e=>({recipeId:e.mealPlannerRecipeId,batchId:d.meals.find(m=>m.calendarEventId===e.id||m.id===e.mealPlannerId)?.batchId})),d.recipes);};
@@ -713,7 +718,7 @@ export function createMealPlanner({getState,getCookScope=getState,save,saveEntri
     if(dataSet.mpShoppingIngredients){
       const recipe=d.recipes.find(r=>r.id===dataSet.mpShoppingIngredients);if(!recipe)return true;
       const rows=buildShoppingRows([{recipeId:recipe.id,portions:recipe.yield}],d.recipes,[]);
-      const count=await onShoppingIngredients(rows.map(row=>row.known&&row.amount?`${Number(row.amount.toFixed(2))} ${row.unit?row.unit+' ':''}${row.food}`:row.raw),{coverPhoto:recipeImage(recipe)});
+      const count=await onShoppingIngredients(rows.map(row=>row.known&&row.amount?`${Number(row.amount.toFixed(2))} ${row.unit?row.unit+' ':''}${row.food}`:row.raw),{coverPhoto:recipeImage(recipe),recipeId:recipe.id,portions:recipe.yield});
       toast(count<0?'Shopping list save could not be confirmed.':count?`Added ${count} ingredient${count===1?'':'s'} to Shopping List.`:'No new ingredients to add. Check your pantry or Shopping List.');return true;
     }
     if(dataSet.mpCategory){cookbookFilter=dataSet.mpCategory;const root=document.querySelector('.mp-cookbook');if(root)applyCookbookFilter(root);return true;}
@@ -753,5 +758,5 @@ export function createMealPlanner({getState,getCookScope=getState,save,saveEntri
   document.addEventListener('submit',event=>{if(event.target.closest('.meal-planner'))submit(event).catch(err=>{importError=err.message;renderApp();});});
   document.addEventListener('change',async event=>{const target=event.target;if(!target.closest('.meal-planner'))return;const d=data();if(target.matches('[data-mp-recipe-category]')){const r=d.recipes.find(r=>r.id===target.dataset.mpRecipeCategory);if(!r)return;const old=recipeCategory(r.category);r.category=recipeCategory(target.value);target.disabled=true;try{if(!await persistRecipe(d)){target.value=old;toast('Could not save category. Try again.');}else toast('Recipe category saved.');}finally{target.disabled=false;}return;}});
   document.addEventListener('input',event=>{const target=event.target;if(target.matches('[data-mp-pantry-form] textarea')){const preview=target.form?.querySelector('[data-mp-pantry-preview]');if(preview){try{const items=pantryEntries(target.value,data().pantry);preview.textContent=items.length?'Ready to add: '+items.join(' · '):'';}catch(error){preview.textContent=error.message;}}}if(!target.matches('.meal-planner [data-mp-filter]'))return;applyCookbookFilter(target.closest('.mp-cookbook'));});
-  return {render,handle,recipeCount:()=>visibleRecipes(data()).length,confirmedRecipeCount:meta=>{try{const value=meta?.base?.entries?.[DATA_KEY],decoded=typeof value==='string'?JSON.parse(value):value;const recipes=Array.isArray(meta?.partialRecipeBase)?meta.partialRecipeBase:decoded?.recipes;return Array.isArray(recipes)?recipes.filter(r=>!r.removedFromCookbook).length:'not checked';}catch{return 'not checked';}},dayShoppingRows,recipeCover:id=>recipeImage(data().recipes.find(r=>r.id===id)),shoppingDataForDay,shoppingDays:()=>[...new Set(data().meals.map(m=>m.date).filter(Boolean))],shoppingLegacy:()=>({manualShopping:data().manualShopping,manualShoppingChecked:data().manualShoppingChecked,shoppingChecked:data().shoppingChecked}),dayShoppingCover,dayShoppingRecipes,updateCalendarPreview,refreshCalendarCookbook,saveCalendarRecipe,open(){cookbookSync?.queue();const d=data();selectedMealId='';if(!d.editingRecipe&&(d.view!=='cookbook'||d.selectedRecipe)){d.view='cookbook';d.selectedRecipe='';persist(d);}},recipeOptions,calendarFields,calendarIcon,addCalendarMeal({eventId='',calendarEventId='',recipeId,date,slot='Dinner',portions=2}){const d=data(),recipe=d.recipes.find(r=>r.id===recipeId);if(!recipe||!/^\d{4}-\d{2}-\d{2}$/u.test(date||''))return null;const existing=d.meals.find(m=>eventId&&(m.id===eventId||m.eventId===eventId));const meal={...existing,id:existing?.id||makeId(),eventId,calendarEventId:calendarEventId||existing?.calendarEventId||'',recipeId,title:recipe.title,date,slot:SLOTS.includes(slot)?slot:'Dinner',portions:Math.max(1,Number(portions)||recipe.yield),baseYield:recipe.yield};if(existing)Object.assign(existing,meal);else d.meals.push(meal);d.view='cookbook';d.selectedRecipe='';d.week=weekStart(new Date(`${date}T12:00:00`));persist(d);renderApp();return meal.id;},addCalendarMeals(meals){const d=data();for(const item of meals){const recipe=d.recipes.find(r=>r.id===item.recipeId);if(!recipe)continue;const existing=d.meals.find(m=>m.id===item.id||m.eventId===item.id);const meal={...existing,id:existing?.id||item.id||makeId(),eventId:item.id||'',calendarEventId:item.calendarEventId||existing?.calendarEventId||'',recipeId:recipe.id,title:recipe.title,date:item.date,slot:SLOTS.includes(item.slot)?item.slot:'Dinner',portions:Math.max(1,Number(item.portions)||recipe.yield),baseYield:recipe.yield};if(existing)Object.assign(existing,meal);else d.meals.push(meal);}persist(d);renderApp();}};
+  return {render,handle,recipeCount:()=>visibleRecipes(data()).length,confirmedRecipeCount:meta=>{try{const value=meta?.base?.entries?.[DATA_KEY],decoded=typeof value==='string'?JSON.parse(value):value;const recipes=Array.isArray(meta?.partialRecipeBase)?meta.partialRecipeBase:decoded?.recipes;return Array.isArray(recipes)?recipes.filter(r=>!r.removedFromCookbook).length:'not checked';}catch{return 'not checked';}},dayShoppingRows,recipeCover:id=>recipeImage(data().recipes.find(r=>r.id===id)),shoppingDataForDay,shoppingDataForRecipe,shoppingDays:()=>[...new Set(data().meals.map(m=>m.date).filter(Boolean))],shoppingLegacy:()=>({manualShopping:data().manualShopping,manualShoppingChecked:data().manualShoppingChecked,shoppingChecked:data().shoppingChecked}),dayShoppingCover,dayShoppingRecipes,updateCalendarPreview,refreshCalendarCookbook,saveCalendarRecipe,open(){cookbookSync?.queue();const d=data();selectedMealId='';if(!d.editingRecipe&&(d.view!=='cookbook'||d.selectedRecipe)){d.view='cookbook';d.selectedRecipe='';persist(d);}},recipeOptions,calendarFields,calendarIcon,addCalendarMeal({eventId='',calendarEventId='',recipeId,date,slot='Dinner',portions=2}){const d=data(),recipe=d.recipes.find(r=>r.id===recipeId);if(!recipe||!/^\d{4}-\d{2}-\d{2}$/u.test(date||''))return null;const existing=d.meals.find(m=>eventId&&(m.id===eventId||m.eventId===eventId));const meal={...existing,id:existing?.id||makeId(),eventId,calendarEventId:calendarEventId||existing?.calendarEventId||'',recipeId,title:recipe.title,date,slot:SLOTS.includes(slot)?slot:'Dinner',portions:Math.max(1,Number(portions)||recipe.yield),baseYield:recipe.yield};if(existing)Object.assign(existing,meal);else d.meals.push(meal);d.view='cookbook';d.selectedRecipe='';d.week=weekStart(new Date(`${date}T12:00:00`));persist(d);renderApp();return meal.id;},addCalendarMeals(meals){const d=data();for(const item of meals){const recipe=d.recipes.find(r=>r.id===item.recipeId);if(!recipe)continue;const existing=d.meals.find(m=>m.id===item.id||m.eventId===item.id);const meal={...existing,id:existing?.id||item.id||makeId(),eventId:item.id||'',calendarEventId:item.calendarEventId||existing?.calendarEventId||'',recipeId:recipe.id,title:recipe.title,date:item.date,slot:SLOTS.includes(item.slot)?item.slot:'Dinner',portions:Math.max(1,Number(item.portions)||recipe.yield),baseYield:recipe.yield};if(existing)Object.assign(existing,meal);else d.meals.push(meal);}persist(d);renderApp();}};
 }

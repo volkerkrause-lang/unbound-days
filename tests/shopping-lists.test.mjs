@@ -46,3 +46,16 @@ test('pantry matching is exact and local; preserves legitimate differences',()=>
  for(const name of ['almond flour','coconut milk','salmon','milk chocolate'])assert.ok(!inPantry(name,pantry),name);
  assert.equal(combineShoppingRows([row('water',1,'l'),row('water',250,'ml'),row('water',1,'cup')]).length,2);
 });
+
+test('explicit re-add revives selected ingredients only; passive reopening does not',()=>{
+ const state={settings:{taskLists:[]},entries:{},tasks:[]};
+ const day='2027-01-02',rows=[{food:'salmon',unit:'g',known:true,amount:200,raw:'200 g salmon'},{food:'rice',unit:'g',known:true,amount:100,raw:'100 g rice'}];
+ const {listId}=materializeMealList(state,day,rows);
+ for(const task of state.tasks){task.archived=true;task.done=true;}
+ materializeMealList(state,day,rows);
+ assert.equal(listItems(state,listId).length,0);
+ materializeMealList(state,day,rows,{},'',rows.slice(0,1));
+ assert.equal(listItems(state,listId).length,1);
+ assert.equal(listItems(state,listId)[0].title,'salmon');
+ assert.equal(listItems(state,listId)[0].done,false);
+});

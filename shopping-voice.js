@@ -26,7 +26,7 @@ export function matchShoppingVoice(transcript, pendingItems) {
     const name = words(item.title);
     if (!name) continue;
     if (!index.has(name)) index.set(name, []);
-    index.get(name).push(item);
+    if(!index.get(name).some(existing=>existing.id===item.id))index.get(name).push(item);
   }
   function lookup(phrase) {
     const name = itemPhrase(phrase);
@@ -83,4 +83,29 @@ export function matchShoppingVoice(transcript, pendingItems) {
     }
   }
   return result;
+}
+
+// Give the native recognizer the current list's vocabulary where the browser
+// supports contextual biasing. No audio or item names go to a new service.
+export function configureShoppingRecognition(recognizer,items,language='en-GB'){
+  recognizer.lang=language||'en-GB';
+  recognizer.continuous=true;
+  recognizer.interimResults=false;
+  try{recognizer.maxAlternatives=5;}catch{}
+  try{
+    const Phrase=globalThis.SpeechRecognitionPhrase;
+    if(typeof Phrase==='function'&&'phrases' in recognizer)recognizer.phrases=[...new Set(items.map(x=>String(x.title||x.body||'').trim()).filter(Boolean))].slice(0,60).map(name=>new Phrase(name,5));
+  }catch{}
+}
+// Trust a clear top result. If it is unrecognised, accept an alternative
+// only when every viable interpretation selects the same item IDs.
+export function matchShoppingRecognition(result,pendingItems){
+  const primary=String(result?.[0]?.transcript||'').trim();
+  const first=matchShoppingVoice(primary,pendingItems);
+  if(!primary||negativeOrQuestion.test(words(primary))||/\?\s*$/u.test(primary)||first.ids.length||first.ambiguous.length)return first;
+  const viable=Array.from(result||[]).slice(1,5).map(x=>matchShoppingVoice(x.transcript,pendingItems)).filter(x=>x.ids.length&&!x.unmatched.length&&!x.ambiguous.length);
+  if(!viable.length)return first;
+  const key=x=>[...x.ids].sort().join('|');
+  if(viable.every(x=>key(x)===key(viable[0])))return viable[0];
+  return {...first,ambiguous:[primary]};
 }
