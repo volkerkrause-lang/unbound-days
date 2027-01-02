@@ -5,10 +5,10 @@ const normalise=value=>String(value??'').trim().replace(/\s+/gu,' ');
 const unique=values=>[...new Set(values)];
 const equipmentRules=[
   ['Oven',/\b(?:oven|roast|bake)\b/iu],
-  ['Hob',/\b(?:hob|stove(?:top)?|bring to (?:a )?boil|simmer|fry)\b/iu],
+  ['Hob',/\b(?:hob|stove(?:top)?|bring to (?:a )?boil|pre[- ]?boil|parboil|blanch|boil|simmer|fry)\b/iu],
   ['Microwave',/\bmicrowave\b/iu],['Air fryer',/\bair[- ]fry(?:er)?\b/iu],
   ['Grill',/\bgrill\b/iu],['Slow cooker',/\bslow cooker\b/iu],['Pressure cooker',/\bpressure cooker\b/iu],
-  ['Frying pan',/\b(?:frying pan|skillet|fry)\b/iu],['Saucepan',/\b(?:saucepan|simmer)\b/iu],
+  ['Frying pan',/\b(?:frying pan|skillet|fry)\b/iu],['Saucepan',/\b(?:saucepan|simmer|pre[- ]?boil|parboil|blanch|boil)\b/iu],
   ['Pot',/\b(?:large |small |stock )?pot\b/iu],['Wok',/\bwok\b/iu],['Baking tray or tin',/\b(?:baking (?:tray|tin|sheet)|roasting tin)\b/iu],
   ['Mixing bowl',/\b(?:bowl|mixing bowl)\b/iu],['Knife and chopping board',/\b(?:chop|dice|slice|mince|peel|trim|cut)\w*\b/iu],
   ['Whisk',/\bwhisk\b/iu],['Spatula',/\bspatula\b/iu],['Colander or sieve',/\b(?:colander|sieve|drain)\b/iu],
@@ -16,7 +16,7 @@ const equipmentRules=[
   ['Measuring jug/spoons',/\b(?:ml|litres?|tsp|tbsp|teaspoons?|tablespoons?)\b/iu],
   ['Kitchen scales',/\b\d\s*(?:g|kg|grams?)\b/iu],['Thermometer',/\b(?:thermometer|internal temperature)\b/iu]
 ];
-const prepStart=/^(?:(?:first|then|next)[:,]?\s+)?(?:wash|rinse|scrub|peel|chop|dice|slice|mince|trim|cut|grate|zest|measure|weigh|pat dry|defrost|thaw|soak|prepare|preheat)\b/iu;
+const prepStart=/^(?:(?:first|then|next)[:,]?\s+)?(?:wash|rinse|scrub|peel|chop|dice|slice|mince|trim|cut|grate|zest|measure|weigh|pat dry|defrost|thaw|soak|prepare|preheat|pre[- ]?boil|parboil|blanch)\b/iu;
 const heatWords=/\b(?:cook|fry|bake|boil|roast|simmer|sauté|saute|grill|microwave|heat|stir-fry)\b/iu;
 const ingredientPrep=/\b(?:chopped|diced|sliced|minced|peeled|trimmed|grated|zested|crushed|halved|quartered|rinsed|drained|deseeded|thinly sliced|finely chopped)\b/iu;
 
@@ -57,30 +57,56 @@ export function buildCookGuide(recipe={}){
     if(!heatWords.test(clause))prep.push(clause);
     if(heatWords.test(step.text)||step.durations.length)break;
   }
-  return {equipment:unique(explicitEquipment.length?explicitEquipment:equipment),preparation:unique(prep),steps,prepTime:Number(recipe.prepTime)>0?Number(recipe.prepTime):0,cookTime:Number(recipe.cookTime)>0?Number(recipe.cookTime):0};
+  // Only move complete, clearly preparatory leading instructions. Later
+  // preparation may depend on cooking; retain it in the source order. A
+  // mixed step (e.g. "Chop, then fry") stays whole in the cooking method.
+  let leading=0;
+  for(const step of steps){
+    const withoutPrepHeat=step.text.replace(/\b(?:pre[- ]?boil|parboil|blanch|preheat)\b/giu,'');
+    if(!prepStart.test(step.text)||heatWords.test(withoutPrepHeat))break;
+    leading++;
+  }
+  const preparationSteps=[...explicitPrep.map(text=>({text,durations:cookingDurations(text),temperatures:cookingTemperatures(text)})),...steps.slice(0,leading)];
+  return {equipment:unique(explicitEquipment.length?explicitEquipment:equipment),preparation:unique(prep),preparationSteps,cookingSteps:steps.slice(leading),steps,prepTime:Number(recipe.prepTime)>0?Number(recipe.prepTime):0,cookTime:Number(recipe.cookTime)>0?Number(recipe.cookTime):0};
 }
 const potIcon='<svg class="cg-pot-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none"><path d="M10 19h28l-2 17a5 5 0 0 1-5 4H17a5 5 0 0 1-5-4Z" fill="#dca979" stroke="currentColor" stroke-width="2.3"/><path d="M7 23h4M37 23h4M8 17h32M15 16c1-6 17-6 18 0M22 11v-2h4v2M17 7c-3-4 3-4 0-7M28 7c-3-4 3-4 0-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m16 31 1 4m8-4v4" stroke="#fff3df" stroke-width="2" stroke-linecap="round"/></svg>';
-export function renderCookGuide(recipe,{esc=safeText}={}){
-  const guide=buildCookGuide(recipe),key=esc(String(recipe.id||recipe.title||'recipe'));
+export function renderCookGuide(recipe,{esc=safeText,portions=recipe?.yield,ingredients,image=''}={}){
+  const lines=ingredients||((recipe.ingredients||[]).map(i=>normalise(typeof i==='string'?i:i?.raw)).filter(Boolean));
+  const guide=buildCookGuide({...recipe,ingredients:lines});
+  // Progress is local to this recipe revision/portion count. A changed recipe
+  // cannot inherit the old ingredient checkmarks or timer labels.
+  let revision=2166136261;for(const char of JSON.stringify([lines,recipe.instructions||[]]))revision=Math.imul(revision^char.charCodeAt(0),16777619);
+  const key=esc(String(recipe.id||recipe.title||'recipe')+'|'+String(portions||'')+'|'+(revision>>>0).toString(16));
   const items=(rows,kind)=>rows.map((label,i)=>`<label class="cg-check"><input type="checkbox" data-cg-check="${kind}-${i}"><span>${esc(label)}</span></label>`).join('');
-  const stepMarkup=step=>`<div class="cg-cook-step" data-cg-step="${step.number-1}"><div class="cg-step-head"><span class="cg-number">${step.number}</span><span class="cg-meta">${step.temperatures.map(t=>`<span class="cg-temp">♨ ${esc(t)}</span>`).join('')}</span></div><p>${esc(step.text)}</p>${step.durations.map((d,i)=>`<div class="cg-timer"><button type="button" data-cg-timer="${step.number}-${i}" data-cg-seconds="${d.seconds}" data-cg-label="${esc(d.label)}" data-cg-range="${d.seconds!==d.maxSeconds}" class="cg-timer-button" aria-label="${esc('Start '+d.label+' timer')}">◷ <span>${d.seconds!==d.maxSeconds?'Check after ':'Timer: '}${esc(d.label)}</span></button><output data-cg-clock="${step.number}-${i}" role="timer"></output></div>`).join('')}</div>`;
-  return `<details class="mp-cook-mode cg-guide" data-cg-guide="${key}"><summary>${potIcon}<span><strong>Cook this recipe step by step</strong><small>Get prepared, then cook with a timeline and timers.</small></span></summary>
-  <div class="cg-body"><div class="cg-overview">${guide.prepTime?`<span>Preparation <strong>${guide.prepTime} min</strong></span>`:''}${guide.cookTime?`<span>Cooking <strong>${guide.cookTime} min</strong></span>`:''}<span>${guide.steps.length} steps</span></div>
-  <section class="cg-equipment"><h4>1. Gather your equipment</h4><p>Suggested from the recipe; check what your kitchen needs.</p>${guide.equipment.length?items(guide.equipment,'equipment'):'<p>No particular equipment was identified. Check the method before starting.</p>'}</section>
-  <section class="cg-prep"><h4>2. Prepare before cooking</h4>${guide.preparation.length?items(guide.preparation,'prep'):'<p>Gather and measure the ingredients, then follow the recipe in order.</p>'}<p>Follow the original method where preparation depends on an earlier step.</p></section>
-  <section class="cg-process"><h4>3. Let's cook</h4><div class="cg-switch" role="group" aria-label="Cooking view"><button type="button" data-cg-mode="steps" aria-pressed="true">Step by step</button><button type="button" data-cg-mode="timeline" aria-pressed="false">Timeline</button></div>
-    <p class="cg-timing-note">Times and temperatures come from the recipe. Timers alert you to check, not that food is necessarily ready. Keep Ringbound open and awake for alerts.</p>
-    <div class="cg-step-list" data-cg-steps>${guide.steps.map(stepMarkup).join('')||'<p>No cooking instructions saved.</p>'}</div>
-    ${guide.steps.length?`<div class="cg-nav" data-cg-nav><button type="button" data-cg-prev disabled>← Previous</button><span data-cg-progress>Step 1 of ${guide.steps.length}</span><button type="button" data-cg-next ${guide.steps.length===1?'disabled':''}>Next →</button></div>`:''}
-    <div class="cg-running-timers" data-cg-running hidden></div><div class="cg-alarm" data-cg-alarm role="status" aria-live="polite"></div>
-  </section></div></details>`;
+  const badges=step=>step.temperatures.map(t=>`<span class="cg-temp">♨ ${esc(t)}</span>`).join('');
+  const timerMarkup=(step,key,label)=>step.durations.map((d,i)=>`<div class="cg-timer"><button type="button" data-cg-timer="${key}-${i}" data-cg-phase="${esc(label)}" data-cg-seconds="${d.seconds}" data-cg-label="${esc(d.label)}" data-cg-range="${d.seconds!==d.maxSeconds}" class="cg-timer-button" aria-label="${esc('Start '+d.label+' timer')}">◷ <span>${d.seconds!==d.maxSeconds?'Check after ':'Timer: '}${esc(d.label)}</span></button><output data-cg-clock="${key}-${i}" role="timer"></output></div>`).join('');
+  const prepNotes=guide.preparation.filter(text=>!guide.preparationSteps.some(step=>step.text===text||step.text.startsWith(text)));
+  const prepMarkup=guide.preparationSteps.map((step,i)=>`<div class="cg-prep-step"><label class="cg-check"><input type="checkbox" data-cg-check="prep-step-${i}"><span>${esc(step.text)}</span></label><div class="cg-meta">${badges(step)}</div>${timerMarkup(step,'p'+(i+1),'Preparation '+(i+1))}</div>`).join('');
+  const stepMarkup=(step,i)=>`<article class="cg-cook-step" data-cg-step="${i}"><div class="cg-step-head"><span class="cg-number">${String(i+1).padStart(2,'0')}</span><span class="cg-step-caption">COOKING STEP ${i+1}</span><span class="cg-meta">${badges(step)}</span></div><p>${esc(step.text)}</p>${timerMarkup(step,'c'+(i+1),'Step '+(i+1))}</article>`;
+  const stageIcon=path=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const sections=[['ingredients','Ingredients',stageIcon('M4 10h16l-2 10H6L4 10Zm4 0 4-6 4 6M10 13v4m4-4v4')],['equipment','Equipment',stageIcon('M4 9h15v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V9Zm15 3h3M2 9h19M8 6h7m-4-3v3')],['prep','Preparation',stageIcon('M4 20 2 18 11 9l2 2-9 9Zm8-11 8-7c1 4-1 7-5 10l-3-3Z')],['process','Cooking',stageIcon('M12 3c1 4-3 5-2 9 2-1 3-3 4-5 4 4 6 7 4 11-2 5-10 5-12 0-2-4 1-7 3-9 0 3 1 4 3 5')]];
+  const sectionHead=(index,title,caption)=>`<div class="cg-section-head"><span class="cg-section-number">${String(index).padStart(2,'0')}</span><div><h3 tabindex="-1">${title}</h3><p>${caption}</p></div></div>`;
+  return `<div class="cg-launch-wrap"><button type="button" class="cg-launch" data-cg-launch>${potIcon}<span><strong>Cook this recipe step by step</strong><small>Ingredients, equipment, preparation and cooking</small></span><span class="cg-launch-arrow" aria-hidden="true">›</span></button>
+  <template data-cg-template><article class="cg-guide cg-full" data-cg-guide="${key}">
+  <header class="cg-screen-hero">${image?`<img src="${esc(image)}" alt="" referrerpolicy="no-referrer">`:''}<div class="cg-hero-copy"><span class="cg-kicker">RINGBOUND • IN THE KITCHEN</span><h2>${esc(recipe.title||'Your recipe')}</h2><div class="cg-overview">${portions?`<span>Serves <strong>${esc(portions)}</strong></span>`:''}${guide.prepTime?`<span>Prep <strong>${guide.prepTime} min</strong></span>`:''}${guide.cookTime?`<span>Cook <strong>${guide.cookTime} min</strong></span>`:''}</div></div></header>
+  <nav class="cg-stage-nav" aria-label="Cooking stages">${sections.map(([id,label,icon],i)=>`<button type="button" data-cg-jump="${id}"><span aria-hidden="true">${icon}</span><span>${i+1}. ${label}</span></button>`).join('')}</nav>
+  <div class="cg-body"><section class="cg-ingredients" data-cg-section="ingredients">${sectionHead(1,'Gather your ingredients','Tick each item as you get it ready.')}<div class="cg-check-progress" data-cg-check-progress="ingredients" aria-live="polite"></div><div class="cg-check-list">${lines.length?items(lines,'ingredients'):'<p>No ingredients saved. Check the original recipe.</p>'}</div></section>
+  <section class="cg-equipment" data-cg-section="equipment">${sectionHead(2,'Get your equipment ready','Suggested from the recipe; check what your kitchen needs.')}<div class="cg-check-progress" data-cg-check-progress="equipment" aria-live="polite"></div><div class="cg-check-list">${guide.equipment.length?items(guide.equipment,'equipment'):'<p>No particular equipment was identified. Check the method before starting.</p>'}</div></section>
+  <section class="cg-prep" data-cg-section="prep">${sectionHead(3,'Prepare before cooking','Keep ingredients organised before you begin.')}<div class="cg-check-progress" data-cg-check-progress="prep" aria-live="polite"></div><div class="cg-check-list">${items(prepNotes,'prep')}${prepMarkup||(!prepNotes.length?'<p>Measure the ingredients and follow the recipe in order.</p>':'')}</div><p class="cg-timing-note">Preparation that depends on earlier cooking stays in the method below.</p></section>
+  <section class="cg-process" data-cg-section="process">${sectionHead(4,"Let's cook",'Take your time and enjoy the process.')}<div class="cg-process-control"><div class="cg-switch" role="group" aria-label="Cooking view"><button type="button" data-cg-mode="steps" aria-pressed="true">Step by step</button><button type="button" data-cg-mode="timeline" aria-pressed="false">All steps</button></div><span data-cg-progress></span></div>
+    <div class="cg-progress-track" role="progressbar" aria-label="Cooking progress" aria-valuemin="0" aria-valuemax="${guide.cookingSteps.length||1}" aria-valuenow="0"><span></span></div>
+    <p class="cg-timing-note">Times and temperatures come from the recipe; the method is unchanged when portions change. Timers alert you to check, not that food is necessarily ready. Keep Ringbound open and awake for alerts.</p>
+    <div class="cg-step-list" data-cg-steps>${guide.cookingSteps.map(stepMarkup).join('')||'<p>No further cooking instructions saved. Check the original method.</p>'}</div>
+    ${guide.cookingSteps.length?`<div class="cg-nav" data-cg-nav><button type="button" data-cg-prev disabled>← Previous</button><button type="button" data-cg-next ${guide.cookingSteps.length===1?'disabled':''}>Next →</button></div>`:''}
+  </section></div></article></template></div>`;
 }
 export const remainingTimerSeconds=(deadline,now=Date.now())=>Math.max(0,Math.ceil((deadline-now)/1000));
 function clockLabel(s){return `${Math.floor(s/3600)?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
 const installs=new WeakSet();
-export function installCookGuide(doc=globalThis.document){
+export function installCookGuide(doc=globalThis.document,{getScope=()=>doc}={}){
   if(!doc||installs.has(doc))return;installs.add(doc);
-  const states=new Map(),timers=new Map();let audio,interval;
+  const states=new Map(),timers=new Map();let audio,interval,activeDialog=null,openedFrom=null,watch=null,scope=getScope();
+  const syncScope=()=>{const current=getScope();if(current===scope)return;scope=current;states.clear();timers.clear();clearInterval(interval);interval=null;if(activeDialog?.open)activeDialog.close();};
   const keyOf=guide=>guide.dataset.cgGuide;
   function state(guide){const key=keyOf(guide);if(!states.has(key))states.set(key,{step:0,mode:'steps',checked:new Set()});return states.get(key);}
   function guides(){return [...doc.querySelectorAll('[data-cg-guide]')];}
@@ -90,24 +116,30 @@ export function installCookGuide(doc=globalThis.document){
     steps.forEach((el,i)=>el.hidden=s.mode==='steps'&&i!==s.step);
     const nav=guide.querySelector('[data-cg-nav]');if(nav)nav.hidden=s.mode!=='steps';
     const prev=guide.querySelector('[data-cg-prev]'),next=guide.querySelector('[data-cg-next]'),progress=guide.querySelector('[data-cg-progress]');
-    if(prev)prev.disabled=s.step===0;if(next)next.disabled=s.step>=steps.length-1;if(progress)progress.textContent=`Step ${s.step+1} of ${steps.length}`;
+    if(prev)prev.disabled=s.step===0;if(next)next.disabled=s.step>=steps.length-1;if(progress)progress.textContent=steps.length?`Step ${s.step+1} of ${steps.length}`:'No cooking steps';
+    const bar=guide.querySelector('.cg-progress-track');if(bar){bar.setAttribute('aria-valuenow',String(steps.length?s.step+1:0));bar.firstElementChild.style.width=(steps.length?(s.step+1)/steps.length*100:0)+'%';}
     guide.querySelectorAll('[data-cg-check]').forEach(b=>b.checked=s.checked.has(b.dataset.cgCheck));
+    for(const section of guide.querySelectorAll('[data-cg-check-progress]')){
+      const checks=[...section.closest('[data-cg-section]').querySelectorAll('[data-cg-check]')],done=checks.filter(b=>b.checked).length;
+      section.textContent=checks.length?`${done} of ${checks.length} ready`:'';section.classList.toggle('cg-ready',checks.length>0&&done===checks.length);
+    }
+
   }
   function timerKey(g,id){return JSON.stringify([keyOf(g),id]);}
   function beep(){try{if(!audio||audio.state!=='running')return;const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.frequency.value=740;gain.gain.setValueAtTime(.08,now);gain.gain.exponentialRampToValueAtTime(.001,now+.4);osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+.45);}catch{}}
   function timerPaint(){
-    const now=Date.now();for(const [key,t] of timers){if(!t.done&&t.deadline<=now){t.done=true;beep();}}
+    syncScope();const now=Date.now();for(const [key,t] of timers){if(!t.done&&t.deadline<=now){t.done=true;beep();}}
     for(const g of guides()){
-      const running=g.querySelector('[data-cg-running]');
+      const running=g.closest('dialog')?.querySelector('[data-cg-running]')||g.querySelector('[data-cg-running]');
       if(running){
-        const activeTimers=[...g.querySelectorAll('[data-cg-timer]')].map(b=>({id:b.dataset.cgTimer,t:timers.get(timerKey(g,b.dataset.cgTimer))})).filter(({t})=>t&&!t.done);
+        const activeTimers=[...g.querySelectorAll('[data-cg-timer]')].map(b=>({id:b.dataset.cgTimer,label:b.dataset.cgPhase,t:timers.get(timerKey(g,b.dataset.cgTimer))})).filter(({t})=>t&&!t.done);
         running.hidden=!activeTimers.length;
-        running.textContent=activeTimers.length?'Running timers · '+activeTimers.map(({id,t})=>`Step ${id.split('-')[0]}: ${clockLabel(remainingTimerSeconds(t.deadline,now))}`).join(' · '):'';
+        running.textContent=activeTimers.length?'Running timers · '+activeTimers.map(({label,t})=>`${label}: ${clockLabel(remainingTimerSeconds(t.deadline,now))}`).join(' · '):'';
       }
       for(const b of g.querySelectorAll('[data-cg-timer]')){
       const id=b.dataset.cgTimer,t=timers.get(timerKey(g,id)),out=g.querySelector(`[data-cg-clock="${id}"]`);if(!out)continue;
       b.setAttribute('aria-pressed',String(!!t&&!t.done));
-      if(t?.done){if(out.textContent!=='Check now'){out.textContent='Check now';const alarm=g.querySelector('[data-cg-alarm]');if(alarm)alarm.textContent=`Timer finished: step ${id.split('-')[0]}. Check your food.`;}}
+      if(t?.done){if(out.textContent!=='Check now'){out.textContent='Check now';const alarm=g.closest('dialog')?.querySelector('[data-cg-alarm]')||g.querySelector('[data-cg-alarm]');if(alarm)alarm.textContent=`Timer finished: ${b.dataset.cgPhase}. Check your food.`;}}
       else out.textContent=t?clockLabel(remainingTimerSeconds(t.deadline,now)):'';
       const running=!!t&&!t.done,label=b.querySelector('span');
       const caption=running?'Stop timer':(b.dataset.cgRange==='true'?'Check after ':'Timer: ')+b.dataset.cgLabel;
@@ -118,8 +150,30 @@ export function installCookGuide(doc=globalThis.document){
     if(![...timers.values()].some(t=>!t.done)){clearInterval(interval);interval=null;}
   }
   doc.addEventListener('toggle',e=>{const g=e.target;if(g?.matches?.('[data-cg-guide]')&&g.open){paint(g);timerPaint();}},true);
-  doc.addEventListener('change',e=>{const b=e.target.closest?.('[data-cg-check]'),g=b?.closest('[data-cg-guide]');if(!g)return;const s=state(g);b.checked?s.checked.add(b.dataset.cgCheck):s.checked.delete(b.dataset.cgCheck);});
-  doc.addEventListener('click',e=>{const b=e.target.closest?.('button'),g=b?.closest('[data-cg-guide]');if(!g)return;const s=state(g);
+  doc.addEventListener('change',e=>{const b=e.target.closest?.('[data-cg-check]'),g=b?.closest('[data-cg-guide]');if(!g)return;const s=state(g);b.checked?s.checked.add(b.dataset.cgCheck):s.checked.delete(b.dataset.cgCheck);paint(g);});
+  function openScreen(button){
+    syncScope();if(activeDialog)return;
+    const template=button.parentElement?.querySelector('template[data-cg-template]');if(!template)return;
+    const dialog=doc.createElement('dialog');dialog.className='cg-screen';dialog.setAttribute('aria-label','Step by step cooking');
+    dialog.innerHTML='<header class="cg-screen-bar"><button type="button" data-cg-back aria-label="Back to recipe">← <span>Recipe</span></button><strong>Cooking guide</strong><button type="button" data-cg-back aria-label="Close cooking guide">×</button></header><div class="cg-screen-status"><div class="cg-running-timers" data-cg-running hidden></div><div class="cg-alarm" data-cg-alarm role="status" aria-live="polite"></div></div><div class="cg-screen-scroll"></div>';
+    dialog.querySelector('.cg-screen-scroll').append(template.content.cloneNode(true));
+    openedFrom=button;activeDialog=dialog;doc.body.append(dialog);dialog.showModal();
+    const guide=dialog.querySelector('[data-cg-guide]');paint(guide);timerPaint();
+    dialog.querySelector('[data-cg-back]').focus({preventScroll:true});
+    const parent=button.closest('dialog'),sourceForm=button.closest('form');
+    // Background cookbook refreshes may replace the preview's button while
+    // we are cooking. Keep the open snapshot unless its account or actual
+    // underlying editor changes.
+    watch=new MutationObserver(()=>{syncScope();if(dialog.open&&(parent&&!parent.open||sourceForm&&!sourceForm.isConnected))dialog.close();});
+    watch.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+    dialog.addEventListener('close',()=>{watch?.disconnect();watch=null;dialog.remove();activeDialog=null;const prior=openedFrom;openedFrom=null;if(prior?.isConnected&&(!parent||parent.open))prior.focus({preventScroll:true});},{once:true});
+  }
+  doc.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b)return;
+    if(b.hasAttribute('data-cg-launch')){e.preventDefault();openScreen(b);return;}
+    if(b.hasAttribute('data-cg-back')){b.closest('dialog')?.close();return;}
+    const g=b.closest('[data-cg-guide]');if(!g)return;const s=state(g);
+    if(b.dataset.cgJump){const section=g.querySelector('[data-cg-section="'+b.dataset.cgJump+'"]');section?.scrollIntoView({block:'start',behavior:doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});section?.querySelector('h3')?.focus({preventScroll:true});return;}
+
     if(b.dataset.cgMode){s.mode=b.dataset.cgMode;paint(g);}
     else if(b.hasAttribute('data-cg-prev')||b.hasAttribute('data-cg-next')){s.step+=b.hasAttribute('data-cg-next')?1:-1;paint(g);}
     else if(b.dataset.cgTimer){const id=b.dataset.cgTimer,key=timerKey(g,id),current=timers.get(key);

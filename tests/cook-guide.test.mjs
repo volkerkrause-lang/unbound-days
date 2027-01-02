@@ -42,3 +42,17 @@ test('AI prefixes feed setup checklists without duplicating cooking steps',()=>{
   assert.equal(guide.steps.length,2);
   assert.equal(guide.steps[1].durations[0].seconds,1500);
 });
+
+test('full guide separates leading prep, including parboiling, while preserving exact original cooking sequence',()=>{
+ const instructions=['Chop the carrots.','Pre-boil the potatoes for 5 minutes.','Preheat oven to 180°C.','Fry the onions for 2 minutes.','Slice the cooked onions.','Roast for 20 minutes.'];
+ const guide=buildCookGuide({ingredients:['200 g potatoes','1 carrot'],instructions});
+ assert.deepEqual(guide.preparationSteps.map(x=>x.text),instructions.slice(0,3));
+ assert.deepEqual(guide.cookingSteps.map(x=>x.text),instructions.slice(3));
+ assert.equal(guide.preparationSteps[1].durations[0].seconds,300);
+ assert.deepEqual(guide.steps.map(x=>x.text),instructions);
+ const mixed=buildCookGuide({instructions:['Chop carrots, then fry for 5 minutes.','Slice cooked carrots.']});
+ assert.deepEqual(mixed.cookingSteps.map(x=>x.text),['Chop carrots, then fry for 5 minutes.','Slice cooked carrots.']);
+ const html=renderCookGuide({id:'fixture',title:'Recipe <safe>',instructions},{portions:4,ingredients:['400 g potatoes']});
+ for(const section of ['ingredients','equipment','prep','process'])assert.match(html,new RegExp('data-cg-section="'+section+'"'));
+ assert.match(html,/400 g potatoes/);assert.match(html,/Recipe &lt;safe&gt;/);assert.match(html,/data-cg-phase="Preparation 2"/);assert.match(html,/data-cg-seconds="300"/);
+});

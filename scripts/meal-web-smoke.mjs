@@ -38,6 +38,7 @@ try{
   await web.getByRole('button',{name:'Paste link & import',exact:true}).click();
   await web.getByRole('heading',{name:sample.title,exact:true}).waitFor();
   assert.deepEqual(requests,[link]);
+  await web.locator('.mp-recipe-method > summary').click();
   await web.getByText('Boil the pasta.',{exact:true}).waitFor();
   await web.getByText('200 g pasta',{exact:true}).waitFor();
   assert.equal((await recipes()).length,0);
@@ -48,6 +49,7 @@ try{
   assert.equal((await recipes())[0].sourceUrl,link);
   assert.equal((await read()).events[0].mealPlannerRecipeId,(await recipes())[0].id);
   await page.getByRole('button',{name:sample.title,exact:true}).click();
+  await form.locator('.mp-recipe-method > summary').click();
   await form.getByText('Boil the pasta.',{exact:true}).waitFor();
   await form.getByRole('button',{name:'Close',exact:true}).click();
   await page.locator('.section-tabs [data-section=goals]').click();
@@ -73,7 +75,7 @@ try{
   input=libraryWeb.getByLabel('Recipe page link',{exact:true});
   await input.fill(other);await input.press('Enter');
   await libraryWeb.getByRole('button',{name:'Save to My cookbook',exact:true}).click();
-  await mp.getByRole('heading',{name:'Toast fixture',exact:true}).waitFor();
+  await mp.locator('.mp-detail').getByRole('heading',{name:'Toast fixture',exact:true}).waitFor();
   assert.equal((await recipes()).length,2);
   assert.equal((await read()).events.length,1,'cookbook import does not schedule anything');
   assert.deepEqual(errors,[]);

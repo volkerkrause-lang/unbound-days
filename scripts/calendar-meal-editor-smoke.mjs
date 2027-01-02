@@ -70,7 +70,7 @@ try{
   await rows.filter({hasText:'Lentil stew'}).click();
   assert.equal(await form.locator('[name=mealRecipeId]').inputValue(),'lentils');
   assert.equal(await form.locator('[data-meal-picker-title]').textContent(),'Lentil stew');
-  await form.locator('[data-meal-preview-fold] > summary').click();
+  assert.ok(await form.locator('[data-meal-preview-fold]').evaluate(el=>el.open),'selected recipe opens automatically');
   for(const [helpId,copy] of [['recipe-shopping-add',/main Shopping List/],['recipe-shopping-share',/this meal only/]]){
    await form.locator('[data-feature-help='+helpId+']').click();
    const help=page.locator('.feature-help-panel');await help.waitFor();assert.match(await help.innerText(),copy);

@@ -1,4 +1,4 @@
-import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.539';
+import {createStreamingSpeechEngine,supportsLocalSpeech} from './streaming-speech.js?v=0.4.540';
 const owners=new WeakMap();
 export function pageDictation(){return owners.get(document);}
 // WebKit bug 321436: repeated speech-recognition runs on iOS/iPadOS may

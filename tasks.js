@@ -1,4 +1,4 @@
-import {nextTaskOccurrence} from './task-scheduling.js?v=0.4.539';
+import {nextTaskOccurrence} from './task-scheduling.js?v=0.4.540';
 // Unbound extras stay in notebook settings; legacy task records remain unchanged.
 export const colours=['#bc6150','#2f7778','#b58127','#667e4c','#527b9c','#856a96'];
 export const defaultList={id:'local',title:'My Tasks',colour:'#2f7778'};

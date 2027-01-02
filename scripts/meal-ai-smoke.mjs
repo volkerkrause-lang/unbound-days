@@ -69,6 +69,7 @@ try{
   await form.getByRole('heading',{name:draft.title,exact:true}).waitFor();
   await form.locator('.mp-calendar-photo').waitFor();
   await form.getByText('250 g rice',{exact:true}).waitFor();
+  await form.locator('.mp-recipe-method > summary').click();
   await form.getByText('Cook the rice.',{exact:true}).waitFor();
   await form.getByRole('button',{name:'Add ingredients to Shopping List',exact:true}).click();
   assert.deepEqual((await read()).tasks.map(t=>t.title),draft.ingredients);
@@ -95,7 +96,7 @@ try{
   await plannerPanel.getByLabel('Recipe text from your AI').fill(JSON.stringify({...draft,title:'Weekend chickpea rice'}));
   await plannerPanel.getByRole('button',{name:'Review recipe',exact:true}).click();
   await plannerPanel.getByRole('button',{name:'Save to My cookbook',exact:true}).click();
-  await mp.getByRole('heading',{name:'Weekend chickpea rice',exact:true}).waitFor();
+  await mp.locator('.mp-detail').getByRole('heading',{name:'Weekend chickpea rice',exact:true}).waitFor();
   assert.equal((await getPlanner()).recipes.length,2);
   page.once('dialog',dialog=>dialog.dismiss());
   await mp.getByRole('button',{name:'Delete recipe: Weekend chickpea rice',exact:true}).click();
@@ -103,7 +104,8 @@ try{
   page.once('dialog',async dialog=>{assert.match(dialog.message(),/Weekend chickpea rice/);await dialog.accept();});
   await mp.getByRole('button',{name:'Delete recipe: Weekend chickpea rice',exact:true}).click();
   await mp.locator('.mp-detail').waitFor({state:'hidden'});
-  assert.equal((await getPlanner()).recipes.length,1);
+  assert.equal((await getPlanner()).recipes.filter(r=>!r.removedFromCookbook).length,1);
+  assert.equal((await getPlanner()).recipes.find(r=>r.title==='Weekend chickpea rice').removedFromCookbook,true);
   page.once('dialog',async dialog=>{assert.match(dialog.message(),/Existing planned meals/);await dialog.accept();});
   await mp.getByRole('button',{name:'Delete recipe: '+draft.title,exact:true}).click();
   await mp.getByRole('button',{name:'Delete recipe: '+draft.title,exact:true}).waitFor({state:'hidden'});
@@ -111,6 +113,7 @@ try{
   assert.equal((await read()).events[0].mealPlannerRecipeId,saved.id);
   await page.reload({waitUntil:'domcontentloaded'});await day();
   await page.getByRole('button',{name:draft.title,exact:true}).click();
+  await form.locator('.mp-recipe-method > summary').click();
   await form.getByText('Cook the rice.',{exact:true}).waitFor();
   await form.locator('.mp-calendar-photo').waitFor();
 

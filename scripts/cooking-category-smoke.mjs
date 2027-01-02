@@ -34,6 +34,7 @@ try{
   await toolTab.waitFor();await toolTab.click();
   await page.locator('.mp-card-main').filter({hasText:storedRecipe.title}).click();
   await page.getByRole('heading',{name:storedRecipe.title,exact:true}).waitFor();
+  await page.locator('.mp-detail .mp-recipe-method > summary').click();
   await page.getByText('Cook the rice.',{exact:true}).waitFor();
   await page.reload();await open();await toolTab.click();
   await page.locator('.mp-card-main').filter({hasText:storedRecipe.title}).waitFor();
